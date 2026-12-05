@@ -35,6 +35,7 @@ void main() {
 const FRAG = /* glsl */ `
 uniform vec3 uSun, uSunCol, uSky, uGnd, uLamp, uLampCol;
 uniform float uNight;
+uniform vec3 uTeam;
 uniform sampler2D uGrain;
 varying vec4 vCol; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
 void main() {
@@ -43,8 +44,10 @@ void main() {
 #endif
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  vec3 base = vCol.rgb;
-  float glow = 1.0 - vCol.a;
+  // alpha: 1 = painted, 0.5 = the player's colour (rgb is its shade), 0 = glows at night
+  float team = step(0.25, vCol.a) * step(vCol.a, 0.75);
+  float glow = step(vCol.a, 0.25);
+  vec3 base = mix(vCol.rgb, vCol.rgb * uTeam, team);
   float ndl = dot(n, uSun);
   vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
   vec3 Ld = uLamp - vW; float ld = length(Ld);
@@ -87,7 +90,7 @@ export function makeUniforms(grain: THREE.Texture) {
     uSun: { value: new THREE.Vector3(0.45, 0.8, 0.5).normalize() }, uSunCol: { value: new THREE.Color() },
     uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() },
     uLamp: { value: new THREE.Vector3() }, uLampCol: { value: new THREE.Color(2.4, 1.5, 0.6) },
-    uNight: { value: 0 }, uGrain: { value: grain },
+    uNight: { value: 0 }, uGrain: { value: grain }, uTeam: { value: new THREE.Color("#2fb6ff") },
   };
 }
 export type Uniforms = ReturnType<typeof makeUniforms>;
@@ -100,6 +103,9 @@ export function setTime(u: Uniforms, night: boolean) {
     u.uSunCol.value.setRGB(0.80, 0.74, 0.62); u.uSky.value.setRGB(0.50, 0.55, 0.66); u.uGnd.value.setRGB(0.42, 0.36, 0.30);
   }
 }
+
+/** The four player colours (shared/src/constants.ts PLAYER_COLORS). */
+export const TEAM = ["#ff5a3c", "#2fb6ff", "#ffd23c", "#9b5cff"];
 
 export function lookMaterial(look: Look, u: Uniforms, ground = false) {
   const defines: Record<string, string | number> = { LOOK: look === "toy" ? 0 : look === "card" ? 1 : 2 };

@@ -1,10 +1,10 @@
 // The asset viewer: the same small scene (a fort, the golden duck, a Bandit) in each art option.
-// URL: ?look=toy|card|comic  &night=1  &view=wide|bandit|duck|fort  &shot=1 (no buttons, for screenshots)
+// URL: ?look=toy|card|comic  &night=1  &team=0..3  &view=wide|bandit|duck|fort  &shot=1 (no buttons, for screenshots)
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { LOOKS, type Look, lookMaterial, makeUniforms, outlineMaterial, setTime } from "./looks";
+import { LOOKS, TEAM, type Look, lookMaterial, makeUniforms, outlineMaterial, setTime } from "./looks";
 
 const q = new URLSearchParams(location.search);
 let look = (q.get("look") as Look) || "card";
@@ -38,6 +38,7 @@ setView(q.get("view") || "wide");
 const grain = new THREE.TextureLoader().load("./tex/grain.png");
 grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
 const uniforms = makeUniforms(grain);
+uniforms.uTeam.value.set(TEAM[Number(q.get("team") ?? 1) % TEAM.length]);
 
 const PLACES: Record<string, { pos: [number, number, number]; rot: number; shadow: [number, number]; loot: boolean }> = {
   fort: { pos: [-1.6, 0, -0.9], rot: 0.55, shadow: [3.3, 2.8], loot: false },
@@ -156,6 +157,10 @@ function button(label: string, k: string, fn: () => void) {
 }
 (Object.keys(LOOKS) as Look[]).forEach((l, i) => button(`${i + 1}  ${LOOKS[l].name}`, l, () => { look = l; void build(); }));
 button("N  night", "night", () => { night = !night; apply(); });
+TEAM.forEach((c, i) => {
+  button("\u25CF", "team" + i, () => uniforms.uTeam.value.set(c));
+  (ui.lastChild as HTMLElement).style.color = c;
+});
 for (const v of Object.keys(VIEWS)) button(v, "view-" + v, () => setView(v));
 addEventListener("keydown", (e) => {
   const l = (["toy", "card", "comic"] as Look[])[Number(e.key) - 1];

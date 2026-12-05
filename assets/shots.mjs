@@ -13,9 +13,9 @@ p.on("console", (m) => { if (m.type() === "error") console.log("console:", m.tex
 p.on("pageerror", (e) => console.log("pageerror:", e.message));
 for (const look of looks) for (const view of views) for (const night of [0, 1]) {
   if (night && view !== "wide" && !process.env.ALL_NIGHT) continue;
-  await p.goto(`http://localhost:4180/?look=${look}&view=${view}&night=${night}&shot=1`);
+  await p.goto(`http://localhost:4180/?look=${look}&view=${view}&night=${night}&shot=1&team=${process.env.TEAM ?? 1}`);
   await p.waitForFunction("window.__ready === true", null, { timeout: 30000 });
   await p.waitForTimeout(900);
-  await p.screenshot({ path: `${out}/${look}-${view}${night ? "-night" : ""}.png` });
+  await p.screenshot({ path: `${out}/${look}-${view}${night ? "-night" : ""}${process.env.TEAM ? "-team" + process.env.TEAM : ""}.png` });
 }
 await b.close();

@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## AS2: look B chosen, player colours, a sillier duck (2026-12-05)
+
+Blake: "I like B as well. The body shape is good... each player should get the same model, except change of color...
+your hat and gloves should be blue. The duck is the correct size... a little bit more sillier."
+- **The look is B:** painted cardboard with rubber-hose people. A and C stay in the viewer for comparison only.
+- **Player colours:** one Bandit model for everyone. The hat and gloves take the player's colour (the game's four:
+  red, blue, yellow, purple). They are marked in the model (vertex alpha 0.5) and tinted by the shader, so four players
+  share one mesh. The viewer has four colour buttons.
+- **THE GOLDEN DUCK, sillier:** googly eyes of two sizes looking two ways, a tongue lolling out, a tiny crown slipping
+  off, a perkier tail. Same size. 4,146 triangles (was 3,686), still one draw.
+- **Pictures:** `screenshots/as2/`.
+- **Not done:** as AS1 (no skeleton, animations, LODs, collision or compression). The old game is untouched and its
+  tests were not run.
+
 ## AS1: the asset workshop, and three art options to choose from (2026-12-05)
 
 Blake: "I want this new chat built for making assets." His answers: start with loot, a character, forts and the SELL

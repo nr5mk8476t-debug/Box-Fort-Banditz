@@ -1,7 +1,8 @@
 """Box Fort Banditz asset kit: small helpers for building models in Blender from code.
 
 Every asset is built from coloured parts, merged into ONE mesh with:
-  - vertex colours (COLOR_0): rgb = the painted colour, alpha = 1 normal, 0 = glows at night;
+  - vertex colours (COLOR_0): rgb = the painted colour; alpha = 1 normal, 0 = glows at night,
+    0.5 = takes the player's colour (rgb is then a grey: white = the full colour, darker = a darker shade);
   - box-projected UVs (TEXCOORD_0) in metres, for a tiling grain texture;
   - its origin at the centre of its base, facing +Z in the game (Blender -Y).
 Blender is Z up, metres. Models are written facing +X and turned at export.
@@ -51,10 +52,10 @@ class Kit:
         self.style = style
         self.S = STYLES[style]
         self.rng = random.Random(seed)
-        self.parts = []  # (mesh, colour, glow, smooth)
+        self.parts = []  # (mesh, colour, alpha, smooth)
 
     # ---- low level -------------------------------------------------------------------------------------------
-    def add(self, bm, col, M=None, smooth=None, bevel=0.0, sub=0, glow=0.0, tilt=True):
+    def add(self, bm, col, M=None, smooth=None, bevel=0.0, sub=0, glow=0.0, team=False):
         me = bpy.data.meshes.new("p")
         bm.to_mesh(me)
         bm.free()
@@ -78,7 +79,7 @@ class Kit:
             me.transform(M)
         if smooth is None:
             smooth = not self.S["flat"]
-        self.parts.append((me, col, glow, smooth))
+        self.parts.append((me, col, 0.0 if glow else 0.5 if team else 1.0, smooth))
         return me
 
     def jig(self, amount=1.0):
@@ -187,17 +188,17 @@ class Kit:
         bm = bmesh.new()
         cl = bm.loops.layers.float_color.new("Col")
         uvl = bm.loops.layers.uv.new("UVMap")
-        for me, col, glow, smooth in self.parts:
+        for me, col, alpha, smooth in self.parts:
             n0 = len(bm.faces)
             bm.from_mesh(me)
             bm.faces.ensure_lookup_table()
             c = lin(col) if isinstance(col, str) else list(col)
-            v = 1 + self.rng.uniform(-S["vary"], S["vary"])
+            v = 1 if alpha == 0.5 else 1 + self.rng.uniform(-S["vary"], S["vary"])
             c = [min(1, x * v) for x in c]
             for f in bm.faces[n0:]:
                 f.smooth = smooth
                 for lp in f.loops:
-                    lp[cl] = (*c, 1.0 - glow)
+                    lp[cl] = (*c, alpha)
             bpy.data.meshes.remove(me)
         if S["wonk"]:
             for v in bm.verts:
@@ -210,7 +211,7 @@ class Kit:
                 p = lp.vert.co
                 uv = (p.y, p.z) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y)
                 lp[uvl].uv = (uv[0] * uv_scale, uv[1] * uv_scale)
-                if S["dirt"] and lp[cl][3] > 0.5:
+                if S["dirt"] and lp[cl][3] > 0.75:
                     # painted grime near the ground and under overhangs
                     g = min(1.0, max(0.0, p.z / height_for_dirt))
                     g = g * g * (3 - 2 * g)

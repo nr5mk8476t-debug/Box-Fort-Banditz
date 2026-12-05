@@ -1,7 +1,7 @@
 {
  "toy/duck": {
-  "tris": 8200,
-  "kb": 267.1
+  "tris": 8660,
+  "kb": 297.0
  },
  "toy/fort": {
   "tris": 2328,
@@ -12,20 +12,20 @@
   "kb": 302.0
  },
  "card/duck": {
-  "tris": 3686,
-  "kb": 149.1
+  "tris": 4146,
+  "kb": 179.3
  },
  "card/fort": {
   "tris": 1020,
-  "kb": 113.8
+  "kb": 113.7
  },
  "card/bandit": {
   "tris": 7520,
-  "kb": 327.7
+  "kb": 326.3
  },
  "comic/duck": {
-  "tris": 800,
-  "kb": 78.6
+  "tris": 1116,
+  "kb": 110.7
  },
  "comic/fort": {
   "tris": 540,

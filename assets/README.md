@@ -35,7 +35,8 @@ Takes the screenshots (with `npx vite preview --port 4180` running in `assets/vi
 
 ## Rules every asset follows
 
-- One mesh, one material, one draw. Colour is in the vertex colours; alpha 0 marks parts that glow at night.
+- One mesh, one material, one draw. Colour is in the vertex colours. Alpha 0 marks parts that glow at night; alpha 0.5
+  marks parts that take the player's colour (`team=True` in the kit).
 - UVs are box-projected in metres, for one shared tiling grain texture.
 - The origin is the centre of the base. The asset faces +Z in the game. Sizes are in metres.
 - Characters have nothing flat on the chest (see `CLAUDE.md`), and only parody brands appear anywhere.

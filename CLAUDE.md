@@ -23,10 +23,12 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
-- Every asset: one mesh, one draw, vertex colours (alpha 0 = glows at night), origin at the base, facing +Z, metres.
-- AS1 showed Blake three looks (A toy town, B painted cardboard + rubber hose, C comic book) in `screenshots/as1/`.
-  **Waiting on Blake: which look.** Then, in his order: loot items, a rigged character, forts and the SELL stall, the
-  shop and street kit.
+- Every asset: one mesh, one draw, vertex colours (alpha 0 = glows at night, 0.5 = the player's colour), origin at the base, facing +Z, metres.
+- **The look is B** (Blake, AS2): painted cardboard with rubber-hose people; a thin outline on people and loot only.
+  Looks A and C stay in the viewer for comparison; don't build new assets in them.
+- **Players:** everyone has the same Bandit model; the hat and gloves take the player's colour (`team=True` parts,
+  vertex alpha 0.5, tinted by the shader's `uTeam`). Blake approved the body shape and the duck's size.
+- Next, in Blake's order: loot items, the rigged character, forts and the SELL stall, the shop and street kit.
 - A Bandit must not resemble any existing game's character (AS1's first try, a red cap and a dark grin, was changed).
 
 ## Working with Blake
