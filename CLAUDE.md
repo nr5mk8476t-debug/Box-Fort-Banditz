@@ -2,6 +2,24 @@
 
 A first-person 3D browser party game set in the city of Trashington. Babylon.js 9 + TypeScript + Vite (client/), Colyseus (server/), the shared game rules (shared/), a deterministic shared World. The owner is Blake. Read `CHANGELOG.md` (newest first), then the relevant parts of `docs/design-decisions.md` and `docs/test-plan.md`, before starting.
 
+## THE REBUILD (RB, from 2026-12-05): read this first
+Blake has started a **full replacement** of the game. The plan and his answers are in `docs/rebuild/M1-proposal.md`
+(sections 4-10). In short:
+- **Stack:** three.js (WebGL2) + TypeScript + Vite; `shared/`'s deterministic rules kept and reused where they fit;
+  browser hosting (WebRTC) behind a transport interface, so a dedicated server can be added later.
+- **Targets:** Blake and his friends' gaming PCs on Chrome and Brave. The cost to fight is CPU: count meshes and draws.
+  The game must hold "heaps of stores and NPCs".
+- **Length:** a match is about 35 minutes.
+- **Art:** cartoony, slapstick, goofy. Show Blake three in-engine options, then go with the recommendation.
+- **The pratfall cam:** on, with a toggle.
+- **Where:** it lives on `main` in its own folders; the old game stays as reference until the new one is playable.
+- **Scope:** the city, buildings and stores can all change. The premise, the names, the voice and the content rules
+  below stay.
+- **Milestones:** M2 prototype → M3 THE DUCK RUN → M4 art and performance proof → M5 expand → M6 full matches.
+- **The old game's rules below:** the "Every update" steps, the old smoke tests and the old "Next up" sections apply to
+  the OLD game. The rebuild keeps their spirit (unit tests, two-browser e2e at normal and 110 ms latency, screenshots,
+  CHANGELOG, docs, measured performance) with its own scripts. Update this section as the rebuild's commands settle.
+
 ## Working with Blake
 - Ask Blake numbered questions about design choices before building. He likes plenty of questions ("ask me loads of questions"). Use the AskUserQuestion tool where it's available.
 - Before a big feature, state the approach, the risks and the test plan.

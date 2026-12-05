@@ -299,3 +299,20 @@ starts in a **new session running Fable 5.2**, given a standalone brief from thi
    yes, with an option to turn it off.*
 9. **TR4 park section:** is it waiting on your verdict, or should it be superseded by the rebuild's art pass? *Default:
    superseded; its approach (one atlas, merged meshes) carries over.*
+
+---
+
+## 10. Blake's answers (2026-12-05, by voice) and the decisions taken from them
+
+| Question | Blake | Decision |
+|---|---|---|
+| Q1/Q2 art | "You decide... show me a few options. Cartoony, slapstick, goofy." | The builder renders **three in-engine art options** (real screenshots of the same small scene, not generated concepts), recommends one, and goes ahead with it unless Blake objects. The favourite is B+D (painted cardboard world, rubber-hose characters). |
+| Q3 engine | "You decide." Rich content: heaps of stores and NPCs. The CPU and draw calls are the concern. | **three.js** (WebGL2) + TypeScript + Vite, with `shared/`'s deterministic rules kept. Reasons: lower CPU per object, `BatchedMesh`/`InstancedMesh` for crowds and dressing, a smaller download, and the easiest stack for other assistants. It's a full replacement, so there's no existing renderer to keep. The bake-off becomes a check inside M2: the prototype's numbers must meet the budgets, and if they don't, that's reported before going further. |
+| Q4 hosting | Browser hosting; no server yet; leave it open | The creator's browser hosts over WebRTC; Colyseus is only for matchmaking (as today). The game talks to a **transport interface**, so a dedicated server running the same `World` can be dropped in later. Leaving: seats are held for players; host leaving is reported clearly (host migration is a later stretch goal). |
+| Q5 hardware | Friends all have gaming PCs; Chrome and Brave | Desktop Chromium only (Chrome, Brave). The budget is CPU: **meshes and draws per frame**, plus JS time for NPCs. Mobile and Safari are out. |
+| Q6 length | About 35 min | About 3 cycles plus the mayor campaign, ~35 min. The timings get re-tuned to fit (in the playtests). |
+| Q7 where | On `main`; no one is playing the old one | The new game is developed on `main` in its own folders. The old game stays in the repo as reference until the new one is playable, then it's removed from the default build (git history keeps it). |
+| Q8 pratfall cam | "You decide." | **Yes:** ~0.9 s of third person on your own knockdown, with a Settings toggle. |
+| Q9 / scope | "A full replacement... adjustments to the city, buildings, all is a possibility." | The city, buildings and stores can all be redesigned. Kept: the premise, the comic voice and names, the content rules in `CLAUDE.md`, the ~400 m compact scale, the loop's shape (scavenge → bank → prep → mayor). |
+
+**Who builds:** a new session on **Fable 5.2** (Blake's instruction); this Opus session answers questions.
