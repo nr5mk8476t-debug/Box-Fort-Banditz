@@ -20,6 +20,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   the OLD game. The rebuild keeps their spirit (unit tests, two-browser e2e at normal and 110 ms latency, screenshots,
   CHANGELOG, docs, measured performance) with its own scripts. Update this section as the rebuild's commands settle.
 
+## The asset workshop (AS, from 2026-12-05)
+- Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
+  `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
+- Every asset: one mesh, one draw, vertex colours (alpha 0 = glows at night), origin at the base, facing +Z, metres.
+- AS1 showed Blake three looks (A toy town, B painted cardboard + rubber hose, C comic book) in `screenshots/as1/`.
+  **Waiting on Blake: which look.** Then, in his order: loot items, a rigged character, forts and the SELL stall, the
+  shop and street kit.
+- A Bandit must not resemble any existing game's character (AS1's first try, a red cap and a dark grin, was changed).
+
 ## Working with Blake
 - Ask Blake numbered questions about design choices before building. He likes plenty of questions ("ask me loads of questions"). Use the AskUserQuestion tool where it's available.
 - Before a big feature, state the approach, the risks and the test plan.

@@ -2,6 +2,25 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## AS1: the asset workshop, and three art options to choose from (2026-12-05)
+
+Blake: "I want this new chat built for making assets." His answers: start with loot, a character, forts and the SELL
+stall, and a shop and street kit; show three looks first; model in Blender; review in a viewer page.
+- **The workshop** (`assets/`, see `assets/README.md`): models are Blender scripts run headless, exported as `.glb`.
+  Each asset is one mesh and one draw, coloured by vertex colours, with a flag for parts that glow at night.
+- **The viewer** (`assets/viewer/`, three.js): the same small scene in each look, day and night, with triangle and draw
+  counts.
+- **Three looks of the same three assets** (a level-1 box fort, THE GOLDEN DUCK, a Bandit):
+  - A: TOY TOWN. Smooth, glossy, clean colours, no outlines.
+  - B: PAINTED CARDBOARD + RUBBER HOSE. Wonky, taped, painted grain; noodle limbs, big gloves and shoes; a thin
+    outline on people and loot only.
+  - C: COMIC BOOK. Angular, one hard shadow edge with halftone dots, thick ink on everything.
+- **Measured** (the three assets together): A 19,640 triangles in 7 draws for the frame; B 12,226 in 9; C 2,292 in 10.
+  The outline costs one extra draw per outlined thing.
+- **Pictures:** `screenshots/as1/sheet.png` (all three side by side) and the single shots beside it.
+- **Not done:** no skeleton or animations, no LODs, no collision, no file compression. Nothing in the old game changed,
+  and its tests were not run.
+
 ## TR4: the park's first finished section (2026-11-20)
 
 Blake: "finish one small area first", with his annotated reference picture. The north-west plot (F1), the SELL stall
