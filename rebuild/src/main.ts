@@ -9,22 +9,23 @@ import { yardArena, YARD, KEEPERS, PLACED, LOOT_SPAWNS as stockSpots } from "./s
 import { toWorld } from "./sim/shops.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
-import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
+import { PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
+import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, startTitleMusic, stopMusic } from "./audio.js";
+import { Feel } from "./feel.js";
+import "./ui.css";
 
 declare const __BFB_BUILD__: string;
 const q = new URLSearchParams(location.search);
 const $ = (id: string) => document.getElementById(id)!;
-const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-
 const TEST = q.has("test");
 const SHOT = q.has("shot");
 const LAG = TEST ? (Number(q.get("lag")) || 0) / 2 : 0; // each end delays what it sends by half the round trip
-const settings = {
-  night: q.has("night") ? q.get("night") !== "0" : store.get("rb.night") === "1",
-  pratfall: store.get("rb.pratfall") !== "0", // on unless switched off (Blake, RB0)
-  overlay: !q.has("hud") || q.get("hud") !== "0",
-};
+if (q.has("night")) settings.night = q.get("night") !== "0"; // (a link can ask for day or night: this visit only)
+/** the numbers (F3): off unless you ask, as in the old game */
+let overlay = q.has("hud") ? q.get("hud") === "1" : settings.showFps;
+installAudioUnlock();
 const arena = yardArena();
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
@@ -41,7 +42,7 @@ let mode: "menu" | "host" | "join" | "solo" | "shot" = "menu";
 let hostTickMs = 0;
 let reconnecting = false;
 let ended = "";
-const name = () => (q.get("name") || ($("name") as HTMLInputElement).value || "Bandit").slice(0, 16);
+const name = () => (q.get("name") || settings.playerName || "Bandit").slice(0, 16);
 
 /** A timer that keeps going in a background tab (the host's match mustn't stop when they alt-tab). */
 function backgroundTimer(ms: number, fn: () => void): () => void {
@@ -105,27 +106,51 @@ async function reconnect(token: string) {
 }
 
 // ------------------------------------------------------------------------------------------------ input
+// (the old game's controls: Q dodges, G drops, C crouches; never Ctrl, because Ctrl+W shuts the tab)
 const keys = new Set<string>();
 let yaw = 0, pitch = 0, yawSet = false;
+let paused = false;
 let drive: Partial<RawInput> | null = null; // tests steer with this instead of the keyboard
 const canvas = view.renderer.domElement;
-canvas.addEventListener("click", () => { if (mode !== "menu" && mode !== "shot" && !TEST) void canvas.requestPointerLock(); });
+const playing = () => mode === "host" || mode === "join" || mode === "solo";
+const locked = () => document.pointerLockElement === canvas;
+function grabMouse() {
+  if (TEST) return;
+  // (a browser refuses for about a second after ESC: the pause card comes back, so you are never left without the mouse)
+  const refused = () => { if (playing() && !ended) pause(true); };
+  try { (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(refused); } catch { refused(); }
+}
+function pause(on: boolean) {
+  paused = on;
+  if (on) keys.clear();
+  $("pause").classList.toggle("hidden", !on);
+  $("pause-note").textContent = mode === "solo" ? "Nobody else is here: take your time." : "The game keeps running for everyone else.";
+  $("btn-pause-copy").classList.toggle("hidden", !roomCode);
+}
+canvas.addEventListener("click", () => { if (playing() && !paused) grabMouse(); });
+document.addEventListener("pointerlockchange", () => { if (locked()) pause(false); else if (playing() && !TEST && !ended) pause(true); });
 addEventListener("mousemove", (e) => {
-  if (document.pointerLockElement !== canvas) return;
-  yaw += e.movementX * 0.0023; pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * 0.0023));
+  if (!locked()) return;
+  // (a browser sometimes reports one huge jump as the mouse is captured: drop it, as the old game does)
+  const dx = Math.abs(e.movementX) > 400 ? 0 : e.movementX, dy = Math.abs(e.movementY) > 400 ? 0 : e.movementY;
+  const k = 0.0022 * settings.mouseSensitivity, lim = Math.PI / 2 - 0.05;
+  yaw += dx * k;
+  pitch = Math.max(-lim, Math.min(lim, pitch - dy * k * (settings.invertY ? -1 : 1)));
 });
 addEventListener("keydown", (e) => {
   if ((e.target as HTMLElement)?.tagName === "INPUT") return;
   if (e.code === "F3" || e.code === "Tab") e.preventDefault();
   if (e.repeat) return;
+  if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
+  if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
+  if (!playing() || paused) return;
   keys.add(e.code);
   if (e.code === "KeyE") interact();
-  else if (e.code === "KeyG") salvage();
-  else if (e.code === "KeyQ") session?.act("drop");
-  else if (e.code === "KeyN") { settings.night = !settings.night; store.set("rb.night", settings.night ? "1" : "0"); view.setNight(settings.night); }
-  else if (e.code === "KeyP") { settings.pratfall = !settings.pratfall; store.set("rb.pratfall", settings.pratfall ? "1" : "0"); toast(`Pratfall cam ${settings.pratfall ? "ON" : "OFF"}`); }
+  else if (e.code === "KeyX") salvage();
+  else if (e.code === "KeyG") { if (session?.inv.held) sfx.drop(); session?.act("drop"); }
+  else if (e.code === "KeyN") updateSettings({ night: !settings.night });
+  else if (e.code === "KeyP") { updateSettings({ pratfall: !settings.pratfall }); toast(`Pratfall cam ${settings.pratfall ? "ON" : "OFF"}`); }
   else if (e.code === "KeyV") { view.conesShown = !view.conesShown; toast(`What the shop staff can see: ${view.conesShown ? "shown" : "hidden"}`); }
-  else if (e.code === "F3") { settings.overlay = !settings.overlay; $("perf").style.display = settings.overlay ? "" : "none"; }
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
@@ -133,10 +158,10 @@ addEventListener("pagehide", () => listening?.close()); // (a joiner says nothin
 
 function readInput(): RawInput {
   if (drive) return { mx: 0, mz: 0, yaw, pitch, sprint: false, jump: false, crouch: false, dodge: false, ...drive };
-  const k = (c: string) => keys.has(c);
+  const k = (...c: string[]) => !paused && c.some((x) => keys.has(x));
   return {
-    mx: (k("KeyD") ? 1 : 0) - (k("KeyA") ? 1 : 0), mz: (k("KeyW") ? 1 : 0) - (k("KeyS") ? 1 : 0), yaw, pitch,
-    sprint: k("ShiftLeft") || k("ShiftRight"), jump: k("Space"), crouch: k("KeyC") || k("ControlLeft"), dodge: k("KeyF"),
+    mx: (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0), mz: (k("KeyW", "ArrowUp") ? 1 : 0) - (k("KeyS", "ArrowDown") ? 1 : 0), yaw, pitch,
+    sprint: k("ShiftLeft", "ShiftRight"), jump: k("Space"), crouch: k("KeyC"), dodge: k("KeyQ"),
   };
 }
 
@@ -168,6 +193,7 @@ function interact() {
   if (t?.k === "grab") session!.act("grab", t.item);
   else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell") session!.act("sell");
+  else if (t?.k === "full") sfx.full();
 }
 /** G at your fort: break the first thing in your stash down into materials. */
 function canSalvage(): number {
@@ -179,9 +205,9 @@ function canSalvage(): number {
 function salvage() { if (canSalvage() >= 0) session!.act("salvage"); }
 
 // ------------------------------------------------------------------------------------------------ HUD
-function toast(text: string, colour = "#fff") {
+function toast(text: string, colour = "#1b1420") {
   const d = document.createElement("div");
-  d.textContent = text; d.style.color = colour;
+  d.className = "toast"; d.textContent = text; d.style.borderLeftColor = colour;
   $("toasts").appendChild(d);
   setTimeout(() => d.remove(), 2500);
   while ($("toasts").children.length > 3) $("toasts").firstChild!.remove();
@@ -191,13 +217,13 @@ function onEvent(e: SimEvent) {
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
-    if (e.by === me) toast(e.rivals.length ? `YOINK! The ${n} is yours.` : `Got the ${n}.`, "#ffd23c");
-    else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed the ${n}!`, PLAYER_COLORS[e.by]);
-  } else if (e.t === "lost" && e.p === me) toast(`${who(e.to)} beat you to it!`, "#ff7a6a");
-  else if (e.t === "bank" && e.by === me) toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#8fe38f");
-  else if (e.t === "sold") { if (e.by === me) toast(`SOLD the ${LOOT[e.kind].name}: +$${e.cash}`, "#8fe38f"); }
-  else if (e.t === "salvage" && e.by === me) toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#9fd0ff");
-  else if (e.t === "slip") toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e");
+    if (e.by === me) { if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
+    else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
+  } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
+  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
+  else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
+  else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
+  else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
 }
 
 let hudT = 0, netT = performance.now(), netIn = 0, netOut = 0, kbIn = 0, kbOut = 0, pingT = 0, jsMs = 0;
@@ -210,7 +236,8 @@ function hud(now: number) {
     if (dt >= 1) { kbIn = (s.stats.in - netIn) / dt / 1024; kbOut = (s.stats.out - netOut) / dt / 1024; netIn = s.stats.in; netOut = s.stats.out; netT = now; }
     if (now - pingT > 2000) { pingT = now; s.ping(); }
   }
-  if (settings.overlay) {
+  $("perf").style.display = overlay ? "" : "none";
+  if (overlay) {
     const p = view.perf(), mark = (v: number, max: number) => `<span class="${v <= max ? "ok" : "bad"}">${v <= max ? "ok" : "OVER"}</span>`;
     const hostOut = host ? `\nhost   tick ${hostTickMs.toFixed(2)} ms   players ${host.sim.players.size}   items ${host.sim.items.length}` : "";
     $("perf").innerHTML =
@@ -226,34 +253,36 @@ function hud(now: number) {
   const snap = s?.latest;
   $("roster").innerHTML = snap && s ? s.roster.map((r) => {
     const p = snap.players.find((x) => x.slot === r.slot);
-    return `<div class="${r.connected ? "" : "away"}">${r.name}${r.slot === s.slot ? " (you)" : ""}${r.connected ? "" : " (away)"}<span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>$${p?.cash ?? 0}</div>`;
+    return `<li class="${r.connected ? "" : "away"}"><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? ' <span class="tag">YOU</span>' : ""}${r.connected ? "" : " (away)"}<span class="cash">$${p?.cash ?? 0}</span></li>`;
   }).join("") : "";
-  $("code").style.display = roomCode && mode !== "menu" ? "" : "none";
-  if (roomCode) $("code").innerHTML = `ROOM <b>${roomCode}</b>${mode === "host" ? " &nbsp;share this code" : ""}`;
+  $("lp-code-row").classList.toggle("hidden", !roomCode);
+  $("lp-code").textContent = roomCode;
 
   // what you carry, your stash and your materials
   const live = !!s && s.status === "live" && mode !== "shot";
   if (live) {
     const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined;
+    const slot = (id: string, text: string | undefined) => { const el = $(id); el.textContent = text ?? "empty"; el.classList.toggle("filled", !!text); };
+    slot("slot-hand", held && LOOT[held.kind].name);
+    for (let i = 0; i < POCKETS; i++) slot("slot-" + i, inv.pockets[i] !== undefined ? LOOT[inv.pockets[i]].name : undefined);
+    const tier = held ? CARRY[LOOT[held.kind].carry] : null;
+    $("weight").innerHTML = tier && tier.speed < 1 ? `<b>HEAVY LOAD</b> ${Math.round((1 - tier.speed) * 100)}% slower${tier.noSprint ? ", too heavy to sprint" : ""}` : "";
     const stashCash = inv.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
-    $("inv").innerHTML =
-      `<b>Hands</b> ${held ? `${LOOT[held.kind].name} <i>(${CARRY[LOOT[held.kind].carry].label})</i>` : "empty"}<br>` +
-      `<b>Pockets</b> ${inv.pockets.length}/${POCKETS}${inv.pockets.length ? ": " + inv.pockets.map((k) => LOOT[k].name).join(", ") : ""}<br>` +
-      `<b>Stash</b> ${inv.bank.length ? `${inv.bank.length} banked (worth $${stashCash} at the stall). Next: ${LOOT[inv.bank[0].kind].name}` : "nothing banked"}<br>` +
-      `<b>Materials</b> ${MATERIALS.map((m) => `${inv.mats[m]} ${MATERIAL_NAME[m]}`).join(" &middot; ")}`;
+    $("stash").innerHTML =
+      `<b>STASH</b> ${inv.bank.length ? `${inv.bank.length} banked, worth $${stashCash}<br>next out: ${LOOT[inv.bank[0].kind].name}` : "nothing banked yet"}<br>` +
+      `<b>PARTS</b> ${MATERIALS.map((m) => `${inv.mats[m]} ${MATERIAL_NAME[m]}`).join(" &middot; ")}`;
   }
-  $("inv").style.display = live ? "" : "none";
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   let prompt = "";
   if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
-    else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take the ${k.name}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
+    else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
-    else if (t?.k === "sell") prompt = key("E", `SELL the ${LOOT[t.kind].name} for $${LOOT[t.kind].cash}`);
-    else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("Q", "drop")}`;
-    else if (t?.k === "home") prompt = `Get it home to your fort to bank it &nbsp; ${key("Q", "drop")}`;
-    if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("G", `SALVAGE the ${LOOT[sv].name}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
+    else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
+    else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("G", "drop")}`;
+    else if (t?.k === "home") prompt = `Get it home to your fort to bank it &nbsp; ${key("G", "drop")}`;
+    if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
   }
   $("prompt").innerHTML = prompt;
   const b = $("banner");
@@ -261,7 +290,20 @@ function hud(now: number) {
   b.style.display = msg ? "block" : "none"; b.textContent = msg;
 }
 
+/** "the ladder", but never "the THE GOLDEN DUCK" */
+const the = (n: string) => (/^the /i.test(n) ? n : "the " + n), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The stamina bar and the dodge chip: every frame, but the page is only touched when they change. */
+let stamW = -1, stamWinded = false, dodgeReady = true;
+function vitals() {
+  const m = session!.me, w = Math.round(m.stamina * 100), ready = m.dodgeCd <= 0 && !m.carryHeavy;
+  if (w !== stamW) { stamW = w; $("stamina-fill").style.width = w + "%"; }
+  if (m.winded !== stamWinded) { stamWinded = m.winded; $("stamina").classList.toggle("winded", m.winded); }
+  if (ready !== dodgeReady) { dodgeReady = ready; $("dodge-pip").classList.toggle("ready", ready); }
+}
+
 // ------------------------------------------------------------------------------------------------ the frame
+const feel = new Feel();
 let lastT = performance.now(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
 const G0 = FLAG.connected | FLAG.grounded;
@@ -284,14 +326,15 @@ function frame(now: number) {
   if (s && s.status === "live") {
     if (!yawSet && s.latest?.own) { yaw = s.latest.own.yaw; yawSet = true; }
     acc = Math.min(acc + dt, 0.25);
-    while (acc >= 1 / 60) { s.input(readInput()); acc -= 1 / 60; }
+    while (acc >= 1 / 60) { s.input(readInput()); feel.step(s.me); acc -= 1 / 60; }
+    feel.voicePitch = 0.85 + Math.max(0, s.slot) * 0.12;
     for (const e of s.events.splice(0)) onEvent(e);
     const m = s.me, v = s.view();
     const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
     // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
     const at = s.renderPos(acc * 60, dt, eyePos);
-    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed };
-    view.setEyeHeight(knocked ? 0.5 : m.slideT > 0 ? PLAYER.slideEyeHeight : m.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight, dt);
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall) };
+    vitals();
     for (const p of v.players) {
       if (p.me) {
         const flags = FLAG.connected | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0) | (knocked ? FLAG.knocked : 0) | (m.mantleT > 0 ? FLAG.mantling : 0);
@@ -305,8 +348,8 @@ function frame(now: number) {
       });
     }
   } else {
-    const a = now * 0.00006; // the menu's slow look over the yard and the street
-    view.lookFrom(Math.sin(a) * 30, 16, -24 + Math.cos(a) * 10, 0, 1.2, -20, 55);
+    const a = now * 0.00005; // the title's slow drift along the street, shopfronts on one side and the yard's gate on the other
+    view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62);
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   view.frame(dt, eye, players, items, settings.pratfall, crowd.length ? [...staff, ...crowd] : staff);
@@ -360,30 +403,93 @@ function showcase(dt: number) {
 }
 
 // ------------------------------------------------------------------------------------------------ boot
+const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
+const HELP = "WASD move / SHIFT sprint / SPACE jump + climb / C crouch + slide / Q dodge / E take, bank, sell / G drop / X salvage / ESC menu";
 function begin(m: typeof mode) {
   mode = m;
-  $("menu").style.display = "none";
-  $("cross").style.display = m === "shot" ? "none" : "";
-  $("help").textContent = m === "shot" ? "" : "Click to play. WASD, mouse, SHIFT sprint, SPACE jump, C crouch/slide, F dodge. E take / bank / sell, G salvage, Q drop. N night, V staff sight, P pratfall cam, F3 numbers.";
+  show("title", false); show("loading", false);
+  stopMusic();
+  show("hud", m !== "shot");
+  $("help").textContent = m === "shot" ? "" : HELP;
+  $("lp-title").textContent = m === "solo" ? "THE YARD (SOLO)" : "THE YARD";
+  if (m === "shot" || TEST) return;
+  sfx.join();
+  grabMouse();
+  setTimeout(() => { if (!locked() && playing() && !ended) pause(true); }, 500);
 }
-function menu() {
-  $("menu").style.display = "flex"; $("cross").style.display = "none";
-  ($("name") as HTMLInputElement).value = store.get("rb.name") ?? "";
-  ($("night") as HTMLInputElement).checked = settings.night;
-  ($("pratfall") as HTMLInputElement).checked = settings.pratfall;
-  ($("night") as HTMLInputElement).onchange = (e) => { settings.night = (e.target as HTMLInputElement).checked; store.set("rb.night", settings.night ? "1" : "0"); view.setNight(settings.night); };
-  ($("pratfall") as HTMLInputElement).onchange = (e) => { settings.pratfall = (e.target as HTMLInputElement).checked; store.set("rb.pratfall", settings.pratfall ? "1" : "0"); };
-  const go = (fn: () => Promise<void>, m: typeof mode) => async () => {
-    store.set("rb.name", ($("name") as HTMLInputElement).value);
-    $("err").textContent = "Connecting...";
-    try { await fn(); begin(m); } catch (e) { $("err").textContent = String((e as Error)?.message ?? e).replace(/^Error: /, "") || "Couldn't connect."; host = null; session = null; }
+function closeCards() { show("settings", false); show("how", false); }
+
+function syncSettingsUI(s: Settings) {
+  document.querySelectorAll<HTMLInputElement>("[data-setting]").forEach((el) => {
+    const k = el.dataset.setting as keyof Settings;
+    if (el.type === "checkbox") el.checked = Boolean(s[k]); else el.value = String(s[k]);
+  });
+  const fv = document.querySelector<HTMLElement>('[data-val="fov"]');
+  if (fv) fv.textContent = `(${s.fov}°)`;
+}
+function wireUi() {
+  document.querySelectorAll<HTMLInputElement>("[data-setting]").forEach((el) => el.addEventListener("input", () => {
+    updateSettings({ [el.dataset.setting as keyof Settings]: el.type === "checkbox" ? el.checked : Number(el.value) } as Partial<Settings>);
+  }));
+  onSettingsChange((s) => {
+    syncSettingsUI(s);
+    overlay = s.showFps;
+    if (view.night !== s.night) view.setNight(s.night);
+  });
+  syncSettingsUI(settings);
+  document.querySelectorAll<HTMLElement>(".btn").forEach((b) => {
+    b.addEventListener("mouseenter", () => sfx.uiHover());
+    b.addEventListener("click", () => sfx.uiClick());
+  });
+  const open = (id: string) => () => show(id, true), close = (id: string) => () => { sfx.uiBack(); show(id, false); };
+  $("btn-settings").onclick = $("btn-pause-settings").onclick = open("settings");
+  $("btn-how").onclick = $("btn-pause-how").onclick = open("how");
+  $("btn-settings-close").onclick = close("settings");
+  $("btn-how-close").onclick = close("how");
+  $("btn-resume").onclick = () => { pause(false); grabMouse(); };
+  $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
+  const copy = () => {
+    const link = `${location.origin}${location.pathname}?room=${roomCode}`;
+    void navigator.clipboard?.writeText(link).then(() => { sfx.copied(); toast("Invite link copied. Send it to a friend!"); }, () => toast(`Room code: ${roomCode}`));
   };
-  $("host").onclick = go(() => startHosting(true), "host");
-  $("solo").onclick = go(() => startHosting(false), "solo");
-  $("join").onclick = go(() => join(($("joincode") as HTMLInputElement).value), "join");
+  $("btn-copy").onclick = $("btn-pause-copy").onclick = copy;
+  whenAudioUnlocked(() => show("sound-hint", false));
+  $("build").textContent = "build " + __BFB_BUILD__;
 }
 
-$("perf").style.display = settings.overlay ? "" : "none";
+function menu() {
+  show("title", true);
+  startTitleMusic();
+  const nameEl = $("name") as HTMLInputElement, status = $("err");
+  nameEl.value = settings.playerName;
+  const say = (text: string, error = false) => { status.textContent = text; status.classList.toggle("error", error); };
+  const go = (fn: () => Promise<void>, m: typeof mode, waiting: string) => async () => {
+    updateSettings({ playerName: nameEl.value.trim().slice(0, 16) });
+    say("");
+    $("loading-text").textContent = waiting;
+    show("loading", true);
+    // (the matchmaker is on a free plan and dozes off: its first answer of the day can take most of a minute)
+    const slow = setTimeout(() => { $("loading-text").textContent = "Waking up the matchmaker (the first room of the day can take a minute)..."; }, 5000);
+    try { await fn(); begin(m); }
+    catch (e) { show("loading", false); sfx.error(); say(String((e as Error)?.message ?? e).replace(/^Error: /, "") || "Couldn't connect.", true); host = null; session = null; }
+    finally { clearTimeout(slow); }
+  };
+  const codeEl = $("joincode") as HTMLInputElement;
+  $("host").onclick = go(() => startHosting(true), "host", "Folding cardboard...");
+  $("solo").onclick = go(() => startHosting(false), "solo", "Folding cardboard...");
+  $("join").onclick = () => { if (codeEl.value.trim().length < 4) { sfx.error(); say("Type the room code your friend gave you.", true); codeEl.focus(); } else void go(() => join(codeEl.value), "join", "Knocking on the fort...")(); };
+  codeEl.addEventListener("keydown", (e) => { if (e.key === "Enter") $("join").click(); });
+  // an invite link (?room=CODE): one big button
+  const invited = (q.get("room") ?? "").trim().toUpperCase();
+  if (invited) {
+    $("invite-code").textContent = invited;
+    show("invite", true); show("main-menu", false);
+    $("btn-accept").onclick = go(() => join(invited), "join", "Knocking on the fort...");
+    $("btn-decline").onclick = () => { show("invite", false); show("main-menu", true); };
+  }
+}
+
+wireUi();
 if (SHOT) {
   begin("shot");
   if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The original look: beans, thick outlines, flat colour. Shop dressing is built in code from the measured plans; the loot and the box forts are the asset workshop&#39;s models.</small>`; }

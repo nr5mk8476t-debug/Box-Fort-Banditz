@@ -3,64 +3,152 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" href="data:," />
-<title>Box Fort Banditz: the rebuild (prototype)</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1722; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: #fff; user-select: none; }
-  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  #perf { position: fixed; left: 8px; top: 8px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; background: rgba(12, 10, 18, 0.78); padding: 8px 10px; border-radius: 6px; white-space: pre; pointer-events: none; min-width: 250px; }
-  #perf b { color: #ffd23c; font-weight: 600; } #perf .ok { color: #8fe38f; } #perf .bad { color: #ff7a6a; }
-  #roster { position: fixed; right: 12px; top: 10px; text-align: right; font-size: 17px; font-weight: 700; text-shadow: 0 2px 0 #0008; }
-  #roster .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 6px 0 10px; border: 2px solid #0008; vertical-align: -1px; }
-  #roster .away { opacity: 0.5; }
-  #code { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(12, 10, 18, 0.7); padding: 6px 14px; border-radius: 8px; font-weight: 700; letter-spacing: 1px; }
-  #code b { color: #ffd23c; letter-spacing: 4px; font-size: 20px; }
-  #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0009; }
-  #prompt { position: fixed; left: 50%; bottom: 16%; transform: translateX(-50%); font-size: 22px; font-weight: 800; text-shadow: 0 2px 0 #000a, 0 0 12px #0008; text-align: center; }
-  #prompt kbd { background: #ffd23c; color: #221; border-radius: 6px; padding: 1px 9px; margin-right: 6px; font-family: inherit; }
-  #prompt small { display: block; font-size: 14px; font-weight: 600; opacity: 0.95; margin-top: 3px; }
-  #inv { position: fixed; right: 12px; bottom: 34px; background: rgba(12, 10, 18, 0.72); padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; max-width: 420px; display: none; }
-  #inv b { color: #ffd23c; display: inline-block; width: 72px; } #inv i { opacity: 0.75; }
-  #toasts { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; font-size: 26px; font-weight: 900; text-shadow: 0 3px 0 #000a; pointer-events: none; }
-  #toasts div { animation: pop 2.4s forwards; } @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 10% { transform: scale(1.15); opacity: 1; } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
-  #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(12, 10, 18, 0.88); padding: 18px 28px; border-radius: 12px; font-size: 22px; font-weight: 800; text-align: center; display: none; }
-  #label { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.72)); font-weight: 800; font-size: 20px; display: none; }
-  #label small { display: block; font-weight: 500; font-size: 14px; opacity: 0.9; margin-top: 2px; }
-  #help { position: fixed; left: 10px; bottom: 8px; font-size: 13px; opacity: 0.85; text-shadow: 0 1px 0 #000; }
-  #menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(20, 16, 28, 0.55); }
-  #menu .card { background: #f1dfb4; color: #2a2018; border: 5px solid #2a2018; border-radius: 14px; padding: 22px 28px; width: 470px; box-shadow: 10px 10px 0 #0006; transform: rotate(-0.6deg); }
-  #menu h1 { margin: 0; font-size: 34px; letter-spacing: 1px; } #menu h2 { margin: 2px 0 14px; font-size: 14px; font-weight: 600; opacity: 0.75; }
-  #menu label { display: block; font-weight: 700; margin: 10px 0 4px; font-size: 14px; }
-  #menu input[type=text] { font: inherit; font-weight: 700; padding: 8px 10px; border: 3px solid #2a2018; border-radius: 8px; background: #fff8e6; width: 180px; text-transform: none; }
-  #menu button { font: inherit; font-weight: 900; padding: 9px 16px; border: 3px solid #2a2018; border-radius: 9px; background: #ffd23c; cursor: pointer; margin-right: 6px; box-shadow: 3px 3px 0 #2a2018; }
-  #menu button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2a2018; } #menu button.on { background: #ff5a3c; color: #fff; }
-  #menu .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } #menu .err { color: #b5241a; font-weight: 700; min-height: 20px; margin-top: 8px; }
-  #menu .small { font-size: 13px; opacity: 0.85; margin-top: 12px; line-height: 1.45; }
-</style>
+<title>Box Fort Banditz</title>
+<meta name="description" content="A chaotic 3D multiplayer party game about building a ridiculous cardboard empire in the city of Trashington." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='18' width='48' height='38' rx='3' fill='%23c9955b' stroke='%231b1420' stroke-width='5'/><path d='M8 18 L20 6 L44 6 L56 18' fill='%23a8743f' stroke='%231b1420' stroke-width='5'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" tabindex="0" aria-label="Box Fort Banditz game view"></canvas>
+
+<!-- TITLE -->
+<section id="title" class="screen hidden">
+  <div class="title-panel">
+    <h1 class="logo" aria-label="Box Fort Banditz">
+      <span class="logo-line l1">BOX FORT</span>
+      <span class="logo-line l2">BANDITZ</span>
+    </h1>
+    <p class="tagline">From one soggy box to the Mayor's office of <b>Trashington</b>.</p>
+
+    <label class="field">
+      <span>Your bandit name</span>
+      <input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" />
+    </label>
+
+    <div id="invite" class="card invite hidden">
+      <div class="invite-label">You've been invited to room</div>
+      <div id="invite-code" class="code-big">-----</div>
+      <button id="btn-accept" class="btn btn-go">JOIN THE FORT PARTY</button>
+      <button id="btn-decline" class="btn-link">no thanks, show the main menu</button>
+    </div>
+
+    <div id="main-menu" class="menu">
+      <button id="host" class="btn btn-go btn-big">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
+      <div class="join-row">
+        <input id="joincode" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code" />
+        <button id="join" class="btn btn-small">JOIN</button>
+      </div>
+      <button id="solo" class="btn">PLAY SOLO</button>
+      <div class="two">
+        <button id="btn-how" class="btn btn-quiet">HOW TO PLAY</button>
+        <button id="btn-settings" class="btn btn-quiet">SETTINGS</button>
+      </div>
+    </div>
+    <p id="err" class="status" role="status" aria-live="polite"></p>
+  </div>
+  <div class="title-footer">
+    <span class="badge">THE REBUILD</span> <span id="build"></span>
+    <span id="sound-hint" class="sound-hint">Click anywhere to turn the sound on</span>
+    <a id="old-link" href="../">play the old game</a>
+  </div>
+</section>
+
+<!-- LOADING -->
+<section id="loading" class="screen hidden">
+  <div class="loading-box"><div class="spinner-box"></div><p id="loading-text">Folding cardboard...</p></div>
+</section>
+
+<!-- HUD -->
+<section id="hud" class="hidden">
+  <div id="cross"></div>
+  <div id="lobby" class="card hud-card">
+    <div class="lp-title" id="lp-title">THE YARD</div>
+    <div id="lp-code-row" class="lp-code-row hidden"><span>Room</span> <b id="lp-code">-----</b><button id="btn-copy" class="btn btn-tiny">COPY LINK</button></div>
+    <ul id="roster"></ul>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="prompt" class="prompt" aria-live="polite"></div>
+  <div id="vitals" class="vitals">
+    <div id="stamina" class="vital stamina" aria-label="Stamina">
+      <svg class="vicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 4 13.5h6.2L8.8 22.5 20 9.5h-6.4z" fill="#ffd23c" stroke="#1b1420" stroke-width="2" stroke-linejoin="round"/></svg>
+      <div class="vbar"><div id="stamina-fill" class="vfill"></div></div>
+      <span id="dodge-pip" class="dodge-chip ready" title="Dodge (Q) ready">Q</span>
+      <span class="winded-label">WINDED!</span>
+    </div>
+    <div id="weight" class="weight"></div>
+  </div>
+  <div id="stash" class="stash"></div>
+  <div id="pockets" class="pockets" aria-label="What you're carrying">
+    <div class="slot-wrap"><span class="slot-label">IN HANDS</span><div id="slot-hand" class="slot hand">empty</div></div>
+    <div class="slot-wrap"><span class="slot-label">POCKET 1</span><div id="slot-0" class="slot">empty</div></div>
+    <div class="slot-wrap"><span class="slot-label">2</span><div id="slot-1" class="slot">empty</div></div>
+    <div class="slot-wrap"><span class="slot-label">3</span><div id="slot-2" class="slot">empty</div></div>
+    <div class="slot-wrap"><span class="slot-label">4</span><div id="slot-3" class="slot">empty</div></div>
+  </div>
+  <div id="help" class="controls-hint"></div>
+</section>
 <div id="perf"></div>
-<div id="roster"></div>
-<div id="code" style="display:none"></div>
-<div id="cross"></div>
-<div id="prompt"></div>
-<div id="toasts"></div>
-<div id="inv"></div>
 <div id="banner"></div>
 <div id="label"></div>
-<div id="help"></div>
-<div id="menu"><div class="card">
-  <h1>BOX FORT BANDITZ</h1>
-  <h2>The rebuild: prototype (RB2). The yard, one street, four grey-box shops to rob.</h2>
-  <label>Your name</label><input type="text" id="name" maxlength="16" />
-  <label>Play</label>
-  <div class="row"><button id="host">HOST A YARD</button><button id="solo">ON MY OWN</button></div>
-  <div class="row" style="margin-top:8px"><input type="text" id="joincode" placeholder="ROOM CODE" maxlength="6" style="width:120px;text-transform:uppercase" /><button id="join">JOIN</button></div>
-  <div class="row" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="night" /> Night</label><label style="margin:0 0 0 14px"><input type="checkbox" id="pratfall" /> Pratfall cam</label></div>
-  <div class="err" id="err"></div>
-  <div class="small">WASD move, mouse look, SHIFT sprint, SPACE jump, C crouch (slide from a sprint), F dodge.<br>E take / bank / sell, G salvage, Q drop. N night, V staff sight, P pratfall cam, F3 numbers.<br>Rob a shop, get it home to your fort to BANK it, then SELL it at the stall or SALVAGE it at home.<br>Mind the banana peels.</div>
-</div></div>
+
+<!-- PAUSE -->
+<section id="pause" class="screen dim hidden">
+  <div class="card pause-card">
+    <h2>PAUSED-ISH</h2>
+    <p class="small" id="pause-note">The game keeps running for everyone else.</p>
+    <button id="btn-resume" class="btn btn-go">CLICK TO PLAY</button>
+    <button id="btn-pause-copy" class="btn">COPY INVITE LINK</button>
+    <button id="btn-pause-how" class="btn btn-quiet">HOW TO PLAY</button>
+    <button id="btn-pause-settings" class="btn btn-quiet">SETTINGS</button>
+    <button id="btn-leave" class="btn btn-danger">LEAVE</button>
+  </div>
+</section>
+
+<!-- HOW TO PLAY -->
+<section id="how" class="screen dim hidden" role="dialog" aria-modal="true">
+  <div class="card settings-card">
+    <h2>HOW TO PLAY</h2>
+    <ol class="how-steps">
+      <li><b>Rob the shops.</b> Anything with a thick outline on a shelf can be taken. Small things go in your pockets; big things fill your hands and slow you down.</li>
+      <li><b>Get it home.</b> Stand on your fort's mat and press <span class="key">E</span> to BANK what you're carrying. It isn't yours until it's banked.</li>
+      <li><b>Cash or parts.</b> Take banked loot to the SELL stall for cash, or SALVAGE it at your fort for materials. Not both.</li>
+    </ol>
+    <table class="keys">
+      <tr><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></td><td>move</td><td><span class="key">E</span></td><td>take / bank / sell</td></tr>
+      <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td><span class="key">G</span></td><td>drop what's in your hands</td></tr>
+      <tr><td><span class="key">SPACE</span></td><td>jump, and climb ledges</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>
+      <tr><td><span class="key">C</span></td><td>crouch (belly slide from a sprint)</td><td><span class="key">N</span></td><td>day / night</td></tr>
+      <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">ESC</span></td><td>menu</td></tr>
+    </table>
+    <p class="small">Mind the banana peels.</p>
+    <button id="btn-how-close" class="btn btn-go">GOT IT</button>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="card settings-card">
+    <h2 id="settings-title">SETTINGS</h2>
+    <div class="settings-grid">
+      <label>Master volume <input type="range" min="0" max="1" step="0.05" data-setting="masterVolume" /></label>
+      <label>Music volume <input type="range" min="0" max="1" step="0.05" data-setting="musicVolume" /></label>
+      <label>Sound effects volume <input type="range" min="0" max="1" step="0.05" data-setting="sfxVolume" /></label>
+      <label class="check"><input type="checkbox" data-setting="muted" /> Mute everything</label>
+      <label>Mouse sensitivity <input type="range" min="0.2" max="3" step="0.05" data-setting="mouseSensitivity" /></label>
+      <label class="check"><input type="checkbox" data-setting="invertY" /> Invert mouse Y</label>
+      <label>Field of view <span class="val" data-val="fov"></span> <input type="range" min="70" max="110" step="1" data-setting="fov" /></label>
+      <label>Screen shake <input type="range" min="0" max="1" step="0.1" data-setting="screenShake" /></label>
+      <label class="check"><input type="checkbox" data-setting="reducedMotion" /> Reduced motion (no head bob / camera sway)</label>
+      <label class="check"><input type="checkbox" data-setting="pratfall" /> Pratfall cam (the camera pops out to watch you fall over)</label>
+      <label class="check"><input type="checkbox" data-setting="night" /> Night</label>
+      <label class="check"><input type="checkbox" data-setting="showFps" /> Show the numbers (frame time, draws, network: F3)</label>
+    </div>
+    <button id="btn-settings-close" class="btn btn-go">DONE</button>
+  </div>
+</section>
+
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -2,6 +2,33 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB4: it plays like the old game: the same feel, sounds and music, and a new main menu (2026-12-06)
+
+Blake: "I want it to practically play like the old game, implement a newer version of the main menu and also add the
+same music. Add the same movement. Lethal Company style movement." Full write-up: `docs/rebuild/RB4-old-feel.md`.
+- **The movement rules were already the old game's** (the rebuild runs `shared/src/movement.ts`). What was missing was
+  the feel around them, now carried over number for number in `rebuild/src/feel.ts`: the 90-degree-wide view (it was
+  108, which made everything look slower), the wider view at a sprint, the head bob, the lean into a strafe, the
+  camera dip on landing, the shake, the mouse sensitivity and look limits.
+- **The old controls:** Q dodge, G drop, C crouch (Ctrl is gone: Ctrl+W shuts the tab), arrow keys. Salvage moved
+  to X.
+- **The same sounds and music:** `rebuild/src/audio.ts` is the old game's sound code, copied: the title tune on the
+  menu; footsteps by pace, jump, landing, slide, dodge, the climbing grunt, the winded gasp; taking, pocketing,
+  banking, selling, salvaging.
+- **The main menu:** the old title's style over a slow drift down the new street: name, CREATE ROOM, CODE + JOIN,
+  PLAY SOLO, HOW TO PLAY (new), SETTINGS; invite links (`?room=CODE`); a loading card; the PAUSED-ISH card on ESC
+  with COPY INVITE LINK and LEAVE; the old settings (volumes, sensitivity, invert Y, view angle, shake, reduced
+  motion) plus the pratfall cam, night and the numbers. Settings start from what you had in the old game.
+- **The HUD in the old style:** the stamina bar with WINDED! and the dodge chip, slots for hands and pockets, paper
+  toasts, the room card with COPY LINK. The numbers overlay is off unless you press F3.
+- **Smaller hands** (26% down on RB3): at the old view angle they covered too much.
+- **Tests:** 55 headless pass (5 new, `rebuild/test/feel.test.ts`); typecheck passes; two-browser e2e 51/51 at 0 ms (the 110 ms run is noted in the next commit).
+- **Performance:** nothing was added to the 3D scene: the yard view is still 42 meshes, 36 draws, 144 thousand
+  triangles. The feel code is a few sums a frame. Sound is generated in code, so the download grew by the code only
+  (the game's own code is 153 KB and its styles 11 KB before compression). Frame times on this software-rendering box are relative only and were not re-measured.
+- **Not checked:** how it sounds and how the camera feels on a real screen: this box has no speakers and no GPU.
+- **Not done yet from the old game:** throwing, punching, searching, staff that react, cops, people, traffic.
+
 ## RB3.1: the stutter fixed: the camera is blended between simulation steps (2026-12-06)
 
 Blake: "I like it. It feels a bit stuttery though... see how clean [the old game] plays."

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildYard, buildPools, buildSky, rz, ryaw, ALL_PARTS } from "./world.js";
+import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, handsGeometry, type Outfit, type Pose } from "./bean.js";
 import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
@@ -26,7 +27,10 @@ const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6,
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose> }
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
-export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number }
+/** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
+export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel }
+/** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
+const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
 export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number }
 
 async function loadGeometry(loader: GLTFLoader, url: string): Promise<THREE.BufferGeometry> {
@@ -226,12 +230,15 @@ export class View {
     this.pratfall += (want - this.pratfall) * Math.min(1, dt * (want ? 9 : 5));
     if (this.pratfall < 0.002) this.pratfall = 0;
     if (eye) {
-      this.bob += dt * eye.speed * 1.6;
+      const c = eye.cam;
+      if (c) this.bob = c.phase; else this.bob += dt * eye.speed * 1.6;
       const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw);
       const bobY = Math.sin(this.bob) * 0.035 * Math.min(1, eye.speed / 6);
-      this.camera.position.set(eye.x, eye.y + this.eyeH + bobY, rz(eye.z));
-      if (this.camera.fov !== 76) { this.camera.fov = 76; this.camera.updateProjectionMatrix(); }
-      this.camera.rotation.set(eye.pitch, -eye.yaw, 0, "YXZ");
+      this.camera.position.set(eye.x, eye.y + (c ? c.eyeY : this.eyeH + bobY), rz(eye.z));
+      // (the old game's view angle is HORIZONTAL: 90 degrees wide on any screen shape)
+      const fov = c ? 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) / this.camera.aspect) * 180 / Math.PI : 76;
+      if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+      this.camera.rotation.set(eye.pitch + (c ? c.dPitch : 0), -eye.yaw - (c ? c.dYaw : 0), c ? c.roll : 0, "YXZ");
       if (this.pratfall > 0) {
         const k = this.pratfall * this.pratfall * (3 - 2 * this.pratfall);
         const q1 = this.camera.quaternion.clone(), p1 = this.camera.position.clone();
@@ -247,9 +254,10 @@ export class View {
     if (this.hands.visible && eye && meP) {
       this.hands.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
       this.handsUp += ((meP.held > 0 ? 1 : 0) - this.handsUp) * Math.min(1, dt * 10);
-      const walk = Math.min(1, eye.speed / 6);
-      this.hands.position.set(Math.sin(this.bob * 0.5) * 0.012 * walk, -0.03 + this.handsUp * 0.1 + Math.abs(Math.sin(this.bob * 0.5)) * 0.02 * walk, 0.03 - this.handsUp * 0.05);
-      this.hands.rotation.x = this.handsUp * 0.25;
+      const walk = Math.min(1, eye.speed / 6), k = this.fovK() * 0.74; // (a little smaller than RB3: they hid too much of the road)
+      this.hands.scale.set(k, k, 1);
+      this.hands.position.set(Math.sin(this.bob * 0.5) * 0.012 * walk * k, (-0.06 + this.handsUp * 0.05 + Math.abs(Math.sin(this.bob * 0.5)) * 0.02 * walk + (eye.cam ? eye.cam.hands * 0.06 : 0)) * k, 0.03 - this.handsUp * 0.05);
+      this.hands.rotation.x = this.handsUp * 0.16;
     }
     // ---- the beans
     const seen = new Set<number>();
@@ -281,7 +289,9 @@ export class View {
       if (it.inMyHands && eye && this.pratfall < 0.5) {
         // in your arms: held low and to the right, further out the bigger it is, so you can still see where you're going
         const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), big = Math.max(k.size[0], k.size[2]), out = 0.55 + big * 0.4, side = 0.3 + big * 0.36;
-        x = eye.x + fx * out + fz * side; z = eye.z + fz * out - fx * side; y = eye.y + Math.max(0.02, 1.0 - k.size[1] * 0.85) + Math.sin(this.bob) * 0.03; yaw = eye.yaw;
+        const fk = this.fovK(), camY = this.camera.position.y, sd = side * fk;
+        x = eye.x + fx * out + fz * sd; z = eye.z + fz * out - fx * sd; yaw = eye.yaw;
+        y = camY - (camY - (eye.y + Math.max(0.02, 1.0 - k.size[1] * 0.85))) * fk + Math.sin(this.bob) * 0.03;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));
@@ -307,6 +317,9 @@ export class View {
     if (Math.abs(x - tx) + Math.abs(z - tz) < 0.01) this.camera.up.set(0, 0, -1); // straight down: north at the top
     this.camera.lookAt(tx, ty, rz(tz));
   }
+
+  /** how much narrower (or wider) the view is than the one the hands were placed for */
+  private fovK() { return Math.tan(this.camera.fov * Math.PI / 360) / HANDS_TAN; }
 
   setEyeHeight(h: number, dt: number) { this.eyeH += (h - this.eyeH) * Math.min(1, dt * 12); }
 

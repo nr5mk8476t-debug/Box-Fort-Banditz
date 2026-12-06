@@ -51,8 +51,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     roofs, a skyline). Dressing is never solid: collision stays in the plans. In a shop, an OUTLINED thing on a shelf
     can be taken; plain blocks are decoration.
   - Roofs and upper floors are their own mesh so plan views can hide them (`?roof=0`).
-- **Waiting on Blake:** a play of `/v2/` and his verdict on the look (the beans, the dressed Screw Loose first), the
-  layouts and aisle widths, before the dressing is refined and before M3's cops (THE DUCK RUN, proposal section 7).
+- **RB4 (done):** it plays like the old game (Blake: "practically play like the old game... the same music... the same
+  movement. Lethal Company style movement"). Read `docs/rebuild/RB4-old-feel.md`.
+  - `rebuild/src/feel.ts`: the old game's camera feel and movement sounds, number for number. It never touches the
+    simulation. `render/view.ts` takes it as `Eye.cam`. The view angle is HORIZONTAL (90 by default), as in the old game.
+  - `rebuild/src/audio.ts` is the old game's sound code, copied; `settings.ts` is its settings (own storage key,
+    seeded from the old game's).
+  - The menu, pause, settings and HUD are `rebuild/index.html` + `src/ui.css` in the old game's style. Tests start
+    a match by URL (`?solo`, `?host`, `?join=CODE` with `test=1`); people use the menu or an invite link (`?room=CODE`).
+  - Keys are the old game's: Q dodge, G drop, C crouch (never Ctrl); X salvages; F is kept for throwing.
+  - `node tests/rb-menu-shots.mjs <dir>` takes the menu and first-person screenshots.
+- **Waiting on Blake:** a play of `/v2/` and his verdict on the feel (RB4), the look (the beans, the dressed Screw Loose
+  first), the layouts and aisle widths. Next from the old game: throwing and punching, then M3's cops (THE DUCK RUN,
+  proposal section 7).
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
