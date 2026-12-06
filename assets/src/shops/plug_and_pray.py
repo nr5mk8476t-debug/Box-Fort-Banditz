@@ -152,7 +152,7 @@ def cable_coil(k):
         k.ring((dx, dy, r + i * 0.03), R - i * 0.004, r, RUBBER if i != 1 else "#33333b", n=10, seg=5)
     for a in (115, 250):  # twist ties
         ar = math.radians(a)
-        k.box((R * math.cos(ar), R * math.sin(ar), 0.047), (0.046, 0.016, 0.104), RED, r=(0, 0, a))
+        k.box((R * math.cos(ar), R * math.sin(ar), 0.047), (0.042, 0.022, 0.1), RED, r=(0, 0, a))
     # the two ends, each to a plug
     k.tube([(0.07, -0.05, 0.077), (0.105, -0.09, 0.07), (0.13, -0.10, 0.03), (0.15, -0.085, 0.02)], r * 0.8, RUBBER,
            seg=5, steps=0)

@@ -7,8 +7,8 @@
    "metal": 1
   },
   "shop": "ticked_off",
-  "shopName": "",
-  "shopTier": "",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
   "centrepiece": false,
   "tris": 948,
   "kb": 83.1
@@ -639,7 +639,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 580,
-  "kb": 50.3
+  "kb": 50.4
  },
  "cable_coil": {
   "name": "CABLE COIL",
@@ -653,7 +653,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 556,
-  "kb": 44.3
+  "kb": 44.4
  },
  "smart_home_system": {
   "name": "THE SMART HOME SYSTEM",
@@ -667,7 +667,7 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 2118,
-  "kb": 220.9
+  "kb": 221.3
  },
  "remote_control": {
   "name": "REMOTE CONTROL",
@@ -917,6 +917,77 @@
   "tris": 1888,
   "kb": 122.9
  },
+ "pocket_watch": {
+  "name": "GOLD POCKET WATCH",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 3,
+   "metal": 1
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 524,
+  "kb": 43.8
+ },
+ "presentation_box": {
+  "name": "PRESENTATION BOX",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 2,
+   "luxury": 2
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 452,
+  "kb": 46.2
+ },
+ "watch_winder": {
+  "name": "WATCH WINDER",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 3,
+   "luxury": 3
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1788,
+  "kb": 127.6
+ },
+ "grandfather_clock": {
+  "name": "GRANDFATHER CLOCK",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "luxury": 2,
+   "metal": 2
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1988,
+  "kb": 126.1
+ },
+ "time_is_money": {
+  "name": "TIME IS MONEY",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 12,
+   "metal": 6
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": true,
+  "tris": 2120,
+  "kb": 181.6
+ },
  "inner_tube": {
   "name": "INNER TUBE",
   "tier": "pocket",
@@ -927,8 +998,8 @@
   "shopName": "WHEELIE DODGY CYCLES",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 340,
-  "kb": 22.9
+  "tris": 496,
+  "kb": 29.7
  },
  "bike_chain": {
   "name": "BIKE CHAIN",
@@ -940,8 +1011,8 @@
   "shopName": "WHEELIE DODGY CYCLES",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 624,
-  "kb": 67.2
+  "tris": 576,
+  "kb": 62.4
  },
  "bike_light": {
   "name": "BIKE LIGHT",
@@ -954,7 +1025,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 436,
-  "kb": 33.8
+  "kb": 33.7
  },
  "bike_wheel": {
   "name": "BIKE WHEEL",
@@ -967,8 +1038,8 @@
   "shopName": "WHEELIE DODGY CYCLES",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 632,
-  "kb": 40.9
+  "tris": 676,
+  "kb": 42.9
  },
  "bike_frame": {
   "name": "BIKE FRAME",
@@ -980,8 +1051,8 @@
   "shopName": "WHEELIE DODGY CYCLES",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 756,
-  "kb": 62.5
+  "tris": 832,
+  "kb": 62.6
  },
  "packing_crate": {
   "name": "PACKING CRATE",
@@ -993,8 +1064,8 @@
   "shopName": "WHEELIE DODGY CYCLES",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 2136,
-  "kb": 177.0
+  "tris": 1408,
+  "kb": 154.0
  },
  "the_third_wheel": {
   "name": "THE THIRD WHEEL",
@@ -1008,6 +1079,6 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 3472,
-  "kb": 259.7
+  "kb": 261.8
  }
 }

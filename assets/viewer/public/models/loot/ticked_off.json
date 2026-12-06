@@ -1,0 +1,73 @@
+{
+ "pocket_watch": {
+  "name": "GOLD POCKET WATCH",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 3,
+   "metal": 1
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 524,
+  "kb": 43.8
+ },
+ "presentation_box": {
+  "name": "PRESENTATION BOX",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 2,
+   "luxury": 2
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 452,
+  "kb": 46.2
+ },
+ "watch_winder": {
+  "name": "WATCH WINDER",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 3,
+   "luxury": 3
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1788,
+  "kb": 127.6
+ },
+ "grandfather_clock": {
+  "name": "GRANDFATHER CLOCK",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "luxury": 2,
+   "metal": 2
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1988,
+  "kb": 126.1
+ },
+ "time_is_money": {
+  "name": "TIME IS MONEY",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 12,
+   "metal": 6
+  },
+  "shop": "ticked_off",
+  "shopName": "TICKED OFF",
+  "shopTier": "high",
+  "centrepiece": true,
+  "tris": 2120,
+  "kb": 181.6
+ }
+}

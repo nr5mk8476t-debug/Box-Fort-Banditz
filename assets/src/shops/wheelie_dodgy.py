@@ -2,7 +2,7 @@
 import math
 
 from lib import Kit, rot, tr  # noqa: F401
-from loot import CREAM, INK, METAL, METAL_L, RED, RUBBER, STEEL, WOOD, WOOD_D, googly
+from loot import CREAM, INK, METAL, METAL_L, RED, RUBBER, STEEL, WOOD, WOOD_D
 from mathutils import Vector
 
 SHOP = dict(name="WHEELIE DODGY CYCLES", tier="low")
@@ -34,41 +34,41 @@ def C(k, M, loc, r1, r2, depth, col, r=(0, 0, 0), **kw):
 
 
 def inner_tube(k):
-    r = 0.026
-    n = 22
-    x0 = 0.035
+    r = 0.019
+    n = 26
+    x0 = 0.03
     pts = []
     for i in range(n):
         t = i * math.tau / n
-        x, y = 0.15 * math.cos(t) - 0.03, 0.115 * math.sin(t)
+        x, y = 0.165 * math.cos(t) - 0.035, 0.12 * math.sin(t) * (1 + 0.12 * math.sin(2 * t + 1))
         z = r
         if x > x0:  # this half's flopped back over the rest
-            f = min(1.0, (x - x0) / 0.035)
+            f = min(1.0, (x - x0) / 0.03)
             f = f * f * (3 - 2 * f)
             d = x - x0
-            x, y = x0 + 0.012 - d * 0.92, y * 1.04 + d * 0.25
-            z = r + f * 2.05 * r
+            x, y = x0 + 0.01 - d * 0.9, y * 0.8 + d * 0.45
+            z = r + f * 2.1 * r
         pts.append((x, y, z + 0.004 * math.sin(3 * t)))
     k.tube(pts, r, RUBBER, seg=6, closed=True, steps=0)
     # the valve
-    k.cyl((-0.155, 0.0, r + 0.004), 0.011, 0.009, 0.075, BRASS, r=(0, 62, 0), seg=6)
-    k.cyl((-0.193, 0.0, r + 0.024), 0.014, 0.014, 0.02, INK, r=(0, 62, 0), seg=6)
+    k.cyl((-0.175, 0.0, r + 0.004), 0.011, 0.009, 0.075, BRASS, r=(0, 62, 0), seg=6)
+    k.cyl((-0.213, 0.0, r + 0.024), 0.014, 0.014, 0.02, INK, r=(0, 62, 0), seg=6)
     # patches. Quite a lot of patches.
-    k.box((-0.10, 0.083, r * 1.9), (0.05, 0.04, 0.012), RED, r=(28, 8, 40))
-    k.box((-0.07, -0.098, r * 1.85), (0.04, 0.04, 0.012), "#f2871c", r=(-30, 0, -28))
-    k.box((0.0, 0.03, r * 4.02), (0.04, 0.045, 0.012), CREAM, r=(0, 0, 65))
+    for i, c in ((3, CREAM), (10, RED), (17, "#f2871c"), (22, RED)):
+        x, y, z = pts[i]
+        k.sphere((x, y, z + r * 0.75), (0.026, 0.026, 0.01), c, seg=6)
     return 0.04
 
 
 def bike_chain(k):
     grease = "#26252b"
-    k.sphere((0.0, 0.0, 0.0), (0.13, 0.115, 0.008), grease, seg=8)  # the puddle it's made
+    k.sphere((0.0, 0.0, 0.0), (0.12, 0.105, 0.005), grease, seg=6)  # the puddle it's made
     pts = []
     # a tail along the ground, then round and round into a heap
     for i in range(6):
         pts.append((0.16 - i * 0.012, -0.135 + i * 0.027 + 0.008 * math.sin(i * 2.0), 0.011))
     ang, rad, z = -0.2, 0.092, 0.011
-    for i in range(36):
+    for i in range(33):
         rad = 0.092 - i * 0.0019 + 0.008 * math.sin(i * 1.7)
         ang += 0.028 / max(rad, 0.02)
         z = 0.011 + i * 0.0021 + 0.004 * math.sin(i * 2.3)
@@ -108,11 +108,11 @@ def bike_light(k):
 
 
 def bike_wheel(k):
-    n = 16
-    zc = 0.055
+    n = 18
+    zc = 0.05
 
     def buck(a):
-        return 0.022 * math.sin(2 * a + 0.5) + 0.008 * math.sin(3 * a)
+        return 0.016 * math.sin(2 * a + 0.5)
 
     def circle(R, m=n):
         return [(R * math.cos(i * math.tau / m), R * math.sin(i * math.tau / m), zc + buck(i * math.tau / m) * R / 0.27)
@@ -144,56 +144,57 @@ def bike_wheel(k):
 
 
 def bike_frame(k):
-    """Built upright (u forward, v up, w sideways), then laid on its side."""
-    R = 0.024
-    parts = []  # (kind, args)
+    """Built upright (u forward, v up, w sideways); with no wheels it sits on its fork ends, leaning on a pedal."""
+    R = 0.026
+    parts = []
 
     def T(a, b, rad, col, seg=6):
         parts.append((a, b, rad, col, seg))
 
-    rear, bb, seat, head_t, head_b, tip = (-0.44, 0.04), (0.0, 0.0), (-0.11, 0.46), (0.42, 0.46), (0.45, 0.32), (0.57, 0.02)
+    rear, bb, seat, head_t, tip = (-0.44, 0.04), (0.0, 0.0), (-0.11, 0.46), (0.42, 0.46), (0.57, 0.02)
+    crown = (0.455, 0.29)
 
     def p3(p, w=0.0):
         return (p[0], w, p[1])
 
     T(p3(bb), p3(seat), R, PINK)  # seat tube
     T(p3(seat), p3(head_t), R, PINK)  # top tube
-    T(p3(bb), p3(head_b), R * 1.15, PINK)  # down tube
-    T(p3((0.415, 0.50)), p3((0.455, 0.29)), R * 1.3, PINK_D)  # head tube
+    T(p3(bb), p3((0.45, 0.32)), R * 1.15, PINK)  # down tube
+    T(p3((0.415, 0.50)), p3(crown), R * 1.3, PINK_D)  # head tube
     for s in (1, -1):
         T(p3(bb, s * 0.02), p3(rear, s * 0.06), R * 0.7, PINK)  # chain stays
         T(p3(seat, s * 0.02), p3(rear, s * 0.06), R * 0.6, PINK)  # seat stays
-        T(p3((0.455, 0.29), s * 0.05), p3(tip, s * 0.055), R * 0.7, METAL_L)  # the fork
-        T(p3(rear, s * 0.06), p3((rear[0] - 0.03, rear[1] - 0.01), s * 0.06), R * 0.9, STEEL)  # dropouts
-    T(p3((0.455, 0.29), -0.06), p3((0.455, 0.29), 0.06), R * 0.8, METAL_L)  # the fork's crown
-    T(p3(seat), p3((-0.135, 0.56)), R * 0.6, METAL_L)  # seat post
-    T(p3((0.415, 0.50)), p3((0.40, 0.60)), R * 0.6, METAL_L)  # stem
-    T(p3((0.40, 0.60), -0.23), p3((0.40, 0.60), 0.23), R * 0.6, METAL)  # the handlebars
+        T(p3(crown, s * 0.055), p3(tip, s * 0.055), R * 0.75, METAL_L)  # the fork
+        T(p3(rear, s * 0.06), p3((rear[0] - 0.035, rear[1] - 0.01), s * 0.06), R * 0.9, STEEL)  # dropouts
+    T(p3(crown, -0.07), p3(crown, 0.07), R * 0.85, METAL_L)  # the fork's crown
+    T(p3(seat), p3((-0.135, 0.57)), R * 0.6, METAL_L)  # seat post
+    T(p3((0.415, 0.50)), p3((0.39, 0.62)), R * 0.6, METAL_L)  # stem
+    T(p3((0.39, 0.62), -0.24), p3((0.39, 0.62), 0.24), R * 0.6, METAL)  # the handlebars
     for s in (1, -1):
-        T(p3((0.40, 0.60), s * 0.15), p3((0.40, 0.60), s * 0.25), R * 0.95, RUBBER)  # grips
-    T(p3(bb, -0.06), p3(bb, 0.06), R * 1.1, STEEL)  # bottom bracket
-    T(p3(bb, 0.06), p3((0.10, -0.10), 0.07), R * 0.55, METAL)  # one crank
-    T(p3((0.10, -0.10), 0.05), p3((0.10, -0.10), 0.14), R * 0.9, RUBBER, 5)  # ...and its pedal
+        T(p3((0.39, 0.62), s * 0.14), p3((0.39, 0.62), s * 0.26), R * 0.95, RUBBER)  # grips
+    T(p3(bb, -0.07), p3(bb, 0.07), R * 1.1, STEEL)  # bottom bracket
+    T(p3(bb, -0.07), p3((0.15, 0.0), -0.08), R * 0.55, METAL)  # the crank it leans on
+    T(p3((0.15, 0.0), -0.06), p3((0.15, 0.0), -0.17), R * 0.9, RUBBER, 5)  # ...and its pedal
+    T(p3(bb, 0.07), p3((-0.13, 0.07), 0.08), R * 0.55, METAL)
+    T(p3((-0.13, 0.07), 0.06), p3((-0.13, 0.07), 0.17), R * 0.9, RUBBER, 5)
 
-    lay = rot(0, -11.5, 0) @ rot(90, 0, 0)  # on its side, the front propped up on a handlebar
+    lay = rot(-7, 0, 0)
     zs = [(lay @ Vector(q)).z - rad for a, b, rad, col, seg in parts for q in (a, b)]
-    M = tr((0.0, 0.26, -min(zs))) @ lay
+    M = tr((-0.06, 0.0, -min(zs))) @ lay
     for a, b, rad, col, seg in parts:
         k.tube([P(M, a), P(M, b)], rad, col, seg=seg, steps=0)
     for p in (seat, head_t, bb, (0.44, 0.34)):  # fat welds
         k.sphere(P(M, p3(p)), (R * 1.35,) * 3, PINK_D, seg=6)
-    C(k, M, p3(bb, 0.05), 0.085, 0.085, 0.012, STEEL, r=(90, 0, 0), seg=10)  # the chainring
-    B(k, M, p3((-0.15, 0.60)), (0.24, 0.13, 0.055), INK, r=(0, 6, 0), bevel=0.02)  # the saddle
-    # streamers on the grips
-    for s in (1, -1):
-        g = Vector(p3((0.40, 0.60), s * 0.25))
+    C(k, M, p3(bb, -0.05), 0.095, 0.095, 0.012, STEEL, r=(90, 0, 0), seg=10)  # the chainring
+    B(k, M, p3((-0.15, 0.60)), (0.26, 0.15, 0.06), INK, r=(0, 4, 0), bevel=0.022, smooth=True)  # the saddle
+    B(k, M, p3((-0.03, 0.598)), (0.12, 0.07, 0.05), INK, r=(0, 4, 0), bevel=0.02, smooth=True)
+    for s in (1, -1):  # streamers on the grips
+        g = Vector(p3((0.39, 0.62), s * 0.26))
         for j, c in enumerate((YELLOW, "#3fd0ff", YELLOW)):
-            e = g + Vector((-0.02 + j * 0.02, s * 0.10, -0.05 - j * 0.015))
-            if s < 0:  # the lower ones are squashed flat on the ground
-                e = g + Vector((-0.07 + j * 0.07, s * 0.012, -0.09 + (j - 1) * 0.02))
-            k.tube([P(M, g), P(M, e)], [0.008, 0.005], c, seg=4, steps=0)
-    B(k, M, p3((0.39, 0.625), 0.09), (0.05, 0.05, 0.04), RED, bevel=0.012)  # a bell
-    return 0.12
+            e = g + Vector((-0.03 + j * 0.03, s * 0.05, -0.15 - (j % 2) * 0.03))
+            k.tube([P(M, g), P(M, e)], [0.009, 0.006], c, seg=4, steps=0)
+    k.dome(P(M, p3((0.39, 0.645), 0.10)), (0.04, 0.04, 0.035), RED, seg=8)  # a bell
+    return 0.15
 
 
 def packing_crate(k):
@@ -219,7 +220,9 @@ def packing_crate(k):
     k.box((0.05, 0.11, H + 0.085), (X + 0.02, 0.135, 0.024), PINE_L, r=(38, 0, 6), bevel=0.005)
     k.box((0.02, 0.085, H - 0.012), (X - 0.1, 0.16, 0.02), INK)  # the dark gap...
     for s in (1, -1):  # ...and who's in it
-        googly(k, (0.31, 0.085 + s * 0.035, H + 0.012), 0.032, s, look=(0.5, 0.6))
+        ex, ey, ez, er = 0.31, 0.085 + s * 0.035, H + 0.012, 0.032
+        k.sphere((ex, ey, ez), (er * 0.7, er, er), "#ffffff", seg=8)
+        k.sphere((ex + er * 0.5, ey + s * 0.2 * er, ez + 0.24 * er), (er * 0.3, er * 0.42, er * 0.42), INK, seg=6)
     for sx in (-0.34, 0.34):
         for y in (-0.225, 0.225):
             k.cyl((sx, y, H + 0.026), 0.012, 0.012, 0.006, STEEL, seg=5)  # nails
