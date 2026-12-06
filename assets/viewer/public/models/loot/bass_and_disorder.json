@@ -10,8 +10,8 @@
   "shopName": "BASS & DISORDER",
   "shopTier": "mid",
   "centrepiece": false,
-  "tris": 616,
-  "kb": 40.5
+  "tris": 586,
+  "kb": 39.0
  },
  "drum_pad": {
   "name": "DRUM PAD",
@@ -24,8 +24,8 @@
   "shopName": "BASS & DISORDER",
   "shopTier": "mid",
   "centrepiece": false,
-  "tris": 574,
-  "kb": 38.7
+  "tris": 612,
+  "kb": 40.4
  },
  "mixer": {
   "name": "MIXING DESK",
@@ -53,7 +53,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 798,
-  "kb": 73.6
+  "kb": 74.0
  },
  "amplifier": {
   "name": "AMPLIFIER",
@@ -67,7 +67,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1462,
-  "kb": 139.9
+  "kb": 139.3
  },
  "speaker_cabinet": {
   "name": "SPEAKER CABINET",
@@ -81,7 +81,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1474,
-  "kb": 105.3
+  "kb": 105.4
  },
  "stealth_tuba": {
   "name": "THE STEALTH EDITION TUBA",
@@ -94,7 +94,7 @@
   "shopName": "BASS & DISORDER",
   "shopTier": "mid",
   "centrepiece": true,
-  "tris": 2900,
-  "kb": 150.7
+  "tris": 3016,
+  "kb": 157.7
  }
 }
