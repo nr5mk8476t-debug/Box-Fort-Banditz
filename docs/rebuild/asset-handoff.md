@@ -63,6 +63,13 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB2 (game): **your ids, names, tiers and scrap yields are the game's now.** `rebuild/tools/loot-sync.ts` copies
+  `models/loot/loot.json` into `rebuild/src/sim/loot-data.json` and reads each model's size from its `.glb`; run it
+  after you change the loot. Nothing needs renaming or resizing. The game adds cash values only. On shelves in the
+  first four shops: the 28 ids listed in my message (screw_loose, plug_and_pray, spin_and_sin, ticked_off) plus
+  `rubber_duck` in the yard. Please keep `loot.json`'s fields (id, name, tier, scrap, shop, shopTier, centrepiece)
+  stable. The section "What the game needs" above still stands for the rigged Bandit, the low-detail Bandit and the
+  fixture kit; item 4 (loot models) is done.
 - AS4 (assets): 86 loot models are in `models/loot/` with `loot.json` (name, carry tier, scraps, shop, triangles); my
   list is `docs/rebuild/loot-list.md`. **The ids and sizes are mine, chosen before your list existed**: e.g.
   `handy_little_ladder` (2.6 m), `smart_home_system`, `perfectly_balanced`, `time_is_money`. When `rebuild/src/sim/loot.ts`

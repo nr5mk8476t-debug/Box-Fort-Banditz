@@ -23,7 +23,11 @@ can see.
 - **The shops are plans** (`rebuild/src/sim/shops.ts`): walls, doors, fixtures, loot spots, the keeper's post and the
   staff-only floor, written as you see them walking in. The same plan gives the collision, the drawing, the loot and
   the measurements.
-- **Loot** (`rebuild/src/sim/loot.ts`): 29 kinds, each with a cash value, a salvage yield and a carry tier.
+- **Loot** (`rebuild/src/sim/loot.ts`): the catalogue is the asset chat's `models/loot/loot.json` (86 kinds for all
+  twelve shops: id, name, carry tier, what it scraps into), copied into the game with each model's real size by
+  `rebuild/tools/loot-sync.ts`. One list, one set of ids, for both chats. The game adds only the cash value (a first
+  guess: by carry tier and how posh the shop is, plus a premium for luxury scrap). 28 kinds are on shelves in this
+  batch, plus THE GOLDEN DUCK.
   - Carry tiers: **pocket** (up to four, hands free), **hands**, **heave** (slower, no sprint), **drag** (slow).
   - Materials: wood, metal, electronics, rubber, luxury scrap. All five can be found in this batch. Luxury scrap is
     a trickle outside Ticked Off.
@@ -36,10 +40,13 @@ can see.
 - **Staff:** a keeper at each post and a guard in Ticked Off (the workshop's Bandit with a cream or dark hat). They
   stand; they don't react yet. Their view is drawn on the floor (yellow for keepers, red for the guard).
 - **Grey boxes:** walls are tinted by tier (low: brick red, mid: blue-grey, high: cream); fixtures are plain boxes
-  with their names painted on; loot is a box coloured by its main material. The duck, the Bandit and the forts are
-  the workshop's models.
-- **Picking up the workshop's models:** a file saved as `assets/viewer/public/models/loot/<id>.glb` replaces that
-  loot's grey box at the next build, with no code change.
+  with their names painted on.
+- **The loot is real:** every thing on a shelf is the asset chat's model (AS4), as are the duck, the Bandit and the
+  forts. A model is picked up by its id from `assets/viewer/public/models/loot/<id>.glb` at build, with no code
+  change; anything without a model would be drawn as a box coloured by its main material. Only the models this map
+  stocks are downloaded.
+- **Real sizes in the checks:** the layout checks use each centrepiece's true width from its model (TIME IS MONEY is
+  1.57 m across and needs 1.67 m; Ticked Off's 1.8 m entrance takes it).
 
 ## The floorplans, measured
 Pictures and tables: `docs/rebuild/shops/README.md` (made by `rebuild/tools/shop-report.ts`; the street is at the

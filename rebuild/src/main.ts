@@ -381,7 +381,7 @@ function menu() {
 $("perf").style.display = settings.overlay ? "" : "none";
 if (SHOT) {
   begin("shot");
-  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The shops are GREY BOXES built from their plans: no shop assets yet. The Bandit, THE GOLDEN DUCK and the box forts are the asset workshop's models.</small>`; }
+  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The shop walls and fixtures are GREY BOXES built from their plans. The loot, the Bandit and the box forts are the asset workshop&#39;s models.</small>`; }
 } else if (q.has("solo")) void startHosting(false).then(() => begin("solo"));
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
