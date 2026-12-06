@@ -1,0 +1,83 @@
+{
+ "timber_offcuts": {
+  "name": "TIMBER OFFCUTS",
+  "tier": "hands",
+  "scrap": {
+   "wood": 4
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 634,
+  "kb": 59.3
+ },
+ "toolbox": {
+  "name": "TOOLBOX",
+  "tier": "hands",
+  "scrap": {
+   "metal": 4
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 492,
+  "kb": 51.6
+ },
+ "box_of_hinges": {
+  "name": "BOX OF HINGES",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 452,
+  "kb": 46.7
+ },
+ "power_drill": {
+  "name": "POWER DRILL",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 1,
+   "metal": 1
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 544,
+  "kb": 49.4
+ },
+ "garden_hose": {
+  "name": "GARDEN HOSE",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 4
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 876,
+  "kb": 47.8
+ },
+ "handy_little_ladder": {
+  "name": "THE HANDY LITTLE LADDER",
+  "tier": "drag",
+  "scrap": {
+   "metal": 7,
+   "wood": 4,
+   "rubber": 1
+  },
+  "shop": "screw_loose",
+  "shopName": "SCREW LOOSE HARDWARE",
+  "shopTier": "low",
+  "centrepiece": true,
+  "tris": 1012,
+  "kb": 96.7
+ }
+}
