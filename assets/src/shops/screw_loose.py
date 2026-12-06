@@ -59,10 +59,12 @@ def toolbox(k):
         k.box((D / 2 + 0.016, y, 0.105), (0.01, 0.034, 0.016), STEEL)
         k.cyl((-D / 2 - 0.004, y, H + 0.002), 0.012, 0.012, 0.07, STEEL, r=(90, 0, 0), seg=6)  # hinges
     # a spanner sticking out
-    S = tr((0.03, 0.10, H - 0.01), (0, -17, 14))
-    k.box(P(S, (0.12, 0, 0)), (0.24, 0.032, 0.012), METAL, r=(0, -17, 14))
-    k.cyl(P(S, (0.25, 0, 0)), 0.036, 0.036, 0.014, METAL_L, r=(0, -17, 14), seg=8)
-    k.box(P(S, (0.275, 0, 0)), (0.05, 0.026, 0.02), INK, r=(0, -17, 14))  # the jaw's gap
+    rs = (0, -32, 16)
+    S = tr((0.0, 0.10, H - 0.02), rs)
+    k.box(P(S, (0.14, 0, 0)), (0.28, 0.04, 0.016), METAL_L, r=rs, bevel=0.004)
+    k.cyl(P(S, (0.29, 0, 0)), 0.05, 0.05, 0.018, METAL_L, r=rs, seg=8)
+    for s in (1, -1):  # the jaw
+        k.box(P(S, (0.345, s * 0.034, 0)), (0.06, 0.024, 0.018), METAL_L, r=rs, bevel=0.003)
     # ...and a screwdriver
     S2 = tr((0.02, -0.12, H - 0.01), (0, -30, -20))
     k.tube([P(S2, (0.0, 0, 0)), P(S2, (0.13, 0, 0))], 0.007, METAL_L, seg=5, steps=0)
@@ -71,68 +73,67 @@ def toolbox(k):
     return 0.07
 
 
-def _hinge(k, M, yaw, fold=0):
-    """Two leaves and a knuckle, lying at M."""
-    r = M.to_euler()
-    rd = tuple(math.degrees(a) for a in r)
-    k.box(P(M, (0, -0.021, 0.004)), (0.055, 0.036, 0.008), METAL, r=rd)
-    if fold:
-        k.box(P(M, (0, 0.006, 0.022)), (0.055, 0.008, 0.036), METAL_L, r=rd)
-    else:
-        k.box(P(M, (0, 0.021, 0.004)), (0.055, 0.036, 0.008), METAL_L, r=rd)
-    k.tube([P(M, (-0.03, 0, 0.007)), P(M, (0.03, 0, 0.007))], 0.008, STEEL, seg=5, steps=0)
+def _hinge(k, M, open_deg=0):
+    """Two leaves and a knuckle at M (the knuckle along local X); open_deg folds one leaf up."""
+    rd = tuple(math.degrees(a) for a in M.to_euler())
+    k.box(P(M, (0, -0.03, 0.005)), (0.085, 0.05, 0.01), METAL, r=rd)
+    for x in (-0.024, 0.024):
+        k.box(P(M, (x, -0.032, 0.0105)), (0.016, 0.016, 0.003), INK, r=rd)  # screw holes
+    M2 = M @ tr((0, 0, 0.005), (open_deg, 0, 0))
+    rd2 = tuple(math.degrees(a) for a in M2.to_euler())
+    k.box(P(M2, (0, 0.03, 0)), (0.085, 0.05, 0.01), METAL_L, r=rd2)
+    for x in (-0.024, 0.024):
+        k.box(P(M2, (x, 0.032, 0.0055)), (0.016, 0.016, 0.003), INK, r=rd2)
+    k.tube([P(M, (-0.048, 0, 0.008)), P(M, (0.048, 0, 0.008))], 0.011, BRASS, seg=5, steps=0)
 
 
 def _screw(k, p, yaw, col=METAL_L):
     M = tr(p, (0, 0, yaw))
-    k.tube([P(M, (0, 0, 0.008)), P(M, (0.045, 0, 0.006))], [0.007, 0.002], STEEL, seg=5, steps=0)
-    k.cyl(P(M, (-0.002, 0, 0.012)), 0.013, 0.013, 0.006, col, r=(0, 90, yaw), seg=6)
+    k.tube([P(M, (0, 0, 0.011)), P(M, (0.06, 0, 0.007))], [0.009, 0.003], STEEL, seg=5, steps=0)
+    k.cyl(P(M, (-0.003, 0, 0.016)), 0.017, 0.017, 0.008, col, r=(0, 90, yaw), seg=6)
 
 
 def box_of_hinges(k):
     card, card_d = "#c8a06a", "#a98250"
-    a, b, h, t = 0.13, 0.17, 0.10, 0.008
-    M = tr((-0.075, 0, 0.066), (0, 62, 0))  # tipped over, mouth to the front
-    rd = (0, 62, 0)
+    a, b, h, t = 0.09, 0.15, 0.09, 0.008
+    rd = (0, 78, 0)
+    M = tr((-0.085, 0, 0.049), rd)  # on its side, mouth to the front
     k.box(P(M, (0, 0, 0)), (a, b, t), card_d, r=rd)  # the base
     k.box(P(M, (a / 2, 0, h / 2)), (t, b, h), card, r=rd)
     k.box(P(M, (-a / 2, 0, h / 2)), (t, b, h), card, r=rd)
     for s in (1, -1):
         k.box(P(M, (0, s * b / 2, h / 2)), (a, t, h), card, r=rd)
-    k.box(P(M, (-a / 2 - 0.03, 0, h + 0.012)), (t, b, 0.07), card, r=(0, 62 - 70, 0))  # a flap, bent back
     k.box(P(M, (0, 0, 0.01)), (a - 0.01, b - 0.01, 0.01), INK, r=rd)  # the dark inside
-    k.box(P(M, (a / 2 + 0.005, 0, h * 0.5)), (0.004, 0.09, 0.045), CREAM, r=rd)  # the label
-    k.box(P(M, (a / 2 + 0.007, 0, h * 0.5)), (0.004, 0.06, 0.012), RED, r=rd)
+    k.box(P(M, (-a / 2 - 0.005, 0, h * 0.5)), (0.004, 0.09, 0.045), CREAM, r=rd)  # the label, on top
+    k.box(P(M, (-a / 2 - 0.007, 0, h * 0.5)), (0.004, 0.06, 0.014), RED, r=rd)
     # the spill
-    _hinge(k, tr((0.035, 0.015, 0.022), (0, -22, 15)), 15)
-    _hinge(k, tr((0.085, -0.045, 0.0), (0, 0, -35)), -35)
-    _hinge(k, tr((0.115, 0.055, 0.0), (0, 0, 70)), 70, fold=1)
-    _hinge(k, tr((0.02, -0.02, 0.0), (0, 0, 80)), 80)
-    _hinge(k, tr((0.07, 0.01, 0.012), (8, -6, 110)), 110)
-    for p, yaw, col in (((0.15, -0.01, 0), 20, METAL_L), ((0.125, -0.10, 0), -60, BRASS), ((0.055, 0.105, 0), 130, METAL_L),
-                        ((0.165, 0.035, 0), 95, BRASS)):
+    _hinge(k, tr((-0.02, 0.0, 0.018), (0, -14, 90)), 20)  # half out of the box
+    _hinge(k, tr((0.075, -0.06, 0.0), (0, 0, 60)))
+    _hinge(k, tr((0.09, 0.065, 0.0), (0, 0, 115)), 100)  # one standing open
+    _hinge(k, tr((0.17, 0.0, 0.0), (0, 0, 80)), 8)
+    for p, yaw, col in (((0.135, -0.115, 0), -40, METAL_L), ((0.02, 0.115, 0), 150, METAL_L), ((0.155, 0.10, 0), 60, METAL_L)):
         _screw(k, p, yaw, col)
     return 0.05
 
 
 def power_drill(k):
     yel, yel_d = "#f2b91c", "#c98f12"
-    k.box((-0.02, 0, 0.02), (0.13, 0.085, 0.04), RUBBER, bevel=0.01)  # a fat foot
-    k.box((-0.02, 0, 0.095), (0.05, 0.055, 0.13), yel_d, r=(0, 10, 0), bevel=0.012)  # the grip
-    k.box((0.012, 0, 0.125), (0.02, 0.03, 0.04), RED, r=(0, 10, 0), bevel=0.005)  # the trigger
-    k.cyl((0.0, 0, 0.19), 0.052, 0.05, 0.15, yel, r=(0, 90, 0), seg=10)  # the body
-    k.cyl((-0.082, 0, 0.19), 0.045, 0.05, 0.02, RUBBER, r=(0, 90, 0), seg=10)
+    k.box((-0.06, 0, 0.02), (0.12, 0.085, 0.04), RUBBER, bevel=0.01)  # a fat foot
+    k.box((-0.06, 0, 0.095), (0.048, 0.055, 0.13), yel_d, r=(0, 10, 0), bevel=0.012)  # the grip
+    k.box((-0.03, 0, 0.125), (0.02, 0.03, 0.04), RED, r=(0, 10, 0), bevel=0.005)  # the trigger
+    k.cyl((-0.035, 0, 0.19), 0.05, 0.046, 0.14, yel, r=(0, 90, 0), seg=10)  # the body
+    k.cyl((-0.112, 0, 0.19), 0.042, 0.05, 0.02, RUBBER, r=(0, 90, 0), seg=10)
     for i in range(3):  # vents
-        k.box((-0.045 + i * 0.02, 0, 0.19), (0.008, 0.106, 0.03), INK)
-    k.cyl((0.085, 0, 0.19), 0.044, 0.036, 0.02, RUBBER, r=(0, 90, 0), seg=10)
-    k.cyl((0.115, 0, 0.19), 0.034, 0.022, 0.045, METAL, r=(0, 90, 0), seg=8)  # the chuck
-    k.tube([(0.13, 0, 0.19), (0.165, 0, 0.19), (0.185, 0.004, 0.215), (0.20, 0.01, 0.21)], 0.008, STEEL, seg=5, steps=0)  # a bent bit
-    k.sphere((0.202, 0.011, 0.209), (0.01, 0.009, 0.009), METAL_L, seg=5)
-    k.tube([(-0.075, 0, 0.04), (-0.11, 0.0, 0.03), (-0.13, 0.05, 0.01), (-0.10, 0.085, 0.01), (-0.06, 0.07, 0.01),
-            (-0.02, 0.085, 0.01)], 0.008, RUBBER, seg=5, steps=2)  # the cable
-    k.box((0.0, 0.088, 0.014), (0.04, 0.03, 0.026), RUBBER, r=(0, 0, 10), bevel=0.004)
+        k.box((-0.08 + i * 0.02, 0, 0.19), (0.008, 0.104, 0.03), INK)
+    k.cyl((0.05, 0, 0.19), 0.046, 0.026, 0.035, RUBBER, r=(0, 90, 0), seg=10)  # the nose
+    k.cyl((0.09, 0, 0.19), 0.026, 0.018, 0.05, METAL, r=(0, 90, 0), seg=8)  # the chuck
+    k.tube([(0.11, 0, 0.19), (0.135, 0, 0.19), (0.155, 0.0, 0.222), (0.178, 0.0, 0.226), (0.20, 0.0, 0.222)],
+           [0.011, 0.011, 0.011, 0.01, 0.003], METAL_L, seg=5, steps=0)  # the bit, with a kink in it
+    k.tube([(-0.10, 0, 0.045), (-0.105, 0.03, 0.03), (-0.10, 0.07, 0.01), (-0.07, 0.09, 0.01), (-0.05, 0.085, 0.01)],
+           0.008, RUBBER, seg=5, steps=2)  # the cable
+    k.box((-0.03, 0.088, 0.014), (0.04, 0.03, 0.026), RUBBER, r=(0, 0, 10), bevel=0.004)
     for s in (1, -1):
-        k.box((0.028, 0.092 + s * 0.008, 0.014), (0.022, 0.005, 0.008), METAL_L, r=(0, 0, 10))
+        k.box((-0.002, 0.092 + s * 0.008, 0.014), (0.022, 0.005, 0.008), METAL_L, r=(0, 0, 10))
     return 0.06
 
 

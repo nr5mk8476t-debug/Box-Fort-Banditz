@@ -22,8 +22,8 @@
   "shopName": "CARAT & RUN",
   "shopTier": "high",
   "centrepiece": false,
-  "tris": 604,
-  "kb": 43.0
+  "tris": 598,
+  "kb": 48.0
  },
  "gold_chain": {
   "name": "GOLD CHAIN",
@@ -36,8 +36,8 @@
   "shopName": "CARAT & RUN",
   "shopTier": "high",
   "centrepiece": false,
-  "tris": 604,
-  "kb": 47.2
+  "tris": 556,
+  "kb": 43.3
  },
  "silver_candelabra": {
   "name": "SILVER CANDELABRA",
@@ -51,7 +51,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1018,
-  "kb": 64.2
+  "kb": 64.6
  },
  "display_lamp": {
   "name": "DISPLAY LAMP",
@@ -77,7 +77,7 @@
   "shopName": "CARAT & RUN",
   "shopTier": "high",
   "centrepiece": true,
-  "tris": 2158,
-  "kb": 133.9
+  "tris": 2270,
+  "kb": 140.1
  }
 }

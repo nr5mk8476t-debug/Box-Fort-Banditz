@@ -1,0 +1,83 @@
+{
+ "skate_wheels": {
+  "name": "SKATE WHEELS",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 3
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 560,
+  "kb": 34.6
+ },
+ "skate_trucks": {
+  "name": "TRUCKS & BEARINGS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 512,
+  "kb": 42.1
+ },
+ "skate_deck": {
+  "name": "SKATE DECK",
+  "tier": "hands",
+  "scrap": {
+   "wood": 5
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 432,
+  "kb": 49.4
+ },
+ "high_tops": {
+  "name": "HIGH-TOPS",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 5
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 904,
+  "kb": 82.8
+ },
+ "light_up_helmet": {
+  "name": "LIGHT-UP HELMET",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 3,
+   "rubber": 2
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 956,
+  "kb": 65.3
+ },
+ "the_commuter": {
+  "name": "THE COMMUTER",
+  "tier": "drag",
+  "scrap": {
+   "wood": 8,
+   "rubber": 4,
+   "metal": 3
+  },
+  "shop": "board_silly",
+  "shopName": "BOARD SILLY",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "tris": 2856,
+  "kb": 232.5
+ }
+}

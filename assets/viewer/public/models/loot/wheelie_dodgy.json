@@ -1,0 +1,95 @@
+{
+ "inner_tube": {
+  "name": "INNER TUBE",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 340,
+  "kb": 22.9
+ },
+ "bike_chain": {
+  "name": "BIKE CHAIN",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 624,
+  "kb": 67.2
+ },
+ "bike_light": {
+  "name": "BIKE LIGHT",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 436,
+  "kb": 33.8
+ },
+ "bike_wheel": {
+  "name": "BIKE WHEEL",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "rubber": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 632,
+  "kb": 40.9
+ },
+ "bike_frame": {
+  "name": "BIKE FRAME",
+  "tier": "heave",
+  "scrap": {
+   "metal": 7
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 756,
+  "kb": 62.5
+ },
+ "packing_crate": {
+  "name": "PACKING CRATE",
+  "tier": "heave",
+  "scrap": {
+   "wood": 7
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 2136,
+  "kb": 177.0
+ },
+ "the_third_wheel": {
+  "name": "THE THIRD WHEEL",
+  "tier": "drag",
+  "scrap": {
+   "metal": 8,
+   "rubber": 4
+  },
+  "shop": "wheelie_dodgy",
+  "shopName": "WHEELIE DODGY CYCLES",
+  "shopTier": "low",
+  "centrepiece": true,
+  "tris": 3472,
+  "kb": 259.7
+ }
+}

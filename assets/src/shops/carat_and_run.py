@@ -32,23 +32,24 @@ def diamond_ring(k):
 
 
 def pearl_necklace(k):
-    dark = "#3a2a4a"
-    k.cyl((0, 0, 0.012), 0.085, 0.075, 0.024, GOLD, seg=10)
-    k.sphere((0, 0, 0.105), (0.062, 0.088, 0.085), dark, seg=10)  # a little velvet bust
-    k.cyl((0, 0, 0.215), 0.04, 0.032, 0.10, dark, seg=8)
-    k.cyl((0, 0, 0.268), 0.036, 0.036, 0.008, GOLD_L, seg=8)
+    lean = -13
+    k.cyl((-0.01, 0, 0.012), 0.085, 0.075, 0.024, GOLD, seg=10)
+    k.box((-0.015, 0, 0.125), (0.055, 0.22, 0.21), VELVET, r=(0, lean, 0), bevel=0.02)  # a velvet display bust
+    k.cyl((-0.045, 0, 0.255), 0.04, 0.034, 0.07, VELVET, r=(0, lean, 0), seg=8)
+    k.cyl((-0.054, 0, 0.292), 0.038, 0.038, 0.008, GOLD_L, r=(0, lean, 0), seg=8)
     n = 12
-    for i in range(n):  # fat pearls, round the neck and down the front
-        a = i * math.tau / n
-        big = i == 0
-        R = 0.032 if big else 0.021
-        k.sphere((0.016 + 0.062 * math.cos(a) + (0.012 if big else 0), 0.078 * math.sin(a), 0.150 - 0.062 * math.cos(a)),
-                 (R,) * 3, PEARL if not big else "#fffaf0", seg=6)
+    for i in range(n):  # fat pearls in a loop down its front
+        a = (i + 0.5) * math.tau / n
+        big = i in (0, n - 1)
+        R = 0.027 if big else 0.021
+        z = 0.145 - 0.078 * math.cos(a)
+        k.sphere((0.034 - 0.23 * (z - 0.125), 0.078 * math.sin(a), z), (R,) * 3, PEARL, seg=6)
+    gem(k, (0.058, 0, 0.045), 0.034, r=(0, 77, 0), seg=6, top=RED, bot="#a01228")  # and a ruby drop
     return 0.06
 
 
 def gold_chain(k):
-    n = 9
+    n = 8
     for i in range(n):  # chunky links in a loop on the ground
         a = math.pi + (i - (n - 1) / 2) * (math.tau * 0.86 / n)
         x, y = -0.05 + 0.115 * math.cos(a), 0.105 * math.sin(a)
@@ -102,7 +103,7 @@ def display_lamp(k):
     k.cyl(tuple(M @ Vector((0, 0, 0.085))), 0.04, 0.03, 0.04, INK, r=(0, ang, 0), seg=8)
     k.cyl(tuple(M @ Vector((0, 0, -0.072))), 0.07, 0.07, 0.008, "#fff3b0", r=(0, ang, 0), seg=10, glow=1.0)  # the lamp
     k.ring(tuple(M @ Vector((0, 0, -0.068))), 0.08, 0.009, BRASS, rot3=(0, ang, 0), n=10, seg=4)
-    gem(k, (0.035, -0.02, 0.085), 0.04, seg=6)  # the one stone it shows off
+    gem(k, (0.04, -0.025, 0.09), 0.048, seg=6, top=ICE, bot=ICE_D)  # the one stone it shows off
     k.tube([(-0.11, 0.02, 0.02), (-0.19, 0.06, 0.012), (-0.23, -0.03, 0.012), (-0.30, 0.02, 0.012)], 0.009, RUBBER, seg=5, steps=3)
     k.box((-0.32, 0.03, 0.016), (0.05, 0.035, 0.028), RUBBER, r=(0, 0, -30), bevel=0.004)  # the plug
     for s in (1, -1):
@@ -117,28 +118,29 @@ def diamond_pigeon(k):
     k.box((0, 0, 0.30), (0.80, 0.80, 0.04), GOLD, bevel=0.008)
     k.box((0, 0, 0.35), (0.66, 0.66, 0.08), VELVET, bevel=0.03, smooth=True)  # a velvet cushion
     k.box((0.372, 0, 0.17), (0.01, 0.30, 0.10), GOLD_L)  # the plaque
-    # the pigeon
-    k.sphere((-0.05, 0, 0.86), (0.44, 0.36, 0.37), GOLD, r=(0, -22, 0), seg=18)  # body
-    k.sphere((0.17, 0, 0.98), (0.27, 0.29, 0.30), GOLD, seg=16)  # a puffed-out chest
-    k.tube([(0.14, 0, 1.02), (0.19, 0, 1.20), (0.21, 0, 1.34)], [0.24, 0.185, 0.16], GOLD, seg=12, steps=3)
-    k.sphere((0.22, 0, 1.36), (0.18, 0.17, 0.17), GOLD, seg=16)  # head
-    k.cyl((0.43, 0, 1.33), 0.062, 0.012, 0.16, GOLD_D, r=(0, 97, 0), seg=8)  # beak
-    k.sphere((0.375, 0, 1.385), (0.05, 0.06, 0.035), GOLD_L, seg=8)  # the cere
-    gem(k, (0.56, 0, 1.30), 0.11, r=(0, 12, 20))  # the diamond in its beak
+    # the pigeon: a fat body, a puffed chest, a small smug head
+    k.sphere((-0.08, 0, 0.82), (0.47, 0.37, 0.36), GOLD, r=(0, -14, 0), seg=18)  # body
+    k.sphere((0.18, 0, 0.93), (0.29, 0.32, 0.31), GOLD_L, seg=16)  # a puffed-out chest
+    k.tube([(0.16, 0, 1.00), (0.24, 0, 1.20), (0.25, 0, 1.36)], [0.23, 0.15, 0.125], GOLD, seg=12, steps=3)
+    k.ring((0.235, 0, 1.19), 0.15, 0.03, GOLD_D, rot3=(0, 12, 0), n=12, seg=5)  # its collar
+    k.sphere((0.27, 0, 1.39), (0.16, 0.14, 0.14), GOLD, seg=16)  # head
+    k.cyl((0.46, 0, 1.365), 0.05, 0.02, 0.13, GOLD_D, r=(0, 100, 0), seg=8)  # beak
+    k.sphere((0.405, 0, 1.41), (0.045, 0.06, 0.035), CREAM, seg=8)  # the cere
+    gem(k, (0.60, 0, 1.33), 0.14, r=(0, 0, 20), top=ICE, bot=ICE_D)  # the diamond in its beak
+    k.cyl((0.60, 0, 1.38), 0.075, 0.075, 0.012, ICE_L, r=(0, 0, 20), seg=8, smooth=False)
     for s in (1, -1):
-        gem(k, (0.285, s * 0.135, 1.40), 0.058, r=(-s * 78, 0, s * 20), seg=6, top=ICE_L, bot=ICE_D)  # diamond eyes
-        k.dome((0.283, s * 0.128, 1.405), (0.07, 0.065, 0.068), GOLD_D, r=(s * -12, 20, 0), cut=0.15, seg=10)  # smug lids
-        k.sphere((-0.10, s * 0.31, 0.88), (0.37, 0.09, 0.25), GOLD_D, r=(s * 8, -28, s * -6), seg=12)  # wings
+        gem(k, (0.375, s * 0.092, 1.425), 0.075, r=(-s * 90, 0, -s * 40), seg=6, top=ICE_L, bot=ICE_D)  # diamond eyes
+        k.dome((0.37, s * 0.088, 1.43), (0.088, 0.088, 0.088), GOLD_D, r=(s * -18, 14, 0), cut=0.3, seg=10)  # smug lids
+        k.sphere((-0.14, s * 0.32, 0.86), (0.40, 0.09, 0.25), GOLD_D, r=(s * 8, -20, s * -6), seg=12)  # wings
         for j in range(3):  # wing-tip feathers
-            k.sphere((-0.36 - j * 0.07, s * (0.27 - j * 0.03), 0.74 - j * 0.035), (0.17, 0.035, 0.07), GOLD_L if j % 2 else GOLD, r=(0, -30 - j * 6, s * -8), seg=8)
+            k.sphere((-0.42 - j * 0.08, s * (0.28 - j * 0.04), 0.76 - j * 0.03), (0.19, 0.035, 0.07), GOLD_L if j % 2 else GOLD, r=(0, -22 - j * 5, s * -8), seg=8)
         # legs and toes
-        k.cyl((0.05, s * 0.13, 0.50), 0.035, 0.04, 0.24, GOLD_D, seg=6)
+        k.cyl((0.05, s * 0.13, 0.48), 0.035, 0.04, 0.20, GOLD_D, seg=6)
         for t in (-35, 0, 35):
             a = math.radians(t)
-            k.tube([(0.05, s * 0.13, 0.405), (0.05 + 0.15 * math.cos(a), s * 0.13 + 0.15 * math.sin(a), 0.40)], [0.03, 0.02], GOLD_D, seg=5, steps=0)
-    for j, dy in enumerate((-0.11, 0.0, 0.11)):  # tail
-        k.box((-0.50, dy, 0.68 - abs(dy) * 0.2), (0.36, 0.12, 0.04), GOLD_D if j != 1 else GOLD, r=(0, -32, dy * 120), bevel=0.015)
-    k.sphere((0.26, 0, 1.52), (0.05, 0.03, 0.04), GOLD_L, r=(0, -30, 0), seg=6)  # a little quiff
+            k.tube([(0.05, s * 0.13, 0.405), (0.05 + 0.17 * math.cos(a), s * 0.13 + 0.17 * math.sin(a), 0.40)], [0.032, 0.022], GOLD_D, seg=5, steps=0)
+    for j, dy in enumerate((-0.12, 0.0, 0.12)):  # tail
+        k.box((-0.60, dy, 0.70 - abs(dy) * 0.2), (0.44, 0.13, 0.045), GOLD_D if j != 1 else GOLD, r=(0, -18, dy * 120), bevel=0.015)
     return 0.3
 
 

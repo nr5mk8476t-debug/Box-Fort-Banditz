@@ -22,8 +22,8 @@
   "shopName": "SCREW LOOSE HARDWARE",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 492,
-  "kb": 51.6
+  "tris": 600,
+  "kb": 64.9
  },
  "box_of_hinges": {
   "name": "BOX OF HINGES",
@@ -35,8 +35,8 @@
   "shopName": "SCREW LOOSE HARDWARE",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 452,
-  "kb": 46.7
+  "tris": 556,
+  "kb": 61.9
  },
  "power_drill": {
   "name": "POWER DRILL",
@@ -49,8 +49,8 @@
   "shopName": "SCREW LOOSE HARDWARE",
   "shopTier": "low",
   "centrepiece": false,
-  "tris": 544,
-  "kb": 49.4
+  "tris": 504,
+  "kb": 46.4
  },
  "garden_hose": {
   "name": "GARDEN HOSE",
@@ -78,6 +78,6 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 1012,
-  "kb": 96.7
+  "kb": 96.8
  }
 }

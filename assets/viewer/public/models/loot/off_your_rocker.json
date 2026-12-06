@@ -1,0 +1,83 @@
+{
+ "chair_feet": {
+  "name": "CHAIR FEET",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 492,
+  "kb": 38.5
+ },
+ "flatpack_box": {
+  "name": "FLAT-PACK BOX",
+  "tier": "hands",
+  "scrap": {
+   "wood": 4
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 454,
+  "kb": 43.9
+ },
+ "desk_lamp": {
+  "name": "DESK LAMP",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 2,
+   "metal": 2
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 930,
+  "kb": 61.1
+ },
+ "wooden_chair": {
+  "name": "WOODEN CHAIR",
+  "tier": "heave",
+  "scrap": {
+   "wood": 7
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 564,
+  "kb": 70.6
+ },
+ "bookshelf": {
+  "name": "BOOKSHELF",
+  "tier": "heave",
+  "scrap": {
+   "wood": 7
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 896,
+  "kb": 111.3
+ },
+ "slightly_haunted_recliner": {
+  "name": "THE SLIGHTLY HAUNTED RECLINER",
+  "tier": "drag",
+  "scrap": {
+   "wood": 6,
+   "metal": 4,
+   "rubber": 2
+  },
+  "shop": "off_your_rocker",
+  "shopName": "OFF YOUR ROCKER",
+  "shopTier": "low",
+  "centrepiece": true,
+  "tris": 1392,
+  "kb": 109.7
+ }
+}
