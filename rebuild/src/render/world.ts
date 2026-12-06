@@ -4,7 +4,20 @@
 // use `rz()` for positions and `ryaw()` for headings.
 import * as THREE from "three";
 import { YARD_PARTS, YARD_POOLS, type Mat, type Part } from "../sim/scene.js";
-import { Geo, hash3, trs } from "./geo.js";
+import { Geo, hash3, trs, withInk } from "./geo.js";
+
+/** Two geometries with the same attributes, as one. */
+function join(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(a.attributes)) {
+    const A = a.getAttribute(name), B = b.getAttribute(name), arr = new Float32Array(A.array.length + B.array.length);
+    arr.set(A.array as Float32Array, 0); arr.set(B.array as Float32Array, A.array.length);
+    out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize));
+  }
+  a.dispose(); b.dispose();
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
 
 export const rz = (z: number) => -z;
 /** a model faces +z; this turns it to face the sim's heading */
@@ -12,14 +25,16 @@ export const ryaw = (yaw: number) => Math.PI - yaw;
 
 /** The yard's paint, chosen to sit with the workshop's fort (assets/src/fort.py) and ground. */
 const PAINT: Record<Mat, number> = {
-  grass: 0x7ba24f, dirt: 0xa98a5c, paving: 0xb9ad98, road: 0x77736f, cardboard: 0xc9995c, cardboardDark: 0xa97c46, tape: 0xe6d7b4, wood: 0x9a6638, woodDark: 0x7a4c26,
-  metal: 0x8b9aa3, canvasRed: 0xc8402c, canvasWhite: 0xefe6cf, leaf: 0x6a9a3e, leafDark: 0x4d7c36, trunk: 0x74502f, rubber: 0x3a3840, sofa: 0x8f5574,
-  gold: 0xe9b62c, glass: 0xffd27a, black: 0x2a2622, white: 0xf3eee0, peel: 0xf0cd3a, flagRed: 0xb8362c, sign: 0xffffff,
-  // the grey-box shops: walls tinted by tier (low: worn brick red, mid: blue-grey, high: cream), fixtures in plain greys
-  wallLow: 0xb08a78, wallMid: 0x8fa3b0, wallHigh: 0xd9d0b8, floor: 0xc4c0b6, staffFloor: 0xb3a3c4,
-  shelf: 0xa8a294, counter: 0x8a6f58, bench: 0x9a9284, island: 0x9fc0cc, machine: 0xd0d4d8, seat: 0xc08a8a, crate: 0xc09a68,
+  // flat, bold colour (the original game's way): no grain, no grime
+  grass: 0x6cc24a, dirt: 0xc79a5e, paving: 0xcfc8ba, road: 0x5c5964, cardboard: 0xd9a55c, cardboardDark: 0xb98440, tape: 0xf2e6c0, wood: 0xb5733a, woodDark: 0x8a5226,
+  metal: 0x9aa9b5, canvasRed: 0xe0452f, canvasWhite: 0xf7efdc, leaf: 0x4fae45, leafDark: 0x3a8f3e, trunk: 0x80542e, rubber: 0x34323c, sofa: 0xa85a8f,
+  gold: 0xf2bd2c, glass: 0xffe08a, black: 0x1b1420, white: 0xf7f2e6, peel: 0xffdb2e, flagRed: 0xe0452f, sign: 0xffffff,
+  wallLow: 0xb5553f, wallMid: 0x5f8fb0, wallHigh: 0xe7dcc0, floor: 0xd8d2c4, staffFloor: 0xbba8d6,
+  shelf: 0xc9b089, counter: 0x8a5a3a, bench: 0xa39884, island: 0x8fc7d9, machine: 0xe1e5ea, seat: 0xd98a8a, crate: 0xcfa468,
 };
-const WONK = 0.045, LEAN = 0.022, VARY = 0.09, GROUND_SHADE = 0.24, CELL = 3;
+const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 3;
+/** the ink's width on the world (m): thick, as in the original */
+const INK = 0.035;
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function patch(x: number, z: number): number { // soft low-frequency blotches
@@ -29,9 +44,9 @@ function patch(x: number, z: number): number { // soft low-frequency blotches
 }
 
 export function buildYard(signRect: (p: Part) => [number, number, number, number]): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
-  const geo = new Geo(), signs = new Geo();
+  const geo = new Geo(), ground = new Geo(), signs = new Geo();
   const col = new THREE.Color();
-  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 9), cone = new THREE.ConeGeometry(0.5, 1, 6), ball = new THREE.IcosahedronGeometry(0.5, 1), plane = new THREE.PlaneGeometry(1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
   YARD_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
@@ -39,9 +54,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
     const lean = flat || !wonkK ? 0 : LEAN * wonkK;
     col.setHex(PAINT[p.mat]).multiplyScalar((p.tint ?? 1) * (1 + (h(1) - 0.5) * 2 * VARY));
     const shade = (v: THREE.Vector3, c: THREE.Color) => {
-      if (flat) { c.multiplyScalar(0.86 + 0.28 * patch(v.x, v.z)); return; }
-      if (!p.glow) c.multiplyScalar(1 - GROUND_SHADE * (1 - smooth(0, 1.4, v.y))); // painted grime towards the ground
-      c.multiplyScalar(1 + (hash3(v.x, v.y, v.z, 3) - 0.5) * VARY);
+      if (flat && p.w * p.d > 60) c.multiplyScalar(0.94 + 0.12 * patch(v.x, v.z)); // big ground sheets: the faintest patchiness
     };
     const base = { color: col, alpha: p.glow ? 0 : 1, shade };
     const m = trs(p.x, p.y, rz(p.z), -(p.rx ?? 0) + (h(4) - 0.5) * lean, p.shape === "sign" ? Math.PI - (p.ry ?? 0) : -(p.ry ?? 0), (p.rz ?? 0) + (h(5) - 0.5) * lean);
@@ -53,7 +66,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
       // a ground sheet: its top only, cut into cells so the painted blotches have vertices to live in
       const nx = Math.ceil(p.w / CELL), nz = Math.ceil(p.d / CELL);
       const top = new THREE.PlaneGeometry(p.w, p.d, nx, nz).rotateX(-Math.PI / 2);
-      geo.add(top, m.clone().multiply(trs(0, p.h / 2, 0)), base);
+      ground.add(top, m.clone().multiply(trs(0, p.h / 2, 0)), base);
       top.dispose();
       return;
     }
@@ -64,14 +77,15 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
         const c = (v.x > 0 ? 1 : 0) + (v.y > 0 ? 2 : 0) + (v.z > 0 ? 4 : 0);
         v.x += (h(10 + c) - 0.5) * 2 * ax; v.y += (h(20 + c) - 0.5) * 2 * ay; v.z += (h(30 + c) - 0.5) * 2 * az;
       } : undefined;
-      geo.add(g, m, { ...base, flat: true, warp });
+      (flat ? ground : geo).add(g, m, { ...base, flat: true, warp });
       g.dispose();
       return;
     }
-    geo.add(p.shape === "cyl" ? cyl : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: true });
+    (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "cyl" });
   });
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
-  return { yard: geo.build(), signs: signs.build() };
+  // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
+  return { yard: join(withInk(geo.build(), INK), ground.build()), signs: signs.build() };
 }
 
 /** Night: warm pools of lantern light painted on the ground (one additive mesh, no real lights). */

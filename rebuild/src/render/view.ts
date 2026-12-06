@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildYard, buildPools, buildSky, rz, ryaw } from "./world.js";
-import { Bandit, rigBandit, type Pose } from "./bandit.js";
+import { Bean, beanGeometry, handsGeometry, type Outfit, type Pose } from "./bean.js";
 import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, YARD_PARTS, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
@@ -14,18 +14,17 @@ import { viewFan } from "../sim/shopcheck.js";
 import { LOOT, DUCK, kindOf, mainMaterial, type Material } from "../sim/loot.js";
 import { PLAYER_COLORS } from "../../../shared/src/constants.js";
 // the asset workshop's models and grain sheet (assets/, look B "card"): used where they're built, not copied
-import banditUrl from "../../../assets/viewer/public/models/options/card/bandit.glb?url";
 import fortUrl from "../../../assets/viewer/public/models/options/card/fort.glb?url";
 import grainUrl from "../../../assets/viewer/public/tex/grain.png?url";
 // (docs/rebuild/asset-handoff.md) a model saved as models/loot/<id>.glb replaces that loot's grey box at the next build
 const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/*.glb", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
-const INK = 0.011;
+const INK = 0.02;
 const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160;
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
-export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** a hat colour that isn't a player's (keepers) */ team?: string; pose?: Partial<Pose> }
+export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose> }
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number }
 export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number }
@@ -49,8 +48,10 @@ export class View {
   private sky!: THREE.Mesh;
   private pools!: THREE.Mesh;
   private cones!: THREE.Mesh;
-  private chars = new Map<number, Bandit>();
-  private banditGeo!: THREE.BufferGeometry;
+  private chars = new Map<number, Bean>();
+  /** your own hands, in view */
+  private hands!: THREE.Mesh;
+  private handsUp = 0;
   /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
   private loot: ({ mesh: THREE.InstancedMesh; n: number } | null)[] = [];
   /** every grey-box placeholder, whatever its kind: one draw */
@@ -84,8 +85,8 @@ export class View {
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
     const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind)]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
-    const [bandit, fort, grain, ...models] = await Promise.all([
-      loadGeometry(loader, banditUrl), loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
+    const [fort, grain, ...models] = await Promise.all([
+      loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
       ...wanted.map((u) => (u ? loadGeometry(loader, u).catch(() => null) : Promise.resolve(null))),
     ]);
     v.loadMs = performance.now() - t0;
@@ -103,14 +104,17 @@ export class View {
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.scene.add(yardMesh, signMesh);
 
-    // ---- the forts: the workshop's model, one instanced draw for all four (no outline: buildings have none in look B)
-    fort.setAttribute("ink", new THREE.BufferAttribute(new Float32Array(fort.getAttribute("position").count), 1));
-    const forts = new THREE.InstancedMesh(fort, v.look.material(), YARD.forts.length);
+    // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
+    const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
     YARD.forts.forEach((f, i) => forts.setMatrixAt(i, v.m4.makeTranslation(f.x, 0, rz(f.z))));
     forts.frustumCulled = false;
     v.scene.add(forts);
 
-    v.banditGeo = withInk(rigBandit(bandit), INK);
+    // ---- your hands: one mesh riding on the camera (sleeves in your colour: the material is set when you're seated)
+    v.hands = new THREE.Mesh(handsGeometry(), v.look.material());
+    v.hands.frustumCulled = false; v.hands.visible = false; v.hands.name = "hands";
+    v.camera.add(v.hands);
+    v.scene.add(v.camera);
 
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();
@@ -125,7 +129,7 @@ export class View {
       v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
       if (!model) { v.loot.push(null); return; }
       v.lootModels++;
-      const mesh = new THREE.InstancedMesh(withInk(model, INK * 1.3), v.look.material(), PER_KIND);
+      const mesh = new THREE.InstancedMesh(withInk(model, INK), v.look.material(), PER_KIND);
       mesh.frustumCulled = false; mesh.count = 0; mesh.name = "loot:" + k.id;
       v.loot.push({ mesh, n: 0 });
       v.scene.add(mesh);
@@ -187,10 +191,10 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  private character(key: number, team: string): Bandit {
+  private character(key: number, team: string, outfit: Outfit): Bean {
     let c = this.chars.get(key);
     if (!c) {
-      c = new Bandit(this.banditGeo, this.look.material(team));
+      c = new Bean(beanGeometry(outfit), this.look.material(team));
       this.chars.set(key, c);
       this.scene.add(c.mesh);
     }
@@ -229,10 +233,20 @@ export class View {
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
     }
-    // ---- Bandits
+    // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
+    const meP = players.find((p) => p.me);
+    this.hands.visible = !!eye && !!meP && this.pratfall < 0.05;
+    if (this.hands.visible && eye && meP) {
+      this.hands.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
+      this.handsUp += ((meP.held > 0 ? 1 : 0) - this.handsUp) * Math.min(1, dt * 10);
+      const walk = Math.min(1, eye.speed / 6);
+      this.hands.position.set(Math.sin(this.bob * 0.5) * 0.012 * walk, -0.03 + this.handsUp * 0.1 + Math.abs(Math.sin(this.bob * 0.5)) * 0.02 * walk, 0.03 - this.handsUp * 0.05);
+      this.hands.rotation.x = this.handsUp * 0.25;
+    }
+    // ---- the beans
     const seen = new Set<number>();
     const place = (key: number, p: DrawPlayer) => {
-      const c = this.character(key, p.team ?? PLAYER_COLORS[p.slot % 4]);
+      const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit");
       seen.add(key);
       const show = !p.me || this.pratfall > 0.03 || !eye;
       c.mesh.visible = show;

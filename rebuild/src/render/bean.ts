@@ -1,0 +1,186 @@
+// The people (RB3: back to the original game's BEANS, Blake's pick). A bean is a fat bean of a body, a ball of a head
+// with dot eyes, stubby sausage arms and legs, mitten hands, a hat: the proportions of the old game's people
+// (client/src/game/npcRenderer.ts), built once per outfit as ONE skinned mesh with its thick ink outline in the same
+// draw. Animation is posed in code from what the bean is doing.
+// Content rule: nothing flat on the chest (no vests, panels, badges, aprons, ties, buttons). An outfit is the body's
+// colour, the hat and what's on the face.
+import * as THREE from "three";
+import { trs, withInk } from "./geo.js";
+
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard";
+const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6 } as const;
+const PARENT = [-1, 0, 1, 1, 1, 0, 0];
+const REST: [number, number, number][] = [[0, 0, 0], [0, 0.5, 0], [0, 1.25, 0], [0.33, 1.1, 0], [-0.33, 1.1, 0], [0.13, 0.5, 0], [-0.13, 0.5, 0]];
+/** the ink's width on people (m): thick, as in the original */
+const INK = 0.028;
+
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean }
+const STYLE: Record<Outfit, Style> = {
+  // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
+  bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
+  keeper: { body: 0x2f8f4e, legs: 0x4a3a2a, skin: 0xe9b48a, shoes: 0x2a2018, hat: "flatcap", hatCol: 0x7a6a4a, teamBody: false, mask: false, tash: true },
+  repair: { body: 0xd9822b, legs: 0x3a4a6a, skin: 0xc98a5a, shoes: 0x2a2018, hat: "cap", hatCol: 0x2a5aa8, teamBody: false, mask: false },
+  attendant: { body: 0xe86a9a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
+  posh: { body: 0x1f5a45, legs: 0x1b1420, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "tophat", hatCol: 0x1b1420, teamBody: false, mask: false, monocle: true },
+  guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
+};
+
+/** A tiny skinned-mesh writer: coloured parts, each tied to one bone. */
+class Parts {
+  pos: number[] = []; nrm: number[] = []; col: number[] = []; uv: number[] = []; si: number[] = []; sw: number[] = [];
+  private v = new THREE.Vector3(); private n = new THREE.Vector3(); private nm = new THREE.Matrix3();
+  add(src: THREE.BufferGeometry, m: THREE.Matrix4, hex: number, bone: number, alpha = 1, shade = 1) {
+    const g = src.index ? src.toNonIndexed() : src, P = g.getAttribute("position"), N = g.getAttribute("normal"), c = new THREE.Color(hex).multiplyScalar(shade);
+    this.nm.getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) {
+      this.v.fromBufferAttribute(P, i).applyMatrix4(m); this.n.fromBufferAttribute(N, i).applyMatrix3(this.nm).normalize();
+      this.pos.push(this.v.x, this.v.y, this.v.z); this.nrm.push(this.n.x, this.n.y, this.n.z);
+      this.col.push(c.r, c.g, c.b, alpha); this.uv.push(0, 0); this.si.push(bone, 0, 0, 0); this.sw.push(1, 0, 0, 0);
+    }
+    if (g !== src) g.dispose();
+  }
+  build(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 4));
+    g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(this.si, 4));
+    g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(this.sw, 4));
+    return g;
+  }
+}
+
+const cache = new Map<Outfit, THREE.BufferGeometry>();
+/** The mesh for one outfit (built once; players share "bandit" and are tinted by the material's team colour). */
+export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
+  const hit = cache.get(outfit);
+  if (hit) return hit;
+  const s = STYLE[outfit], p = new Parts();
+  const ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  const T = s.teamBody ? 0.5 : 1; // alpha 0.5 = takes the player's colour
+  const INKC = 0x1b1420;
+  // legs and shoes
+  for (const sx of [1, -1]) {
+    const bone = sx > 0 ? B.legL : B.legR;
+    p.add(cap, trs(0.13 * sx, 0.27, 0, 0, 0, 0, 0.085, 0.3, 0.085), s.legs, bone);
+    p.add(ball, trs(0.135 * sx, 0.065, 0.05, 0, 0, 0, 0.115, 0.075, 0.175), s.shoes, bone);
+  }
+  // the bean
+  p.add(ball, trs(0, 0.87, 0, 0, 0, 0, 0.31, 0.44, 0.275), s.body, B.body, T);
+  // arms (stubby sausages) and mitten hands
+  for (const sx of [1, -1]) {
+    const bone = sx > 0 ? B.armL : B.armR;
+    p.add(cap, trs(0.345 * sx, 0.86, 0, 0, 0, 0.1 * sx, 0.075, 0.26, 0.075), s.body, bone, T, 0.86);
+    p.add(ball, trs(0.37 * sx, 0.6, 0.01, 0, 0, 0, 0.092, 0.1, 0.092), s.teamBody ? 0xf4f1ea : s.skin, bone);
+  }
+  // the head: a ball, dot eyes
+  p.add(ball, trs(0, 1.43, 0, 0, 0, 0, 0.21, 0.205, 0.2), s.skin, B.head);
+  if (s.mask) p.add(ball, trs(0, 1.455, 0.035, 0, 0, 0, 0.214, 0.062, 0.185), INKC, B.head); // the bandit mask, right round
+  for (const sx of [1, -1]) {
+    if (s.mask) p.add(ball, trs(0.078 * sx, 1.457, 0.183, 0, 0, 0, 0.046, 0.05, 0.03), 0xffffff, B.head);
+    if (!s.shades) p.add(ball, trs(0.078 * sx, 1.455, s.mask ? 0.2 : 0.185, 0, 0, 0, 0.026, 0.032, 0.022), INKC, B.head);
+  }
+  if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
+  if (s.tash) p.add(box, trs(0, 1.36, 0.195, 0, 0, 0, 0.17, 0.04, 0.04), 0x4a3320, B.head);
+  if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.22, 6, 14), trs(0.078, 1.455, 0.2, 0, 0, 0, 0.05, 0.05, 0.05), 0xc9a227, B.head); }
+  p.add(box, trs(0, 1.345, 0.185, 0, 0, 0, s.mask ? 0.12 : 0.09, 0.025, 0.03), s.mask ? 0xffffff : 0x8a3a2a, B.head); // a grin (players: a toothy one)
+  // the hat
+  if (s.hat === "beanie") {
+    p.add(half, trs(0, 1.5, -0.005, -0.12, 0, 0, 0.222, 0.2, 0.215), s.hatCol, B.head, 0.5);
+    p.add(cyl, trs(0, 1.515, -0.005, -0.12, 0, 0, 0.228, 0.06, 0.222), s.hatCol, B.head, 0.5, 0.8);
+    p.add(ball, trs(0, 1.72, -0.03, 0, 0, 0, 0.06, 0.06, 0.06), 0xf4f1ea, B.head);
+  } else if (s.hat === "flatcap") {
+    p.add(ball, trs(0, 1.6, -0.01, 0, 0, 0, 0.215, 0.07, 0.235), s.hatCol, B.head);
+    p.add(box, trs(0, 1.575, 0.21, 0.2, 0, 0, 0.3, 0.03, 0.14), s.hatCol, B.head, 1, 0.85);
+  } else if (s.hat === "cap") {
+    p.add(half, trs(0, 1.52, 0, 0, 0, 0, 0.215, 0.17, 0.21), s.hatCol, B.head);
+    p.add(box, trs(0, 1.535, 0.25, 0.05, 0, 0, 0.28, 0.03, 0.2), s.hatCol, B.head, 1, 0.85);
+  } else if (s.hat === "tophat") {
+    p.add(cyl, trs(0, 1.61, 0, 0, 0, 0, 0.24, 0.03, 0.24), s.hatCol, B.head);
+    p.add(cyl, trs(0, 1.83, 0, 0, 0, 0, 0.155, 0.42, 0.155), s.hatCol, B.head);
+    p.add(cyl, trs(0, 1.65, 0, 0, 0, 0, 0.16, 0.05, 0.16), 0xc9a227, B.head);
+  } else p.add(ball, trs(0, 1.56, -0.05, 0, 0, 0, 0.225, 0.14, 0.2), 0x5a3a24, B.head); // no hat: a mop of hair
+  for (const g of [ball, cap, box, cyl, half]) g.dispose();
+  const out = withInk(p.build(), INK);
+  out.userData.triangles = out.getAttribute("position").count / 3;
+  cache.set(outfit, out);
+  return out;
+}
+
+export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number }
+
+export class Bean {
+  readonly mesh: THREE.SkinnedMesh;
+  private bones: THREE.Bone[] = [];
+  private phase = Math.random() * 6;
+  private t = Math.random() * 10;
+  private down = 0; private belly = 0; private carry = 0; private air = 0; private squat = 0;
+
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material) {
+    for (let i = 0; i < REST.length; i++) {
+      const b = new THREE.Bone(), p = PARENT[i];
+      if (p < 0) b.position.set(...REST[i]); else { b.position.set(REST[i][0] - REST[p][0], REST[i][1] - REST[p][1], REST[i][2] - REST[p][2]); this.bones[p].add(b); }
+      this.bones.push(b);
+    }
+    this.mesh = new THREE.SkinnedMesh(geometry, material);
+    this.mesh.add(this.bones[0]);
+    this.mesh.bind(new THREE.Skeleton(this.bones));
+    this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2);
+  }
+
+  /** Pose the bones for this frame: a waddle, a bounce, squash and stretch. */
+  update(dt: number, s: Pose) {
+    const b = this.bones, ease = (cur: number, to: number, rate: number) => cur + (to - cur) * Math.min(1, dt * rate);
+    this.t += dt;
+    const move = Math.min(1, s.speed / 6), run = Math.max(0, Math.min(1, (s.speed - 7.5) / 3));
+    if (s.speed > 0.3) this.phase += dt * (6 + s.speed * 1.35);
+    this.down = ease(this.down, s.knocked ? 1 : 0, s.knocked ? 14 : 7);
+    this.belly = ease(this.belly, s.sliding ? 1 : 0, 12);
+    this.carry = ease(this.carry, s.carrying ? 1 : 0, 10);
+    this.air = ease(this.air, s.grounded || s.knocked ? 0 : 1, 10);
+    this.squat = ease(this.squat, s.crouching && !s.sliding ? 1 : 0, 12);
+    const ph = this.phase, sw = Math.sin(ph) * (0.85 + 0.45 * run) * move, k = 1 - this.down, t = this.t;
+    for (let i = 0; i < b.length; i++) { b[i].rotation.set(0, 0, 0); b[i].scale.set(1, 1, 1); }
+    const bounce = Math.abs(Math.sin(ph)) * 0.08 * move * k, breathe = Math.sin(t * 2.3) * 0.02, drop = this.squat * 0.2;
+    // the bean: bounces, waddles side to side, leans into a run and back under a load, squashes as it lands each step
+    b[B.body].position.y = 0.5 + bounce - drop;
+    b[B.body].rotation.x = (0.1 * move + 0.2 * run - 0.2 * this.carry) * k + this.squat * 0.3;
+    b[B.body].rotation.z = Math.sin(ph) * 0.11 * move * (1 + this.carry) * k;
+    b[B.body].scale.set(1 - breathe + this.squat * 0.08, 1 + breathe - Math.sin(ph * 2) * 0.06 * move + this.air * 0.1 - this.squat * 0.12, 1 - breathe);
+    b[B.head].rotation.x = -(0.08 * move + 0.18 * run) * k - s.pitch * 0.5 * k + this.down * 0.2 + 0.12 * this.carry;
+    b[B.head].rotation.z = Math.sin(ph + 0.6) * 0.08 * move + Math.sin(t * 1.3) * 0.04;
+    for (const [leg, sgn] of [[B.legL, 1], [B.legR, -1]] as const) {
+      b[leg].position.y = 0.5 + bounce * 0.3 - drop * 0.5;
+      b[leg].rotation.x = -sw * sgn * 0.95 - this.air * (0.5 + 0.35 * Math.sin(t * 10 + sgn)) + this.squat * 0.15;
+      b[leg].rotation.z = sgn * (this.down * (0.35 + 0.15 * Math.sin(t * 17 + sgn)) + this.belly * 0.2);
+      b[leg].scale.y = 1 - this.squat * 0.4;
+    }
+    const free = 1 - Math.max(this.carry, this.down, this.belly);
+    for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) {
+      b[arm].rotation.order = "XYZ";
+      b[arm].rotation.x = sw * sgn * 1.1 * free - 1.35 * this.carry - 2.7 * this.belly + (s.mantling ? -2.8 : 0) + Math.sin(t * 23) * 0.03 * this.carry;
+      b[arm].rotation.z = sgn * (0.12 * free + 2.3 * this.air * free * (0.8 + 0.2 * Math.sin(t * 12 + sgn)) + this.down * (1.5 + 0.2 * Math.sin(t * 19 + sgn)) - 0.25 * this.carry + Math.sin(t * 1.7 + sgn) * 0.04);
+    }
+    const land = Math.sin(Math.min(1, this.down) * Math.PI) * 0.28;
+    b[B.root].rotation.x = -this.down * (Math.PI / 2) + this.belly * 1.3;
+    b[B.root].position.y = this.down * 0.27 + this.belly * 0.24;
+    b[B.root].position.z = this.down * 0.5 - this.belly * 0.4;
+    b[B.root].scale.set(1 + land, 1 - land, 1 + land);
+  }
+}
+
+/** Your own hands, in view: two mittens on short sleeves (one mesh, added to the camera). Sleeves take your colour. */
+export function handsGeometry(): THREE.BufferGeometry {
+  const p = new Parts(), ball = new THREE.SphereGeometry(1, 12, 9), cyl = new THREE.CylinderGeometry(1, 1.1, 1, 12);
+  for (const sx of [1, -1]) {
+    p.add(cyl, trs(0.3 * sx, -0.36, -0.42, 1.25, 0, 0.12 * sx, 0.065, 0.3, 0.065), 0xffffff, 0, 0.5, 0.85);
+    p.add(ball, trs(0.285 * sx, -0.31, -0.6, 0.2, 0, 0, 0.085, 0.075, 0.11), 0xf4f1ea, 0);
+    p.add(ball, trs(0.2 * sx, -0.3, -0.61, 0, 0, 0.5 * sx, 0.035, 0.05, 0.04), 0xf4f1ea, 0); // thumb
+    p.add(cyl, trs(0.292 * sx, -0.325, -0.535, 1.25, 0, 0.12 * sx, 0.078, 0.04, 0.078), 0xe8e2d4, 0); // cuff
+  }
+  ball.dispose(); cyl.dispose();
+  const g = p.build();
+  g.deleteAttribute("skinIndex"); g.deleteAttribute("skinWeight");
+  return withInk(g, 0.012);
+}

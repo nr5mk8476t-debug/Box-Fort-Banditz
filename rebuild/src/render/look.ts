@@ -1,7 +1,7 @@
-// THE LOOK (Blake, AS2): painted cardboard with rubber-hose people. This is the asset workshop's "card" shader
-// (assets/viewer/src/looks.ts), brought into the game: the same three soft paint bands, grain mottling and cool
-// shadows, plus what a game needs: skinning (the Bandits move), fog, the ink outline in the same draw, and signs.
-// One program for everything; a material per player colour only (the hat and gloves take `uTeam`).
+// THE LOOK (Blake, RB3: "go back to the original Box Fort Banditz art style"): flat bold colour, cel-shaded in two
+// hard bands, a thick dark ink outline on everything, bean people. (RB1-RB2 used the painted-cardboard look; Blake
+// played it and preferred the original.) One program for everything: skinning (the beans move), instancing, fog, the
+// ink outline in the same draw, and signs. Colour is in the vertices (alpha 0.5 = takes `uTeam`, 0 = glows at night).
 import * as THREE from "three";
 
 const VERT = /* glsl */ `
@@ -53,18 +53,13 @@ void main() {
   vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
 #ifdef SIGN
   base *= texture2D(uSign, vUv).rgb;
-  vec3 g = vec3(0.5);
-#else
-  vec3 g = texture2D(uGrain, vUv * 1.3).rgb;
-  base *= 0.84 + 0.30 * g.r;
-  base *= 0.93 + 0.12 * g.b;
 #endif
-  float h = ndl * 0.5 + 0.5 + (g.r - 0.5) * 0.10;
-  float d = smoothstep(0.36, 0.44, h) * 0.55 + smoothstep(0.68, 0.76, h) * 0.45;
-  vec3 shade = mix(vec3(0.80, 0.84, 1.0), vec3(1.0), d);
+  // cel shading, as in the original game: flat colour in two hard bands (lit, and a cooler shadow), nothing else
+  float d = smoothstep(0.02, 0.07, ndl);
+  vec3 shade = mix(vec3(0.74, 0.76, 0.92), vec3(1.0), d);
   vec3 c = base * shade * (amb + uSunCol * d);
   c += base * glow * mix(0.5, 2.6, uNight);
-  c = mix(c, uInk * mix(1.0, 0.45, uNight), step(0.5, vInk));
+  c = mix(c, uInk * mix(1.0, 0.55, uNight), step(0.5, vInk));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -73,7 +68,7 @@ void main() {
 export class Look {
   readonly uniforms = {
     uSun: { value: new THREE.Vector3(-0.5, 0.8, 0.45).normalize() }, uSunCol: { value: new THREE.Color() },
-    uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uInk: { value: new THREE.Color(0x2a1c18) },
+    uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uInk: { value: new THREE.Color(0x1b1420) }, // (the original game's outline colour)
     uNight: { value: 0 }, uGrain: { value: null as THREE.Texture | null }, uSign: { value: null as THREE.Texture | null },
   };
   private fog = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
@@ -109,8 +104,8 @@ export class Look {
       u.uSunCol.value.setRGB(0.2, 0.27, 0.48); u.uSky.value.setRGB(0.1, 0.13, 0.27); u.uGnd.value.setRGB(0.05, 0.05, 0.1);
       this.sky.top.set("#0d1228"); this.sky.horizon.set("#3a2f4a");
     } else {
-      u.uSunCol.value.setRGB(0.8, 0.74, 0.62); u.uSky.value.setRGB(0.5, 0.55, 0.66); u.uGnd.value.setRGB(0.42, 0.36, 0.3);
-      this.sky.top.set("#6fb0d0"); this.sky.horizon.set("#f3e6c8");
+      u.uSunCol.value.setRGB(0.62, 0.6, 0.55); u.uSky.value.setRGB(0.62, 0.64, 0.7); u.uGnd.value.setRGB(0.5, 0.47, 0.46);
+      this.sky.top.set("#4aa8e8"); this.sky.horizon.set("#cfeaf7");
     }
     const fog = new THREE.Fog(this.sky.horizon.getHex(), night ? 30 : 50, night ? 130 : 170);
     scene.fog = fog;
