@@ -22,7 +22,7 @@ same music. Add the same movement. Lethal Company style movement." Full write-up
 - **The HUD in the old style:** the stamina bar with WINDED! and the dodge chip, slots for hands and pockets, paper
   toasts, the room card with COPY LINK. The numbers overlay is off unless you press F3.
 - **Smaller hands** (26% down on RB3): at the old view angle they covered too much.
-- **Tests:** 55 headless pass (5 new, `rebuild/test/feel.test.ts`); typecheck passes; two-browser e2e 51/51 at 0 ms (the 110 ms run is noted in the next commit).
+- **Tests:** 55 headless pass (5 new, `rebuild/test/feel.test.ts`); typecheck passes; two-browser e2e 51/51 at 0 ms and 52/52 at 110 ms (run before a last change to the pause card, which the tests do not use).
 - **Performance:** nothing was added to the 3D scene: the yard view is still 42 meshes, 36 draws, 144 thousand
   triangles. The feel code is a few sums a frame. Sound is generated in code, so the download grew by the code only
   (the game's own code is 153 KB and its styles 11 KB before compression). Frame times on this software-rendering box are relative only and were not re-measured.
