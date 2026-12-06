@@ -13,7 +13,7 @@ import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { SIM_DT, SIM_HZ } from "../../../shared/src/constants.js";
 import { YARD, LOOT_SPAWNS, yardArena } from "./scene.js";
 import { stepPlayer } from "./rules.js";
-import { LOOT, CARRY, POCKETS, MATERIALS, kindOf, type Material } from "./loot.js";
+import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, type Material } from "./loot.js";
 
 export { SIM_DT, SIM_HZ };
 export const MAX_PLAYERS = 4;
@@ -110,7 +110,7 @@ export class Sim {
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true) {
     this.arena = arena;
     this.rng = makeRng(seed);
-    this.addItem(kindOf("duck"), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
+    this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
   }
 
@@ -269,7 +269,7 @@ export class Sim {
     for (const id of ids) {
       const it = this.item(id)!;
       it.state = ItemState.Gone; it.owner = -1; it.moved = this.tick;
-      it.respawnT = LOOT[it.kind].shop === "yard" ? RESPAWN_S : RESTOCK_S;
+      it.respawnT = LOOT[it.kind].shop === "street" ? RESPAWN_S : RESTOCK_S;
       p.bank.push({ id: this.nextRec++, kind: it.kind });
       kinds.push(it.kind);
     }

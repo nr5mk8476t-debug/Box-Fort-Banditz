@@ -122,7 +122,7 @@ const map = await rb(A, () => window.__rb.map());
 
 // ---- rob a shop: pocket a watch in TICKED OFF, get it home, salvage it
 {
-  const h0 = await host(A), watch = h0.items.find((i) => i.kind === "watch");
+  const h0 = await host(A), watch = h0.items.find((i) => i.kind === "rolecks_watch");
   ok(h0.items.length > 30 && !!watch, `the shops are stocked (${h0.items.length} things in the world)`);
   ok(await until(B, (n) => window.__rb.items().length === n, h0.items.length), "the friend's machine knows about every one of them");
   await rb(A, (w) => window.__rb.place(0, w.x, w.z + 1.1), watch);

@@ -8,14 +8,13 @@ import { buildYard, buildPools, buildSky, rz, ryaw } from "./world.js";
 import { Bandit, rigBandit, type Pose } from "./bandit.js";
 import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
-import { YARD, YARD_PARTS, PLACED } from "../sim/scene.js";
+import { YARD, YARD_PARTS, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
-import { LOOT, mainMaterial, type Material } from "../sim/loot.js";
+import { LOOT, DUCK, kindOf, mainMaterial, type Material } from "../sim/loot.js";
 import { PLAYER_COLORS } from "../../../shared/src/constants.js";
 // the asset workshop's models and grain sheet (assets/, look B "card"): used where they're built, not copied
 import banditUrl from "../../../assets/viewer/public/models/options/card/bandit.glb?url";
-import duckUrl from "../../../assets/viewer/public/models/options/card/duck.glb?url";
 import fortUrl from "../../../assets/viewer/public/models/options/card/fort.glb?url";
 import grainUrl from "../../../assets/viewer/public/tex/grain.png?url";
 // (docs/rebuild/asset-handoff.md) a model saved as models/loot/<id>.glb replaces that loot's grey box at the next build
@@ -81,9 +80,10 @@ export class View {
     const v = new View(canvas);
     const t0 = performance.now();
     const loader = new GLTFLoader();
-    const modelUrl = new Map<string, string>([["duck", duckUrl]]);
+    const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const wanted = LOOT.map((k) => modelUrl.get(k.id));
+    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind)]); // only what this map stocks is downloaded
+    const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [bandit, fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, banditUrl), loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
       ...wanted.map((u) => (u ? loadGeometry(loader, u).catch(() => null) : Promise.resolve(null))),

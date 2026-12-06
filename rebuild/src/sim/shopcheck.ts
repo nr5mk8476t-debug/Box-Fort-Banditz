@@ -3,7 +3,7 @@
 // way round, can the centrepiece be carried out, and what can the keeper see from their post.
 // It works on the plan alone (a 10 cm grid), so it runs headless in the tests and in the report that draws the plans.
 import { solids, doorPoints, type Door, type Fixture, type LootSpot, type Post, type ShopPlan } from "./shops.js";
-import { LOOT, CARRY_RADIUS, kindOf } from "./loot.js";
+import { LOOT, carryRadius, kindOf } from "./loot.js";
 import { PLAYER } from "../../../shared/src/constants.js";
 import { GRAB_REACH } from "./sim.js";
 
@@ -180,7 +180,7 @@ export function analyse(p: ShopPlan): ShopReport {
     return r;
   };
   const loot = p.loot.map(lootReport), centre = lootReport(p.centre);
-  const bulkyNeeds = CARRY_RADIUS[LOOT[kindOf(p.centre.item)].carry] * 2;
+  const bulkyNeeds = carryRadius(LOOT[kindOf(p.centre.item)]) * 2;
   const cStand = centre.stand ? cellOf(g, centre.stand[0], centre.stand[1]) : -1;
   const exits: ExitReport[] = p.doors.map((door) => {
     const dp = doorPoints(p, door), out = cellOf(g, dp.outside[0], dp.outside[1]);

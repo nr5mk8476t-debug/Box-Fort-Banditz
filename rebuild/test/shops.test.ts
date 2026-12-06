@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { SHOPS, solids, doorPoints } from "../src/sim/shops.ts";
 import { analyse, path, cellOf, BODY, TWO_ABREAST } from "../src/sim/shopcheck.ts";
 import { PLACED, YARD, yardArena, LOOT_SPAWNS, KEEPERS } from "../src/sim/scene.ts";
-import { LOOT, MATERIALS, kindOf, CARRY_RADIUS } from "../src/sim/loot.ts";
+import { LOOT, MATERIALS, kindOf, carryRadius } from "../src/sim/loot.ts";
 import { walkRoute } from "./walk.ts";
 
 for (const plan of SHOPS) {
@@ -17,13 +17,13 @@ for (const plan of SHOPS) {
   test(`${plan.name}: a second door, reachable from the entrance; the centrepiece fits out of at least one`, () => {
     assert.ok(plan.doors.length >= 2);
     for (const e of rep.exits) assert.ok(e.route.ok, e.door.name);
-    const need = CARRY_RADIUS[LOOT[kindOf(plan.centre.item)].carry] * 2;
+    const need = carryRadius(LOOT[kindOf(plan.centre.item)]) * 2;
     assert.ok(rep.exits.some((e) => e.bulkyWidth >= need), `needs ${need} m; exits give ${rep.exits.map((e) => e.bulkyWidth.toFixed(2))}`);
   });
   test(`${plan.name}: walked with the real movement: in for the centrepiece and out with it by every door it fits, without getting stuck`, () => {
     const g = rep.grid, ep = doorPoints(plan, plan.doors[0]), start = cellOf(g, ep.outside[0], ep.outside[1]);
     const stand = cellOf(g, rep.centre.stand![0], rep.centre.stand![1]);
-    const tier = LOOT[kindOf(plan.centre.item)].carry, r = CARRY_RADIUS[tier];
+    const tier = LOOT[kindOf(plan.centre.item)].carry, r = carryRadius(LOOT[kindOf(plan.centre.item)]);
     const inTime = walkRoute(plan, g, path(g, start, stand, BODY + 0.07).cells, null);
     assert.ok(inTime > 0 && inTime < 30, `in: ${inTime}`);
     let outs = 0;
@@ -65,8 +65,8 @@ test("cash and salvage are separate decisions: the best seller isn't the best bu
   const total = (k: (typeof LOOT)[number]) => (k.salvage.wood ?? 0) + (k.salvage.metal ?? 0) + (k.salvage.electronics ?? 0) + (k.salvage.rubber ?? 0);
   const perBuild = [...LOOT].sort((a, b) => total(b) - total(a))[0];
   assert.notEqual(perCash.id, perBuild.id);
-  const watch = LOOT[kindOf("watch")], timber = LOOT[kindOf("timber")];
-  assert.ok(watch.cash > timber.cash * 10 && total(timber) > total(watch));
-  // luxury scrap: only a trickle outside the high-end shop
-  for (const k of LOOT) if (k.salvage.luxury && k.shop !== "tickedoff") assert.ok(k.salvage.luxury <= 1, k.name);
+  const watch = LOOT[kindOf("rolecks_watch")], timber = LOOT[kindOf("timber_offcuts")];
+  assert.ok(watch.cash > timber.cash * 4 && total(timber) > total(watch), "watch " + watch.cash + ", timber " + timber.cash);
+  // luxury scrap: none in the low and mid shops of this batch
+  for (const l of LOOT_SPAWNS) if (LOOT[l.kind].shop !== "ticked_off") assert.ok(!LOOT[l.kind].salvage.luxury, LOOT[l.kind].name);
 });

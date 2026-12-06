@@ -80,11 +80,11 @@
 <text x="391.0" y="335.9" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">4</text>
 <circle cx="615.4" cy="434.4" r="7.5" fill="#3a3a3a" stroke="#e0503a" stroke-width="2.5"/>
 <text x="615.4" y="437.9" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">5</text>
-<circle cx="265.2" cy="254.2" r="7.5" fill="#3f8fd0" stroke="#e0503a" stroke-width="2.5"/>
+<circle cx="265.2" cy="254.2" r="6" fill="#7d8b96" stroke="#e0503a" stroke-width="2.5"/>
 <text x="265.2" y="257.7" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">6</text>
-<circle cx="394.4" cy="254.2" r="7.5" fill="#3f8fd0" stroke="#e0503a" stroke-width="2.5"/>
+<circle cx="394.4" cy="254.2" r="6" fill="#7d8b96" stroke="#e0503a" stroke-width="2.5"/>
 <text x="394.4" y="257.7" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">7</text>
-<circle cx="615.4" cy="210.0" r="9" fill="#3f8fd0" stroke="#fff" stroke-width="2.5"/>
+<circle cx="615.4" cy="210.0" r="7.5" fill="#3a3a3a" stroke="#fff" stroke-width="2.5"/>
 <text x="615.4" y="213.5" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">8</text>
 <circle cx="176.8" cy="298.4" r="11" fill="#7d8b96" stroke="#fff" stroke-width="2.5"/>
 <text x="176.8" y="301.9" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">9</text>

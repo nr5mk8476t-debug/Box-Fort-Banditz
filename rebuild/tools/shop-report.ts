@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SHOPS, solids, doorPoints } from "../src/sim/shops.ts";
 import { analyse, viewFan, posOf, cellOf, path as route, BODY, TWO_ABREAST, type ShopReport } from "../src/sim/shopcheck.ts";
-import { LOOT, kindOf, mainMaterial, yieldText, CARRY, CARRY_RADIUS, type Material } from "../src/sim/loot.ts";
+import { LOOT, kindOf, mainMaterial, yieldText, CARRY, carryRadius, type Material } from "../src/sim/loot.ts";
 import { walkRoute } from "../test/walk.ts";
 
 const OUT = path.resolve(import.meta.dirname, "../../docs/rebuild/shops");
@@ -86,7 +86,7 @@ for (const plan of SHOPS) {
   for (const e of rep.exits) {
     if (e.bulkyWidth < rep.bulkyNeeds) continue;
     const dp = doorPoints(plan, e.door);
-    times.outs.push({ name: `by the ${e.door.kind} door`, t: walkRoute(plan, g, route(g, stand, cellOf(g, dp.outside[0], dp.outside[1]), Math.max(BODY + 0.07, CARRY_RADIUS[tier] - 0.25)).cells, tier) });
+    times.outs.push({ name: `by the ${e.door.kind} door`, t: walkRoute(plan, g, route(g, stand, cellOf(g, dp.outside[0], dp.outside[1]), Math.max(BODY + 0.07, carryRadius(LOOT[kindOf(plan.centre.item)]) - 0.25)).cells, tier) });
   }
   fs.writeFileSync(path.join(OUT, `${plan.id}.svg`), draw(rep, times));
   md.push(`## ${plan.name}`, "", `${plan.tier}-end ${plan.kind}. ${plan.W} x ${plan.D} m inside. ${plan.layout}. Centrepiece: "${plan.joke}".`, "", `![${plan.name}](${plan.id}.svg)`, "");

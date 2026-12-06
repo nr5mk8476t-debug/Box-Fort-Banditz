@@ -8,7 +8,7 @@ import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { toWorld } from "./sim/shops.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
-import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, yieldText, kindOf } from "./sim/loot.js";
+import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 
@@ -191,7 +191,7 @@ function onEvent(e: SimEvent) {
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
     if (e.by === me) toast(e.rivals.length ? `YOINK! The ${n} is yours.` : `Got the ${n}.`, "#ffd23c");
-    else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === "duck") toast(`${who(e.by)} grabbed the ${n}!`, PLAYER_COLORS[e.by]);
+    else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed the ${n}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) toast(`${who(e.to)} beat you to it!`, "#ff7a6a");
   else if (e.t === "bank" && e.by === me) toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#8fe38f");
   else if (e.t === "sold") { if (e.by === me) toast(`SOLD the ${LOOT[e.kind].name}: +$${e.cash}`, "#8fe38f"); }
@@ -347,7 +347,7 @@ function showcase(dt: number) {
   }
   if (!shotItems.length) {
     // the shelves as stocked (a throwaway sim's worth of item positions), and the duck in someone's arms
-    const duckKind = kindOf("duck");
+    const duckKind = kindOf(DUCK);
     shotItems.push({ id: 1, kind: duckKind, x: cast[0].x + Math.sin(2.5) * CARRY_AT.heave.fwd, y: CARRY_AT.heave.up, z: cast[0].z + Math.cos(2.5) * CARRY_AT.heave.fwd, yaw: 2.5, hidden: camName === "poses", inMyHands: false });
     stockSpots.forEach((l, i) => shotItems.push({ id: 2 + i, kind: l.kind, x: l.x, y: l.y, z: l.z, yaw: 0, hidden: false, inMyHands: false }));
   }

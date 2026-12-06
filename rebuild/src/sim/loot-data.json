@@ -1,0 +1,1608 @@
+[
+ {
+  "id": "rolecks_watch",
+  "name": "ROLECKS WATCH",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 2,
+   "metal": 1
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.15,
+   0.16,
+   0.2
+  ],
+  "model": true,
+  "tris": 532
+ },
+ {
+  "id": "rubber_chicken",
+  "name": "RUBBER CHICKEN",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "street",
+  "shopTier": "",
+  "centre": false,
+  "size": [
+   0.22,
+   0.3,
+   0.81
+  ],
+  "model": true,
+  "tris": 616
+ },
+ {
+  "id": "brick_phone",
+  "name": "BRICK PHONE",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2,
+   "rubber": 1
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.11,
+   0.43,
+   0.08
+  ],
+  "model": true,
+  "tris": 292
+ },
+ {
+  "id": "canned_beans",
+  "name": "CANNED BEANS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "street",
+  "shopTier": "",
+  "centre": false,
+  "size": [
+   0.13,
+   0.22,
+   0.14
+  ],
+  "model": true,
+  "tris": 564
+ },
+ {
+  "id": "toaster",
+  "name": "TOASTER",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "electronics": 2,
+   "rubber": 1
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.37,
+   0.36,
+   0.48
+  ],
+  "model": true,
+  "tris": 576
+ },
+ {
+  "id": "traffic_cone",
+  "name": "TRAFFIC CONE",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 4
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.45,
+   0.57,
+   0.45
+  ],
+  "model": true,
+  "tris": 320
+ },
+ {
+  "id": "cuckoo_clock",
+  "name": "CUCKOO CLOCK",
+  "carry": "hands",
+  "salvage": {
+   "wood": 3,
+   "metal": 1
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.43,
+   0.54,
+   0.44
+  ],
+  "model": true,
+  "tris": 870
+ },
+ {
+  "id": "award_trophy",
+  "name": "AWARD TROPHY",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 3,
+   "wood": 1
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.47,
+   0.49,
+   0.28
+  ],
+  "model": true,
+  "tris": 776
+ },
+ {
+  "id": "crt_tv",
+  "name": "WOOD-PANEL TELLY",
+  "carry": "heave",
+  "salvage": {
+   "electronics": 4,
+   "wood": 3,
+   "metal": 1
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.67,
+   0.98,
+   0.51
+  ],
+  "model": true,
+  "tris": 788
+ },
+ {
+  "id": "tyre",
+  "name": "TYRE",
+  "carry": "heave",
+  "salvage": {
+   "rubber": 6,
+   "metal": 1
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.75,
+   0.24,
+   0.74
+  ],
+  "model": true,
+  "tris": 1268
+ },
+ {
+  "id": "oil_barrel",
+  "name": "MYSTERY BARREL",
+  "carry": "heave",
+  "salvage": {
+   "metal": 7
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.63,
+   0.93,
+   0.63
+  ],
+  "model": true,
+  "tris": 1596
+ },
+ {
+  "id": "armchair",
+  "name": "VELVET ARMCHAIR",
+  "carry": "heave",
+  "salvage": {
+   "wood": 4,
+   "luxury": 3
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.96,
+   1.12,
+   0.77
+  ],
+  "model": true,
+  "tris": 958
+ },
+ {
+  "id": "rubber_duck",
+  "name": "THE GOLDEN DUCK",
+  "carry": "drag",
+  "salvage": {
+   "luxury": 8,
+   "rubber": 4
+  },
+  "shop": "street",
+  "shopTier": "",
+  "centre": false,
+  "size": [
+   0.88,
+   1.17,
+   1.36
+  ],
+  "model": true,
+  "tris": 4146
+ },
+ {
+  "id": "audio_lead",
+  "name": "AUDIO LEAD",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 2,
+   "electronics": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.27,
+   0.18,
+   0.39
+  ],
+  "model": true,
+  "tris": 586
+ },
+ {
+  "id": "drum_pad",
+  "name": "DRUM PAD",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.44,
+   0.39,
+   0.43
+  ],
+  "model": true,
+  "tris": 612
+ },
+ {
+  "id": "mixer",
+  "name": "MIXING DESK",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.55,
+   0.15,
+   0.58
+  ],
+  "model": true,
+  "tris": 1070
+ },
+ {
+  "id": "guitar",
+  "name": "GUITAR",
+  "carry": "hands",
+  "salvage": {
+   "wood": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.3,
+   0.6,
+   0.32
+  ],
+  "model": true,
+  "tris": 798
+ },
+ {
+  "id": "amplifier",
+  "name": "AMPLIFIER",
+  "carry": "heave",
+  "salvage": {
+   "electronics": 6,
+   "metal": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.73,
+   0.73,
+   0.68
+  ],
+  "model": true,
+  "tris": 1462
+ },
+ {
+  "id": "speaker_cabinet",
+  "name": "SPEAKER CABINET",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "electronics": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.61,
+   1.03,
+   0.88
+  ],
+  "model": true,
+  "tris": 1474
+ },
+ {
+  "id": "stealth_tuba",
+  "name": "THE STEALTH EDITION TUBA",
+  "carry": "drag",
+  "salvage": {
+   "metal": 12,
+   "luxury": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   1.33,
+   1.89,
+   1.1
+  ],
+  "model": true,
+  "tris": 3016
+ },
+ {
+  "id": "skate_wheels",
+  "name": "SKATE WHEELS",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 3
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.17,
+   0.19,
+   0.27
+  ],
+  "model": true,
+  "tris": 560
+ },
+ {
+  "id": "skate_trucks",
+  "name": "TRUCKS & BEARINGS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 3
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.34,
+   0.18,
+   0.31
+  ],
+  "model": true,
+  "tris": 512
+ },
+ {
+  "id": "skate_deck",
+  "name": "SKATE DECK",
+  "carry": "hands",
+  "salvage": {
+   "wood": 5
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.17,
+   0.08,
+   0.59
+  ],
+  "model": true,
+  "tris": 432
+ },
+ {
+  "id": "high_tops",
+  "name": "HIGH-TOPS",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 5
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.52,
+   0.32,
+   0.35
+  ],
+  "model": true,
+  "tris": 904
+ },
+ {
+  "id": "light_up_helmet",
+  "name": "LIGHT-UP HELMET",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 3,
+   "rubber": 2
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.42,
+   0.23,
+   0.42
+  ],
+  "model": true,
+  "tris": 956
+ },
+ {
+  "id": "the_commuter",
+  "name": "THE COMMUTER",
+  "carry": "drag",
+  "salvage": {
+   "wood": 8,
+   "rubber": 4,
+   "metal": 3
+  },
+  "shop": "board_silly",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   2.21,
+   0.61,
+   0.82
+  ],
+  "model": true,
+  "tris": 2856
+ },
+ {
+  "id": "wiring_loom",
+  "name": "WIRING LOOM",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.3,
+   0.18,
+   0.37
+  ],
+  "model": true,
+  "tris": 584
+ },
+ {
+  "id": "controller",
+  "name": "CONTROLLER BOX",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 5
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.36,
+   0.21,
+   0.57
+  ],
+  "model": true,
+  "tris": 810
+ },
+ {
+  "id": "scooter_tyre",
+  "name": "SCOOTER TYRE",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 5
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.23,
+   0.54,
+   0.52
+  ],
+  "model": true,
+  "tris": 732
+ },
+ {
+  "id": "scooter_motor",
+  "name": "SCOOTER MOTOR",
+  "carry": "heave",
+  "salvage": {
+   "metal": 6,
+   "electronics": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.51,
+   0.84,
+   0.83
+  ],
+  "model": true,
+  "tris": 1556
+ },
+ {
+  "id": "body_panel",
+  "name": "BODY PANEL",
+  "carry": "heave",
+  "salvage": {
+   "metal": 9
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.75,
+   0.37,
+   1.11
+  ],
+  "model": true,
+  "tris": 528
+ },
+ {
+  "id": "mid_life_crisis",
+  "name": "THE MID-LIFE CRISIS",
+  "carry": "drag",
+  "salvage": {
+   "metal": 9,
+   "rubber": 3,
+   "electronics": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   1.21,
+   1.06,
+   2.77
+  ],
+  "model": true,
+  "tris": 2238
+ },
+ {
+  "id": "diamond_ring",
+  "name": "DIAMOND RING",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 4
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.32,
+   0.29
+  ],
+  "model": true,
+  "tris": 342
+ },
+ {
+  "id": "pearl_necklace",
+  "name": "PEARL NECKLACE",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 4
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.31,
+   0.17
+  ],
+  "model": true,
+  "tris": 598
+ },
+ {
+  "id": "gold_chain",
+  "name": "GOLD CHAIN",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 3,
+   "metal": 1
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.28,
+   0.2,
+   0.33
+  ],
+  "model": true,
+  "tris": 556
+ },
+ {
+  "id": "silver_candelabra",
+  "name": "SILVER CANDELABRA",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 3,
+   "metal": 3
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.46,
+   0.62,
+   0.24
+  ],
+  "model": true,
+  "tris": 1018
+ },
+ {
+  "id": "display_lamp",
+  "name": "DISPLAY LAMP",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 4,
+   "metal": 2
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.25,
+   0.5,
+   0.58
+  ],
+  "model": true,
+  "tris": 622
+ },
+ {
+  "id": "diamond_pigeon",
+  "name": "THE DIAMOND PIGEON",
+  "carry": "drag",
+  "salvage": {
+   "luxury": 18
+  },
+  "shop": "carat_and_run",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   0.84,
+   1.53,
+   1.55
+  ],
+  "model": true,
+  "tris": 2270
+ },
+ {
+  "id": "chair_feet",
+  "name": "CHAIR FEET",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.28,
+   0.09,
+   0.28
+  ],
+  "model": true,
+  "tris": 492
+ },
+ {
+  "id": "flatpack_box",
+  "name": "FLAT-PACK BOX",
+  "carry": "hands",
+  "salvage": {
+   "wood": 4
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.35,
+   0.14,
+   0.63
+  ],
+  "model": true,
+  "tris": 454
+ },
+ {
+  "id": "desk_lamp",
+  "name": "DESK LAMP",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 2,
+   "metal": 2
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.34,
+   0.47,
+   0.65
+  ],
+  "model": true,
+  "tris": 930
+ },
+ {
+  "id": "wooden_chair",
+  "name": "WOODEN CHAIR",
+  "carry": "heave",
+  "salvage": {
+   "wood": 7
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.5,
+   0.99,
+   0.56
+  ],
+  "model": true,
+  "tris": 564
+ },
+ {
+  "id": "bookshelf",
+  "name": "BOOKSHELF",
+  "carry": "heave",
+  "salvage": {
+   "wood": 7
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.94,
+   1.15,
+   0.31
+  ],
+  "model": true,
+  "tris": 896
+ },
+ {
+  "id": "slightly_haunted_recliner",
+  "name": "THE SLIGHTLY HAUNTED RECLINER",
+  "carry": "drag",
+  "salvage": {
+   "wood": 6,
+   "metal": 4,
+   "rubber": 2
+  },
+  "shop": "off_your_rocker",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   1.2,
+   1.33,
+   1.84
+  ],
+  "model": true,
+  "tris": 1392
+ },
+ {
+  "id": "radio",
+  "name": "WIRELESS RADIO",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 3,
+   "wood": 1
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.44,
+   0.66,
+   0.19
+  ],
+  "model": true,
+  "tris": 558
+ },
+ {
+  "id": "keyboard",
+  "name": "KEYBOARD",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 4
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.46,
+   0.13,
+   0.43
+  ],
+  "model": true,
+  "tris": 1072
+ },
+ {
+  "id": "circuit_board",
+  "name": "CIRCUIT BOARD",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.28,
+   0.13,
+   0.2
+  ],
+  "model": true,
+  "tris": 580
+ },
+ {
+  "id": "cable_coil",
+  "name": "CABLE COIL",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 1,
+   "rubber": 1
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.25,
+   0.11,
+   0.33
+  ],
+  "model": true,
+  "tris": 556
+ },
+ {
+  "id": "smart_home_system",
+  "name": "THE SMART HOME SYSTEM",
+  "carry": "drag",
+  "salvage": {
+   "electronics": 7,
+   "metal": 5
+  },
+  "shop": "plug_and_pray",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   1.24,
+   1.81,
+   1.11
+  ],
+  "model": true,
+  "tris": 2118
+ },
+ {
+  "id": "remote_control",
+  "name": "REMOTE CONTROL",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 4
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.15,
+   0.14,
+   0.29
+  ],
+  "model": true,
+  "tris": 472
+ },
+ {
+  "id": "acoustic_foam",
+  "name": "ACOUSTIC FOAM",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 6
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.61,
+   0.27,
+   0.61
+  ],
+  "model": true,
+  "tris": 564
+ },
+ {
+  "id": "projector",
+  "name": "PROJECTOR",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 6
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.31,
+   0.57,
+   0.78
+  ],
+  "model": true,
+  "tris": 1076
+ },
+ {
+  "id": "gold_turntable",
+  "name": "GOLD TURNTABLE",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 3,
+   "metal": 2,
+   "electronics": 1
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.51,
+   0.21,
+   0.64
+  ],
+  "model": true,
+  "tris": 792
+ },
+ {
+  "id": "hifi_amp",
+  "name": "VALVE AMPLIFIER",
+  "carry": "heave",
+  "salvage": {
+   "electronics": 7,
+   "luxury": 3
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.77,
+   0.48,
+   0.84
+  ],
+  "model": true,
+  "tris": 1528
+ },
+ {
+  "id": "premium_speaker",
+  "name": "PREMIUM SPEAKER",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "electronics": 4
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.36,
+   1.18,
+   0.64
+  ],
+  "model": true,
+  "tris": 1556
+ },
+ {
+  "id": "neighbour_remover",
+  "name": "THE NEIGHBOUR REMOVER 9000",
+  "carry": "drag",
+  "salvage": {
+   "electronics": 8,
+   "wood": 6,
+   "rubber": 4
+  },
+  "shop": "rich_sounds",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   1.44,
+   2.12,
+   2.03
+  ],
+  "model": true,
+  "tris": 2436
+ },
+ {
+  "id": "timber_offcuts",
+  "name": "TIMBER OFFCUTS",
+  "carry": "hands",
+  "salvage": {
+   "wood": 4
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.33,
+   0.18,
+   0.6
+  ],
+  "model": true,
+  "tris": 634
+ },
+ {
+  "id": "toolbox",
+  "name": "TOOLBOX",
+  "carry": "hands",
+  "salvage": {
+   "metal": 4
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.51,
+   0.36,
+   0.47
+  ],
+  "model": true,
+  "tris": 600
+ },
+ {
+  "id": "box_of_hinges",
+  "name": "BOX OF HINGES",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.31,
+   0.12,
+   0.33
+  ],
+  "model": true,
+  "tris": 556
+ },
+ {
+  "id": "power_drill",
+  "name": "POWER DRILL",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 1,
+   "metal": 1
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.16,
+   0.24,
+   0.32
+  ],
+  "model": true,
+  "tris": 504
+ },
+ {
+  "id": "garden_hose",
+  "name": "GARDEN HOSE",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 4
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.62,
+   0.23,
+   0.61
+  ],
+  "model": true,
+  "tris": 876
+ },
+ {
+  "id": "handy_little_ladder",
+  "name": "THE HANDY LITTLE LADDER",
+  "carry": "drag",
+  "salvage": {
+   "metal": 7,
+   "wood": 4,
+   "rubber": 1
+  },
+  "shop": "screw_loose",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.52,
+   0.54,
+   2.66
+  ],
+  "model": true,
+  "tris": 1012
+ },
+ {
+  "id": "premium_fittings",
+  "name": "PREMIUM FITTINGS",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 2,
+   "metal": 2
+  },
+  "shop": "sofa_so_good",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.32,
+   0.2,
+   0.24
+  ],
+  "model": true,
+  "tris": 516
+ },
+ {
+  "id": "sculptural_lamp",
+  "name": "SCULPTURAL LAMP",
+  "carry": "hands",
+  "salvage": {
+   "metal": 3,
+   "electronics": 3
+  },
+  "shop": "sofa_so_good",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.61,
+   0.45
+  ],
+  "model": true,
+  "tris": 972
+ },
+ {
+  "id": "designer_chair",
+  "name": "DESIGNER CHAIR",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "luxury": 4
+  },
+  "shop": "sofa_so_good",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.82,
+   1.21,
+   0.68
+  ],
+  "model": true,
+  "tris": 996
+ },
+ {
+  "id": "designer_cabinet",
+  "name": "DESIGNER CABINET",
+  "carry": "heave",
+  "salvage": {
+   "wood": 7,
+   "luxury": 3
+  },
+  "shop": "sofa_so_good",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   1.19,
+   0.74,
+   0.72
+  ],
+  "model": true,
+  "tris": 748
+ },
+ {
+  "id": "the_executive_chair",
+  "name": "THE EXECUTIVE CHAIR",
+  "carry": "drag",
+  "salvage": {
+   "luxury": 12,
+   "metal": 6
+  },
+  "shop": "sofa_so_good",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   1.57,
+   1.23,
+   1.65
+  ],
+  "model": true,
+  "tris": 1888
+ },
+ {
+  "id": "drive_belt",
+  "name": "DRIVE BELT",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 3
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.16,
+   0.08,
+   0.3
+  ],
+  "model": true,
+  "tris": 504
+ },
+ {
+  "id": "control_board",
+  "name": "CONTROL BOARD",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 3
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.29,
+   0.14,
+   0.22
+  ],
+  "model": true,
+  "tris": 508
+ },
+ {
+  "id": "door_seal",
+  "name": "DOOR SEAL",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 5
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.46,
+   0.2,
+   0.57
+  ],
+  "model": true,
+  "tris": 1050
+ },
+ {
+  "id": "washer_motor",
+  "name": "WASHER MOTOR",
+  "carry": "hands",
+  "salvage": {
+   "metal": 4,
+   "electronics": 1
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.24,
+   0.28,
+   0.47
+  ],
+  "model": true,
+  "tris": 1096
+ },
+ {
+  "id": "washer_drum",
+  "name": "WASHER DRUM",
+  "carry": "heave",
+  "salvage": {
+   "metal": 9
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.66,
+   0.48,
+   0.65
+  ],
+  "model": true,
+  "tris": 1584
+ },
+ {
+  "id": "pallet",
+  "name": "PALLET",
+  "carry": "heave",
+  "salvage": {
+   "wood": 9
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.94,
+   0.22,
+   1.14
+  ],
+  "model": true,
+  "tris": 1084
+ },
+ {
+  "id": "perfectly_balanced",
+  "name": "THE PERFECTLY BALANCED WASHER",
+  "carry": "drag",
+  "salvage": {
+   "metal": 8,
+   "electronics": 4,
+   "rubber": 3
+  },
+  "shop": "spin_and_sin",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   1.14,
+   1.46,
+   1.78
+  ],
+  "model": true,
+  "tris": 3080
+ },
+ {
+  "id": "pocket_watch",
+  "name": "GOLD POCKET WATCH",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 3,
+   "metal": 1
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.33,
+   0.22,
+   0.3
+  ],
+  "model": true,
+  "tris": 524
+ },
+ {
+  "id": "presentation_box",
+  "name": "PRESENTATION BOX",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 2,
+   "luxury": 2
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.25,
+   0.25,
+   0.26
+  ],
+  "model": true,
+  "tris": 452
+ },
+ {
+  "id": "watch_winder",
+  "name": "WATCH WINDER",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 3,
+   "luxury": 3
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.42,
+   0.37,
+   0.4
+  ],
+  "model": true,
+  "tris": 1060
+ },
+ {
+  "id": "grandfather_clock",
+  "name": "GRANDFATHER CLOCK",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "luxury": 2,
+   "metal": 2
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.62,
+   1.2,
+   0.45
+  ],
+  "model": true,
+  "tris": 1260
+ },
+ {
+  "id": "time_is_money",
+  "name": "TIME IS MONEY",
+  "carry": "drag",
+  "salvage": {
+   "luxury": 12,
+   "metal": 6
+  },
+  "shop": "ticked_off",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   1.57,
+   2.09,
+   1.4
+  ],
+  "model": true,
+  "tris": 2120
+ },
+ {
+  "id": "inner_tube",
+  "name": "INNER TUBE",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.26,
+   0.09,
+   0.27
+  ],
+  "model": true,
+  "tris": 496
+ },
+ {
+  "id": "bike_chain",
+  "name": "BIKE CHAIN",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.27,
+   0.1,
+   0.3
+  ],
+  "model": true,
+  "tris": 576
+ },
+ {
+  "id": "bike_light",
+  "name": "BIKE LIGHT",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.16,
+   0.2,
+   0.22
+  ],
+  "model": true,
+  "tris": 436
+ },
+ {
+  "id": "bike_wheel",
+  "name": "BIKE WHEEL",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "rubber": 2
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.58,
+   0.2,
+   0.58
+  ],
+  "model": true,
+  "tris": 676
+ },
+ {
+  "id": "bike_frame",
+  "name": "BIKE FRAME",
+  "carry": "heave",
+  "salvage": {
+   "metal": 7
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.63,
+   0.77,
+   1.07
+  ],
+  "model": true,
+  "tris": 832
+ },
+ {
+  "id": "packing_crate",
+  "name": "PACKING CRATE",
+  "carry": "heave",
+  "salvage": {
+   "wood": 7
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.87,
+   0.74,
+   1.07
+  ],
+  "model": true,
+  "tris": 1408
+ },
+ {
+  "id": "the_third_wheel",
+  "name": "THE THIRD WHEEL",
+  "carry": "drag",
+  "salvage": {
+   "metal": 8,
+   "rubber": 4
+  },
+  "shop": "wheelie_dodgy",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.6,
+   1.63,
+   2.47
+  ],
+  "model": true,
+  "tris": 3472
+ }
+]

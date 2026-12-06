@@ -141,7 +141,7 @@ test("bank, then sell: the thing becomes a record at your fort, and the record b
 test("sell OR salvage, never both: a salvaged record gives its materials once and can't be sold", () => {
   const sim = new Sim(1, undefined, false);
   sim.addPlayer("A");
-  const drill = sim.addItem(kindOf("drill"), 3, 0, -3), timber = sim.addItem(kindOf("timber"), 4, 0, -3);
+  const drill = sim.addItem(kindOf("power_drill"), 3, 0, -3), timber = sim.addItem(kindOf("timber_offcuts"), 4, 0, -3);
   grabNow(sim, 0, drill.id, 1);
   place(sim, 0, mat(0).x, mat(0).z);
   sim.action(0, { seq: 2, k: "bank" }); sim.step();
@@ -149,19 +149,19 @@ test("sell OR salvage, never both: a salvaged record gives its materials once an
   place(sim, 0, mat(0).x, mat(0).z);
   sim.action(0, { seq: 4, k: "bank" }); sim.step();
   const p = sim.players.get(0)!;
-  assert.deepEqual(p.bank.map((r) => LOOT[r.kind].id), ["drill", "timber"]);
+  assert.deepEqual(p.bank.map((r) => LOOT[r.kind].id), ["power_drill", "timber_offcuts"]);
   const drillRec = p.bank[0].id;
   for (let rep = 0; rep < 4; rep++) sim.action(0, { seq: 5, k: "salvage", item: drillRec });
   sim.action(0, { seq: 6, k: "salvage", item: drillRec }); // a new ask for a record that's gone
   sim.step();
-  assert.deepEqual([p.mats.electronics, p.mats.metal, p.mats.wood], [2, 1, 0]);
+  assert.deepEqual([p.mats.electronics, p.mats.metal, p.mats.wood], [1, 1, 0]);
   place(sim, 0, YARD.sellPad.x, YARD.sellPad.z);
   sim.action(0, { seq: 7, k: "sell", item: drillRec }); // already salvaged
   sim.step();
   assert.equal(p.cash, 0);
   sim.action(0, { seq: 8, k: "sell" }); // the timber
   sim.step();
-  assert.equal(p.cash, 8);
+  assert.equal(p.cash, LOOT[kindOf("timber_offcuts")].cash);
   assert.equal(p.bank.length, 0);
   assert.deepEqual(sim.check(), []);
 });
@@ -169,7 +169,7 @@ test("sell OR salvage, never both: a salvaged record gives its materials once an
 test("pockets hold four small things with your hands still free; a fifth stays on the shelf; a slip spills", () => {
   const sim = new Sim(1, undefined, false);
   sim.addPlayer("A");
-  const watches = [0, 1, 2, 3, 4].map((i) => sim.addItem(kindOf("watch"), 6 + i * 0.3, 0, 6));
+  const watches = [0, 1, 2, 3, 4].map((i) => sim.addItem(kindOf("rolecks_watch"), 6 + i * 0.3, 0, 6));
   let seq = 0;
   for (const w of watches) grabNow(sim, 0, w.id, ++seq);
   const p = sim.players.get(0)!;
@@ -228,7 +228,7 @@ test("fuzz: four players grab, drop, bank, sell and salvage (with repeated and o
   for (const seed of [1, 2, 3]) {
     const sim = new Sim(seed, undefined, false), rng = makeRng(seed * 977);
     for (let i = 0; i < 4; i++) sim.addPlayer(`P${i}`);
-    for (const [id, x, z] of [["watch", 2, 5], ["watch", -2, 5], ["hinges", 3, -4], ["drill", -3, -4], ["timber", 0, -6], ["drum", 4, 4]] as const) sim.addItem(kindOf(id), x, 0, z);
+    for (const [id, x, z] of [["rolecks_watch", 2, 5], ["rolecks_watch", -2, 5], ["box_of_hinges", 3, -4], ["power_drill", -3, -4], ["timber_offcuts", 0, -6], ["washer_drum", 4, 4]] as const) sim.addItem(kindOf(id), x, 0, z);
     const seq = [0, 0, 0, 0], act = [0, 0, 0, 0];
     let grabs = 0, sold = 0, salvaged = 0, banked = 0;
     for (let t = 0; t < 20000; t++) {
