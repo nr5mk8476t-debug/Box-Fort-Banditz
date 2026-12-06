@@ -16,6 +16,13 @@ def move(k, n0, M):
         p[0].transform(M)
 
 
+def eye(k, p, R, s=1, look=(0.4, 0.3)):
+    """loot.googly, with fewer triangles."""
+    x, y, z = p
+    k.sphere(p, (R * 0.7, R, R), WHITE, seg=8)
+    k.sphere((x + R * 0.5, y + s * look[0] * R * 0.4, z + look[1] * R * 0.4), (R * 0.3, R * 0.42, R * 0.42), INK, seg=6)
+
+
 def pocket_watch(k):
     # lying on its back, the lid stood open behind it
     k.cyl((0, 0, 0.022), 0.088, 0.088, 0.044, GOLD, seg=12, bevel=0.012)
@@ -80,19 +87,19 @@ def watch_winder(k):
     for s in (1, -1):
         k.box((fx, s * (W / 2 - 0.012), fz), (0.012, 0.028, H - b - 0.02), GOLD, bevel=0.003)
         k.box((fx, 0, fz + s * (H - b - 0.03) / 2), (0.012, W, 0.024), GOLD, bevel=0.003)
-    for dy, ln in ((-0.03, 0.17), (0.035, 0.10)):  # the glass: two glints
-        k.box((fx + 0.002, dy, fz + 0.01), (0.006, 0.014, ln), GLASS, r=(-38, 0, 0))
+    for dy, ln in ((0.055, 0.075), (0.08, 0.04)):  # the glass: two glints in the corner
+        k.box((fx + 0.002, dy, fz + 0.075), (0.006, 0.012, ln), GLASS, r=(-38, 0, 0))
     # the drum, and the watch going round on it
     n0 = len(k.parts)
-    k.cyl((0, 0, 0), 0.092, 0.092, 0.11, VELVET_L, r=(0, 90, 0), seg=12)
-    k.box((0.045, 0, 0), (0.03, 0.05, 0.19), GOLD, bevel=0.006)  # the strap
-    k.cyl((0.064, 0, 0), 0.05, 0.05, 0.02, GOLD_L, r=(0, 90, 0), seg=10)
-    k.cyl((0.076, 0, 0), 0.038, 0.038, 0.006, WHITE, r=(0, 90, 0), seg=10)
-    k.box((0.08, 0, 0.012), (0.004, 0.006, 0.028), INK)
-    k.box((0.08, 0.01, 0), (0.004, 0.022, 0.006), INK)
+    k.cyl((0, 0, 0), 0.10, 0.10, 0.11, VELVET_L, r=(0, 90, 0), seg=12)
+    k.box((0.05, 0, 0), (0.02, 0.06, 0.20), GOLD, bevel=0.006)  # the strap
+    k.cyl((0.066, 0, 0), 0.07, 0.07, 0.024, GOLD_L, r=(0, 90, 0), seg=10)
+    k.cyl((0.08, 0, 0), 0.056, 0.056, 0.006, WHITE, r=(0, 90, 0), seg=10)
+    k.box((0.085, 0, -0.03), (0.004, 0.008, 0.03), INK)
+    k.box((0.085, 0.012, -0.018), (0.004, 0.028, 0.008), INK)
     for s, look in ((1, (0.9, 0.8)), (-1, (0.9, -0.8))):  # it's been going round all day: dizzy
-        googly(k, (0.058, s * 0.058, 0.05), 0.022, s, look=look)
-    move(k, n0, tr((-0.03, 0, b + 0.135), (28, 0, 0)))
+        eye(k, (0.082, s * 0.024, 0.018), 0.02, s, look=look)
+    move(k, n0, tr((-0.03, 0, b + 0.135), (20, 0, 0)))
     k.cyl((-0.11, 0, b + 0.135), 0.03, 0.03, 0.06, STEEL, r=(0, 90, 0), seg=6)  # the spindle
     k.box((0.03, 0, H - 0.034), (0.08, 0.12, 0.014), "#fff3b0", glow=1.0)  # the little light
     # the controls: a gold knob, two buttons, a green light
@@ -143,8 +150,8 @@ def grandfather_clock(k):
     k.cyl((fx, 0, hz), 0.165, 0.165, 0.016, CREAM, r=(0, 90, 0), seg=14)
     k.ring((fx + 0.004, 0, hz), 0.165, 0.016, GOLD, rot3=(0, 90, 0), n=14, seg=5)
     for s in (1, -1):
-        googly(k, (fx + 0.012, s * 0.062, hz + 0.045), 0.042, s, look=(-0.9, 0.9))  # both eyes on the door
-        k.box((fx + 0.03, s * 0.068, hz + 0.115), (0.012, 0.075, 0.016), INK, r=(s * 24, 0, 0))  # worried brows
+        eye(k, (fx + 0.012, s * 0.062, hz + 0.045), 0.042, s, look=(-0.9, 0.9))  # both eyes on the door
+        k.box((fx + 0.03, s * 0.068, hz + 0.115), (0.012, 0.075, 0.016), INK, r=(s * -24, 0, 0))  # worried brows
         k.box((fx + 0.012, s * 0.036, hz - 0.085), (0.008, 0.016, 0.085), INK, r=(s * 62, 0, 0))  # the hands: twenty past eight, a frown
     k.sphere((fx + 0.012, 0, hz - 0.064), (0.012, 0.016, 0.016), GOLD, seg=6)
     for a in (0, 180, 270):
