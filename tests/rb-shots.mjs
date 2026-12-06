@@ -8,8 +8,8 @@ import path from "node:path";
 
 const BASE = process.env.RB_URL ?? "http://localhost:4183";
 const OUT = process.env.OUT_DIR ?? "test-output/rb-shots";
-const cams = (process.env.CAMS ?? "0,1,2,3").split(",").map(Number);
-const CAM_NAME = ["yard", "bandits", "stall", "fort", "poses", "poses-side"];
+const cams = (process.env.CAMS ?? "0,1,2,3,4").split(",").map(Number);
+const CAM_NAME = ["yard", "bandits", "stall", "fort", "poses"];
 fs.mkdirSync(OUT, { recursive: true });
 
 const exe = process.env.PW_CHROME || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);

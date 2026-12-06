@@ -261,7 +261,6 @@ const CAMS: [number, number, number, number, number, number, number][] = [
   [3.5, 2.4, -1.5, 9.2, 1.7, 8, 52], // the SELL stall
   [-3, 2.6, 0.5, -9, 1.6, 9, 55], // the fort
   [9, 1.3, -14.2, 9, 0.85, -9, 50], // the pose line-up (rig check)
-  [14.5, 1.3, -9, 9, 0.85, -9, 50], // the line-up from the side
 ];
 let shotT = 0;
 function showcase(dt: number) {

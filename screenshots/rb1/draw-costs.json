@@ -1,0 +1,34 @@
+{
+  "day": {
+    "draws": 10,
+    "meshes": 10,
+    "triangles": 78896,
+    "yardTris": 8518,
+    "charTris": 60160,
+    "textures": 6,
+    "textureMB": 2.99,
+    "geometries": 7,
+    "programs": 5,
+    "assetLoadMs": 22.3,
+    "buildMs": 170.9,
+    "p50": 131.3,
+    "p99": 379.3,
+    "jsMs": 0.99
+  },
+  "night": {
+    "draws": 12,
+    "meshes": 11,
+    "triangles": 79521,
+    "yardTris": 8518,
+    "charTris": 60160,
+    "textures": 6,
+    "textureMB": 2.99,
+    "geometries": 8,
+    "programs": 7,
+    "assetLoadMs": 10.9,
+    "buildMs": 138.1,
+    "p50": 132.1,
+    "p99": 394.7,
+    "jsMs": 0.99
+  }
+}

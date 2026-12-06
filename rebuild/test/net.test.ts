@@ -105,6 +105,25 @@ test("the fair window: the host (0 ms) and a player on 110 ms grab together; the
   }
 });
 
+test("the window stretches for a slow connection: a friend on 360 ms still wins the race they were closer for", () => {
+  const m = new Match(4);
+  const a = m.join("Host", 0), b = m.join("Guest", 180);
+  m.seconds(3.5); // long enough for the host to have measured the friend's round trip
+  assert.ok(m.host.sim.grabWindow > 12 && m.host.sim.grabWindow <= 24, `window ${m.host.sim.grabWindow} ticks`);
+  const it = duck(m);
+  place(m, 0, it.x - 1.6, it.z); place(m, 1, it.x + 0.9, it.z);
+  m.seconds(1);
+  a.act("grab", 1); b.act("grab", 1);
+  m.seconds(1.2);
+  assert.equal(it.owner, 1);
+  assert.deepEqual(m.problems, []);
+  // and with only fast players the window is back to its 0.15 s
+  const m2 = new Match(4);
+  m2.join("Host", 0); m2.join("Guest", 55);
+  m2.seconds(3.5);
+  assert.equal(m2.host.sim.grabWindow, 9);
+});
+
 test("300 races at random latencies and timings: always exactly one owner, and every screen agrees", () => {
   const rng = makeRng(2026);
   const wins = [0, 0, 0];

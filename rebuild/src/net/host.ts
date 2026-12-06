@@ -1,7 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
-import { Sim, type Action, type SimEvent } from "../sim/sim.js";
+import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type SimEvent } from "../sim/sim.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
 
@@ -10,14 +10,17 @@ export const SNAP_EVERY = 3;
 /** how long a player who lost their connection keeps their seat, place and cash (seconds) */
 export const SEAT_HOLD_S = 120;
 
-export interface Seat { token: string; slot: number; name: string; link: Link | null; dropTick: number }
+export interface Seat { token: string; slot: number; name: string; link: Link | null; dropTick: number;
+  /** this player's last few round trips, in ticks (the host's ping, their pong) */
+  rtt: number[] }
 export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
   | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean }
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
-  | { t: "pong"; id: number };
+  | { t: "pong"; id: number }
+  | { t: "ping"; id: number };
 
 function newToken(): string {
   const b = new Uint8Array(12);
@@ -55,6 +58,7 @@ export class HostSession {
       if (m.t === "hello") { if (!seat) seat = this.hello(link, m); return; }
       if (m.t === "ping") { this.send(link, { t: "pong", id: Number(m.id) || 0 }); return; }
       if (!seat || seat.link !== link) return;
+      if (m.t === "pong") { const r = this.sim.tick - (Number(m.id) || 0); if (r >= 0 && r < 600) { seat.rtt.push(r); if (seat.rtt.length > 3) seat.rtt.shift(); } return; }
       if (m.t === "a") this.sim.action(seat.slot, { seq: m.s, k: m.k, item: m.i } as Action);
       else if (m.t === "bye") { this.leave(seat); link.close(); }
     };
@@ -74,7 +78,7 @@ export class HostSession {
     if (seat) {
       // back in their seat: the same slot, place and cash. An older connection still hanging on is let go.
       const old = seat.link;
-      seat.link = link;
+      seat.link = link; seat.rtt = [];
       if (old && old !== link) old.close();
       this.sim.setConnected(seat.slot, true);
       back = true;
@@ -82,7 +86,7 @@ export class HostSession {
       const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
       const p = this.sim.addPlayer(name);
       if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
-      seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0 };
+      seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [] };
       this.seats.set(seat.token, seat);
     }
     const p = this.sim.players.get(seat.slot)!;
@@ -121,6 +125,17 @@ export class HostSession {
     if (ev.length) { this.all({ t: "ev", e: ev }); for (const e of ev) this.onEvent(e); }
     for (const seat of [...this.seats.values()]) {
       if (!seat.link && sim.tick - seat.dropTick > this.holdTicks) this.leave(seat);
+    }
+    if (sim.tick % 60 === 0) {
+      // the fair grab window covers the slowest connected player's one-way trip (plus a little), so a grab pressed at
+      // the same moment as the host's always lands inside it
+      let worst = 0;
+      for (const seat of this.seats.values()) {
+        if (!seat.link) continue;
+        this.send(seat.link, { t: "ping", id: sim.tick });
+        for (const r of seat.rtt) if (r > worst) worst = r;
+      }
+      sim.grabWindow = Math.max(GRAB_WINDOW, Math.min(GRAB_WINDOW_MAX, Math.ceil(worst / 2) + 5));
     }
     if (sim.tick % SNAP_EVERY === 0) {
       for (const seat of this.seats.values()) if (seat.link) this.send(seat.link, encodeSnapshot(sim, seat.slot));

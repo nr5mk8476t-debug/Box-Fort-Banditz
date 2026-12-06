@@ -153,8 +153,8 @@ export class View {
       if (this.pratfall > 0) {
         const k = this.pratfall * this.pratfall * (3 - 2 * this.pratfall);
         const q1 = this.camera.quaternion.clone(), p1 = this.camera.position.clone();
-        this.camera.position.set(eye.x - fx * 3.3 + fz * 1.1, eye.y + 2.2, rz(eye.z - fz * 3.3 - fx * 1.1));
-        this.camera.lookAt(eye.x, eye.y + 0.45, rz(eye.z));
+        this.camera.position.set(eye.x - fx * 4.2 + fz * 1.6, eye.y + 3.0, rz(eye.z - fz * 4.2 - fx * 1.6));
+        this.camera.lookAt(eye.x - fx * 0.4, eye.y + 0.3, rz(eye.z - fz * 0.4));
         this.camera.position.lerpVectors(p1, this.camera.position, k);
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
@@ -187,7 +187,7 @@ export class View {
       if (it.inMyHands && eye && this.pratfall < 0.5) {
         const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw);
         // a 1.2 m duck in your arms: held low and to the right, so you can still see where you're going
-        m.position.set(eye.x + fx * 1.0 + fz * 0.62, eye.y + 0.12 + Math.sin(this.bob) * 0.03, rz(eye.z + fz * 1.0 - fx * 0.62));
+        m.position.set(eye.x + fx * 1.05 + fz * 0.78, eye.y + 0.02 + Math.sin(this.bob) * 0.03, rz(eye.z + fz * 1.05 - fx * 0.78));
         m.rotation.y = ryaw(eye.yaw);
       } else {
         m.position.set(it.x, it.y, rz(it.z));

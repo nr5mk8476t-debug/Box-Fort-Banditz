@@ -17,6 +17,8 @@ export { SIM_DT, SIM_HZ };
 export const MAX_PLAYERS = 4;
 /** grabs this close together in time are "simultaneous" (ticks: 9 = 0.15 s) */
 export const GRAB_WINDOW = 9;
+/** the window stretches to cover the slowest player's connection (set by the host from measured round trips), up to 0.4 s */
+export const GRAB_WINDOW_MAX = 24;
 /** how far your hands reach (m, feet to item, on the ground plane) */
 export const GRAB_REACH = 2.4;
 export const RESPAWN_S = 3;
@@ -85,6 +87,8 @@ export class Sim {
   readonly players = new Map<number, SimPlayer>();
   readonly items: SimItem[] = [];
   private contests: Contest[] = [];
+  /** the fair window right now, in ticks (GRAB_WINDOW..GRAB_WINDOW_MAX) */
+  grabWindow = GRAB_WINDOW;
   private rng: () => number;
   private events: SimEvent[] = [];
   /** every reward ever paid (tests check there are no duplicates) */
@@ -165,7 +169,7 @@ export class Sim {
     const d = this.dist(p, it);
     if (d > GRAB_REACH || Math.abs(p.move.y - it.y) > 2) return;
     let c = this.contests.find((x) => x.item === itemId);
-    if (!c) { c = { item: itemId, closeTick: this.tick + GRAB_WINDOW, claims: [] }; this.contests.push(c); }
+    if (!c) { c = { item: itemId, closeTick: this.tick + this.grabWindow, claims: [] }; this.contests.push(c); }
     c.claims.push({ slot: p.slot, dist: d });
     p.claiming = itemId;
   }

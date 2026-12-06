@@ -63,6 +63,7 @@ export class ClientSession {
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "ev") this.events.push(...m.e);
+    else if (m.t === "ping") this.sendRaw(JSON.stringify({ t: "pong", id: m.id }));
     else if (m.t === "pong") {
       const t0 = this.pings.get(m.id);
       if (t0 !== undefined) { this.pings.delete(m.id); this.stats.rttMs = this.now() - t0; }
