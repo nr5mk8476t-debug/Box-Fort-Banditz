@@ -2,6 +2,51 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB3: back to the original look: beans, thick outlines, flat colour, dressed shops (2026-12-06)
+
+Blake played RB2: "I honestly don't really like this at all, can we go back to the original Box Fort Banditz art
+style... the goofy funny style I liked and the bean characters." Full write-up: `docs/rebuild/RB3-original-look.md`.
+- **His answers:** the old LOOK in the NEW game (it's the better one for optimisation); beans, thick outlines on
+  everything, flat bold colours, his hands in view; keep the asset chat's shapes and restyle them.
+- **The shader** is flat cel shading in two bands with the old game's outline colour. No grain texture.
+- **Beans** replace the rubber-hose Bandit: players in their colour with a mask and a bobble hat; five staff outfits.
+  One skinned mesh each, 6,772 triangles with the outline (the Bandit was 15,040).
+- **Your hands are in view**, sleeves in your colour.
+- **The shops are dressed** in code from their measured plans: stocked shelves, counters with tills, washer doors,
+  tiled floors, ceilings with strip lights, shopfronts with windows and awnings, upper floors with lit windows. Each
+  shop has its own colours. An outlined thing on a shelf can be taken; plain blocks are decoration.
+- **The street** has road paint, a zebra crossing, kerbs, bins, benches, a post box, bunting, a DODGY DELIVERIES
+  van and a skyline.
+- **Tests:** 49 headless; two-browser e2e 51/51 at 0 ms and 52/52 at 110 ms; the old game's 382 + 40 unit tests and
+  both typechecks pass; the site build works. The old game's smoke, draw-budget and browser tests were not run.
+- **Numbers** (exact; frame times on this software-rendering box are relative only): the street view is 45 meshes,
+  45 draws, 205 thousand triangles (budget 250 / 250 / 700 thousand). The map's own geometry went from 15.7 to 56.9
+  thousand triangles with the dressing and outlines, still one mesh. Network 5.7 to 6.4 KB/s a player.
+- **Not done:** hand-made shop art (this dressing is procedural boxes), see-through shop windows, cops, crowds,
+  traffic. Screw Loose is the shop to judge before the dressing is refined.
+- **Pictures:** `screenshots/rb3/`.
+
+## RB2: one street, four shops from measured plans, bank / sell / salvage (2026-12-06)
+
+Blake's twelve-shop brief (`docs/rebuild/shops-plan.md`); the first batch blocked out and measured. Full write-up:
+`docs/rebuild/RB2-shops-blockout.md`; the plans with their measurements: `docs/rebuild/shops/README.md`.
+- **The map:** the yard (four box forts with bank mats, the SELL stall), its gate onto one street, and Plug & Pray,
+  Screw Loose, Spin & Sin and Ticked Off side by side, with alleys and a service lane behind.
+- **Shops are plans** (`rebuild/src/sim/shops.ts`): one plan gives the collision, the drawing, the loot spots, the
+  keeper's post and the measurements.
+- **Layout checks before decorating** (`shopcheck.ts`, `tools/shop-report.ts`): every loot spot reachable, the main
+  aisle's tightest width, a second route, the centrepiece carried out with the game's own movement, what the staff
+  can see. They found and fixed: Ticked Off's entrance too narrow for its centrepiece; Spin & Sin's attendant unable
+  to see the washer; three back routes too narrow for the centrepiece; my plan pictures drawn mirrored.
+- **Loot:** steal it, BANK it at your fort (it becomes a record), then SELL at the stall or SALVAGE at home, never
+  both. Pockets hold four small things. Five materials. Cash and salvage are separate values.
+- **One catalogue for both chats:** the game reads the asset chat's `loot.json` (86 kinds: ids, names, carry tiers,
+  yields) and each model's real size; it adds only cash values. The asset chat's models are on the shelves.
+- **Staff** stand at their posts with a view cone (V). They don't react yet.
+- **Two chats in unison:** `docs/rebuild/asset-handoff.md`.
+- **Tests at the end of RB2:** 49 headless; e2e 51/51 at 0 ms; at 110 ms 51 passed and 1 failed (the test's own
+  upper bound on the measured round trip on this slow box, since changed to a lower bound only; it passes in RB3).
+
 ## RB1: the rebuild's technical prototype, playable at /v2/ (2026-12-06)
 
 M2 of the rebuild (`docs/rebuild/M1-proposal.md`). One yard in the new stack, in its own folder (`rebuild/`); the old
