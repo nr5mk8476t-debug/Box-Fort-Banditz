@@ -112,13 +112,13 @@ async function places(): Promise<Place[]> {
   if (sceneName !== "loot") {
     return Object.entries(PLACES).map(([name, pl]) => ({ key: `options/${look}/${name}`, ...pl, lamp: name === "fort" }));
   }
-  const table: Record<string, LootDef> = await (await fetch("./models/loot/loot.json")).json();
+  const table: Record<string, LootDef> = await fetch("./models/loot/loot.json").then((r) => r.json()).catch(() => ({}));
   const out: Place[] = [];
   const html = (d: LootDef) => `<b>${d.name}</b><br>${Object.entries(d.scrap).map(([m, n]) =>
     `<span style="color:${SCRAP_COL[m]}">\u25CF</span>${n} ${m}`).join(" ")}`;
   if (oneItem) {
-    const d = table[oneItem];
-    return [{ key: `loot/${oneItem}`, pos: [0, 0, 0], rot: 0.95, shadow: [0.1, 0.1], loot: true, label: `${html(d)}<br>${d.tier}, ${d.tris} triangles` }];
+    const d = table[oneItem] ?? { name: oneItem, tier: "?", scrap: {}, tris: 0 };
+    return [{ key: `loot/${oneItem}`, pos: [0, 0, 0], rot: 0.95 + Number(q.get("turn") || 0) * 2.5, shadow: [0.1, 0.1], loot: true, label: `${html(d)}<br>${d.tier}, ${d.tris} triangles` }];
   }
   const rows: Record<string, { z: number; gap: number }> = { pocket: { z: 2.6, gap: 0.62 }, hands: { z: 1.5, gap: 0.95 }, heave: { z: -0.1, gap: 1.45 }, drag: { z: -1.9, gap: 1 } };
   for (const [tier, row] of Object.entries(rows)) {

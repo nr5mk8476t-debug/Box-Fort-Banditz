@@ -6,8 +6,12 @@
    "luxury": 2,
    "metal": 1
   },
+  "shop": "ticked_off",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 948,
-  "kb": 82.7
+  "kb": 83.1
  },
  "rubber_chicken": {
   "name": "RUBBER CHICKEN",
@@ -15,8 +19,12 @@
   "scrap": {
    "rubber": 2
   },
+  "shop": "street",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 3046,
-  "kb": 127.5
+  "kb": 127.6
  },
  "brick_phone": {
   "name": "BRICK PHONE",
@@ -25,6 +33,10 @@
    "electronic": 2,
    "rubber": 1
   },
+  "shop": "plug_and_pray",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 292,
   "kb": 33.7
  },
@@ -34,6 +46,10 @@
   "scrap": {
    "metal": 2
   },
+  "shop": "street",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 908,
   "kb": 53.4
  },
@@ -45,8 +61,12 @@
    "electronic": 2,
    "rubber": 1
   },
+  "shop": "plug_and_pray",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 576,
-  "kb": 57.1
+  "kb": 57.2
  },
  "traffic_cone": {
   "name": "TRAFFIC CONE",
@@ -54,8 +74,12 @@
   "scrap": {
    "rubber": 4
   },
+  "shop": "screw_loose",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 424,
-  "kb": 22.6
+  "kb": 22.5
  },
  "cuckoo_clock": {
   "name": "CUCKOO CLOCK",
@@ -64,8 +88,12 @@
    "wood": 3,
    "metal": 1
   },
+  "shop": "off_your_rocker",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 1758,
-  "kb": 90.4
+  "kb": 90.3
  },
  "award_trophy": {
   "name": "AWARD TROPHY",
@@ -74,8 +102,12 @@
    "luxury": 3,
    "wood": 1
   },
+  "shop": "off_your_rocker",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 928,
-  "kb": 56.9
+  "kb": 56.8
  },
  "crt_tv": {
   "name": "WOOD-PANEL TELLY",
@@ -85,8 +117,12 @@
    "wood": 3,
    "metal": 1
   },
+  "shop": "plug_and_pray",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 788,
-  "kb": 57.9
+  "kb": 57.8
  },
  "tyre": {
   "name": "TYRE",
@@ -95,8 +131,12 @@
    "rubber": 6,
    "metal": 1
   },
+  "shop": "wheelie_dodgy",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 1268,
-  "kb": 125.2
+  "kb": 125.0
  },
  "oil_barrel": {
   "name": "MYSTERY BARREL",
@@ -104,6 +144,10 @@
   "scrap": {
    "metal": 7
   },
+  "shop": "bolt_from_the_blue",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 1596,
   "kb": 80.6
  },
@@ -114,8 +158,12 @@
    "wood": 4,
    "luxury": 3
   },
+  "shop": "off_your_rocker",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 958,
-  "kb": 60.8
+  "kb": 60.4
  },
  "rubber_duck": {
   "name": "THE GOLDEN DUCK",
@@ -124,6 +172,10 @@
    "luxury": 8,
    "rubber": 4
   },
+  "shop": "street",
+  "shopName": "",
+  "shopTier": "",
+  "centrepiece": false,
   "tris": 4146,
   "kb": 179.3
  }

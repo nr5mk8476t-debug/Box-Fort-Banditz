@@ -31,6 +31,11 @@ LOOT = {
     "rubber_duck": ("THE GOLDEN DUCK", "drag", dict(luxury=8, rubber=4)),
 }
 
+# which shop stocks each first-batch item (anything not listed is street junk: bins, yards, alleys)
+HOME = dict(rolecks_watch="ticked_off", brick_phone="plug_and_pray", toaster="plug_and_pray", crt_tv="plug_and_pray",
+            traffic_cone="screw_loose", cuckoo_clock="off_your_rocker", armchair="off_your_rocker",
+            award_trophy="off_your_rocker", tyre="wheelie_dodgy", oil_barrel="bolt_from_the_blue")
+
 
 def googly(k, p, R, s=1, look=(0.4, 0.3)):
     x, y, z = p
