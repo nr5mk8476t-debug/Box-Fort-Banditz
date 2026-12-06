@@ -1,0 +1,32 @@
+{
+  "host": {
+    "p50": 101.8,
+    "p99": 168.1,
+    "jsMs": 1.18,
+    "meshes": 43,
+    "draws": 43,
+    "triangles": 181626,
+    "heapMB": 36,
+    "textureMB": 21.6,
+    "downKBs": 5.7,
+    "upKBs": 0.68,
+    "rttMs": 0,
+    "corrections": 4,
+    "hostTickMs": 0.041
+  },
+  "friend": {
+    "p50": 125.2,
+    "p99": 1139.5,
+    "jsMs": 2.17,
+    "meshes": 43,
+    "draws": 38,
+    "triangles": 152626,
+    "heapMB": 101,
+    "textureMB": 21.6,
+    "downKBs": 6.42,
+    "upKBs": 0.75,
+    "rttMs": 659,
+    "corrections": 0,
+    "hostTickMs": 0
+  }
+}
