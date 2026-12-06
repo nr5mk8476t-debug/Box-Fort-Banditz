@@ -2,6 +2,30 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB1: the rebuild's technical prototype, playable at /v2/ (2026-12-06)
+
+M2 of the rebuild (`docs/rebuild/M1-proposal.md`). One yard in the new stack, in its own folder (`rebuild/`); the old
+game is untouched and still the default. Full write-up: `docs/rebuild/RB1-prototype.md`.
+- **Play it:** `/v2/` on the site. HOST A YARD and share the room code, or ON MY OWN.
+- **Blake's answers:** the full old move set; grab ties settled in a fair window; the human Bandit; "use the assets
+  the asset chat is using".
+- **The look is B**, with the workshop's Bandit, GOLDEN DUCK and box fort, and its shader brought into the game. The
+  Bandit gets a skeleton at load (the model has none yet) and is posed in code.
+- **The rules:** a small deterministic sim reusing the shared movement. The duck has one ownership state machine.
+  Simultaneous grabs: the closest hand wins, in a window that stretches to the slowest player's connection.
+  Actions are applied at most once (no double rewards).
+- **Networking:** browser hosting over WebRTC behind a `Link` interface (a dedicated server can be added later);
+  prediction with no corrections for an undisturbed player; a 120 s seat hold with automatic reconnect.
+- **Slapstick, first taste:** banana peels (predicted), and the pratfall cam with its toggle (P).
+- **The overlay** (F3): frame p50/p99, meshes, draws, triangles, memory, network, against the budgets.
+- **Tests:** 24 headless; the two-browser e2e 38/38 at 0 ms and 39/39 at 110 ms; the old game's unit tests and
+  typecheck still pass. The old game's smoke, draw-budget and browser tests were not run (its code didn't change).
+- **Budgets and numbers:** 7 meshes, 6-7 draws, 19-34 thousand triangles, 5.7 KB/s for two players. A crowd of 60
+  Bandits is 66 meshes but 620 thousand triangles: NPCs need a low-detail Bandit. Frame times are from software
+  rendering and are relative only.
+- **The site build** now also builds the rebuild into `client/dist/v2`.
+- **Pictures:** `screenshots/rb1/`.
+
 ## AS2: look B chosen, player colours, a sillier duck (2026-12-05)
 
 Blake: "I like B as well. The body shape is good... each player should get the same model, except change of color...

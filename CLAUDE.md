@@ -17,8 +17,20 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   below stay.
 - **Milestones:** M2 prototype → M3 THE DUCK RUN → M4 art and performance proof → M5 expand → M6 full matches.
 - **The old game's rules below:** the "Every update" steps, the old smoke tests and the old "Next up" sections apply to
-  the OLD game. The rebuild keeps their spirit (unit tests, two-browser e2e at normal and 110 ms latency, screenshots,
-  CHANGELOG, docs, measured performance) with its own scripts. Update this section as the rebuild's commands settle.
+  the OLD game. The rebuild has its own:
+  - `npm run rb:test` and `npm run rb:typecheck`;
+  - with the server on 2567 and `rebuild/`'s preview on 4183 (`npx vite build && npx vite preview --port 4183`):
+    `node tests/rb-e2e.mjs`, then again with `LATENCY=110`, with `OUT_DIR` set;
+  - `node tests/rb-shots.mjs` for the posed screenshots and draw costs;
+  - then the CHANGELOG, `docs/rebuild/`, screenshots in `screenshots/rb<n>/`, commit and push as before.
+- **RB1 (M2, done):** the prototype yard, live at `/v2/` (the client's build script builds it into `client/dist/v2`).
+  Read `docs/rebuild/RB1-prototype.md`. The code: `rebuild/src/sim` (rules), `net` (Link, host, client, WebRTC),
+  `render` (look B, the yard, the Bandit). Budgets: `rebuild/src/budget.ts`.
+  - The sim's z axis is mirrored when drawn (`rz()`, `ryaw()` in `render/world.ts`), and nowhere else.
+  - The models are imported from `assets/viewer/public/models/options/card/`; don't copy them.
+  - The Bandit's skeleton is added at load (`render/bandit.ts`) until the workshop exports a rigged one.
+  - Known: a Bandit is 15,040 triangles with its outline; a crowd needs a low-detail one from the workshop.
+- **Waiting on Blake:** a play of `/v2/` with a friend and his verdict, before M3 (THE DUCK RUN, proposal section 7).
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
