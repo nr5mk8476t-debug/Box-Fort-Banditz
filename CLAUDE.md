@@ -30,7 +30,20 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - The models are imported from `assets/viewer/public/models/options/card/`; don't copy them.
   - The Bandit's skeleton is added at load (`render/bandit.ts`) until the workshop exports a rigged one.
   - Known: a Bandit is 15,040 triangles with its outline; a crowd needs a low-detail one from the workshop.
-- **Waiting on Blake:** a play of `/v2/` with a friend and his verdict, before M3 (THE DUCK RUN, proposal section 7).
+- **RB2 (done):** one street off the yard with Blake's first four shops as GREY BOXES, and the loot rules. Read
+  `docs/rebuild/shops-plan.md` (his twelve-shop brief), `docs/rebuild/RB2-shops-blockout.md` and
+  `docs/rebuild/shops/README.md` (the measured plans).
+  - A shop is a plan in `rebuild/src/sim/shops.ts` (drawn as you walk in: `u` to your right, `v` into the shop). Change
+    the plan, then run `npx tsx tools/shop-report.ts` from `rebuild/` to redraw and re-measure it. The checks are
+    `rebuild/src/sim/shopcheck.ts` and `rebuild/test/shops.test.ts`: run them BEFORE decorating.
+  - Loot is data in `rebuild/src/sim/loot.ts`: cash and salvage are separate values. The flow is bank at your fort,
+    then sell at the stall OR salvage at home. Banked things are records, not world items.
+  - Shop assets come from the asset chat. A model saved as `assets/viewer/public/models/loot/<id>.glb` replaces
+    that loot's grey box at the next build.
+- **Two chats (Blake, RB2):** the game chat and the asset chat work in unison through
+  `docs/rebuild/asset-handoff.md`. Read it before starting; add a dated note there when sizes, ids or needs change.
+- **Waiting on Blake:** a play of `/v2/` (the yard, the street, the four shops) and his verdict on the layouts and
+  aisle widths, before the shops are dressed and before M3's cops (THE DUCK RUN, proposal section 7).
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with

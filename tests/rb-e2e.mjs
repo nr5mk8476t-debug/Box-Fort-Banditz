@@ -89,17 +89,23 @@ async function race(aDist, bDist) {
   await B.screenshot({ path: path.join(OUT, `e2e-${TAG}-friend-carrying.png`) });
 }
 
-// ---- selling: once, however many times it's asked for
+// ---- bank it at your fort, then sell it at the stall: each once, however many times it's asked for
+const map = await rb(A, () => window.__rb.map());
 {
   await rb(B, () => window.__rb.act("sell"));
   await sleep(300 + LAT);
-  ok((await host(A)).players[1].cash === 0, "selling away from the SELL ring pays nothing");
-  await rb(A, () => window.__rb.place(1, 9, 4.6));
-  ok(await until(B, () => window.__rb.target()?.k === "sell"), "on the SELL ring, E offers to sell");
+  ok((await host(A)).players[1].cash === 0, "selling something you haven't banked pays nothing");
+  await rb(A, (m) => window.__rb.place(1, m.x, m.z), map.forts[1].mat);
+  ok(await until(B, () => window.__rb.target()?.k === "bank"), "on your own fort's mat, E offers to bank");
+  await rb(B, () => { for (let i = 0; i < 6; i++) window.__rb.act("bank"); });
+  ok(await until(B, () => window.__rb.inv().bank.length === 1 && window.__rb.inv().held === 0), "six bank presses bank the duck once: it's a record in the stash now");
+  ok(await until(B, () => window.__rb.canSalvage() >= 0), "at the fort, G offers to salvage it instead");
+  await rb(A, (m) => window.__rb.place(1, m.x, m.z), map.sellPad);
+  ok(await until(B, () => window.__rb.target()?.k === "sell"), "at the SELL stall, E offers to sell it");
   await rb(B, () => { for (let i = 0; i < 6; i++) window.__rb.act("sell"); });
   await sleep(500 + LAT * 2);
   const h = await host(A);
-  ok(h.players[1].cash === 150 && h.ledger.length === 1, `six sell presses pay once ($${h.players[1].cash}, ${h.ledger.length} sale in the ledger)`);
+  ok(h.players[1].cash === 150 && h.ledger.length === 1 && h.players[1].bank === 0, `six sell presses pay once ($${h.players[1].cash}, ${h.ledger.length} sale in the ledger)`);
   ok(await until(A, () => window.__rb.snap().players.find((p) => p.slot === 1).cash === 150), "the host's screen shows the friend's $150");
   ok(await until(A, () => window.__rb.hostSim().items[0].state === 0, null, 15000), "the duck comes back to its plinth");
 }
@@ -110,12 +116,35 @@ async function race(aDist, bDist) {
   await rb(A, () => window.__rb.look(-Math.PI / 2, -0.1));
   await sleep(700);
   await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-host-view.png`) });
+  await rb(A, () => window.__rb.act("drop"));
+  ok(await until(A, () => window.__rb.inv().held === 0), "Q puts the duck down");
+}
+
+// ---- rob a shop: pocket a watch in TICKED OFF, get it home, salvage it
+{
+  const h0 = await host(A), watch = h0.items.find((i) => i.kind === "watch");
+  ok(h0.items.length > 30 && !!watch, `the shops are stocked (${h0.items.length} things in the world)`);
+  ok(await until(B, (n) => window.__rb.items().length === n, h0.items.length), "the friend's machine knows about every one of them");
+  await rb(A, (w) => window.__rb.place(0, w.x, w.z + 1.1), watch);
+  ok(await until(A, (id) => { const t = window.__rb.target(); return t?.k === "grab" && t.item === id; }, watch.id), "standing at the watch island, E offers the nearest watch");
+  await rb(A, () => { window.__rb.look(Math.PI, -0.35); window.__rb.interact(); });
+  ok(await until(A, () => window.__rb.inv().pockets.length === 1), "it goes in a pocket (hands still free)");
+  await sleep(500);
+  await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-in-ticked-off.png`) });
+  await rb(A, (m) => window.__rb.place(0, m.x, m.z), map.forts[0].mat);
+  ok(await until(A, () => window.__rb.target()?.k === "bank"), "home: E offers to bank");
+  await rb(A, () => window.__rb.interact());
+  ok(await until(A, () => window.__rb.inv().bank.length === 1 && window.__rb.canSalvage() >= 0), "banked; G offers to salvage");
+  await rb(A, () => { for (let i = 0; i < 4; i++) window.__rb.act("salvage"); });
+  ok(await until(A, () => window.__rb.inv().mats.luxury === 2 && window.__rb.inv().mats.metal === 1 && window.__rb.inv().bank.length === 0), "salvaged once: 2 luxury scrap and 1 metal, and the record is gone (it can't be sold as well)");
+  const h = await host(A);
+  ok(h.players[0].cash === 0 && h.ledger.length === 2 && h.problems.length === 0, "no cash for it; two rewards in the ledger (one sale, one salvage)");
 }
 
 // ---- the banana peel and the pratfall cam
 {
-  await rb(A, () => window.__rb.place(1, 1.1, -2.6));
-  await until(B, () => Math.abs(window.__rb.me().z + 2.6) < 0.1);
+  await rb(A, (p) => window.__rb.place(1, p.x, p.z + 2.6), map.peels[0]);
+  await until(B, (p) => Math.abs(window.__rb.me().z - (p.z + 2.6)) < 0.1, map.peels[0]);
   await rb(B, () => window.__rb.drive({ mz: 1, yaw: Math.PI }));
   ok(await until(B, () => window.__rb.me().knockT > 0, null, 20000), "the friend steps on a banana peel and goes down");
   ok(await until(B, () => window.__rb.pratfall() > 0.6, null, 5000), "the pratfall cam pulls back to third person");
@@ -145,7 +174,8 @@ async function race(aDist, bDist) {
   ok(await until(B, () => window.__rb && window.__rb.status() === "live", null, 90000), "after reloading the page, the friend is back in");
   const h2 = await host(A);
   ok((await rb(B, () => window.__rb.slot())) === 1 && h2.players.length === 2 && h2.players[1].cash === 150, "in the same seat with the same cash");
-  ok(h2.problems.length === 0 && h2.ledger.length === 1, "ownership rules still hold; still one sale in the ledger");
+  ok(h2.problems.length === 0 && h2.ledger.length === 2, "ownership rules still hold; still two rewards in the ledger");
+  ok(await until(B, (n) => window.__rb.items().length === n && window.__rb.inv().cash === 150, h2.items.length), "and their machine has the whole map's stock and their own inventory again");
 }
 
 // ---- the numbers against the budgets

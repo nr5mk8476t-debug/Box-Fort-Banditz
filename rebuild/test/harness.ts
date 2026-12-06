@@ -18,7 +18,7 @@ export class Match {
   brains: ((c: ClientSession, m: Match) => RawInput)[] = [];
   problems: string[] = [];
 
-  constructor(seed = 1, seatHoldS = 120) { this.host = new HostSession({ seed, seatHoldS }); }
+  constructor(seed = 1, seatHoldS = 120, stock = false) { this.host = new HostSession({ seed, seatHoldS, stock }); }
 
   join(name: string, oneWayMs: number | (() => number) = 0, token?: string): ClientSession {
     const [a, b] = memoryPair(this.clock, oneWayMs);

@@ -18,6 +18,9 @@
   #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0009; }
   #prompt { position: fixed; left: 50%; bottom: 16%; transform: translateX(-50%); font-size: 22px; font-weight: 800; text-shadow: 0 2px 0 #000a, 0 0 12px #0008; text-align: center; }
   #prompt kbd { background: #ffd23c; color: #221; border-radius: 6px; padding: 1px 9px; margin-right: 6px; font-family: inherit; }
+  #prompt small { display: block; font-size: 14px; font-weight: 600; opacity: 0.95; margin-top: 3px; }
+  #inv { position: fixed; right: 12px; bottom: 34px; background: rgba(12, 10, 18, 0.72); padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; max-width: 420px; display: none; }
+  #inv b { color: #ffd23c; display: inline-block; width: 72px; } #inv i { opacity: 0.75; }
   #toasts { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; font-size: 26px; font-weight: 900; text-shadow: 0 3px 0 #000a; pointer-events: none; }
   #toasts div { animation: pop 2.4s forwards; } @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 10% { transform: scale(1.15); opacity: 1; } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
   #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(12, 10, 18, 0.88); padding: 18px 28px; border-radius: 12px; font-size: 22px; font-weight: 800; text-align: center; display: none; }
@@ -43,19 +46,20 @@
 <div id="cross"></div>
 <div id="prompt"></div>
 <div id="toasts"></div>
+<div id="inv"></div>
 <div id="banner"></div>
 <div id="label"></div>
 <div id="help"></div>
 <div id="menu"><div class="card">
   <h1>BOX FORT BANDITZ</h1>
-  <h2>The rebuild: technical prototype (RB1). One yard, one golden duck.</h2>
+  <h2>The rebuild: prototype (RB2). The yard, one street, four grey-box shops to rob.</h2>
   <label>Your name</label><input type="text" id="name" maxlength="16" />
   <label>Play</label>
   <div class="row"><button id="host">HOST A YARD</button><button id="solo">ON MY OWN</button></div>
   <div class="row" style="margin-top:8px"><input type="text" id="joincode" placeholder="ROOM CODE" maxlength="6" style="width:120px;text-transform:uppercase" /><button id="join">JOIN</button></div>
   <div class="row" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="night" /> Night</label><label style="margin:0 0 0 14px"><input type="checkbox" id="pratfall" /> Pratfall cam</label></div>
   <div class="err" id="err"></div>
-  <div class="small">WASD move, mouse look, SHIFT sprint, SPACE jump, C crouch (slide from a sprint), F dodge.<br>E grab / sell, Q drop. N night, P pratfall cam, F3 numbers.<br>Mind the banana peels.</div>
+  <div class="small">WASD move, mouse look, SHIFT sprint, SPACE jump, C crouch (slide from a sprint), F dodge.<br>E take / bank / sell, G salvage, Q drop. N night, V staff sight, P pratfall cam, F3 numbers.<br>Rob a shop, get it home to your fort to BANK it, then SELL it at the stall or SALVAGE it at home.<br>Mind the banana peels.</div>
 </div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

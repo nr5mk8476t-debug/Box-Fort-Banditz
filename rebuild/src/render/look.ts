@@ -18,6 +18,13 @@ void main() {
   #include <skinnormal_vertex>
   vec3 transformed = position;
   #include <skinning_vertex>
+#ifdef USE_INSTANCING
+  objectNormal = mat3(instanceMatrix) * objectNormal;
+  transformed = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vCol.rgb *= instanceColor;
+#endif
   vN = normalize(mat3(modelMatrix) * objectNormal);
   vec4 w = modelMatrix * vec4(transformed, 1.0);
   vW = w.xyz;
@@ -113,36 +120,49 @@ export class Look {
   }
 }
 
-/** The two signs, hand-lettered on one small sheet (parody names only). Returns the texture and each sign's UVs. */
-export function paintSigns(): { texture: THREE.CanvasTexture; rects: Record<string, [number, number, number, number]> } {
-  const W = 1024, H = 512, cv = document.createElement("canvas");
+export interface SignSpec { text: string; board: string; ink: string; aspect: number }
+export const signKey = (s: { text?: string; board?: string; ink?: string }) => `${s.text}|${s.board}|${s.ink}`;
+
+/** Every sign in the map, hand-lettered on one sheet (parody names only). Returns the texture and each sign's UVs. */
+export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; rects: Map<string, [number, number, number, number]> } {
+  const W = 2048, H = 2048, ROW = 100, cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;
   const r = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
   const FONT = "Impact, 'Arial Black', 'DejaVu Sans Condensed', sans-serif";
-  const letters = (text: string, cx: number, cy: number, size: number, fill: string, edge: string | null, wob: number) => {
-    g.font = `${size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
-    const widths = [...text].map((ch) => g.measureText(ch).width), total = widths.reduce((s, x) => s + x, 0);
-    let x = cx - total / 2;
-    [...text].forEach((ch, i) => {
-      g.save(); g.translate(x + widths[i] / 2, cy + (r() - 0.5) * wob * size); g.rotate((r() - 0.5) * wob);
-      if (edge) { g.strokeStyle = edge; g.lineWidth = size * 0.14; g.lineJoin = "round"; g.strokeText(ch, 0, 0); }
-      g.fillStyle = fill; g.fillText(ch, 0, 0); g.restore();
-      x += widths[i];
+  const rects = new Map<string, [number, number, number, number]>();
+  let x = 0, y = 0;
+  for (const s of specs) {
+    const key = signKey(s);
+    if (rects.has(key)) continue;
+    const w = Math.min(W, Math.max(60, Math.round(ROW * s.aspect)));
+    if (x + w > W) { x = 0; y += ROW + 4; }
+    if (y + ROW > H) { console.warn("the sign sheet is full"); break; }
+    g.save(); g.beginPath(); g.rect(x, y, w, ROW); g.clip();
+    g.fillStyle = s.board; g.fillRect(x, y, w, ROW);
+    for (let i = 0; i < Math.ceil(w / 40); i++) { // a few dry brush marks
+      g.strokeStyle = `rgba(${r() < 0.5 ? "255,250,230" : "90,70,50"},${0.06 + r() * 0.1})`; g.lineWidth = 5 + r() * 12; g.lineCap = "round";
+      g.beginPath(); const yy = y + r() * ROW, x0 = x + r() * w; g.moveTo(x0, yy); g.lineTo(x0 + 40 + r() * 120, yy + (r() - 0.5) * 10); g.stroke();
+    }
+    // the words, fitted to the board, each letter a little off true
+    let size = ROW * 0.72;
+    g.font = `${size}px ${FONT}`;
+    const fit = (w - 16) / g.measureText(s.text).width;
+    if (fit < 1) size *= fit;
+    g.font = `${size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = s.ink;
+    const widths = [...s.text].map((ch) => g.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0);
+    let cx = x + w / 2 - total / 2;
+    [...s.text].forEach((ch, i) => {
+      g.save(); g.translate(cx + widths[i] / 2, y + ROW / 2 + (r() - 0.5) * 0.08 * size); g.rotate((r() - 0.5) * 0.09);
+      g.fillText(ch, 0, 0); g.restore();
+      cx += widths[i];
     });
-  };
-  const board = (y: number, h: number, col: string) => {
-    g.fillStyle = col; g.fillRect(0, y, W, h);
-    for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${r() < 0.5 ? "255,250,230" : "120,90,50"},${0.08 + r() * 0.12})`; g.lineWidth = 6 + r() * 16; g.lineCap = "round"; g.beginPath(); const yy = y + r() * h, x0 = r() * W; g.moveTo(x0, yy); g.lineTo(x0 + 80 + r() * 200, yy + (r() - 0.5) * 14); g.stroke(); }
-  };
-  board(0, 256, "#f1e2b6");
-  letters("SELL", W * 0.5, 112, 190, "#c8351f", "#5a1a10", 0.16);
-  letters("CASH 4 JUNK. NO QUESTIONS.", W * 0.5, 224, 38, "#4a3320", null, 0.05);
-  board(256, 256, "#d9b27a");
-  letters("KEEP OUT!", W * 0.5, 256 + 104, 140, "#2a2622", null, 0.2);
-  letters("(please)", W * 0.5, 256 + 210, 58, "#7a2a1a", null, 0.1);
+    g.restore();
+    rects.set(key, [(x + 1) / W, (y + 1) / H, (x + w - 1) / W, (y + ROW - 1) / H]);
+    x += w + 4;
+  }
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = false; texture.anisotropy = 4;
-  return { texture, rects: { signSell: [0, 0, 1, 0.5], signKeepOut: [0, 0.5, 1, 1] } };
+  return { texture, rects };
 }

@@ -1,29 +1,35 @@
-// Everything drawn (RB1): the yard (one mesh), the sky (one), each bandit (one each), each loot item (one each), all
-// the blob shadows (one instanced draw), the night's light pools (one). It also keeps the numbers the overlay shows.
+// Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
+// draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
+// night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Look, paintSigns } from "./look.js";
+import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildYard, buildPools, buildSky, rz, ryaw } from "./world.js";
 import { Bandit, rigBandit, type Pose } from "./bandit.js";
-import { withInk } from "./geo.js";
+import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
-import { YARD } from "../sim/scene.js";
+import { YARD, YARD_PARTS, PLACED } from "../sim/scene.js";
+import { toWorld } from "../sim/shops.js";
+import { viewFan } from "../sim/shopcheck.js";
+import { LOOT, mainMaterial, type Material } from "../sim/loot.js";
 import { PLAYER_COLORS } from "../../../shared/src/constants.js";
 // the asset workshop's models and grain sheet (assets/, look B "card"): used where they're built, not copied
 import banditUrl from "../../../assets/viewer/public/models/options/card/bandit.glb?url";
 import duckUrl from "../../../assets/viewer/public/models/options/card/duck.glb?url";
 import fortUrl from "../../../assets/viewer/public/models/options/card/fort.glb?url";
 import grainUrl from "../../../assets/viewer/public/tex/grain.png?url";
+// (docs/rebuild/asset-handoff.md) a model saved as models/loot/<id>.glb replaces that loot's grey box at the next build
+const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/*.glb", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
 const INK = 0.011;
+const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160;
+const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
-export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean }
-export interface DrawItem { id: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
+export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** a hat colour that isn't a player's (keepers) */ team?: string; pose?: Partial<Pose> }
+export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number }
-export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number }
-
-const MAX_BLOBS = 256;
+export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number }
 
 async function loadGeometry(loader: GLTFLoader, url: string): Promise<THREE.BufferGeometry> {
   const gltf = await loader.loadAsync(url);
@@ -43,10 +49,15 @@ export class View {
   private look!: Look;
   private sky!: THREE.Mesh;
   private pools!: THREE.Mesh;
+  private cones!: THREE.Mesh;
   private chars = new Map<number, Bandit>();
-  private items = new Map<number, THREE.Mesh>();
   private banditGeo!: THREE.BufferGeometry;
-  private duckGeo!: THREE.BufferGeometry;
+  /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
+  private loot: ({ mesh: THREE.InstancedMesh; n: number } | null)[] = [];
+  /** every grey-box placeholder, whatever its kind: one draw */
+  private boxes!: THREE.InstancedMesh;
+  private boxColour: THREE.Color[] = [];
+  private lootModels = 0;
   private blobs!: THREE.InstancedMesh;
   private frames: number[] = [];
   private yardTris = 0;
@@ -56,6 +67,10 @@ export class View {
   private bob = 0;
   private eyeH = 1.55;
   private m4 = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private v3 = new THREE.Vector3();
+  private s3 = new THREE.Vector3();
+  private up = new THREE.Vector3(0, 1, 0);
 
   private constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -66,27 +81,60 @@ export class View {
     const v = new View(canvas);
     const t0 = performance.now();
     const loader = new GLTFLoader();
-    const [bandit, duck, fort, grain] = await Promise.all([loadGeometry(loader, banditUrl), loadGeometry(loader, duckUrl), loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl)]);
+    const modelUrl = new Map<string, string>([["duck", duckUrl]]);
+    for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
+    const wanted = LOOT.map((k) => modelUrl.get(k.id));
+    const [bandit, fort, grain, ...models] = await Promise.all([
+      loadGeometry(loader, banditUrl), loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
+      ...wanted.map((u) => (u ? loadGeometry(loader, u).catch(() => null) : Promise.resolve(null))),
+    ]);
     v.loadMs = performance.now() - t0;
     const t1 = performance.now();
-    const signs = paintSigns();
-    v.textureBytes = Math.round((grain.image.width * grain.image.height + 1024 * 512) * 4 * 1.33);
+
+    // ---- the signs: every painted word in the map, on one sheet
+    const specs: SignSpec[] = YARD_PARTS.filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
+    const signs = paintSigns(specs);
+    v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
     v.look = new Look(grain, signs.texture);
-    const yard = buildYard(signs.rects);
+    const yard = buildYard((p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01]);
     v.yardTris = yard.yard.getAttribute("position").count / 3;
     const yardMesh = new THREE.Mesh(yard.yard, v.look.material());
-    yardMesh.name = "yard";
+    yardMesh.name = "map";
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
-    // the fort: the workshop's model, as it is (no outline: buildings have none in look B)
+    v.scene.add(yardMesh, signMesh);
+
+    // ---- the forts: the workshop's model, one instanced draw for all four (no outline: buildings have none in look B)
     fort.setAttribute("ink", new THREE.BufferAttribute(new Float32Array(fort.getAttribute("position").count), 1));
-    const fortMesh = new THREE.Mesh(fort, v.look.material());
-    fortMesh.name = "fort";
-    fortMesh.position.set(YARD.fort.x, 0, rz(YARD.fort.z));
-    v.scene.add(yardMesh, signMesh, fortMesh);
+    const forts = new THREE.InstancedMesh(fort, v.look.material(), YARD.forts.length);
+    YARD.forts.forEach((f, i) => forts.setMatrixAt(i, v.m4.makeTranslation(f.x, 0, rz(f.z))));
+    forts.frustumCulled = false;
+    v.scene.add(forts);
+
     v.banditGeo = withInk(rigBandit(bandit), INK);
-    v.duckGeo = withInk(duck, INK * 1.3);
-    v.pools = buildPools([{ x: YARD.fort.x - 0.86, z: YARD.fort.z - 1.7, r: 2.6 }]); // the fort's tin-can lantern
-    v.scene.add(v.pools);
+
+    // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
+    const boxGeo = new Geo();
+    boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });
+    const box = withInk(boxGeo.build(), 0.03);
+    v.boxes = new THREE.InstancedMesh(box, v.look.material(), MAX_BOXES);
+    v.boxes.frustumCulled = false; v.boxes.count = 0; v.boxes.name = "loot boxes";
+    v.boxes.setColorAt(0, new THREE.Color(1, 1, 1));
+    v.scene.add(v.boxes);
+    LOOT.forEach((k, i) => {
+      const model = models[i];
+      v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
+      if (!model) { v.loot.push(null); return; }
+      v.lootModels++;
+      const mesh = new THREE.InstancedMesh(withInk(model, INK * 1.3), v.look.material(), PER_KIND);
+      mesh.frustumCulled = false; mesh.count = 0; mesh.name = "loot:" + k.id;
+      v.loot.push({ mesh, n: 0 });
+      v.scene.add(mesh);
+    });
+
+    // ---- night pools, and what the shop staff can see (test dressing for the blockout: V hides it)
+    v.pools = buildPools();
+    v.cones = v.buildCones();
+    v.scene.add(v.pools, v.cones);
     const blobGeo = new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2);
     v.blobs = new THREE.InstancedMesh(blobGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, fog: false }), MAX_BLOBS);
     v.blobs.frustumCulled = false;
@@ -98,6 +146,28 @@ export class View {
     v.buildMs = performance.now() - t1;
     return v;
   }
+
+  /** The floor each keeper (yellow) and guard (red) can see from their post, as one flat mesh. */
+  private buildCones(): THREE.Mesh {
+    const pos: number[] = [], col: number[] = [];
+    for (const s of PLACED) for (const post of [s.plan.keeper, s.plan.guard]) {
+      if (!post) continue;
+      const c = post === s.plan.guard ? [0.2, 0.02, 0.01] : [0.16, 0.11, 0];
+      const [ox, oz] = toWorld(s, post.u, post.v), fan = viewFan(s.plan, post, Math.PI * 2 / 3, 14, 48).map(([u, w]) => toWorld(s, u, w));
+      for (let i = 1; i < fan.length; i++) {
+        pos.push(ox, 0.035, rz(oz), fan[i][0], 0.035, rz(fan[i][1]), fan[i - 1][0], 0.035, rz(fan[i - 1][1]));
+        col.push(...c, ...c, ...c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, side: THREE.DoubleSide }));
+    m.renderOrder = 2;
+    return m;
+  }
+  get conesShown() { return this.cones.visible; }
+  set conesShown(on: boolean) { this.cones.visible = on; }
 
   setNight(on: boolean) {
     this.night = on;
@@ -117,10 +187,10 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  private character(key: number, colourSlot: number): Bandit {
+  private character(key: number, team: string): Bandit {
     let c = this.chars.get(key);
     if (!c) {
-      c = new Bandit(this.banditGeo, this.look.material(PLAYER_COLORS[colourSlot % 4]));
+      c = new Bandit(this.banditGeo, this.look.material(team));
       this.chars.set(key, c);
       this.scene.add(c.mesh);
     }
@@ -129,9 +199,9 @@ export class View {
 
   /**
    * Draw one frame. `eye` is your own predicted player (null = a free camera: call `lookFrom` first).
-   * `extras` are bandits that aren't players (the showcase's posed ones, the stress test's crowd): key >= 100.
+   * `extras` are Bandits that aren't players (keepers, the showcase's posed ones, the stress test's crowd).
    */
-  frame(dt: number, eye: Eye | null, players: DrawPlayer[], items: DrawItem[], pratfallOn: boolean, extras: (DrawPlayer & { pose?: Partial<Pose> })[] = []) {
+  frame(dt: number, eye: Eye | null, players: DrawPlayer[], items: DrawItem[], pratfallOn: boolean, extras: DrawPlayer[] = []) {
     const now = performance.now();
     let nBlob = 0;
     const blob = (x: number, y: number, z: number, r: number) => {
@@ -148,7 +218,7 @@ export class View {
       const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw);
       const bobY = Math.sin(this.bob) * 0.035 * Math.min(1, eye.speed / 6);
       this.camera.position.set(eye.x, eye.y + this.eyeH + bobY, rz(eye.z));
-      this.camera.fov = 76; this.camera.updateProjectionMatrix();
+      if (this.camera.fov !== 76) { this.camera.fov = 76; this.camera.updateProjectionMatrix(); }
       this.camera.rotation.set(eye.pitch, -eye.yaw, 0, "YXZ");
       if (this.pratfall > 0) {
         const k = this.pratfall * this.pratfall * (3 - 2 * this.pratfall);
@@ -159,10 +229,10 @@ export class View {
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
     }
-    // ---- bandits
+    // ---- Bandits
     const seen = new Set<number>();
-    const place = (key: number, p: DrawPlayer, pose?: Partial<Pose>) => {
-      const c = this.character(key, p.slot);
+    const place = (key: number, p: DrawPlayer) => {
+      const c = this.character(key, p.team ?? PLAYER_COLORS[p.slot % 4]);
       seen.add(key);
       const show = !p.me || this.pratfall > 0.03 || !eye;
       c.mesh.visible = show;
@@ -171,36 +241,38 @@ export class View {
       c.mesh.rotation.y = ryaw(p.yaw);
       c.update(dt, {
         speed: p.speed, grounded: (p.flags & FLAG.grounded) !== 0, crouching: (p.flags & FLAG.crouching) !== 0, sliding: (p.flags & FLAG.sliding) !== 0,
-        knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...pose,
+        knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...p.pose,
       });
       blob(p.x, p.y > 0.05 && (p.flags & FLAG.grounded) ? p.y : 0, p.z, (p.flags & FLAG.knocked) ? 1.5 : 0.95);
     };
     for (const p of players) place(p.slot, p);
-    for (let i = 0; i < extras.length; i++) place(100 + i, extras[i], extras[i].pose);
+    for (let i = 0; i < extras.length; i++) place(100 + i, extras[i]);
     for (const [key, c] of this.chars) if (!seen.has(key)) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); }
     // ---- loot
+    for (const l of this.loot) if (l) l.n = 0;
+    let nBox = 0;
     for (const it of items) {
-      let m = this.items.get(it.id);
-      if (!m) { m = new THREE.Mesh(this.duckGeo, this.look.material()); m.name = "loot"; this.items.set(it.id, m); this.scene.add(m); }
-      m.visible = !it.hidden;
       if (it.hidden) continue;
+      const l = this.loot[it.kind], k = LOOT[it.kind];
+      if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
+      let x = it.x, y = it.y, z = it.z, yaw = it.yaw;
       if (it.inMyHands && eye && this.pratfall < 0.5) {
-        const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw);
-        // a 1.2 m duck in your arms: held low and to the right, so you can still see where you're going
-        m.position.set(eye.x + fx * 1.05 + fz * 0.78, eye.y + 0.02 + Math.sin(this.bob) * 0.03, rz(eye.z + fz * 1.05 - fx * 0.78));
-        m.rotation.y = ryaw(eye.yaw);
-      } else {
-        m.position.set(it.x, it.y, rz(it.z));
-        m.rotation.y = ryaw(it.yaw);
-        blob(it.x, 0, it.z, 1.25);
-      }
+        // in your arms: held low and to the right, further out the bigger it is, so you can still see where you're going
+        const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), big = Math.max(k.size[0], k.size[2]), out = 0.55 + big * 0.4, side = 0.3 + big * 0.36;
+        x = eye.x + fx * out + fz * side; z = eye.z + fz * out - fx * side; y = eye.y + Math.max(0.02, 1.0 - k.size[1] * 0.85) + Math.sin(this.bob) * 0.03; yaw = eye.yaw;
+      } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
+      this.q.setFromAxisAngle(this.up, ryaw(yaw));
+      this.v3.set(x, y, rz(z));
+      if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(1, 1, 1)));
+      else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0], k.size[1], k.size[2]))); }
     }
+    for (const l of this.loot) if (l) { l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
+    this.boxes.count = nBox; this.boxes.visible = nBox > 0; this.boxes.instanceMatrix.needsUpdate = true;
+    if (this.boxes.instanceColor) this.boxes.instanceColor.needsUpdate = true;
     this.blobs.count = nBlob;
     this.blobs.instanceMatrix.needsUpdate = true;
     this.sky.position.copy(this.camera.position);
-    this.camera.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
-    // (the frame's cost, for the overlay: the time between frames, and this frame's own work)
     this.frames.push(now);
     if (this.frames.length > 400) this.frames.shift();
   }
@@ -209,6 +281,8 @@ export class View {
   lookFrom(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 50) {
     this.camera.fov = fov; this.camera.updateProjectionMatrix();
     this.camera.position.set(x, y, rz(z));
+    this.camera.up.set(0, 1, 0);
+    if (Math.abs(x - tx) + Math.abs(z - tz) < 0.01) this.camera.up.set(0, 0, -1); // straight down: north at the top
     this.camera.lookAt(tx, ty, rz(tz));
   }
 
@@ -227,7 +301,7 @@ export class View {
       fps: d.length ? 1000 / (d.reduce((a, b) => a + b, 0) / d.length) : 0, p50: q(0.5), p99: q(0.99),
       draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: this.textureBytes / 1048576,
-      yardTris: this.yardTris, charTris, assetLoadMs: this.loadMs, buildMs: this.buildMs,
+      yardTris: this.yardTris, charTris, assetLoadMs: this.loadMs, buildMs: this.buildMs, lootModels: this.lootModels,
     };
   }
 }

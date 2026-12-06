@@ -5,7 +5,8 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
-import type { ActionKind, SimEvent } from "../sim/sim.js";
+import type { ActionKind, Rec, SimEvent } from "../sim/sim.js";
+import type { Material } from "../sim/loot.js";
 import { stepPlayer } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 
@@ -16,6 +17,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
+export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number }
 
 export class ClientSession {
   status: "hello" | "live" | "full" | "closed" = "hello";
@@ -28,6 +30,10 @@ export class ClientSession {
   err = { x: 0, y: 0, z: 0 };
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
+  /** what you carry and own (sent by the host when it changes) */
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0 };
+  /** every item as last heard: the state before and the newest, with the host tick of each */
+  private table = new Map<number, { prev: SnapItem & { tick: number }; cur: SnapItem & { tick: number } }>();
   readonly stats = { in: 0, out: 0, snaps: 0, corrections: 0, maxCorrection: 0, rttMs: 0 };
   onStatus: (s: ClientSession["status"]) => void = () => {};
 
@@ -58,10 +64,11 @@ export class ClientSession {
     try { m = JSON.parse(text); } catch { return; }
     if (m.t === "welcome") {
       this.slot = m.slot; this.token = m.token; this.back = m.back;
-      this.seq = m.ackSeq; this.actSeq = m.actSeq; this.pending = []; this.fresh = true; this.grab = null;
+      this.seq = m.ackSeq; this.actSeq = m.actSeq; this.pending = []; this.fresh = true; this.grab = null; this.table.clear();
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
+    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash };
     else if (m.t === "ev") this.events.push(...m.e);
     else if (m.t === "ping") this.sendRaw(JSON.stringify({ t: "pong", id: m.id }));
     else if (m.t === "pong") {
@@ -78,6 +85,10 @@ export class ClientSession {
     // the host's clock as seen from here: the earliest arrival wins, so late (jittered) answers don't speed things up
     const off = at - s.tick * TICK_MS;
     this.off = this.off === null ? off : Math.min(off, this.off + 0.02);
+    for (const it of s.items) {
+      const e = this.table.get(it.id), cur = { ...it, tick: s.tick };
+      if (e) { e.prev = e.cur; e.cur = cur; } else this.table.set(it.id, { prev: cur, cur });
+    }
     this.snaps.push(Object.assign(s, { at }));
     if (this.snaps.length > 40) this.snaps.shift();
     if (s.own && this.status === "live") this.reconcile(s.own, s.ackSeq);
@@ -141,6 +152,8 @@ export class ClientSession {
   drop() { this.link.close(); }
 
   get latest(): Snapshot | null { return this.snaps.length ? this.snaps[this.snaps.length - 1] : null; }
+  /** every item, as last heard from the host */
+  get items(): SnapItem[] { return [...this.table.values()].map((e) => e.cur).sort((a, b) => a.id - b.id); }
   /** the item we've asked to grab and not heard about yet (shown in hand at once) */
   get pendingGrab(): number { return this.grab ? this.grab.item : 0; }
 
@@ -169,17 +182,18 @@ export class ClientSession {
       });
     }
     const items: ViewItem[] = [];
-    for (const ib of B.items) {
-      const ia = A.items.find((x) => x.id === ib.id) ?? ib;
-      const lat = L.items.find((x) => x.id === ib.id) ?? ib;
-      const jump = ia.state !== ib.state || Math.abs(ib.x - ia.x) + Math.abs(ib.z - ia.z) > 6; // sold, respawned: no slide across the yard
-      const kk = jump ? 1 : k;
+    for (const e of this.table.values()) {
+      const a = e.prev, c = e.cur;
+      // between two consecutive answers: slide. Otherwise (a thing that sat still, was sold, came back): no slide across the map
+      const near = c.tick - a.tick <= 4 && a.state === c.state && Math.abs(c.x - a.x) + Math.abs(c.z - a.z) < 6;
+      const kk = !near ? (t >= c.tick ? 1 : 0) : Math.max(0, Math.min(1, (t - a.tick) / Math.max(1, c.tick - a.tick)));
       items.push({
-        id: ib.id, state: lat.state, owner: lat.owner,
-        x: ia.x + (ib.x - ia.x) * kk, y: ia.y + (ib.y - ia.y) * kk, z: ia.z + (ib.z - ia.z) * kk, yaw: ib.yaw,
-        mine: lat.owner === this.slot, pending: this.grab?.item === ib.id,
+        id: c.id, kind: c.kind, state: c.state, owner: c.owner,
+        x: a.x + (c.x - a.x) * kk, y: a.y + (c.y - a.y) * kk, z: a.z + (c.z - a.z) * kk, yaw: c.yaw,
+        mine: c.owner === this.slot, pending: this.grab?.item === c.id,
       });
     }
+    items.sort((p, q) => p.id - q.id);
     return { players, items };
   }
 }

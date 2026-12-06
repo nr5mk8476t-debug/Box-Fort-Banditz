@@ -12,9 +12,12 @@ export const ryaw = (yaw: number) => Math.PI - yaw;
 
 /** The yard's paint, chosen to sit with the workshop's fort (assets/src/fort.py) and ground. */
 const PAINT: Record<Mat, number> = {
-  grass: 0x7ba24f, dirt: 0xa98a5c, paving: 0xb9ad98, cardboard: 0xc9995c, cardboardDark: 0xa97c46, tape: 0xe6d7b4, wood: 0x9a6638, woodDark: 0x7a4c26,
+  grass: 0x7ba24f, dirt: 0xa98a5c, paving: 0xb9ad98, road: 0x77736f, cardboard: 0xc9995c, cardboardDark: 0xa97c46, tape: 0xe6d7b4, wood: 0x9a6638, woodDark: 0x7a4c26,
   metal: 0x8b9aa3, canvasRed: 0xc8402c, canvasWhite: 0xefe6cf, leaf: 0x6a9a3e, leafDark: 0x4d7c36, trunk: 0x74502f, rubber: 0x3a3840, sofa: 0x8f5574,
-  gold: 0xe9b62c, glass: 0xffd27a, signSell: 0xffffff, signKeepOut: 0xffffff, black: 0x2a2622, white: 0xf3eee0, peel: 0xf0cd3a, flagRed: 0xb8362c,
+  gold: 0xe9b62c, glass: 0xffd27a, black: 0x2a2622, white: 0xf3eee0, peel: 0xf0cd3a, flagRed: 0xb8362c, sign: 0xffffff,
+  // the grey-box shops: walls tinted by tier (low: worn brick red, mid: blue-grey, high: cream), fixtures in plain greys
+  wallLow: 0xb08a78, wallMid: 0x8fa3b0, wallHigh: 0xd9d0b8, floor: 0xc4c0b6, staffFloor: 0xb3a3c4,
+  shelf: 0xa8a294, counter: 0x8a6f58, bench: 0x9a9284, island: 0x9fc0cc, machine: 0xd0d4d8, seat: 0xc08a8a, crate: 0xc09a68,
 };
 const WONK = 0.045, LEAN = 0.022, VARY = 0.09, GROUND_SHADE = 0.24, CELL = 3;
 
@@ -25,7 +28,7 @@ function patch(x: number, z: number): number { // soft low-frequency blotches
   return (f(x0, z0) * (1 - tx) + f(x0 + 1, z0) * tx) * (1 - tz) + (f(x0, z0 + 1) * (1 - tx) + f(x0 + 1, z0 + 1) * tx) * tz;
 }
 
-export function buildYard(signRects: Record<string, [number, number, number, number]>): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
+export function buildYard(signRect: (p: Part) => [number, number, number, number]): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
   const geo = new Geo(), signs = new Geo();
   const col = new THREE.Color();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 9), cone = new THREE.ConeGeometry(0.5, 1, 6), ball = new THREE.IcosahedronGeometry(0.5, 1), plane = new THREE.PlaneGeometry(1, 1);
@@ -43,7 +46,7 @@ export function buildYard(signRects: Record<string, [number, number, number, num
     const base = { color: col, alpha: p.glow ? 0 : 1, shade };
     const m = trs(p.x, p.y, rz(p.z), -(p.rx ?? 0) + (h(4) - 0.5) * lean, p.shape === "sign" ? Math.PI - (p.ry ?? 0) : -(p.ry ?? 0), (p.rz ?? 0) + (h(5) - 0.5) * lean);
     if (p.shape === "sign") {
-      signs.add(plane, m.clone().scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(0xffffff), alpha: p.glow ? 0 : 1, ownUv: signRects[p.mat] });
+      signs.add(plane, m.clone().scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(0xffffff), alpha: p.glow ? 0 : 1, ownUv: signRect(p) });
       return;
     }
     if (p.shape === "box" && flat && (p.w > CELL * 1.2 || p.d > CELL * 1.2)) {

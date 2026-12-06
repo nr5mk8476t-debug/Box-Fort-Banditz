@@ -151,7 +151,7 @@ test("300 races at random latencies and timings: always exactly one owner, and e
   assert.ok(wins.every((w) => w > 50), `nobody is shut out by their latency (wins ${wins}; the host is slot 0)`);
 });
 
-test("no duplicate rewards over the wire: a sell sent five times, and replayed after a reconnect, pays once", () => {
+test("no duplicate rewards over the wire: bank and sell each sent five times, and replayed after a reconnect, pay once", () => {
   const m = new Match();
   const c = m.join("Blake", 55);
   m.seconds(0.5);
@@ -160,6 +160,15 @@ test("no duplicate rewards over the wire: a sell sent five times, and replayed a
   c.act("grab", 1);
   m.seconds(0.5);
   assert.equal(duck(m).owner, 0);
+  assert.equal(c.inv.held, 1, "the player's own inventory says what's in their hands");
+  const fort = YARD.forts[0].mat;
+  place(m, 0, fort.x, fort.z);
+  m.seconds(0.3);
+  const bankSeq = c.act("bank");
+  for (let i = 0; i < 5; i++) m.links[0].send(JSON.stringify({ t: "a", s: bankSeq, k: "bank" }));
+  m.seconds(0.5);
+  assert.equal(m.host.sim.players.get(0)!.bank.length, 1);
+  assert.equal(c.inv.bank.length, 1);
   place(m, 0, YARD.sellPad.x, YARD.sellPad.z);
   m.seconds(0.3);
   const seq = c.act("sell");
@@ -167,6 +176,7 @@ test("no duplicate rewards over the wire: a sell sent five times, and replayed a
   for (let i = 0; i < 5; i++) m.links[0].send(again); // a stuck key, a resend, a cheat: the same ask again
   m.seconds(0.5);
   assert.equal(m.host.sim.players.get(0)!.cash, 150);
+  assert.equal(c.inv.cash, 150);
   // drop the connection, come back in the same seat, and replay the old ask
   const token = c.token;
   c.drop();
@@ -180,6 +190,7 @@ test("no duplicate rewards over the wire: a sell sent five times, and replayed a
   assert.equal(m.host.sim.players.get(0)!.cash, 150);
   assert.equal(m.host.sim.ledger.length, 1);
   assert.equal(c2.view().players[0].cash, 150);
+  assert.equal(c2.inv.cash, 150, "and the inventory comes back with the seat");
   assert.deepEqual(m.problems, []);
 });
 
@@ -189,7 +200,6 @@ test("reconnect: the seat, place and cash are kept; the item in hand is put down
   m.seconds(0.5);
   assert.deepEqual([a.slot, b.slot], [0, 1]);
   place(m, 1, duck(m).x + 1, duck(m).z);
-  m.host.sim.players.get(1)!.cash = 0;
   m.seconds(0.3);
   b.act("grab", 1);
   m.seconds(0.5);
@@ -255,6 +265,24 @@ test("network budget: under 30 KB/s a player, both ways, with four players movin
     assert.ok(down < 30 && up < 30, `P${i}: ${down.toFixed(1)} KB/s down, ${up.toFixed(1)} KB/s up`);
     console.log(`    P${i}: ${down.toFixed(2)} KB/s down, ${up.toFixed(2)} KB/s up`);
   });
+});
+
+test("a stocked map (37 things on shelves): a player hears about all of them, still under budget, and a late joiner too", () => {
+  const m = new Match(1, 120, true);
+  const a = m.join("A", 20);
+  m.seconds(2);
+  assert.equal(a.items.length, m.host.sim.items.length);
+  assert.ok(a.items.length > 30);
+  const in0 = a.stats.in;
+  m.brains[0] = (c) => walk(yawTo(c.me.x, c.me.z, 0, 0) + 0.6, true);
+  m.seconds(10);
+  const down = (a.stats.in - in0) / 10 / 1024;
+  assert.ok(down < 30, `${down.toFixed(1)} KB/s down`);
+  console.log(`    stocked map: ${down.toFixed(2)} KB/s down for one player`);
+  const b = m.join("B", 55);
+  m.seconds(1);
+  assert.equal(b.items.length, m.host.sim.items.length);
+  assert.deepEqual(m.problems, []);
 });
 
 test("links keep order under jitter (a later message never overtakes)", () => {

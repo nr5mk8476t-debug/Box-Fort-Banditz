@@ -1,7 +1,8 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
-import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type SimEvent } from "../sim/sim.js";
+import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent } from "../sim/sim.js";
+import type { Material } from "../sim/loot.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
 
@@ -12,7 +13,9 @@ export const SEAT_HOLD_S = 120;
 
 export interface Seat { token: string; slot: number; name: string; link: Link | null; dropTick: number;
   /** this player's last few round trips, in ticks (the host's ping, their pong) */
-  rtt: number[] }
+  rtt: number[];
+  /** the inventory version last sent, and whether the next snapshot must carry every item */
+  invSent: number; needFull: boolean }
 export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
   | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean }
@@ -20,7 +23,8 @@ export type HostMsg =
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
-  | { t: "ping"; id: number };
+  | { t: "ping"; id: number }
+  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number };
 
 function newToken(): string {
   const b = new Uint8Array(12);
@@ -36,8 +40,8 @@ export class HostSession {
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
-  constructor(opts: { seed?: number; seatHoldS?: number } = {}) {
-    this.sim = new Sim(opts.seed ?? 1);
+  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean } = {}) {
+    this.sim = new Sim(opts.seed ?? 1, undefined, opts.stock ?? true);
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
   }
 
@@ -78,7 +82,7 @@ export class HostSession {
     if (seat) {
       // back in their seat: the same slot, place and cash. An older connection still hanging on is let go.
       const old = seat.link;
-      seat.link = link; seat.rtt = [];
+      seat.link = link; seat.rtt = []; seat.invSent = 0; seat.needFull = true;
       if (old && old !== link) old.close();
       this.sim.setConnected(seat.slot, true);
       back = true;
@@ -86,7 +90,7 @@ export class HostSession {
       const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
       const p = this.sim.addPlayer(name);
       if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
-      seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [] };
+      seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [], invSent: 0, needFull: true };
       this.seats.set(seat.token, seat);
     }
     const p = this.sim.players.get(seat.slot)!;
@@ -138,7 +142,17 @@ export class HostSession {
       sim.grabWindow = Math.max(GRAB_WINDOW, Math.min(GRAB_WINDOW_MAX, Math.ceil(worst / 2) + 5));
     }
     if (sim.tick % SNAP_EVERY === 0) {
-      for (const seat of this.seats.values()) if (seat.link) this.send(seat.link, encodeSnapshot(sim, seat.slot));
+      const everything = sim.tick % 60 === 0;
+      for (const seat of this.seats.values()) {
+        if (!seat.link) continue;
+        this.send(seat.link, encodeSnapshot(sim, seat.slot, everything || seat.needFull));
+        seat.needFull = false;
+        const p = sim.players.get(seat.slot);
+        if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
+          seat.invSent = p.invRev;
+          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash });
+        }
+      }
     }
   }
 

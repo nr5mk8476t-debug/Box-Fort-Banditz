@@ -8,8 +8,10 @@ import path from "node:path";
 
 const BASE = process.env.RB_URL ?? "http://localhost:4183";
 const OUT = process.env.OUT_DIR ?? "test-output/rb-shots";
-const cams = (process.env.CAMS ?? "0,1,2,3,4").split(",").map(Number);
-const CAM_NAME = ["yard", "bandits", "stall", "fort", "poses"];
+const ALL = ["yard", "bandits", "street", "block", "map", "lane", "screwloose", "screwlooseIn", "screwlooseTop", "plugpray", "plugprayIn", "plugprayTop", "spinsin", "spinsinIn", "spinsinTop", "tickedoff", "tickedoffIn", "tickedoffTop", "poses"];
+const cams = (process.env.CAMS ?? ALL.join(",")).split(",");
+/** night as well for these (the rest are day only) */
+const NIGHT = new Set(["yard", "street", "tickedoffIn"]);
 fs.mkdirSync(OUT, { recursive: true });
 
 const exe = process.env.PW_CHROME || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
@@ -20,22 +22,20 @@ page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
 const costs = {};
-{
-  for (const night of [0, 1]) {
-    for (const cam of cams) {
-      const extra = process.env.EXTRA ?? "";
-      await page.goto(`${BASE}/?shot=1&freeze=1&night=${night}&cam=${cam}&hud=${cam === 0 ? 1 : 0}${extra}`);
-      await page.waitForFunction(() => window.__rb && window.__rb.perf().draws > 0);
-      await page.waitForTimeout(1500);
-      const file = path.join(OUT, `${CAM_NAME[cam]}-${night ? "night" : "day"}.png`);
-      await page.screenshot({ path: file });
-      if (cam === 0) {
-        await page.waitForTimeout(2500);
-        const p = await page.evaluate(() => window.__rb.perf());
-        costs[night ? "night" : "day"] = { draws: p.draws, meshes: p.meshes, triangles: p.triangles, yardTris: p.yardTris, charTris: p.charTris, textures: p.textures, textureMB: +p.textureMB.toFixed(2), geometries: p.geometries, programs: p.programs, assetLoadMs: +p.assetLoadMs.toFixed(1), buildMs: +p.buildMs.toFixed(1), p50: +p.p50.toFixed(1), p99: +p.p99.toFixed(1), jsMs: +p.jsMs.toFixed(2) };
-      }
-      console.log("shot", file);
+for (const cam of cams) {
+  for (const night of NIGHT.has(cam) ? [0, 1] : [0]) {
+    const top = /Top$|^map$|^block$/.test(cam);
+    await page.goto(`${BASE}/?shot=1&freeze=1&night=${night}&cam=${cam}&hud=${cam === "yard" || cam === "street" ? 1 : 0}${process.env.EXTRA ?? ""}`);
+    await page.waitForFunction(() => window.__rb && window.__rb.perf().draws > 0);
+    await page.waitForTimeout(top ? 2200 : 1600);
+    const file = path.join(OUT, `${cam}-${night ? "night" : "day"}.png`);
+    await page.screenshot({ path: file });
+    if (cam === "yard" || cam === "street" || cam === "block") {
+      await page.waitForTimeout(2500);
+      const p = await page.evaluate(() => window.__rb.perf());
+      costs[`${cam}-${night ? "night" : "day"}`] = { draws: p.draws, meshes: p.meshes, triangles: p.triangles, mapTris: p.yardTris, banditTris: p.charTris, textures: p.textures, textureMB: +p.textureMB.toFixed(2), geometries: p.geometries, lootModels: p.lootModels, assetLoadMs: +p.assetLoadMs.toFixed(1), buildMs: +p.buildMs.toFixed(1), p50: +p.p50.toFixed(1), p99: +p.p99.toFixed(1), jsMs: +p.jsMs.toFixed(2) };
     }
+    console.log("shot", file);
   }
 }
 fs.writeFileSync(path.join(OUT, "draw-costs.json"), JSON.stringify(costs, null, 2) + "\n");

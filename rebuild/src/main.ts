@@ -1,12 +1,14 @@
-// The rebuild's prototype client (RB1): boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
+// The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
 import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js";
 import { HostSession, SEAT_HOLD_S } from "./net/host.js";
 import { ClientSession, type RawInput } from "./net/client.js";
 import { memoryPair, type Link } from "./net/transport.js";
 import { hostListen, joinHost, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
-import { yardArena, YARD } from "./sim/scene.js";
-import { CARRY, GRAB_REACH, ITEM_KINDS, ItemState, type SimEvent } from "./sim/sim.js";
+import { yardArena, YARD, KEEPERS, PLACED, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
+import { toWorld } from "./sim/shops.js";
+import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
+import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 
@@ -26,6 +28,7 @@ const settings = {
 const arena = yardArena();
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
+if (q.get("cones") === "0") view.conesShown = false;
 addEventListener("resize", () => view.resize());
 
 // ------------------------------------------------------------------------------------------------ the match
@@ -116,9 +119,11 @@ addEventListener("keydown", (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   if (e.code === "KeyE") interact();
+  else if (e.code === "KeyG") salvage();
   else if (e.code === "KeyQ") session?.act("drop");
   else if (e.code === "KeyN") { settings.night = !settings.night; store.set("rb.night", settings.night ? "1" : "0"); view.setNight(settings.night); }
   else if (e.code === "KeyP") { settings.pratfall = !settings.pratfall; store.set("rb.pratfall", settings.pratfall ? "1" : "0"); toast(`Pratfall cam ${settings.pratfall ? "ON" : "OFF"}`); }
+  else if (e.code === "KeyV") { view.conesShown = !view.conesShown; toast(`What the shop staff can see: ${view.conesShown ? "shown" : "hidden"}`); }
   else if (e.code === "F3") { settings.overlay = !settings.overlay; $("perf").style.display = settings.overlay ? "" : "none"; }
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
@@ -134,29 +139,43 @@ function readInput(): RawInput {
   };
 }
 
+const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
+type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "home" } | { k: "full"; kind: number } | null;
 /** The thing E would act on right now. */
-function target(): { k: "grab"; item: number } | { k: "sell" } | { k: "carry" } | null {
-  const s = session, snap = s?.latest;
-  if (!s || !snap || s.status !== "live") return null;
-  const me = snap.players.find((p) => p.slot === s.slot);
-  if (me?.held) {
-    const dx = s.me.x - YARD.sellPad.x, dz = s.me.z - YARD.sellPad.z;
-    return dx * dx + dz * dz <= YARD.sellPad.r * YARD.sellPad.r ? { k: "sell" } : { k: "carry" };
-  }
+function target(): Target {
+  const s = session;
+  if (!s || s.status !== "live" || s.slot < 0) return null;
+  const inv = s.inv, carrying = inv.held > 0 || inv.pockets.length > 0, fort = YARD.forts[s.slot];
+  if (carrying && fort && inRing(fort.mat)) return { k: "bank" };
+  if (inv.bank.length && inRing(YARD.sellPad)) return { k: "sell", kind: inv.bank[0].kind };
   if (s.pendingGrab || s.me.knockT > 0) return null;
-  let best = 0, bd = GRAB_REACH;
-  for (const it of snap.items) {
+  let best = 0, bk = 0, bd = GRAB_REACH, full = -1;
+  for (const it of s.items) {
     if (it.state !== ItemState.World) continue;
     const d = Math.hypot(it.x - s.me.x, it.z - s.me.z);
-    if (d < bd) { bd = d; best = it.id; }
+    if (d >= bd || Math.abs(it.y - s.me.y) > 2.2) continue;
+    const pocket = LOOT[it.kind].carry === "pocket";
+    if (pocket ? inv.pockets.length >= POCKETS : inv.held > 0) { full = it.kind; continue; }
+    bd = d; best = it.id; bk = it.kind;
   }
-  return best ? { k: "grab", item: best } : null;
+  if (best) return { k: "grab", item: best, kind: bk };
+  if (full >= 0) return { k: "full", kind: full };
+  return inv.held > 0 ? { k: "home" } : null;
 }
 function interact() {
   const t = target();
   if (t?.k === "grab") session!.act("grab", t.item);
+  else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell") session!.act("sell");
 }
+/** G at your fort: break the first thing in your stash down into materials. */
+function canSalvage(): number {
+  const s = session;
+  if (!s || s.status !== "live" || !s.inv.bank.length) return -1;
+  const fort = YARD.forts[s.slot];
+  return fort && inRing(fort.mat) ? s.inv.bank[0].kind : -1;
+}
+function salvage() { if (canSalvage() >= 0) session!.act("salvage"); }
 
 // ------------------------------------------------------------------------------------------------ HUD
 function toast(text: string, colour = "#fff") {
@@ -169,9 +188,14 @@ function toast(text: string, colour = "#fff") {
 const who = (slot: number) => (slot === session?.slot ? "You" : session?.roster.find((r) => r.slot === slot)?.name ?? "Someone");
 function onEvent(e: SimEvent) {
   const me = session!.slot;
-  if (e.t === "grab") { if (e.by === me) toast(e.rivals.length ? "YOINK! Got there first." : "Got the GOLDEN DUCK!", "#ffd23c"); else toast(`${who(e.by)} grabbed the duck!`, PLAYER_COLORS[e.by]); }
-  else if (e.t === "lost" && e.p === me) toast(`${who(e.to)} beat you to it!`, "#ff7a6a");
-  else if (e.t === "sold") toast(e.by === me ? `SOLD! +$${e.cash}` : `${who(e.by)} sold it: $${e.cash}`, e.by === me ? "#8fe38f" : PLAYER_COLORS[e.by]);
+  if (e.t === "grab") {
+    const n = LOOT[e.kind].name;
+    if (e.by === me) toast(e.rivals.length ? `YOINK! The ${n} is yours.` : `Got the ${n}.`, "#ffd23c");
+    else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === "duck") toast(`${who(e.by)} grabbed the ${n}!`, PLAYER_COLORS[e.by]);
+  } else if (e.t === "lost" && e.p === me) toast(`${who(e.to)} beat you to it!`, "#ff7a6a");
+  else if (e.t === "bank" && e.by === me) toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#8fe38f");
+  else if (e.t === "sold") { if (e.by === me) toast(`SOLD the ${LOOT[e.kind].name}: +$${e.cash}`, "#8fe38f"); }
+  else if (e.t === "salvage" && e.by === me) toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#9fd0ff");
   else if (e.t === "slip") toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e");
 }
 
@@ -187,7 +211,7 @@ function hud(now: number) {
   }
   if (settings.overlay) {
     const p = view.perf(), mark = (v: number, max: number) => `<span class="${v <= max ? "ok" : "bad"}">${v <= max ? "ok" : "OVER"}</span>`;
-    const hostOut = host ? `\nhost   tick ${hostTickMs.toFixed(2)} ms   players ${host.sim.players.size}` : "";
+    const hostOut = host ? `\nhost   tick ${hostTickMs.toFixed(2)} ms   players ${host.sim.players.size}   items ${host.sim.items.length}` : "";
     $("perf").innerHTML =
       `<b>BFB rebuild ${__BFB_BUILD__}</b>  ${view.night ? "night" : "day"}  ${innerWidth}x${innerHeight}\n` +
       `frame  p50 ${p.p50.toFixed(1)} ms  p99 ${p.p99.toFixed(1)} ms  (${p.fps.toFixed(0)} fps)  ${mark(p.p99, BUDGET.frameP99Ms)}\n` +
@@ -205,8 +229,32 @@ function hud(now: number) {
   }).join("") : "";
   $("code").style.display = roomCode && mode !== "menu" ? "" : "none";
   if (roomCode) $("code").innerHTML = `ROOM <b>${roomCode}</b>${mode === "host" ? " &nbsp;share this code" : ""}`;
-  const t = target(), kind = ITEM_KINDS[0].name;
-  $("prompt").innerHTML = !s || s.status !== "live" ? "" : s.me.knockT > 0 ? "" : s.pendingGrab ? "..." : t?.k === "grab" ? `<kbd>E</kbd>grab the ${kind}` : t?.k === "sell" ? `<kbd>E</kbd>SELL the ${kind}` : t?.k === "carry" ? `Carry it to the SELL ring &nbsp; <kbd>Q</kbd>drop` : "";
+
+  // what you carry, your stash and your materials
+  const live = !!s && s.status === "live" && mode !== "shot";
+  if (live) {
+    const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined;
+    const stashCash = inv.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
+    $("inv").innerHTML =
+      `<b>Hands</b> ${held ? `${LOOT[held.kind].name} <i>(${CARRY[LOOT[held.kind].carry].label})</i>` : "empty"}<br>` +
+      `<b>Pockets</b> ${inv.pockets.length}/${POCKETS}${inv.pockets.length ? ": " + inv.pockets.map((k) => LOOT[k].name).join(", ") : ""}<br>` +
+      `<b>Stash</b> ${inv.bank.length ? `${inv.bank.length} banked (worth $${stashCash} at the stall). Next: ${LOOT[inv.bank[0].kind].name}` : "nothing banked"}<br>` +
+      `<b>Materials</b> ${MATERIALS.map((m) => `${inv.mats[m]} ${MATERIAL_NAME[m]}`).join(" &middot; ")}`;
+  }
+  $("inv").style.display = live ? "" : "none";
+
+  const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
+  let prompt = "";
+  if (live && s!.me.knockT <= 0) {
+    if (s!.pendingGrab) prompt = "...";
+    else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take the ${k.name}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
+    else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
+    else if (t?.k === "sell") prompt = key("E", `SELL the ${LOOT[t.kind].name} for $${LOOT[t.kind].cash}`);
+    else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("Q", "drop")}`;
+    else if (t?.k === "home") prompt = `Get it home to your fort to bank it &nbsp; ${key("Q", "drop")}`;
+    if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("G", `SALVAGE the ${LOOT[sv].name}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
+  }
+  $("prompt").innerHTML = prompt;
   const b = $("banner");
   const msg = ended || (reconnecting ? "Connection lost. Getting your seat back..." : s && s.status === "hello" && mode !== "menu" ? "Joining..." : "");
   b.style.display = msg ? "block" : "none"; b.textContent = msg;
@@ -215,8 +263,11 @@ function hud(now: number) {
 // ------------------------------------------------------------------------------------------------ the frame
 let lastT = performance.now(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
+const G0 = FLAG.connected | FLAG.grounded;
+/** the shop staff: standing at their posts (cream hats; the guard's is dark) */
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, team: k.guard ? "#3a3f4a" : "#efe6cf" }));
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
-{ const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
+{ const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
 function frame(now: number) {
   requestAnimationFrame(frame);
@@ -242,47 +293,65 @@ function frame(now: number) {
         players.push({ slot: p.slot, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, speed, flags, held: p.held, me: true, connected: true });
       } else if (p.flags & FLAG.connected) players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true });
     }
-    for (const it of v.items) items.push({ id: it.id, x: it.x, y: it.y, z: it.z, yaw: it.yaw, hidden: it.state === ItemState.Sold, inMyHands: (it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World) });
+    for (const it of v.items) {
+      items.push({
+        id: it.id, kind: it.kind, x: it.x, y: it.y, z: it.z, yaw: it.yaw, hidden: it.state === ItemState.Gone || it.state === ItemState.Pocket,
+        inMyHands: (it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World && LOOT[it.kind].carry !== "pocket"),
+      });
+    }
   } else {
-    const a = now * 0.00008; // the menu's slow look round the yard
-    view.lookFrom(Math.sin(a) * 26, 9, -18 + Math.cos(a) * 6, 0, 1.2, 4, 55);
+    const a = now * 0.00006; // the menu's slow look over the yard and the street
+    view.lookFrom(Math.sin(a) * 30, 16, -24 + Math.cos(a) * 10, 0, 1.2, -20, 55);
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
-  view.frame(dt, eye, players, items, settings.pratfall, crowd);
+  view.frame(dt, eye, players, items, settings.pratfall, crowd.length ? [...staff, ...crowd] : staff);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
 }
 
-// ------------------------------------------------------------------------------------------------ the art showcase
-// (?shot=1&art=a|b|c&night=0|1&cam=0..3): the same posed scene in each style, for the labelled screenshots.
-const CAMS: [number, number, number, number, number, number, number][] = [
-  [-1.5, 3.4, -13.5, 1.2, 1.5, 3, 58], // the whole yard from the gate
-  [3.4, 1.45, -4.4, -0.3, 0.95, 1.0, 50], // the bandits, close
-  [3.5, 2.4, -1.5, 9.2, 1.7, 8, 52], // the SELL stall
-  [-3, 2.6, 0.5, -9, 1.6, 9, 55], // the fort
-  [9, 1.3, -14.2, 9, 0.85, -9, 50], // the pose line-up (rig check)
-];
+// ------------------------------------------------------------------------------------------------ the showcase
+// (?shot=1&night=0|1&cam=name): fixed views of the map with a posed scene, for the screenshots.
+const shopCam = (i: number, fromU: number, fromV: number, toU: number, toV: number, h = 2.2): [number, number, number, number, number, number, number] => {
+  const s = PLACED[i], [x, z] = toWorld(s, fromU, fromV), [tx, tz] = toWorld(s, toU, toV);
+  return [x, h, z, tx, 1.0, tz, 70];
+};
+const CAMS: Record<string, [number, number, number, number, number, number, number]> = {
+  yard: [3, 5.5, -16.5, 0, 1.2, 6, 62], // the yard from over the gate
+  bandits: [3.4, 1.45, -3.4, -0.3, 0.95, 2.0, 50], // the Bandits, close
+  street: [-38, 3.2, -24.5, 10, 2.2, -27, 62], // along the street, the shopfronts on the right
+  block: [0, 62, -29, 0, 0, -30, 62], // the whole street from above
+  map: [0, 118, -18, 0, 0, -18.01, 50], // the whole map, straight down
+  lane: [38, 2.6, -51.5, -10, 1.6, -51.5, 62], // the service lane behind the shops
+  screwloose: shopCam(1, 12.2, -5, 6, 9), screwlooseIn: shopCam(1, 12.6, 1.0, 5, 10.5), screwlooseTop: [PLACED[1].xEast - 8, 26, PLACED[1].zFront - 7, PLACED[1].xEast - 8, 0, PLACED[1].zFront - 7.01, 58],
+  plugpray: shopCam(0, 3.2, -5, 6, 9), plugprayIn: shopCam(0, 2.6, 1.0, 7, 9), plugprayTop: [PLACED[0].xEast - 6, 26, PLACED[0].zFront - 8, PLACED[0].xEast - 6, 0, PLACED[0].zFront - 8.01, 58],
+  spinsin: shopCam(2, 8, -5, 8, 9), spinsinIn: shopCam(2, 12.5, 1.2, 5, 12), spinsinTop: [PLACED[2].xEast - 8, 28, PLACED[2].zFront - 9, PLACED[2].xEast - 8, 0, PLACED[2].zFront - 9.01, 58],
+  tickedoff: shopCam(3, 7, -5, 7, 9), tickedoffIn: shopCam(3, 5.2, 1.2, 8.5, 11), tickedoffTop: [PLACED[3].xEast - 7, 28, PLACED[3].zFront - 9, PLACED[3].xEast - 7, 0, PLACED[3].zFront - 9.01, 58],
+  poses: [9, 1.3, -11.2, 9, 0.85, -6, 50], // the pose line-up (rig check)
+};
 let shotT = 0;
+const shotItems: DrawItem[] = [];
 function showcase(dt: number) {
-  const cam = CAMS[Number(q.get("cam")) || 0];
+  const camName = q.get("cam") ?? "yard", cam = CAMS[camName] ?? CAMS.yard;
   view.lookFrom(cam[0], cam[1], cam[2], cam[3], cam[4], cam[5], cam[6]);
   shotT += dt;
-  const G = FLAG.connected | FLAG.grounded;
-  const cast = [
-    { slot: 0, x: 0.9, y: 0, z: 0.4, yaw: 2.5, pitch: 0, speed: 3.2, flags: G, held: 1, me: false, connected: true }, // lugging the duck off its plinth
-    { slot: 1, x: -1.9, y: 0, z: 2.3, yaw: 2.25, pitch: 0, speed: 10, flags: G, held: 0, me: false, connected: true }, // sprinting after it
-    { slot: 2, x: 1.9, y: 0, z: -4.7, yaw: -0.6, pitch: 0, speed: 0, flags: G | FLAG.knocked, held: 0, me: false, connected: true }, // found the banana peel
-    { slot: 3, x: 7.2, y: 0, z: 4.9, yaw: 0.6, pitch: 0, speed: 0, flags: G, held: 0, me: false, connected: true }, // waiting at the stall
+  const duckAt = YARD.duckHome;
+  let cast: DrawPlayer[] = [
+    { slot: 0, x: duckAt.x + 0.9, y: 0, z: duckAt.z - 2.1, yaw: 2.5, pitch: 0, speed: 3.2, flags: G0, held: 1, me: false, connected: true }, // lugging the duck off its plinth
+    { slot: 1, x: duckAt.x - 1.9, y: 0, z: duckAt.z - 0.2, yaw: 2.25, pitch: 0, speed: 10, flags: G0, held: 0, me: false, connected: true }, // sprinting after it
+    { slot: 2, x: 1.9, y: 0, z: -6.5, yaw: -0.6, pitch: 0, speed: 0, flags: G0 | FLAG.knocked, held: 0, me: false, connected: true }, // found the banana peel
+    { slot: 3, x: 1.6, y: 0, z: 10.4, yaw: 0.3, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true }, // at the stall
   ];
-  const cam4 = Number(q.get("cam")) >= 4;
-  if (cam4) { // idle, walk, run, carry, crouch, in the air, knocked: all facing south (towards camera 4)
-    const row: [number, number, number, boolean][] = [[0, G, 0, false], [5, G, 0, false], [10.5, G, 0, false], [3, G, 1, false], [0, G | FLAG.crouching, 0, false], [0, FLAG.connected, 0, false], [0, G | FLAG.knocked, 0, false]];
-    cast.length = 0;
-    row.forEach(([speed, flags, held], i) => cast.push({ slot: i % 4, x: 4.5 + i * 1.5, y: 0, z: -9, yaw: Math.PI, pitch: 0, speed, flags, held, me: false, connected: true }));
+  if (camName === "poses") { // idle, walk, run, carry, crouch, in the air, knocked
+    const row: [number, number, number][] = [[0, G0, 0], [5, G0, 0], [10.5, G0, 0], [3, G0, 1], [0, G0 | FLAG.crouching, 0], [0, FLAG.connected, 0], [0, G0 | FLAG.knocked, 0]];
+    cast = row.map(([speed, flags, held], i) => ({ slot: i % 4, x: 4.5 + i * 1.5, y: 0, z: -6, yaw: Math.PI, pitch: 0, speed, flags, held, me: false, connected: true }));
   }
-  const duck: DrawItem = { id: 1, x: 0.9 + Math.sin(2.5) * CARRY.fwd, y: CARRY.up, z: 0.4 + Math.cos(2.5) * CARRY.fwd, yaw: 2.5, hidden: false, inMyHands: false };
-  if (cam4) duck.hidden = true;
-  view.frame(q.has("freeze") && shotT > 0.7 ? 0 : dt, null, [], [duck], false, cast);
+  if (!shotItems.length) {
+    // the shelves as stocked (a throwaway sim's worth of item positions), and the duck in someone's arms
+    const duckKind = kindOf("duck");
+    shotItems.push({ id: 1, kind: duckKind, x: cast[0].x + Math.sin(2.5) * CARRY_AT.heave.fwd, y: CARRY_AT.heave.up, z: cast[0].z + Math.cos(2.5) * CARRY_AT.heave.fwd, yaw: 2.5, hidden: camName === "poses", inMyHands: false });
+    stockSpots.forEach((l, i) => shotItems.push({ id: 2 + i, kind: l.kind, x: l.x, y: l.y, z: l.z, yaw: 0, hidden: false, inMyHands: false }));
+  }
+  view.frame(q.has("freeze") && shotT > 0.7 ? 0 : dt, null, [], shotItems, false, [...staff, ...cast]);
 }
 
 // ------------------------------------------------------------------------------------------------ boot
@@ -290,7 +359,7 @@ function begin(m: typeof mode) {
   mode = m;
   $("menu").style.display = "none";
   $("cross").style.display = m === "shot" ? "none" : "";
-  $("help").textContent = m === "shot" ? "" : "Click to play. WASD, mouse, SHIFT sprint, SPACE jump, C crouch/slide, F dodge. E grab/sell, Q drop. N night, P pratfall cam, F3 numbers.";
+  $("help").textContent = m === "shot" ? "" : "Click to play. WASD, mouse, SHIFT sprint, SPACE jump, C crouch/slide, F dodge. E take / bank / sell, G salvage, Q drop. N night, V staff sight, P pratfall cam, F3 numbers.";
 }
 function menu() {
   $("menu").style.display = "flex"; $("cross").style.display = "none";
@@ -312,7 +381,7 @@ function menu() {
 $("perf").style.display = settings.overlay ? "" : "none";
 if (SHOT) {
   begin("shot");
-  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `PAINTED CARDBOARD + RUBBER HOSE${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the RB1 prototype (not a concept image). The Bandit, THE GOLDEN DUCK and the box fort are the asset workshop's models (look B, Blake's pick).</small>`; }
+  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The shops are GREY BOXES built from their plans: no shop assets yet. The Bandit, THE GOLDEN DUCK and the box forts are the asset workshop's models.</small>`; }
 } else if (q.has("solo")) void startHosting(false).then(() => begin("solo"));
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
@@ -328,16 +397,19 @@ if (TEST || SHOT) {
     me: () => (session ? { x: session.me.x, y: session.me.y, z: session.me.z, knockT: session.me.knockT, yaw } : null),
     snap: () => session?.latest ?? null,
     view: () => session?.view() ?? null,
+    items: () => session?.items ?? [],
+    inv: () => session?.inv ?? null,
     roster: () => session?.roster ?? [],
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
     drive: (d: Partial<RawInput> | null) => { drive = d; if (d && typeof d.yaw === "number") yaw = d.yaw; },
     look: (y: number, p = 0) => { yaw = y; pitch = p; },
-    act: (k: "grab" | "drop" | "sell", item?: number) => session?.act(k, item),
-    target, interact,
+    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage", item?: number) => session?.act(k, item),
+    target, interact, canSalvage,
     dropLink: () => session?.drop(),
     perf: () => ({ ...view.perf(), jsMs, hostTickMs, loadMs }),
     pratfall: () => view.pratfall,
-    hostSim: () => (host ? { tick: host.sim.tick, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
+    map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
+    hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
     place: (slot: number, x: number, z: number) => { const p = host?.sim.players.get(slot); if (p) { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; } },
   };
 }
