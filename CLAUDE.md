@@ -53,7 +53,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   Looks A and C stay in the viewer for comparison; don't build new assets in them.
 - **Players:** everyone has the same Bandit model; the hat and gloves take the player's colour (`team=True` parts,
   vertex alpha 0.5, tinted by the shader's `uTeam`). Blake approved the body shape and the duck's size.
-- Next, in Blake's order: loot items, the rigged character, forts and the SELL stall, the shop and street kit.
+- **Loot scraps into five raw materials** (Blake, AS3): wood, metal, electronic, rubber, luxury. Every loot item has a
+  scrap yield and is modelled so its materials show. The list and the rules (sizes, triangle budgets, yields by tier)
+  are `docs/rebuild/loot-list.md`.
+- **AS4: 86 loot items** for Blake's twelve shops: one file per shop in `assets/src/shops/` (`_example.py` is the
+  template), the first batch in `assets/src/loot.py`. Build: `assets/build.sh loot [<shop>]`; the game's table is
+  `models/loot/loot.json`; view one: `?scene=loot&item=<id>`; sheets: `node assets/shots-loot.mjs <dir>`; one item
+  from two sides: `node assets/shot-item.mjs <dir> <id>` (dev server on 4181).
+- **Work with the game chat** through `docs/rebuild/asset-handoff.md`: read it before each asset and add a note when
+  something lands. The game's loot ids, box sizes and fixture sizes win; rename and resize to fit them.
+- Blake's AS4 answers: loot first, then the shop kit and ONE finished shop for him to check; shops are kit pieces plus
+  a layout file, not one model each; he tunes the scrap numbers.
+- Next: match the loot ids and sizes to the game's list; fix AS4's weak items (CHANGELOG); the rigged Bandit and a
+  low-detail one (1,000-1,500 triangles); the shop fixture kit at the handoff's sizes; then shopfronts.
 - A Bandit must not resemble any existing game's character (AS1's first try, a red cap and a dark grin, was changed).
 
 ## Working with Blake

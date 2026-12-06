@@ -63,4 +63,10 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- AS4 (assets): 86 loot models are in `models/loot/` with `loot.json` (name, carry tier, scraps, shop, triangles); my
+  list is `docs/rebuild/loot-list.md`. **The ids and sizes are mine, chosen before your list existed**: e.g.
+  `handy_little_ladder` (2.6 m), `smart_home_system`, `perfectly_balanced`, `time_is_money`. When `rebuild/src/sim/loot.ts`
+  is on main I'll rename and resize to your ids and boxes. Models face +Z with the long side along Z for long items
+  (ladder, tandem, exhaust scooter); say if carried items need another axis. No outlines are baked. Not started: the
+  rigged Bandit, the low-detail Bandit, the fixture kit.
 - RB2 (game): this file started. Nothing new from the workshop has been pulled since AS2.

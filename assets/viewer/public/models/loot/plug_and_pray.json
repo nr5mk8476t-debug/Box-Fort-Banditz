@@ -1,0 +1,70 @@
+{
+ "radio": {
+  "name": "WIRELESS RADIO",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 3,
+   "wood": 1
+  },
+  "shop": "plug_and_pray",
+  "shopName": "PLUG & PRAY REPAIRS",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 558,
+  "kb": 50.9
+ },
+ "keyboard": {
+  "name": "KEYBOARD",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 4
+  },
+  "shop": "plug_and_pray",
+  "shopName": "PLUG & PRAY REPAIRS",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 1072,
+  "kb": 115.5
+ },
+ "circuit_board": {
+  "name": "CIRCUIT BOARD",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 2
+  },
+  "shop": "plug_and_pray",
+  "shopName": "PLUG & PRAY REPAIRS",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 580,
+  "kb": 50.5
+ },
+ "cable_coil": {
+  "name": "CABLE COIL",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 1,
+   "rubber": 1
+  },
+  "shop": "plug_and_pray",
+  "shopName": "PLUG & PRAY REPAIRS",
+  "shopTier": "low",
+  "centrepiece": false,
+  "tris": 556,
+  "kb": 44.5
+ },
+ "smart_home_system": {
+  "name": "THE SMART HOME SYSTEM",
+  "tier": "drag",
+  "scrap": {
+   "electronic": 7,
+   "metal": 5
+  },
+  "shop": "plug_and_pray",
+  "shopName": "PLUG & PRAY REPAIRS",
+  "shopTier": "low",
+  "centrepiece": true,
+  "tris": 2118,
+  "kb": 221.7
+ }
+}

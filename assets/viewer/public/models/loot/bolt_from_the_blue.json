@@ -1,0 +1,83 @@
+{
+ "wiring_loom": {
+  "name": "WIRING LOOM",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 584,
+  "kb": 46.9
+ },
+ "controller": {
+  "name": "CONTROLLER BOX",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 5
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 810,
+  "kb": 71.5
+ },
+ "scooter_tyre": {
+  "name": "SCOOTER TYRE",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 5
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 732,
+  "kb": 58.2
+ },
+ "scooter_motor": {
+  "name": "SCOOTER MOTOR",
+  "tier": "heave",
+  "scrap": {
+   "metal": 6,
+   "electronic": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1556,
+  "kb": 132.7
+ },
+ "body_panel": {
+  "name": "BODY PANEL",
+  "tier": "heave",
+  "scrap": {
+   "metal": 9
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 528,
+  "kb": 38.7
+ },
+ "mid_life_crisis": {
+  "name": "THE MID-LIFE CRISIS",
+  "tier": "drag",
+  "scrap": {
+   "metal": 9,
+   "rubber": 3,
+   "electronic": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopName": "BOLT FROM THE BLUE",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "tris": 2238,
+  "kb": 148.1
+ }
+}

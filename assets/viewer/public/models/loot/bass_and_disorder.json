@@ -1,0 +1,100 @@
+{
+ "audio_lead": {
+  "name": "AUDIO LEAD",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 2,
+   "electronic": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 586,
+  "kb": 39.1
+ },
+ "drum_pad": {
+  "name": "DRUM PAD",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 612,
+  "kb": 40.2
+ },
+ "mixer": {
+  "name": "MIXING DESK",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1070,
+  "kb": 102.2
+ },
+ "guitar": {
+  "name": "GUITAR",
+  "tier": "hands",
+  "scrap": {
+   "wood": 4,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 798,
+  "kb": 73.8
+ },
+ "amplifier": {
+  "name": "AMPLIFIER",
+  "tier": "heave",
+  "scrap": {
+   "electronic": 6,
+   "metal": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1462,
+  "kb": 138.6
+ },
+ "speaker_cabinet": {
+  "name": "SPEAKER CABINET",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "electronic": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1474,
+  "kb": 105.1
+ },
+ "stealth_tuba": {
+  "name": "THE STEALTH EDITION TUBA",
+  "tier": "drag",
+  "scrap": {
+   "metal": 12,
+   "luxury": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopName": "BASS & DISORDER",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "tris": 3016,
+  "kb": 157.7
+ }
+}

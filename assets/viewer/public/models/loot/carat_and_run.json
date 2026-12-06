@@ -1,0 +1,83 @@
+{
+ "diamond_ring": {
+  "name": "DIAMOND RING",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 4
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 342,
+  "kb": 32.9
+ },
+ "pearl_necklace": {
+  "name": "PEARL NECKLACE",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 4
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 598,
+  "kb": 48.0
+ },
+ "gold_chain": {
+  "name": "GOLD CHAIN",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 3,
+   "metal": 1
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 556,
+  "kb": 43.2
+ },
+ "silver_candelabra": {
+  "name": "SILVER CANDELABRA",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 3,
+   "metal": 3
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1018,
+  "kb": 63.2
+ },
+ "display_lamp": {
+  "name": "DISPLAY LAMP",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 4,
+   "metal": 2
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 622,
+  "kb": 46.3
+ },
+ "diamond_pigeon": {
+  "name": "THE DIAMOND PIGEON",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 18
+  },
+  "shop": "carat_and_run",
+  "shopName": "CARAT & RUN",
+  "shopTier": "high",
+  "centrepiece": true,
+  "tris": 2270,
+  "kb": 140.4
+ }
+}

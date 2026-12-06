@@ -1,0 +1,72 @@
+{
+ "premium_fittings": {
+  "name": "PREMIUM FITTINGS",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 2,
+   "metal": 2
+  },
+  "shop": "sofa_so_good",
+  "shopName": "SOFA SO GOOD",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 516,
+  "kb": 44.5
+ },
+ "sculptural_lamp": {
+  "name": "SCULPTURAL LAMP",
+  "tier": "hands",
+  "scrap": {
+   "metal": 3,
+   "electronic": 3
+  },
+  "shop": "sofa_so_good",
+  "shopName": "SOFA SO GOOD",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 972,
+  "kb": 60.1
+ },
+ "designer_chair": {
+  "name": "DESIGNER CHAIR",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "luxury": 4
+  },
+  "shop": "sofa_so_good",
+  "shopName": "SOFA SO GOOD",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 996,
+  "kb": 81.4
+ },
+ "designer_cabinet": {
+  "name": "DESIGNER CABINET",
+  "tier": "heave",
+  "scrap": {
+   "wood": 7,
+   "luxury": 3
+  },
+  "shop": "sofa_so_good",
+  "shopName": "SOFA SO GOOD",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 748,
+  "kb": 69.9
+ },
+ "the_executive_chair": {
+  "name": "THE EXECUTIVE CHAIR",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 12,
+   "metal": 6
+  },
+  "shop": "sofa_so_good",
+  "shopName": "SOFA SO GOOD",
+  "shopTier": "high",
+  "centrepiece": true,
+  "tris": 1888,
+  "kb": 124.2
+ }
+}

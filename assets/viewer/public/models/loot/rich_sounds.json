@@ -1,0 +1,99 @@
+{
+ "remote_control": {
+  "name": "REMOTE CONTROL",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 4
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 472,
+  "kb": 52.1
+ },
+ "acoustic_foam": {
+  "name": "ACOUSTIC FOAM",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 6
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 564,
+  "kb": 67.3
+ },
+ "projector": {
+  "name": "PROJECTOR",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 6
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1076,
+  "kb": 83.5
+ },
+ "gold_turntable": {
+  "name": "GOLD TURNTABLE",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 3,
+   "metal": 2,
+   "electronic": 1
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 792,
+  "kb": 60.6
+ },
+ "hifi_amp": {
+  "name": "VALVE AMPLIFIER",
+  "tier": "heave",
+  "scrap": {
+   "electronic": 7,
+   "luxury": 3
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1528,
+  "kb": 141.4
+ },
+ "premium_speaker": {
+  "name": "PREMIUM SPEAKER",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "electronic": 4
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": false,
+  "tris": 1556,
+  "kb": 113.8
+ },
+ "neighbour_remover": {
+  "name": "THE NEIGHBOUR REMOVER 9000",
+  "tier": "drag",
+  "scrap": {
+   "electronic": 8,
+   "wood": 6,
+   "rubber": 4
+  },
+  "shop": "rich_sounds",
+  "shopName": "RICH SOUNDS, POOR DECISIONS",
+  "shopTier": "high",
+  "centrepiece": true,
+  "tris": 2436,
+  "kb": 181.5
+ }
+}

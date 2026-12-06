@@ -1,0 +1,96 @@
+{
+ "drive_belt": {
+  "name": "DRIVE BELT",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 3
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 504,
+  "kb": 62.9
+ },
+ "control_board": {
+  "name": "CONTROL BOARD",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 3
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 508,
+  "kb": 50.5
+ },
+ "door_seal": {
+  "name": "DOOR SEAL",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 5
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1050,
+  "kb": 58.8
+ },
+ "washer_motor": {
+  "name": "WASHER MOTOR",
+  "tier": "hands",
+  "scrap": {
+   "metal": 4,
+   "electronic": 1
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1096,
+  "kb": 94.2
+ },
+ "washer_drum": {
+  "name": "WASHER DRUM",
+  "tier": "heave",
+  "scrap": {
+   "metal": 9
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1584,
+  "kb": 163.3
+ },
+ "pallet": {
+  "name": "PALLET",
+  "tier": "heave",
+  "scrap": {
+   "wood": 9
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": false,
+  "tris": 1084,
+  "kb": 121.7
+ },
+ "perfectly_balanced": {
+  "name": "THE PERFECTLY BALANCED WASHER",
+  "tier": "drag",
+  "scrap": {
+   "metal": 8,
+   "electronic": 4,
+   "rubber": 3
+  },
+  "shop": "spin_and_sin",
+  "shopName": "SPIN & SIN LAUNDRETTE",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "tris": 3080,
+  "kb": 223.5
+ }
+}

@@ -9,7 +9,7 @@ module, no window needed), exported as `.glb`, and looked at in a small three.js
 assets/build.sh options
 ```
 
-Builds the models. The first run installs Blender into `assets/.venv` (needs Python 3.13, about 1 GB, not committed).
+Builds the art options. `assets/build.sh loot` builds all the loot, and `assets/build.sh loot <shop>` one shop. The first run installs Blender into `assets/.venv` (needs Python 3.13, about 1 GB, not committed).
 
 ```bash
 cd assets/viewer && npm install && npm run dev
@@ -29,6 +29,7 @@ Takes the screenshots (with `npx vite preview --port 4180` running in `assets/vi
 |---|---|
 | `src/lib.py` | The kit: coloured parts (spheres, boxes, tubes, domes, rings), merged into one mesh per asset |
 | `src/duck.py`, `fort.py`, `bandit.py` | One file per asset; `build(style, path)` |
+| `src/loot.py`, `src/shops/*.py`, `build_loot.py` | The loot: one function per item, one file per shop, with names, carry tiers and scrap yields |
 | `src/build_options.py` | Builds every asset in every look, plus the grain texture and `report.json` (triangles, file size) |
 | `viewer/src/looks.ts` | The three looks: one shader each, and which things get an outline |
 | `viewer/public/models/` | The built `.glb` files (committed, so the viewer works without Blender) |
