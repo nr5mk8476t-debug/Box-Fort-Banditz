@@ -10,7 +10,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 634,
-  "kb": 59.3
+  "kb": 59.2
  },
  "toolbox": {
   "name": "TOOLBOX",
@@ -23,7 +23,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 600,
-  "kb": 64.9
+  "kb": 64.6
  },
  "box_of_hinges": {
   "name": "BOX OF HINGES",
@@ -36,7 +36,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 556,
-  "kb": 61.9
+  "kb": 61.7
  },
  "power_drill": {
   "name": "POWER DRILL",
@@ -50,7 +50,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 504,
-  "kb": 46.4
+  "kb": 46.2
  },
  "garden_hose": {
   "name": "GARDEN HOSE",
@@ -78,6 +78,6 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 1012,
-  "kb": 96.8
+  "kb": 96.7
  }
 }

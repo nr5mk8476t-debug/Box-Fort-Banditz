@@ -10,8 +10,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 948,
-  "kb": 83.1
+  "tris": 532,
+  "kb": 41.6
  },
  "rubber_chicken": {
   "name": "RUBBER CHICKEN",
@@ -23,8 +23,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 3046,
-  "kb": 127.6
+  "tris": 616,
+  "kb": 40.9
  },
  "brick_phone": {
   "name": "BRICK PHONE",
@@ -38,7 +38,7 @@
   "shopTier": "",
   "centrepiece": false,
   "tris": 292,
-  "kb": 33.7
+  "kb": 33.3
  },
  "canned_beans": {
   "name": "CANNED BEANS",
@@ -50,8 +50,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 908,
-  "kb": 53.4
+  "tris": 564,
+  "kb": 34.8
  },
  "toaster": {
   "name": "TOASTER",
@@ -66,7 +66,7 @@
   "shopTier": "",
   "centrepiece": false,
   "tris": 576,
-  "kb": 57.2
+  "kb": 56.8
  },
  "traffic_cone": {
   "name": "TRAFFIC CONE",
@@ -78,8 +78,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 424,
-  "kb": 22.5
+  "tris": 320,
+  "kb": 20.1
  },
  "cuckoo_clock": {
   "name": "CUCKOO CLOCK",
@@ -92,8 +92,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 1758,
-  "kb": 90.3
+  "tris": 870,
+  "kb": 61.6
  },
  "award_trophy": {
   "name": "AWARD TROPHY",
@@ -106,8 +106,8 @@
   "shopName": "",
   "shopTier": "",
   "centrepiece": false,
-  "tris": 928,
-  "kb": 56.8
+  "tris": 776,
+  "kb": 49.8
  },
  "crt_tv": {
   "name": "WOOD-PANEL TELLY",
@@ -122,7 +122,7 @@
   "shopTier": "",
   "centrepiece": false,
   "tris": 788,
-  "kb": 57.8
+  "kb": 57.9
  },
  "tyre": {
   "name": "TYRE",
@@ -136,7 +136,7 @@
   "shopTier": "",
   "centrepiece": false,
   "tris": 1268,
-  "kb": 125.0
+  "kb": 125.2
  },
  "oil_barrel": {
   "name": "MYSTERY BARREL",
@@ -163,7 +163,7 @@
   "shopTier": "",
   "centrepiece": false,
   "tris": 958,
-  "kb": 60.4
+  "kb": 60.8
  },
  "rubber_duck": {
   "name": "THE GOLDEN DUCK",

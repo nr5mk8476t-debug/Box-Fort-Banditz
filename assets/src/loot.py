@@ -39,17 +39,17 @@ HOME = dict(rolecks_watch="ticked_off", brick_phone="plug_and_pray", toaster="pl
 
 def googly(k, p, R, s=1, look=(0.4, 0.3)):
     x, y, z = p
-    k.sphere(p, (R * 0.7, R, R), WHITE)
-    k.sphere((x + R * 0.5, y + s * look[0] * R * 0.4, z + look[1] * R * 0.4), (R * 0.3, R * 0.42, R * 0.42), INK)
+    k.sphere(p, (R * 0.7, R, R), WHITE, seg=8)
+    k.sphere((x + R * 0.5, y + s * look[0] * R * 0.4, z + look[1] * R * 0.4), (R * 0.3, R * 0.42, R * 0.42), INK, seg=6)
 
 
 def rolecks_watch(k):
-    k.ring((0, 0, 0.085), 0.07, 0.016, GOLD, rot3=(90, 0, 0), n=14)  # the strap, stood up
-    for a in range(0, 360, 45):  # chunky links
+    k.ring((0, 0, 0.085), 0.07, 0.016, GOLD, rot3=(90, 0, 0), n=10)  # the strap, stood up
+    for a in range(0, 360, 60):  # chunky links
         r = math.radians(a)
-        k.box((0.07 * math.cos(r), 0, 0.085 + 0.07 * math.sin(r)), (0.02, 0.05, 0.03), GOLD_L, r=(0, -a, 0), bevel=0.004)
-    k.cyl((0.085, 0, 0.085), 0.062, 0.062, 0.03, GOLD, r=(0, 90, 0), seg=14)
-    k.cyl((0.102, 0, 0.085), 0.048, 0.048, 0.006, WHITE, r=(0, 90, 0), seg=14)
+        k.box((0.07 * math.cos(r), 0, 0.085 + 0.07 * math.sin(r)), (0.02, 0.05, 0.03), GOLD_L, r=(0, -a, 0))
+    k.cyl((0.085, 0, 0.085), 0.062, 0.062, 0.03, GOLD, r=(0, 90, 0), seg=10)
+    k.cyl((0.102, 0, 0.085), 0.048, 0.048, 0.006, WHITE, r=(0, 90, 0), seg=10)
     k.box((0.107, 0, 0.10), (0.004, 0.008, 0.035), INK)
     k.box((0.107, 0.012, 0.085), (0.004, 0.028, 0.008), INK)
     k.cyl((0.085, 0.07, 0.085), 0.012, 0.012, 0.02, GOLD_L, r=(90, 0, 0), seg=8)  # the winder
@@ -62,18 +62,18 @@ def rolecks_watch(k):
 def rubber_chicken(k):
     skin = "#f2cf74"
     k.tube([(-0.22, 0, 0.06), (-0.08, 0, 0.085), (0.08, 0, 0.08), (0.19, 0, 0.11), (0.24, 0, 0.20)],
-           [0.03, 0.078, 0.062, 0.036, 0.04], skin)
-    k.sphere((0.26, 0, 0.235), (0.055, 0.05, 0.05), skin)
-    for i, (dx, dz, r) in enumerate(((0.0, 0.05, 0.02), (-0.03, 0.045, 0.022), (-0.055, 0.03, 0.018))):
-        k.sphere((0.26 + dx, 0, 0.235 + dz), (r, r * 0.6, r), RED)  # the comb
+           [0.03, 0.078, 0.062, 0.036, 0.04], skin, seg=7, steps=2)
+    k.sphere((0.26, 0, 0.235), (0.055, 0.05, 0.05), skin, seg=6)
+    for i, (dx, dz, r) in enumerate(((0.0, 0.05, 0.022), (-0.035, 0.042, 0.022))):
+        k.sphere((0.26 + dx, 0, 0.235 + dz), (r, r * 0.6, r), RED, seg=6)  # the comb
     k.cyl((0.325, 0, 0.23), 0.022, 0.0, 0.06, "#f2871c", r=(0, 90, 0), seg=6)
-    k.sphere((0.30, 0, 0.19), (0.014, 0.012, 0.024), RED)  # wattle
+    k.sphere((0.30, 0, 0.19), (0.014, 0.012, 0.024), RED, seg=6)  # wattle
     for s in (1, -1):
         googly(k, (0.285, s * 0.036, 0.255), 0.022, s)
-        k.sphere((0.0, s * 0.07, 0.09), (0.09, 0.02, 0.045), skin, r=(s * 15, 10, 0))  # limp wings
-        k.tube([(-0.20, s * 0.03, 0.06), (-0.31, s * 0.05, 0.07), (-0.40, s * 0.07, 0.035)], 0.014, "#f2871c", seg=6)  # legs
-        for t in (-0.03, 0.0, 0.03):
-            k.tube([(-0.40, s * 0.07, 0.035), (-0.45, s * 0.07 + t, 0.02)], 0.009, "#f2871c", seg=5)
+        k.sphere((0.0, s * 0.07, 0.09), (0.09, 0.02, 0.045), skin, r=(s * 15, 10, 0), seg=6)  # limp wings
+        k.tube([(-0.20, s * 0.03, 0.06), (-0.31, s * 0.05, 0.07), (-0.40, s * 0.07, 0.035)], 0.014, "#f2871c", seg=5, steps=0)  # legs
+        for t in (-0.03, 0.03):
+            k.tube([(-0.40, s * 0.07, 0.035), (-0.45, s * 0.07 + t, 0.02)], 0.009, "#f2871c", seg=4)
     return 0.05
 
 
@@ -92,13 +92,13 @@ def brick_phone(k):
 
 
 def canned_beans(k):
-    k.cyl((0, 0, 0.08), 0.06, 0.06, 0.16, METAL, seg=14)
-    k.cyl((0, 0, 0.08), 0.0625, 0.0625, 0.10, "#d9482b", seg=14)
-    k.cyl((0, 0, 0.08), 0.0635, 0.0635, 0.03, CREAM, seg=14)
+    k.cyl((0, 0, 0.08), 0.06, 0.06, 0.16, METAL, seg=10)
+    k.cyl((0, 0, 0.08), 0.0625, 0.0625, 0.10, "#d9482b", seg=10)
+    k.cyl((0, 0, 0.08), 0.0635, 0.0635, 0.03, CREAM, seg=10)
     for z in (0.006, 0.154):
-        k.ring((0, 0, z), 0.06, 0.006, METAL_L, n=14)
-    k.cyl((0.03, 0, 0.19), 0.058, 0.058, 0.006, METAL_L, r=(0, 38, 0), seg=14)  # the lid, peeled up
-    for i in range(7):  # beans
+        k.ring((0, 0, z), 0.06, 0.006, METAL_L, n=10)
+    k.cyl((0.03, 0, 0.19), 0.058, 0.058, 0.006, METAL_L, r=(0, 38, 0), seg=10)  # the lid, peeled up
+    for i in range(5):  # beans
         a = i * 0.9
         k.sphere((0.03 * math.cos(a), 0.03 * math.sin(a), 0.158 + (i % 2) * 0.006), (0.017, 0.012, 0.011), "#c8622a", r=(0, 0, a * 57), seg=6)
     return 0.05
@@ -243,6 +243,8 @@ BUILDERS = dict(rolecks_watch=rolecks_watch, rubber_chicken=rubber_chicken, bric
 
 def build(item, path):
     k = Kit("card", seed=sum(map(ord, item)))
-    k.S = dict(k.S, wonk=min(k.S["wonk"], 0.006) if LOOT[item][1] in ("pocket", "hands") else k.S["wonk"])
+    tier = LOOT[item][1]
+    if tier in ("pocket", "hands"):  # small things: less wobble, and rounder parts cost fewer triangles
+        k.S = dict(k.S, wonk=0.006, seg=10 if tier == "pocket" else 12)
     dirt_h = BUILDERS[item](k)
     return k.finish(item, path, height_for_dirt=dirt_h)

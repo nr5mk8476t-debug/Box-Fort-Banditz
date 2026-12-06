@@ -23,7 +23,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 576,
-  "kb": 62.4
+  "kb": 62.0
  },
  "bike_light": {
   "name": "BIKE LIGHT",
@@ -36,7 +36,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 436,
-  "kb": 33.7
+  "kb": 33.8
  },
  "bike_wheel": {
   "name": "BIKE WHEEL",
@@ -63,7 +63,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 832,
-  "kb": 62.6
+  "kb": 62.1
  },
  "packing_crate": {
   "name": "PACKING CRATE",
@@ -76,7 +76,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 1408,
-  "kb": 154.0
+  "kb": 154.1
  },
  "the_third_wheel": {
   "name": "THE THIRD WHEEL",
@@ -90,6 +90,6 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 3472,
-  "kb": 261.8
+  "kb": 262.4
  }
 }

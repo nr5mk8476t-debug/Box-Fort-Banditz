@@ -27,22 +27,28 @@ def settle(k, n0):
     return Matrix.Translation((0, 0, -z))
 
 
-def sock(k, pts, rad, col=RED, stripe=WHITE, toe=YELLOW, seg=6):
-    """A sock along pts (the toe first): stripes at the cuff, a coloured toe."""
+def sock(k, pts, rad, col=RED, stripe=WHITE, toe=YELLOW, seg=6, heel=None, bands=()):
+    """A sock along pts (the toe first): stripes at the cuff (and at the points in `bands`), a coloured toe and heel."""
     k.tube(pts, rad, col, seg=seg, steps=2)
     k.sphere(pts[0], (rad * 1.08,) * 3, toe, seg=seg)
+    if heel is not None:
+        k.sphere(pts[heel], (rad * 1.12,) * 3, toe, seg=seg)
     a, b = Vector(pts[-2]), Vector(pts[-1])
     d = (b - a).normalized()
     e = tuple(math.degrees(v) for v in d.to_track_quat("Z", "Y").to_euler())
     for t in (0.0, 0.035):
         k.cyl(tuple(b - d * (0.012 + t)), rad * 1.12, rad * 1.12, 0.016, stripe, r=e, seg=seg)
+    for i in bands:
+        d = (Vector(pts[i + 1]) - Vector(pts[i - 1])).normalized()
+        e = tuple(math.degrees(v) for v in d.to_track_quat("Z", "Y").to_euler())
+        k.cyl(pts[i], rad * 1.12, rad * 1.12, 0.02, stripe, r=e, seg=seg)
 
 
 def drive_belt(k):
-    N, A, B = 22, 0.13, 0.062
+    N, A, B = 40, 0.135, 0.066
 
-    def at(u):
-        return Vector((A * math.cos(u), B * math.sin(2 * u), 0.019 + 0.042 * max(0.0, math.sin(u)) ** 2))
+    def at(u):  # a figure of eight; one strand climbs over the other in the middle
+        return Vector((A * math.cos(u), B * math.sin(2 * u), 0.02 + 0.044 * math.exp(-((u - math.pi / 2) / 0.42) ** 2)))
 
     for i in range(N):
         u = math.tau * i / N
@@ -50,35 +56,35 @@ def drive_belt(k):
         ln = (at(u + math.pi / N) - at(u - math.pi / N)).length
         yaw, pitch = math.atan2(t.y, t.x), math.asin(t.z / t.length)
         r = (0, -math.degrees(pitch), math.degrees(yaw))
-        k.box(tuple(p), (ln * 1.2, 0.012, 0.038), RUBBER, r=r)
-        k.box((p.x - 0.009 * math.sin(yaw), p.y + 0.009 * math.cos(yaw), p.z), (ln * 0.5, 0.008, 0.038), RIB, r=r)  # a rib
+        rib = i % 2  # every other piece is a rib
+        k.box(tuple(p), (ln * 1.25, 0.02 if rib else 0.011, 0.04), RIB if rib else RUBBER, r=r)
     # the paper sleeve it came in
     p = at(math.pi)
-    k.box(tuple(p), (0.028, 0.06, 0.03), YELLOW)
-    k.box((p.x - 0.015, p.y, p.z), (0.004, 0.03, 0.016), RED)
+    k.box(tuple(p), (0.034, 0.07, 0.032), YELLOW)
+    k.box((p.x - 0.018, p.y, p.z), (0.004, 0.034, 0.016), RED)
     return 0.03
 
 
 def control_board(k):
     n0 = len(k.parts)
     k.box((0, 0, 0.065), (0.022, 0.29, 0.13), ENAMEL, bevel=0.008)  # the fascia
-    k.cyl((0.02, -0.075, 0.065), 0.046, 0.04, 0.03, METAL_L, r=(0, 90, 0), seg=10)  # the dial
+    k.cyl((0.02, -0.075, 0.065), 0.046, 0.04, 0.03, METAL_L, r=(0, 90, 0), seg=8)  # the dial
     k.box((0.037, -0.075, 0.08), (0.006, 0.012, 0.045), INK, r=(35, 0, 0))
     for a in range(-120, 121, 60):
         r = math.radians(a)
         k.box((0.012, -0.075 - 0.056 * math.sin(r), 0.065 + 0.056 * math.cos(r)), (0.004, 0.008, 0.014), INK, r=(a, 0, 0))
     for i, c in enumerate((RED, YELLOW, BLUE)):
-        k.box((0.016, 0.015 + i * 0.045, 0.05), (0.018, 0.032, 0.032), c, bevel=0.004)
+        k.box((0.016, 0.015 + i * 0.045, 0.05), (0.018, 0.032, 0.032), c)
     k.box((0.012, 0.06, 0.105), (0.006, 0.10, 0.022), INK)  # the display
     k.box((0.014, 0.045, 0.105), (0.006, 0.05, 0.012), "#7dff8a", glow=1.0)
     # the board behind it
     k.box((-0.04, 0, 0.065), (0.008, 0.25, 0.11), GREEN)
     for y in (-0.10, 0.10):
         k.cyl((-0.02, y, 0.065), 0.008, 0.008, 0.04, METAL, r=(0, 90, 0), seg=5)
-    k.box((-0.052, -0.05, 0.08), (0.018, 0.07, 0.04), INK)  # a chip
-    k.cyl((-0.066, 0.03, 0.085), 0.018, 0.018, 0.045, BLUE, r=(0, 90, 0), seg=7)  # a capacitor
-    k.box((-0.075, 0.075, 0.045), (0.065, 0.06, 0.06), COPPER, bevel=0.01)  # the transformer it leans on
-    k.box((-0.075, 0.075, 0.045), (0.035, 0.07, 0.07), STEEL)
+    k.box((-0.052, -0.05, 0.085), (0.018, 0.07, 0.04), INK)  # a chip
+    k.cyl((-0.066, 0.0, 0.04), 0.018, 0.018, 0.045, BLUE, r=(0, 90, 0), seg=7)  # a capacitor
+    k.box((-0.075, 0.075, 0.09), (0.065, 0.05, 0.05), COPPER)  # the transformer it leans on
+    k.box((-0.075, 0.075, 0.09), (0.035, 0.06, 0.06), STEEL)
     M = rot(0, -32, 0)
     xf(k, n0, M)
     M = settle(k, n0) @ M
@@ -94,18 +100,17 @@ def control_board(k):
 
 
 def door_seal(k):
-    R = 0.185
+    R = 0.17
     k.ring((0, 0, 0.022), R + 0.03, 0.022, SEAL_D, n=16, seg=6)  # the flange
     k.ring((0, 0, 0.06), R, 0.058, SEAL, n=16, seg=8)
     k.ring((0, 0, 0.105), R - 0.045, 0.028, SEAL_D, n=16, seg=6)  # the lip
-    for a in (40, 160, 280):  # drain nubs
+    for a in (60, 160, 250):  # drain nubs
         r = math.radians(a)
         k.cyl(((R + 0.058) * math.cos(r), (R + 0.058) * math.sin(r), 0.05), 0.012, 0.012, 0.03, SEAL_D,
               r=(0, 90, a), seg=5)
-    # the odd sock
-    sock(k, [(0.0, 0.085, 0.034), (0.03, 0.03, 0.036), (0.075, -0.01, 0.06), (0.14, -0.02, 0.135), (0.20, -0.03, 0.155),
-             (0.265, -0.04, 0.10), (0.30, -0.045, 0.045)], 0.036, seg=7)
-    k.sphere((0.045, 0.01, 0.04), (0.04, 0.04, 0.036), YELLOW, seg=7)  # the heel
+    # the odd sock: cuff down the hole, foot out on the floor
+    sock(k, [(0.30, -0.15, 0.04), (0.305, -0.08, 0.04), (0.295, -0.01, 0.045), (0.25, 0.0, 0.10), (0.18, 0.0, 0.158),
+             (0.10, 0.0, 0.15), (0.05, 0.0, 0.07), (0.04, 0.0, 0.03)], 0.038, seg=7, heel=2, bands=(4,))
     return 0.06
 
 
@@ -153,7 +158,6 @@ def washer_drum(k):
             k.box(((R + 0.006) * c, (R + 0.006) * s, z), (0.006, 0.026, 0.026), INK, r=(45, 0, d))
         k.box(((R - 0.007) * c, (R - 0.007) * s, 0.30 + (0.04 if i % 2 else 0)), (0.004, 0.026, 0.026), INK, r=(45, 0, d))
     k.ring((0, 0, 0.03 + H), R, 0.02, METAL, n=N, seg=6)  # the rolled rim
-    k.ring((0, 0, 0.03 + H), R - 0.05, 0.016, METAL_L, n=N, seg=4)
     for i in range(3):  # paddles
         a = math.tau * i / 3 + 0.5
         k.box(((R - 0.045) * math.cos(a), (R - 0.045) * math.sin(a), 0.03 + H / 2), (0.085, 0.06, H - 0.06), STEEL,
@@ -261,8 +265,9 @@ def perfectly_balanced(k):
         k.sphere(tuple(q), (0.035,) * 3, SUDS_B, seg=6)
     # the sock, leaving
     s0 = lip + Vector((0.03, 0.14, 0.02))
-    sock(k, [(s0.x + 0.26, s0.y + 0.10, 0.04), (s0.x + 0.21, s0.y + 0.03, 0.045), (s0.x + 0.15, s0.y, 0.10),
-             (s0.x + 0.08, s0.y - 0.01, s0.z - 0.02), (s0.x, s0.y - 0.02, s0.z + 0.05)], 0.05, seg=7)
+    sock(k, [(s0.x + 0.40, s0.y + 0.26, 0.05), (s0.x + 0.38, s0.y + 0.16, 0.05), (s0.x + 0.34, s0.y + 0.06, 0.055),
+             (s0.x + 0.24, s0.y + 0.03, 0.14), (s0.x + 0.10, s0.y, s0.z + 0.02), (s0.x, s0.y - 0.02, s0.z + 0.06)], 0.052,
+         seg=7, heel=2, bands=(3,))
     return 0.3
 
 

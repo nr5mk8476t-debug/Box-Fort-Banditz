@@ -11,7 +11,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 524,
-  "kb": 43.3
+  "kb": 43.5
  },
  "presentation_box": {
   "name": "PRESENTATION BOX",
@@ -25,7 +25,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 452,
-  "kb": 46.3
+  "kb": 46.2
  },
  "watch_winder": {
   "name": "WATCH WINDER",
@@ -39,7 +39,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1060,
-  "kb": 102.8
+  "kb": 103.0
  },
  "grandfather_clock": {
   "name": "GRANDFATHER CLOCK",
@@ -54,7 +54,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1260,
-  "kb": 103.6
+  "kb": 103.8
  },
  "time_is_money": {
   "name": "TIME IS MONEY",

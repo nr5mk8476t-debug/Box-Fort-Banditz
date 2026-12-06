@@ -10,7 +10,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 584,
-  "kb": 47.2
+  "kb": 46.9
  },
  "controller": {
   "name": "CONTROLLER BOX",
@@ -23,7 +23,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 810,
-  "kb": 71.7
+  "kb": 71.5
  },
  "scooter_tyre": {
   "name": "SCOOTER TYRE",
@@ -36,7 +36,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 732,
-  "kb": 59.1
+  "kb": 58.2
  },
  "scooter_motor": {
   "name": "SCOOTER MOTOR",
@@ -50,7 +50,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1556,
-  "kb": 132.8
+  "kb": 132.7
  },
  "body_panel": {
   "name": "BODY PANEL",
@@ -78,6 +78,6 @@
   "shopTier": "mid",
   "centrepiece": true,
   "tris": 2238,
-  "kb": 147.6
+  "kb": 148.1
  }
 }

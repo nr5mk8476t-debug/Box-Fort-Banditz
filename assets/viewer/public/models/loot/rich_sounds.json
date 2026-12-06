@@ -23,7 +23,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 564,
-  "kb": 67.5
+  "kb": 67.3
  },
  "projector": {
   "name": "PROJECTOR",
@@ -36,7 +36,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1076,
-  "kb": 83.9
+  "kb": 83.5
  },
  "gold_turntable": {
   "name": "GOLD TURNTABLE",
@@ -65,7 +65,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1528,
-  "kb": 140.9
+  "kb": 141.4
  },
  "premium_speaker": {
   "name": "PREMIUM SPEAKER",
@@ -79,7 +79,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1556,
-  "kb": 113.2
+  "kb": 113.8
  },
  "neighbour_remover": {
   "name": "THE NEIGHBOUR REMOVER 9000",
@@ -94,6 +94,6 @@
   "shopTier": "high",
   "centrepiece": true,
   "tris": 2436,
-  "kb": 181.1
+  "kb": 181.5
  }
 }

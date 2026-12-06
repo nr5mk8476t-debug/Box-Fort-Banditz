@@ -168,7 +168,12 @@ async function build() {
       labels.appendChild(el);
       labelled.push({ el, at: new THREE.Vector3(pl.pos[0], bb.max.y * 1.12 + 0.01, pl.pos[2]) });
       if (oneItem) { // frame the one item
-        const h = bb.max.y, r = Math.max(h, bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+        const dx = bb.max.x - bb.min.x, dz = bb.max.z - bb.min.z;
+        // long things are shown side on, so they fill the picture
+        const side = dz > dx * 1.5 ? Math.PI / 2 - 0.3 : dx > dz * 1.5 ? -0.3 : 0.95;
+        m.rotation.y = side + Number(q.get("turn") || 0) * 2.5;
+        for (const o of made.slice(-2)) o.rotation.y = m.rotation.y;
+        const h = bb.max.y, r = Math.max(h, 0.75 * Math.max(dx, dz), Math.min(dx, dz));
         camera.position.set(r * 1.6, h * 0.8 + r * 0.6, r * 2.3);
         controls.target.set(0, h * 0.62, 0);
         controls.update();

@@ -11,7 +11,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 558,
-  "kb": 50.8
+  "kb": 50.9
  },
  "keyboard": {
   "name": "KEYBOARD",
@@ -24,7 +24,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 1072,
-  "kb": 115.3
+  "kb": 115.5
  },
  "circuit_board": {
   "name": "CIRCUIT BOARD",
@@ -37,7 +37,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 580,
-  "kb": 50.4
+  "kb": 50.5
  },
  "cable_coil": {
   "name": "CABLE COIL",
@@ -51,7 +51,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 556,
-  "kb": 44.4
+  "kb": 44.5
  },
  "smart_home_system": {
   "name": "THE SMART HOME SYSTEM",
@@ -65,6 +65,6 @@
   "shopTier": "low",
   "centrepiece": true,
   "tris": 2118,
-  "kb": 221.3
+  "kb": 221.7
  }
 }

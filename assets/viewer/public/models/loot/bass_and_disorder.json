@@ -11,7 +11,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 586,
-  "kb": 39.0
+  "kb": 39.1
  },
  "drum_pad": {
   "name": "DRUM PAD",
@@ -25,7 +25,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 612,
-  "kb": 40.4
+  "kb": 40.2
  },
  "mixer": {
   "name": "MIXING DESK",
@@ -39,7 +39,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1070,
-  "kb": 102.1
+  "kb": 102.2
  },
  "guitar": {
   "name": "GUITAR",
@@ -53,7 +53,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 798,
-  "kb": 74.0
+  "kb": 73.8
  },
  "amplifier": {
   "name": "AMPLIFIER",
@@ -67,7 +67,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1462,
-  "kb": 139.3
+  "kb": 138.6
  },
  "speaker_cabinet": {
   "name": "SPEAKER CABINET",
@@ -81,7 +81,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 1474,
-  "kb": 105.4
+  "kb": 105.1
  },
  "stealth_tuba": {
   "name": "THE STEALTH EDITION TUBA",

@@ -10,7 +10,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 560,
-  "kb": 34.6
+  "kb": 34.8
  },
  "skate_trucks": {
   "name": "TRUCKS & BEARINGS",
@@ -36,7 +36,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 432,
-  "kb": 49.4
+  "kb": 49.3
  },
  "high_tops": {
   "name": "HIGH-TOPS",
@@ -49,7 +49,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 904,
-  "kb": 82.8
+  "kb": 83.0
  },
  "light_up_helmet": {
   "name": "LIGHT-UP HELMET",
@@ -63,7 +63,7 @@
   "shopTier": "mid",
   "centrepiece": false,
   "tris": 956,
-  "kb": 65.3
+  "kb": 65.2
  },
  "the_commuter": {
   "name": "THE COMMUTER",
@@ -78,6 +78,6 @@
   "shopTier": "mid",
   "centrepiece": true,
   "tris": 2856,
-  "kb": 232.5
+  "kb": 234.6
  }
 }

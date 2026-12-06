@@ -37,7 +37,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 556,
-  "kb": 43.3
+  "kb": 43.2
  },
  "silver_candelabra": {
   "name": "SILVER CANDELABRA",
@@ -51,7 +51,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 1018,
-  "kb": 64.6
+  "kb": 63.2
  },
  "display_lamp": {
   "name": "DISPLAY LAMP",
@@ -65,7 +65,7 @@
   "shopTier": "high",
   "centrepiece": false,
   "tris": 622,
-  "kb": 46.1
+  "kb": 46.3
  },
  "diamond_pigeon": {
   "name": "THE DIAMOND PIGEON",
@@ -78,6 +78,6 @@
   "shopTier": "high",
   "centrepiece": true,
   "tris": 2270,
-  "kb": 140.1
+  "kb": 140.4
  }
 }

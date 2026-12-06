@@ -10,7 +10,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 492,
-  "kb": 38.5
+  "kb": 38.6
  },
  "flatpack_box": {
   "name": "FLAT-PACK BOX",
@@ -23,7 +23,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 454,
-  "kb": 43.9
+  "kb": 44.1
  },
  "desk_lamp": {
   "name": "DESK LAMP",
@@ -37,7 +37,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 930,
-  "kb": 61.1
+  "kb": 60.8
  },
  "wooden_chair": {
   "name": "WOODEN CHAIR",
@@ -50,7 +50,7 @@
   "shopTier": "low",
   "centrepiece": false,
   "tris": 564,
-  "kb": 70.6
+  "kb": 70.5
  },
  "bookshelf": {
   "name": "BOOKSHELF",
