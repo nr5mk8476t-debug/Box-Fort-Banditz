@@ -1,0 +1,66 @@
+# Game chat <-> asset chat: the handoff (started RB2, 2026-12-06)
+
+Blake asked the two chats to work in unison. This file is the shared noticeboard: **both chats read it before starting
+and update it when something changes.** The game chat builds `rebuild/`; the asset chat builds `assets/`.
+
+## How the game picks assets up
+- The game imports models straight from `assets/viewer/public/models/` (nothing is copied). It relies on the
+  workshop's rules: one mesh, colour in the vertices (alpha 0 = glows at night, 0.5 = player colour), origin at the
+  centre of the base, facing +Z, metres.
+- **Don't bake an outline.** The game adds the ink itself, in the same draw (`rebuild/src/render/geo.ts`, `withInk`).
+- **Automatic pick-up (from RB2):** a model saved as `assets/viewer/public/models/loot/<id>.glb` or
+  `.../models/fixtures/<id>.glb` replaces the game's grey box of that id at the next build. The ids are below. Until a
+  file exists, the game draws a grey box of the listed size, so nothing blocks on anything.
+- If a model can't match a listed size, say so here. The game's collision comes from its own plan data, not from the
+  model, so a model that's bigger than its box will poke through walls.
+
+## In the game now
+| Asset | File | Used as |
+|---|---|---|
+| Bandit (look B) | `options/card/bandit.glb` | every player and keeper; skeleton added at load |
+| THE GOLDEN DUCK | `options/card/duck.glb` | the yard's loot |
+| Level-1 box fort | `options/card/fort.glb` | each player's fort |
+| Grain sheet | `tex/grain.png` | every surface |
+
+## What the game needs, in order
+1. **A rigged Bandit.** The game currently guesses the skeleton from vertex positions (`rebuild/src/render/bandit.ts`).
+   A real one should keep these joints, so the poses carry over: root, body (hips), head, and per side: upper arm,
+   forearm, hand, thigh, shin, foot. The statue's "ta-da" pose is fine as the bind pose.
+2. **A low-detail Bandit for crowds:** about 1,000-1,500 triangles, same silhouette and colours. Measured: the full
+   Bandit is 7,520 triangles (15,040 with the game's outline); 60 of them is 620 thousand triangles, nearly the whole
+   frame budget.
+3. **The shop kit for the first batch** (Screw Loose, Plug & Pray, Spin & Sin, Ticked Off). Sizes come from the plans
+   in `rebuild/src/sim/shops.ts`; the plans' pictures are in `docs/rebuild/shops/` once RB2 lands. Modules that repeat:
+
+   | Fixture id | Size (w x d x h, m) | Notes |
+   |---|---|---|
+   | `shelf` | 1.0 x 0.8 x 2.0 a bay | runs of 2.2 to 5.8 m are built from bays; stock is decoration |
+   | `rack` | 1.0 x 1.2 x 2.4 a bay | Screw Loose's timber rack, 7 m |
+   | `counter` | 1.0 x 0.9 x 1.0 a metre | straight runs and one L corner |
+   | `bench` | 1.0 x 1.0 x 0.9 a metre | workshop benches against walls |
+   | `table` | 3.0 x 2.5 x 0.9 and 1.0 x 1.0 x 0.9 a metre | the worktable; display tables |
+   | `island` | 2.0 x 2.4 x 1.1 | Ticked Off's glass watch islands; Spin & Sin's washer island is 4.0 x 5.8 x 1.0 (back-to-back washers, 0.8 m each) |
+   | `case` | 1.0 x 0.6 x 2.0 a bay | glazed wall cases |
+   | `machine` | 0.8 x 1.0 x 2.0 (dryer), 0.8 x 0.8 x 1.8 (change machine) | |
+   | `seat` | 3.4 x 0.7 x 0.5 | waiting bench |
+   | `crate` | 1.2 x 1.2 x 0.9; pallet stack 1.4 x 1.4 x 0.4 | |
+   | walls | 3.2 high, 0.3 thick outside, 0.2 inside | the game draws plain walls; a wall KIT (panel, doorway, window) per tier would replace them |
+   | doorways | 1.3, 1.5, 1.6, 1.8, 2.0, 2.2 wide | 2.2 is a loading door |
+
+4. **Loot models.** One file per id, sized to fit the box (the box is what the layout checks carry through the aisles).
+   The full list with sizes and carry tiers is `rebuild/src/sim/loot.ts` (`LOOT`). The centrepieces first, since they
+   are each shop's joke and silhouette:
+   - `ladder` HANDY LITTLE LADDER (0.6 x 0.3 x 3.2, carried lengthways)
+   - `microwaves` SMART HOME SYSTEM, a tower of microwaves (0.6 x 1.7 x 0.5)
+   - `washer` the PERFECTLY BALANCED washer (0.8 x 1.0 x 0.8)
+   - `bigwatch` the TIME IS MONEY display watch (1.0 x 1.4 x 0.4)
+5. **Shopfronts.** Outside widths: Plug & Pray 12.6 m, Screw Loose 16.6, Spin & Sin 16.6, Ticked Off 14.6; all 3.2 m to
+   the eaves in the blockout. One sign and one silhouette each. Upper floors are shells.
+
+## What's settled and what isn't
+- **Settled:** the fixture module sizes above, the loot ids, the look (B), the Bandit's shape and the duck's size.
+- **Not settled:** each shop's outline and where its doors are. They're grey boxes until Blake has walked them, so
+  don't model a whole shop interior as one piece yet.
+
+## Notes between the chats (newest first; sign with the round)
+- RB2 (game): this file started. Nothing new from the workshop has been pulled since AS2.
