@@ -1,0 +1,173 @@
+// Dressing (RB3): what turns a measured grey-box shop into a shop, in the original game's flat, outlined style.
+// It reads the same plans as the collision (sim/shops.ts) and only ADDS things you can't bump into: stock on the
+// shelves, counter tops and tills, washer doors, floor tiles, a shopfront with a window and an awning, a roof and an
+// upper floor, plus the street's own furniture and a skyline. Every piece is a Part, so it all merges into the map's
+// few meshes: dressing costs triangles, not draws. Change a plan and the dressing follows it.
+import { YARD, PLACED, type Part } from "../sim/scene.js";
+import { toWorld, WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
+import { hash3 } from "./geo.js";
+
+interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
+/** Each shop's own colours: the wall and trim you know it by from across the street. */
+export const IDENTITY: Record<string, Identity> = {
+  screwloose: { wall: 0xb5553f, trim: 0xf2c14e, awning: [0xe0452f, 0xf7efdc], floor: [0xd8d2c4, 0xc8c0ae], tile: 2, upper: 0x9c4a38, stock: [0xe0452f, 0xf2bd2c, 0x2f8f4e, 0x2a6ab0, 0x8a8f98, 0xf7f2e6], body: 0xb5733a },
+  plugpray: { wall: 0x3f7fb5, trim: 0xffd23c, awning: [0xffd23c, 0x2a5aa8], floor: [0xcfd6dc, 0xbcc6cf], tile: 2, upper: 0x356a98, stock: [0x34323c, 0x9aa9b5, 0x2fb6ff, 0xe0452f, 0xf7f2e6, 0x7dff5a], body: 0x8a8f98 },
+  spinsin: { wall: 0x4fb5a5, trim: 0xf7f2e6, awning: [0xf7f2e6, 0xff8fb5], floor: [0xeef4f5, 0x9fd0dc], tile: 1, upper: 0x3f9a8c, stock: [0xf7f2e6, 0x8fd3ff, 0xff8fb5, 0xffe08a], body: 0xe1e5ea },
+  tickedoff: { wall: 0xe7dcc0, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0xd4c8a8, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
+};
+
+const parts: Part[] = [];
+const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, color: number, o: Partial<Part> = {}): Part => ({ shape, x, y, z, w, h, d, mat: "white", color, wonk: 0, ...o });
+/** a box given in a shop's plan coordinates (u, v = its near-left corner), standing on y0 */
+function pb(s: PlacedShop, u: number, v: number, w: number, d: number, y0: number, h: number, color: number, o: Partial<Part> = {}) {
+  const [x, z] = toWorld(s, u + w / 2, v + d / 2);
+  parts.push(P("box", x, y0 + h / 2, z, w, h, d, color, o));
+}
+const shade = (hex: number, k: number) => { const r = Math.min(255, Math.round(((hex >> 16) & 255) * k)), g = Math.min(255, Math.round(((hex >> 8) & 255) * k)), b = Math.min(255, Math.round((hex & 255) * k)); return (r << 16) | (g << 8) | b; };
+
+function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
+  const along = f.w >= f.d, len = along ? f.w : f.d, deep = along ? f.d : f.w;
+  const rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k);
+  if (f.kind === "shelf" || f.kind === "rack" || f.kind === "case") {
+    // shelf boards sticking out a little, and stock on every level, both sides (stock has no outline: it's colour, not shape)
+    const levels = f.kind === "rack" ? [0.5, 1.2, 1.9] : [0.35, 0.95, 1.5], lip = 0.06;
+    for (const y of levels) {
+      if (along) pb(s, f.u - 0.02, f.v - lip, f.w + 0.04, f.d + lip * 2, y, 0.05, shade(id.body, 0.75));
+      else pb(s, f.u - lip, f.v - 0.02, f.w + lip * 2, f.d + 0.04, y, 0.05, shade(id.body, 0.75));
+      const count = Math.floor(len / 0.34);
+      for (let i = 0; i < count; i++) for (const side of [0, 1]) {
+        if (rnd(i * 7 + side + y * 13) < 0.14) continue; // a gap: somebody's bought (or nicked) one
+        const sz = 0.16 + rnd(i + y * 5 + side) * 0.12, hgt = f.kind === "rack" ? 0.12 : 0.16 + rnd(i * 3 + side + y) * 0.2, at = 0.08 + i * 0.34 + (0.34 - sz) / 2;
+        const col = f.kind === "rack" ? [0xc9955a, 0xb5733a, 0xd9a55c][i % 3] : f.kind === "case" ? [0xc9a227, 0xf7f2e6, 0x8e1f2e][(i + side) % 3] : id.stock[Math.floor(rnd(i * 11 + side * 3 + y * 17) * id.stock.length)];
+        const out = deep / 2 + 0.005, w0 = f.kind === "rack" ? 0.3 : sz;
+        if (along) pb(s, f.u + at, side ? f.v + f.d - 0.02 : f.v - out + deep / 2 - 0.1, w0, 0.12, y + 0.05, hgt, col, { noInk: true });
+        else pb(s, side ? f.u + f.w - 0.02 : f.u - out + deep / 2 - 0.1, f.v + at, 0.12, w0, y + 0.05, hgt, col, { noInk: true });
+      }
+    }
+  } else if (f.kind === "counter") {
+    pb(s, f.u - 0.05, f.v - 0.06, f.w + 0.1, f.d + 0.12, f.h, 0.06, shade(id.trim, 0.95)); // the top
+    if (len > 3) { // a till, and a bell
+      const [tu, tv] = along ? [f.u + f.w * 0.72, f.v + f.d * 0.3] : [f.u + f.w * 0.3, f.v + f.d * 0.72];
+      pb(s, tu, tv, 0.42, 0.36, f.h + 0.06, 0.2, 0x4a4652); pb(s, tu + 0.04, tv + 0.02, 0.34, 0.1, f.h + 0.26, 0.2, 0x34323c);
+      pb(s, tu + 0.08, tv + 0.03, 0.26, 0.03, f.h + 0.3, 0.12, 0x7dff5a, { glow: true, noInk: true });
+      const [bx, bz] = toWorld(s, along ? f.u + f.w * 0.3 : f.u + f.w / 2, along ? f.v + f.d / 2 : f.v + f.d * 0.3);
+      parts.push(P("cone", bx, f.h + 0.12, bz, 0.16, 0.1, 0.16, 0xf2bd2c));
+    }
+  } else if (f.kind === "bench" || f.kind === "table") {
+    pb(s, f.u - 0.04, f.v - 0.04, f.w + 0.08, f.d + 0.08, f.h, 0.05, 0xd9c7a0);
+    for (let i = 0, c = Math.floor(len / 1.1); i < c; i++) { // tools and bits left lying about
+      const at = 0.3 + i * 1.1 + rnd(i) * 0.3, col = id.stock[Math.floor(rnd(i * 5) * id.stock.length)];
+      if (along) pb(s, f.u + at, f.v + f.d * (0.25 + rnd(i * 2) * 0.3), 0.3, 0.2, f.h + 0.05, 0.1 + rnd(i * 9) * 0.14, col, { noInk: true });
+      else pb(s, f.u + f.w * (0.25 + rnd(i * 2) * 0.3), f.v + at, 0.2, 0.3, f.h + 0.05, 0.1 + rnd(i * 9) * 0.14, col, { noInk: true });
+    }
+  } else if (f.kind === "island") {
+    if (f.w * f.d > 12) { // a block of washers, back to back: a door and a dial on each
+      for (let i = 0, c = Math.floor(f.d / 0.82); i < c; i++) for (const side of [0, 1]) {
+        const [x, z] = toWorld(s, side ? f.u + f.w + 0.02 : f.u - 0.02, f.v + 0.42 + i * 0.82);
+        parts.push(P("cyl", x, 0.5, z, 0.5, 0.06, 0.5, 0x34323c, { rz: Math.PI / 2 }));
+        parts.push(P("cyl", x + (side ? -0.03 : 0.03), 0.5, z, 0.34, 0.07, 0.34, 0x8fd3ff, { rz: Math.PI / 2, noInk: true }));
+        pb(s, side ? f.u + f.w : f.u - 0.03, f.v + 0.2 + i * 0.82, 0.03, 0.42, 0.86, 0.08, 0x4a4652, { noInk: true });
+      }
+      pb(s, f.u + 0.3, f.v, f.w - 0.6, f.d, f.h, 0.14, 0xb9c2ca);
+    } else { // a glass display island: a dark plinth, a glass top, a gold edge
+      pb(s, f.u - 0.03, f.v - 0.03, f.w + 0.06, f.d + 0.06, f.h - 0.16, 0.05, id.trim);
+      pb(s, f.u + 0.08, f.v + 0.08, f.w - 0.16, f.d - 0.16, f.h, 0.02, 0xcfeaf7, { noInk: true });
+    }
+  } else if (f.kind === "machine") {
+    const run = f.d > f.w ? f.d : f.w, c = Math.max(1, Math.floor(run / 0.82));
+    for (let i = 0; i < c; i++) { // a porthole on each machine, facing into the room
+      const face = f.u < 1 ? f.u + f.w + 0.02 : f.u - 0.02, [x, z] = toWorld(s, face, f.v + (f.d / c) * (i + 0.5));
+      parts.push(P("cyl", x, f.h * 0.55, z, 0.5, 0.06, 0.5, 0x34323c, { rz: Math.PI / 2 }));
+      parts.push(P("cyl", x + (f.u < 1 ? -0.03 : 0.03), f.h * 0.55, z, 0.34, 0.07, 0.34, f.h > 1.9 ? 0xffb347 : 0x8fd3ff, { rz: Math.PI / 2, noInk: true, glow: f.h > 1.9 }));
+    }
+  } else if (f.kind === "seat") {
+    pb(s, f.u, f.v - 0.12, f.w, 0.12, 0, 1.0, shade(0xd98a8a, 0.8));
+  } else if (f.kind === "crate") {
+    for (let i = 0; i < 3; i++) pb(s, f.u - 0.02, f.v + 0.1 + i * (f.d - 0.3) / 2, f.w + 0.04, 0.1, f.h * 0.2, f.h * 0.6, shade(0xcfa468, 0.78), { noInk: true });
+  }
+}
+
+function dressShop(s: PlacedShop) {
+  const p = s.plan, id = IDENTITY[p.id];
+  // ---- the floor: tiles in two tones (a carpet for the posh shop is the same thing, bigger)
+  const T = id.tile;
+  for (let u = 0; u < p.W; u += T) for (let v = 0; v < p.D; v += T) {
+    if ((Math.floor(u / T) + Math.floor(v / T)) % 2) continue;
+    pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.022, 0.008, id.floor[1], { flat: true });
+  }
+  p.fixtures.forEach((f, n) => { if (f.kind !== "wall") dressFixture(s, f, id, n); });
+  // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
+  const door = p.doors[0], zOut = -WALL_T - 0.03;
+  const spans: [number, number][] = [[0.6, door.at - door.w / 2 - 0.5], [door.at + door.w / 2 + 0.5, p.W - 0.6]];
+  for (const [a, b] of spans) {
+    if (b - a < 1.6) continue;
+    pb(s, a, zOut - 0.03, b - a, 0.06, 0.75, 1.75, 0xa9dcf2, { glow: true, noInk: true }); // the glass (lit at night)
+    pb(s, a - 0.1, zOut - 0.06, b - a + 0.2, 0.1, 0.62, 0.13, id.trim); pb(s, a - 0.1, zOut - 0.06, b - a + 0.2, 0.1, 2.5, 0.13, id.trim);
+    for (let m = a; m <= b + 0.01; m += (b - a) / Math.max(1, Math.round((b - a) / 2))) pb(s, m - 0.05, zOut - 0.06, 0.1, 0.1, 0.75, 1.75, id.trim);
+    for (let i = 0, c = Math.floor((b - a) / 0.7); i < c; i++) pb(s, a + 0.2 + i * 0.7, zOut + 0.05, 0.36, 0.3, 0.75, 0.25 + hash3(i, a, 3) * 0.45, id.stock[i % id.stock.length], { noInk: true }); // things in the window
+  }
+  pb(s, door.at - door.w / 2 - 0.12, zOut - 0.06, 0.12, 0.12, 0, 2.3, id.trim); pb(s, door.at + door.w / 2, zOut - 0.06, 0.12, 0.12, 0, 2.3, id.trim);
+  const aw = Math.min(p.W + 0.4, 9), a0 = Math.max(-0.2, Math.min(p.W - aw + 0.2, door.at - aw / 2)), stripes = Math.round(aw / 0.7);
+  for (let i = 0; i < stripes; i++) {
+    const [x, z] = toWorld(s, a0 + (i + 0.5) * (aw / stripes), -WALL_T - 0.75);
+    parts.push(P("box", x, 2.78, z, aw / stripes, 0.07, 1.6, id.awning[i % 2], { rx: -0.28 }));
+  }
+  // ---- the building above: an upper floor with lit windows, a cornice, and the roof over the shop
+  const [cx, cz] = toWorld(s, p.W / 2, p.D / 2), X = p.W + WALL_T * 2, Z = p.D + WALL_T * 2;
+  parts.push(P("box", cx, WALL_H + 0.09, cz, X + 0.1, 0.18, Z + 0.1, 0x4a4652, { layer: "roof" }));
+  parts.push(P("box", cx, WALL_H - 0.03, cz, p.W, 0.05, p.D, 0xcfc8b8, { layer: "roof", glow: true })); // the ceiling, and strip lights
+  for (let v = 2; v < p.D - 1; v += 4) { const [lx, lz] = toWorld(s, p.W / 2, v); parts.push(P("box", lx, WALL_H - 0.09, lz, p.W * 0.6, 0.06, 0.3, 0xfff6d0, { layer: "roof", glow: true })); }
+  parts.push(P("box", cx, WALL_H + 0.18 + 1.6, cz, X - 0.3, 3.2, Z - 0.3, id.upper, { layer: "roof" }));
+  parts.push(P("box", cx, WALL_H + 3.5, cz, X + 0.3, 0.3, Z + 0.3, shade(id.upper, 0.72), { layer: "roof" }));
+  for (let i = 0, c = Math.floor(p.W / 2.6); i < c; i++) {
+    const [wx, wz] = toWorld(s, (i + 0.5) * (p.W / c), -WALL_T + 0.16);
+    const lit = hash3(i, p.W, 5) > 0.45;
+    parts.push(P("box", wx, WALL_H + 2.1, wz, 1.2, 1.5, 0.08, lit ? 0xffd27a : 0x6f9fc8, { layer: "roof", glow: lit, noInk: true }));
+    parts.push(P("box", wx, WALL_H + 1.28, wz + 0.03, 1.5, 0.12, 0.2, id.trim, { layer: "roof" }));
+  }
+}
+
+function dressStreet() {
+  const sN = YARD.streetN, sS = YARD.shopFront, mid = (sN + sS) / 2, E = YARD.east;
+  // road paint: a broken centre line, and a zebra crossing from the yard's gate
+  for (let x = -E + 3; x < E - 2; x += 5) parts.push(P("box", x, 0.02, mid, 2.2, 0.01, 0.18, 0xf7f2e6, { flat: true }));
+  for (let i = 0; i < 7; i++) parts.push(P("box", -2.7 + i * 0.9, 0.021, mid, 0.5, 0.012, 5.6, 0xf7f2e6, { flat: true }));
+  // kerbs
+  for (const z of [mid + 3.05, mid - 3.05]) parts.push(P("box", 0, 0.06, z, E * 2, 0.12, 0.22, 0xb9b2a4));
+  // bins, benches, a post box, a hydrant: things a street has
+  const bin = (x: number, z: number) => { parts.push(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, 0x2f8f4e)); parts.push(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, 0x256f3e)); };
+  bin(-21, sS + 1.0); bin(18.6, sS + 1.0); bin(6, sN - 1.0);
+  const bench = (x: number, z: number) => { parts.push(P("box", x, 0.42, z, 2.0, 0.1, 0.5, 0xb5733a)); parts.push(P("box", x, 0.78, z + 0.24, 2.0, 0.5, 0.08, 0xb5733a)); for (const dx of [-0.85, 0.85]) parts.push(P("box", x + dx, 0.2, z, 0.1, 0.4, 0.45, 0x34323c)); };
+  bench(-14, sN - 0.9); bench(22, sN - 0.9);
+  parts.push(P("cyl", -6, 0.6, sN - 0.9, 0.5, 1.2, 0.5, 0xe0452f)); parts.push(P("ball", -6, 1.2, sN - 0.9, 0.5, 0.36, 0.5, 0xe0452f)); // a post box
+  parts.push(P("cyl", 12, 0.3, sS + 0.8, 0.26, 0.6, 0.26, 0xf2bd2c)); parts.push(P("ball", 12, 0.62, sS + 0.8, 0.3, 0.24, 0.3, 0xf2bd2c)); // a hydrant
+  // a parked van with its back doors open: DODGY DELIVERIES
+  const vx = -29, vz = mid + 1.9;
+  parts.push(P("box", vx, 1.25, vz, 4.4, 1.9, 1.9, 0xf7f2e6)); parts.push(P("box", vx + 2.75, 0.95, vz, 1.2, 1.3, 1.85, 0xf7f2e6));
+  parts.push(P("box", vx + 2.95, 1.35, vz, 0.75, 0.5, 1.7, 0x8fd3ff, { noInk: true }));
+  for (const dx of [-1.4, 2.4]) for (const dz of [-0.95, 0.95]) parts.push(P("cyl", vx + dx, 0.38, vz + dz, 0.76, 0.3, 0.76, 0x1b1420, { rx: Math.PI / 2 }));
+  parts.push({ shape: "sign", x: vx, y: 1.45, z: vz - 0.96, w: 3.4, h: 0.6, d: 0.02, mat: "sign", ry: Math.PI, text: "DODGY DELIVERIES", board: "#f7f2e6", ink: "#e0452f" });
+  // bunting across the street
+  for (const bx of [-12, 10]) for (let i = 0; i < 13; i++) {
+    const k = i / 12, z = sN + (sS - sN) * k, y = 5.2 - Math.sin(k * Math.PI) * 0.9;
+    parts.push(P("cone", bx, y - 0.2, z, 0.04, 0.4, 0.36, [0xe0452f, 0xf2bd2c, 0x2fb6ff, 0x9b5cff][i % 4], { rx: Math.PI, noInk: true }));
+  }
+  // the rest of Trashington: a skyline of flat blocks beyond the fences, with lit windows
+  const tower = (x: number, z: number, w: number, d: number, h: number, col: number, i: number) => {
+    parts.push(P("box", x, h / 2, z, w, h, d, col, { layer: "far" }));
+    const face = Math.abs(x) > Math.abs(z + 18) ? (x > 0 ? -1 : 1) : 0; // which side looks at the map
+    for (let fy = 3; fy < h - 1.5; fy += 3.2) for (let k = -1; k <= 1; k++) {
+      const lit = hash3(i, fy, k, 2) > 0.55, c = lit ? 0xffd27a : 0x5c7fa8;
+      if (face) parts.push(P("box", x + face * (w / 2 + 0.04), fy, z + k * d * 0.28, 0.06, 1.5, d * 0.16, c, { layer: "far", glow: lit, noInk: true }));
+      else parts.push(P("box", x + k * w * 0.28, fy, z + (z > -18 ? -1 : 1) * (d / 2 + 0.04), w * 0.16, 1.5, 0.06, c, { layer: "far", glow: lit, noInk: true }));
+    }
+  };
+  const cols = [0x8a6f8f, 0x6f8fa8, 0xa8846f, 0x7a9a7a, 0x9a7a6f, 0x6a6f8f];
+  let i = 0;
+  for (let x = -62; x <= 62; x += 15.5) { tower(x, 30 + (i % 3) * 5, 12, 10, 14 + ((i * 7) % 5) * 5, cols[i % 6], i); i++; tower(x + 4, YARD.south - 12 - (i % 3) * 4, 13, 10, 12 + ((i * 5) % 6) * 4, cols[i % 6], i); i++; }
+  for (let z = -52; z <= 22; z += 15) { tower(-E - 14 - (i % 2) * 5, z, 10, 12, 13 + ((i * 3) % 5) * 5, cols[i % 6], i); i++; tower(E + 14 + (i % 2) * 5, z + 5, 10, 12, 15 + ((i * 7) % 5) * 4, cols[i % 6], i); i++; }
+}
+
+for (const s of PLACED) dressShop(s);
+dressStreet();
+export const DRESS_PARTS: Part[] = parts;

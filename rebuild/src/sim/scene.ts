@@ -41,6 +41,8 @@ export interface Part {
   hidden?: boolean;
   /** ground-level piece: no ground shading */
   flat?: boolean;
+  /** an exact colour instead of the surface's usual one; no outline; which layer it's drawn in; which shop it belongs to */
+  color?: number; noInk?: boolean; layer?: "roof" | "far"; tag?: string;
   /** a sign's words, and its paint: board colour and letter colour */
   text?: string; board?: string; ink?: string;
 }
@@ -205,9 +207,9 @@ function build() {
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : (f.kind as Mat);
-      add(P("box", x, f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" ? 0 : 0.5 }));
+      add(P("box", x, f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" ? 0 : 0.5, tag: p.id }));
       if (f.label) { // its name, painted on both long sides
-        const alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = Math.min(f.h - 0.22, 1.55), off = (alongU ? f.d : f.w) / 2 + 0.03;
+        const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         if (alongU) { sign(x, y, z + off, len, 0.32, 0, f.label, "#f4efe2", "#3a3640"); sign(x, y, z - off, len, 0.32, Math.PI, f.label, "#f4efe2", "#3a3640"); }
         else { sign(x + off, y, z, len, 0.32, Math.PI / 2, f.label, "#f4efe2", "#3a3640"); sign(x - off, y, z, len, 0.32, -Math.PI / 2, f.label, "#f4efe2", "#3a3640"); }
       }
@@ -217,7 +219,7 @@ function build() {
       const along = d.side === "front" || d.side === "back";
       const [u, v] = d.side === "front" ? [d.at, -WALL_T / 2] : d.side === "back" ? [d.at, p.D + WALL_T / 2] : d.side === "left" ? [-WALL_T / 2, d.at] : [p.W + WALL_T / 2, d.at];
       const [x, z] = toWorld(s, u, v);
-      add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, WALLMAT[p.tier], { wonk: 0 }));
+      add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, WALLMAT[p.tier], { wonk: 0, tag: p.id }));
       if (d.kind !== "entrance") {
         const word = d.kind === "loading" || d.kind === "roller" ? "LOADING" : d.kind === "staff" ? "STAFF ONLY" : "SIDE DOOR";
         const o = WALL_T / 2 + 0.03;

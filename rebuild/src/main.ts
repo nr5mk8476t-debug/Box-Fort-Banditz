@@ -28,7 +28,8 @@ const settings = {
 const arena = yardArena();
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
-if (q.get("cones") === "0") view.conesShown = false;
+view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
+if (q.get("roof") === "0" || /Top$|^map$|^block$/.test(q.get("cam") ?? "")) view.roofsShown = false; // plan views look down into the shops
 addEventListener("resize", () => view.resize());
 
 // ------------------------------------------------------------------------------------------------ the match
@@ -382,7 +383,7 @@ function menu() {
 $("perf").style.display = settings.overlay ? "" : "none";
 if (SHOT) {
   begin("shot");
-  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The shop walls and fixtures are GREY BOXES built from their plans. The loot, the Bandit and the box forts are the asset workshop&#39;s models.</small>`; }
+  if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The original look: beans, thick outlines, flat colour. Shop dressing is built in code from the measured plans; the loot and the box forts are the asset workshop&#39;s models.</small>`; }
 } else if (q.has("solo")) void startHosting(false).then(() => begin("solo"));
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }

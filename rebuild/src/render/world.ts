@@ -4,6 +4,10 @@
 // use `rz()` for positions and `ryaw()` for headings.
 import * as THREE from "three";
 import { YARD_PARTS, YARD_POOLS, type Mat, type Part } from "../sim/scene.js";
+import { DRESS_PARTS, IDENTITY } from "./dress.js";
+
+/** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
+export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
 import { Geo, hash3, trs, withInk } from "./geo.js";
 
 /** Two geometries with the same attributes, as one. */
@@ -43,16 +47,19 @@ function patch(x: number, z: number): number { // soft low-frequency blotches
   return (f(x0, z0) * (1 - tx) + f(x0 + 1, z0) * tx) * (1 - tz) + (f(x0, z0 + 1) * (1 - tx) + f(x0 + 1, z0 + 1) * tx) * tz;
 }
 
-export function buildYard(signRect: (p: Part) => [number, number, number, number]): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
-  const geo = new Geo(), ground = new Geo(), signs = new Geo();
+export function buildYard(signRect: (p: Part) => [number, number, number, number]): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
+  const main = new Geo(), ground = new Geo(), signs = new Geo(), roof = new Geo(), far = new Geo();
   const col = new THREE.Color();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
-  YARD_PARTS.forEach((p: Part, idx: number) => {
+  ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
+    // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
+    const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : main;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
     const wonkK = p.wonk ?? 1, flat = !!p.flat;
     const lean = flat || !wonkK ? 0 : LEAN * wonkK;
-    col.setHex(PAINT[p.mat]).multiplyScalar((p.tint ?? 1) * (1 + (h(1) - 0.5) * 2 * VARY));
+    const wallOf = p.tag && p.mat.startsWith("wall") ? IDENTITY[p.tag]?.wall : undefined;
+    col.setHex(p.color ?? wallOf ?? PAINT[p.mat]).multiplyScalar((p.tint ?? 1) * (1 + (h(1) - 0.5) * 2 * VARY));
     const shade = (v: THREE.Vector3, c: THREE.Color) => {
       if (flat && p.w * p.d > 60) c.multiplyScalar(0.94 + 0.12 * patch(v.x, v.z)); // big ground sheets: the faintest patchiness
     };
@@ -85,7 +92,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   });
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
-  return { yard: join(withInk(geo.build(), INK), ground.build()), signs: signs.build() };
+  return { yard: join(withInk(main.build(), INK), ground.build()), signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
 }
 
 /** Night: warm pools of lantern light painted on the ground (one additive mesh, no real lights). */

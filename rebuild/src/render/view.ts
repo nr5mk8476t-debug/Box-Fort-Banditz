@@ -4,11 +4,11 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
-import { buildYard, buildPools, buildSky, rz, ryaw } from "./world.js";
+import { buildYard, buildPools, buildSky, rz, ryaw, ALL_PARTS } from "./world.js";
 import { Bean, beanGeometry, handsGeometry, type Outfit, type Pose } from "./bean.js";
 import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
-import { YARD, YARD_PARTS, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
+import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
 import { LOOT, DUCK, kindOf, mainMaterial, type Material } from "../sim/loot.js";
@@ -48,6 +48,8 @@ export class View {
   private sky!: THREE.Mesh;
   private pools!: THREE.Mesh;
   private cones!: THREE.Mesh;
+  /** the shops' roofs and upper floors (hidden for the top-down plan pictures) */
+  private roofs!: THREE.Mesh;
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
   private hands!: THREE.Mesh;
@@ -93,7 +95,7 @@ export class View {
     const t1 = performance.now();
 
     // ---- the signs: every painted word in the map, on one sheet
-    const specs: SignSpec[] = YARD_PARTS.filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
+    const specs: SignSpec[] = ALL_PARTS.filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
     const signs = paintSigns(specs);
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
     v.look = new Look(grain, signs.texture);
@@ -102,7 +104,11 @@ export class View {
     const yardMesh = new THREE.Mesh(yard.yard, v.look.material());
     yardMesh.name = "map";
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
-    v.scene.add(yardMesh, signMesh);
+    v.roofs = new THREE.Mesh(yard.roof, v.look.material());
+    v.roofs.name = "roofs";
+    const farMesh = new THREE.Mesh(yard.far, v.look.material());
+    farMesh.name = "skyline";
+    v.scene.add(yardMesh, signMesh, v.roofs, farMesh);
 
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
@@ -170,6 +176,8 @@ export class View {
     m.renderOrder = 2;
     return m;
   }
+  get roofsShown() { return this.roofs.visible; }
+  set roofsShown(on: boolean) { this.roofs.visible = on; }
   get conesShown() { return this.cones.visible; }
   set conesShown(on: boolean) { this.cones.visible = on; }
 

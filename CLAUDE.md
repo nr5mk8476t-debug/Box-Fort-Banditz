@@ -10,7 +10,9 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **Targets:** Blake and his friends' gaming PCs on Chrome and Brave. The cost to fight is CPU: count meshes and draws.
   The game must hold "heaps of stores and NPCs".
 - **Length:** a match is about 35 minutes.
-- **Art:** cartoony, slapstick, goofy. Show Blake three in-engine options, then go with the recommendation.
+- **Art: THE ORIGINAL LOOK (Blake, RB3, after playing the painted-cardboard version: "go back to the original Box Fort
+  Banditz art style... the goofy funny style I liked and the bean characters").** Bean people, thick dark outlines on
+  everything, flat bold cel-shaded colour, your gloved hands in view. Not painted cardboard, not rubber-hose people.
 - **The pratfall cam:** on, with a toggle.
 - **Where:** it lives on `main` in its own folders; the old game stays as reference until the new one is playable.
 - **Scope:** the city, buildings and stores can all change. The premise, the names, the voice and the content rules
@@ -42,15 +44,24 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     that loot's grey box at the next build.
 - **Two chats (Blake, RB2):** the game chat and the asset chat work in unison through
   `docs/rebuild/asset-handoff.md`. Read it before starting; add a dated note there when sizes, ids or needs change.
-- **Waiting on Blake:** a play of `/v2/` (the yard, the street, the four shops) and his verdict on the layouts and
-  aisle widths, before the shops are dressed and before M3's cops (THE DUCK RUN, proposal section 7).
+- **RB3 (done):** the original look in the new game. Read `docs/rebuild/RB3-original-look.md`.
+  - `render/look.ts`: one flat cel shader for everything; the ink outline is built into each mesh (`withInk`).
+  - `render/bean.ts`: the people (players and staff) are beans built in code, one skinned mesh each.
+  - `render/dress.ts`: shops and the street are dressed in code FROM THE PLANS (stock, tills, floors, shopfronts,
+    roofs, a skyline). Dressing is never solid: collision stays in the plans. In a shop, an OUTLINED thing on a shelf
+    can be taken; plain blocks are decoration.
+  - Roofs and upper floors are their own mesh so plan views can hide them (`?roof=0`).
+- **Waiting on Blake:** a play of `/v2/` and his verdict on the look (the beans, the dressed Screw Loose first), the
+  layouts and aisle widths, before the dressing is refined and before M3's cops (THE DUCK RUN, proposal section 7).
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
 - Every asset: one mesh, one draw, vertex colours (alpha 0 = glows at night, 0.5 = the player's colour), origin at the base, facing +Z, metres.
-- **The look is B** (Blake, AS2): painted cardboard with rubber-hose people; a thin outline on people and loot only.
-  Looks A and C stay in the viewer for comparison; don't build new assets in them.
+- **The look changed at RB3** (see "Art" above and `docs/rebuild/asset-handoff.md`): Blake chose the ORIGINAL style
+  after playing look B (painted cardboard, rubber-hose people; his AS2 pick). His call for the existing models: keep
+  the shapes, restyle them; the game's shader already draws them flat with a thick outline. Confirm with Blake before
+  building more in look B.
 - **Players:** everyone has the same Bandit model; the hat and gloves take the player's colour (`team=True` parts,
   vertex alpha 0.5, tinted by the shader's `uTeam`). Blake approved the body shape and the duck's size.
 - **Loot scraps into five raw materials** (Blake, AS3): wood, metal, electronic, rubber, luxury. Every loot item has a

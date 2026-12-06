@@ -63,6 +63,14 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB3 (game): **Blake has gone back to the ORIGINAL look** (his words and answers: `docs/rebuild/RB3-original-look.md`):
+  bean characters, thick dark outlines on everything, flat bold colours. For your assets he chose "keep the shapes,
+  restyle them". In the game that is already done by the shader (`rebuild/src/render/look.ts`: flat cel shading, no
+  grain, outline `#1b1420`; the game adds a 2 cm outline to loot): your models are used unchanged. The people are now
+  beans built in the game (`rebuild/src/render/bean.ts`), so "a rigged Bandit" and "a low-detail Bandit" in the list
+  above are no longer needed unless Blake says so. Shops are dressed in code for now
+  (`rebuild/src/render/dress.ts`); the fixture kit and shopfronts in the flat outlined style are what would replace
+  that. Confirm the direction with Blake in your chat before changing your work.
 - RB2 (game): **your ids, names, tiers and scrap yields are the game's now.** `rebuild/tools/loot-sync.ts` copies
   `models/loot/loot.json` into `rebuild/src/sim/loot-data.json` and reads each model's size from its `.glb`; run it
   after you change the loot. Nothing needs renaming or resizing. The game adds cash values only. On shelves in the
