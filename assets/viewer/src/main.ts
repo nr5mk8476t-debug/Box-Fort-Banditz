@@ -1,5 +1,5 @@
 // The asset viewer: the same small scene (a fort, the golden duck, a Bandit) in each art option.
-// URL: ?look=toy|card|comic  &night=1  &team=0..3  &view=wide|bandit|duck|fort  &shot=1 (no buttons, for screenshots)
+// URL: ?scene=loot [&item=<id>]  or  ?look=toy|card|comic  &night=1  &team=0..3  &view=wide|bandit|duck|fort  &shot=1 (no buttons, for screenshots)
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -10,7 +10,11 @@ const q = new URLSearchParams(location.search);
 let look = (q.get("look") as Look) || "card";
 let night = q.get("night") === "1";
 const shot = q.get("shot") === "1";
+const sceneName = q.get("scene") || "options"; // options | loot
+const oneItem = q.get("item"); // loot scene: show just this item, close up
+if (sceneName === "loot") look = "card";
 if (shot) document.body.classList.add("shot");
+if (shot && oneItem) document.body.classList.add("bare");
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -33,7 +37,8 @@ function setView(name: string) {
   controls.target.copy(v[1]);
   controls.update();
 }
-setView(q.get("view") || "wide");
+VIEWS.loot = [new THREE.Vector3(3.6, 3.4, 8.2), new THREE.Vector3(0.1, 0.3, 0.6)];
+setView(q.get("view") || (sceneName === "loot" ? "loot" : "wide"));
 
 const grain = new THREE.TextureLoader().load("./tex/grain.png");
 grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
@@ -51,10 +56,9 @@ const group = new THREE.Group();
 scene.add(group);
 const loader = new GLTFLoader();
 const cache = new Map<string, THREE.BufferGeometry>();
-async function geo(l: Look, name: string) {
-  const key = `${l}/${name}`;
+async function geo(key: string) {
   if (!cache.has(key)) {
-    const g = await loader.loadAsync(`./models/options/${key}.glb`);
+    const g = await loader.loadAsync(`./models/${key}.glb`);
     let found: THREE.BufferGeometry | null = null;
     g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) found = (o as THREE.Mesh).geometry; });
     cache.set(key, found!);
@@ -97,31 +101,80 @@ function ground(l: Look) {
   return new THREE.Mesh(g, lookMaterial(l, uniforms, true));
 }
 
+type Place = { key: string; pos: [number, number, number]; rot: number; shadow: [number, number]; loot: boolean; lamp?: boolean; label?: string };
+type LootDef = { name: string; tier: string; scrap: Record<string, number>; tris: number };
+const SCRAP_COL: Record<string, string> = { wood: "#b07a45", metal: "#aab6be", electronic: "#4fd17a", rubber: "#8a8a99", luxury: "#f6c12c" };
+const labels = document.createElement("div");
+document.body.appendChild(labels);
+let labelled: { el: HTMLElement; at: THREE.Vector3 }[] = [];
+
+async function places(): Promise<Place[]> {
+  if (sceneName !== "loot") {
+    return Object.entries(PLACES).map(([name, pl]) => ({ key: `options/${look}/${name}`, ...pl, lamp: name === "fort" }));
+  }
+  const table: Record<string, LootDef> = await (await fetch("./models/loot/loot.json")).json();
+  const out: Place[] = [];
+  const html = (d: LootDef) => `<b>${d.name}</b><br>${Object.entries(d.scrap).map(([m, n]) =>
+    `<span style="color:${SCRAP_COL[m]}">\u25CF</span>${n} ${m}`).join(" ")}`;
+  if (oneItem) {
+    const d = table[oneItem];
+    return [{ key: `loot/${oneItem}`, pos: [0, 0, 0], rot: 0.95, shadow: [0.1, 0.1], loot: true, label: `${html(d)}<br>${d.tier}, ${d.tris} triangles` }];
+  }
+  const rows: Record<string, { z: number; gap: number }> = { pocket: { z: 2.6, gap: 0.62 }, hands: { z: 1.5, gap: 0.95 }, heave: { z: -0.1, gap: 1.45 }, drag: { z: -1.9, gap: 1 } };
+  for (const [tier, row] of Object.entries(rows)) {
+    const ids = Object.keys(table).filter((k) => table[k].tier === tier);
+    ids.forEach((id, i) => out.push({ key: `loot/${id}`, pos: [(i - (ids.length - 1) / 2) * row.gap + 0.4, 0, row.z], rot: 0.6,
+      shadow: [0.1, 0.1], loot: true, label: "" }));
+  }
+  out.push({ key: "options/card/bandit", pos: [-3.1, 0, 1.2], rot: 0.5, shadow: [0.9, 0.9], loot: true });
+  return out;
+}
+
 let tris = 0;
 async function build() {
   const L = LOOKS[look];
   const made: THREE.Object3D[] = [ground(look)];
   tris = 0;
-  for (const [name, pl] of Object.entries(PLACES)) {
-    const g = await geo(look, name);
+  labels.innerHTML = "";
+  labelled = [];
+  for (const pl of await places()) {
+    const g = await geo(pl.key);
     tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
     const m = new THREE.Mesh(g, lookMaterial(look, uniforms));
     m.position.set(...pl.pos); m.rotation.y = pl.rot;
     made.push(m);
+    g.computeBoundingBox();
+    const bb = g.boundingBox!;
     if (L.outline && (L.outline.all || pl.loot)) {
       const hull = g.clone();
       for (const k of Object.keys(hull.attributes)) if (k !== "position") hull.deleteAttribute(k);
       const welded = mergeVertices(hull, 1e-4);
       welded.computeVertexNormals();
-      const o = new THREE.Mesh(welded, outlineMaterial(L.outline.width, L.outline.color));
+      // small things get a thinner line
+      const w = L.outline.width * Math.min(1, Math.max(0.45, (bb.max.y - bb.min.y) / 0.6));
+      const o = new THREE.Mesh(welded, outlineMaterial(w, L.outline.color));
       o.position.copy(m.position); o.rotation.copy(m.rotation);
       made.push(o);
     }
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(pl.shadow[0], pl.shadow[1]).rotateX(-Math.PI / 2),
+    const sw = pl.label !== undefined ? [(bb.max.x - bb.min.x) * 1.5 + 0.1, (bb.max.z - bb.min.z) * 1.5 + 0.1] : pl.shadow;
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(sw[0], sw[1]).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
     s.position.set(pl.pos[0], 0.012, pl.pos[2]); s.rotation.y = pl.rot;
     made.push(s);
-    if (name === "fort") {
+    if (pl.label !== undefined && !pl.label) pl.shadow = sw as [number, number];
+    if (pl.label) {
+      const el = document.createElement("div");
+      el.className = "tag"; el.innerHTML = pl.label;
+      labels.appendChild(el);
+      labelled.push({ el, at: new THREE.Vector3(pl.pos[0], bb.max.y * 1.12 + 0.01, pl.pos[2]) });
+      if (oneItem) { // frame the one item
+        const h = bb.max.y, r = Math.max(h, bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+        camera.position.set(r * 1.6, h * 0.8 + r * 0.6, r * 2.3);
+        controls.target.set(0, h * 0.62, 0);
+        controls.update();
+      }
+    }
+    if (pl.lamp) {
       m.updateMatrixWorld();
       uniforms.uLamp.value.copy(LAMP_LOCAL).applyMatrix4(m.matrixWorld);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2).rotateX(-Math.PI / 2),
@@ -131,6 +184,7 @@ async function build() {
       made.push(pool);
     }
   }
+  if (sceneName === "loot") uniforms.uLamp.value.set(0, 2.2, 1.5);
   group.clear();
   group.add(...made);
   apply();
@@ -143,7 +197,7 @@ function apply() {
   document.body.style.background = `linear-gradient(${bg[0]}, ${bg[1]})`;
   const pool = group.getObjectByName("pool");
   if (pool) pool.visible = night;
-  document.getElementById("label")!.textContent = `${L.name}${night ? " (night)" : ""}`;
+  document.getElementById("label")!.textContent = `${sceneName === "loot" ? "THE LOOT" : L.name}${night ? " (night)" : ""}`;
   for (const b of document.querySelectorAll<HTMLButtonElement>("#ui button")) {
     b.classList.toggle("on", b.dataset.k === look || (b.dataset.k === "night" && night));
   }
@@ -155,7 +209,18 @@ function button(label: string, k: string, fn: () => void) {
   b.textContent = label; b.dataset.k = k; b.onclick = fn;
   ui.appendChild(b);
 }
-(Object.keys(LOOKS) as Look[]).forEach((l, i) => button(`${i + 1}  ${LOOKS[l].name}`, l, () => { look = l; void build(); }));
+if (sceneName === "loot") button("\u2190 art options", "s", () => { location.search = ""; });
+else button("loot \u2192", "s", () => { location.search = "?scene=loot"; });
+if (sceneName !== "loot") (Object.keys(LOOKS) as Look[]).forEach((l, i) => button(`${i + 1}  ${LOOKS[l].name}`, l, () => { look = l; void build(); }));
+if (sceneName === "loot") {
+  void fetch("./models/loot/loot.json").then((r) => r.json()).then((t: Record<string, { name: string }>) => {
+    const sel = document.createElement("select");
+    sel.innerHTML = `<option value="">all the loot</option>` + Object.entries(t).map(([id, d]) =>
+      `<option value="${id}"${id === oneItem ? " selected" : ""}>${d.name}</option>`).join("");
+    sel.onchange = () => { location.search = `?scene=loot${sel.value ? "&item=" + sel.value : ""}`; };
+    ui.appendChild(sel);
+  });
+}
 button("N  night", "night", () => { night = !night; apply(); });
 TEAM.forEach((c, i) => {
   button("\u25CF", "team" + i, () => uniforms.uTeam.value.set(c));
@@ -164,7 +229,7 @@ TEAM.forEach((c, i) => {
 for (const v of Object.keys(VIEWS)) button(v, "view-" + v, () => setView(v));
 addEventListener("keydown", (e) => {
   const l = (["toy", "card", "comic"] as Look[])[Number(e.key) - 1];
-  if (l) { look = l; void build(); }
+  if (l && sceneName !== "loot") { look = l; void build(); }
   if (e.key.toLowerCase() === "n") { night = !night; apply(); }
 });
 
@@ -181,6 +246,11 @@ let frames = 0;
 renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(scene, camera);
+  for (const l of labelled) {
+    const p = l.at.clone().project(camera);
+    l.el.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * innerWidth}px, ${(-p.y * 0.5 + 0.5) * innerHeight}px)`;
+    l.el.style.display = p.z < 1 ? "" : "none";
+  }
   if (frames++ % 10 === 0) {
     const i = renderer.info.render;
     stats.textContent = `${LOOKS[look].blurb}\nassets: ${Math.round(tris).toLocaleString()} triangles   frame: ${i.calls} draws, ${i.triangles.toLocaleString()} triangles`;

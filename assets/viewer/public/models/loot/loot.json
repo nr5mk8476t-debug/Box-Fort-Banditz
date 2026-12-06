@@ -1,0 +1,130 @@
+{
+ "rolecks_watch": {
+  "name": "ROLECKS WATCH",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 2,
+   "metal": 1
+  },
+  "tris": 948,
+  "kb": 82.7
+ },
+ "rubber_chicken": {
+  "name": "RUBBER CHICKEN",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 2
+  },
+  "tris": 3046,
+  "kb": 127.5
+ },
+ "brick_phone": {
+  "name": "BRICK PHONE",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 2,
+   "rubber": 1
+  },
+  "tris": 292,
+  "kb": 33.7
+ },
+ "canned_beans": {
+  "name": "CANNED BEANS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "tris": 908,
+  "kb": 53.4
+ },
+ "toaster": {
+  "name": "TOASTER",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "electronic": 2,
+   "rubber": 1
+  },
+  "tris": 576,
+  "kb": 57.1
+ },
+ "traffic_cone": {
+  "name": "TRAFFIC CONE",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 4
+  },
+  "tris": 424,
+  "kb": 22.6
+ },
+ "cuckoo_clock": {
+  "name": "CUCKOO CLOCK",
+  "tier": "hands",
+  "scrap": {
+   "wood": 3,
+   "metal": 1
+  },
+  "tris": 1758,
+  "kb": 90.4
+ },
+ "award_trophy": {
+  "name": "AWARD TROPHY",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 3,
+   "wood": 1
+  },
+  "tris": 928,
+  "kb": 56.9
+ },
+ "crt_tv": {
+  "name": "WOOD-PANEL TELLY",
+  "tier": "heave",
+  "scrap": {
+   "electronic": 4,
+   "wood": 3,
+   "metal": 1
+  },
+  "tris": 788,
+  "kb": 57.9
+ },
+ "tyre": {
+  "name": "TYRE",
+  "tier": "heave",
+  "scrap": {
+   "rubber": 6,
+   "metal": 1
+  },
+  "tris": 1268,
+  "kb": 125.2
+ },
+ "oil_barrel": {
+  "name": "MYSTERY BARREL",
+  "tier": "heave",
+  "scrap": {
+   "metal": 7
+  },
+  "tris": 1596,
+  "kb": 80.6
+ },
+ "armchair": {
+  "name": "VELVET ARMCHAIR",
+  "tier": "heave",
+  "scrap": {
+   "wood": 4,
+   "luxury": 3
+  },
+  "tris": 958,
+  "kb": 60.8
+ },
+ "rubber_duck": {
+  "name": "THE GOLDEN DUCK",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 8,
+   "rubber": 4
+  },
+  "tris": 4146,
+  "kb": 179.3
+ }
+}
