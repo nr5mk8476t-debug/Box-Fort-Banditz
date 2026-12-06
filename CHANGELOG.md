@@ -26,6 +26,43 @@ game is untouched and still the default. Full write-up: `docs/rebuild/RB1-protot
 - **The site build** now also builds the rebuild into `client/dist/v2`.
 - **Pictures:** `screenshots/rb1/`.
 
+## AS4: the loot for all twelve shops (2026-12-06)
+
+Blake sent the twelve-shop brief (four low-end, four mid, four high-end) and asked: "can you make all of these assets".
+His answers: loot first, then the shop kit and one finished shop; shops as kit pieces plus a layout file; keep the
+earlier items and stock them in the shops; I propose the scrap numbers and he tunes them.
+- **86 loot items in look B**, each one mesh and one draw: 61 new shop items, 12 centrepieces (one joke per shop), and
+  the 13 from AS3. The full list, with each item's carry tier and scrap yield, is `docs/rebuild/loot-list.md`.
+- **The centrepieces:** THE HANDY LITTLE LADDER, THE SMART HOME SYSTEM (a tower of microwaves), THE THIRD WHEEL (a
+  three-wheeled tandem), THE SLIGHTLY HAUNTED RECLINER, THE STEALTH EDITION TUBA, THE PERFECTLY BALANCED WASHER, THE
+  COMMUTER (a very wide skateboard), THE MID-LIFE CRISIS (a tiny scooter, a huge exhaust), TIME IS MONEY (a giant
+  watch), THE DIAMOND PIGEON, THE EXECUTIVE CHAIR (a golden toilet), THE NEIGHBOUR REMOVER 9000.
+- **Scrap yields (a proposal):** low shops give 2 scraps for a pocket item, 4 for hands, 7 for heave, 12 for the
+  centrepiece; mid 3, 5, 9, 15; high 4, 6, 10, 18. Luxury is nearly all in the high-end shops.
+- **One file per shop** (`assets/src/shops/<shop>.py`); `assets/build.sh loot [<shop>]`; the table the game reads is
+  `assets/viewer/public/models/loot/loot.json` (name, carry tier, scraps, shop, triangles).
+- **How it was made:** four helpers built three shops each in parallel, looking at a screenshot of every item and
+  fixing it; I checked the sheets and trimmed four AS3 items that were over budget.
+- **Measured:** 89,950 triangles for all 86 (the average is about 1,050; the duck is the largest at 4,146). Budgets:
+  pocket 600, hands 1,200, heave 1,800, centrepiece 4,500. One is over: the rubber chicken, 616. The files are 7.0 MB
+  uncompressed. No frame times: this machine renders in software.
+- **Weak items, not fixed yet:** the drive belt (looks like a snake), the scooter body panel (a blue shell), the inner
+  tube, the bike chain, the designer chair's back, the gold chain (the medallion hides it), the display lamp (plain),
+  and the pigeon (a smug gold bird more than a pigeon). Brass parts could be mistaken for luxury gold.
+- **Not matched to the game yet:** the game chat has its own loot ids and box sizes for its first four shops (for
+  example `ladder`, 3.2 m long; mine is `handy_little_ladder`, 2.6 m). Its list isn't on main yet; these get renamed
+  and resized when it is.
+- **Pictures:** `screenshots/as4/loot-low.png`, `loot-mid.png`, `loot-high.png`, `loot-street.png`.
+- **Not done:** the shop kit, the shops, the rigged Bandit, the low-detail Bandit, LODs, collision, compression. The
+  old game is untouched and its tests were not run.
+
+## AS3: the first loot, built round the five scrap materials (2026-12-05)
+
+Blake: "every piece of loot can be scrapped down into 5 main raw materials, which is wood scraps, metal scraps,
+electronic parts, rubber scraps, and luxury scraps."
+- Twelve loot items plus THE GOLDEN DUCK (`assets/src/loot.py`), each built so its materials show, with a scrap yield.
+- The viewer's loot scene (`?scene=loot`, and `&item=<id>` for one item close up). Pictures: `screenshots/as3/`.
+
 ## AS2: look B chosen, player colours, a sillier duck (2026-12-05)
 
 Blake: "I like B as well. The body shape is good... each player should get the same model, except change of color...
