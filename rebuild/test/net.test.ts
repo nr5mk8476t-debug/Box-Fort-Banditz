@@ -295,3 +295,31 @@ test("links keep order under jitter (a later message never overtakes)", () => {
   m.clock.advance(500);
   assert.deepEqual(got, Array.from({ length: 200 }, (_, i) => String(i)));
 });
+
+test("smooth on a fast screen: at 144 frames a second the camera moves the same amount every frame (not in 60 Hz jumps)", () => {
+  for (const hz of [144, 75, 240]) {
+    const m = new Match();
+    const c = m.join("Blake", 55);
+    m.seconds(0.5);
+    const frame = 1 / hz, out = { x: 0, y: 0, z: 0 };
+    let acc = 0, hostAcc = 0, last = { x: c.me.x, z: c.me.z }, lastRaw = { x: c.me.x, z: c.me.z };
+    const drawn: number[] = [], raw: number[] = [];
+    for (let f = 0; f < hz * 2.4; f++) {
+      m.clock.advance(frame * 1000);
+      hostAcc += frame;
+      while (hostAcc >= 1 / 60) { m.host.tick(); hostAcc -= 1 / 60; }
+      acc += frame;
+      while (acc >= 1 / 60) { c.input(walk(Math.PI)); acc -= 1 / 60; } // (south, down the open yard)
+      c.renderPos(acc * 60, frame, out);
+      if (f > hz) { // (after getting up to speed)
+        drawn.push(Math.hypot(out.x - last.x, out.z - last.z));
+        raw.push(Math.hypot(c.me.x - lastRaw.x, c.me.z - lastRaw.z));
+      }
+      last = { x: out.x, z: out.z }; lastRaw = { x: c.me.x, z: c.me.z };
+    }
+    const spread = (a: number[]) => (Math.max(...a) - Math.min(...a)) / (a.reduce((s, v) => s + v, 0) / a.length);
+    assert.ok(spread(drawn) < 0.02, `${hz} Hz: drawn movement varies by ${(spread(drawn) * 100).toFixed(1)}% frame to frame`);
+    assert.ok(spread(raw) > 0.5, `${hz} Hz: (the unblended steps vary by ${(spread(raw) * 100).toFixed(0)}%: that was the stutter)`);
+    console.log(`    ${hz} Hz: frame-to-frame movement varies ${(spread(drawn) * 100).toFixed(2)}% blended, ${(spread(raw) * 100).toFixed(0)}% unblended`);
+  }
+});

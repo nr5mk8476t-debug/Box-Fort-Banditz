@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB3.1: the stutter fixed: the camera is blended between simulation steps (2026-12-06)
+
+Blake: "I like it. It feels a bit stuttery though... see how clean [the old game] plays."
+- **The cause:** both games step the rules 60 times a second. The old game draws your camera blended between the last
+  two steps (`arenaScene.ts`); the rebuild drew it only at whole steps, so on a screen faster than 60 Hz the view
+  moved in jumps. A mistake in the rebuild's code, not the engine.
+- **The fix:** `ClientSession.renderPos` blends the same way; corrections now fade by time, not by step.
+- **Measured** (headless, `rebuild/test/net.test.ts`): frame-to-frame camera movement varied by 239% at 144 Hz, 124% at
+  75 Hz and 399% at 240 Hz before; 0.00% after.
+- **Old game and new, run on the same box today** (the old game is the whole 940 m city; the new one is a yard and one
+  street, so this compares how each is built, not equal content): load to playing 19.6 s vs 3.4 s; download 3.28 MB
+  vs 1.06 MB; 3,163 meshes in the scene (682 drawn) vs 42; 1,037 materials vs 5; JS heap 615 MB vs 64 MB.
+- **Tests:** 50 headless pass (one new). The two-browser e2e was not rerun for this change.
+
 ## RB3: back to the original look: beans, thick outlines, flat colour, dressed shops (2026-12-06)
 
 Blake played RB2: "I honestly don't really like this at all, can we go back to the original Box Fort Banditz art

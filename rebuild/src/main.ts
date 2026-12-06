@@ -280,6 +280,7 @@ function frame(now: number) {
   const s = session;
   let eye: Eye | null = null;
   players.length = 0; items.length = 0;
+  const eyePos = { x: 0, y: 0, z: 0 };
   if (s && s.status === "live") {
     if (!yawSet && s.latest?.own) { yaw = s.latest.own.yaw; yawSet = true; }
     acc = Math.min(acc + dt, 0.25);
@@ -287,7 +288,9 @@ function frame(now: number) {
     for (const e of s.events.splice(0)) onEvent(e);
     const m = s.me, v = s.view();
     const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
-    eye = { x: m.x + s.err.x, y: m.y + s.err.y, z: m.z + s.err.z, yaw, pitch, knocked, speed };
+    // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
+    const at = s.renderPos(acc * 60, dt, eyePos);
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed };
     view.setEyeHeight(knocked ? 0.5 : m.slideT > 0 ? PLAYER.slideEyeHeight : m.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight, dt);
     for (const p of v.players) {
       if (p.me) {

@@ -28,6 +28,8 @@ export class ClientSession {
   me: MoveState = makeMoveState(0, 0);
   /** the leftover of the last correction, fading out (add it to `me` when drawing) */
   err = { x: 0, y: 0, z: 0 };
+  /** where your player was one step ago (the camera is blended from here to `me`) */
+  prev = { x: 0, y: 0, z: 0 };
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
@@ -109,13 +111,29 @@ export class ClientSession {
     for (const inp of this.pending) stepPlayer(s, inp, this.arena);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; return; } // first answer: that's simply where we are
+    if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
+    // (the step before moves with the answer, so the blend between the two steps doesn't jump)
+    this.prev.x -= dx; this.prev.y -= dy; this.prev.z -= dz;
     if (d > 1e-6) {
       this.stats.corrections++;
       if (d > this.stats.maxCorrection) this.stats.maxCorrection = d;
       if (d < 3) { this.err.x += dx; this.err.y += dy; this.err.z += dz; } // small: slide to it. Big (a respawn): just be there
-      else this.err.x = this.err.y = this.err.z = 0;
+      else { this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; }
     }
+  }
+
+  /**
+   * Where to DRAW your own player this frame. The rules step 60 times a second; a screen may draw 144. So the camera
+   * is blended between the last two steps (`k` = how far the frame is into the next step, 0..1), as the original game
+   * does: without it the view moves in 60 Hz jumps on a faster screen. `dt` fades any correction left over.
+   */
+  renderPos(k: number, dt: number, out: { x: number; y: number; z: number }) {
+    const f = Math.exp(-dt * 14);
+    this.err.x *= f; this.err.y *= f; this.err.z *= f;
+    out.x = this.prev.x + (this.me.x - this.prev.x) * k + this.err.x;
+    out.y = this.prev.y + (this.me.y - this.prev.y) * k + this.err.y;
+    out.z = this.prev.z + (this.me.z - this.prev.z) * k + this.err.z;
+    return out;
   }
 
   /** One 60 Hz step of your own player: predict it now, tell the host. */
@@ -125,9 +143,8 @@ export class ClientSession {
     const inp = sanitizeInput(decodeInput(wire))!; // exactly what the host will step
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
+    this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
     stepPlayer(this.me, inp, this.arena);
-    const k = 0.82; // the correction fades in about a tenth of a second
-    this.err.x *= k; this.err.y *= k; this.err.z *= k;
     this.sendRaw(wire);
   }
 
