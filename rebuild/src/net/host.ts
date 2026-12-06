@@ -1,0 +1,134 @@
+// The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
+// It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
+// dedicated server later.
+import { Sim, type Action, type SimEvent } from "../sim/sim.js";
+import { encodeSnapshot, decodeInput } from "./codec.js";
+import { wireBytes, type Link, type Wire } from "./transport.js";
+
+/** send the world every this many ticks (3 = 20 times a second) */
+export const SNAP_EVERY = 3;
+/** how long a player who lost their connection keeps their seat, place and cash (seconds) */
+export const SEAT_HOLD_S = 120;
+
+export interface Seat { token: string; slot: number; name: string; link: Link | null; dropTick: number }
+export interface RosterEntry { slot: number; name: string; connected: boolean }
+export type HostMsg =
+  | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean }
+  | { t: "full" }
+  | { t: "roster"; players: RosterEntry[] }
+  | { t: "ev"; e: SimEvent[] }
+  | { t: "pong"; id: number };
+
+function newToken(): string {
+  const b = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+export class HostSession {
+  readonly sim: Sim;
+  readonly seats = new Map<string, Seat>();
+  readonly stats = { out: 0, in: 0 };
+  private holdTicks: number;
+  /** events for whoever runs the host (logs, tests) */
+  onEvent: (e: SimEvent) => void = () => {};
+
+  constructor(opts: { seed?: number; seatHoldS?: number } = {}) {
+    this.sim = new Sim(opts.seed ?? 1);
+    this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
+  }
+
+  /** A new connection. Nothing happens until it says hello. */
+  accept(link: Link) {
+    let seat: Seat | null = null;
+    link.onMessage = (d) => {
+      this.stats.in += wireBytes(d);
+      if (typeof d !== "string") {
+        if (!seat || seat.link !== link) return;
+        const inp = decodeInput(d);
+        if (inp) this.sim.pushInput(seat.slot, inp);
+        return;
+      }
+      let m: any;
+      try { m = JSON.parse(d); } catch { return; }
+      if (!m || typeof m !== "object") return;
+      if (m.t === "hello") { if (!seat) seat = this.hello(link, m); return; }
+      if (m.t === "ping") { this.send(link, { t: "pong", id: Number(m.id) || 0 }); return; }
+      if (!seat || seat.link !== link) return;
+      if (m.t === "a") this.sim.action(seat.slot, { seq: m.s, k: m.k, item: m.i } as Action);
+      else if (m.t === "bye") { this.leave(seat); link.close(); }
+    };
+    link.onClose = () => {
+      if (!seat || seat.link !== link) return;
+      seat.link = null;
+      seat.dropTick = this.sim.tick;
+      this.sim.setConnected(seat.slot, false);
+      this.roster();
+    };
+  }
+
+  private hello(link: Link, m: { name?: unknown; token?: unknown }): Seat | null {
+    const token = typeof m.token === "string" ? m.token : "";
+    let seat = token ? this.seats.get(token) ?? null : null;
+    let back = false;
+    if (seat) {
+      // back in their seat: the same slot, place and cash. An older connection still hanging on is let go.
+      const old = seat.link;
+      seat.link = link;
+      if (old && old !== link) old.close();
+      this.sim.setConnected(seat.slot, true);
+      back = true;
+    } else {
+      const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
+      const p = this.sim.addPlayer(name);
+      if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
+      seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0 };
+      this.seats.set(seat.token, seat);
+    }
+    const p = this.sim.players.get(seat.slot)!;
+    this.send(link, { t: "welcome", slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back });
+    this.roster();
+    return seat;
+  }
+
+  private leave(seat: Seat) {
+    this.seats.delete(seat.token);
+    this.sim.removePlayer(seat.slot);
+    seat.link = null;
+    this.roster();
+  }
+
+  private send(link: Link, m: HostMsg | Wire) {
+    if (!link.open) return;
+    const d = typeof m === "string" || m instanceof ArrayBuffer ? m : JSON.stringify(m);
+    this.stats.out += wireBytes(d);
+    link.send(d);
+  }
+  private all(m: HostMsg) {
+    const s = JSON.stringify(m);
+    for (const seat of this.seats.values()) if (seat.link) this.send(seat.link, s);
+  }
+  private roster() {
+    const players: RosterEntry[] = [...this.sim.players.values()].map((p) => ({ slot: p.slot, name: p.name, connected: p.connected }));
+    this.all({ t: "roster", players });
+  }
+
+  /** One 60 Hz step of the match. */
+  tick() {
+    const sim = this.sim;
+    sim.step();
+    const ev = sim.drainEvents();
+    if (ev.length) { this.all({ t: "ev", e: ev }); for (const e of ev) this.onEvent(e); }
+    for (const seat of [...this.seats.values()]) {
+      if (!seat.link && sim.tick - seat.dropTick > this.holdTicks) this.leave(seat);
+    }
+    if (sim.tick % SNAP_EVERY === 0) {
+      for (const seat of this.seats.values()) if (seat.link) this.send(seat.link, encodeSnapshot(sim, seat.slot));
+    }
+  }
+
+  close() {
+    for (const seat of this.seats.values()) seat.link?.close();
+    this.seats.clear();
+  }
+}

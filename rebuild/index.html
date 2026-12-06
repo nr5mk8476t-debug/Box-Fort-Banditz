@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>Box Fort Banditz: the rebuild (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1722; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: #fff; user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #perf { position: fixed; left: 8px; top: 8px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; background: rgba(12, 10, 18, 0.78); padding: 8px 10px; border-radius: 6px; white-space: pre; pointer-events: none; min-width: 250px; }
+  #perf b { color: #ffd23c; font-weight: 600; } #perf .ok { color: #8fe38f; } #perf .bad { color: #ff7a6a; }
+  #roster { position: fixed; right: 12px; top: 10px; text-align: right; font-size: 17px; font-weight: 700; text-shadow: 0 2px 0 #0008; }
+  #roster .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 6px 0 10px; border: 2px solid #0008; vertical-align: -1px; }
+  #roster .away { opacity: 0.5; }
+  #code { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(12, 10, 18, 0.7); padding: 6px 14px; border-radius: 8px; font-weight: 700; letter-spacing: 1px; }
+  #code b { color: #ffd23c; letter-spacing: 4px; font-size: 20px; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0009; }
+  #prompt { position: fixed; left: 50%; bottom: 16%; transform: translateX(-50%); font-size: 22px; font-weight: 800; text-shadow: 0 2px 0 #000a, 0 0 12px #0008; text-align: center; }
+  #prompt kbd { background: #ffd23c; color: #221; border-radius: 6px; padding: 1px 9px; margin-right: 6px; font-family: inherit; }
+  #toasts { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); text-align: center; font-size: 26px; font-weight: 900; text-shadow: 0 3px 0 #000a; pointer-events: none; }
+  #toasts div { animation: pop 2.4s forwards; } @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 10% { transform: scale(1.15); opacity: 1; } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+  #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(12, 10, 18, 0.88); padding: 18px 28px; border-radius: 12px; font-size: 22px; font-weight: 800; text-align: center; display: none; }
+  #label { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.72)); font-weight: 800; font-size: 20px; display: none; }
+  #label small { display: block; font-weight: 500; font-size: 14px; opacity: 0.9; margin-top: 2px; }
+  #help { position: fixed; left: 10px; bottom: 8px; font-size: 13px; opacity: 0.85; text-shadow: 0 1px 0 #000; }
+  #menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(20, 16, 28, 0.55); }
+  #menu .card { background: #f1dfb4; color: #2a2018; border: 5px solid #2a2018; border-radius: 14px; padding: 22px 28px; width: 470px; box-shadow: 10px 10px 0 #0006; transform: rotate(-0.6deg); }
+  #menu h1 { margin: 0; font-size: 34px; letter-spacing: 1px; } #menu h2 { margin: 2px 0 14px; font-size: 14px; font-weight: 600; opacity: 0.75; }
+  #menu label { display: block; font-weight: 700; margin: 10px 0 4px; font-size: 14px; }
+  #menu input[type=text] { font: inherit; font-weight: 700; padding: 8px 10px; border: 3px solid #2a2018; border-radius: 8px; background: #fff8e6; width: 180px; text-transform: none; }
+  #menu button { font: inherit; font-weight: 900; padding: 9px 16px; border: 3px solid #2a2018; border-radius: 9px; background: #ffd23c; cursor: pointer; margin-right: 6px; box-shadow: 3px 3px 0 #2a2018; }
+  #menu button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #2a2018; } #menu button.on { background: #ff5a3c; color: #fff; }
+  #menu .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } #menu .err { color: #b5241a; font-weight: 700; min-height: 20px; margin-top: 8px; }
+  #menu .small { font-size: 13px; opacity: 0.85; margin-top: 12px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="perf"></div>
+<div id="roster"></div>
+<div id="code" style="display:none"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="toasts"></div>
+<div id="banner"></div>
+<div id="label"></div>
+<div id="help"></div>
+<div id="menu"><div class="card">
+  <h1>BOX FORT BANDITZ</h1>
+  <h2>The rebuild: technical prototype (RB1). One yard, one golden duck.</h2>
+  <label>Your name</label><input type="text" id="name" maxlength="16" />
+  <label>Play</label>
+  <div class="row"><button id="host">HOST A YARD</button><button id="solo">ON MY OWN</button></div>
+  <div class="row" style="margin-top:8px"><input type="text" id="joincode" placeholder="ROOM CODE" maxlength="6" style="width:120px;text-transform:uppercase" /><button id="join">JOIN</button></div>
+  <div class="row" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="night" /> Night</label><label style="margin:0 0 0 14px"><input type="checkbox" id="pratfall" /> Pratfall cam</label></div>
+  <div class="err" id="err"></div>
+  <div class="small">WASD move, mouse look, SHIFT sprint, SPACE jump, C crouch (slide from a sprint), F dodge.<br>E grab / sell, Q drop. N night, P pratfall cam, F3 numbers.<br>Mind the banana peels.</div>
+</div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
