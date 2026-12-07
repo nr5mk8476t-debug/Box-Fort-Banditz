@@ -8,9 +8,13 @@
 //
 // His verdict on the first plan (a mirrored grid): "too boxy... too generated... too mirrored. We need a bit more life
 // and a bit more unpredictability", and the empty grey lots near the middle should be "turned into something".
-// So (v2): each quarter is its OWN DISTRICT with its own street pattern, cut at its own angles, and nothing is
-// mirrored. Fairness is no longer by symmetry: it is measured (every fort's trips are compared) and tested. Lots that
-// aren't buildings are PLACES (a car park, allotments, a playground...), and you can cut across them.
+// v2 answered that with four districts on four different street patterns. His verdict: "that's too much angles...
+// honestly I was happy with the other one, just add a little bit of irregular stuff, I just don't want every building
+// to be square."
+// So (v3, this file): v1's streets again (two straight avenues, two straight ring streets, the same in every
+// quarter), and the irregularity is in the LOTS: alleys a few degrees off square and never in the same place twice,
+// corners cut off, fronts set back, the odd wedge. Lots that aren't buildings are PLACES (a car park, allotments, a
+// playground...) you can cut across. Fairness is measured (every fort's trips are compared) and tested.
 //
 //   x to the east, z to the north, metres, the roundabout's centre at (0, 0).
 //   A quarter is described in its own (u, v): u out along x, v out along z, both positive away from the middle.
@@ -23,8 +27,8 @@ export const CITY = {
   avenue: 8,
   /** the back lane round the edge, inside the boundary wall */
   edgeLane: 3,
-  /** how far from the middle each tier's shop should sit (m, to the middle of its plot), and the landmark plot's size */
-  ringLow: 78, ringMid: 118, ringHigh: 156, landmark: 44,
+  /** the landmark plot's size (m; each district's differs a little) */
+  landmark: 44,
 };
 
 export type Tier = "low" | "mid" | "high";
@@ -62,29 +66,18 @@ const LANDMARKS: [string, string][] = [
 ];
 
 /**
- * The four districts. Each has its own grain. A street is [kind, at, skew, width, name?]:
- *   "H" runs along u at v = `at`;  "V" runs along v at u = `at`;  `skew` (degrees) tilts it;
- *   "D" is a line out from the middle at `skew` degrees (offset `at` metres sideways);
- *   "C" is one straight piece of a crescent, `at` metres from the middle, facing `skew` degrees; its last number is
- *       how many degrees either side of that it runs (it only cuts the lots in that slice of the district).
- * Wide ones (over 5 m) are streets; the rest are alleys and back lanes.
+ * A street or lane is [kind, at, skew, width, name?]: "H" runs along u at v = `at`; "V" runs along v at u = `at`;
+ * `skew` (degrees) tilts it. Wide ones (over 5 m) are streets; the rest are alleys and back lanes.
  */
 type Cut = ["H" | "V" | "D" | "C", number, number, number, string?, number?];
-export const DISTRICTS: (District & { cuts: Cut[] })[] = [
-  { id: "NE", sx: 1, sz: 1, name: "THE LANES", blurb: "crooked market lanes and small lots: a hundred corners to lose someone round",
-    cuts: [["H", 62, 5, 9, "Stain Way"], ["V", 68, -6, 9, "Wonky Row"], ["H", 116, -4, 8, "Grubb Street"], ["V", 122, 3, 8, "Mouldy Lane"],
-      ["D", 6, 38, 4.2], ["H", 34, -9, 3.6], ["V", 38, 8, 3.6], ["H", 90, 11, 3.4], ["V", 97, -10, 3.4], ["H", 146, 6, 3.6], ["V", 150, -5, 3.6], ["D", -30, 58, 3.4]] },
-  { id: "NW", sx: -1, sz: 1, name: "TERRACE ROWS", blurb: "long thin terraces with a back alley behind every row: straight sprints, few ways out",
-    cuts: [["V", 74, 2, 9, "Damp Street"], ["H", 70, -2, 9, "Soggy Road"], ["V", 120, -1, 8, "Leaky Avenue"], ["H", 128, 3, 8, "Drizzle Row"],
-      ["H", 30, 1, 3.2], ["H", 50, -1, 3.2], ["H", 92, 2, 3.2], ["H", 110, 0, 3.2], ["H", 150, -2, 3.2], ["V", 42, 0, 3.4], ["V", 98, 4, 3.4], ["V", 148, -3, 3.4]] },
-  { id: "SE", sx: 1, sz: -1, name: "THE YARDS", blurb: "big sheds and scrapyards on a skewed grid, and one wide boulevard running straight at the casino",
-    cuts: [["D", 0, 45, 11, "Skint Boulevard"], ["H", 76, 7, 9, "Rust Road"], ["V", 64, -7, 9, "Clank Street"], ["H", 126, 7, 8, "Oily Way"], ["V", 118, -7, 8, "Sprocket Lane"],
-      ["H", 40, 7, 3.8], ["V", 94, -7, 4], ["H", 102, 7, 3.6], ["V", 150, -7, 3.6]] },
-  { id: "SW", sx: -1, sz: -1, name: "POSH END", blurb: "a sweeping crescent and avenues fanning out from the middle: wide, open, and the best loot",
-    cuts: [["D", 0, 30, 7, "Fancy Walk"], ["D", 0, 60, 7, "La-Di-Da Lane"],
-      ["C", 86, 15, 9, "Swanky Crescent", 15], ["C", 90, 45, 9, "Swanky Crescent", 15], ["C", 86, 75, 9, "Swanky Crescent", 15],
-      ["C", 130, 15, 8, "Upper Crust", 15], ["C", 136, 45, 8, "Upper Crust", 15], ["C", 130, 75, 8, "Upper Crust", 15],
-      ["C", 112, 45, 3.6], ["H", 152, -3, 3.6], ["V", 150, 4, 3.6], ["H", 108, 5, 3.4], ["V", 112, -6, 3.4]] },
+/** the two ring streets, at this distance from the middle (the same in every quarter), and the blocks between them */
+const RING = [72, 126], SPANS: [number, number][] = [[8, 66], [78, 120], [132, 172]];
+/** The four neighbourhoods: the same streets, a different mix of homes and places, their own street names. */
+export const DISTRICTS: (District & { streets: [string, string, string, string] })[] = [
+  { id: "NE", sx: 1, sz: 1, name: "THE LANES", blurb: "shut shops and market yards", streets: ["Stain Way", "Wonky Row", "Grubb Street", "Mouldy Lane"] },
+  { id: "NW", sx: -1, sz: 1, name: "TERRACE ROWS", blurb: "rows of houses, allotments and playgrounds", streets: ["Soggy Road", "Damp Street", "Drizzle Row", "Leaky Avenue"] },
+  { id: "SE", sx: 1, sz: -1, name: "THE YARDS", blurb: "sheds, garages and scrapyards", streets: ["Rust Road", "Clank Street", "Oily Way", "Sprocket Lane"] },
+  { id: "SW", sx: -1, sz: -1, name: "POSH END", blurb: "flats, greens and the best loot", streets: ["Swanky Crescent", "Fancy Walk", "Upper Crust", "La-Di-Da Lane"] },
 ];
 
 /** A small seeded generator (the same plan every time for the same seed). */
@@ -158,8 +151,44 @@ export function buildCity(seed = 350): CityPlan {
     let lots: Pt[][] = [[[A, A], [H, A], [H, e], [A, e]], [[A, e], [e, e], [e, H], [A, H]]];
     lots = lots.map((p) => clip(p, Math.SQRT1_2, Math.SQRT1_2, CITY.pavement + 1)).filter((p) => p.length >= 3);
     // the streets and lanes: every one splits whatever it crosses
-    for (const [type, at, skew, width, name, span] of q.cuts) {
-      const ang = (skew + (span ? 0 : (rng() - 0.5) * (width > 5 ? 3 : 6))) * R;
+    // the streets are the same everywhere and dead straight; the alleys are where it stops being a grid: two or three
+    // through each band of blocks, each in its own place and a few degrees off square
+    const cuts: Cut[] = [["H", RING[0], 0, 12, q.streets[0]], ["V", RING[0], 0, 12, q.streets[1]], ["H", RING[1], 0, 12, q.streets[2]], ["V", RING[1], 0, 12, q.streets[3]]];
+    for (const type of ["H", "V"] as const) for (const [a, b] of SPANS) {
+      const n = b - a > 50 ? 2 : 1;
+      for (let k = 0; k < n; k++) cuts.push([type, a + (b - a) * ((k + 0.5) / n + (rng() - 0.5) * 0.24), (rng() - 0.5) * 11, 3.2 + rng() * 0.8]);
+    }
+    // each tier keeps to its own band of blocks, as in the first plan: low inside the first ring street, mid in the
+    // middle block, high in a block beside the landmark
+    const mid2 = (v: number) => v > RING[0] && v < RING[1];
+    const inBand = (tier: Tier, p: Pt[]) => { const [cu, cv] = centre(p); return tier === "low" ? cu < RING[0] && cv < RING[0] : tier === "mid" ? mid2(cu) && mid2(cv) : (qi % 2 === 0 ? cu > RING[1] && mid2(cv) : cv > RING[1] && mid2(cu)); };
+    const shopLot = new Map<Tier, Pt[]>();
+    /** Once the streets are in (the blocks exist) and before the alleys: each shop takes a piece of its block big enough for its floor and a yard. */
+    const reserve = () => {
+      for (const tier of ["low", "mid", "high"] as Tier[]) {
+        const [, name, w, d] = SHOPS[tier][qi], k = lots.findIndex((p) => inBand(tier, p));
+        if (k < 0) throw new Error(`${q.name}: no block for ${name}`);
+        const block = lots[k], us = block.map((p) => p[0]), vs = block.map((p) => p[1]);
+        const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+        // which way the shop's strip runs: across the way out from the middle (it alternates, so no two quarters match)
+        const alongU = tier === "high" ? u0 > RING[1] : (qi + (tier === "mid" ? 1 : 0)) % 2 === 0;
+        const deep = Math.min(w, d) + 4 + rng() * 2, wide = Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
+        // the strip (the low shop's is the far half of its block: the near half is cut off by the roundabout)
+        const s0 = tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
+        const c0 = tier === "low" ? (alongU ? v1 : u1) - wide - rng() * 6 : alongU ? v0 : u0, c1 = c0 + wide;
+        const band = (p: Pt[], lo: number, hi: number, u: boolean) => clip(clip(p, u ? 1 : 0, u ? 0 : 1, lo), u ? -1 : 0, u ? 0 : -1, -hi);
+        const strip = band(block, s0, s1, alongU), plot = band(strip, c0, c1, !alongU);
+        if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
+        shopLot.set(tier, plot);
+        // what's left of the block goes back in the pool (with a back lane's width off the shop)
+        const rest = [band(block, -1e9, s0 - lane, alongU), band(block, s1 + lane, 1e9, alongU), band(strip, -1e9, c0 - lane, !alongU), band(strip, c1 + lane, 1e9, !alongU)];
+        lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
+      }
+    };
+    let nCut = 0;
+    for (const [type, at, skew, width, name, span] of cuts) {
+      if (nCut++ === 4) reserve();
+      const ang = skew * R;
       // (a crescent's piece only cuts the lots in its own slice)
       const mine = (p: Pt[]) => { if (!span) return true; const [cu, cv] = centre(p), a = Math.atan2(cv, cu) / R; return Math.abs(a - skew) <= span; };
       let pu: number, pv: number, du: number, dv: number; // a point on the line and its direction, in (u, v)
@@ -190,19 +219,34 @@ export function buildCity(seed = 350): CityPlan {
         if (t1 - t0 > 10) roads.push({ ax: q.sx * (pu + du * t0), az: q.sz * (pv + dv * t0), bx: q.sx * (pu + du * t1), bz: q.sz * (pv + dv * t1), w: width - 3, name });
       }
     }
-    // the shops: for each tier, the lot nearest that tier's ring that its floorplan fits
+    // not every lot a perfect rectangle: a corner cut off here, a front set back there, the odd one tapered
+    lots = lots.map((p) => {
+      const roll = rng(), [cu, cv] = centre(p);
+      if (areaOf(p) < 220 || roll > 0.62) return p;
+      const k = Math.floor(rng() * p.length), c0 = p[k];
+      let out = p;
+      if (roll < 0.34) { // a corner cut off (3 to 7 m)
+        const dx = cu - c0[0], dz = cv - c0[1], l = Math.hypot(dx, dz) || 1, cutBy = 3 + rng() * 4;
+        out = clip(p, dx / l, dz / l, (c0[0] * dx + c0[1] * dz) / l + cutBy);
+      } else if (roll < 0.5) { // one side set back (2 to 4 m)
+        const a = p[k], b = p[(k + 1) % p.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1;
+        let nx = -ez / l, nz = ex / l;
+        if (nx * (cu - a[0]) + nz * (cv - a[1]) < 0) { nx = -nx; nz = -nz; }
+        out = clip(p, nx, nz, nx * a[0] + nz * a[1] + 2 + rng() * 2);
+      } else { // one side on a slant (a taper of 4 to 8 degrees)
+        const a = p[k], b = p[(k + 1) % p.length], t = (4 + rng() * 4) * R * (rng() < 0.5 ? 1 : -1), ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1;
+        const rx = (ex * Math.cos(t) - ez * Math.sin(t)) / l, rz2 = (ex * Math.sin(t) + ez * Math.cos(t)) / l;
+        let nx = -rz2, nz = rx;
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        if (nx * (cu - mx) + nz * (cv - mz) < 0) { nx = -nx; nz = -nz; }
+        out = clip(p, nx, nz, nx * mx + nz * mz + Math.abs(Math.sin(t)) * l / 2);
+      }
+      return out.length >= 3 && areaOf(out) > areaOf(p) * 0.7 ? out : p;
+    });
     const used = new Set<number>(), dist = (p: Pt[]) => Math.hypot(...centre(p));
-    const pick = (tier: Tier, target: number) => {
-      const [id, name, w, d] = SHOPS[tier][qi];
-      let best = -1, score = Infinity;
-      lots.forEach((p, k) => {
-        if (used.has(k) || !fits(p, w, d)) return;
-        const s = Math.abs(dist(p) - target) + Math.max(0, areaOf(p) - w * d * 3) * 0.01; // near the ring; not a plot far too big for it
-        if (s < score) { score = s; best = k; }
-      });
-      if (best < 0) throw new Error(`${q.name}: nowhere fits ${name}`);
-      used.add(best);
-      const p = lots[best], [cu, cv] = centre(p);
+    const pick = (tier: Tier) => {
+      const [id, name] = SHOPS[tier][qi];
+      const p = shopLot.get(tier)!, [cu, cv] = centre(p);
       // the front door: the middle of the long side nearest home
       let door: Pt = [cu, cv], dd = Infinity;
       for (let i = 0; i < p.length; i++) {
@@ -213,7 +257,7 @@ export function buildCity(seed = 350): CityPlan {
       }
       add(p, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
     };
-    pick("low", CITY.ringLow); pick("mid", CITY.ringMid); pick("high", CITY.ringHigh);
+    pick("low"); pick("mid"); pick("high");
     // everything else: homes and businesses by the district's character, and PLACES where a building would be dull
     const HOMES: LotKind[][] = [["shut", "terrace", "shut", "flats"], ["terrace", "terrace", "terrace", "flats"], ["works", "garage", "works", "shut"], ["flats", "terrace", "flats", "flats"]];
     const PLACES: LotKind[][] = [["yard", "green", "carpark", "court"], ["allotments", "green", "playground", "carpark"], ["yard", "carpark", "yard", "court"], ["green", "green", "playground", "carpark"]];

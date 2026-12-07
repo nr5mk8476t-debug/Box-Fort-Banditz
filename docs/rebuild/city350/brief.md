@@ -54,7 +54,20 @@ His words, tidied only for spelling, from the chat after RB5.
   Soggy Road, Leaky Avenue, Drizzle Row, Skint Boulevard, Rust Road, Clank Street, Oily Way, Sprocket Lane, Swanky
   Crescent, Upper Crust, Fancy Walk, La-Di-Da Lane.
 
+## His verdict on plan v2 (four districts on four street patterns), 2026-12-07
+- "Okay that's too much angles etc... look honestly **I was happy with the other one**, just add **a little bit of
+  irregular stuff**, I just don't want every building to be square, if you know what I mean."
+
+## What plan v3 does with that (the current plan: README.md and map.png)
+- **v1's streets are back**: two straight avenues and two straight ring streets, the same in every quarter.
+- **The irregularity is in the lots**, not the streets: alleys a few degrees off square and in a different place in
+  every block; corners cut off; fronts set back; the odd tapered side. Over half the lots are not plain rectangles.
+- Kept from v2: the open places where blank lots were (car parks, greens, allotments, playgrounds, scrapyards, ball
+  courts), the landmark names, the street names, and the four neighbourhoods' names (now only a difference in what
+  the buildings and places are, not in the street pattern).
+- Each tier keeps to its band of blocks as in v1: low inside the first ring street, mid in the middle block, high in
+  a block beside the landmark.
+
 ## Open questions for Blake
-1. Is v2 lively enough, or should it go further (more diagonals, a curved street, a canal or railway cutting through)?
-2. Do the four districts' characters suit him?
-3. The landmark and street names: keep, or swap any?
+1. Is that the right amount of irregular?
+2. The landmark and street names: keep, or swap any?

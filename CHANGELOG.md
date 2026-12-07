@@ -2,6 +2,18 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB6 (the plan, v3): Trashington 350: v1's straight streets, irregular lots (2026-12-07)
+
+Blake on v2: "that's too much angles... honestly I was happy with the other one, just add a little bit of irregular
+stuff, I just don't want every building to be square."
+- **The streets are v1's again:** two straight avenues and two straight ring streets, the same in every quarter.
+- **The lots are what's irregular:** alleys a few degrees off square and in a different place in every block, corners
+  cut off, fronts set back, the odd taper. Over half the lots are not plain rectangles (tested).
+- Kept from v2: 62 open places where blank lots were, and the landmark and street names.
+- **Trips from your nearest fort:** low shop 56 to 64 m, mid 109 to 119, high 157 to 165, a landmark 182 to 197.
+  Each fort's sixteen trips total 2,272 to 2,311 m (under 2% apart).
+- **Tests:** 93 headless pass. Still a plan: the game loads the yard and one street. No performance change.
+
 ## RB6 (the plan, v2): Trashington 350 with four districts, nothing mirrored (2026-12-07)
 
 Blake on v1: "too boxy... too generated... too mirrored... we need a bit more life and a bit more unpredictability",

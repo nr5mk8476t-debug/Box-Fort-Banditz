@@ -62,7 +62,7 @@ for (const f of plan.forts) svg += `<circle cx="${px(f.x)}" cy="${pz(f.z)}" r="$
 for (const s of plan.stalls) svg += `<rect x="${(Number(px(s.x)) - 8).toFixed(1)}" y="${(Number(pz(s.z)) - 5).toFixed(1)}" width="16" height="10" fill="#fff" stroke="#1b1420"/>\n<text x="${px(s.x)}" y="${(Number(pz(s.z)) + 2.5).toFixed(1)}" font-size="5.5" font-weight="700" text-anchor="middle">${s.name}</text>\n`;
 for (const d of plan.districts) svg += `<text x="${px(d.sx * 96)}" y="${pz(d.sz * 168)}" font-size="15" font-weight="700" text-anchor="middle" fill="#1b1420" stroke="#fffaf0" stroke-width="4" paint-order="stroke">${d.name}</text>\n`;
 for (const d of [50, 100, 150]) svg += `<circle cx="${px(0)}" cy="${pz(0)}" r="${d * S}" fill="none" stroke="#1b142044" stroke-dasharray="4 6"/>\n`;
-svg += `</g>\n<text x="14" y="${W + 26}" font-size="17" font-weight="700">TRASHINGTON 350 (the plan, v2)</text>\n<text x="${W - 14}" y="${W + 26}" font-size="11" text-anchor="end">black dots: front doors. Dashed rings: 50, 100, 150 m from the middle. Dashed outlines: open places you can cut across.</text>\n`;
+svg += `</g>\n<text x="14" y="${W + 26}" font-size="17" font-weight="700">TRASHINGTON 350 (the plan, v3)</text>\n<text x="${W - 14}" y="${W + 26}" font-size="11" text-anchor="end">black dots: front doors. Dashed rings: 50, 100, 150 m from the middle. Dashed outlines: open places you can cut across.</text>\n`;
 const key: [string, string][] = [["low shop", TIER.low], ["mid shop", TIER.mid], ["high shop", TIER.high], ["landmark", FILL.landmark], ["terraces", FILL.terrace], ["flats", FILL.flats], ["shut shops", FILL.shut], ["garages", FILL.garage], ["works", FILL.works], ["car park", FILL.carpark], ["green", FILL.green], ["allotments", FILL.allotments], ["playground", FILL.playground], ["scrapyard", FILL.yard], ["ball court", FILL.court]];
 key.forEach(([t, c], i) => { const x = 14 + (i % 8) * 130, y = W + 44 + Math.floor(i / 8) * 22; svg += `<rect x="${x}" y="${y}" width="15" height="13" fill="${c}" stroke="#1b1420"/>\n<text x="${x + 21}" y="${y + 11}" font-size="11.5">${t}</text>\n`; });
 svg += `</svg>\n`;
@@ -77,16 +77,17 @@ const built = plan.plots.filter((p) => !OPEN.has(p.kind)).reduce((a, p) => a + p
 // each fort's own list of trips, nearest first: the fairness table
 const perFort = table.map((r) => r.slice().sort((a, b) => a - b));
 const total = perFort.map((r) => r.reduce((a, b) => a + b, 0));
-const md = `# Trashington 350: the plan (v2), measured
+const md = `# Trashington 350: the plan (v3), measured
 
 Made by \`npx tsx tools/city-report.ts\` (from \`rebuild/\`) out of \`rebuild/src/sim/city.ts\`. Change the plan there and run
 it again. The picture is \`map.png\` (\`map.svg\`). This is a PLAN to agree, not yet the map the game loads.
 
-v2, after Blake's verdict on v1 ("too boxy... too generated... too mirrored... the grey bits aren't being used"):
-nothing is mirrored. Each quarter is its own district with its own street pattern, and lots that would have been
-blank are places you can cut across.
+v3. Blake on v1 (a mirrored grid): "too boxy... the grey bits aren't being used". On v2 (four districts on four
+different street patterns): "too much angles... honestly I was happy with the other one, just add a little bit of
+irregular stuff, I just don't want every building to be square." So: v1's straight streets, with the irregularity in
+the lots (alleys a few degrees off square, corners cut off, fronts set back), and places where blank lots were.
 
-## The districts
+## The neighbourhoods
 ${plan.districts.map((d) => `- **${d.name}** (${d.id}): ${d.blurb}. ${plan.plots.filter((p) => p.quarter === d.id).length} lots.`).join("\n")}
 
 ## The numbers
@@ -103,7 +104,7 @@ ${sorted.map(row).join("\n")}
 
 **From your nearest fort, on average:** a low shop ${Math.round(avg(group(0)))} m (${Math.round(Math.min(...group(0)))} to ${Math.round(Math.max(...group(0)))}), mid ${Math.round(avg(group(1)))} m (${Math.round(Math.min(...group(1)))} to ${Math.round(Math.max(...group(1)))}), high ${Math.round(avg(group(2)))} m (${Math.round(Math.min(...group(2)))} to ${Math.round(Math.max(...group(2)))}), a landmark ${Math.round(avg(group(3)))} m (${Math.round(Math.min(...group(3)))} to ${Math.round(Math.max(...group(3)))}).
 
-## Is it fair, now that it isn't mirrored?
+## Is it fair?
 Each fort's sixteen trips added up (every shop and landmark once): ${total.map((t, i) => `fort ${i + 1}: ${Math.round(t)} m`).join("; ")}. The best-placed fort
 walks ${((1 - Math.min(...total) / Math.max(...total)) * 100).toFixed(1)}% less than the worst-placed one. The forts sit close together in the middle, so the differences
 between districts are shared by everyone; what differs is which district is on your doorstep. The tests fail if any
