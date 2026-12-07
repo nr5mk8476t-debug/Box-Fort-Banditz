@@ -8,12 +8,17 @@
 //  - Simultaneous grabs are settled in a short FAIR WINDOW (Blake, RB1): grabs landing within it count as the same
 //    moment; the closest hand wins, then a seeded coin. Exactly one owner, always.
 //  - Every action carries the sender's sequence number and is applied at most once (no double rewards).
+//  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
+//    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
+//    no owner; it can be caught (grabbed) like anything else lying about.
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
-import type { ArenaLayout } from "../../../shared/src/arena.js";
-import { SIM_DT, SIM_HZ } from "../../../shared/src/constants.js";
+import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
+import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
+import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
+import { PUNCH, THROW, SLIDE } from "./tune.js";
 import { YARD, LOOT_SPAWNS, yardArena } from "./scene.js";
 import { stepPlayer } from "./rules.js";
-import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, type Material } from "./loot.js";
+import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
 
 export { SIM_DT, SIM_HZ };
 export const MAX_PLAYERS = 4;
@@ -38,7 +43,10 @@ export interface SimItem {
   id: number; kind: number; state: ItemState;
   /** the carrier's slot, or -1 */
   owner: number;
-  x: number; y: number; z: number; vy: number; yaw: number;
+  /** y is the BASE of the thing (its model's origin); the physics ball's centre is `itemRadius` above it */
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; spin: number;
+  /** who threw it (their slot) while it can still hit someone, else -1; ticks since it was let go */
+  by: number; air: number;
   homeX: number; homeY: number; homeZ: number;
   respawnT: number;
   /** still where it was put (on its shelf): no gravity */
@@ -59,10 +67,20 @@ export interface SimPlayer {
   invRev: number;
   connected: boolean;
   claiming: number;
+  /** ticks until the fist lands (0 = no punch on its way), where it was aimed, seconds until the next one */
+  punchT: number; punchYaw: number; punchCd: number; throwCd: number;
+  /** punches taken lately, and the seconds left before they're forgotten */
+  hits: number; hitT: number;
+  /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
+  deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage";
-/** `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash) */
-export interface Action { seq: number; k: ActionKind; item?: number }
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw";
+/**
+ * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
+ * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
+ * input it was made on (`at`). A throw with empty hands and `pocket` set takes the last thing you pocketed.
+ */
+export interface Action { seq: number; k: ActionKind; item?: number; yaw?: number; pitch?: number; c?: number; at?: number; pocket?: boolean }
 export type SimEvent =
   | { t: "grab"; item: number; kind: number; by: number; rivals: number[] }
   | { t: "lost"; item: number; p: number; to: number }
@@ -71,10 +89,68 @@ export type SimEvent =
   | { t: "sold"; by: number; kind: number; cash: number }
   | { t: "salvage"; by: number; kind: number }
   | { t: "respawn"; item: number }
-  | { t: "slip"; p: number };
+  | { t: "slip"; p: number }
+  /** a fist is on its way (everyone sees the wind-up), then what it did: who it hit (-1 = nobody), or what it booted */
+  | { t: "swing"; by: number }
+  | { t: "punch"; by: number; hit: number; ko: boolean; blocked: boolean; item: number }
+  | { t: "throw"; by: number; item: number; kind: number; speed: number }
+  /** a thrown thing hit a player; a thing hit the ground or a wall hard enough to hear */
+  | { t: "hit"; item: number; kind: number; p: number; by: number; speed: number }
+  | { t: "thud"; item: number; kind: number; speed: number }
+  | { t: "bonk"; p: number }
+  | { t: "bowl"; by: number; p: number };
 
 interface Claim { slot: number; dist: number }
 interface Contest { item: number; closeTick: number; claims: Claim[] }
+
+/** Is a ball of this size clear of every wall here? */
+export function clearOf(arena: ArenaLayout, x: number, y: number, z: number, r: number): boolean {
+  if (y - r < -0.01) return false;
+  for (const b of nearBoxes(arena, x, z, r + 0.5)) {
+    const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dy = Math.max(Math.abs(y - b.y) - b.h / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
+    if (dx * dx + dy * dy + dz * dz < r * r) return false;
+  }
+  return true;
+}
+/** Is there a wall between these two points (at this height)? */
+export function walled(arena: ArenaLayout, x0: number, z0: number, x1: number, z1: number, y: number): boolean {
+  const dx = x1 - x0, dz = z1 - z0;
+  for (const b of nearBoxes(arena, (x0 + x1) / 2, (z0 + z1) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
+    if (y < b.y - b.h / 2 || y > b.y + b.h / 2) continue;
+    let t0 = 0, t1 = 1;
+    const slab = (o: number, d: number, lo: number, hi: number) => {
+      if (Math.abs(d) < 1e-9) return o >= lo && o <= hi;
+      let a = (lo - o) / d, c = (hi - o) / d;
+      if (a > c) { const t = a; a = c; c = t; }
+      t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+      return t0 <= t1;
+    };
+    if (slab(x0, dx, b.x - b.w / 2, b.x + b.w / 2) && slab(z0, dz, b.z - b.d / 2, b.z + b.d / 2)) return true;
+  }
+  return false;
+}
+/**
+ * Where a thing let go by this player starts (its BASE): `reach` metres along (dx, dy, dz) from height `fromY` at the
+ * player, pulled back toward them until it's clear of the walls. So nothing is ever let go inside (or beyond) a wall.
+ */
+export function looseStart(arena: ArenaLayout, m: MoveState, kind: number, fromY: number, dx: number, dy: number, dz: number, reach: number): { x: number; y: number; z: number } {
+  const r = itemRadius(kind), lim = arena.halfSize - 1;
+  let x = m.x, y = Math.max(r, fromY), z = m.z;
+  for (const d of [reach, reach * 0.6, reach * 0.3, 0]) {
+    const cx = m.x + dx * d, cy = Math.max(r, fromY + dy * d), cz = m.z + dz * d;
+    if (d === 0 || (clearOf(arena, cx, cy, cz, r) && !walled(arena, m.x, m.z, cx, cz, cy))) { x = cx; y = cy; z = cz; break; }
+  }
+  return { x: Math.max(-lim, Math.min(lim, x)), y: y - r, z: Math.max((arena.southZ ?? -lim) + 1, Math.min(lim, z)) };
+}
+/** Everything about a throw the instant it leaves: the host uses this, and so does the thrower's own machine to show it at once. */
+export function throwStart(arena: ArenaLayout, m: MoveState, kind: number, yaw: number, pitch: number, c: number) {
+  const tier = LOOT[kind].carry, big = tier === "heave" || tier === "drag";
+  const speed = throwSpeed(kind, c), d = throwDir(kind, yaw, pitch);
+  const eye = m.y + (m.slideT > 0 ? PLAYER.slideEyeHeight : m.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - 0.15;
+  // a heave leaves from your chest, an arm's length out; anything else from beside your head
+  const o = looseStart(arena, m, kind, big ? m.y + 0.8 : eye, d.x, big ? 0 : d.y, d.z, big ? PLAYER.radius + itemRadius(kind) + 0.2 : THROW.reach);
+  return { x: o.x, y: o.y, z: o.z, vx: d.x * speed + m.vx * THROW.inherit, vy: d.y * speed, vz: d.z * speed + m.vz * THROW.inherit, speed };
+}
 
 /** A small seeded generator (mulberry32): the same seed gives the same match on every machine. */
 export function makeRng(seed: number): () => number {
@@ -92,6 +168,21 @@ const NEUTRAL = (seq: number, m: MoveState): MoveInput => ({ seq, mx: 0, mz: 0, 
 const noMats = (): Record<Material, number> => ({ wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 });
 const inRing = (m: MoveState, c: { x: number; z: number; r: number }) => { const dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
 
+/** A loose thing is a ball for collisions: half its height (so it rests with its base on the floor), within reason. */
+export const itemRadius = (kind: number): number => Math.max(0.08, Math.min(0.45, LOOT[kind].size[1] / 2));
+export const itemBounce = (kind: number): number => THROW.bounce[mainMaterial(LOOT[kind])] ?? 0.3;
+/** how fast a throw leaves your hands: `c` is how long you wound up (0..1) */
+export function throwSpeed(kind: number, c: number): number {
+  const [lo, hi] = THROW.speed[LOOT[kind].carry];
+  return lo + (hi - lo) * Math.max(0, Math.min(1, c));
+}
+/** The way a throw goes: where you look, lobbed up a little. A two-handed heave always goes forward and up. */
+export function throwDir(kind: number, yaw: number, pitch: number): { x: number; y: number; z: number } {
+  const big = LOOT[kind].carry === "heave" || LOOT[kind].carry === "drag";
+  const p = big ? 0.32 : Math.max(-1.4, Math.min(1.4, pitch)) + THROW.lob, c = Math.cos(p);
+  return { x: Math.sin(yaw) * c, y: Math.sin(p), z: Math.cos(yaw) * c };
+}
+
 export class Sim {
   tick = 0;
   readonly arena: ArenaLayout;
@@ -103,6 +194,7 @@ export class Sim {
   private rng: () => number;
   private events: SimEvent[] = [];
   private nextRec = 1;
+  private body: ItemBody = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, resting: false };
   /** every reward ever given (tests check nothing is paid twice): cash from a sale, or materials from salvage */
   readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean }[] = [];
 
@@ -115,7 +207,7 @@ export class Sim {
   }
 
   addItem(kind: number, x: number, y: number, z: number): SimItem {
-    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vy: 0, yaw: 0, homeX: x, homeY: y, homeZ: z, respawnT: 0, rest: true, moved: 0 };
+    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, by: -1, air: 0, homeX: x, homeY: y, homeZ: z, respawnT: 0, rest: true, moved: 0 };
     this.items.push(it);
     return it;
   }
@@ -127,7 +219,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, invRev: 1, connected: true, claiming: 0 };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -136,7 +228,7 @@ export class Sim {
     const p = this.players.get(slot);
     if (!p || p.connected === on) return;
     p.connected = on;
-    p.queue.length = 0;
+    p.queue.length = 0; p.deferred.length = 0; p.punchT = 0;
     if (!on) { this.putDownAll(p); this.unclaim(p); }
   }
   removePlayer(slot: number) {
@@ -165,13 +257,22 @@ export class Sim {
     if (!p || !p.connected || !a || !Number.isInteger(a.seq)) return false;
     if (a.seq <= p.actSeq) return false;
     p.actSeq = a.seq;
+    // a throw or a punch waits (a few ticks at most) for the movement input it was made on, so it leaves from where
+    // the player saw themselves standing, not from where the host had them a moment earlier
+    const at = Number(a.at) | 0;
+    if ((a.k === "throw" || a.k === "punch") && at > p.ackSeq && at - p.ackSeq <= 90 && p.deferred.length < 4) { p.deferred.push({ a, until: this.tick + 30 }); return true; }
+    this.apply(p, a);
+    return true;
+  }
+  private apply(p: SimPlayer, a: Action) {
     const n = Number(a.item) | 0;
     if (a.k === "grab") this.claim(p, n);
     else if (a.k === "drop") this.putDown(p);
     else if (a.k === "bank") this.bank(p);
     else if (a.k === "sell") this.sell(p, n);
     else if (a.k === "salvage") this.salvage(p, n);
-    return true;
+    else if (a.k === "punch") this.swing(p, Number(a.yaw));
+    else if (a.k === "throw") this.throwIt(p, a);
   }
 
   private dist(p: SimPlayer, it: SimItem): number {
@@ -215,7 +316,7 @@ export class Sim {
     const top = live.filter((cl) => cl.dist <= best + 0.01).sort((a, b) => a.slot - b.slot);
     const win = top.length === 1 ? top[0] : top[Math.floor(this.rng() * top.length)];
     const w = this.players.get(win.slot)!;
-    it.owner = w.slot; it.vy = 0; it.rest = false; it.moved = this.tick;
+    it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     if (LOOT[it.kind].carry === "pocket") { it.state = ItemState.Pocket; w.pockets.push(it.id); }
     else { it.state = ItemState.Held; w.held = it.id; }
     w.invRev++;
@@ -233,12 +334,17 @@ export class Sim {
     p.move.handsFull = !!tier;
   }
 
-  private release(p: SimPlayer, it: SimItem, spread = 0) {
-    const lim = this.arena.halfSize - 1;
+  /** Let a carried thing go: it becomes a loose physics body again (see `looseStart` for where it starts). */
+  private loose(p: SimPlayer, it: SimItem, fromY: number, dx: number, dy: number, dz: number, reach: number, vx: number, vy: number, vz: number, by = -1) {
+    const o = looseStart(this.arena, p.move, it.kind, fromY, dx, dy, dz, reach);
     it.state = ItemState.World; it.owner = -1; it.rest = false; it.moved = this.tick;
-    it.x = Math.max(-lim, Math.min(lim, p.move.x + Math.sin(p.move.yaw + spread) * 0.9));
-    it.z = Math.max((this.arena.southZ ?? -lim) + 1, Math.min(lim, p.move.z + Math.cos(p.move.yaw + spread) * 0.9));
-    it.y = p.move.y + 0.6; it.vy = 0; it.yaw = p.move.yaw;
+    it.x = o.x; it.y = o.y; it.z = o.z;
+    it.vx = vx; it.vy = vy; it.vz = vz; it.yaw = p.move.yaw; it.spin = 0; it.by = by; it.air = 0;
+  }
+  /** Put down, or spilled: out in front of you (`spread` fans several things out), with a little hop if `pop`. */
+  private release(p: SimPlayer, it: SimItem, spread = 0, pop = 0) {
+    const m = p.move, a = m.yaw + spread, sx = Math.sin(a), sz = Math.cos(a);
+    this.loose(p, it, m.y + 0.75, sx, 0, sz, 0.9, m.vx * 0.5 + sx * pop * 0.6, pop, m.vz * 0.5 + sz * pop * 0.6);
     this.events.push({ t: "drop", item: it.id, by: p.slot });
   }
   /** Q: put down what's in your hands, or (hands empty) the last thing you pocketed. */
@@ -257,6 +363,120 @@ export class Sim {
     if (p.held || p.pockets.length) p.invRev++;
     p.held = 0; p.pockets = [];
     this.carry(p);
+  }
+
+  /** What's in your hands, and one thing from a pocket, goes flying (a slip, a knockdown). */
+  private spill(p: SimPlayer) {
+    const ids = [p.held, p.pockets[p.pockets.length - 1]].filter((id) => id > 0);
+    if (p.held) p.held = 0;
+    else if (ids.length) p.pockets.pop();
+    if (ids.length === 2) p.pockets.pop();
+    ids.forEach((id, k) => this.release(p, this.item(id)!, k ? 1.2 : 0, 3.2));
+    if (ids.length) p.invRev++;
+    this.carry(p);
+  }
+  /** Knock a player over. Nothing can knock them down again until they've been back up for a while. */
+  private knock(p: SimPlayer, time: number) {
+    const m = p.move;
+    if (m.knockT > 0 || m.immuneT > 0) return false;
+    this.unclaim(p);
+    this.spill(p);
+    m.knockT = time; m.immuneT = time + PUNCH.immune; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
+    p.punchT = 0; p.hits = 0; p.hitT = 0;
+    return true;
+  }
+
+  /** Left click with empty hands: the fist is on its way (everyone sees the wind-up) and lands a moment later. */
+  private swing(p: SimPlayer, yaw: number) {
+    const m = p.move;
+    if (p.punchCd > 0 || p.punchT > 0 || p.held || m.knockT > 0 || m.stumbleT > 0 || m.slideT > 0 || m.mantleT > 0) return;
+    p.punchCd = PUNCH.cooldown;
+    p.punchT = Math.max(1, Math.round(PUNCH.windup * SIM_HZ));
+    p.punchYaw = Number.isFinite(yaw) ? yaw : m.yaw;
+    this.events.push({ t: "swing", by: p.slot });
+  }
+  /** Is (x, y, z) in front of this player's fist: in reach, inside the cone, about the same height, no wall between? */
+  private inFist(p: SimPlayer, x: number, y: number, z: number): number {
+    const m = p.move, dx = x - m.x, dz = z - m.z, d = Math.sqrt(dx * dx + dz * dz);
+    if (d > PUNCH.reach || Math.abs(y - m.y) > PUNCH.tall) return -1;
+    let ang = Math.atan2(dx, dz) - p.punchYaw;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+    if (Math.abs(ang) > PUNCH.cone && d > 0.6) return -1;
+    if (walled(this.arena, m.x, m.z, x, z, m.y + 1.0)) return -1;
+    return d + Math.abs(ang) * 1.5;
+  }
+  /** The fist lands: ONE target at most (the nearest in front), once. */
+  private landPunch(p: SimPlayer) {
+    const m = p.move;
+    if (m.knockT > 0 || p.held) return;
+    let best: SimPlayer | null = null, score = Infinity;
+    for (const o of this.players.values()) {
+      if (o === p || !o.connected || o.move.knockT > 0) continue;
+      const sc = this.inFist(p, o.move.x, o.move.y, o.move.z);
+      if (sc >= 0 && sc < score) { score = sc; best = o; }
+    }
+    if (!best) {
+      // nobody there: boot the nearest loose thing in front of you (not the big stuff)
+      let bit: SimItem | null = null; score = Infinity;
+      for (const it of this.items) {
+        if (it.state !== ItemState.World) continue;
+        const c = LOOT[it.kind].carry;
+        if (c === "heave" || c === "drag") continue;
+        const sc = this.inFist(p, it.x, it.y - 0.6, it.z);
+        if (sc >= 0 && sc < score) { score = sc; bit = it; }
+      }
+      if (bit) {
+        const fx = Math.sin(p.punchYaw), fz = Math.cos(p.punchYaw);
+        bit.rest = false; bit.vx = fx * PUNCH.punt; bit.vz = fz * PUNCH.punt; bit.vy = PUNCH.puntUp; bit.spin = (this.rng() * 2 - 1) * 9; bit.by = p.slot; bit.air = 0; bit.moved = this.tick;
+      }
+      this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: bit ? bit.id : 0 });
+      return;
+    }
+    const v = best.move;
+    if (v.immuneT > 0) { this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko: false, blocked: true, item: 0 }); return; }
+    const dx = v.x - m.x, dz = v.z - m.z, l = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+    v.vx += (dx / l) * PUNCH.shove; v.vz += (dz / l) * PUNCH.shove;
+    v.stumbleT = Math.max(v.stumbleT, PUNCH.flinch);
+    best.hits = best.hitT > 0 ? best.hits + 1 : 1;
+    best.hitT = PUNCH.window;
+    // off balance (sliding or in the air) or the third hit in a row: over you go
+    const offBalance = v.slideT > 0 || !v.grounded;
+    let ko = false;
+    if (best.hits >= PUNCH.count || offBalance) ko = this.knock(best, PUNCH.down);
+    if (!ko && best.held) { // what was in their hands pops out
+      this.unclaim(best);
+      const it = this.item(best.held)!;
+      best.held = 0; best.invRev++;
+      this.release(best, it, 0, 2.6);
+      it.vx += (dx / l) * 2; it.vz += (dz / l) * 2;
+      this.carry(best);
+    }
+    if (ko) p.punchCd = PUNCH.afterKo;
+    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, blocked: false, item: 0 });
+  }
+
+  /** Throw what's in your hands (or, hands empty and `pocket` set, the last thing you pocketed). */
+  private throwIt(p: SimPlayer, a: Action) {
+    const m = p.move;
+    if (p.throwCd > 0 || m.knockT > 0 || m.mantleT > 0) return;
+    const id = p.held || (a.pocket ? p.pockets[p.pockets.length - 1] : 0);
+    const it = id ? this.item(id) : undefined;
+    if (!it) return;
+    this.unclaim(p);
+    if (p.held === id) p.held = 0; else p.pockets.pop();
+    p.invRev++;
+    const tier = LOOT[it.kind].carry, big = tier === "heave" || tier === "drag";
+    const yaw = Number.isFinite(a.yaw) ? Number(a.yaw) : m.yaw, pitch = Number.isFinite(a.pitch) ? Number(a.pitch) : 0;
+    const t = throwStart(this.arena, m, it.kind, yaw, pitch, Number.isFinite(a.c) ? Number(a.c) : 0);
+    it.state = ItemState.World; it.owner = -1; it.rest = false; it.moved = this.tick;
+    it.x = t.x; it.y = t.y; it.z = t.z; it.vx = t.vx; it.vy = t.vy; it.vz = t.vz; it.by = p.slot; it.air = 0;
+    const speed = t.speed;
+    it.yaw = yaw; it.spin = (this.rng() * 2 - 1) * (big ? 3 : 9);
+    if (THROW.stagger[tier]) m.stumbleT = Math.max(m.stumbleT, THROW.stagger[tier]);
+    p.throwCd = THROW.cooldown;
+    this.carry(p);
+    this.events.push({ t: "throw", by: p.slot, item: it.id, kind: it.kind, speed });
   }
 
   /** At your own fort's mat: everything you carry leaves the world and becomes records in your stash. */
@@ -314,19 +534,36 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         const inp = p.queue.shift()!;
-        if (stepPlayer(p.move, inp, this.arena)) { // a slip: what's in your hands goes flying, and one thing from a pocket
+        const ev = stepPlayer(p.move, inp, this.arena);
+        if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
-          const ids = [p.held, p.pockets[p.pockets.length - 1]].filter((id) => id > 0);
-          if (p.held) p.held = 0;
-          else if (ids.length) p.pockets.pop();
-          if (ids.length === 2) p.pockets.pop();
-          ids.forEach((id, k) => this.release(p, this.item(id)!, k ? 1.2 : 0));
-          if (ids.length) p.invRev++;
-          this.carry(p);
+          this.spill(p);
+          p.punchT = 0;
           this.events.push({ t: "slip", p: p.slot });
-        }
+        } else if (ev === "bonk") this.events.push({ t: "bonk", p: p.slot });
         p.ackSeq = inp.seq;
         p.allowance--; n++;
+        while (p.deferred.length && p.deferred[0].a.at! <= p.ackSeq) this.apply(p, p.deferred.shift()!.a);
+      }
+      while (p.deferred.length && p.deferred[0].until <= this.tick) this.apply(p, p.deferred.shift()!.a);
+      if (p.punchCd > 0) p.punchCd -= SIM_DT;
+      if (p.throwCd > 0) p.throwCd -= SIM_DT;
+      if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) p.hits = 0;
+      if (p.punchT > 0 && --p.punchT === 0) this.landPunch(p);
+    }
+    // BOWLING: a fast belly slide into someone who's standing takes their legs out
+    for (const a of this.players.values()) {
+      const m = a.move, sp = Math.sqrt(m.vx * m.vx + m.vz * m.vz);
+      if (!a.connected || m.slideT <= 0 || sp < SLIDE.bowlSpeed) continue;
+      for (const b of this.players.values()) {
+        const v = b.move;
+        if (b === a || !b.connected || v.knockT > 0 || v.immuneT > 0 || v.slideT > 0 || Math.abs(v.y - m.y) > 1) continue;
+        const dx = v.x - m.x, dz = v.z - m.z, d = Math.sqrt(dx * dx + dz * dz);
+        if (d > SLIDE.bowlReach || dx * m.vx + dz * m.vz <= 0) continue;
+        if (!this.knock(b, SLIDE.bowlDown)) continue;
+        v.vx = m.vx * 0.5; v.vz = m.vz * 0.5;
+        m.vx *= SLIDE.bowlKeep; m.vz *= SLIDE.bowlKeep;
+        this.events.push({ t: "bowl", by: a.slot, p: b.slot });
       }
     }
     if (this.contests.length) {
@@ -339,19 +576,56 @@ export class Sim {
     for (const it of this.items) {
       if (it.state === ItemState.Held || it.state === ItemState.Pocket) {
         const p = this.players.get(it.owner);
-        if (!p) { it.state = ItemState.World; it.owner = -1; it.rest = false; it.moved = this.tick; continue; }
+        if (!p) { it.state = ItemState.World; it.owner = -1; it.rest = false; it.vx = it.vy = it.vz = 0; it.by = -1; it.moved = this.tick; continue; }
         const at = it.state === ItemState.Pocket ? { fwd: 0, up: 0.6 } : LOOT[it.kind].carry === "hands" ? CARRY_AT.hands : CARRY_AT.heave;
         it.x = p.move.x + Math.sin(p.move.yaw) * at.fwd; it.z = p.move.z + Math.cos(p.move.yaw) * at.fwd;
         it.y = p.move.y + at.up; it.yaw = p.move.yaw; it.moved = this.tick;
       } else if (it.state === ItemState.World) {
         if (it.rest) continue;
-        const g = groundHeightAt(it.x, it.z, this.arena.boxes, it.y + 0.3);
-        if (it.y > g) { it.vy -= 26 * SIM_DT; it.y = Math.max(g, it.y + it.vy * SIM_DT); it.moved = this.tick; }
-        else { it.y = g; it.vy = 0; it.rest = true; it.moved = this.tick; }
+        this.stepLoose(it);
       } else if ((it.respawnT -= SIM_DT) <= 0) {
-        it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vy = 0; it.rest = true; it.moved = this.tick;
+        it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = true; it.moved = this.tick;
         this.events.push({ t: "respawn", item: it.id });
       }
+    }
+  }
+
+  /** One step of a loose thing: gravity, bounces, friction, sleep; and whether it just hit somebody. */
+  private stepLoose(it: SimItem) {
+    const r = itemRadius(it.kind), b = this.body;
+    b.x = it.x; b.y = it.y + r; b.z = it.z; b.vx = it.vx; b.vy = it.vy; b.vz = it.vz; b.rot = it.yaw; b.spin = it.spin; b.resting = false;
+    const res = stepItem(b, r, itemBounce(it.kind), this.arena, SIM_DT);
+    it.x = b.x; it.y = b.y - r; it.z = b.z; it.vx = b.vx; it.vy = b.vy; it.vz = b.vz; it.yaw = b.rot; it.spin = b.spin;
+    it.moved = this.tick; it.air++;
+    if (res.outOfBounds) { // over the fence: it turns up back where it came from
+      it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.respawnT = RESPAWN_S;
+      return;
+    }
+    if (res.impact > 3.5) this.events.push({ t: "thud", item: it.id, kind: it.kind, speed: Math.round(res.impact * 10) / 10 });
+    if (b.resting) { it.rest = true; it.by = -1; it.vx = it.vy = it.vz = 0; it.spin = 0; return; }
+    if (it.by < 0) return;
+    const sp = Math.sqrt(it.vx * it.vx + it.vy * it.vy + it.vz * it.vz);
+    if (sp < THROW.hitSpeed) { if (it.air > 20) it.by = -1; return; } // too slow to hurt anyone now
+    for (const p of this.players.values()) {
+      const m = p.move;
+      if (p.slot === it.by || !p.connected) continue;
+      const lo = m.y + 0.3, hi = m.y + (m.knockT > 0 || m.slideT > 0 ? 0.5 : m.crouching ? 0.9 : 1.4);
+      const cy = Math.max(lo, Math.min(hi, b.y)), dx = b.x - m.x, dy = b.y - cy, dz = b.z - m.z, reach = r + PLAYER.radius;
+      if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
+      // ONE hit: it bounces off them and can't hit anyone else on this throw
+      const by = it.by, hl = Math.max(0.01, Math.sqrt(it.vx * it.vx + it.vz * it.vz)), nx = it.vx / hl, nz = it.vz / hl;
+      it.by = -1;
+      it.vx *= -0.25; it.vz *= -0.25; it.vy = Math.max(it.vy, 2);
+      if (m.knockT <= 0 && m.immuneT <= 0) {
+        const mass = THROW.mass[LOOT[it.kind].carry];
+        m.vx += nx * (2 + 6 * mass); m.vz += nz * (2 + 6 * mass);
+        if (mass > 0.3) {
+          m.stumbleT = Math.max(m.stumbleT, 0.3);
+          if (p.held) { const h = this.item(p.held)!; this.unclaim(p); p.held = 0; p.invRev++; this.release(p, h, 0, 2.6); this.carry(p); }
+        }
+      }
+      this.events.push({ t: "hit", item: it.id, kind: it.kind, p: p.slot, by, speed: Math.round(sp * 10) / 10 });
+      break;
     }
   }
 
@@ -401,7 +675,7 @@ export class Sim {
   hash(): string {
     const r = (v: number) => Math.round(v * 1e6) / 1e6;
     const ps = [...this.players.values()].map((p) => [p.slot, r(p.move.x), r(p.move.y), r(p.move.z), r(p.move.vx), r(p.move.vz), p.held, p.pockets.join("."), p.bank.length, p.cash, p.ackSeq, p.actSeq]);
-    const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z)]);
+    const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
     return JSON.stringify([this.tick, ps, is]);
   }
 }
