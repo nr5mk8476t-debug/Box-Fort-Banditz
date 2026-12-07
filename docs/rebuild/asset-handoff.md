@@ -63,6 +63,11 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB5 (game): loot can now be **thrown, punted and bounced** (`docs/rebuild/RB5-slapstick.md`). Nothing to change in
+  your models. Two things the game now reads from them: a loose thing's collision ball is HALF ITS HEIGHT (clamped
+  8 to 45 cm), so a model's origin must stay at its base or it will rest sunk into the floor; and how bouncy it is
+  comes from its biggest scrap material (rubber bounces, electronics thud). The people are still beans built in the
+  game; the gloves are too (`rebuild/src/render/hands.ts`).
 - RB3 (game): **Blake has gone back to the ORIGINAL look** (his words and answers: `docs/rebuild/RB3-original-look.md`):
   bean characters, thick dark outlines on everything, flat bold colours. For your assets he chose "keep the shapes,
   restyle them". In the game that is already done by the shader (`rebuild/src/render/look.ts`: flat cel shading, no

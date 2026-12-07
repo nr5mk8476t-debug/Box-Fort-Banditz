@@ -61,9 +61,27 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     a match by URL (`?solo`, `?host`, `?join=CODE` with `test=1`); people use the menu or an invite link (`?room=CODE`).
   - Keys are the old game's: Q dodge, G drop, C crouch (never Ctrl); X salvages; F is kept for throwing.
   - `node tests/rb-menu-shots.mjs <dir>` takes the menu and first-person screenshots.
-- **Waiting on Blake:** a play of `/v2/` and his verdict on the feel (RB4), the look (the beans, the dressed Screw Loose
-  first), the layouts and aisle widths. Next from the old game: throwing and punching, then M3's cops (THE DUCK RUN,
-  proposal section 7).
+- **RB5 (done):** the belly slide, punching and throwing. Read `docs/rebuild/RB5-slapstick.md` (every rule, with its
+  reason, and Blake's brief).
+  - **Tune in `rebuild/src/sim/tune.ts`** (SLIDE, PUNCH, THROW). The base movement numbers are still the old game's
+    (`shared/src/constants.ts`); the rebuild's own movement rules wrap them in `sim/rules.ts` (`stepPlayer`: the flop,
+    the dive's speed, the wall bonk, kerbs), which the host AND each player's prediction run.
+  - A loose thing is a physics body (the old game's `shared/src/itemPhysics.ts`); `SimItem.y` is its BASE. Asleep
+    (`rest`) = not simulated, not sent.
+  - Punch and throw are actions (`Sim.swing`, `landPunch`, `throwIt`); they carry `at`, the movement step they were
+    made on. `throwStart` is shared so `ClientSession.throwIt` can fly your own throw at once (the "ghost").
+  - Controls: click = punch (empty hands) or hold to throw (full hands); F = throw, from a pocket if hands are empty;
+    SHIFT+C = belly slide.
+  - `render/hands.ts`: the gloves, two bones, one draw. `Bean.cue` / `View.cue` start one-off moves (punch, throw,
+    hit, bonk). `View.burst` = impact stars.
+  - Solo has a sparring dummy (`?bots=0..3`; never in tests unless asked).
+  - Tests: `rebuild/test/gym.ts` (the test course), `moves.test.ts`, `moves-net.test.ts`. Numbers:
+    `npx tsx tools/move-report.ts` and `tools/sim-bench.ts` from `rebuild/`.
+  - Clips: `node tests/rb-clips.mjs <dir>` (frame-exact, via `?clock=manual`); gloves: `node tests/rb-hands-shots.mjs <dir>`.
+  - Known: others don't see a throw being wound up (the snapshot's flag byte is full); no true slopes.
+- **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
+  distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
+  Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with

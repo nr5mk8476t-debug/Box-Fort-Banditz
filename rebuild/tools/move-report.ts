@@ -54,7 +54,7 @@ const slide = (runFor: number, sprint: boolean) => {
 };
 {
   const a = slide(1.5, true); row("Belly slide from a full sprint", `${f(a.dist)} m in ${f(a.t)} s`, `in at ${f(a.v0)} m/s, dive at ${f(a.v1)}`);
-  const b = slide(0.22, true); row("Belly slide from a short run-up", `${f(b.dist)} m in ${f(b.t)} s`, `in at ${f(b.v0)} m/s, dive at ${f(b.v1)}`);
+  const b = slide(0.13, true); row("Belly slide from a short run-up", `${f(b.dist)} m in ${f(b.t)} s`, `in at ${f(b.v0)} m/s, dive at ${f(b.v1)}`);
   const c = slide(0.05, true); row("The flop (sprint + crouch from nearly standing)", `${f(c.dist)} m in ${f(c.t)} s`, `in at ${f(c.v0)} m/s, flop at ${f(c.v1)}`);
   const g = new Gym(); g.place(0, 0, GYM.wallZ - 9, N); g.seconds(0.7, { 0: () => ({ mz: 1, sprint: true }) }); g.run(1, { 0: () => ({ mz: 1, sprint: true, crouch: true }) });
   let t = 0; while (!g.took("bonk").length && t < 120) { g.run(1); t++; }
@@ -62,7 +62,7 @@ const slide = (runFor: number, sprint: boolean) => {
   row("Belly slide into a wall", g.took("bonk").length ? `bonk: bounced back at ${f(back)} m/s, dazed ${f(u / 60)} s` : "NO BONK", `stopped ${f(GYM.wallZ - g.at(0).z)} m from the wall`);
 }
 // ---- throwing
-for (const [name, kind] of [["a can of beans (pocket)", KIND.can], ["the toaster (hands)", KIND.toaster], ["THE GOLDEN DUCK (heave)", KIND.duck], ["the washer (drag)", KIND.washer]] as const) {
+for (const [name, kind] of [["a can of beans (pocket)", KIND.can], ["the toaster (hands)", KIND.toaster], ["THE GOLDEN DUCK (a drag)", KIND.duck]] as const) {
   for (const c of [0, 1]) {
     const g = new Gym(); g.place(0, 0, -15, N);
     const it = g.give(0, kind);

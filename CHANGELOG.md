@@ -2,6 +2,38 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB5: the belly slide, punching and throwing; smaller gloves; a sparring dummy (2026-12-07)
+
+Blake: the look is right, now make moving fun: "if running, sliding, punching and throwing feel bad, the game will
+become boring." Full write-up, every rule and every tuning number: `docs/rebuild/RB5-slapstick.md`.
+- **Movement** was measured and left as it is (0.13 s to walking speed, a 0.28 s skid from a sprint): it is already
+  quick with a little weight. New tests cover walls at an angle, corners, a doorway, kerbs and low steps.
+- **The belly slide** (sprint, then C): a dive whose speed and length depend on how fast you came in (8.7 m from a
+  full sprint); a short FLOP if you aren't up to speed; a BONK off a wall (bounce back, stars, never inside the wall);
+  it carries on over kerbs; a slide into someone standing bowls them over. The bean launches, splats and wobbles
+  along the floor; your gloves reach out in front.
+- **Punching** (click, empty hands): a 0.1 s wind-up, one target, never through a wall, 0.5 s between punches. A hit
+  shoves, and knocks what they hold out of their hands. The third hit floors them; one is enough if they are sliding
+  or in the air. No stun-locking: 2.5 s of immunity after getting up.
+- **Throwing** (hold click or F, let go): a tap tosses, 0.7 s is the full throw. Small things fly 12 m, a toaster 9,
+  THE GOLDEN DUCK about 2. Things bounce by what they are made of, come to rest and go to sleep. A hit shoves a
+  player; it never knocks them down. F with empty hands throws from a pocket.
+- **Your own throw shows at once** and ends within 2 cm of where the host puts it (tested at 110 ms with jitter).
+- **The gloves** are smaller and rounder and each hand moves on its own; what you carry sits between them.
+- **Solo has a sparring dummy** ("Dummy Dave") to punch, bowl over and throw things at.
+- **Sounds, impact stars and big comic words** (POW! BONK! STRIKE!) for all of it.
+- **Tests:** 87 headless pass (32 new, in a test gym); typecheck passes; the two-browser e2e gained 12 checks,
+  all passing at 0 ms on the first run (the final runs at 0 and 110 ms are noted in the next commit).
+- **Performance:** draws unchanged (43; one more while impact stars show). The host's step is 0.02 to 0.03 ms even
+  with 85 things thrown at once. Sleeping things are not simulated or sent. The game's code grew 153 to 180 KB. Frame
+  times on this software-rendering box are relative only and were not re-measured.
+- **Clips** (frame-exact, 30 pictures a second): `screenshots/rb5/clips/`. Glove sheets at three view angles and three
+  screen shapes: `screenshots/rb5/`.
+- **Not judged:** the feel. No screen, speakers or hands here; the rules, numbers and pictures are checked, the feel
+  needs Blake.
+- **Not done:** others can't see you winding up a throw; no true slopes (the engine has boxes); staff, cops, people
+  and traffic.
+
 ## RB4: it plays like the old game: the same feel, sounds and music, and a new main menu (2026-12-06)
 
 Blake: "I want it to practically play like the old game, implement a newer version of the main menu and also add the
