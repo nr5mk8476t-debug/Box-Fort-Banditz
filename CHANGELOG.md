@@ -23,7 +23,7 @@ become boring." Full write-up, every rule and every tuning number: `docs/rebuild
 - **Solo has a sparring dummy** ("Dummy Dave") to punch, bowl over and throw things at.
 - **Sounds, impact stars and big comic words** (POW! BONK! STRIKE!) for all of it.
 - **Tests:** 87 headless pass (32 new, in a test gym); typecheck passes; the two-browser e2e gained 12 checks,
-  all passing at 0 ms on the first run (the final runs at 0 and 110 ms are noted in the next commit).
+  62/62 at 0 ms and 63/63 at 110 ms.
 - **Performance:** draws unchanged (43; one more while impact stars show). The host's step is 0.02 to 0.03 ms even
   with 85 things thrown at once. Sleeping things are not simulated or sent. The game's code grew 153 to 180 KB. Frame
   times on this software-rendering box are relative only and were not re-measured.
