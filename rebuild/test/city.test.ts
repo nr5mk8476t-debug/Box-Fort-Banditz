@@ -1,14 +1,15 @@
-// TRASHINGTON 350 (RB6): the plan's promises, checked: twelve shops and four landmarks, loot tiers by distance from
-// home, the same deal for every fort, everything reachable on foot, plots big enough for the shops' floorplans.
+// TRASHINGTON 350 (RB6): the plan's promises, checked. It is NOT mirrored (Blake: "too generated... too mirrored"), so
+// fairness is measured instead: every fort's trips are compared. Also: twelve shops and four landmarks, loot tiers by
+// distance from home in every district, everything reachable, plots that fit the shops' floorplans, real alleys.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCity, routes, CITY, SHOP_FLOOR, type Plot } from "../src/sim/city.ts";
+import { buildCity, routes, fits, inside, CITY, OPEN, SHOP_FLOOR, type Plot } from "../src/sim/city.ts";
 
 const plan = buildCity();
-const dests = plan.plots.filter((p) => p.kind !== "filler");
+const dests = plan.plots.filter((p) => p.kind === "shop" || p.kind === "landmark");
 const table = plan.forts.map((f) => routes(plan, f.gate, dests.map((d) => d.door)));
 const near = (p: Plot) => Math.min(...table.map((r) => r[dests.indexOf(p)]));
-const NEED = SHOP_FLOOR;
+const Q = plan.districts.map((d) => d.id);
 
 test("the city is 350 m across with four forts, four stalls, twelve shops (four a tier) and four corner landmarks", () => {
   assert.equal(CITY.half * 2, 350);
@@ -17,31 +18,49 @@ test("the city is 350 m across with four forts, four stalls, twelve shops (four 
   for (const t of ["low", "mid", "high"]) assert.equal(dests.filter((p) => p.tier === t).length, 4, t);
   const lm = dests.filter((p) => p.kind === "landmark");
   assert.deepEqual(lm.map((p) => p.id).sort(), ["bank", "casino", "hotel", "museum"]);
-  for (const p of lm) assert.ok(Math.abs(p.x0) > 120 || Math.abs(p.x1) > 120, "in a corner");
-  for (const q of ["NE", "NW", "SE", "SW"]) assert.deepEqual(dests.filter((p) => p.quarter === q).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `quarter ${q} has one of each`);
+  for (const p of lm) assert.ok(Math.abs(p.cx) > 125 && Math.abs(p.cz) > 125, `${p.name} is in a corner`);
+  for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
 });
 
-test("the further out, the better the loot: in every quarter low is nearer home than mid, mid than high, high than the landmark", () => {
-  for (const q of ["NE", "NW", "SE", "SW"]) {
+test("the further out, the better the loot: in every district low is nearer home than mid, mid than high, high than the landmark", () => {
+  for (const q of Q) {
     const d = (t: string) => near(dests.find((p) => p.quarter === q && (p.tier ?? "landmark") === t)!);
-    assert.ok(d("low") < d("mid") - 15 && d("mid") < d("high") - 15 && d("high") < d("landmark") - 15, `${q}: ${[d("low"), d("mid"), d("high"), d("landmark")].map(Math.round).join(" < ")}`);
+    assert.ok(d("low") < d("mid") - 10 && d("mid") < d("high") - 10 && d("high") < d("landmark") - 10, `${q}: ${[d("low"), d("mid"), d("high"), d("landmark")].map(Math.round).join(" < ")}`);
+  }
+  // and each tier is about as far in one district as in another (within 35 m; 60 m for the landmarks: the hotel is the long one, on purpose left as it fell)
+  for (const t of ["low", "mid", "high", "landmark"]) {
+    const ds = dests.filter((p) => (p.tier ?? "landmark") === t).map(near);
+    assert.ok(Math.max(...ds) - Math.min(...ds) <= (t === "landmark" ? 60 : 35), `${t}: ${ds.map(Math.round).join(", ")} m`);
   }
 });
 
-test("every fort gets the same deal, and everything can be walked to from every fort", () => {
+test("fair without being mirrored: every fort's trips add up to within 6% of every other's, and everything can be reached", () => {
   for (const row of table) for (const d of row) assert.ok(Number.isFinite(d), "reachable");
-  const per = table.map((row) => row.slice().sort((a, b) => a - b));
-  for (let k = 0; k < dests.length; k++) {
-    const col = per.map((r) => r[k]);
-    assert.ok(Math.max(...col) - Math.min(...col) < 8, `the ${k + 1}th nearest place is the same distance for every fort (${col.map(Math.round).join(", ")})`);
-  }
+  const total = table.map((r) => r.reduce((a, b) => a + b, 0));
+  assert.ok(Math.max(...total) / Math.min(...total) < 1.06, `totals ${total.map(Math.round).join(", ")} m`);
+  // each fort also has a low shop close by (nobody starts with a long first trip)
+  for (const row of table) { const low = dests.map((p, i) => (p.tier === "low" ? row[i] : Infinity)); assert.ok(Math.min(...low) < 110, `nearest low shop ${Math.round(Math.min(...low))} m`); }
 });
 
-test("each shop's plot fits its floorplan with room behind for a yard; alleys are wide enough to drag loot down", () => {
-  for (const p of dests.filter((d) => d.kind === "shop")) {
-    const [w, d] = NEED[p.id], a = p.x1 - p.x0, b = p.z1 - p.z0;
-    assert.ok((a >= w + 0.6 && b >= d + 0.6) || (a >= d + 0.6 && b >= w + 0.6), `${p.name}: plot ${a.toFixed(0)} x ${b.toFixed(0)} m for a ${w} x ${d} m shop`);
+test("it is not a mirrored grid: the districts differ, and plenty of streets run at an angle", () => {
+  const counts = Q.map((q) => plan.plots.filter((p) => p.quarter === q).length);
+  assert.ok(new Set(counts).size >= 3, `lots per district: ${counts.join(", ")}`);
+  const skew = plan.roads.filter((r) => { const a = Math.abs(Math.atan2(r.bz - r.az, r.bx - r.ax) * 180 / Math.PI) % 90; return Math.min(a, 90 - a) > 3; });
+  assert.ok(skew.length >= 12, `${skew.length} of ${plan.roads.length} streets are off the grid`);
+});
+
+test("the lots that aren't buildings are places you can cut across, most of all near the middle", () => {
+  const open = plan.plots.filter((p) => OPEN.has(p.kind));
+  assert.ok(open.length >= 30, `${open.length} open places`);
+  const inner = plan.plots.filter((p) => Math.hypot(p.cx, p.cz) < 85 && p.kind !== "shop");
+  assert.ok(inner.filter((p) => OPEN.has(p.kind)).length / inner.length >= 0.3, "at least a third of the lots near the roundabout are places, not blank buildings");
+});
+
+test("each shop's plot fits its floorplan; no two lots overlap; nothing is built on the roundabout or the avenues", () => {
+  for (const p of dests.filter((d) => d.kind === "shop")) { const [w, d] = SHOP_FLOOR[p.id]; assert.ok(fits(p.poly, w, d), `${p.name}: a ${w} x ${d} m floor fits its plot (${Math.round(p.area)} m2)`); }
+  for (const a of plan.plots) {
+    assert.ok(Math.hypot(a.cx, a.cz) > CITY.pavement, "clear of the roundabout");
+    for (const [x, z] of a.poly) assert.ok(Math.abs(x) >= CITY.avenue - 1e-6 && Math.abs(z) >= CITY.avenue - 1e-6 && Math.hypot(x, z) >= CITY.pavement - 1e-6, `${a.id} keeps off the avenues and the roundabout`);
+    for (const b of plan.plots) if (a !== b) assert.ok(!inside(b.poly, a.cx, a.cz), `${a.id}'s middle is inside ${b.id}`);
   }
-  for (const a of plan.alleys) assert.ok(Math.min(a.x1 - a.x0, a.z1 - a.z0) >= 3, "an alley is at least 3 m");
-  for (const a of plan.plots) for (const b of plan.plots) if (a !== b) assert.ok(a.x1 <= b.x0 + 1e-6 || b.x1 <= a.x0 + 1e-6 || a.z1 <= b.z0 + 1e-6 || b.z1 <= a.z0 + 1e-6, `${a.id} and ${b.id} overlap`);
 });

@@ -30,15 +30,31 @@ His words, tidied only for spelling, from the chat after RB5.
 - "You build it whichever way that you want to, up to you. Always keep in mind for optimisation, I trust you for your
   game building skills and do what you think is the best for making this game."
 
-## What the first plan does with this (see README.md and map.svg)
-- 350 x 350 m; a roundabout with a 24 m market plaza (SELL, BUY, CRAFT, SCRAP) and four fort plots 19 m across.
-- Two avenues through the middle, two ring streets: three rings of blocks. Each quarter has one low, one mid and one
-  high shop (his twelve) and its landmark in the corner. The four quarters are mirror images, so no fort is better
-  placed.
-- Every block has alleys through it; a shop's block has a back lane behind the shop.
+## His verdict on the first plan (a mirrored grid), 2026-12-07
+- "It's not too bad. I don't mind the forts and the roundabout."
+- "The low tier area looks a little bit weird, like with all the grey bits that are not really being used up... if we
+  could turn that into something."
+- "It just looks a little bit too... I know this is really ironic, but **too boxy**... It just looks a little bit **too
+  generated**... too **mirrored** and synergized. We need **a bit more life and a bit more unpredictability**."
+- The 19 m fort plots: "I'm not too sure until I actually play and give it a feel."
+- "It does not matter which landmark is in which corner."
+- Landmark names: "you can make them up. Just make them silly and box fort-like, comedy-like, just how all the other
+  names have been. Just really stupid, really goofy."
+
+## What plan v2 does with that (see README.md and map.png)
+- **Nothing is mirrored.** Each quarter is its own district with its own street pattern:
+  THE LANES (crooked market lanes), TERRACE ROWS (long rows with back alleys), THE YARDS (sheds and scrapyards on a
+  skewed grid, with Skint Boulevard running at the casino), POSH END (a crescent and avenues fanning out).
+- **Fair by measurement, not by symmetry:** every fort's sixteen trips add up to within 2% of each other (the test
+  allows 6%), and in every district low is nearer than mid, mid than high, high than the landmark.
+- **The grey lots are places:** car parks, greens, allotments, playgrounds, scrapyards, ball courts. You can cut
+  across them. About half the lots near the roundabout are places.
+- **Landmarks:** THE MUSEUM OF OLD TAT, THE BIG PIGGY BANK, CASINO ROYALLY SKINT, HOTEL COST-A-LOT.
+- **Streets have names:** Binbag Avenue, Trolley Road, Stain Way, Wonky Row, Grubb Street, Mouldy Lane, Damp Street,
+  Soggy Road, Leaky Avenue, Drizzle Row, Skint Boulevard, Rust Road, Clank Street, Oily Way, Sprocket Lane, Swanky
+  Crescent, Upper Crust, Fancy Walk, La-Di-Da Lane.
 
 ## Open questions for Blake
-1. The low shops sit right on the roundabout (5 seconds from home). Too easy, or right for the first minutes?
-2. Fort plots are 19 m across. Big enough for the expansion he has in mind?
-3. The landmarks' real names (they are THE MUSEUM, THE BANK, THE CASINO, THE LUXURY HOTEL for now).
-4. Which landmark in which corner, or doesn't it matter?
+1. Is v2 lively enough, or should it go further (more diagonals, a curved street, a canal or railway cutting through)?
+2. Do the four districts' characters suit him?
+3. The landmark and street names: keep, or swap any?

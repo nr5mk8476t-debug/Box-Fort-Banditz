@@ -2,7 +2,23 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
-## RB6 (the plan): Trashington 350, laid out and measured (2026-12-07)
+## RB6 (the plan, v2): Trashington 350 with four districts, nothing mirrored (2026-12-07)
+
+Blake on v1: "too boxy... too generated... too mirrored... we need a bit more life and a bit more unpredictability",
+and the grey lots near the middle should be "turned into something".
+- **Four districts, each with its own street pattern:** THE LANES (crooked lanes), TERRACE ROWS (long rows and back
+  alleys), THE YARDS (a skewed grid and Skint Boulevard, straight at the casino), POSH END (a crescent and a fan of
+  avenues). Streets run at their own angles and are named.
+- **Lots that aren't buildings are places:** 45 car parks, greens, allotments, playgrounds, scrapyards and ball
+  courts you can cut across; about half the lots near the roundabout.
+- **Landmarks named:** THE MUSEUM OF OLD TAT, THE BIG PIGGY BANK, CASINO ROYALLY SKINT, HOTEL COST-A-LOT.
+- **Fair by measurement:** each fort's sixteen trips total 2,164 to 2,207 m (2% apart). Nearest fort to a low shop
+  44 to 73 m, mid 86 to 113, high 140 to 151, a landmark 170 to 226 (the hotel is the long one).
+- **Tests:** 93 headless pass (6 for the plan: tiers in order in every district, fairness within 6%, not a mirrored
+  grid, places near the middle, every shop's floor fits its plot, nothing overlaps).
+- Still a plan: the game loads the yard and one street. No performance change.
+
+## RB6 (the plan, v1): Trashington 350, laid out and measured (2026-12-07)
 
 Blake: a 350 m map; four box forts round a roundabout in the middle with a four-stall market; low, mid and high loot
 the further out you go; a landmark in each corner (museum, bank, casino, luxury hotel); alleys and back lanes for

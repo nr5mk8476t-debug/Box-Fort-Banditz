@@ -2,7 +2,7 @@
 // (docs/rebuild/city350/map.svg) and the walked distances and times (docs/rebuild/city350/README.md) from the plan in
 // src/sim/city.ts. Paces are measured with the game's real movement code; routes go round the buildings.
 import { writeFileSync, mkdirSync } from "node:fs";
-import { buildCity, routes, CITY, type Plot } from "../src/sim/city.ts";
+import { buildCity, routes, CITY, OPEN, type Plot, type LotKind } from "../src/sim/city.ts";
 import { makeMoveState, stepMovement } from "../../shared/src/movement.ts";
 import { CARRY } from "../src/sim/loot.ts";
 import type { ArenaLayout } from "../../shared/src/arena.ts";
@@ -21,71 +21,93 @@ function pace(carryMul: number, heavy: boolean): number {
 const PACE = { empty: pace(1, false), hands: pace(CARRY.hands.speed, false), heave: pace(CARRY.heave.speed, true), drag: pace(CARRY.drag.speed, true) };
 
 // ---- distances from each fort's gate
-const dests = plan.plots.filter((p) => p.kind !== "filler");
+const dests = plan.plots.filter((p) => p.kind === "shop" || p.kind === "landmark");
 const table = plan.forts.map((f) => routes(plan, f.gate, dests.map((d) => d.door)));
-const stat = (p: Plot) => { const i = dests.indexOf(p), ds = table.map((r) => r[i]); return { near: Math.min(...ds), far: Math.max(...ds), all: ds }; };
+const stat = (p: Plot) => { const i = dests.indexOf(p), ds = table.map((r) => r[i]); return { near: Math.min(...ds), far: Math.max(...ds) }; };
 const secs = (m: number, v: number) => Math.round(m / v);
 
 // ---- the map
-const S = 2.6, H = CITY.half, px = (x: number) => ((x + H) * S).toFixed(1), pz = (z: number) => ((H - z) * S).toFixed(1), W = H * 2 * S;
+const S = 3, H = CITY.half, px = (x: number) => ((x + H) * S).toFixed(1), pz = (z: number) => ((H - z) * S).toFixed(1), W = H * 2 * S;
 const TIER = { low: "#8fd08a", mid: "#ffd166", high: "#ff8a5c" } as const;
-let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W + 70}" font-family="Trebuchet MS, sans-serif">\n<rect width="${W}" height="${W + 70}" fill="#fffaf0"/>\n<rect width="${W}" height="${W}" fill="#cfc9bd"/>\n`;
-const r = (p: { x0: number; z0: number; x1: number; z1: number }, fill: string, extra = "") => `<rect x="${px(p.x0)}" y="${pz(p.z1)}" width="${((p.x1 - p.x0) * S).toFixed(1)}" height="${((p.z1 - p.z0) * S).toFixed(1)}" fill="${fill}" ${extra}/>\n`;
-// roads: the avenues, the ring streets, the roundabout
-svg += r({ x0: -3.5, z0: -H, x1: 3.5, z1: H }, "#5b5964") + r({ x0: -H, z0: -3.5, x1: H, z1: 3.5 }, "#5b5964");
-for (const d of CITY.ring) for (const s of [1, -1]) svg += r({ x0: -d - 3, z0: s * d - 3, x1: d + 3, z1: s * d + 3 }, "#5b5964") + r({ x0: s * d - 3, z0: -d - 3, x1: s * d + 3, z1: d + 3 }, "#5b5964");
+const FILL: Record<LotKind, string> = {
+  shop: "", landmark: "#b08be0", terrace: "#c9a98a", flats: "#b9a6a0", shut: "#bfb39a", garage: "#a8a8a2", works: "#9aa3ad",
+  carpark: "#8c8a93", green: "#9ed486", allotments: "#b6c77a", playground: "#f2c078", yard: "#b99a6b", court: "#d98f6a",
+};
+const LABEL: Partial<Record<LotKind, string>> = { carpark: "car park", green: "green", allotments: "allotments", playground: "playground", yard: "scrapyard", court: "ball court" };
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W + 96}" font-family="Trebuchet MS, sans-serif">\n<rect width="${W}" height="${W + 96}" fill="#fffaf0"/>\n<clipPath id="city"><rect width="${W}" height="${W}"/></clipPath>\n<g clip-path="url(#city)">\n<rect width="${W}" height="${W}" fill="#d9d2c4"/>\n`;
+// streets (alleys are simply the gaps between lots)
+for (const r of plan.roads) svg += `<line x1="${px(r.ax)}" y1="${pz(r.az)}" x2="${px(r.bx)}" y2="${pz(r.bz)}" stroke="#5b5964" stroke-width="${(r.w * S).toFixed(1)}"/>\n`;
 const circ = (rad: number, fill: string) => `<circle cx="${px(0)}" cy="${pz(0)}" r="${(rad * S).toFixed(1)}" fill="${fill}"/>\n`;
-svg += circ(CITY.pavement, "#cfc9bd") + circ(CITY.roadOut, "#5b5964") + circ(CITY.kerb, "#8fc97a") + circ(CITY.plaza, "#e6dcc3");
+svg += circ(CITY.pavement, "#d9d2c4") + circ(CITY.roadOut, "#5b5964") + circ(CITY.kerb, "#8fc97a") + circ(CITY.plaza, "#e6dcc3");
 for (const p of plan.plots) {
-  const fill = p.kind === "landmark" ? "#b08be0" : p.kind === "shop" ? TIER[p.tier!] : "#a9a195";
-  svg += r(p, fill, `stroke="#1b1420" stroke-width="${p.kind === "filler" ? 0.8 : 2}"`);
-  if (p.kind !== "filler") {
-    const cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, words = p.name.split(/ (?=&)|(?<=,) | (?=[A-Z]{4,})/);
-    words.forEach((w, i) => { svg += `<text x="${px(cx)}" y="${(Number(pz(cz)) + (i - (words.length - 1) / 2) * 11 + 3).toFixed(1)}" font-size="${p.kind === "landmark" ? 12 : 8.5}" font-weight="700" text-anchor="middle" fill="#1b1420">${w.replace(/&/g, "&amp;")}</text>\n`; });
-    svg += `<circle cx="${px(p.door.x)}" cy="${pz(p.door.z)}" r="3" fill="#1b1420"/>\n`;
-  }
+  const open = OPEN.has(p.kind), fill = p.kind === "shop" ? TIER[p.tier!] : FILL[p.kind], big = p.kind === "shop" || p.kind === "landmark";
+  svg += `<polygon points="${p.poly.map(([x, z]) => `${px(x)},${pz(z)}`).join(" ")}" fill="${fill}" stroke="#1b1420" stroke-width="${big ? 2.6 : open ? 0.6 : 1.1}" ${open ? 'stroke-dasharray="3 3"' : ""}/>\n`;
+  if (big) {
+    const words = p.name.split(/ (?=&)|(?<=,) | (?=OF )| (?=[A-Z-]{5,})/);
+    words.forEach((w, i) => { svg += `<text x="${px(p.cx)}" y="${(Number(pz(p.cz)) + (i - (words.length - 1) / 2) * (p.kind === "landmark" ? 15 : 11) + 4).toFixed(1)}" font-size="${p.kind === "landmark" ? 13 : 9}" font-weight="700" text-anchor="middle" fill="#1b1420">${w.replace(/&/g, "&amp;")}</text>\n`; });
+    svg += `<circle cx="${px(p.door.x)}" cy="${pz(p.door.z)}" r="3.4" fill="#1b1420"/>\n`;
+  } else if (open && p.area > 260) svg += `<text x="${px(p.cx)}" y="${(Number(pz(p.cz)) + 3).toFixed(1)}" font-size="7.5" font-style="italic" text-anchor="middle" fill="#1b1420">${LABEL[p.kind]}</text>\n`;
+}
+// street names, along each street, at the spot furthest from the middle that is still on the map
+for (const r of plan.roads) {
+  if (!r.name) continue;
+  const mx = (r.ax + r.bx) / 2, mz = (r.az + r.bz) / 2, dx = r.bx - r.ax, dz = r.bz - r.az, len = Math.hypot(dx, dz);
+  const best = { x: mx, z: mz };
+  let a = -Math.atan2(dz, dx) * 180 / Math.PI; if (a > 90) a -= 180; if (a < -90) a += 180;
+  void len;
+  svg += `<text x="${px(best.x)}" y="${pz(best.z)}" font-size="8" fill="#fff" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${a.toFixed(1)} ${px(best.x)} ${pz(best.z)})">${r.name}</text>\n`;
 }
 const COL = ["#ff5a3c", "#2fb6ff", "#ffd23c", "#9b5cff"];
 for (const f of plan.forts) svg += `<circle cx="${px(f.x)}" cy="${pz(f.z)}" r="${(f.r * S).toFixed(1)}" fill="${COL[f.slot]}" stroke="#1b1420" stroke-width="2"/>\n<text x="${px(f.x)}" y="${(Number(pz(f.z)) + 4).toFixed(1)}" font-size="10" font-weight="700" text-anchor="middle">FORT ${f.slot + 1}</text>\n`;
-for (const s of plan.stalls) svg += `<rect x="${(Number(px(s.x)) - 7).toFixed(1)}" y="${(Number(pz(s.z)) - 5).toFixed(1)}" width="14" height="10" fill="#fff" stroke="#1b1420"/>\n<text x="${px(s.x)}" y="${(Number(pz(s.z)) + 2.5).toFixed(1)}" font-size="5.5" font-weight="700" text-anchor="middle">${s.name}</text>\n`;
-// rings every 50 m, a scale, a key
-for (const d of [50, 100, 150]) svg += `<circle cx="${px(0)}" cy="${pz(0)}" r="${d * S}" fill="none" stroke="#1b142055" stroke-dasharray="4 5"/>\n<text x="${(Number(px(0)) + d * S * 0.707 + 3).toFixed(1)}" y="${(Number(pz(0)) - d * S * 0.707).toFixed(1)}" font-size="9" fill="#1b1420">${d} m</text>\n`;
-svg += `<text x="14" y="${W + 24}" font-size="15" font-weight="700">TRASHINGTON 350 (the plan)</text>\n`;
-[["low-tier shop", TIER.low], ["mid-tier shop", TIER.mid], ["high-tier shop", TIER.high], ["landmark (top-tier heist)", "#b08be0"], ["housing and shut shops (gaps between: 3.2 m alleys)", "#a9a195"]].forEach(([t, c], i) => { svg += `<rect x="${14 + i * 135}" y="${W + 38}" width="14" height="12" fill="${c}" stroke="#1b1420"/>\n<text x="${33 + i * 135}" y="${W + 48}" font-size="11">${t}</text>\n`; });
-svg += `<text x="${W - 260}" y="${W + 24}" font-size="11">black dots: front doors. Dashed rings: 50, 100, 150 m from the middle.</text>\n<line x1="${W - 150}" y1="${W - 18}" x2="${W - 150 + 50 * S}" y2="${W - 18}" stroke="#1b1420" stroke-width="3"/>\n<text x="${W - 150}" y="${W - 24}" font-size="10">50 m</text>\n</svg>\n`;
+for (const s of plan.stalls) svg += `<rect x="${(Number(px(s.x)) - 8).toFixed(1)}" y="${(Number(pz(s.z)) - 5).toFixed(1)}" width="16" height="10" fill="#fff" stroke="#1b1420"/>\n<text x="${px(s.x)}" y="${(Number(pz(s.z)) + 2.5).toFixed(1)}" font-size="5.5" font-weight="700" text-anchor="middle">${s.name}</text>\n`;
+for (const d of plan.districts) svg += `<text x="${px(d.sx * 96)}" y="${pz(d.sz * 168)}" font-size="15" font-weight="700" text-anchor="middle" fill="#1b1420" stroke="#fffaf0" stroke-width="4" paint-order="stroke">${d.name}</text>\n`;
+for (const d of [50, 100, 150]) svg += `<circle cx="${px(0)}" cy="${pz(0)}" r="${d * S}" fill="none" stroke="#1b142044" stroke-dasharray="4 6"/>\n`;
+svg += `</g>\n<text x="14" y="${W + 26}" font-size="17" font-weight="700">TRASHINGTON 350 (the plan, v2)</text>\n<text x="${W - 14}" y="${W + 26}" font-size="11" text-anchor="end">black dots: front doors. Dashed rings: 50, 100, 150 m from the middle. Dashed outlines: open places you can cut across.</text>\n`;
+const key: [string, string][] = [["low shop", TIER.low], ["mid shop", TIER.mid], ["high shop", TIER.high], ["landmark", FILL.landmark], ["terraces", FILL.terrace], ["flats", FILL.flats], ["shut shops", FILL.shut], ["garages", FILL.garage], ["works", FILL.works], ["car park", FILL.carpark], ["green", FILL.green], ["allotments", FILL.allotments], ["playground", FILL.playground], ["scrapyard", FILL.yard], ["ball court", FILL.court]];
+key.forEach(([t, c], i) => { const x = 14 + (i % 8) * 130, y = W + 44 + Math.floor(i / 8) * 22; svg += `<rect x="${x}" y="${y}" width="15" height="13" fill="${c}" stroke="#1b1420"/>\n<text x="${x + 21}" y="${y + 11}" font-size="11.5">${t}</text>\n`; });
+svg += `</svg>\n`;
 writeFileSync(`${OUT}/map.svg`, svg);
 
 // ---- the write-up
-const row = (p: Plot) => { const s = stat(p); return `| ${p.name} | ${p.quarter} | ${p.kind === "landmark" ? "landmark" : p.tier} | ${Math.round(s.near)} m | ${Math.round(s.far)} m | ${secs(s.near, PACE.empty)} s | ${secs(s.near, PACE.hands)} s | ${secs(s.near, PACE.heave)} s | ${secs(s.near, PACE.drag)} s |`; };
-const order = { low: 0, mid: 1, high: 2 } as Record<string, number>;
-const sorted = [...dests].sort((a, b) => (a.kind === "landmark" ? 3 : order[a.tier!]) - (b.kind === "landmark" ? 3 : order[b.tier!]) || a.quarter.localeCompare(b.quarter));
-const avg = (k: (p: Plot) => boolean) => { const l = dests.filter(k).map((p) => stat(p).near); return l.reduce((a, b) => a + b, 0) / l.length; };
-const fair = dests.filter((p) => p.kind === "landmark").map((p) => stat(p));
-const built = plan.plots.reduce((a, p) => a + (p.x1 - p.x0) * (p.z1 - p.z0), 0);
-const md = `# Trashington 350: the plan, measured
+const row = (p: Plot) => { const s = stat(p); return `| ${p.name} | ${plan.districts.find((d) => d.id === p.quarter)!.name} | ${p.kind === "landmark" ? "landmark" : p.tier} | ${Math.round(s.near)} m | ${Math.round(s.far)} m | ${secs(s.near, PACE.empty)} s | ${secs(s.near, PACE.heave)} s | ${secs(s.near, PACE.drag)} s |`; };
+const order = { low: 0, mid: 1, high: 2 } as Record<string, number>, rank = (p: Plot) => (p.kind === "landmark" ? 3 : order[p.tier!]);
+const sorted = [...dests].sort((a, b) => rank(a) - rank(b) || a.quarter.localeCompare(b.quarter));
+const group = (k: number) => dests.filter((p) => rank(p) === k).map((p) => stat(p).near), avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+const built = plan.plots.filter((p) => !OPEN.has(p.kind)).reduce((a, p) => a + p.area, 0), open = plan.plots.filter((p) => OPEN.has(p.kind));
+// each fort's own list of trips, nearest first: the fairness table
+const perFort = table.map((r) => r.slice().sort((a, b) => a - b));
+const total = perFort.map((r) => r.reduce((a, b) => a + b, 0));
+const md = `# Trashington 350: the plan (v2), measured
 
 Made by \`npx tsx tools/city-report.ts\` (from \`rebuild/\`) out of \`rebuild/src/sim/city.ts\`. Change the plan there and run
-it again. The picture is \`map.svg\`. This is a PLAN to agree, not yet the map the game loads.
+it again. The picture is \`map.png\` (\`map.svg\`). This is a PLAN to agree, not yet the map the game loads.
+
+v2, after Blake's verdict on v1 ("too boxy... too generated... too mirrored... the grey bits aren't being used"):
+nothing is mirrored. Each quarter is its own district with its own street pattern, and lots that would have been
+blank are places you can cut across.
+
+## The districts
+${plan.districts.map((d) => `- **${d.name}** (${d.id}): ${d.blurb}. ${plan.plots.filter((p) => p.quarter === d.id).length} lots.`).join("\n")}
 
 ## The numbers
-- **Size:** ${CITY.half * 2} x ${CITY.half * 2} m. Built on: ${Math.round(built / (CITY.half * 2) ** 2 * 100)}% (the rest is road, pavement, alleys and the roundabout).
-- **Plots:** ${plan.plots.filter((p) => p.kind === "shop").length} shops, ${plan.plots.filter((p) => p.kind === "landmark").length} landmarks, ${plan.plots.filter((p) => p.kind === "filler").length} blocks of housing and shut shops, ${plan.alleys.length} alleys.
+- **Size:** ${CITY.half * 2} x ${CITY.half * 2} m. Buildings cover ${Math.round(built / (CITY.half * 2) ** 2 * 100)}%; open places ${Math.round(open.reduce((a, p) => a + p.area, 0) / (CITY.half * 2) ** 2 * 100)}%; the rest is streets, alleys and the roundabout.
+- **Lots:** ${plan.plots.filter((p) => p.kind === "shop").length} shops, ${plan.plots.filter((p) => p.kind === "landmark").length} landmarks, ${plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark").length} blocks of homes and businesses, ${open.length} open places (car parks, greens, allotments, playgrounds, scrapyards, ball courts).
 - **The roundabout:** a market plaza ${CITY.plaza * 2} m across with the four stalls; the forts' ring from ${CITY.fortsIn} to ${CITY.fortsOut} m out (each fort's plot is ${CITY.fortsOut - CITY.fortsIn} m across); the road from ${CITY.kerb} to ${CITY.roadOut} m.
 - **How fast you cover ground** over a long run, measured with the game's movement code (stamina running out and
   coming back): empty-handed ${PACE.empty.toFixed(1)} m/s; a hands thing ${PACE.hands.toFixed(1)}; a heave ${PACE.heave.toFixed(1)}; a drag ${PACE.drag.toFixed(1)}.
 
 ## From the nearest fort's gate to each front door (routes go round the buildings)
-| Place | Quarter | Tier | Nearest fort | Furthest fort | Out, empty | Home with a hands thing | Home with a heave | Home dragging |
-|---|---|---|---|---|---|---|---|---|
+| Place | District | Tier | Nearest fort | Furthest fort | Out, empty | Home with a heave | Home dragging |
+|---|---|---|---|---|---|---|---|
 ${sorted.map(row).join("\n")}
 
-**Average trip from your nearest fort:** low shop ${Math.round(avg((p) => p.tier === "low"))} m, mid ${Math.round(avg((p) => p.tier === "mid"))} m, high ${Math.round(avg((p) => p.tier === "high"))} m, landmark ${Math.round(avg((p) => p.kind === "landmark"))} m.
+**From your nearest fort, on average:** a low shop ${Math.round(avg(group(0)))} m (${Math.round(Math.min(...group(0)))} to ${Math.round(Math.max(...group(0)))}), mid ${Math.round(avg(group(1)))} m (${Math.round(Math.min(...group(1)))} to ${Math.round(Math.max(...group(1)))}), high ${Math.round(avg(group(2)))} m (${Math.round(Math.min(...group(2)))} to ${Math.round(Math.max(...group(2)))}), a landmark ${Math.round(avg(group(3)))} m (${Math.round(Math.min(...group(3)))} to ${Math.round(Math.max(...group(3)))}).
 
-## Is it fair?
-Every fort has one landmark in its own quarter and three further away. For each landmark, the nearest fort is
-${Math.round(Math.min(...fair.map((s) => s.near)))} to ${Math.round(Math.max(...fair.map((s) => s.near)))} m away and the furthest ${Math.round(Math.min(...fair.map((s) => s.far)))} to ${Math.round(Math.max(...fair.map((s) => s.far)))} m: the four quarters are mirror images, so no fort is better placed
-than another. Because the forts sit close together in the middle, the "home" advantage on a landmark is only about
-${Math.round(avg((p) => p.kind === "landmark") ? Math.max(...fair.map((s) => s.far - s.near)) : 0)} m.
+## Is it fair, now that it isn't mirrored?
+Each fort's sixteen trips added up (every shop and landmark once): ${total.map((t, i) => `fort ${i + 1}: ${Math.round(t)} m`).join("; ")}. The best-placed fort
+walks ${((1 - Math.min(...total) / Math.max(...total)) * 100).toFixed(1)}% less than the worst-placed one. The forts sit close together in the middle, so the differences
+between districts are shared by everyone; what differs is which district is on your doorstep. The tests fail if any
+fort's total is more than 6% off another's, or if any tier is out of order in any district.
 `;
 writeFileSync(`${OUT}/README.md`, md);
-console.log(md.split("\n").slice(6, 40).join("\n"));
+console.log(md.split("\n").slice(9));

@@ -84,6 +84,12 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   SCRAP); loot tiers by distance (low, mid, high); a landmark in each corner (museum, bank, casino, luxury hotel: the
   top-tier heists, their set pieces later); alleys and back lanes everywhere; night = raiding forts, defended by
   bought and crafted defences (later). He left the build order to me and wants optimisation kept in mind.
+  - **Plan v2 (after his verdict on v1: "too boxy... too generated... too mirrored... more life and unpredictability";
+    the grey lots should be "something"):** NOT mirrored. Four districts, each with its own street pattern (THE LANES,
+    TERRACE ROWS, THE YARDS, POSH END); lots are convex shapes cut by angled streets; lots that aren't buildings are
+    PLACES you can cross (car park, green, allotments, playground, scrapyard, ball court). Fairness is MEASURED (each
+    fort's trips compared), not got by symmetry: keep it that way. Landmarks: THE MUSEUM OF OLD TAT, THE BIG PIGGY
+    BANK, CASINO ROYALLY SKINT, HOTEL COST-A-LOT (he asked for silly made-up names).
   - The city is checked DATA: `rebuild/src/sim/city.ts` (`buildCity`), tested by `rebuild/test/city.test.ts`. Change the
     plan there, then `npx tsx tools/city-report.ts` from `rebuild/` redraws `docs/rebuild/city350/map.svg` and the
     measured table (`README.md`); `node tests/rb-svg-shot.mjs <svg> <png>` makes the picture.
