@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB6 (the plan): Trashington 350, laid out and measured (2026-12-07)
+
+Blake: a 350 m map; four box forts round a roundabout in the middle with a four-stall market; low, mid and high loot
+the further out you go; a landmark in each corner (museum, bank, casino, luxury hotel); alleys and back lanes for
+chases. His words: `docs/rebuild/city350/brief.md`.
+- **The plan is data** (`rebuild/src/sim/city.ts`), drawn and measured by `tools/city-report.ts`:
+  `docs/rebuild/city350/map.png` and `README.md`.
+- 12 shops (his twelve, one of each tier to a quarter), 4 landmarks, 88 blocks of housing and shut shops, 52 alleys.
+  52% built on.
+- **Trips from your nearest fort** (routes round the buildings, paces from the real movement code): low shop 46 m
+  (5 s), mid 123 m (13 s), high 172 m (18 s), landmark 219 m (23 s out; 42 s home with a heave, 60 s dragging).
+- **Fair:** the four quarters are mirror images; every fort's distances match to within 8 m (tested).
+- **Tests:** 91 headless pass (4 new). The checks caught two faults in my first layout (a high-tier shop further out
+  than its landmark; unequal distances between forts), both fixed.
+- **Not built yet:** this is a plan to agree. The game still loads the yard and one street. No performance change.
+
 ## RB5: the belly slide, punching and throwing; smaller gloves; a sparring dummy (2026-12-07)
 
 Blake: the look is right, now make moving fun: "if running, sliding, punching and throwing feel bad, the game will

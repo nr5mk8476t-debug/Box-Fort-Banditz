@@ -79,10 +79,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `npx tsx tools/move-report.ts` and `tools/sim-bench.ts` from `rebuild/`.
   - Clips: `node tests/rb-clips.mjs <dir>` (frame-exact, via `?clock=manual`); gloves: `node tests/rb-hands-shots.mjs <dir>`.
   - Known: others don't see a throw being wound up (the snapshot's flag byte is full); no true slopes.
-- **Blake, after RB5 (2026-12-07): "keep in mind I want a bigger more flourished city too."** The yard and one street
-  are a test bed, not the size of the game. Build systems (staff, cops, crowds, streaming, culling) so they scale to
-  many streets, and run the crowd benchmark before designing around NPC counts. How big is not settled: ask him
-  (his last word on size was for the OLD game: 400 m felt right, 500 m too big, "iconic little areas").
+- **RB6 (the plan, done; the map, not yet): TRASHINGTON 350.** Blake's brief is `docs/rebuild/city350/brief.md` (read
+  it): 350 m; four forts round a ROUNDABOUT in the middle with room to grow; a market of four stalls (BUY, SELL, CRAFT,
+  SCRAP); loot tiers by distance (low, mid, high); a landmark in each corner (museum, bank, casino, luxury hotel: the
+  top-tier heists, their set pieces later); alleys and back lanes everywhere; night = raiding forts, defended by
+  bought and crafted defences (later). He left the build order to me and wants optimisation kept in mind.
+  - The city is checked DATA: `rebuild/src/sim/city.ts` (`buildCity`), tested by `rebuild/test/city.test.ts`. Change the
+    plan there, then `npx tsx tools/city-report.ts` from `rebuild/` redraws `docs/rebuild/city350/map.svg` and the
+    measured table (`README.md`); `node tests/rb-svg-shot.mjs <svg> <png>` makes the picture.
+  - It is NOT the map the game loads yet: the game still runs the yard and one street (`sim/scene.ts`).
+  - Next: build it as a walkable grey box. That needs the map split into blocks so only nearby ones are drawn (today
+    the whole map is one always-drawn mesh), `scene.ts`'s fixed yard replaced by the plan, and the crowd benchmark.
 - **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
   Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).
