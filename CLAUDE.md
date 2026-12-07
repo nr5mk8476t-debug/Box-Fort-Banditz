@@ -79,6 +79,10 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `npx tsx tools/move-report.ts` and `tools/sim-bench.ts` from `rebuild/`.
   - Clips: `node tests/rb-clips.mjs <dir>` (frame-exact, via `?clock=manual`); gloves: `node tests/rb-hands-shots.mjs <dir>`.
   - Known: others don't see a throw being wound up (the snapshot's flag byte is full); no true slopes.
+- **Blake, after RB5 (2026-12-07): "keep in mind I want a bigger more flourished city too."** The yard and one street
+  are a test bed, not the size of the game. Build systems (staff, cops, crowds, streaming, culling) so they scale to
+  many streets, and run the crowd benchmark before designing around NPC counts. How big is not settled: ask him
+  (his last word on size was for the OLD game: 400 m felt right, 500 m too big, "iconic little areas").
 - **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
   Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).
