@@ -5,7 +5,8 @@ import { ClientSession, type RawInput } from "./net/client.js";
 import { memoryPair, type Link } from "./net/transport.js";
 import { hostListen, joinHost, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
-import { yardArena, YARD, KEEPERS, PLACED, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
+import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
+import { ambient } from "./ambient.js";
 import { toWorld } from "./sim/shops.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
@@ -107,7 +108,7 @@ function startHosting(online: boolean): Promise<void> {
   for (let i = 0; i < nBots; i++) {
     const [a, b] = memoryPair();
     h.accept(b);
-    const home = { x: 6 + i * 1.5, z: 3 - i * 4.5 }; // (clear of the plinth, the stall and the banana peels)
+    const home = { x: YARD.duckHome.x + 5.5 + i * 1.5, z: YARD.duckHome.z - 4 - i * 3.5 }; // (clear of the plinth, the stalls and the banana peels)
     bots.push({ s: new ClientSession(a, arena, { name: BOT_NAMES[i] }, clockNow), t: i * 50, home, goal: { ...home }, wait: 0, script: null });
   }
   if (!online) return Promise.resolve();
@@ -497,12 +498,14 @@ function frame(now: number) {
       });
     }
   } else {
-    const a = now * 0.00005; // the title's slow drift along the street, shopfronts on one side and the yard's gate on the other
-    view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62);
+    if (MAP === "city") { const a = now * 0.00004; view.lookFrom(Math.sin(a) * 78, 30 + Math.sin(a * 1.7) * 6, Math.cos(a) * 78, 0, 2, 0, 58); } // the title: a slow circle over the roundabout
+    else { const a = now * 0.00005; view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62); }
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
-  view.frame(dt, eye, players, items, settings.pratfall, crowd.length ? [...staff, ...crowd] : staff);
+  const extras = crowd.length ? [...staff, ...crowd] : staff.slice();
+  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(session.latest.tick / 60, c.x, -c.z, extras, G0); }
+  view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
 }
@@ -561,7 +564,7 @@ function begin(m: typeof mode) {
   stopMusic();
   show("hud", m !== "shot");
   $("help").textContent = m === "shot" ? "" : HELP;
-  $("lp-title").textContent = m === "solo" ? "THE YARD (SOLO)" : "THE YARD";
+  $("lp-title").textContent = (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
   if (m === "shot" || TEST) return;
   sfx.join();
   grabMouse();

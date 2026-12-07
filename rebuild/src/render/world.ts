@@ -35,8 +35,12 @@ const PAINT: Record<Mat, number> = {
   gold: 0xf2bd2c, glass: 0xffe08a, black: 0x1b1420, white: 0xf7f2e6, peel: 0xffdb2e, flagRed: 0xe0452f, sign: 0xffffff,
   wallLow: 0xb5553f, wallMid: 0x5f8fb0, wallHigh: 0xe7dcc0, floor: 0xd8d2c4, staffFloor: 0xbba8d6,
   shelf: 0xc9b089, counter: 0x8a5a3a, bench: 0xa39884, island: 0x8fc7d9, machine: 0xe1e5ea, seat: 0xd98a8a, crate: 0xcfa468,
+  // the city
+  brick: 0xc66a4a, brickDark: 0x9c4f3a, render: 0xe9dcc0, concrete: 0xb9b4ac, tin: 0x8fa3b3, roof: 0x4a4352, tarmac: 0x77747f, soil: 0x8a6240, sand: 0xe8cf8a, courtRed: 0xd9714a, kerb: 0xe4ddcf, window: 0x2c3a52, door: 0x5a3a2a,
 };
 const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 3;
+/** the map is cut into squares this size (m): each is its own mesh, so the ones behind you or out of sight aren't drawn */
+export const CHUNK = 58;
 /** the ink's width on the world (m): thick, as in the original */
 const INK = 0.035;
 
@@ -47,12 +51,38 @@ function patch(x: number, z: number): number { // soft low-frequency blotches
   return (f(x0, z0) * (1 - tx) + f(x0 + 1, z0) * tx) * (1 - tz) + (f(x0, z0 + 1) * (1 - tx) + f(x0 + 1, z0 + 1) * tx) * tz;
 }
 
-export function buildYard(signRect: (p: Part) => [number, number, number, number]): { yard: THREE.BufferGeometry; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
-  const main = new Geo(), ground = new Geo(), signs = new Geo(), roof = new Geo(), far = new Geo();
+/** An upright shape on a convex outline (world x, z corners), as geometry about (cx, cz): its sides, and its top. */
+function prismGeometry(poly: [number, number][], cx: number, cz: number, h: number, topOnly: boolean): THREE.BufferGeometry {
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [];
+  // (drawn z is the sim's z turned round; put the corners in anticlockwise order as seen from above in drawn space)
+  let pts = poly.map(([x, z]) => [x - cx, -(z - cz)] as [number, number]);
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area > 0) pts = pts.reverse(); // (x right, z toward the viewer: anticlockwise from above is NEGATIVE area here)
+  const tri = (a: number[], b: number[], c: number[], n: number[]) => { pos.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) { nrm.push(...n); uv.push(0, 0); } };
+  const y0 = -h / 2, y1 = h / 2;
+  for (let i = 1; i < pts.length - 1; i++) tri([pts[0][0], y1, pts[0][1]], [pts[i][0], y1, pts[i][1]], [pts[i + 1][0], y1, pts[i + 1][1]], [0, 1, 0]);
+  if (!topOnly) for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1, n = [ez / l, 0, -ex / l];
+    tri([a[0], y0, a[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], n); tri([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], n);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+
+export function buildYard(signRect: (p: Part) => [number, number, number, number]): { chunks: THREE.BufferGeometry[]; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
+  const signs = new Geo(), roof = new Geo(), far = new Geo();
+  // the map's own pieces, by the square they stand in: [outlined things, flat ground]
+  const cells = new Map<string, [Geo, Geo]>();
+  let main = new Geo(), ground = new Geo();
   const col = new THREE.Color();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
   ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
+    { const key = `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo()])); main = c[0]; ground = c[1]; }
     // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
     const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : main;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
@@ -67,6 +97,12 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
     const m = trs(p.x, p.y, rz(p.z), -(p.rx ?? 0) + (h(4) - 0.5) * lean, p.shape === "sign" ? Math.PI - (p.ry ?? 0) : -(p.ry ?? 0), (p.rz ?? 0) + (h(5) - 0.5) * lean);
     if (p.shape === "sign") {
       signs.add(plane, m.clone().scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(0xffffff), alpha: p.glow ? 0 : 1, ownUv: signRect(p) });
+      return;
+    }
+    if (p.shape === "prism" && p.poly) {
+      const g = prismGeometry(p.poly, p.x, p.z, p.h, flat);
+      (flat ? ground : geo).add(g, trs(p.x, p.y, rz(p.z), 0, 0, 0), { ...base, flat: true });
+      g.dispose();
       return;
     }
     if (p.shape === "box" && flat && (p.w > CELL * 1.2 || p.d > CELL * 1.2)) {
@@ -92,7 +128,8 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   });
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
-  return { yard: join(withInk(main.build(), INK), ground.build()), signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
+  const chunks = [...cells.values()].map(([m, g]) => join(withInk(m.build(), INK), g.build()));
+  return { chunks, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
 }
 
 /** Night: warm pools of lantern light painted on the ground (one additive mesh, no real lights). */

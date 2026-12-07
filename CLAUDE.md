@@ -79,7 +79,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `npx tsx tools/move-report.ts` and `tools/sim-bench.ts` from `rebuild/`.
   - Clips: `node tests/rb-clips.mjs <dir>` (frame-exact, via `?clock=manual`); gloves: `node tests/rb-hands-shots.mjs <dir>`.
   - Known: others don't see a throw being wound up (the snapshot's flag byte is full); no true slopes.
-- **RB6 (the plan, done; the map, not yet): TRASHINGTON 350.** Blake's brief is `docs/rebuild/city350/brief.md` (read
+- **RB6 (the plan and the walkable map, done): TRASHINGTON 350.** Blake's brief is `docs/rebuild/city350/brief.md` (read
   it): 350 m; four forts round a ROUNDABOUT in the middle with room to grow; a market of four stalls (BUY, SELL, CRAFT,
   SCRAP); loot tiers by distance (low, mid, high); a landmark in each corner (museum, bank, casino, luxury hotel: the
   top-tier heists, their set pieces later); alleys and back lanes everywhere; night = raiding forts, defended by
@@ -90,14 +90,24 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     square." So v3 = v1's STRAIGHT streets (two avenues, two ring streets, the same in every quarter) with the
     irregularity in the LOTS only (alleys a few degrees off, cut corners, set-backs, tapers), plus PLACES you can cross
     where blank lots were. Don't add angled or curved streets again unless he asks. Fairness is measured by test.
-    Landmarks (he asked for silly made-up names): THE MUSEUM OF OLD TAT, THE BIG PIGGY BANK, CASINO ROYALLY SKINT,
-    HOTEL COST-A-LOT.
+    Landmarks: THE DUSTY RELIC (museum) and LUCKY DUCK CASINO (his picks), THE BIG PIGGY BANK, HOTEL COST-A-LOT.
   - The city is checked DATA: `rebuild/src/sim/city.ts` (`buildCity`), tested by `rebuild/test/city.test.ts`. Change the
     plan there, then `npx tsx tools/city-report.ts` from `rebuild/` redraws `docs/rebuild/city350/map.svg` and the
     measured table (`README.md`); `node tests/rb-svg-shot.mjs <svg> <png>` makes the picture.
-  - It is NOT the map the game loads yet: the game still runs the yard and one street (`sim/scene.ts`).
-  - Next: build it as a walkable grey box. That needs the map split into blocks so only nearby ones are drawn (today
-    the whole map is one always-drawn mesh), `scene.ts`'s fixed yard replaced by the plan, and the crowd benchmark.
+  - **RB6 (the build, done): the city is walkable and is what people load.** Blake: "a proper city landscape... fun
+    and lived in". Read `docs/rebuild/RB6-city-build.md`.
+    - Two maps, chosen once at load by `MAP` in `sim/scene.ts`: `city` for people; `yard` (the old yard and street)
+      when the URL has `test` or `shot`, unless `?map=city`. In node: `BFB_MAP=city`, else the yard. The e2e and the
+      old tests run on the yard; `rebuild/test/citysim.test.ts` runs on the city (`npm run rb:test` runs both).
+    - `sim/parts.ts`: the map's types and the shop emitter. `sim/cityscene.ts` (`buildCityScene`) turns the plan into
+      parts: streets, the roundabout, forts, the four stalls, every lot, the landmarks, the skyline. A building is a
+      `prism` part (its polygon); collision is the shared `polyBox`.
+    - Drawn in 58 m squares (`CHUNK` in `render/world.ts`), hidden beyond the haze. `ambient.ts`: passers-by, decoration
+      only, worked out from the match clock (no network cost), drawn only near you.
+    - Only the four planned shops are open, all in the south quarters, because a shop plan can't be rotated yet. The
+      other eight are shells ("OPENING SOON"); the landmarks are shut shells; BUY, CRAFT and SCRAP are signs.
+    - Pictures, costs and a play check (duck, bank, sell): `node tests/rb-city-shots.mjs <dir>` (`NIGHT=1` for night).
+  - Next: rotatable shop plans (so shops face any street), the other eight floorplans, the crowd benchmark on his PC.
 - **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
   Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).

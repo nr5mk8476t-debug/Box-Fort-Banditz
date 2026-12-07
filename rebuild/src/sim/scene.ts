@@ -13,43 +13,14 @@
 //   | PLUG & PRAY | SCREW LOOSE | alley | SPIN & SIN | TICKED OFF |
 //   ------------------------- the service lane -----------------------
 import type { ArenaLayout, Box } from "../../../shared/src/arena.js";
-import { SHOPS, solids, toWorld, toYaw, WALL_H, WALL_T, type PlacedShop, type ShopPlan } from "./shops.js";
-import { kindOf } from "./loot.js";
-
-/** A surface, by name. The renderer decides what a name looks like. */
-export type Mat =
-  | "grass" | "dirt" | "paving" | "road" | "cardboard" | "cardboardDark" | "tape" | "wood" | "woodDark" | "metal"
-  | "canvasRed" | "canvasWhite" | "leaf" | "leafDark" | "trunk" | "rubber" | "sofa" | "gold" | "glass"
-  | "black" | "white" | "peel" | "flagRed" | "sign"
-  // the grey-box shops
-  | "wallLow" | "wallMid" | "wallHigh" | "floor" | "staffFloor" | "shelf" | "counter" | "bench" | "island" | "machine" | "seat" | "crate";
-
-export interface Part {
-  shape: "box" | "cyl" | "cone" | "ball" | "sign";
-  x: number; y: number; z: number; // centre
-  w: number; h: number; d: number; // full sizes
-  rx?: number; ry?: number; rz?: number;
-  mat: Mat;
-  tint?: number;
-  /** blocks movement (axis-aligned boxes only) */
-  solid?: boolean;
-  /** lit from inside at night */
-  glow?: boolean;
-  /** how wonky this piece may be drawn (0 = straight; default 1) */
-  wonk?: number;
-  /** collision only: never drawn */
-  hidden?: boolean;
-  /** ground-level piece: no ground shading */
-  flat?: boolean;
-  /** an exact colour instead of the surface's usual one; no outline; which layer it's drawn in; which shop it belongs to */
-  color?: number; noInk?: boolean; layer?: "roof" | "far"; tag?: string;
-  /** a sign's words, and its paint: board colour and letter colour */
-  text?: string; board?: string; ink?: string;
-}
-export interface Pool { x: number; z: number; r: number }
+import { SHOPS, WALL_T, type PlacedShop } from "./shops.js";
+import { P, emitShop, type Mat, type Part, type Pool, type KeeperPost, type LootSpawn, type MapMeta } from "./parts.js";
+import { polyBox } from "../../../shared/src/arena.js";
+import { buildCityScene } from "./cityscene.js";
+export type { Mat, Part, Pool, KeeperPost, LootSpawn } from "./parts.js";
 
 const FORT_AT: [number, number][] = [[-12, 11], [12, 11], [-12, -8], [12, -8]];
-export const YARD = {
+const YARD_MAP: MapMeta = {
   /** the yard's fence line */
   half: 18,
   /** each player's box fort (door to the south), the mat in front of it where loot is BANKED and salvaged, and where they start */
@@ -65,18 +36,12 @@ export const YARD = {
 };
 
 /** The shops on the street, west to east. Each has an alley beside it or the block's end. */
-export const PLACED: PlacedShop[] = [
-  { plan: SHOPS[0], xEast: -23.1, zFront: YARD.shopFront - WALL_T },
-  { plan: SHOPS[1], xEast: -3.0, zFront: YARD.shopFront - WALL_T },
-  { plan: SHOPS[2], xEast: 17.1, zFront: YARD.shopFront - WALL_T },
-  { plan: SHOPS[3], xEast: 35.2, zFront: YARD.shopFront - WALL_T },
+const YARD_PLACED: PlacedShop[] = [
+  { plan: SHOPS[0], xEast: -23.1, zFront: YARD_MAP.shopFront - WALL_T },
+  { plan: SHOPS[1], xEast: -3.0, zFront: YARD_MAP.shopFront - WALL_T },
+  { plan: SHOPS[2], xEast: 17.1, zFront: YARD_MAP.shopFront - WALL_T },
+  { plan: SHOPS[3], xEast: 35.2, zFront: YARD_MAP.shopFront - WALL_T },
 ];
-
-export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number }
-export interface LootSpawn { kind: number; x: number; y: number; z: number; shop: string; centre: boolean }
-
-const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
-  ({ shape, x, y, z, w, h, d, mat, ...o });
 
 function build() {
   const parts: Part[] = [];
@@ -84,7 +49,7 @@ function build() {
   const keepers: KeeperPost[] = [];
   const loot: LootSpawn[] = [];
   const add = (...p: Part[]) => { parts.push(...p); };
-  const H = YARD.half, E = YARD.east;
+  const H = YARD_MAP.half, E = YARD_MAP.east;
   const sign = (x: number, y: number, z: number, w: number, h: number, ry: number, text: string, board = "#f1e2b6", ink = "#2a2622", o: Partial<Part> = {}) =>
     add(P("sign", x, y, z, w, h, 0.02, "sign", { ry, text, board, ink, ...o }));
 
@@ -92,10 +57,10 @@ function build() {
   add(P("box", 0, -0.05, 0, H * 2 + 1, 0.1, H * 2 + 1, "grass", { flat: true, wonk: 0 }));
   add(P("box", 0, 0.005, -8, 4.6, 0.01, 20, "dirt", { flat: true, wonk: 0 }));
   add(P("box", 0, 0.008, 10.4, 8, 0.016, 6, "paving", { flat: true, wonk: 0 }));
-  const sN = YARD.streetN, sS = YARD.shopFront;
+  const sN = YARD_MAP.streetN, sS = YARD_MAP.shopFront;
   add(P("box", 0, -0.04, (sN + sS) / 2, E * 2 + 1, 0.1, sN - sS, "paving", { flat: true, wonk: 0 })); // pavements
   add(P("box", 0, 0.012, (sN + sS) / 2, E * 2 + 1, 0.01, 6, "road", { flat: true, wonk: 0 }));
-  add(P("box", 0, -0.045, (sS + YARD.south) / 2 - 0.3, E * 2 + 1, 0.1, sS - YARD.south + 0.6, "dirt", { flat: true, wonk: 0 })); // alleys, yards, the lane
+  add(P("box", 0, -0.045, (sS + YARD_MAP.south) / 2 - 0.3, E * 2 + 1, 0.1, sS - YARD_MAP.south + 0.6, "dirt", { flat: true, wonk: 0 })); // alleys, yards, the lane
 
   // ---------------------------------------------------------------- fences and the map's edge
   // (a run of boards: `tall` ones can't be climbed, so they are the edge of the map; the low pallet fence can be vaulted)
@@ -119,7 +84,7 @@ function build() {
   fenceRun(-H, H, H, H, true); fenceRun(-H, -H, -H, H, true); fenceRun(H, -H, H, H, true); // the yard: tall on three sides
   fenceRun(-H, -H, -2.2, -H, false); fenceRun(2.2, -H, H, -H, false); // low to the street, with the gate
   fenceRun(-E, sN, -H, sN, true); fenceRun(H, sN, E, sN, true); // the street's north side beyond the yard
-  fenceRun(-E, YARD.south, -E, sN, true); fenceRun(E, YARD.south, E, sN, true); fenceRun(-E, YARD.south, E, YARD.south, true);
+  fenceRun(-E, YARD_MAP.south, -E, sN, true); fenceRun(E, YARD_MAP.south, E, sN, true); fenceRun(-E, YARD_MAP.south, E, YARD_MAP.south, true);
   for (const gx of [-2.2, 2.2]) {
     add(P("cyl", gx, 1.3, -H, 0.2, 2.6, 0.2, "woodDark", { solid: true }));
     add(P("ball", gx, 2.72, -H, 0.36, 0.4, 0.36, "glass", { glow: true, wonk: 0 }));
@@ -131,7 +96,7 @@ function build() {
   }
 
   // ---------------------------------------------------------------- the forts (the workshop's model; collision only here) and their mats
-  YARD.forts.forEach((f, i) => {
+  YARD_MAP.forts.forEach((f, i) => {
     add(P("box", f.x, 0.725, f.z, 1.6, 1.45, 2.1, "cardboard", { solid: true, hidden: true }));
     add(P("box", f.x + 0.1, 1.84, f.z + 0.42, 0.74, 0.78, 0.8, "cardboard", { solid: true, hidden: true }));
     for (let k = 0; k < 10; k++) { // the bank mat: a taped ring
@@ -163,8 +128,8 @@ function build() {
     pools.push({ x: sx + dx, z: sz - 1.8, r: 3.4 });
   }
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, r = YARD.sellPad.r;
-    add(P("box", YARD.sellPad.x + Math.cos(a) * r, 0.022, YARD.sellPad.z + Math.sin(a) * r, 0.75, 0.012, 0.16, i % 2 ? "tape" : "canvasRed", { ry: -a + Math.PI / 2, flat: true, wonk: 0 }));
+    const a = (i / 12) * Math.PI * 2, r = YARD_MAP.sellPad.r;
+    add(P("box", YARD_MAP.sellPad.x + Math.cos(a) * r, 0.022, YARD_MAP.sellPad.z + Math.sin(a) * r, 0.75, 0.012, 0.16, i % 2 ? "tape" : "canvasRed", { ry: -a + Math.PI / 2, flat: true, wonk: 0 }));
   }
 
   // ---------------------------------------------------------------- yard clutter: crates to climb, the plinth, a sofa, a bin, trees
@@ -174,7 +139,7 @@ function build() {
   add(P("box", -4.2, 0.35, -2.3, 0.7, 0.7, 0.7, "cardboard", { solid: true }));
   add(P("box", 5.5, 0.09, -3, 1.3, 0.18, 1.1, "woodDark", { solid: true }));
   add(P("box", 5.6, 0.27, -2.95, 1.3, 0.18, 1.1, "wood", { solid: true }));
-  add(P("box", YARD.duckHome.x, 0.12, YARD.duckHome.z, 1.9, 0.24, 1.9, "woodDark", { solid: true }));
+  add(P("box", YARD_MAP.duckHome.x, 0.12, YARD_MAP.duckHome.z, 1.9, 0.24, 1.9, "woodDark", { solid: true }));
   add(P("box", -16.4, 0.32, 2, 1.0, 0.44, 2.3, "sofa", { solid: true }));
   add(P("box", -16.9, 0.75, 2, 0.3, 0.9, 2.3, "sofa"));
   add(P("box", -16.4, 0.62, 0.95, 1.0, 0.36, 0.26, "sofa"));
@@ -183,7 +148,7 @@ function build() {
   add(P("cyl", -16.05, 0.4, -1.3, 0.86, 0.28, 0.86, "rubber", { wonk: 0.3, rx: 0.12 }));
   add(P("cyl", 16.3, 0.55, 1, 0.8, 1.1, 0.8, "metal", { solid: true }));
   add(P("cyl", 16.3, 1.13, 1, 0.9, 0.08, 0.9, "metal", { rx: 0.25 }));
-  for (const pl of YARD.peels) {
+  for (const pl of YARD_MAP.peels) {
     add(P("cone", pl.x, 0.09, pl.z, 0.3, 0.18, 0.3, "peel", { wonk: 0 }));
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + pl.x; add(P("box", pl.x + Math.cos(a) * 0.22, 0.035, pl.z + Math.sin(a) * 0.22, 0.4, 0.05, 0.13, "peel", { ry: -a, wonk: 0 })); }
   }
@@ -197,63 +162,32 @@ function build() {
   add(P("ball", 16, 0.5, 16, 2.2, 1.2, 1.8, "leafDark"));
   add(P("ball", -16, 0.4, 16.2, 1.8, 1.0, 1.5, "leaf"));
 
-  // ---------------------------------------------------------------- the shops: grey boxes from their plans
-  const WALLMAT: Record<ShopPlan["tier"], Mat> = { low: "wallLow", mid: "wallMid", high: "wallHigh" };
-  for (const s of PLACED) {
-    const p = s.plan;
-    const [cx, cz] = toWorld(s, p.W / 2, p.D / 2);
-    add(P("box", cx, 0.01, cz, p.W, 0.012, p.D, "floor", { flat: true, wonk: 0 }));
-    for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
-    for (const f of solids(p)) {
-      const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
-      const mat: Mat = f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : (f.kind as Mat);
-      add(P("box", x, f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" ? 0 : 0.5, tag: p.id }));
-      if (f.label) { // its name, painted on both long sides
-        const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
-        if (alongU) { sign(x, y, z + off, len, 0.32, 0, f.label, "#f4efe2", "#3a3640"); sign(x, y, z - off, len, 0.32, Math.PI, f.label, "#f4efe2", "#3a3640"); }
-        else { sign(x + off, y, z, len, 0.32, Math.PI / 2, f.label, "#f4efe2", "#3a3640"); sign(x - off, y, z, len, 0.32, -Math.PI / 2, f.label, "#f4efe2", "#3a3640"); }
-      }
-    }
-    // a lintel over every doorway, the shop's name over the entrance, a word over the other doors
-    for (const d of p.doors) {
-      const along = d.side === "front" || d.side === "back";
-      const [u, v] = d.side === "front" ? [d.at, -WALL_T / 2] : d.side === "back" ? [d.at, p.D + WALL_T / 2] : d.side === "left" ? [-WALL_T / 2, d.at] : [p.W + WALL_T / 2, d.at];
-      const [x, z] = toWorld(s, u, v);
-      add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, WALLMAT[p.tier], { wonk: 0, tag: p.id }));
-      if (d.kind !== "entrance") {
-        const word = d.kind === "loading" || d.kind === "roller" ? "LOADING" : d.kind === "staff" ? "STAFF ONLY" : "SIDE DOOR";
-        const o = WALL_T / 2 + 0.03;
-        if (d.side === "back") sign(x, 2.75, z - o, 1.5, 0.4, Math.PI, word, "#3a3640", "#f4efe2");
-        else if (d.side === "left") sign(x + o, 2.75, z, 1.5, 0.4, Math.PI / 2, word, "#3a3640", "#f4efe2");
-        else if (d.side === "right") sign(x - o, 2.75, z, 1.5, 0.4, -Math.PI / 2, word, "#3a3640", "#f4efe2");
-      }
-    }
-    const tierInk = p.tier === "low" ? "#c8351f" : p.tier === "mid" ? "#1f6fb5" : "#8a6a12";
-    sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, "#f4efe2", tierInk, { glow: true });
-    add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
-    pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
-    // the centrepiece's joke, on a board above it
-    const [jx, jz] = toWorld(s, p.centre.u, p.centre.v);
-    sign(jx, 2.55, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
-    sign(jx, 2.55, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
-    // who stands where, and what's on the shelves
-    for (const post of [p.keeper, p.guard]) {
-      if (!post) continue;
-      const [x, z] = toWorld(s, post.u, post.v);
-      keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]) });
-    }
-    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre }); }
-  }
+  for (const s of YARD_PLACED) emitShop(s, { parts, pools, keepers, loot });
   // street lamps
   for (const lx of [-30, -11, 9, 28]) {
-    add(P("cyl", lx, 1.6, YARD.streetN - 1.2, 0.14, 3.2, 0.14, "woodDark", { solid: true }));
-    add(P("box", lx, 3.3, YARD.streetN - 1.2, 0.4, 0.45, 0.4, "glass", { glow: true, wonk: 0 }));
-    pools.push({ x: lx, z: YARD.streetN - 1.6, r: 4.2 });
+    add(P("cyl", lx, 1.6, YARD_MAP.streetN - 1.2, 0.14, 3.2, 0.14, "woodDark", { solid: true }));
+    add(P("box", lx, 3.3, YARD_MAP.streetN - 1.2, 0.4, 0.45, 0.4, "glass", { glow: true, wonk: 0 }));
+    pools.push({ x: lx, z: YARD_MAP.streetN - 1.6, r: 4.2 });
   }
   return { parts, pools, keepers, loot };
 }
 
-const built = build();
+/**
+ * WHICH MAP (RB6). "yard" is the prototype yard and its one street: the test bed every automated test is written
+ * against. "city" is TRASHINGTON 350. People get the city; tests and the posed screenshots get the yard unless they
+ * ask (`?map=city` or `?map=yard` in the browser; BFB_MAP in the headless tests).
+ */
+export const MAP: "yard" | "city" = (() => {
+  const g = globalThis as any;
+  if (typeof g.location?.search === "string") { const q = new URLSearchParams(g.location.search), m = q.get("map"); return m === "city" || m === "yard" ? m : q.has("test") || q.has("shot") ? "yard" : "city"; }
+  return g.process?.env?.BFB_MAP === "city" ? "city" : "yard";
+})();
+const city = MAP === "city" ? buildCityScene() : null;
+const built = city ? city.out : build();
+/** the map's fixed places (the name is the yard's: it was the only map) */
+export const YARD: MapMeta = city ? city.meta : YARD_MAP;
+/** the shops with floorplans, where they stand */
+export const PLACED: PlacedShop[] = city ? city.placed : YARD_PLACED;
 export const YARD_PARTS: Part[] = built.parts;
 export const YARD_POOLS: Pool[] = built.pools;
 export const KEEPERS: KeeperPost[] = built.keepers;
@@ -262,6 +196,10 @@ export const LOOT_SPAWNS: LootSpawn[] = built.loot;
 /** The collision the sim uses: the solid parts as the shared movement code's boxes. */
 export function yardArena(): ArenaLayout {
   const boxes: Box[] = [];
-  for (const p of YARD_PARTS) if (p.solid) boxes.push({ x: p.x, y: p.y, z: p.z, w: p.w, h: p.h, d: p.d, kind: "crate" });
+  for (const p of YARD_PARTS) {
+    if (!p.solid) continue;
+    if (p.shape === "prism" && p.poly) boxes.push(polyBox(p.poly, p.h, "crate", p.y - p.h / 2)); // (an angled building: the shared code's prism)
+    else boxes.push({ x: p.x, y: p.y, z: p.z, w: p.w, h: p.h, d: p.d, kind: "crate" });
+  }
   return { halfSize: YARD.east + 0.5, southZ: YARD.south - 0.5, boxes, spawns: YARD.spawns };
 }

@@ -1,0 +1,67 @@
+{
+  "01-whole-city": {
+    "meshes": 104,
+    "draws": 104,
+    "triangles": 333980
+  },
+  "02-over-the-roundabout": {
+    "meshes": 116,
+    "draws": 72,
+    "triangles": 247670
+  },
+  "03-the-market": {
+    "meshes": 95,
+    "draws": 54,
+    "triangles": 186407
+  },
+  "04-from-your-fort": {
+    "meshes": 95,
+    "draws": 55,
+    "triangles": 186025
+  },
+  "05-trolley-road-east": {
+    "meshes": 94,
+    "draws": 60,
+    "triangles": 197372
+  },
+  "06-screw-loose": {
+    "meshes": 95,
+    "draws": 60,
+    "triangles": 195756
+  },
+  "07-rust-road": {
+    "meshes": 97,
+    "draws": 60,
+    "triangles": 195376
+  },
+  "08-a-back-alley": {
+    "meshes": 86,
+    "draws": 49,
+    "triangles": 134412
+  },
+  "09-terrace-rows": {
+    "meshes": 97,
+    "draws": 57,
+    "triangles": 176037
+  },
+  "10-lucky-duck-casino": {
+    "meshes": 84,
+    "draws": 47,
+    "triangles": 131678
+  },
+  "11-the-dusty-relic": {
+    "meshes": 84,
+    "draws": 45,
+    "triangles": 120729
+  },
+  "12-the-yards-from-above": {
+    "meshes": 116,
+    "draws": 72,
+    "triangles": 242502
+  },
+  "13-the-lanes-from-above": {
+    "meshes": 116,
+    "draws": 73,
+    "triangles": 239607
+  }
+}

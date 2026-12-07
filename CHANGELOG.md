@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB6 (the build): Trashington 350 is the map you play (2026-12-07)
+
+Blake: "I want this to be a proper city landscape so what ever you got to do to make it feel fun and lived in."
+- **The city loads at `/v2/`:** the roundabout, four forts, the four-stall market, named streets, about 100 buildings
+  shaped by their lots, car parks, greens, playgrounds and scrapyards, lamps and trees, passers-by, a skyline. Day
+  and night.
+- **Four shops are open** (SCREW LOOSE, PLUG & PRAY, SPIN SIN, TICKED OFF); eight are shells; the landmarks are shut.
+- **Renamed (Blake):** THE DUSTY RELIC (museum), LUCKY DUCK CASINO.
+- **Performance:** drawn in 58 m squares, hidden beyond the haze. On foot 45 to 60 draws, 121 to 197 thousand
+  triangles (budget 250 and 700 thousand). Software renderer, so relative only.
+- **Tests:** 97 headless pass (4 new on the city); the e2e on the yard map; a play check in the city (duck, bank,
+  sell). Details and limits: `docs/rebuild/RB6-city-build.md`. Pictures: `screenshots/rb6/`.
+
 ## RB6 (the plan, v3): Trashington 350: v1's straight streets, irregular lots (2026-12-07)
 
 Blake on v2: "that's too much angles... honestly I was happy with the other one, just add a little bit of irregular

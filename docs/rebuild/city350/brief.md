@@ -49,7 +49,8 @@ His words, tidied only for spelling, from the chat after RB5.
   allows 6%), and in every district low is nearer than mid, mid than high, high than the landmark.
 - **The grey lots are places:** car parks, greens, allotments, playgrounds, scrapyards, ball courts. You can cut
   across them. About half the lots near the roundabout are places.
-- **Landmarks:** THE MUSEUM OF OLD TAT, THE BIG PIGGY BANK, CASINO ROYALLY SKINT, HOTEL COST-A-LOT.
+- **Landmarks:** THE MUSEUM OF OLD TAT, THE BIG PIGGY BANK, CASINO ROYALLY SKINT, HOTEL COST-A-LOT (the museum and
+  the casino were renamed later: see the end).
 - **Streets have names:** Binbag Avenue, Trolley Road, Stain Way, Wonky Row, Grubb Street, Mouldy Lane, Damp Street,
   Soggy Road, Leaky Avenue, Drizzle Row, Skint Boulevard, Rust Road, Clank Street, Oily Way, Sprocket Lane, Swanky
   Crescent, Upper Crust, Fancy Walk, La-Di-Da Lane.
@@ -68,6 +69,12 @@ His words, tidied only for spelling, from the chat after RB5.
 - Each tier keeps to its band of blocks as in v1: low inside the first ring street, mid in the middle block, high in
   a block beside the landmark.
 
+## Blake, after v3 (2026-12-07)
+"I want this to be a proper city landscape so what ever you got to do to make it feel fun and lived in. The wanna
+change the museum name and the casino name."
+- His picks: the museum is **THE DUSTY RELIC**, the casino is **LUCKY DUCK CASINO**.
+- The city was then built as the walkable map: `docs/rebuild/RB6-city-build.md`.
+
 ## Open questions for Blake
 1. Is that the right amount of irregular?
-2. The landmark and street names: keep, or swap any?
+2. The fort plots: big enough, now he can stand in one?

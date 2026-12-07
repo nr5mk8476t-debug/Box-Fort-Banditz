@@ -97,6 +97,15 @@ export class Look {
   }
 
   /** Day or night: the workshop's light colours, and the game's sky and fog. */
+  private hazeK = 1; private fogBase = { near: 50, far: 170 };
+  /** How far the street's haze reaches: 1 = as set for walking about; more for a camera high above. */
+  haze(scene: THREE.Scene, k: number) {
+    if (k === this.hazeK || !scene.fog) return;
+    this.hazeK = k;
+    const f = scene.fog as THREE.Fog;
+    f.near = this.fogBase.near * k; f.far = this.fogBase.far * k;
+    this.fog.fogNear.value = f.near; this.fog.fogFar.value = f.far;
+  }
   setTime(scene: THREE.Scene, night: boolean) {
     const u = this.uniforms;
     u.uNight.value = night ? 1 : 0;
@@ -109,6 +118,7 @@ export class Look {
     }
     const fog = new THREE.Fog(this.sky.horizon.getHex(), night ? 30 : 50, night ? 130 : 170);
     scene.fog = fog;
+    this.fogBase = { near: fog.near, far: fog.far }; this.hazeK = 1;
     scene.background = this.sky.horizon.clone();
     // (three sets a material's fog uniforms from scene.fog each frame; these are the shared objects it writes to)
     this.fog.fogColor.value.copy(fog.color); this.fog.fogNear.value = fog.near; this.fog.fogFar.value = fog.far;
@@ -120,7 +130,7 @@ export const signKey = (s: { text?: string; board?: string; ink?: string }) => `
 
 /** Every sign in the map, hand-lettered on one sheet (parody names only). Returns the texture and each sign's UVs. */
 export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; rects: Map<string, [number, number, number, number]> } {
-  const W = 2048, H = 2048, ROW = 100, cv = document.createElement("canvas");
+  const W = 2048, H = 2048, ROW = 80, cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;

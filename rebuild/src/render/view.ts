@@ -26,7 +26,7 @@ const INK = 0.02;
 const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160, MAX_STARS = 64;
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
-export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose> }
+export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
@@ -60,6 +60,7 @@ export class View {
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
   private hands!: Hands;
+  private map = new THREE.Group();
   private meSlot = -1;
   /** impact stars: little bits that fly out of a punch, a bonk or a thrown thing landing (one instanced draw) */
   private stars!: THREE.InstancedMesh;
@@ -110,15 +111,17 @@ export class View {
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
     v.look = new Look(grain, signs.texture);
     const yard = buildYard((p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01]);
-    v.yardTris = yard.yard.getAttribute("position").count / 3;
-    const yardMesh = new THREE.Mesh(yard.yard, v.look.material());
-    yardMesh.name = "map";
+    v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
+    // the map: one mesh a square, so three.js skips the squares that are off screen
+    const mapGroup = v.map;
+    mapGroup.name = "map";
+    for (const g of yard.chunks) mapGroup.add(new THREE.Mesh(g, v.look.material()));
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.roofs = new THREE.Mesh(yard.roof, v.look.material());
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
     farMesh.name = "skyline";
-    v.scene.add(yardMesh, signMesh, v.roofs, farMesh);
+    v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
 
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
@@ -235,6 +238,10 @@ export class View {
       this.m4.makeScale(r, 1, r).setPosition(x, y + 0.025, rz(z));
       this.blobs.setMatrixAt(nBlob++, this.m4);
     };
+    // ---- the map: squares further off than the haze reaches aren't drawn
+    if (eye) this.look.haze(this.scene, 1);
+    { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < far; } }
     // ---- the camera
     const want = eye && eye.knocked && pratfallOn ? 1 : 0;
     this.pratfall += (want - this.pratfall) * Math.min(1, dt * (want ? 9 : 5));
@@ -286,7 +293,7 @@ export class View {
       blob(p.x, p.y > 0.05 && (p.flags & FLAG.grounded) ? p.y : 0, p.z, (p.flags & FLAG.knocked) ? 1.5 : 0.95);
     };
     for (const p of players) place(p.slot, p);
-    for (let i = 0; i < extras.length; i++) place(100 + i, extras[i]);
+    for (let i = 0; i < extras.length; i++) place(extras[i].key ?? 100 + i, extras[i]);
     for (const [key, c] of this.chars) if (!seen.has(key)) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); }
     // ---- loot
     for (const l of this.loot) if (l) l.n = 0;
@@ -356,6 +363,7 @@ export class View {
   lookFrom(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 50) {
     this.camera.fov = fov; this.camera.updateProjectionMatrix();
     this.camera.position.set(x, y, rz(z));
+    this.look.haze(this.scene, y > 45 ? 6 : 1); // (a camera high over the city sees through the street's haze)
     this.camera.up.set(0, 1, 0);
     if (Math.abs(x - tx) + Math.abs(z - tz) < 0.01) this.camera.up.set(0, 0, -1); // straight down: north at the top
     this.camera.lookAt(tx, ty, rz(tz));

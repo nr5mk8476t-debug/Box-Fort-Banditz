@@ -52,16 +52,24 @@ export interface District { id: string; name: string; blurb: string; sx: number;
 
 /** Blake's twelve shops (docs/rebuild/shops-plan.md): id, name, and the floor its plan needs (m) */
 const SHOPS: Record<Tier, [string, string, number, number][]> = {
-  low: [["screwloose", "SCREW LOOSE HARDWARE", 16, 14], ["plugpray", "PLUG & PRAY REPAIRS", 12, 16], ["wheelie", "WHEELIE DODGY CYCLES", 14, 18], ["rocker", "OFF YOUR ROCKER", 18, 16]],
-  mid: [["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bass", "BASS & DISORDER", 18, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["bolt", "BOLT FROM THE BLUE", 20, 18]],
-  high: [["tickedoff", "TICKED OFF", 14, 18], ["carat", "CARAT & RUN", 18, 18], ["sofa", "SOFA SO GOOD", 22, 18], ["richsounds", "RICH SOUNDS, POOR DECISIONS", 20, 18]],
+  // (in district order: NE, NW, SE, SW. The four shops that are BUILT so far are in the south, because a built shop's
+  //  door faces north for now: see BUILT below)
+  low: [["wheelie", "WHEELIE DODGY CYCLES", 14, 18], ["rocker", "OFF YOUR ROCKER", 18, 16], ["screwloose", "SCREW LOOSE HARDWARE", 16, 14], ["plugpray", "PLUG & PRAY REPAIRS", 12, 16]],
+  mid: [["bass", "BASS & DISORDER", 18, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bolt", "BOLT FROM THE BLUE", 20, 18]],
+  high: [["carat", "CARAT & RUN", 18, 18], ["sofa", "SOFA SO GOOD", 22, 18], ["tickedoff", "TICKED OFF", 14, 18], ["richsounds", "RICH SOUNDS, POOR DECISIONS", 20, 18]],
 };
+/**
+ * The shops with a finished floorplan (rebuild/src/sim/shops.ts). A plan is drawn with its door to the north and
+ * can't be turned yet, so each of these gets a plot on the NORTH side of its block, sized to the plan, with the street
+ * in front of it. The other eight are shells with their sign up until their plans are drawn.
+ */
+export const BUILT: ReadonlySet<string> = new Set(["screwloose", "plugpray", "spinsin", "tickedoff"]);
 export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries(Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]));
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
-  ["museum", "THE MUSEUM OF OLD TAT"],
+  ["museum", "THE DUSTY RELIC"],
   ["bank", "THE BIG PIGGY BANK"],
-  ["casino", "CASINO ROYALLY SKINT"],
+  ["casino", "LUCKY DUCK CASINO"],
   ["hotel", "HOTEL COST-A-LOT"],
 ];
 
@@ -90,7 +98,7 @@ function rngOf(seed: number): () => number {
 const areaOf = (p: Pt[]) => { let a = 0; for (let i = 0; i < p.length; i++) { const [x0, z0] = p[i], [x1, z1] = p[(i + 1) % p.length]; a += x0 * z1 - x1 * z0; } return Math.abs(a) / 2; };
 const centre = (p: Pt[]): Pt => { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; };
 /** keep the part of a convex shape where nx*x + nz*z >= c */
-function clip(p: Pt[], nx: number, nz: number, c: number): Pt[] {
+export function clip(p: Pt[], nx: number, nz: number, c: number): Pt[] {
   const out: Pt[] = [];
   for (let i = 0; i < p.length; i++) {
     const a = p[i], b = p[(i + 1) % p.length], da = nx * a[0] + nz * a[1] - c, db = nx * b[0] + nz * b[1] - c;
@@ -149,7 +157,7 @@ export function buildCity(seed = 350): CityPlan {
     // the rest of the quarter: three convex pieces round the landmark (a street's width off it), cut back from the roundabout
     const e = l0 - gap;
     let lots: Pt[][] = [[[A, A], [H, A], [H, e], [A, e]], [[A, e], [e, e], [e, H], [A, H]]];
-    lots = lots.map((p) => clip(p, Math.SQRT1_2, Math.SQRT1_2, CITY.pavement + 1)).filter((p) => p.length >= 3);
+    lots = lots.filter((p) => p.length >= 3);
     // the streets and lanes: every one splits whatever it crosses
     // the streets are the same everywhere and dead straight; the alleys are where it stops being a grid: two or three
     // through each band of blocks, each in its own place and a few degrees off square
@@ -165,17 +173,31 @@ export function buildCity(seed = 350): CityPlan {
     const shopLot = new Map<Tier, Pt[]>();
     /** Once the streets are in (the blocks exist) and before the alleys: each shop takes a piece of its block big enough for its floor and a yard. */
     const reserve = () => {
+      // the inner block wraps round the roundabout: it becomes three pieces fanned round it, each cut straight
+      // across where the roundabout's pavement is (lots are convex shapes, and a bite out of a corner isn't)
+      { const k = lots.findIndex((p) => inBand("low", p)), blk = lots[k], fan: Pt[][] = [];
+        for (const [a0, a1] of [[0, 30], [30, 60], [60, 90]]) {
+          let p = clip(blk, -Math.sin(a0 * R), Math.cos(a0 * R), 0);
+          p = clip(p, Math.sin(a1 * R), -Math.cos(a1 * R), 0);
+          p = clip(p, Math.cos((a0 + a1) / 2 * R), Math.sin((a0 + a1) / 2 * R), CITY.pavement);
+          if (p.length >= 3) fan.push(p);
+        }
+        lots.splice(k, 1, ...fan); }
+      const angle = (p: Pt[]) => { const [cu, cv] = centre(p); return Math.atan2(cv, cu) / R; };
       for (const tier of ["low", "mid", "high"] as Tier[]) {
-        const [, name, w, d] = SHOPS[tier][qi], k = lots.findIndex((p) => inBand(tier, p));
+        const [id, name, w, d] = SHOPS[tier][qi], built = BUILT.has(id);
+        // (the low shop: a built one sits beside the avenue, the others in the middle piece of the fan)
+        const k = lots.findIndex((p) => inBand(tier, p) && (tier !== "low" || (built ? angle(p) < 30 : angle(p) > 30 && angle(p) < 60)));
         if (k < 0) throw new Error(`${q.name}: no block for ${name}`);
         const block = lots[k], us = block.map((p) => p[0]), vs = block.map((p) => p[1]);
         const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
         // which way the shop's strip runs: across the way out from the middle (it alternates, so no two quarters match)
-        const alongU = tier === "high" ? u0 > RING[1] : (qi + (tier === "mid" ? 1 : 0)) % 2 === 0;
-        const deep = Math.min(w, d) + 4 + rng() * 2, wide = Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
+        // (a built shop: a strip along the block's north side (v0, in the south of the map), its width the plan's)
+        const alongU = built ? false : tier === "high" ? u0 > RING[1] : (qi + (tier === "mid" ? 1 : 0)) % 2 === 0;
+        const deep = built ? d + 3.6 : Math.min(w, d) + 4 + rng() * 2, wide = built ? w + 2.4 : Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
         // the strip (the low shop's is the far half of its block: the near half is cut off by the roundabout)
-        const s0 = tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
-        const c0 = tier === "low" ? (alongU ? v1 : u1) - wide - rng() * 6 : alongU ? v0 : u0, c1 = c0 + wide;
+        const s0 = built ? v0 : tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
+        const c0 = tier === "low" ? (alongU ? v1 : u1) - wide - (built ? 0 : rng() * 6) : (alongU ? v0 : u0) + (built ? 3 : 0), c1 = c0 + wide;
         const band = (p: Pt[], lo: number, hi: number, u: boolean) => clip(clip(p, u ? 1 : 0, u ? 0 : 1, lo), u ? -1 : 0, u ? 0 : -1, -hi);
         const strip = band(block, s0, s1, alongU), plot = band(strip, c0, c1, !alongU);
         if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
@@ -255,6 +277,7 @@ export function buildCity(seed = 350): CityPlan {
         const ox = m[0] - cu, oz = m[1] - cv, ol = Math.hypot(ox, oz) || 1, out: Pt = [m[0] + (ox / ol) * 1.8, m[1] + (oz / ol) * 1.8], dh = Math.hypot(out[0], out[1]);
         if (dh < dd) { dd = dh; door = out; }
       }
+      if (BUILT.has(id)) { const us = p.map((c) => c[0]), vs = p.map((c) => c[1]); door = [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8]; }
       add(p, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
     };
     pick("low"); pick("mid"); pick("high");

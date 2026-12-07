@@ -3,7 +3,7 @@
 // shelves, counter tops and tills, washer doors, floor tiles, a shopfront with a window and an awning, a roof and an
 // upper floor, plus the street's own furniture and a skyline. Every piece is a Part, so it all merges into the map's
 // few meshes: dressing costs triangles, not draws. Change a plan and the dressing follows it.
-import { YARD, PLACED, type Part } from "../sim/scene.js";
+import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
 
@@ -169,5 +169,5 @@ function dressStreet() {
 }
 
 for (const s of PLACED) dressShop(s);
-dressStreet();
+if (MAP === "yard") dressStreet(); // (the city furnishes its own streets: sim/cityscene.ts)
 export const DRESS_PARTS: Part[] = parts;

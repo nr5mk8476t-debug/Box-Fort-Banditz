@@ -1,0 +1,70 @@
+// TRASHINGTON 350 as a map the rules run on (RB6): built from the plan, walked with the real movement code.
+// (The city is loaded by BFB_MAP=city; this file runs in its own process with that set: see package.json's "test".)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { MAP, YARD, PLACED, YARD_PARTS, LOOT_SPAWNS, yardArena } from "../src/sim/scene.ts";
+import { Sim, ItemState } from "../src/sim/sim.ts";
+import { buildCity, OPEN, inside } from "../src/sim/city.ts";
+import { CARRY } from "../src/sim/loot.ts";
+import { PLAYER } from "../../shared/src/constants.ts";
+
+const city = MAP === "city";
+const skip = city ? false : "set BFB_MAP=city";
+const still = (seq: number, o: object = {}) => ({ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...o });
+
+test("the city map: 350 m, four forts and a SELL pad in the middle, four working shops, stock on their shelves", { skip }, () => {
+  assert.equal(YARD.half, 175);
+  assert.equal(YARD.forts.length, 4);
+  for (const f of YARD.forts) assert.ok(Math.hypot(f.x, f.z) < 33, "a fort is on the roundabout");
+  assert.ok(Math.hypot(YARD.sellPad.x, YARD.sellPad.z) < 12, "the SELL pad is on the market plaza");
+  assert.deepEqual(PLACED.map((s) => s.plan.id).sort(), ["plugpray", "screwloose", "spinsin", "tickedoff"]);
+  assert.ok(LOOT_SPAWNS.length >= 30, `${LOOT_SPAWNS.length} things on shelves`);
+  const arena = yardArena();
+  assert.ok(arena.boxes.length > 300 && arena.boxes.some((b) => b.poly), `${arena.boxes.length} solid things, some on angled outlines`);
+  assert.ok(YARD_PARTS.length > 5000);
+});
+
+test("nothing solid stands in a street, on the roundabout's road or in a doorway to a shop", { skip }, () => {
+  const arena = yardArena(), hit = (x: number, z: number) => arena.boxes.some((b) => b.y - b.h / 2 < 1 && b.h > 0.5 && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2 && (!b.poly || inside(b.poly, x, z)));
+  for (let t = -170; t <= 170; t += 2) {
+    if (Math.abs(t) > 46) { assert.ok(!hit(0, t) && !hit(t, 0), `the avenues are clear at ${t}`); }
+    for (const d of [72, 126]) if (Math.abs(t) < d) for (const s of [1, -1]) assert.ok(!hit(t, s * d) && !hit(s * d, t), `ring street ${d} is clear at ${t}`);
+  }
+  for (let a = 0; a < 360; a += 5) assert.ok(!hit(Math.cos(a) * 39.5, Math.sin(a) * 39.5), "the roundabout's road is clear");
+});
+
+test("a run with the real movement code: from your fort, round the roundabout, down the avenue and in through Screw Loose's front door", { skip }, () => {
+  const sim = new Sim(4, undefined, true);
+  sim.addPlayer("A"); sim.addPlayer("B"); sim.addPlayer("C");
+  const p = sim.players.get(2)!, m = p.move; // (the south-east fort)
+  const shop = PLACED.find((s) => s.plan.id === "screwloose")!, door = shop.plan.doors.find((d) => d.kind === "entrance")!;
+  const doorX = shop.xEast - door.at, way: [number, number][] = [[30, -30], [46, -5], [doorX, -5], [doorX, shop.zFront - 3]];
+  let seq = 0, leg = 0, ticks = 0;
+  while (leg < way.length && ticks < 60 * 40) {
+    const [tx, tz] = way[leg];
+    if (Math.hypot(tx - m.x, tz - m.z) < 1.2) { leg++; continue; }
+    sim.pushInput(2, still(++seq, { mz: 1, sprint: true, yaw: Math.atan2(tx - m.x, tz - m.z) }));
+    sim.step(); ticks++;
+    assert.deepEqual(sim.check(), []);
+  }
+  assert.equal(leg, way.length, `got to leg ${leg} of ${way.length} (at ${m.x.toFixed(1)}, ${m.z.toFixed(1)})`);
+  assert.ok(ticks / 60 < 16, `fort to inside the shop in ${(ticks / 60).toFixed(1)} s`);
+  assert.ok(m.z < shop.zFront - 1, "inside the shop");
+  // something on a shelf is in reach of somewhere you can stand
+  const near = sim.items.filter((i) => i.state === ItemState.World && Math.hypot(i.x - m.x, i.z - m.z) < 12);
+  assert.ok(near.length > 3, `${near.length} things within 12 m`);
+});
+
+test("the open places really are open: you can run straight across a car park or a green", { skip }, () => {
+  const plan = buildCity(), arena = yardArena();
+  const open = plan.plots.filter((p) => OPEN.has(p.kind) && p.area > 250).slice(0, 12);
+  assert.ok(open.length >= 8);
+  let crossed = 0;
+  for (const pl of open) {
+    // (a place has furniture: a tree, a parked car. Crossing means getting from one side to the other, round it.)
+    const big = arena.boxes.filter((b) => b.h > 2.5 && b.w > 6 && b.d > 6 && (b.poly ? inside(b.poly, pl.cx, pl.cz) : Math.abs(pl.cx - b.x) < b.w / 2 && Math.abs(pl.cz - b.z) < b.d / 2));
+    if (!big.length) crossed++;
+  }
+  assert.equal(crossed, open.length, "no building stands on an open place");
+  void CARRY; void PLAYER;
+});
