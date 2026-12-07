@@ -9,10 +9,12 @@ import { yardArena, YARD, KEEPERS, PLACED, LOOT_SPAWNS as stockSpots } from "./s
 import { toWorld } from "./sim/shops.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
-import { PLAYER_COLORS } from "../../shared/src/constants.js";
+import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, startTitleMusic, stopMusic } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic } from "./audio.js";
+import { THROW } from "./sim/tune.js";
+import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
 import "./ui.css";
 
@@ -40,6 +42,7 @@ let session: ClientSession | null = null;
 let roomCode = "";
 let mode: "menu" | "host" | "join" | "solo" | "shot" = "menu";
 let hostTickMs = 0;
+let hostTick: (() => void) | null = null;
 let reconnecting = false;
 let ended = "";
 const name = () => (q.get("name") || settings.playerName || "Bandit").slice(0, 16);
@@ -56,24 +59,63 @@ function backgroundTimer(ms: number, fn: () => void): () => void {
   } catch { const h = setInterval(fn, ms); return () => clearInterval(h); }
 }
 
+/**
+ * The clock. Normally the real one. The clip recorder (?clock=manual, tests only) steps it by hand, one sixtieth of a
+ * second at a time, so a recording is frame-exact however slowly this machine draws.
+ */
+const MANUAL = TEST && q.get("clock") === "manual";
+let vnow = 0;
+const clockNow = () => (MANUAL ? vnow : performance.now());
+
+/**
+ * SPARRING DUMMIES: bandits played by the computer, so there's someone to punch, bowl over and throw things at when
+ * you play on your own. They are ordinary players as far as the rules go (a seat, a fort, the same movement): each
+ * one strolls round a patch of the yard, stops to look about, and gets back up when floored.
+ */
+interface Bot { s: ClientSession; t: number; home: { x: number; z: number }; goal: { x: number; z: number }; wait: number; script: Partial<RawInput> | null }
+const bots: Bot[] = [];
+const BOT_NAMES = ["Dummy Dave", "Punchbag Pat", "Wobbly Wes"];
+function botStep(b: Bot) {
+  const s = b.s;
+  if (s.status !== "live") return;
+  s.events.length = 0;
+  const m = s.me;
+  if (b.script) { s.input({ mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...b.script }); return; }
+  b.t++;
+  const dx = b.goal.x - m.x, dz = b.goal.z - m.z, d = Math.hypot(dx, dz);
+  if (d < 0.6) { if (b.wait <= 0) b.wait = 90 + ((b.t * 7) % 120); if (--b.wait <= 1) { const a = b.t * 0.37; b.goal = { x: b.home.x + Math.cos(a) * 3.5, z: b.home.z + Math.sin(a * 1.7) * 2.5 }; b.wait = 0; } }
+  const yaw = d > 0.6 ? Math.atan2(dx, dz) : m.yaw + 0.01;
+  s.input({ mx: 0, mz: d > 0.6 && m.knockT <= 0 ? 0.55 : 0, yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false });
+}
+
 function startHosting(online: boolean): Promise<void> {
-  host = new HostSession({ seed: (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S });
+  host = new HostSession({ seed: MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S });
   const h = host;
   let last = performance.now(), acc = 0;
-  backgroundTimer(1000 / 60, () => {
+  const tick = () => { const t0 = performance.now(); h.tick(); for (const b of bots) botStep(b); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
+  hostTick = tick;
+  if (!MANUAL) backgroundTimer(1000 / 60, () => {
     const now = performance.now();
     acc = Math.min(acc + (now - last), 250); last = now;
-    while (acc >= 1000 / 60) { const t0 = performance.now(); h.tick(); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; acc -= 1000 / 60; }
+    while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
   });
   const [mine, theirs] = memoryPair(); // the host is a player too, on a link with no wire in it
   h.accept(theirs);
   attach(mine);
+  // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
+  const nBots = online ? 0 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
+  for (let i = 0; i < nBots; i++) {
+    const [a, b] = memoryPair();
+    h.accept(b);
+    const home = { x: 6 + i * 1.5, z: 3 - i * 4.5 }; // (clear of the plinth, the stall and the banana peels)
+    bots.push({ s: new ClientSession(a, arena, { name: BOT_NAMES[i] }, clockNow), t: i * 50, home, goal: { ...home }, wait: 0, script: null });
+  }
   if (!online) return Promise.resolve();
   return hostListen((l) => h.accept(l), LAG).then((ls) => { listening = ls; roomCode = ls.code; });
 }
 
 function attach(link: Link, token?: string) {
-  const s = new ClientSession(link, arena, { name: name(), token });
+  const s = new ClientSession(link, arena, { name: name(), token }, clockNow);
   session = s;
   s.onStatus = (st) => {
     if (st === "live") { reconnecting = false; if (roomCode) { try { sessionStorage.setItem("rb.seat." + roomCode, s.token); } catch { /* fine */ } } }
@@ -122,12 +164,42 @@ function grabMouse() {
 }
 function pause(on: boolean) {
   paused = on;
-  if (on) keys.clear();
+  if (on) { keys.clear(); endCharge(false); }
   $("pause").classList.toggle("hidden", !on);
   $("pause-note").textContent = mode === "solo" ? "Nobody else is here: take your time." : "The game keeps running for everyone else.";
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
 canvas.addEventListener("click", () => { if (playing() && !paused) grabMouse(); });
+
+// ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
+// F: the same throw, and with empty hands it throws the last thing you pocketed. G still just puts a thing down.
+let chargeAt = 0, chargeBy: "mouse" | "key" | "" = "", stopTone: (() => void) | null = null;
+const chargeNow = () => (chargeAt ? Math.min(1, (clockNow() - chargeAt) / 1000 / THROW.chargeTime) : -1);
+function startCharge(by: "mouse" | "key") {
+  if (!session || chargeAt || session.throwable(by === "key") < 0) return;
+  chargeAt = clockNow(); chargeBy = by;
+  stopTone = chargeTone();
+}
+function endCharge(release: boolean) {
+  if (!chargeAt) return;
+  const c = chargeNow(), s = session;
+  chargeAt = 0; stopTone?.(); stopTone = null;
+  if (!release || !s) return;
+  if (s.throwIt(c, yaw, pitch, chargeBy === "key")) { view.cue(s.slot, "throw"); feel.threw(c); }
+}
+function punchNow() {
+  const s = session;
+  if (!s || !s.punch(yaw)) return false;
+  view.cue(s.slot, "punch");
+  feel.punchOut(view.fistSide);
+  return true;
+}
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || !playing() || paused || !locked() || !session) return;
+  if (session.inv.held) startCharge("mouse"); else punchNow();
+});
+addEventListener("mouseup", (e) => { if (e.button === 0 && chargeBy === "mouse") endCharge(true); });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => { if (locked()) pause(false); else if (playing() && !TEST && !ended) pause(true); });
 addEventListener("mousemove", (e) => {
   if (!locked()) return;
@@ -146,14 +218,15 @@ addEventListener("keydown", (e) => {
   if (!playing() || paused) return;
   keys.add(e.code);
   if (e.code === "KeyE") interact();
+  else if (e.code === "KeyF") startCharge("key");
   else if (e.code === "KeyX") salvage();
   else if (e.code === "KeyG") { if (session?.inv.held) sfx.drop(); session?.act("drop"); }
   else if (e.code === "KeyN") updateSettings({ night: !settings.night });
   else if (e.code === "KeyP") { updateSettings({ pratfall: !settings.pratfall }); toast(`Pratfall cam ${settings.pratfall ? "ON" : "OFF"}`); }
   else if (e.code === "KeyV") { view.conesShown = !view.conesShown; toast(`What the shop staff can see: ${view.conesShown ? "shown" : "hidden"}`); }
 });
-addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
+addEventListener("keyup", (e) => { keys.delete(e.code); if (e.code === "KeyF" && chargeBy === "key") endCharge(true); });
+addEventListener("blur", () => { keys.clear(); endCharge(false); });
 addEventListener("pagehide", () => listening?.close()); // (a joiner says nothing: their seat is held, so a reload gets it back)
 
 function readInput(): RawInput {
@@ -224,6 +297,70 @@ function onEvent(e: SimEvent) {
   else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
   else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
+  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
+  else if (e.t === "punch") {
+    if (e.hit >= 0) {
+      const at = whereP(e.hit), g = gainAt(at);
+      if (e.blocked) { if (g > 0.05) sfx.blocked(); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
+      view.cue(e.hit, "hit");
+      if (at) view.burst(at.x, at.y + 1.05, at.z, e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.ko ? 1.4 : 1);
+      if (g > 0.05) { sfx.punchPlayer(g); if (e.ko) sfx.knockdown(); }
+      if (e.by === me) { feel.punchLanded(); pop(e.ko ? "KA-POW!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(`You floored ${who(e.hit)}!`, "#ffcf3a"); }
+      if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
+    } else if (e.item) {
+      const at = whereI(e.item);
+      if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); sfx.impact("cardboard", 8, gainAt(at)); }
+      if (e.by === me) feel.punchLanded();
+    }
+  }
+  else if (e.t === "throw") { if (e.by !== me) { view.cue(e.by, "throw"); if (gainAt(whereP(e.by)) > 0.2) sfx.throw(0.3); } }
+  else if (e.t === "hit") {
+    const at = whereP(e.p), g = gainAt(at);
+    view.cue(e.p, "hit");
+    if (at) view.burst(at.x, at.y + 1.1, at.z, 8, 0xffe02e, 1.1);
+    if (g > 0.05) { sfx.bonk(); sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed, g); }
+    if (e.p === me) { feel.hurt(0.45); pop("BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
+    else if (e.by === me) { pop("DIRECT HIT!", "#ffcf3a"); }
+  }
+  else if (e.t === "thud") {
+    const at = whereI(e.item), g = gainAt(at);
+    if (g > 0.03) sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed, g);
+    if (at && e.speed > 6) view.burst(at.x, at.y + 0.1, at.z, 4, 0xffffff, 0.6);
+  }
+  else if (e.t === "bonk") { if (e.p !== me) { view.cue(e.p, "bonk"); const at = whereP(e.p); if (at) view.burst(at.x, at.y + 0.5, at.z, 8, 0xffe02e, 1); if (gainAt(at) > 0.05) { sfx.bonk(); } } }
+  else if (e.t === "bowl") {
+    const at = whereP(e.p);
+    view.cue(e.p, "hit");
+    if (at) view.burst(at.x, at.y + 0.4, at.z, 12, 0xff5a3c, 1.4);
+    if (gainAt(at) > 0.05) { sfx.tumble(); sfx.knockdown(); }
+    if (e.by === me) { pop("STRIKE!", "#ffcf3a"); toast(`You bowled ${who(e.p)} over!`, "#ffcf3a"); feel.punchLanded(); }
+    if (e.p === me) { feel.hurt(0.8); pop("SPLAT!", "#ff5a3c"); toast(`${who(e.by)} belly-slid into you!`, PLAYER_COLORS[e.by]); }
+  }
+}
+/** what a thing sounds like when it lands, from what it's mostly made of */
+const MAT_SOUND: Record<string, string> = { rubber: "rubber", metal: "metal", wood: "cardboard", electronics: "trash", luxury: "glass" };
+type Spot = { x: number; y: number; z: number } | null;
+/** where a player (or a thing) is right now, as you see it */
+function whereP(slot: number): Spot {
+  const s = session;
+  if (!s) return null;
+  if (slot === s.slot) return s.me;
+  return s.view().players.find((p) => p.slot === slot) ?? null;
+}
+function whereI(id: number): Spot { return session?.items.find((i) => i.id === id) ?? null; }
+/** how loud something there is for you: 1 beside you, nothing past 28 m */
+function gainAt(at: Spot): number {
+  const s = session;
+  if (!s || !at) return 0;
+  return Math.max(0, Math.min(1, 1.1 - Math.hypot(at.x - s.me.x, at.z - s.me.z) / 28)) ** 1.4;
+}
+/** a big comic word in the middle of the screen for a moment */
+function pop(text: string, colour: string) {
+  const d = document.createElement("div");
+  d.className = "pop"; d.textContent = text; d.style.color = colour;
+  d.style.setProperty("--tilt", `${((text.length * 7) % 13) - 6}deg`);
+  $("pops").replaceChildren(d);
+  setTimeout(() => d.remove(), 650);
 }
 
 let hudT = 0, netT = performance.now(), netIn = 0, netOut = 0, kbIn = 0, kbOut = 0, pingT = 0, jsMs = 0;
@@ -281,7 +418,7 @@ function hud(now: number) {
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("G", "drop")}`;
-    else if (t?.k === "home") prompt = `Get it home to your fort to bank it &nbsp; ${key("G", "drop")}`;
+    else if (t?.k === "home") prompt = `Get it home to your fort to bank it<small>hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "put it down")}</small>`;
     if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
   }
   $("prompt").innerHTML = prompt;
@@ -304,7 +441,8 @@ function vitals() {
 
 // ------------------------------------------------------------------------------------------------ the frame
 const feel = new Feel();
-let lastT = performance.now(), acc = 0;
+let chargeShown = -2;
+let lastT = clockNow(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
@@ -313,8 +451,9 @@ const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z,
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
+let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 function frame(now: number) {
-  requestAnimationFrame(frame);
+  if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   const t0 = performance.now();
@@ -326,15 +465,25 @@ function frame(now: number) {
   if (s && s.status === "live") {
     if (!yawSet && s.latest?.own) { yaw = s.latest.own.yaw; yawSet = true; }
     acc = Math.min(acc + dt, 0.25);
-    while (acc >= 1 / 60) { s.input(readInput()); feel.step(s.me); acc -= 1 / 60; }
+    while (acc >= 1 / 60) {
+      s.input(readInput());
+      const ev = s.lastStep;
+      if (ev === "dive" || ev === "flop") feel.dive(ev === "flop");
+      else if (ev === "bonk") { feel.bonk(); view.cue(s.slot, "bonk"); view.burst(s.me.x, s.me.y + 0.5, s.me.z, 9, 0xffe02e, 1.1); pop("BONK!", "#ffcf3a"); }
+      feel.step(s.me);
+      acc -= 1 / 60;
+    }
+    if (chargeAt && s.throwable(chargeBy === "key") < 0) endCharge(false); // (it was knocked out of your hands mid wind-up)
     feel.voicePitch = 0.85 + Math.max(0, s.slot) * 0.12;
     for (const e of s.events.splice(0)) onEvent(e);
     const m = s.me, v = s.view();
     const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
     // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
     const at = s.renderPos(acc * 60, dt, eyePos);
-    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall) };
+    const charge = chargeNow();
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge };
     vitals();
+    if (charge !== chargeShown) { chargeShown = charge; $("charge").style.display = charge >= 0 ? "block" : "none"; ($("charge").firstElementChild as HTMLElement).style.width = `${Math.max(0, charge) * 100}%`; $("charge").classList.toggle("full", charge >= 1); }
     for (const p of v.players) {
       if (p.me) {
         const flags = FLAG.connected | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0) | (knocked ? FLAG.knocked : 0) | (m.mantleT > 0 ? FLAG.mantling : 0);
@@ -352,6 +501,7 @@ function frame(now: number) {
     view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62);
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
+  if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   view.frame(dt, eye, players, items, settings.pratfall, crowd.length ? [...staff, ...crowd] : staff);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
@@ -404,7 +554,7 @@ function showcase(dt: number) {
 
 // ------------------------------------------------------------------------------------------------ boot
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
-const HELP = "WASD move / SHIFT sprint / SPACE jump + climb / C crouch + slide / Q dodge / E take, bank, sell / G drop / X salvage / ESC menu";
+const HELP = "CLICK punch / hold CLICK throw / SHIFT+C belly slide / ESC menu and all the controls";
 function begin(m: typeof mode) {
   mode = m;
   show("title", false); show("loading", false);
@@ -497,7 +647,7 @@ if (SHOT) {
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
 else menu();
-requestAnimationFrame(frame);
+if (!MANUAL) requestAnimationFrame(frame);
 
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
@@ -516,6 +666,26 @@ if (TEST || SHOT) {
     look: (y: number, p = 0) => { yaw = y; pitch = p; },
     act: (k: "grab" | "drop" | "bank" | "sell" | "salvage", item?: number) => session?.act(k, item),
     target, interact, canSalvage,
+    punch: () => punchNow(),
+    /** wind up for `c` (0..1) and throw: from the hands, or (empty hands) the last pocketed thing */
+    throwIt: (c = 1) => { const s = session; if (!s) return false; const ok = s.throwIt(c, yaw, pitch, true); if (ok) { view.cue(s.slot, "throw"); feel.threw(c); } return ok; },
+    charge: (on: boolean) => { if (on) startCharge("key"); else endCharge(true); },
+    spectate: (cam: number[] | null) => { spectate = cam; },
+    /** the manual clock: run `n` sixtieths of a second (host, dummies, then one drawn frame) */
+    advance: (n = 1) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); frame(vnow); } },
+    bots: () => bots.map((b) => ({ slot: b.s.slot, x: b.s.me.x, z: b.s.me.z, knockT: b.s.me.knockT })),
+    /** take a dummy over: it does exactly this every tick (null = back to strolling) */
+    botScript: (i: number, script: Partial<RawInput> | null) => { if (bots[i]) bots[i].script = script; },
+    botAct: (i: number, what: "punch" | "throw" | "grab", arg?: number) => { const b = bots[i]?.s; if (!b) return; if (what === "punch") b.punch(b.me.yaw); else if (what === "throw") b.throwIt(arg ?? 1, b.me.yaw, 0.1); else b.act("grab", arg); },
+    /** a new thing at a player's feet, which they then pick up themselves (slot = you or a dummy) */
+    give: (slot: number, kindId: string) => {
+      const sim = host?.sim, p = sim?.players.get(slot), who = slot === session?.slot ? session : bots.find((b) => b.s.slot === slot)?.s;
+      if (!sim || !p || !who) return 0;
+      const it = sim.addItem(kindOf(kindId), p.move.x + Math.sin(p.move.yaw) * 0.6, p.move.y, p.move.z + Math.cos(p.move.yaw) * 0.6);
+      it.moved = sim.tick;
+      who.act("grab", it.id);
+      return it.id;
+    },
     dropLink: () => session?.drop(),
     perf: () => ({ ...view.perf(), jsMs, hostTickMs, loadMs }),
     pratfall: () => view.pratfall,

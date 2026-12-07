@@ -5,9 +5,11 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
-import type { ActionKind, Rec, SimEvent } from "../sim/sim.js";
+import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
+import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
+import { PUNCH, THROW } from "../sim/tune.js";
 import type { Material } from "../sim/loot.js";
-import { stepPlayer } from "../sim/rules.js";
+import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 
 const TICK_MS = 1000 / 60;
@@ -48,6 +50,20 @@ export class ClientSession {
   private pings = new Map<number, number>();
   private pingId = 0;
   private fresh = true;
+  /**
+   * YOUR OWN THROW, shown at once: the thing you just threw is flown here with the same physics the host uses, so it
+   * leaves your hand the instant you let go instead of a round trip later. `id` is the host's item (0 until we know
+   * which pocketed thing it was). When it lands, is caught or hits someone, the host's answer takes over (`fade`
+   * slides the last few centimetres).
+   */
+  private ghost: { id: number; kind: number; b: ItemBody; px: number; py: number; pz: number; age: number } | null = null;
+  private fade: { id: number; x: number; y: number; z: number; at: number } | null = null;
+  private blendK = 1;
+  /** seconds until you can punch / throw again (mirrors the host's, so a refused click isn't animated) */
+  punchCd = 0;
+  throwCd = 0;
+  /** what your last own step did (a dive, a flop, a wall bonk, a slip): for sounds and the camera */
+  lastStep: StepEvent = "";
 
   constructor(private link: Link, private arena: ArenaLayout, opts: { name: string; token?: string }, private now: () => number = () => performance.now()) {
     link.onMessage = (d) => {
@@ -71,7 +87,11 @@ export class ClientSession {
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash };
-    else if (m.t === "ev") this.events.push(...m.e);
+    else if (m.t === "ev") {
+      this.events.push(...m.e);
+      // the host says our throw hit someone or was caught: its version of events takes over from ours
+      for (const e of m.e) if (this.ghost && this.ghost.id && (e.t === "hit" || e.t === "grab") && e.item === this.ghost.id) this.endGhost();
+    }
     else if (m.t === "ping") this.sendRaw(JSON.stringify({ t: "pong", id: m.id }));
     else if (m.t === "pong") {
       const t0 = this.pings.get(m.id);
@@ -90,6 +110,9 @@ export class ClientSession {
     for (const it of s.items) {
       const e = this.table.get(it.id), cur = { ...it, tick: s.tick };
       if (e) { e.prev = e.cur; e.cur = cur; } else this.table.set(it.id, { prev: cur, cur });
+      // a pocketed thing we threw: now we know which one it was
+      const g = this.ghost;
+      if (g && !g.id && e && it.kind === g.kind && it.state === ItemState.World && e.prev.state === ItemState.Pocket && e.prev.owner === this.slot) g.id = it.id;
     }
     this.snaps.push(Object.assign(s, { at }));
     if (this.snaps.length > 40) this.snaps.shift();
@@ -133,6 +156,7 @@ export class ClientSession {
     out.x = this.prev.x + (this.me.x - this.prev.x) * k + this.err.x;
     out.y = this.prev.y + (this.me.y - this.prev.y) * k + this.err.y;
     out.z = this.prev.z + (this.me.z - this.prev.z) * k + this.err.z;
+    this.blendK = k;
     return out;
   }
 
@@ -144,8 +168,61 @@ export class ClientSession {
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
-    stepPlayer(this.me, inp, this.arena);
+    this.lastStep = stepPlayer(this.me, inp, this.arena);
     this.sendRaw(wire);
+    if (this.punchCd > 0) this.punchCd -= 1 / 60;
+    if (this.throwCd > 0) this.throwCd -= 1 / 60;
+    const g = this.ghost;
+    if (g) {
+      g.px = g.b.x; g.py = g.b.y; g.pz = g.b.z;
+      stepItem(g.b, itemRadius(g.kind), itemBounce(g.kind), this.arena, 1 / 60);
+      g.age++;
+      const host = g.id ? this.table.get(g.id)?.cur : undefined;
+      // over when it lands; or the host never let it go (refused) or someone has it now; or it's been 4 seconds
+      if (g.b.resting || g.age > 240 || (g.age > 45 && host && host.state !== ItemState.World)) this.endGhost();
+    }
+  }
+
+  private endGhost() {
+    const g = this.ghost;
+    if (!g) return;
+    if (g.id) this.fade = { id: g.id, x: g.b.x, y: g.b.y - itemRadius(g.kind), z: g.b.z, at: this.now() };
+    this.ghost = null;
+  }
+
+  /** Can you punch right now, as far as your own machine can tell? (Empty hands, on your feet, not mid-slide.) */
+  canPunch(): boolean {
+    const m = this.me;
+    return this.status === "live" && this.punchCd <= 0 && !this.inv.held && m.knockT <= 0 && m.stumbleT <= 0 && m.slideT <= 0 && m.mantleT <= 0;
+  }
+  /** Throw a punch where you're looking. Returns false if you can't right now. The host decides what it hit. */
+  punch(yaw: number): boolean {
+    if (!this.canPunch()) return false;
+    this.punchCd = PUNCH.cooldown;
+    this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "punch", y: yaw, at: this.seq }));
+    return true;
+  }
+  /** What a throw would be right now: the kind of thing, or -1 (nothing to throw, or you can't). */
+  throwable(pocket: boolean): number {
+    const m = this.me;
+    if (this.status !== "live" || this.throwCd > 0 || this.ghost || m.knockT > 0 || m.mantleT > 0) return -1;
+    if (this.inv.held) return this.table.get(this.inv.held)?.cur.kind ?? -1;
+    return pocket && this.inv.pockets.length ? this.inv.pockets[this.inv.pockets.length - 1] : -1;
+  }
+  /** Throw what's in your hands (or, hands empty, the last thing you pocketed): `c` is the wind-up, 0..1. */
+  throwIt(c: number, yaw: number, pitch: number, pocket = true): boolean {
+    const kind = this.throwable(pocket);
+    if (kind < 0) return false;
+    const id = this.inv.held;
+    this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "throw", c, y: yaw, p: pitch, at: this.seq, pk: pocket ? 1 : 0 }));
+    this.throwCd = THROW.cooldown;
+    const t = throwStart(this.arena, this.me, kind, yaw, pitch, c), r = itemRadius(kind);
+    const b: ItemBody = { x: t.x, y: t.y + r, z: t.z, vx: t.vx, vy: t.vy, vz: t.vz, rot: yaw, spin: 7, resting: false };
+    this.ghost = { id, kind, b, px: b.x, py: b.y, pz: b.z, age: 0 };
+    this.fade = null;
+    // your hands are empty the instant you let go (the host's next inventory message says the same)
+    if (id) this.inv = { ...this.inv, held: 0 }; else this.inv = { ...this.inv, pockets: this.inv.pockets.slice(0, -1) };
+    return true;
   }
 
   /** Ask the host for something. Each ask has its own number, so the host can never apply it twice. */
@@ -204,11 +281,30 @@ export class ClientSession {
       // between two consecutive answers: slide. Otherwise (a thing that sat still, was sold, came back): no slide across the map
       const near = c.tick - a.tick <= 4 && a.state === c.state && Math.abs(c.x - a.x) + Math.abs(c.z - a.z) < 6;
       const kk = !near ? (t >= c.tick ? 1 : 0) : Math.max(0, Math.min(1, (t - a.tick) / Math.max(1, c.tick - a.tick)));
-      items.push({
+      let dyaw = (c.yaw - a.yaw) % (Math.PI * 2);
+      if (dyaw > Math.PI) dyaw -= Math.PI * 2; else if (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      const v: ViewItem = {
         id: c.id, kind: c.kind, state: c.state, owner: c.owner,
-        x: a.x + (c.x - a.x) * kk, y: a.y + (c.y - a.y) * kk, z: a.z + (c.z - a.z) * kk, yaw: c.yaw,
+        x: a.x + (c.x - a.x) * kk, y: a.y + (c.y - a.y) * kk, z: a.z + (c.z - a.z) * kk, yaw: near ? a.yaw + dyaw * kk : c.yaw,
         mine: c.owner === this.slot, pending: this.grab?.item === c.id,
-      });
+      };
+      const g = this.ghost, f = this.fade;
+      if (g && g.id === c.id) {
+        // our own throw, flown here: between its last two steps, like the camera
+        const r = itemRadius(g.kind), bk = this.blendK;
+        v.state = ItemState.World; v.owner = -1; v.mine = false;
+        v.x = g.px + (g.b.x - g.px) * bk; v.y = g.py + (g.b.y - g.py) * bk - r; v.z = g.pz + (g.b.z - g.pz) * bk; v.yaw = g.b.rot;
+      } else if (f && f.id === c.id) {
+        const w = (this.now() - f.at) / 220;
+        if (w >= 1 || c.state !== ItemState.World) this.fade = null;
+        else { v.x = f.x + (v.x - f.x) * w; v.y = f.y + (v.y - f.y) * w; v.z = f.z + (v.z - f.z) * w; }
+      }
+      items.push(v);
+    }
+    const g = this.ghost;
+    if (g && !g.id) { // a thing from a pocket, before the host has said which one it was
+      const r = itemRadius(g.kind), bk = this.blendK;
+      items.push({ id: -1, kind: g.kind, state: ItemState.World, owner: -1, x: g.px + (g.b.x - g.px) * bk, y: g.py + (g.b.y - g.py) * bk - r, z: g.pz + (g.b.z - g.pz) * bk, yaw: g.b.rot, mine: false, pending: false });
     }
     items.sort((p, q) => p.id - q.id);
     return { players, items };

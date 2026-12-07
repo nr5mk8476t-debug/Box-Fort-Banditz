@@ -36,6 +36,8 @@ export interface CamFeel {
   dPitch: number; dYaw: number; roll: number;
   /** the walk cycle (for the hands and what's in them) and how far the hands have been knocked down */
   phase: number; hands: number;
+  /** reduced motion is on (the gloves and what you hold keep still too) */
+  reduced: boolean;
 }
 
 export class Feel {
@@ -53,11 +55,24 @@ export class Feel {
   private wasWinded = false;
   private lastVy = 0;
   private stepDist = 0;
+  private slideTip = 0;
   /** every player grunts at their own pitch */
   voicePitch = 1;
-  readonly out: CamFeel = { eyeY: PLAYER.eyeHeight, fov: 90, dPitch: 0, dYaw: 0, roll: 0, phase: 0, hands: 0 };
+  readonly out: CamFeel = { eyeY: PLAYER.eyeHeight, fov: 90, dPitch: 0, dYaw: 0, roll: 0, phase: 0, hands: 0, reduced: false };
+  /** a quick nod of the view (a dive throws it forward, a punch jolts it): a spring, in radians */
+  private nod = new Spring(120, 15);
+  private twist = new Spring(140, 16);
 
   addTrauma(t: number) { this.trauma = Math.min(1, this.trauma + t); }
+
+  /** A dive or a flop begins: the view pitches forward as you commit to it. A wall bonk: stars. */
+  dive(flop: boolean) { this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
+  bonk() { this.lastPose = "stumble"; sfx.bonk(); sfx.tumble(); this.addTrauma(0.75); this.nod.kick(3.2); this.camDip.kick(-1.1); }
+  /** your punch going out (`side`: which fist), your punch landing, a throw leaving, something hitting YOU */
+  punchOut(side: number) { sfx.punchWhoosh(); this.twist.kick(-side * 0.9); this.nod.kick(-0.5); }
+  punchLanded() { this.addTrauma(0.22); }
+  threw(strength: number) { sfx.throw(strength); this.nod.kick(-0.9 - strength); this.handDip.kick(-0.3); }
+  hurt(amount: number) { this.addTrauma(Math.min(0.8, amount)); this.camDip.kick(-0.7 * amount); this.twist.kick((this.time % 1 < 0.5 ? 1 : -1) * 2 * amount); }
 
   /** After each REAL step of your own player (never a replay): the sounds and one-off jolts movement sets off. */
   step(s: MoveState) {
@@ -122,11 +137,15 @@ export class Feel {
     // knocked down with the pratfall cam off: you're looking up at the sky from the pavement
     this.lie += ((down && !thirdPerson ? 0.55 : 0) - this.lie) * ease(8);
 
-    const dip = this.camDip.update(dt), hands = this.handDip.update(dt);
+    const dip = this.camDip.update(dt), hands = this.handDip.update(dt), nod = this.nod.update(dt), twist = this.twist.update(dt);
+    // (the belly slide tips the view down a touch for as long as it lasts: you're looking along the floor)
+    this.slideTip += ((pose === "slide" ? -0.07 : 0) - this.slideTip) * ease(9);
+    const still = reduced ? 0 : 1;
     o.eyeY = this.eye + bob + (reduced ? 0 : dip);
     o.fov = settings.fov + this.fovKick;
-    o.dPitch = n(41, 0) * 0.035 * amt + this.lie;
-    o.dYaw = n(37, 3) * 0.035 * amt;
+    o.dPitch = n(41, 0) * 0.035 * amt + this.lie + (nod * 0.03 + this.slideTip) * still;
+    o.dYaw = n(37, 3) * 0.035 * amt + twist * 0.012 * still;
+    o.reduced = reduced;
     o.roll = Math.max(-0.6, Math.min(0.6, this.roll + n(29, 7) * 0.05 * amt));
     o.phase = this.headBob * 2;
     o.hands = reduced ? 0 : hands;

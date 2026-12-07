@@ -63,6 +63,8 @@
 <!-- HUD -->
 <section id="hud" class="hidden">
   <div id="cross"></div>
+  <div id="charge" class="charge"><i></i></div>
+  <div id="pops"></div>
   <div id="lobby" class="card hud-card">
     <div class="lp-title" id="lp-title">THE YARD</div>
     <div id="lp-code-row" class="lp-code-row hidden"><span>Room</span> <b id="lp-code">-----</b><button id="btn-copy" class="btn btn-tiny">COPY LINK</button></div>
@@ -116,13 +118,14 @@
       <li><b>Cash or parts.</b> Take banked loot to the SELL stall for cash, or SALVAGE it at your fort for materials. Not both.</li>
     </ol>
     <table class="keys">
-      <tr><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></td><td>move</td><td><span class="key">E</span></td><td>take / bank / sell</td></tr>
-      <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td><span class="key">G</span></td><td>drop what's in your hands</td></tr>
-      <tr><td><span class="key">SPACE</span></td><td>jump, and climb ledges</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>
-      <tr><td><span class="key">C</span></td><td>crouch (belly slide from a sprint)</td><td><span class="key">N</span></td><td>day / night</td></tr>
-      <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">ESC</span></td><td>menu</td></tr>
+      <tr><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></td><td>move</td><td><span class="key">CLICK</span></td><td>punch (empty hands)</td></tr>
+      <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td>hold <span class="key">CLICK</span></td><td>wind up and throw what you hold</td></tr>
+      <tr><td><span class="key">SPACE</span></td><td>jump, and climb ledges</td><td><span class="key">F</span></td><td>throw (from a pocket if your hands are empty)</td></tr>
+      <tr><td><span class="key">SHIFT</span>+<span class="key">C</span></td><td><b>BELLY SLIDE</b> (C alone: crouch)</td><td><span class="key">E</span></td><td>take / bank / sell</td></tr>
+      <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">G</span></td><td>put down what you hold</td></tr>
+      <tr><td><span class="key">N</span></td><td>day / night</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>
     </table>
-    <p class="small">Mind the banana peels.</p>
+    <p class="small">Three punches floor someone (one, if they're sliding or in the air). A belly slide into someone standing bowls them over. A slide into a wall is a BONK. Mind the banana peels.</p>
     <button id="btn-how-close" class="btn btn-go">GOT IT</button>
   </div>
 </section>

@@ -6,7 +6,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildYard, buildPools, buildSky, rz, ryaw, ALL_PARTS } from "./world.js";
 import type { CamFeel } from "../feel.js";
-import { Bean, beanGeometry, handsGeometry, type Outfit, type Pose } from "./bean.js";
+import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
+import { Hands } from "./hands.js";
 import { Geo, withInk } from "./geo.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
@@ -22,13 +23,15 @@ const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
 const INK = 0.02;
-const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160;
+const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160, MAX_STARS = 64;
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose> }
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
-export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel }
+export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
+  /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
+  sprint?: boolean; sliding?: boolean; charge?: number }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
 export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number }
@@ -56,8 +59,11 @@ export class View {
   private roofs!: THREE.Mesh;
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
-  private hands!: THREE.Mesh;
-  private handsUp = 0;
+  private hands!: Hands;
+  private meSlot = -1;
+  /** impact stars: little bits that fly out of a punch, a bonk or a thrown thing landing (one instanced draw) */
+  private stars!: THREE.InstancedMesh;
+  private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; size: number; c: THREE.Color }[] = [];
   /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
   private loot: ({ mesh: THREE.InstancedMesh; n: number } | null)[] = [];
   /** every grey-box placeholder, whatever its kind: one draw */
@@ -121,9 +127,13 @@ export class View {
     v.scene.add(forts);
 
     // ---- your hands: one mesh riding on the camera (sleeves in your colour: the material is set when you're seated)
-    v.hands = new THREE.Mesh(handsGeometry(), v.look.material());
-    v.hands.frustumCulled = false; v.hands.visible = false; v.hands.name = "hands";
-    v.camera.add(v.hands);
+    v.hands = new Hands(v.look.material());
+    v.hands.mesh.visible = false;
+    v.camera.add(v.hands.mesh);
+    v.stars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), MAX_STARS);
+    v.stars.frustumCulled = false; v.stars.count = 0; v.stars.name = "stars";
+    v.stars.setColorAt(0, new THREE.Color(1, 1, 1));
+    v.scene.add(v.stars);
     v.scene.add(v.camera);
 
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
@@ -250,14 +260,14 @@ export class View {
     }
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
     const meP = players.find((p) => p.me);
-    this.hands.visible = !!eye && !!meP && this.pratfall < 0.05;
-    if (this.hands.visible && eye && meP) {
-      this.hands.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
-      this.handsUp += ((meP.held > 0 ? 1 : 0) - this.handsUp) * Math.min(1, dt * 10);
-      const walk = Math.min(1, eye.speed / 6), k = this.fovK() * 0.74; // (a little smaller than RB3: they hid too much of the road)
-      this.hands.scale.set(k, k, 1);
-      this.hands.position.set(Math.sin(this.bob * 0.5) * 0.012 * walk * k, (-0.06 + this.handsUp * 0.05 + Math.abs(Math.sin(this.bob * 0.5)) * 0.02 * walk + (eye.cam ? eye.cam.hands * 0.06 : 0)) * k, 0.03 - this.handsUp * 0.05);
-      this.hands.rotation.x = this.handsUp * 0.16;
+    this.meSlot = meP ? meP.slot : -1;
+    this.hands.mesh.visible = !!eye && !!meP && this.pratfall < 0.05;
+    if (this.hands.mesh.visible && eye && meP) {
+      this.hands.mesh.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
+      this.hands.update(dt, {
+        speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, sliding: !!eye.sliding,
+        dip: eye.cam ? eye.cam.hands : 0, k: this.fovK() * 0.8, reduced: !!eye.cam && eye.cam.reduced,
+      });
     }
     // ---- the beans
     const seen = new Set<number>();
@@ -287,11 +297,14 @@ export class View {
       if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
       let x = it.x, y = it.y, z = it.z, yaw = it.yaw;
       if (it.inMyHands && eye && this.pratfall < 0.5) {
-        // in your arms: held low and to the right, further out the bigger it is, so you can still see where you're going
-        const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), big = Math.max(k.size[0], k.size[2]), out = 0.55 + big * 0.4, side = 0.3 + big * 0.36;
-        const fk = this.fovK(), camY = this.camera.position.y, sd = side * fk;
-        x = eye.x + fx * out + fz * sd; z = eye.z + fz * out - fx * sd; yaw = eye.yaw;
-        y = camY - (camY - (eye.y + Math.max(0.02, 1.0 - k.size[1] * 0.85))) * fk + Math.sin(this.bob) * 0.03;
+        // in your hands: between the gloves, in front of the camera (it follows where you look, as the old game's did);
+        // further out the bigger it is, so a washing machine doesn't fill the screen. Winding up a throw: back and up.
+        const big = Math.max(k.size[0], k.size[2]), fk = this.fovK(), ch = Math.max(0, eye.charge ?? -1);
+        const dist = 0.62 + big * 0.6 - 0.1 * ch, shake = eye.cam && eye.cam.reduced ? 0 : Math.sin(now * 0.05) * 0.012 * ch;
+        this.v3.set(shake, (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012, -dist);
+        this.camera.updateMatrixWorld();
+        this.v3.applyMatrix4(this.camera.matrixWorld);
+        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));
@@ -301,12 +314,42 @@ export class View {
     for (const l of this.loot) if (l) { l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
     this.boxes.count = nBox; this.boxes.visible = nBox > 0; this.boxes.instanceMatrix.needsUpdate = true;
     if (this.boxes.instanceColor) this.boxes.instanceColor.needsUpdate = true;
+    // ---- impact stars
+    let ns = 0;
+    for (let i = this.bits.length - 1; i >= 0; i--) {
+      const p = this.bits[i];
+      p.t += dt;
+      if (p.t >= p.life) { this.bits.splice(i, 1); continue; }
+      p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (ns >= MAX_STARS) continue;
+      const sc = p.size * (1 - (p.t / p.life) ** 2);
+      this.q.setFromAxisAngle(this.up, p.t * 14 + i);
+      this.stars.setColorAt(ns, p.c);
+      this.stars.setMatrixAt(ns++, this.m4.compose(this.v3.set(p.x, p.y, rz(p.z)), this.q, this.s3.set(sc, sc * 1.5, sc)));
+    }
+    this.stars.count = ns; this.stars.visible = ns > 0;
+    if (ns) { this.stars.instanceMatrix.needsUpdate = true; if (this.stars.instanceColor) this.stars.instanceColor.needsUpdate = true; }
     this.blobs.count = nBlob;
     this.blobs.instanceMatrix.needsUpdate = true;
     this.sky.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     this.frames.push(now);
     if (this.frames.length > 400) this.frames.shift();
+  }
+
+  /** A one-off move for a player's bean (and, if it's you, your gloves): a punch, a throw, taking a hit, a wall bonk. */
+  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk") {
+    this.chars.get(slot)?.cue(what);
+    if (slot === this.meSlot && what !== "hit") this.hands.cue(what);
+  }
+  /** which of your fists is punching (-1 left, 1 right) */
+  get fistSide() { return this.hands.side; }
+  /** A burst of impact stars at a point (sim coordinates). */
+  burst(x: number, y: number, z: number, n = 7, hex = 0xffe02e, power = 1) {
+    for (let i = 0; i < n && this.bits.length < MAX_STARS; i++) {
+      const a = (i / n) * Math.PI * 2 + x * 7 + z * 3, sp = (2.2 + ((i * 37) % 10) * 0.16) * power;
+      this.bits.push({ x, y, z, vx: Math.cos(a) * sp, vy: 1.6 + ((i * 53) % 10) * 0.22 * power, vz: Math.sin(a) * sp, t: 0, life: 0.38 + ((i * 17) % 10) * 0.022, size: 0.055 + ((i * 29) % 10) * 0.004, c: new THREE.Color(i % 3 === 0 ? 0xffffff : hex) });
+    }
   }
 
   /** A free camera (the showcase, the menu's background): sim coordinates. */

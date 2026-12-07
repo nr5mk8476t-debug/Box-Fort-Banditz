@@ -178,6 +178,54 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(B, (n) => window.__rb.items().length === n && window.__rb.inv().cash === 150, h2.items.length), "and their machine has the whole map's stock and their own inventory again");
 }
 
+// ---- RB5: punching, throwing and the belly slide, between two real browsers
+{
+  const EAST = Math.PI / 2;
+  await rb(A, () => { window.__rb.place(0, 8, -4); window.__rb.place(1, 9.3, -4); });
+  await rb(A, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y }); }, EAST);
+  await rb(B, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y }); }, -EAST);
+  await sleep(900 + LAT * 2);
+  let landed = 0;
+  for (let i = 0; i < 3; i++) {
+    await rb(A, () => window.__rb.place(1, 9.3, -4));
+    await sleep(250 + LAT);
+    if (await rb(A, () => window.__rb.punch())) landed++;
+    await sleep(750 + LAT);
+  }
+  ok(landed === 3, "the host throws three punches (one every three quarters of a second)");
+  ok(await until(B, () => window.__rb.me().knockT > 0 || window.__rb.me().immuneT > 0, null, 8000), "the third floors the friend: their own machine has them down");
+  ok(await until(A, () => (window.__rb.view().players.find((p) => p.slot === 1).flags & 16) !== 0 || window.__rb.hostSim().players[1].held === 0, null, 8000), "and the host's screen shows it");
+  await sleep(4200);
+  // a throw: it leaves the thrower's hand at once, and both screens end with it where the host says it landed
+  await rb(A, () => { window.__rb.place(0, 6, -4); window.__rb.place(1, 6, 4); });
+  await sleep(600 + LAT * 2);
+  const toaster = await rb(A, () => window.__rb.give(0, "toaster"));
+  ok(await until(A, (id) => window.__rb.inv().held === id, toaster, 10000), "the host picks up a toaster");
+  await rb(A, (y) => window.__rb.look(y, 0.15), EAST);
+  const before = await rb(A, () => window.__rb.me());
+  ok(await rb(A, () => window.__rb.throwIt(1)), "and throws it");
+  const first = await rb(A, (id) => { const v = window.__rb.view().items.find((i) => i.id === id); return v && { state: v.state, x: v.x, z: v.z, held: window.__rb.inv().held }; }, toaster);
+  ok(first && first.state === 0 && first.held === 0 && Math.hypot(first.x - before.x, first.z - before.z) < 2, "on the thrower's own screen it has left their hands the same instant (no waiting for the host)");
+  await sleep(3500 + LAT * 2);
+  const hs = await host(A), hi = hs.items.find((i) => i.id === toaster);
+  ok(hi.state === 0 && hi.owner === -1 && hi.x > before.x + 4, `the host has it on the ground ${(hi.x - before.x).toFixed(1)} m away`);
+  for (const [name, page] of [["thrower", A], ["friend", B]]) {
+    const v = await rb(page, (id) => window.__rb.view().items.find((i) => i.id === id), toaster);
+    ok(v && Math.hypot(v.x - hi.x, v.z - hi.z) < 0.05, `the ${name}'s screen shows it where the host says it is (${v ? Math.hypot(v.x - hi.x, v.z - hi.z).toFixed(3) : "?"} m off)`);
+  }
+  ok(hs.problems.length === 0 && hs.items.filter((i) => i.kind === "toaster").length >= 1, "one owner for everything still");
+  // the friend belly-slides; the host sees the slide
+  await rb(B, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y, mz: 1, sprint: true }); }, EAST);
+  await sleep(900);
+  await rb(B, (y) => window.__rb.drive({ yaw: y, mz: 1, sprint: true, crouch: true }), EAST);
+  ok(await until(A, () => (window.__rb.view().players.find((p) => p.slot === 1).flags & 8) !== 0, null, 4000), "the friend dives into a belly slide and the host sees them sliding");
+  await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-friend-sliding.png`) });
+  await rb(B, (y) => window.__rb.drive({ yaw: y }), 0);
+  await sleep(1500);
+  const st = await rb(B, () => window.__rb.stats());
+  ok(st.maxCorrection < 1.5, `the friend's largest correction all match, punches and knockdown included: ${st.maxCorrection.toFixed(2)} m`);
+}
+
 // ---- the numbers against the budgets
 {
   await sleep(3500);

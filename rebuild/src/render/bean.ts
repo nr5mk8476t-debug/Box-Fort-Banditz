@@ -116,6 +116,17 @@ export class Bean {
   private phase = Math.random() * 6;
   private t = Math.random() * 10;
   private down = 0; private belly = 0; private carry = 0; private air = 0; private squat = 0;
+  /** one-off moves (seconds since each began; a big number = not happening): set by `cue` */
+  private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
+  private fist = 1; private wasSliding = false;
+
+  /** Start a one-off move: a punch (fists alternate), a throw, taking a hit, a bonk off a wall. */
+  cue(what: "punch" | "throw" | "hit" | "bonk") {
+    if (what === "punch") { this.punchT = 0; this.fist = -this.fist; }
+    else if (what === "throw") this.throwT = 0;
+    else if (what === "hit") this.hitT = 0;
+    else this.bonkT = 0;
+  }
 
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material) {
     for (let i = 0; i < REST.length; i++) {
@@ -140,8 +151,13 @@ export class Bean {
     this.carry = ease(this.carry, s.carrying ? 1 : 0, 10);
     this.air = ease(this.air, s.grounded || s.knocked ? 0 : 1, 10);
     this.squat = ease(this.squat, s.crouching && !s.sliding ? 1 : 0, 12);
+    this.punchT += dt; this.throwT += dt; this.hitT += dt; this.bonkT += dt; this.slideT += dt; this.upT += dt;
+    if (s.sliding && !this.wasSliding) this.slideT = 0;
+    if (!s.sliding && this.wasSliding) this.upT = 0;
+    this.wasSliding = s.sliding;
     const ph = this.phase, sw = Math.sin(ph) * (0.85 + 0.45 * run) * move, k = 1 - this.down, t = this.t;
     for (let i = 0; i < b.length; i++) { b[i].rotation.set(0, 0, 0); b[i].scale.set(1, 1, 1); }
+    b[B.body].position.z = 0;
     const bounce = Math.abs(Math.sin(ph)) * 0.08 * move * k, breathe = Math.sin(t * 2.3) * 0.02, drop = this.squat * 0.2;
     // the bean: bounces, waddles side to side, leans into a run and back under a load, squashes as it lands each step
     b[B.body].position.y = 0.5 + bounce - drop;
@@ -163,24 +179,70 @@ export class Bean {
       b[arm].rotation.z = sgn * (0.12 * free + 2.3 * this.air * free * (0.8 + 0.2 * Math.sin(t * 12 + sgn)) + this.down * (1.5 + 0.2 * Math.sin(t * 19 + sgn)) - 0.25 * this.carry + Math.sin(t * 1.7 + sgn) * 0.04);
     }
     const land = Math.sin(Math.min(1, this.down) * Math.PI) * 0.28;
-    b[B.root].rotation.x = -this.down * (Math.PI / 2) + this.belly * 1.3;
-    b[B.root].position.y = this.down * 0.27 + this.belly * 0.24;
+    b[B.root].rotation.x = -this.down * (Math.PI / 2) + this.belly * 1.42;
+    b[B.root].position.y = this.down * 0.27 + this.belly * 0.2;
     b[B.root].position.z = this.down * 0.5 - this.belly * 0.4;
     b[B.root].scale.set(1 + land, 1 - land, 1 + land);
-  }
-}
 
-/** Your own hands, in view: two mittens on short sleeves (one mesh, added to the camera). Sleeves take your colour. */
-export function handsGeometry(): THREE.BufferGeometry {
-  const p = new Parts(), ball = new THREE.SphereGeometry(1, 12, 9), cyl = new THREE.CylinderGeometry(1, 1.1, 1, 12);
-  for (const sx of [1, -1]) {
-    p.add(cyl, trs(0.3 * sx, -0.36, -0.42, 1.25, 0, 0.12 * sx, 0.065, 0.3, 0.065), 0xffffff, 0, 0.5, 0.85);
-    p.add(ball, trs(0.285 * sx, -0.31, -0.6, 0.2, 0, 0, 0.085, 0.075, 0.11), 0xf4f1ea, 0);
-    p.add(ball, trs(0.2 * sx, -0.3, -0.61, 0, 0, 0.5 * sx, 0.035, 0.05, 0.04), 0xf4f1ea, 0); // thumb
-    p.add(cyl, trs(0.292 * sx, -0.325, -0.535, 1.25, 0, 0.12 * sx, 0.078, 0.04, 0.078), 0xe8e2d4, 0); // cuff
+    // ---- THE BELLY SLIDE: a launch (up and over, arms out like a diver), a SPLAT, then a wobble along the floor
+    if (this.belly > 0.01) {
+      const d = this.slideT, hop = d < 0.22 ? Math.sin((d / 0.22) * Math.PI) : 0;
+      const splat = d >= 0.22 && d < 0.46 ? Math.sin(((d - 0.22) / 0.24) * Math.PI) : 0;
+      const bl = this.belly;
+      b[B.root].position.y += hop * 0.34 * bl;
+      b[B.root].rotation.x += (-hop * 0.35 + splat * 0.1) * bl;
+      b[B.root].scale.set(1 + splat * 0.28 * bl, 1 + splat * 0.28 * bl, 1 - splat * 0.3 * bl + hop * 0.12 * bl); // (lying down: z is "tall")
+      b[B.body].rotation.z += Math.sin(t * 21) * 0.05 * bl;
+      b[B.head].rotation.x -= 0.75 * bl; // chin up: looking where it's going
+      for (const [leg, sgn] of [[B.legL, 1], [B.legR, -1]] as const) {
+        b[leg].rotation.x = (0.25 + 0.5 * Math.max(0, Math.sin(t * 13 + sgn * 1.6))) * bl + b[leg].rotation.x * (1 - bl); // heels kicking up behind
+        b[leg].rotation.z += sgn * 0.22 * bl;
+      }
+      for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) b[arm].rotation.z += sgn * (0.35 - hop * 0.3 + Math.sin(t * 17 + sgn) * 0.06) * bl;
+    }
+    // back on your feet: a little bounce
+    if (this.upT < 0.3) { const u = Math.sin((this.upT / 0.3) * Math.PI); b[B.body].scale.y *= 1 + u * 0.12; b[B.body].position.y += u * 0.06; }
+
+    // ---- A PUNCH: the fist pulls back (0.1 s: everyone can see it coming), snaps out with the whole bean behind it, and comes home
+    if (this.punchT < 0.5 && this.down < 0.3) {
+      const p = this.punchT, arm = this.fist > 0 ? B.armL : B.armR, other = this.fist > 0 ? B.armR : B.armL, sg = this.fist;
+      const wind = p < 0.1 ? p / 0.1 : 0, out = p < 0.1 ? 0 : p < 0.16 ? (p - 0.1) / 0.06 : Math.max(0, 1 - (p - 0.16) / 0.3);
+      const o = out * out * (3 - 2 * out);
+      b[arm].rotation.x = 0.9 * wind - 1.65 * o;
+      b[arm].rotation.z = sg * (0.25 * wind - 0.2 * o);
+      b[arm].scale.y = 1 + 0.45 * o; // the arm stretches into it
+      b[other].rotation.x = -0.5 * o + 0.3 * wind;
+      b[B.body].rotation.y = sg * (0.35 * wind - 0.55 * o);
+      b[B.body].rotation.x += -0.12 * wind + 0.3 * o;
+      b[B.body].position.z = -0.06 * wind + 0.16 * o;
+      b[B.head].rotation.y = -sg * (0.3 * wind - 0.4 * o);
+    }
+    // ---- A THROW: one arm comes over the top
+    if (this.throwT < 0.45 && this.down < 0.3) {
+      const p = this.throwT, o = p < 0.12 ? p / 0.12 : Math.max(0, 1 - (p - 0.12) / 0.33);
+      b[B.armR].rotation.x = -3.3 + 2.2 * (p < 0.12 ? o : 1) + (p >= 0.12 ? (1 - o) * 1.1 : 0);
+      b[B.armR].rotation.z = -0.2;
+      b[B.armL].rotation.x = 0.5 * o;
+      b[B.body].rotation.x += 0.35 * o;
+      b[B.body].rotation.y = -0.4 * o;
+    }
+    // ---- TAKING A HIT: squashed flat for a moment, rocked back, arms up
+    if (this.hitT < 0.4 && this.down < 0.3) {
+      const h = Math.sin((this.hitT / 0.4) * Math.PI), w = Math.sin(this.hitT * 40) * (1 - this.hitT / 0.4);
+      b[B.body].scale.set(1 + h * 0.3, 1 - h * 0.28, 1 + h * 0.3);
+      b[B.body].rotation.x -= h * 0.45;
+      b[B.head].rotation.z += w * 0.5;
+      b[B.head].rotation.x -= h * 0.4;
+      for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.z = sgn * (1.3 * h + 0.12); b[arm].rotation.x = -0.3 * h; }
+    }
+    // ---- BONK (belly-first into a wall): flattened against it, then reeling with the head going round
+    if (this.bonkT < 0.6) {
+      const q = this.bonkT, flat = q < 0.12 ? Math.sin((q / 0.12) * Math.PI) : 0, reel = q < 0.12 ? 0 : 1 - (q - 0.12) / 0.48;
+      b[B.root].scale.set(1 + flat * 0.4, 1 + flat * 0.1, 1 - flat * 0.5);
+      b[B.body].rotation.x -= reel * 0.45;
+      b[B.body].rotation.z += Math.sin(q * 16) * 0.2 * reel;
+      b[B.head].rotation.y = Math.sin(q * 22) * 0.9 * reel;
+      for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) b[arm].rotation.z = sgn * (0.9 + Math.sin(q * 19 + sgn) * 0.5) * reel + b[arm].rotation.z * (1 - reel);
+    }
   }
-  ball.dispose(); cyl.dispose();
-  const g = p.build();
-  g.deleteAttribute("skinIndex"); g.deleteAttribute("skinWeight");
-  return withInk(g, 0.012);
 }
