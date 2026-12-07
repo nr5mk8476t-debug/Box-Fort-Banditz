@@ -2,6 +2,24 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB6.1 (plan v4): the city closes in (2026-12-07)
+
+Blake: "need more taller buildings... you spawn in the middle and you're overwhelmed by different sized buildings...
+it just seems like an empty street and a bit too big... tight alley ways, back accesses".
+- **Narrow streets:** the avenues are 9.2 m wall to wall (were 19), the ring streets 6.6 m (were 15), lanes about 3 m.
+- **398 buildings (were about 100):** every lot is now a row of buildings, 1 to 12 floors mixed everywhere, each
+  stepped back from its line by its own amount. The landmarks are 40 to 52 m and stand over everything.
+- **Dressed by class:** LOW dark brick and tin, boarded fronts, few lights; MID brick and render, awnings, chimneys;
+  HIGH pale stone, tall windows, gold cornices.
+- **Back ways:** 1.5 m squeeze-throughs and 3 m lanes between buildings, 30 archways over them, 8 walk-through ground
+  floors, 16 small yards tucked inside the blocks (were 62 open places). The open shops keep their back doors.
+- **Less irregular:** half the alleys are now square; under half the lots are off-square.
+- **Still fair:** each fort's sixteen trips total 2,372 to 2,410 m (under 2% apart).
+- **Performance:** draws unchanged (47 to 62 on foot); triangles up to 140 to 336 thousand (budget 700 thousand).
+  Software renderer, so relative only.
+- **Tests:** 98 headless pass (2 new: height mix and class by ring; under archways and through a walk-through).
+  Pictures: `screenshots/rb6_1/`.
+
 ## RB6 (the build): Trashington 350 is the map you play (2026-12-07)
 
 Blake: "I want this to be a proper city landscape so what ever you got to do to make it feel fun and lived in."

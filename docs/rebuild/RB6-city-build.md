@@ -39,15 +39,32 @@ Budget: 250 draws, 700 thousand triangles. Full table: `screenshots/rb6/costs.js
 ## Tests
 - `rebuild/test/citysim.test.ts` (4): the map has its forts, SELL pad, four working shops and stock; nothing solid
   stands in a street, on the roundabout's road or in a shop doorway; a run with the real movement code from a fort,
-  round the roundabout and in through Screw Loose's door; the open places can be run straight across.
+  round the roundabout and in through Screw Loose's door; no building stands on a yard, archways and walk-throughs are clear underneath, and a run with the real
+  movement code goes through a walk-through.
 - `tests/rb-city-shots.mjs`: 13 views day and night, and a play check (take the duck, bank it, sell for $150).
 - The old tests and the two-browser e2e still run on the yard.
+
+## RB6.1: plan v4, the city closes in
+Blake's words and answers are in `city350/brief.md`. What changed:
+- `CITY.avenue` 8 to 4.6 and `STREET` 12 to 6.6; buildings now stand on their lot line (they were 1.5 m inside it),
+  so the avenues went from 19 m wall to wall to 9.2 m.
+- After the lanes are cut, each lot is split into a row of buildings (`row()` in `city.ts`): fronts 9 to 16 m, three
+  in ten joints left as a gap (1.5 m, or 3 m), deep lots split again back to back, over half the buildings stepped
+  back up to 3 m on one side. Four gaps in ten are bridged (`plan.arches`).
+- `Plot.cls` is the class of its ring (`classAt`): the scene dresses every building by it.
+- `arcade` lots are buildings on legs: solid from 3.4 m up, open underneath.
+- Windows are not drawn on a wall that faces another building's lot.
+- On foot the views now cost 47 to 62 draws and 140 to 336 thousand triangles. The whole city from above is 104 draws
+  and 455 thousand.
+- `npx tsx tools/city-spots.ts` (from `rebuild/`) finds an archway, a walk-through and a yard for the pictures.
 
 ## Known limits
 1. A shop plan can't be rotated, so the four open shops are all in the south quarters. North-side forts walk further.
 2. BUY, CRAFT and SCRAP are signs only. Landmarks can't be entered.
 3. Passers-by don't react to anything.
 4. Forts all face south.
-5. A path across the roundabout's grass has a ragged patch.
+5. The underside of an archway or walk-through is plain dark; no lamps under them yet.
 6. The two-browser e2e has not been run on the city map, only on the yard.
 7. Not yet measured on a real graphics card.
+8. Squeeze-throughs are 1.5 m: not tried with the biggest loot or in a fight.
+9. Passers-by keep to the block edges; none use the alleys.

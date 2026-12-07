@@ -55,10 +55,10 @@ test("a run with the real movement code: from your fort, round the roundabout, d
   assert.ok(near.length > 3, `${near.length} things within 12 m`);
 });
 
-test("the open places really are open: you can run straight across a car park or a green", { skip }, () => {
+test("the open places really are open: no building stands on a yard, and you can run under an archway and through a walk-through ground floor", { skip }, () => {
   const plan = buildCity(), arena = yardArena();
-  const open = plan.plots.filter((p) => OPEN.has(p.kind) && p.area > 250).slice(0, 12);
-  assert.ok(open.length >= 8);
+  const open = plan.plots.filter((p) => OPEN.has(p.kind) && p.kind !== "arcade");
+  assert.ok(open.length >= 12);
   let crossed = 0;
   for (const pl of open) {
     // (a place has furniture: a tree, a parked car. Crossing means getting from one side to the other, round it.)
@@ -66,5 +66,15 @@ test("the open places really are open: you can run straight across a car park or
     if (!big.length) crossed++;
   }
   assert.equal(crossed, open.length, "no building stands on an open place");
+  // head height is clear under every archway and every arcade (their solid part starts above you)
+  const low = (x: number, z: number) => arena.boxes.some((b) => b.h > 2.5 && b.w > 1.4 && b.d > 1.4 && b.y - b.h / 2 < 2 && (b.poly ? inside(b.poly, x, z) : Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2));
+  for (const a of plan.arches) { const x = a.poly.reduce((s, c) => s + c[0], 0) / a.poly.length, z = a.poly.reduce((s, c) => s + c[1], 0) / a.poly.length; assert.ok(!low(x, z), "an archway is clear underneath"); }
+  for (const a of plan.plots.filter((p) => p.kind === "arcade")) { assert.ok(!low(a.cx, a.cz), "an arcade is clear underneath"); assert.ok(arena.boxes.some((b) => b.poly && b.y - b.h / 2 > 3 && inside(b.poly, a.cx, a.cz)), "and its upper floors are overhead"); }
+  // and really: run through the first arcade with the real movement code
+  const ar = plan.plots.find((p) => p.kind === "arcade")!, xs = ar.poly.map((c) => c[0]), x0 = Math.min(...xs) + 1.6, x1 = Math.max(...xs) - 1.6;
+  const sim = new Sim(4, undefined, true); sim.addPlayer("A");
+  const m = sim.players.get(0)!.move; m.x = x0; m.z = ar.cz; m.vx = m.vz = 0;
+  for (let i = 1; i <= 60 * 6 && m.x < x1; i++) { sim.pushInput(0, still(i, { mz: 1, sprint: true, yaw: Math.PI / 2 })); sim.step(); }
+  assert.ok(m.x >= x1, `ran under the arcade from x ${x0.toFixed(1)} to ${m.x.toFixed(1)} of ${x1.toFixed(1)}`);
   void CARRY; void PLAYER;
 });

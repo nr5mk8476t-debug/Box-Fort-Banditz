@@ -75,6 +75,26 @@ change the museum name and the casino name."
 - His picks: the museum is **THE DUSTY RELIC**, the casino is **LUCKY DUCK CASINO**.
 - The city was then built as the walkable map: `docs/rebuild/RB6-city-build.md`.
 
+## Blake, on the built city (2026-12-07, from the pictures; not yet played)
+"could you make the buildings have different set backs from the road, need more taller buildings, I want it to feel
+like you spawn in the middle, and your overwhelmed by different sized buildings, make them look like their designated
+class though, low/medium/high. It just seems like an empty street and a bit too big, if you conjest the player more,
+tight alley ways, back accesses etc, the map feels bigger than what it is... don't use too many irregular buildings,
+use just enough so it seems not boxy."
+
+His answers to my questions:
+1. Streets: narrow them a lot (about 9 m wall to wall on the avenues, 6 to 7 m on the ring streets).
+2. Height: a big mix, up to 12 floors; landmarks still the tallest.
+3. Tall buildings: mixed everywhere, including right at the roundabout. Class shows in style, not height.
+4. Open places: keep about 15, small, tucked behind buildings.
+5. Alleys: a mix of 1.5 m squeeze-throughs and 3 m lanes.
+6. Back routes: all four (back doors to shops, archways, dead ends and courtyards, walk-through ground floors).
+7. Class look: low = worn brick, tin, boarded windows; mid = tidy terraces and awnings; high = pale stone, tall
+   windows, gold trim.
+8. Size: stay 350 m, denser.
+
+That is plan v4 (CHANGELOG RB6.1).
+
 ## Open questions for Blake
-1. Is that the right amount of irregular?
+1. Is it tight enough, or too tight to fight and slide in?
 2. The fort plots: big enough, now he can stand in one?

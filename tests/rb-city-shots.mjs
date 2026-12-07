@@ -3,6 +3,8 @@
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { execSync } from "node:child_process";
+const SPOTS = JSON.parse(execSync("npx tsx tools/city-spots.ts", { cwd: new URL("../rebuild/", import.meta.url) }).toString());
 
 const OUT = process.argv[2] ?? "city", BASE = process.env.BASE ?? "http://localhost:4183", NIGHT = process.env.NIGHT === "1" ? 1 : 0;
 mkdirSync(OUT, { recursive: true });
@@ -41,10 +43,13 @@ await eyes("04-from-your-fort", 14, -19.5, -0.6, 0);
 await eyes("05-trolley-road-east", 50, -3, E);
 await eyes("06-screw-loose", 57, -3.5, S - 0.25);
 await eyes("07-rust-road", 20, -72, E);
-await eyes("08-a-back-alley", 100, -100, S);
-await eyes("09-terrace-rows", -72, 30, N);
-await eyes("10-lucky-duck-casino", 118, -118, E + 0.78);
-await eyes("11-the-dusty-relic", 118, 118, 0.78);
+await eyes("08-an-archway", SPOTS.arch.x, SPOTS.arch.z, SPOTS.arch.yaw);
+await eyes("08b-a-walk-through", SPOTS.arcade.x, SPOTS.arcade.z, E, 0.25);
+await eyes("08c-a-tucked-away-yard", SPOTS.yard.x, SPOTS.yard.z, SPOTS.yard.yaw);
+await eyes("08d-looking-up-at-the-middle", 0, -40, N, 0.5);
+await eyes("09-damp-street", -72, 30, N);
+await eyes("10-lucky-duck-casino", 119, -119, E + 0.78, 0.25);
+await eyes("11-the-dusty-relic", 119, 119, 0.78, 0.25);
 await cam("12-the-yards-from-above", [150, 60, -40, 100, 0, -100, 58]);
 await cam("13-the-lanes-from-above", [40, 55, 150, 100, 0, 100, 58]);
 // ---- and the game still works here: take THE GOLDEN DUCK from the market, bank it at your fort, sell it at the stall

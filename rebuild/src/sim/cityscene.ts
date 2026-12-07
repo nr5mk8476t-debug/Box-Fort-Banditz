@@ -36,8 +36,6 @@ function prism(poly: Pt[], y0: number, h: number, mat: Mat, o: Partial<Part> = {
 }
 const disc = (x: number, z: number, r: number, n = 20): Pt[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, z + Math.sin((i / n) * Math.PI * 2) * r] as Pt);
 
-const WALLS: Record<string, Mat[]> = { terrace: ["brick", "brickDark", "brick"], flats: ["render", "concrete", "render"], shut: ["brickDark", "render", "brick"], garage: ["concrete", "tin"], works: ["tin", "concrete"] };
-const TINTS = [1, 0.92, 1.08, 0.86, 1.14];
 
 export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Out } {
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
@@ -59,11 +57,11 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       for (let j = 0; j < Math.floor(l / 6); j++) { const o = (j + 0.5) * 6 - l / 2; add(P("box", x + (alongX ? o : 0), 0.016, z + (alongX ? 0 : o), alongX ? 2.4 : 0.16, 0.01, alongX ? 0.16 : 2.4, "white", { flat: true, wonk: 0 })); }
     }
   };
-  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * H, 8); road(s * CITY.roadOut, 0, s * H, 0, 8); }
-  for (const d of [72, 126]) for (const s of [1, -1]) { road(-d - 4, s * d, d + 4, s * d, 8); road(s * d, -d - 4, s * d, d + 4, 8); }
+  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * H, 5.6); road(s * CITY.roadOut, 0, s * H, 0, 5.6); }
+  for (const d of [72, 126]) for (const s of [1, -1]) { road(-d - 2, s * d, d + 2, s * d, 4); road(s * d, -d - 2, s * d, d + 2, 4); }
   for (const lm of plan.plots.filter((p) => p.kind === "landmark")) { // the short streets along each landmark's two inner sides
     const b = bounds(lm.poly), sx = Math.sign(lm.cx), sz = Math.sign(lm.cz), ix = sx > 0 ? b.x0 : b.x1, iz = sz > 0 ? b.z0 : b.z1;
-    road(ix - sx * 4.5, iz - sz * 4.5, ix - sx * 4.5, sz * H, 6); road(ix - sx * 4.5, iz - sz * 4.5, sx * H, iz - sz * 4.5, 6);
+    road(ix - sx * 3, iz - sz * 3, ix - sx * 3, sz * H, 3.6); road(ix - sx * 3, iz - sz * 3, sx * H, iz - sz * 3, 3.6);
   }
 
   // ---------------------------------------------------------------- the roundabout: the road, the green, the market plaza
@@ -75,7 +73,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   add(prism(disc(0, 0, CITY.plaza, 20), 0, 0.022, "paving", { flat: true, tint: 1.08 }));
   for (let i = 0; i < 4; i++) { // paths from the plaza out to each avenue
     const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-    add(P("box", c * 24, 0.01, s * 24, Math.abs(c) > 0.5 ? 24 : 4, 0.012, Math.abs(c) > 0.5 ? 4 : 24, "dirt", { flat: true, wonk: 0 }));
+    add(P("box", c * 24, 0.016, s * 24, Math.abs(c) > 0.5 ? 24 : 4, 0.012, Math.abs(c) > 0.5 ? 4 : 24, "dirt", { flat: true, wonk: 0 }));
   }
   // the forts' plots (room to grow: a worn patch 9 m across), the forts' own collision, their bank mats, a lantern each
   const forts = plan.forts.map((f) => ({ x: f.x, z: f.z, mat: { x: f.x, z: f.z - 2.9, r: 1.9 } }));
@@ -123,18 +121,21 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   };
   const bin = (x: number, z: number) => { add(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, "leafDark", { solid: true })); add(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, "roof")); };
   for (const s of [1, -1]) for (let d = 54; d < H - 6; d += 24) { // down both sides of both avenues
-    const side = (Math.round(d / 24) % 2 ? 1 : -1) * 5.6;
+    const side = (Math.round(d / 24) % 2 ? 1 : -1) * 3.8;
     lamp(side, s * d); lamp(s * d, side);
-    if (d % 48 < 24) { tree(-side, s * (d + 9), 0.8 + rng() * 0.3); tree(s * (d + 9), -side, 0.8 + rng() * 0.3); }
+    if (d % 48 < 24) { tree(-side, s * (d + 9), 0.45 + rng() * 0.12); tree(s * (d + 9), -side, 0.45 + rng() * 0.12); }
     else { bin(-side, s * (d + 6)); bin(s * (d + 6), -side); }
   }
-  for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 5.2)); lamp(s * (d + 5.2), t); }
+  for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 2.75)); lamp(s * (d + 2.75), t); }
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
 
   // ---------------------------------------------------------------- every lot: a building, a place, a shop or a landmark
   const placed: PlacedShop[] = [];
-  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none") => {
+  const solidPlots = plan.plots.filter((p) => !OPEN.has(p.kind));
+  /** is this spot inside some building's lot? (a wall right up against the next building gets no windows) */
+  const walledIn = (x: number, z: number) => solidPlots.some((p) => Math.abs(x - p.cx) < 40 && Math.abs(z - p.cz) < 40 && inside(p.poly, x, z));
+  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false) => {
     const [cx, cz] = mid(poly);
     let longest = 0, li = 0;
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > longest) { longest = l; li = i; } });
@@ -143,14 +144,15 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       if (l < 4.5) return;
       let nx = -ez / l, nz = ex / l;
       if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
+      if (walledIn((a[0] + b[0]) / 2 + nx * 0.7, (a[1] + b[1]) / 2 + nz * 0.7)) return;
       const n = Math.floor(l / 3.3), ry = Math.atan2(-ez, ex);
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + ex * t + nx * 0.05, z = a[1] + ez * t + nz * 0.05;
         for (let f = ground === "none" ? 0 : 1; f < floors; f++) {
           const on = rng() < lit;
-          add(P("box", x, base + f * 3 + 1.75, z, 1.25, 1.4, 0.1, on ? "glass" : "window", { ry, noInk: true, glow: on, wonk: 0 }));
+          add(P("box", x, base + f * 3 + (tall ? 1.6 : 1.75), z, tall ? 1.5 : 1.25, tall ? 2.2 : 1.4, 0.1, on ? "glass" : "window", { ry, noInk: true, glow: on, wonk: 0 }));
         }
-        if (ground !== "none") {
+        if (ground !== "none" && ground !== "open") {
           if (i === li && k === Math.floor(n / 2)) add(P("box", x, base + 1.05, z, 1.1, 2.1, 0.12, "door", { ry, noInk: true, wonk: 0 }));
           else if (ground === "shut") add(P("box", x, base + 1.4, z, 2.2, 1.7, 0.1, k % 2 ? "wood" : "metal", { ry, noInk: true, wonk: 0 })); // boarded up, or a shutter
           else add(P("box", x, base + 1.6, z, 1.25, 1.3, 0.1, "window", { ry, noInk: true, wonk: 0 }));
@@ -181,7 +183,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   };
 
   for (const pl of plan.plots) {
-    if (OPEN.has(pl.kind)) { furnish(pl); continue; }
+    if (OPEN.has(pl.kind) && pl.kind !== "arcade") { furnish(pl); continue; }
     if (pl.kind === "shop" && BUILT.has(pl.id)) {
       // a shop with a floorplan: stood on the north side of its plot, its door to the street
       const sp = SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly);
@@ -190,14 +192,15 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       emitShop(s, out);
       continue;
     }
-    const body = inset(pl.poly, pl.kind === "landmark" ? 2.4 : 1.5);
+    const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {
-      const LOOK: Record<string, [Mat, string, string, number]> = { museum: ["render", "#f1e2b6", "#2a2622", 16], bank: ["concrete", "#1b2040", "#f2bd2c", 19], casino: ["brickDark", "#2a0a14", "#ffd23c", 20], hotel: ["wallHigh", "#f4efe2", "#8a6a12", 24] };
+      const LOOK: Record<string, [Mat, string, string, number]> = { museum: ["render", "#f1e2b6", "#2a2622", 40], bank: ["concrete", "#1b2040", "#f2bd2c", 44], casino: ["brickDark", "#2a0a14", "#ffd23c", 46], hotel: ["wallHigh", "#f4efe2", "#8a6a12", 52] };
       const [mat, board, ink, h] = LOOK[pl.id];
       add(prism(body, 0, h, mat, { solid: true }));
       add(prism(inset(body, -0.5), h, 0.7, "roof"));
-      add(prism(inset(body, 3), h + 0.7, 3, mat, { tint: 0.9 }));
+      add(prism(inset(body, 4), h + 0.7, 6, mat, { tint: 0.9 }));
+      add(prism(inset(body, 9), h + 6.7, 5, mat, { tint: 0.82 }));
       windows(body, Math.floor(h / 3), 0, 0.45, "door");
       const at = wallSign(pl, body, 6.2, 2.4, pl.name, board, ink, true);
       // a grand way in: two columns and a canopy, and the word on the door
@@ -220,19 +223,47 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       pools.push({ x: at.x + at.nx * 2.5, z: at.z + at.nz * 2.5, r: 3.6 });
       continue;
     }
-    // somewhere people live or work
-    const mats = WALLS[pl.kind] ?? WALLS.terrace, mat = mats[Math.floor(rng() * mats.length)], tint = TINTS[Math.floor(rng() * TINTS.length)], h = pl.floors * 3 + 0.4;
-    add(prism(body, 0, h, mat, { solid: true, tint }));
-    add(prism(inset(body, -0.3), h, 0.3, "roof", { tint: 0.9 + rng() * 0.3 }));
-    if (pl.kind === "terrace" && rng() < 0.6) { const c = spot(body, 2.5); if (c) add(P("box", c[0], h + 0.9, c[1], 0.7, 1.4, 0.7, "brickDark")); } // a chimney
-    if (pl.kind === "flats" && rng() < 0.5) { const c = inset(body, 3.5); if (c.length >= 3) add(prism(c, h + 0.3, 2.2, mat, { tint: tint * 0.92 })); } // a plant room on the roof
-    windows(body, pl.floors, 0, pl.kind === "works" || pl.kind === "garage" ? 0.12 : 0.4, pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door");
+    // somewhere people live or work, dressed as its class: LOW worn (dark brick, tin, boarded fronts, few lights),
+    // MID tidy (brick and render, awnings, chimneys), HIGH refined (pale stone, tall windows, a gold cornice)
+    const cls = pl.cls, f = pl.floors;
+    const mats: Mat[] = cls === "low" ? (pl.kind === "works" || pl.kind === "garage" ? ["tin", "concrete", "tin"] : ["brickDark", "brickDark", "concrete", "brick"]) : cls === "mid" ? ["brick", "render", "brick", "wallLow"] : ["wallHigh", "wallHigh", "render", "white"];
+    const mat = mats[Math.floor(rng() * mats.length)], tint = cls === "low" ? 0.74 + rng() * 0.2 : cls === "mid" ? 0.96 + rng() * 0.16 : 0.97 + rng() * 0.08;
+    const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
+    add(prism(body, y0, h, mat, { solid: true, tint }));
+    add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2 }));
+    if (arcade) { // a walk-through ground floor: the building stands on legs
+      add(prism(body, 0, 0.024, "paving", { flat: true, tint: 0.88 }));
+      const legs = inset(body, 0.55);
+      for (const [x, z] of legs) add(P("cyl", x, 1.7, z, 0.6, 3.4, 0.6, cls === "high" ? "white" : "concrete", { solid: true }));
+      const c = mid(body); pools.push({ x: c[0], z: c[1], r: 4 });
+    }
+    if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9 })); } // a stepped top on the tall ones
+    else if (cls !== "high" && rng() < 0.5) { const c = spot(body, 1.6); if (c) add(P("box", c[0], y0 + h + 0.9, c[1], 0.7, 1.4, 0.7, cls === "low" ? "tin" : "brickDark")); } // a chimney or a flue
+    if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, "white")); // a string course over the ground floor
+    if (cls === "mid" && !arcade && rng() < 0.6) { // an awning over the longest open side
+      let li = -1, ll = 5;
+      body.forEach((a, i) => { const b = body[(i + 1) % body.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; li = i; } });
+      if (li >= 0) {
+        const a = body[li], b = body[(li + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], [cx, cz] = mid(body);
+        let nx = -ez / ll, nz = ex / ll;
+        if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        if (!walledIn(mx + nx * 0.7, mz + nz * 0.7)) add(P("box", mx + nx * 0.5, 2.95, mz + nz * 0.5, Math.min(ll - 1.2, 7), 0.12, 1.0, (["canvasRed", "island", "canvasWhite", "leaf"] as Mat[])[Math.floor(rng() * 4)], { ry: Math.atan2(-ez, ex), wonk: 0 }));
+      }
+    }
+    windows(body, f, 0, cls === "low" ? 0.16 : cls === "mid" ? 0.4 : 0.55, arcade ? "open" : cls === "low" || pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door", cls === "high");
+  }
+  // the covered ways: a room or two bridging the gap between two buildings, clear to walk under
+  for (const ar of plan.arches) {
+    const mat: Mat = ar.cls === "low" ? "brickDark" : ar.cls === "mid" ? "brick" : "wallHigh", h = ar.floors * 3;
+    add(prism(ar.poly, 3.3, h, mat, { solid: true, tint: 0.9 }));
+    add(prism(ar.poly, 3.3 + h, 0.25, "roof"));
   }
 
   /** An open place: its ground, and a few things that say what it is. Nothing here blocks the way across. */
   function furnish(pl: Plot) {
     const GROUND: Record<string, Mat> = { carpark: "tarmac", green: "grass", allotments: "soil", playground: "sand", yard: "dirt", court: "courtRed" };
-    const area = inset(pl.poly, 0.9);
+    const area = inset(pl.poly, 0.3);
     if (area.length < 3) return;
     add(prism(area, 0, 0.026, GROUND[pl.kind] ?? "grass", { flat: true }));
     const n = Math.max(1, Math.min(4, Math.floor(pl.area / 110)));

@@ -1,0 +1,82 @@
+{
+  "01-whole-city": {
+    "meshes": 105,
+    "draws": 106,
+    "triangles": 459645
+  },
+  "02-over-the-roundabout": {
+    "meshes": 117,
+    "draws": 76,
+    "triangles": 357547
+  },
+  "03-the-market": {
+    "meshes": 82,
+    "draws": 52,
+    "triangles": 233447
+  },
+  "04-from-your-fort": {
+    "meshes": 82,
+    "draws": 53,
+    "triangles": 238629
+  },
+  "05-trolley-road-east": {
+    "meshes": 78,
+    "draws": 59,
+    "triangles": 229129
+  },
+  "06-screw-loose": {
+    "meshes": 79,
+    "draws": 57,
+    "triangles": 249127
+  },
+  "07-rust-road": {
+    "meshes": 90,
+    "draws": 60,
+    "triangles": 240167
+  },
+  "08-an-archway": {
+    "meshes": 86,
+    "draws": 57,
+    "triangles": 251271
+  },
+  "08b-a-walk-through": {
+    "meshes": 88,
+    "draws": 58,
+    "triangles": 221167
+  },
+  "08c-a-tucked-away-yard": {
+    "meshes": 86,
+    "draws": 59,
+    "triangles": 289789
+  },
+  "08d-looking-up-at-the-middle": {
+    "meshes": 82,
+    "draws": 51,
+    "triangles": 215445
+  },
+  "09-damp-street": {
+    "meshes": 89,
+    "draws": 55,
+    "triangles": 201857
+  },
+  "10-lucky-duck-casino": {
+    "meshes": 78,
+    "draws": 50,
+    "triangles": 158075
+  },
+  "11-the-dusty-relic": {
+    "meshes": 78,
+    "draws": 49,
+    "triangles": 144747
+  },
+  "12-the-yards-from-above": {
+    "meshes": 117,
+    "draws": 74,
+    "triangles": 307931
+  },
+  "13-the-lanes-from-above": {
+    "meshes": 117,
+    "draws": 76,
+    "triangles": 318625
+  }
+}

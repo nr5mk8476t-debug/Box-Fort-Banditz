@@ -45,17 +45,32 @@ test("fair without being mirrored: every fort's trips add up to within 6% of eve
 test("straight streets, irregular lots: the streets are square to the map, but a good share of the lots are not plain rectangles", () => {
   for (const r of plan.roads) assert.ok(Math.abs(r.ax - r.bx) < 1e-6 || Math.abs(r.az - r.bz) < 1e-6, `${r.name ?? "a street"} is straight and square to the map`);
   const odd = plan.plots.filter((p) => p.poly.length !== 4 || p.poly.some(([x, z], i) => { const [x2, z2] = p.poly[(i + 1) % p.poly.length]; return Math.abs(x - x2) > 0.3 && Math.abs(z - z2) > 0.3; }));
-  assert.ok(odd.length / plan.plots.length > 0.5, `${odd.length} of ${plan.plots.length} lots are not plain rectangles`);
+  assert.ok(odd.length / plan.plots.length > 0.2 && odd.length / plan.plots.length < 0.6, `${odd.length} of ${plan.plots.length} lots are not plain rectangles`);
   // and no two quarters are laid out the same inside their blocks
   const counts = Q.map((q) => plan.plots.filter((p) => p.quarter === q).length);
   assert.ok(new Set(counts).size >= 2, `lots per quarter: ${counts.join(", ")}`);
 });
 
 test("the lots that aren't buildings are places you can cut across, most of all near the middle", () => {
-  const open = plan.plots.filter((p) => OPEN.has(p.kind));
-  assert.ok(open.length >= 30, `${open.length} open places`);
-  const inner = plan.plots.filter((p) => Math.hypot(p.cx, p.cz) < 85 && p.kind !== "shop");
-  assert.ok(inner.filter((p) => OPEN.has(p.kind)).length / inner.length >= 0.3, "at least a third of the lots near the roundabout are places, not blank buildings");
+  // (v4, Blake: "it just seems like an empty street... congest the player more": a few small yards tucked inside the blocks)
+  const open = plan.plots.filter((p) => OPEN.has(p.kind) && p.kind !== "arcade");
+  assert.ok(open.length >= 12 && open.length <= 20, `${open.length} open places`);
+  for (const p of open) assert.ok(p.area < 260, `a yard is small (${Math.round(p.area)} m2)`);
+});
+
+test("v4, dense and tall: narrow streets, buildings of every height mixed everywhere, covered ways and walk-throughs", () => {
+  assert.ok(CITY.avenue * 2 <= 9.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
+  const b = plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark");
+  assert.ok(b.length >= 300, `${b.length} buildings`);
+  for (const [name, set] of [["within 85 m of the middle", b.filter((p) => Math.hypot(p.cx, p.cz) < 85)], ["beyond", b.filter((p) => Math.hypot(p.cx, p.cz) >= 85)]] as const) {
+    assert.ok(set.filter((p) => p.floors >= 7).length >= 8 && set.filter((p) => p.floors <= 2).length >= 8, `${name}: tall and low side by side`);
+    assert.ok(Math.max(...set.map((p) => p.floors)) <= 12);
+  }
+  for (const lm of plan.plots.filter((p) => p.kind === "landmark")) assert.ok(lm.floors > 12, "a landmark stands over everything");
+  // every building is dressed as the class of its ring (the same bands as the shops' tiers)
+  for (const p of b) assert.equal(p.cls, Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 72 ? "low" : Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 126 ? "mid" : "high");
+  assert.ok(plan.arches.length >= 12, `${plan.arches.length} archways`);
+  assert.equal(plan.plots.filter((p) => p.kind === "arcade").length, 8, "two walk-through ground floors a quarter");
 });
 
 test("each shop's plot fits its floorplan; no two lots overlap; nothing is built on the roundabout or the avenues", () => {

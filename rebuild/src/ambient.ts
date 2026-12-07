@@ -6,7 +6,7 @@ import type { DrawPlayer } from "./render/view.js";
 import type { Outfit } from "./render/bean.js";
 
 /** the blocks' spans along each axis (sim/city.ts SPANS), and how far inside a block's line the pavement runs */
-const SPANS: [number, number][] = [[8, 66], [78, 120], [132, 172]], IN = 0.75;
+const SPANS: [number, number][] = [[4.6, 68.7], [75.3, 122.7], [129.3, 172]], IN = -0.85;
 const OUTFITS: Outfit[] = ["keeper", "repair", "attendant", "posh", "keeper", "attendant"];
 interface Walker { id: number; x0: number; z0: number; x1: number; z1: number; len: number; off: number; v: number; outfit: Outfit; slot: number }
 const walkers: Walker[] = [];

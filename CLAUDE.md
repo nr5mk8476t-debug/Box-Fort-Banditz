@@ -107,6 +107,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     - Only the four planned shops are open, all in the south quarters, because a shop plan can't be rotated yet. The
       other eight are shells ("OPENING SOON"); the landmarks are shut shells; BUY, CRAFT and SCRAP are signs.
     - Pictures, costs and a play check (duck, bank, sell): `node tests/rb-city-shots.mjs <dir>` (`NIGHT=1` for night).
+  - **RB6.1 (plan v4, done): dense and tall.** Blake, from the pictures: "empty street... a bit too big... overwhelmed
+    by different sized buildings... tight alley ways, back accesses... don't use too many irregular buildings". His
+    answers (brief.md): avenues about 9 m wall to wall, ring streets 6.6 m; 1 to 12 floors MIXED EVERYWHERE (class
+    shows in style, not height); about 15 small yards; 1.5 m and 3 m alleys; archways, walk-through ground floors,
+    dead ends, shop back doors; low = worn brick and tin, mid = tidy with awnings, high = pale stone and gold; stay
+    350 m. In `city.ts`: `row()` splits each lot into buildings, `Plot.cls` / `classAt` is the class by ring,
+    `plan.arches`, kind `arcade`. Don't widen streets or thin the buildings without asking him.
   - Next: rotatable shop plans (so shops face any street), the other eight floorplans, the crowd benchmark on his PC.
 - **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
