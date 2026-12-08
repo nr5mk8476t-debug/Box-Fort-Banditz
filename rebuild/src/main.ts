@@ -7,6 +7,7 @@ import { hostListen, joinHost, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
+import { Crowd } from "./sim/crowd.js";
 import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF } from "./sim/tune.js";
@@ -320,6 +321,12 @@ function onEvent(e: SimEvent) {
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
     if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
   }
+  else if (e.t === "npc") {
+    walkers.hit(e.id, e.tick);
+    const g = gainAt({ x: e.x, y: 0, z: e.z });
+    if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, g, true); view.burst(e.x, 1.2, e.z); }
+    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a passer-by over." : "You decked a passer-by. Rude.", "#ffcf3a"); }
+  }
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
     if (g > 0.05) { sfx.splat(g); sfx.fart(g); }
@@ -478,6 +485,8 @@ const G0 = FLAG.connected | FLAG.grounded;
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh" };
 const CYCLE = MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
+/** the passers-by as this machine knows them: the host's "npc" events keep everyone's the same */
+const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
@@ -564,7 +573,7 @@ function frame(now: number) {
     if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
     clockShown = true;
   }
-  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(session.latest.tick / 60, c.x, -c.z, extras, G0); }
+  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); }
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);

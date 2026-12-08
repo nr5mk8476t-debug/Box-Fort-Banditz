@@ -75,20 +75,21 @@ export class View {
   /** how far below the map's level the ground is drawn at a spot (the city's roads sit lower than its pavements); your own eye follows it smoothly */
   ground: (x: number, z: number) => number = () => 0;
   private eyeDrop = 0;
-  private cars!: THREE.InstancedMesh;
+  private cars: THREE.InstancedMesh[] = [];
   private carColour = [0xe0452f, 0x2f8fd0, 0xf2bd2c, 0x4fae45, 0xf7f2e6, 0x8a5ad0].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
-  drawCars(list: { x: number; z: number; yaw: number; colour: number }[]) {
+  drawCars(list: { x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
-    let n = 0;
+    for (const m of this.cars) m.count = 0;
     for (const car of list) {
-      if (n >= 32 || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
-      this.cars.setColorAt(n, this.carColour[car.colour % this.carColour.length]);
-      this.cars.setMatrixAt(n++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+      const m = this.cars[car.kind ?? 0];
+      if (!m || m.count >= 16 || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
+      m.setColorAt(m.count, this.carColour[car.colour % this.carColour.length]);
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
     }
-    this.cars.count = n; this.cars.visible = n > 0; this.cars.instanceMatrix.needsUpdate = true;
-    if (this.cars.instanceColor) this.cars.instanceColor.needsUpdate = true;
+    for (const m of this.cars) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
+
   private lootModels = 0;
   private blobs!: THREE.InstancedMesh;
   private frames: number[] = [];
@@ -158,17 +159,33 @@ export class View {
     v.scene.add(v.stars);
     v.scene.add(v.camera);
 
-    // ---- the traffic (RB9): one toy car, drawn once for all of them, each in its own colour
-    { const g = new Geo(), white = new THREE.Color(1, 1, 1), put = (geo: THREE.BufferGeometry, x: number, y: number, z: number, color: THREE.Color, alpha = 1, rot = 0) => { g.add(geo, trs(x, y, z, 0, 0, rot), { color, alpha, flat: true }); geo.dispose(); };
-      put(new THREE.BoxGeometry(1.8, 0.75, 4.1), 0, 0.66, 0, white);
-      put(new THREE.BoxGeometry(1.62, 0.62, 2.2), 0, 1.3, -0.25, new THREE.Color(0.2, 0.26, 0.36));
-      put(new THREE.BoxGeometry(1.84, 0.16, 0.5), 0, 0.5, 2.0, new THREE.Color(0.75, 0.75, 0.75));
-      for (const sx of [-0.6, 0.6]) { put(new THREE.BoxGeometry(0.36, 0.2, 0.08), sx, 0.78, 2.06, new THREE.Color(1, 0.95, 0.7), 0); put(new THREE.BoxGeometry(0.36, 0.16, 0.08), sx, 0.78, -2.06, new THREE.Color(1, 0.2, 0.15), 0); }
-      for (const sx of [-0.92, 0.92]) for (const sz of [-1.3, 1.3]) put(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10), sx, 0.34, sz, new THREE.Color(0.1, 0.08, 0.12), 1, Math.PI / 2);
-      v.cars = new THREE.InstancedMesh(withInk(g.build(), 0.035), v.look.material(), 32);
-      v.cars.frustumCulled = false; v.cars.count = 0; v.cars.name = "cars";
-      v.cars.setColorAt(0, white);
-      v.scene.add(v.cars); }
+    // ---- the traffic (RB10): the original game's chunky toy cars, in four kinds, each kind one draw. Painted panels are
+    // white and take the car's own colour; glass, tyres, bumpers and lamps are marked so they keep theirs (look.ts).
+    { const white = new THREE.Color(1, 1, 1), dark = new THREE.Color(0.11, 0.09, 0.13), glass = new THREE.Color(0.44, 0.71, 0.85), chrome = new THREE.Color(0.8, 0.82, 0.86);
+      for (let kind = 0; kind < 4; kind++) {
+        const g = new Geo(), box = (w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.Color, alpha = 1) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, alpha, flat: true }); b.dispose(); };
+        const wheel = (x: number, z: number, r = 0.38) => { const c = new THREE.CylinderGeometry(r, r, 0.32, 12); g.add(c, trs(x, r, z, 0, 0, Math.PI / 2), { color: dark, alpha: 0.5, flat: true }); c.dispose(); const h = new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.34, 8); g.add(h, trs(x, r, z, 0, 0, Math.PI / 2), { color: chrome, alpha: 0.5, flat: true }); h.dispose(); };
+        const len = kind === 2 ? 4.5 : kind === 3 ? 4.5 : 4.1, half = len / 2;
+        box(1.98, 0.24, 0.22, 0, 0.36, half + 0.04, dark, 0.5); box(1.98, 0.24, 0.22, 0, 0.36, -half - 0.04, dark, 0.5); // bumpers
+        for (const sx of [-0.62, 0.62]) { box(0.36, 0.2, 0.08, sx, 0.76, half + 0.02, new THREE.Color(1, 0.96, 0.75), 0); box(0.36, 0.17, 0.08, sx, 0.76, -half - 0.02, new THREE.Color(0.9, 0.22, 0.2), 0); }
+        for (const sx of [-0.94, 0.94]) { wheel(sx, half - 0.75); wheel(sx, -half + 0.75); }
+        if (kind === 2) { // a van: a tall box, a screen and two side windows at the front
+          box(1.95, 1.55, len, 0, 1.08, 0, white); box(1.7, 0.6, 0.1, 0, 1.4, half + 0.01, glass, 0.5);
+          for (const sx of [-0.985, 0.985]) box(0.06, 0.5, 1.0, sx, 1.42, half - 0.75, glass, 0.5);
+          box(0.05, 1.3, 0.05, 0, 1.05, -half - 0.01, dark, 0.5); // the back doors' seam
+        } else if (kind === 3) { // a pickup: a cab up front, an open bed with a crate in it
+          box(1.9, 0.62, len, 0, 0.62, 0, white); box(1.72, 0.72, 1.5, 0, 1.28, 0.55, new THREE.Color(0.93, 0.93, 0.93)); box(1.76, 0.44, 1.3, 0, 1.32, 0.55, glass, 0.5);
+          for (const sx of [-0.9, 0.9]) box(0.1, 0.4, 1.9, sx, 1.1, -1.2, white); box(1.9, 0.4, 0.1, 0, 1.1, -half + 0.05, white);
+          box(0.9, 0.6, 0.9, -0.25, 1.22, -1.2, new THREE.Color(0.8, 0.62, 0.4), 0.5);
+        } else { // a hatchback (and the taxi: the same with a sign on the roof and a chequered stripe)
+          box(1.9, 0.72, len, 0, 0.66, 0, white); box(1.68, 0.6, 2.1, 0, 1.3, -0.25, new THREE.Color(0.93, 0.93, 0.93)); box(1.72, 0.4, 1.9, 0, 1.32, -0.25, glass, 0.5);
+          if (kind === 1) { box(0.7, 0.24, 0.3, 0, 1.72, -0.2, new THREE.Color(1, 0.95, 0.7), 0); for (let k = 0; k < 8; k++) for (const sx of [-0.955, 0.955]) box(0.02, 0.16, 0.25, sx, 0.82, -1.75 + k * 0.5, dark, 0.5); }
+        }
+        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), 16);
+        m.frustumCulled = false; m.count = 0; m.name = "cars:" + kind;
+        m.setColorAt(0, white);
+        v.scene.add(m); v.cars.push(m);
+      } }
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();
     boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });

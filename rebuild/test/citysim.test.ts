@@ -120,3 +120,36 @@ test("stand in the road and a car sends you flying: thrown, floored, your loot o
   assert.ok(far > 2.5, `thrown ${far.toFixed(1)} m`);
   assert.equal(events.filter((e) => e === "splat:0").length, 1, "once: the next car doesn't hit someone still on the floor");
 });
+
+// ---- RB10: the passers-by can be knocked over
+import { Crowd, CROWD, CROWD_COUNT } from "../src/sim/crowd.ts";
+import { onRoad } from "../src/sim/city.ts";
+test("passers-by keep to the pavements, and a punch or a belly slide puts one on the floor for a few seconds; then they walk on from where they fell", { skip }, () => {
+  const arena = yardArena(), hit = (x: number, z: number) => arena.boxes.some((b) => b.y - b.h / 2 < 1 && b.h > 1.2 && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2 && (!b.poly || inside(b.poly, x, z)));
+  const free = new Crowd(), w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
+  assert.ok(CROWD_COUNT >= 60, `${CROWD_COUNT} passers-by`);
+  for (let i = 0; i < CROWD_COUNT; i++) for (const t of [0, 777, 5000, 20011]) { free.at(i, t, w); assert.ok(!onRoad(w.x, w.z), `walker ${i} is off the road at tick ${t}`); assert.ok(!hit(w.x, w.z), `walker ${i} is not inside a building at tick ${t} (${w.x.toFixed(1)}, ${w.z.toFixed(1)})`); }
+  // a punch
+  const sim = new Sim(4, undefined, true); sim.addPlayer("A");
+  const a = sim.players.get(0)!;
+  sim.crowd.at(0, sim.tick + 7, w);
+  a.move.x = w.x; a.move.z = w.z - 1.0; a.move.vx = a.move.vz = 0;
+  sim.action(0, { seq: 1, k: "punch", yaw: 0, pitch: 0 });
+  const got: Extract<ReturnType<Sim["drainEvents"]>[number], { t: "npc" }>[] = [];
+  for (let i = 0; i < 14; i++) { sim.pushInput(0, still(i + 1)); sim.step(); for (const e of sim.drainEvents()) if (e.t === "npc") got.push(e); }
+  assert.equal(got.length, 1, "one passer-by went down");
+  assert.deepEqual([got[0].id, got[0].by, got[0].how], [0, 0, "punch"]);
+  const fell = { ...sim.crowd.at(0, sim.tick, w) };
+  assert.ok(fell.down, "on the floor");
+  sim.crowd.at(0, got[0].tick + Math.round(CROWD.down * 60) - 2, w); assert.ok(w.down && Math.hypot(w.x - fell.x, w.z - fell.z) < 1e-6, "still there, still down");
+  sim.crowd.at(0, got[0].tick + Math.round(CROWD.down * 60) + 1, w); assert.ok(!w.down && Math.hypot(w.x - fell.x, w.z - fell.z) < 0.2, "up, and walking on from the same spot");
+  // another machine that hears the same event has them in the same place
+  const other = new Crowd(); other.hit(got[0].id, got[0].tick);
+  for (const t of [got[0].tick + 30, got[0].tick + 400, got[0].tick + 5000]) { const p = { ...sim.crowd.at(0, t, w) }, q = other.at(0, t, w); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-6 && p.down === q.down, "the same on every machine"); }
+  // a belly slide
+  sim.crowd.at(5, sim.tick + 1, w);
+  a.move.x = w.x; a.move.z = w.z; a.move.slideT = 0.6; a.move.vx = 0; a.move.vz = 9;
+  let slid = 0;
+  for (let i = 0; i < 3; i++) { sim.pushInput(0, still(100 + i, { crouch: true })); sim.step(); for (const e of sim.drainEvents()) if (e.t === "npc" && e.how === "slide") slid++; }
+  assert.ok(slid >= 1, "bowled over");
+});

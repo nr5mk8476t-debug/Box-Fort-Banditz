@@ -2,6 +2,25 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB10 (stage C): toy cars in two lanes, passers-by you can knock over (2026-12-08)
+
+Blake: "make sure the cars drive on the right side of the road, allowing for oncoming cars"; "change the design of
+the cars"; "I also want NPCs to be able to be hit."
+- **A correction:** the cars already kept to the right-hand lane with oncoming traffic in the other (I wrongly told
+  Blake the picture's mirror made them keep left). Which side is now one word, `CARS.keep` in `sim/cars.ts`
+  ("right" by default); the test checks both lanes of every road are used, in opposite directions.
+- **The old game's chunky toy cars, four kinds:** a hatchback, a yellow taxi with a roof sign, a van and a pickup,
+  with dark windows, lights, bumpers and fat wheels. One instanced mesh a kind (4 draws for all the traffic).
+- **Passers-by can be hit** (`sim/crowd.ts`): a punch or a belly slide floors one for 3.5 s, with stars and a thud;
+  then they get up and walk on. 108 walkers, still worked out from the clock; only a hit is sent (one small event).
+  Calling the cops comes with the cops.
+- **Fixed:** slivers of sky showing at the kerb where two roads meet (the pavement slabs now have sides).
+- 173 headless tests pass (106 yard + 67 city); the city play check (duck, bank, sell) passes. The two-browser e2e
+  was NOT rerun this round.
+- **Cost (software renderer, relative):** from your fort 46 draws, 392 thousand triangles (was 43, 384); the busiest
+  street 475 thousand; looking down on the roundabout (the title screen) 750 thousand: still OVER the 700 thousand
+  budget, to be trimmed next.
+
 ## RB10 (stage B): raised pavements, squared buildings, fort fences, greenery, alleys (2026-12-08)
 
 Blake: "the curbs look really weird... have sidewalks slightly raised higher than the road"; stalls in the way on the

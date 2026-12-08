@@ -3,7 +3,7 @@
 // fart noise as well").
 //
 // Basic on purpose. Every car drives one fixed loop at one steady speed, keeping RIGHT (as the old game's traffic
-// did) and going anticlockwise round the roundabout. Where a car is depends only on the match's tick, so every
+// did, as you SEE it) and going anticlockwise round the roundabout. Where a car is depends only on the match's tick, so every
 // player sees the same car in the same place and nothing is sent. The host checks for people in the way.
 // Known and accepted for now: cars don't brake, don't stop for each other where loops cross, and ignore loose loot.
 import { CITY } from "./city.js";
@@ -16,6 +16,8 @@ export const CARS = {
   launch: 7.5, up: 6.5, down: 1.6, grace: 3,
   /** how far off its centre line a lane runs */
   lane: 1.5,
+  /** which side they drive on (the old game kept right). One word to change it. */
+  keep: "right" as "right" | "left",
 };
 
 interface Route { pts: [number, number][]; at: number[]; len: number; cars: number; phase: number }
@@ -23,6 +25,8 @@ const ROUTES: Route[] = [];
 
 /** a closed loop through these corners, each corner rounded off */
 function loop(corners: [number, number][], cars: number, phase: number, round = 3.2) {
+  // (which side of the road: the loops are laid out keeping right; flipped north to south they keep left)
+  if (CARS.keep === "left") corners = corners.map(([x, z]) => [x, -z]);
   const pts: [number, number][] = [];
   const n = corners.length;
   for (let i = 0; i < n; i++) {
@@ -57,10 +61,11 @@ function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [num
 }
 
 /** every car: which loop it drives and how far round it starts */
-const FLEET: { route: number; off: number; colour: number }[] = [];
-ROUTES.forEach((rt, route) => { for (let k = 0; k < rt.cars; k++) FLEET.push({ route, off: ((k + rt.phase) / rt.cars) * rt.len, colour: FLEET.length % 6 }); });
+const FLEET: { route: number; off: number; colour: number; kind: number }[] = [];
+/** the kinds (the old game's chunky toy cars): 0 a hatchback, 1 a taxi (always yellow), 2 a van, 3 a pickup */
+ROUTES.forEach((rt, route) => { for (let k = 0; k < rt.cars; k++) { const n = FLEET.length, kind = [0, 2, 0, 1, 3, 0, 1][n % 7]; FLEET.push({ route, off: ((k + rt.phase) / rt.cars) * rt.len, colour: kind === 1 ? 2 : [0, 1, 3, 4, 5][n % 5], kind }); } });
 export const CAR_COUNT = FLEET.length;
-export interface CarAt { x: number; z: number; yaw: number; colour: number }
+export interface CarAt { x: number; z: number; yaw: number; colour: number; kind?: number }
 
 /** Where car `i` is at this tick (written into `out`). */
 export function carAt(i: number, tick: number, out: CarAt): CarAt {
@@ -70,7 +75,7 @@ export function carAt(i: number, tick: number, out: CarAt): CarAt {
   let lo = 0, hi = rt.pts.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rt.at[m] <= s) lo = m; else hi = m - 1; }
   const a = rt.pts[lo], b = rt.pts[(lo + 1) % rt.pts.length], l = rt.at[lo + 1] - rt.at[lo] || 1, t = (s - rt.at[lo]) / l;
-  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); out.colour = c.colour;
+  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); out.colour = c.colour; out.kind = c.kind;
   return out;
 }
 /** every point of every loop (the tests check they are all on tarmac) */

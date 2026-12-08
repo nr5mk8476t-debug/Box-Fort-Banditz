@@ -161,8 +161,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
       striped awnings (19) on ONE flat piece each. For 15 to 18 the part's `data` = [its random number, style / 8,
       how pale the frame is] goes in the vertex colour (it is NOT a colour), and the piece keeps its own 0..1 UVs
       (`faceUv`). Pattern ids are now 0.01 of alpha each. `INK` is 0.052. Signs use Bungee when it has loaded.
-    - Stage B (next): raised 3 m pavements, squared-off buildings, one court, fort fences, greenery, alleys.
-      Stage C: two-way traffic with proper cars; hittable passers-by.
+    - Stage B (done): raised 3 m pavements (the tarmac is drawn 14 cm down: `ROAD_DROP`, `View.ground`; the rules
+      stay flat), squared-off buildings, ONE court, scrap fences round the forts, greenery, fuller alleys.
+    - Stage C (done): `CARS.keep` ("right"; the loops always had an oncoming lane), four car kinds (`View.drawCars`,
+      one instanced mesh each); passers-by are `sim/crowd.ts` (`Crowd`: positions from the tick, `hit(i, tick)` on
+      the host and, via the `npc` event, on every client). Pictures: `node tests/rb-car-shots.mjs <dir>`.
+    - Next: trim the view above the roundabout (750k triangles, budget 700k); rerun the e2e; ask Blake which side
+      the cars keep to.
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
     four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in

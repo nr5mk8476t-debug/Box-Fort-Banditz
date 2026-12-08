@@ -23,7 +23,8 @@ void main() {
   transformed = (instanceMatrix * vec4(transformed, 1.0)).xyz;
 #endif
 #ifdef USE_INSTANCING_COLOR
-  vCol.rgb *= instanceColor;
+  // (only the painted parts take an instance's colour: a car's glass, wheels and lamps are marked 0.5 or 0 and keep theirs)
+  if (color.a > 0.75) vCol.rgb *= instanceColor;
 #endif
   vN = normalize(mat3(modelMatrix) * objectNormal);
   vec4 w = modelMatrix * vec4(transformed, 1.0);

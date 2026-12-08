@@ -19,6 +19,7 @@ import { PUNCH, THROW, SLIDE, STAFF } from "./tune.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
 import { CARS, CAR_COUNT, carAt, type CarAt } from "./cars.js";
+import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
 import { stepPlayer } from "./rules.js";
 import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
 
@@ -106,7 +107,9 @@ export type SimEvent =
   /** shop staff: they saw you, they knocked it out of your hands, you punched one */
   | StaffEvent
   /** run over (RB9): which car */
-  | { t: "splat"; p: number; car: number };
+  | { t: "splat"; p: number; car: number }
+  /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
+  | { t: "npc"; id: number; by: number; how: "punch" | "slide"; tick: number; x: number; z: number };
 
 interface Claim { slot: number; dist: number }
 interface Contest { item: number; closeTick: number; claims: Claim[] }
@@ -202,6 +205,13 @@ export class Sim {
   private rng: () => number;
   private events: SimEvent[] = [];
   private nextRec = 1;
+  /** the passers-by (RB10: they can be knocked over) */
+  readonly crowd = new Crowd();
+  private walker: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
+  private floor(i: number, by: number, how: "punch" | "slide") {
+    const w = this.crowd.at(i, this.tick, this.walker), x = w.x, z = w.z;
+    if (this.crowd.hit(i, this.tick)) this.events.push({ t: "npc", id: i, by, how, tick: this.tick, x, z });
+  }
   /** the shops' keepers and guards (RB8) */
   readonly staff = new Staff();
   private body: ItemBody = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, resting: false };
@@ -441,6 +451,12 @@ export class Sim {
     { let hit: StaffState | null = null, s2 = score;
       for (const st of this.staff.list) { if (st.mode !== StaffMode.Chase) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
       if (hit) { this.staff.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
+    // a passer-by in the way of your fist goes down too (the city only: they're not in the yard)
+    if (!best && MAP === "city") {
+      let hit = -1, s3 = Infinity;
+      for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 3 || Math.abs(w.z - m.z) > 3) continue; const sc = this.inFist(p, w.x, m.y, w.z); if (sc >= 0 && sc < s3) { s3 = sc; hit = i; } }
+      if (hit >= 0) { this.floor(hit, p.slot, "punch"); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
+    }
     if (!best) {
       // nobody there: boot the nearest loose thing in front of you (not the big stuff)
       let bit: SimItem | null = null; score = Infinity;
@@ -613,10 +629,18 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
-    if (MAP === "city") this.traffic();
+    if (MAP === "city") { this.traffic(); this.skittles(); }
     this.staff.step(this);
   }
 
+  /** A fast belly slide through a passer-by takes their legs out (bowling, as with players). */
+  private skittles() {
+    for (const p of this.players.values()) {
+      const m = p.move;
+      if (!p.connected || m.slideT <= 0 || m.vx * m.vx + m.vz * m.vz < SLIDE.bowlSpeed * SLIDE.bowlSpeed) continue;
+      for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && Math.abs(w.x - m.x) < CROWD.bowl && Math.abs(w.z - m.z) < CROWD.bowl) this.floor(i, p.slot, "slide"); }
+    }
+  }
   private car: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */
   private traffic() {

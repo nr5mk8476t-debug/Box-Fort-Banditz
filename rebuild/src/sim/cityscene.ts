@@ -62,7 +62,10 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   // is laid in pieces that leave the roads out: the blocks with their pavements, quarter by quarter.
   const AV = ROADW.avenue, ST = ROADW.street, RD = -ROAD_DROP, OUT = 126 + ST / 2, LINES = [0, 72, -72, 126, -126];
   { const cols: [number, number][] = [[AV / 2, 72 - ST / 2], [72 + ST / 2, 126 - ST / 2], [OUT, H]], gaps: [number, number][] = [[0, AV / 2], [72 - ST / 2, 72 + ST / 2]];
-    const slab = (sx: number, sz: number, u: [number, number], v: [number, number]) => { for (let a = u[0]; a < u[1] - 0.01; a += TILE) for (let b = v[0]; b < v[1] - 0.01; b += TILE) { const w = Math.min(TILE, u[1] - a), d = Math.min(TILE, v[1] - b); add(P("box", sx * (a + w / 2), -0.05, sz * (b + d / 2), w, 0.1, d, "paving", { flat: true, wonk: 0 })); } };
+    const slab = (sx: number, sz: number, u: [number, number], v: [number, number]) => { for (let a = u[0]; a < u[1] - 0.01; a += TILE) for (let b = v[0]; b < v[1] - 0.01; b += TILE) { const w = Math.min(TILE, u[1] - a), d = Math.min(TILE, v[1] - b); add(P("box", sx * (a + w / 2), -0.05, sz * (b + d / 2), w, 0.1, d, "paving", { flat: true, wonk: 0 }));
+        // (its edge down to the tarmac: where no kerb stone stands, at the corners of junctions, this is the kerb's face)
+        const x = sx * (a + w / 2), z = sz * (b + d / 2);
+        for (const e of [-1, 1]) { add(P("box", x + e * (w / 2 - 0.04), -0.08, z, 0.08, 0.16, d, "kerb", { noInk: true, wonk: 0 })); add(P("box", x, -0.08, z + e * (d / 2 - 0.04), w, 0.16, 0.08, "kerb", { noInk: true, wonk: 0 })); } } };
     for (const sx of [1, -1]) for (const sz of [1, -1]) {
       cols.forEach((u, i) => cols.forEach((v, k) => { if (i || k) slab(sx, sz, u, v); }));
       for (const g of gaps) { slab(sx, sz, g, cols[2]); slab(sx, sz, cols[2], g); } // (the outer band runs across the avenues' and the first ring street's lines)
@@ -72,6 +75,10 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       for (let k = 0; k <= n; k++) { const a = a0 + ((Math.PI / 2 - 2 * a0) * k) / n; edge.push([sx * Math.cos(a) * CITY.roadOut, sz * Math.sin(a) * CITY.roadOut]); }
       edge.push([sx * AV / 2, sz * cols[0][1]]);
       for (let k = 0; k < edge.length - 1; k++) add(prism([c, edge[k], edge[k + 1]], -0.1, 0.1, "paving", { flat: true }));
+      // (and its four straight edges down to the tarmac, as the other blocks have)
+      { const lo = AV / 2, hi = cols[0][1], r0 = Math.cos(a0) * CITY.roadOut, m1 = (r0 + hi) / 2, l1 = hi - r0, m2 = (lo + hi) / 2, l2 = hi - lo;
+        add(P("box", sx * m1, -0.08, sz * (lo + 0.04), l1, 0.16, 0.08, "kerb", { noInk: true, wonk: 0 }), P("box", sx * (lo + 0.04), -0.08, sz * m1, 0.08, 0.16, l1, "kerb", { noInk: true, wonk: 0 }));
+        add(P("box", sx * (hi - 0.04), -0.08, sz * m2, 0.08, 0.16, l2, "kerb", { noInk: true, wonk: 0 }), P("box", sx * m2, -0.08, sz * (hi - 0.04), l2, 0.16, 0.08, "kerb", { noInk: true, wonk: 0 })); }
     } }
   // the two avenues and the two ring streets: sunk tarmac, a kerb stone along each edge, a broken white line down the middle
   /** is this spot on some OTHER street's tarmac (a junction), or on the roundabout? No kerb is laid across those. */
