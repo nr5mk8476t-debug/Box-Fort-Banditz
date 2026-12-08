@@ -129,9 +129,11 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(A, (id) => { const t = window.__rb.target(); return t?.k === "grab" && t.item === id; }, watch.id), "standing at the watch island, E offers the nearest watch");
   await rb(A, () => { window.__rb.look(Math.PI, -0.35); window.__rb.interact(); });
   ok(await until(A, () => window.__rb.inv().pockets.length === 1), "it goes in a pocket (hands still free)");
-  await sleep(500);
   await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-in-ticked-off.png`) });
+  // (RB8: this is a HIGH shop and the consultant was looking: the alarm goes off and the guard comes. Don't hang about.)
   await rb(A, (m) => window.__rb.place(0, m.x, m.z), map.forts[0].mat);
+  ok(await until(A, () => window.__rb.inv().heat === 2), "the alarm went off as you took it: HEAT 2");
+  ok((await rb(A, () => window.__rb.inv().pockets.length)) === 1, "but you were out of the door before the guard got to you");
   ok(await until(A, () => window.__rb.target()?.k === "bank"), "home: E offers to bank");
   await rb(A, () => window.__rb.interact());
   ok(await until(A, () => window.__rb.inv().bank.length === 1 && window.__rb.canSalvage() >= 0), "banked; G offers to salvage");

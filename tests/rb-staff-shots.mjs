@@ -19,6 +19,7 @@ const check = (what, ok, got) => { console.log(`  ${ok ? "ok  " : "FAIL"} ${what
 await adv(30);
 /** stand at a shop's counter stock (in the keeper's sight) and take the nearest thing to hand; returns what happened */
 const rob = async (id, shot) => {
+  await page.evaluate(() => window.__rb.act("drop")); await adv(20); // (empty hands first)
   const r = await page.evaluate((shop) => window.__rb.staffTest(shop), id);
   await adv(40);
   await page.screenshot({ path: join(OUT, `${shot}-1-spotted.png`) });
@@ -44,7 +45,7 @@ const rob = async (id, shot) => {
 {
   const { r, mid } = await rob("tickedoff", "3-high");
   check("HIGH (Ticked Off): spotted", r.ok, r);
-  check("the guard is after you and the heat went up by two", mid.staff.some((s) => s.mode === 1) && mid.inv.heat >= 3, mid);
+  check("the guard is after you and the heat went up by two", mid.staff.some((s) => s.mode === 1) && mid.inv.heat >= 3, { r, heat: mid.inv.heat, crew: mid.staff.filter((s) => s.shop === "tickedoff") });
 }
 check("no page errors", errors.length === 0, errors);
 console.log(fails ? `${fails} FAILED` : "all passed");
