@@ -43,6 +43,86 @@ uniform sampler2D uSign;
 varying vec4 vCol; varying vec3 vN; varying vec3 vW; varying vec2 vUv; varying float vInk;
 #include <common>
 #include <fog_pars_fragment>
+
+// ---- PAINTED SURFACES (RB9): the original game's wall and ground textures, drawn by the shader as shading OVER each
+// thing's own flat colour (as the old game's see-through canvas overlays were). Which pattern is in the colour's
+// alpha: 1.0 = plain, 0.98 = pattern 1, 0.96 = pattern 2... (0.5 is still "the player's colour", 0 still "glows").
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec3 painted(vec3 base, float id, vec2 uv, vec3 w, float up) {
+  vec3 c = base, soot = vec3(0.12, 0.09, 0.13);
+  bool wall = up < 0.5;
+  if (id < 1.5) { // brick: courses and mortar, every brick a touch lighter or darker
+    float row = floor(uv.y / 0.125); vec2 q = vec2(uv.x / 0.33 + 0.5 * mod(row, 2.0), uv.y / 0.125), cell = floor(q), f = fract(q);
+    float r = h21(cell);
+    if (r < 0.3) c *= 1.0 - (0.1 + 0.16 * h21(cell + 7.0)); else if (r > 0.78) c = mix(c, vec3(1.0, 0.9, 0.78), 0.1 + 0.1 * h21(cell + 3.0));
+    c = mix(c, soot, 0.42 * max(step(f.x, 0.05), step(f.y, 0.13)));
+  } else if (id < 2.5) { // whitewashed brick, the paint peeling off in patches
+    float row = floor(uv.y / 0.125); vec2 q = vec2(uv.x / 0.33 + 0.5 * mod(row, 2.0), uv.y / 0.125), f = fract(q);
+    float peel = smoothstep(0.74, 0.78, vn(uv * 1.1 + 3.0)) * step(w.y, 5.0);
+    c = mix(mix(c, vec3(0.97, 0.95, 0.9), 0.78), c * 0.9, peel);
+    c = mix(c, soot, mix(0.14, 0.4, peel) * max(step(f.x, 0.05), step(f.y, 0.13)));
+  } else if (id < 3.5) { // cast concrete panels: joints, tie holes, a rust stain here and there
+    vec2 f = fract(uv / 2.0);
+    c *= 0.93 + 0.12 * vn(uv * 1.3);
+    c = mix(c, soot, 0.4 * max(step(f.x, 0.014), step(f.y, 0.014)));
+    vec2 hole = abs(fract(uv / 1.0) - 0.5); c = mix(c, soot, 0.5 * step(max(hole.x, hole.y), 0.03));
+    c = mix(c, vec3(0.55, 0.3, 0.16), 0.35 * smoothstep(0.74, 0.8, vn(vec2(uv.x * 1.7, 5.0))) * smoothstep(1.0, 0.0, fract(uv.y / 2.0)));
+  } else if (id < 4.5) { // small glazed tiles, dark grout, a shine on each
+    vec2 q = uv / 0.25, cell = floor(q), f = fract(q); float r = h21(cell);
+    if (r < 0.2) c *= 0.88; else if (r > 0.85) c = mix(c, vec3(1.0), 0.14);
+    c = mix(c, vec3(1.0), 0.22 * step(0.16, f.x) * step(f.x, 0.5) * step(0.74, f.y) * step(f.y, 0.84));
+    c = mix(c, soot, 0.45 * max(step(f.x, 0.07), step(f.y, 0.07)));
+  } else if (id < 5.5) { // corrugated metal, rusting at the seams
+    float t = abs(fract(uv.x / 0.125) - 0.5) * 2.0;
+    c *= mix(1.16, 0.74, t);
+    c = mix(c, soot, 0.4 * step(fract(uv.y / 1.0), 0.03));
+    c = mix(c, vec3(0.6, 0.33, 0.18), 0.45 * smoothstep(0.62, 0.72, vn(uv * vec2(0.9, 0.5) + 11.0)));
+  } else if (id < 6.5) { // painted clapboard: the shadow under each board, a few bare planks
+    float b = uv.y / 0.164, f = fract(b);
+    c *= 1.0 + 0.1 * smoothstep(0.75, 1.0, f) - 0.34 * smoothstep(0.22, 0.0, f);
+    if (h21(vec2(floor(b), floor(uv.x / 1.7))) > 0.9) c = mix(c, vec3(0.62, 0.5, 0.36), 0.45);
+  } else if (id < 7.5) { // dressed stone: big blocks with fine joints
+    float row = floor(uv.y / 0.5); vec2 q = vec2(uv.x / 1.0 + 0.5 * mod(row, 2.0), uv.y / 0.5), cell = floor(q), f = fract(q);
+    c *= 0.94 + 0.1 * h21(cell);
+    c = mix(c, soot, 0.26 * max(step(f.x, 0.02), step(f.y, 0.04)));
+  } else if (id < 8.5) { // render: patchy, with the odd damp patch
+    c *= 0.94 + 0.1 * vn(uv * 1.4);
+    c = mix(c, c * 0.84, smoothstep(0.66, 0.72, vn(uv * 0.33 + 9.0)));
+  } else if (id < 9.5) { // grass: lighter and darker patches, tufts, the odd daisy
+    vec2 g = w.xz;
+    c *= 0.84 + 0.3 * vn(g * 0.3) ; c = mix(c, c * vec3(1.1, 1.06, 0.7), 0.5 * vn(g * 0.11 + 4.0));
+    float tuft = h21(floor(g * 11.0)); c *= 1.0 - 0.08 * step(0.82, tuft);
+    c = mix(c, vec3(1.0, 0.98, 0.85), 0.8 * step(0.9985, h21(floor(g * 12.0))));
+  } else if (id < 10.5) { // paving slabs: staggered, each its own tone, a crack now and then
+    vec2 g = w.xz; float row = floor(g.y / 1.2); vec2 q = vec2(g.x / 1.2 + 0.5 * mod(row, 2.0), g.y / 1.2), cell = floor(q), f = fract(q);
+    c *= 0.93 + 0.11 * h21(cell);
+    c = mix(c, soot, 0.3 * max(step(f.x, 0.025), step(f.y, 0.025)));
+    c = mix(c, soot, 0.25 * step(0.9, h21(cell + 2.0)) * step(abs(f.x - f.y * 0.6 - 0.2), 0.012));
+  } else if (id < 11.5) { // tarmac: gritty, with darker patches where it's been mended
+    vec2 g = w.xz;
+    c *= 0.9 + 0.18 * h21(floor(g * 9.0));
+    c = mix(c, c * 0.8, smoothstep(0.68, 0.7, vn(g * 0.22 + 2.0)));
+  } else if (id < 12.5) { // a tar and gravel roof: speckle, and the seams of the felt
+    vec2 g = w.xz;
+    c *= 0.9 + 0.2 * h21(floor(g * 8.0));
+    vec2 f = fract(g / 3.0); c = mix(c, soot, 0.35 * max(step(f.x, 0.02), step(f.y, 0.02)));
+  } else if (id < 13.5) { // trodden dirt: patches and pebbles
+    vec2 g = w.xz;
+    c *= 0.86 + 0.26 * vn(g * 0.7);
+    c = mix(c, c * 0.7, step(0.975, h21(floor(g * 6.0))));
+  } else if (id < 14.5) { // planks (stalls, fences, floors): boards with a seam and a little grain
+    float b = uv.x / 0.22, f = fract(b);
+    c *= 0.93 + 0.12 * h21(vec2(floor(b), 1.0));
+    c = mix(c, soot, 0.3 * step(f, 0.06));
+  }
+  // soot and rain on every wall: dark at its foot, streaks running down
+  if (wall && id < 8.5) {
+    c = mix(c, soot, 0.42 * (1.0 - smoothstep(0.0, 0.75, w.y)) * (0.55 + 0.45 * vn(vec2(uv.x * 1.3, 2.0))));
+    c = mix(c, soot, 0.14 * smoothstep(0.7, 0.78, vn(vec2(uv.x * 2.3, 7.0))) * (0.4 + 0.6 * vn(vec2(uv.x * 0.5, uv.y * 0.12))));
+  }
+  return c;
+}
 void main() {
   vec3 n = normalize(vN);
   // alpha: 1 = painted, 0.5 = the player's colour (rgb is its shade), 0 = glows at night
@@ -53,6 +133,12 @@ void main() {
   vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
 #ifdef SIGN
   base *= texture2D(uSign, vUv).rgb;
+#else
+  // which painted surface (see above), fading to the plain colour far away so fine lines don't shimmer
+  if (vCol.a > 0.75 && vCol.a < 0.995 && vInk < 0.5) {
+    float far = 1.0 - smoothstep(28.0, 80.0, distance(cameraPosition, vW));
+    base = mix(base, painted(base, floor((1.0 - vCol.a) / 0.02 + 0.5), vUv, vW, abs(n.y)), far);
+  }
 #endif
   // cel shading, as in the original game: flat colour in two hard bands (lit, and a cooler shadow), nothing else
   float d = smoothstep(0.02, 0.07, ndl);

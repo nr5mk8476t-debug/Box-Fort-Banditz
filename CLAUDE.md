@@ -123,6 +123,18 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     the OLD game ("always go back to the original Box Fort Banditz"): painted wall textures, shopfronts and signs on
     ordinary buildings, window and wall detail, grime and clutter, grass that isn't one colour. Stage 3: cars with
     basic pathing; a hit is a cartoon splat with a fart noise.
+    - Stage 2a (done): PAINTED SURFACES. `render/look.ts` `painted()` draws the old game's wall and ground textures
+      per pixel over the vertex colour; which one is in the colour's ALPHA (1 = plain, 0.98 = pattern 1, 0.96 =
+      pattern 2...; 0.5 is still the player's colour, 0 still glows). `PATTERN` in `render/world.ts` maps a `Mat` to
+      its pattern; a part with its own `color` gets none. New mats: `stone`, `clapboard`, `tiles`, `whitewash`.
+    - **BLAKE'S MAP (2026-12-08, after stage 1): the next plan.** Low = the blocks round the roundabout, mid = the next
+      ring, high = the outer band (already how `classAt` works). NO roads cross the outer band (his red lines). Each
+      landmark owns its WHOLE corner: NW THE BIG PIGGY BANK (a busy plaza or park in front), NE THE DUSTY RELIC with a
+      big loading dock, SW THE BANKRUPT BALLET (a grand theatre: red velvet, gold balconies, a huge stage; steal
+      instruments; the curtain can open on your robbery), SE LUCKY DUCK CASINO with a glass SKY BRIDGE (scenery for
+      now) to HOTEL COST-A-LOT in the bottom middle. CHINATOWN = the east ring street (x = +126) between Stain Way and
+      Rust Road; LITTLE ITALY = the west one (x = -126) between Soggy Road and Swanky Crescent: dressed streets
+      (arches, lanterns or bunting, themed parody shopfronts, food stalls), no new enterable shops yet.
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
     four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in

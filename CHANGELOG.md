@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB9 (stage 2a): painted walls and ground, the old game's way (2026-12-08)
+
+Blake: "there was texture and life to the game... the colors are bland, no texture... the grass. It's just one color".
+- **The original game's surfaces are back**, drawn by the shader as shading over each thing's own colour (as the old
+  game's overlays were): brick courses with odd lighter and darker bricks, peeling whitewash, cast concrete panels,
+  glazed tiles, corrugated tin, clapboard, dressed stone, patchy render, and soot at the foot of every wall.
+- **The ground too:** grass in lighter and darker patches with tufts, staggered paving slabs, gritty tarmac with
+  mended patches, tar-and-gravel roofs, trodden dirt.
+- **Walls by class, as in the old game:** low = brick, whitewash, tin, concrete, clapboard; mid = render, brick,
+  clapboard, tile; high = stone.
+- **Cost:** no extra draws or triangles (the pattern is worked out per pixel). Not measured on a real graphics card.
+- Still to come in stage 2: shopfronts and signs on ordinary buildings, window and wall detail, grime and clutter.
+
 ## RB9 (stage 1): the city after Blake's first play: roads, roundabout, alleys (2026-12-08)
 
 Blake played it: he likes the density, the roundabout's size and the layout. The roads felt too small for cars,

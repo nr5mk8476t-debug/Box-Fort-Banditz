@@ -264,7 +264,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     // somewhere people live or work, dressed as its class: LOW worn (dark brick, tin, boarded fronts, few lights),
     // MID tidy (brick and render, awnings, chimneys), HIGH refined (pale stone, tall windows, a gold cornice)
     const cls = pl.cls, f = pl.floors;
-    const mats: Mat[] = cls === "low" ? (pl.kind === "works" || pl.kind === "garage" ? ["tin", "concrete", "tin"] : ["brickDark", "brickDark", "concrete", "brick"]) : cls === "mid" ? ["brick", "render", "brick", "wallLow"] : ["wallHigh", "wallHigh", "render", "white"];
+    // (the old game's mix of walls by tier: low = grimy brick, whitewash, tin, concrete, clapboard; mid = render, brick, clapboard, tile; high = stone)
+    const mats: Mat[] = cls === "low" ? (pl.kind === "works" || pl.kind === "garage" ? ["tin", "concrete", "tin", "brickDark"] : ["brickDark", "brickDark", "whitewash", "concrete", "clapboard", "brick"]) : cls === "mid" ? ["render", "brick", "clapboard", "tiles", "whitewash", "render", "brick"] : ["stone", "stone", "stone", "concrete", "tiles"];
     const mat = mats[Math.floor(rng() * mats.length)], tint = cls === "low" ? 0.74 + rng() * 0.2 : cls === "mid" ? 0.96 + rng() * 0.16 : 0.97 + rng() * 0.08;
     const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
     add(prism(body, y0, h, mat, { solid: true, tint }));

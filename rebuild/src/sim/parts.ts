@@ -10,6 +10,7 @@ export type Mat =
   | "canvasRed" | "canvasWhite" | "leaf" | "leafDark" | "trunk" | "rubber" | "sofa" | "gold" | "glass"
   | "black" | "white" | "peel" | "flagRed" | "sign"
   // the city (RB6): what buildings and open places are made of
+  | "stone" | "clapboard" | "tiles" | "whitewash"
   | "brick" | "brickDark" | "render" | "concrete" | "tin" | "roof" | "tarmac" | "soil" | "sand" | "courtRed" | "kerb" | "window" | "door"
   // the grey-box shops
   | "wallLow" | "wallMid" | "wallHigh" | "floor" | "staffFloor" | "shelf" | "counter" | "bench" | "island" | "machine" | "seat" | "crate";

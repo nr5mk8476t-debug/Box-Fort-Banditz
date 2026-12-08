@@ -37,9 +37,15 @@ const PAINT: Record<Mat, number> = {
   wallLow: 0xb5553f, wallMid: 0x5f8fb0, wallHigh: 0xe7dcc0, floor: 0xd8d2c4, staffFloor: 0xbba8d6,
   shelf: 0xc9b089, counter: 0x8a5a3a, bench: 0xa39884, island: 0x8fc7d9, machine: 0xe1e5ea, seat: 0xd98a8a, crate: 0xcfa468,
   // the city
+  stone: 0xe8dfc8, clapboard: 0xd9c9a0, tiles: 0x7fb0a8, whitewash: 0xb86a50,
   brick: 0xc66a4a, brickDark: 0x9c4f3a, render: 0xe9dcc0, concrete: 0xb9b4ac, tin: 0x8fa3b3, roof: 0x4a4352, tarmac: 0x77747f, soil: 0x8a6240, sand: 0xe8cf8a, courtRed: 0xd9714a, kerb: 0xe4ddcf, window: 0x2c3a52, door: 0x5a3a2a,
 };
 const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 3;
+/** which painted surface each material gets (look.ts `painted`): the original game's wall and ground textures */
+const PATTERN: Partial<Record<Mat, number>> = {
+  brick: 1, brickDark: 1, wallLow: 1, whitewash: 2, wallMid: 2, concrete: 3, tiles: 4, tin: 5, clapboard: 6, stone: 7, wallHigh: 7, render: 8,
+  grass: 9, paving: 10, kerb: 0, road: 11, tarmac: 11, roof: 12, dirt: 13, soil: 13, wood: 14, woodDark: 14, cardboard: 0,
+};
 /** the map is cut into squares this size (m): each is its own mesh, so the ones behind you or out of sight aren't drawn */
 export const CHUNK = 58;
 /** the ink's width on the world (m): thick, as in the original */
@@ -99,7 +105,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
     const shade = (v: THREE.Vector3, c: THREE.Color) => {
       if (flat && p.w * p.d > 60) c.multiplyScalar(0.94 + 0.12 * patch(v.x, v.z)); // big ground sheets: the faintest patchiness
     };
-    const base = { color: col, alpha: p.glow ? 0 : 1, shade };
+    const base = { color: col, alpha: p.glow ? 0 : 1 - (p.color === undefined ? PATTERN[p.mat] ?? 0 : 0) * 0.02, shade };
     const m = trs(p.x, p.y, rz(p.z), -(p.rx ?? 0) + (h(4) - 0.5) * lean, p.shape === "sign" ? Math.PI - (p.ry ?? 0) : -(p.ry ?? 0), (p.rz ?? 0) + (h(5) - 0.5) * lean);
     if (p.shape === "sign") {
       signs.add(plane, m.clone().scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(0xffffff), alpha: p.glow ? 0 : 1, ownUv: signRect(p) });
