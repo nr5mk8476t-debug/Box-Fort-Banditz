@@ -35,5 +35,14 @@
   "hat_box": { "name": "HAT BOX", "tier": "hands", "scrap": { "wood": 1, "luxury": 1 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.4, 0.28, 0.4] },
   "monogram_suitcase": { "name": "MONOGRAMMED SUITCASE", "tier": "heave", "scrap": { "luxury": 3, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.5, 0.7, 0.26] },
   "steamer_trunk": { "name": "STEAMER TRUNK", "tier": "drag", "scrap": { "wood": 5, "luxury": 4, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.6, 0.6, 1.0] },
-  "the_overnight_bag": { "name": "THE OVERNIGHT BAG", "tier": "drag", "scrap": { "luxury": 8, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "centrepiece": true, "size": [1.1, 1.2, 1.6] }
+  "the_overnight_bag": { "name": "THE OVERNIGHT BAG", "tier": "drag", "scrap": { "luxury": 8, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "centrepiece": true, "size": [1.1, 1.2, 1.6] },
+
+  "police_hat": { "name": "POLICE HAT", "tier": "pocket", "scrap": { "rubber": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.3, 0.16, 0.32] },
+  "handcuffs": { "name": "HANDCUFFS", "tier": "pocket", "scrap": { "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.04, 0.1] },
+  "megaphone": { "name": "MEGAPHONE", "tier": "hands", "scrap": { "electronic": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.24, 0.26, 0.4] },
+  "box_of_doughnuts": { "name": "BOX OF DOUGHNUTS", "tier": "hands", "scrap": { "wood": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.4, 0.1, 0.3] },
+  "coffee_pot": { "name": "POT OF COLD COFFEE", "tier": "hands", "scrap": { "metal": 1, "electronic": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.2, 0.3, 0.26] },
+  "evidence_box": { "name": "BOX OF EVIDENCE", "tier": "hands", "scrap": { "wood": 1, "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.42, 0.3, 0.34] },
+  "riot_shield": { "name": "RIOT SHIELD", "tier": "heave", "scrap": { "metal": 2, "rubber": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.6, 1.1, 0.12] },
+  "emergency_doughnut": { "name": "THE EMERGENCY DOUGHNUT", "tier": "heave", "scrap": { "rubber": 6 }, "shop": "police_station", "shopTier": "high", "centrepiece": true, "size": [1.2, 0.45, 1.2] }
 }

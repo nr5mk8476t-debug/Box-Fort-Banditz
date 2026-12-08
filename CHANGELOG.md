@@ -2,6 +2,24 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB12 (stage 1): the police station (2026-12-08)
+
+Blake: "work on the cops and jail. Refer back to the old police station for the design on the outside. Refine the
+inside a lot more. Make sure there is a holding cell. A chief's office upstairs overlooking outside. An evidence room.
+And a reception as well. A police coffee break lounge too." His answers and the four stages:
+`docs/rebuild/RB12-cops-and-jail.md`.
+- **TRASHINGTON POLICE** stands in the mid ring on Binbag Avenue, north of the roundabout, facing the avenue.
+- **Outside, from the old game:** pale walls, blue trim and name board, ground-floor glass, a blue canopy and lamps,
+  the corner glass of the chief's office upstairs.
+- **Inside (24 x 22 m):** reception with the desk sergeant and the wanted board; the booking hall; a barred holding
+  cell you can see into; the coffee lounge (doughnuts, and THE EMERGENCY DOUGHNUT to steal); the evidence room
+  (silly exhibits, an empty CONFISCATED shelf, a guard). Steal from it and the alarm goes, as in a high-end shop.
+- NOT yet: cops on the street, being caught, the cell holding anyone, lock-picking (stage 2); the stairs and the
+  chief's office (stage 3).
+- Tests: 198 headless pass (106 yard + 92 city), including the layout checks on the station's plan.
+- **Cost (software renderer, relative):** in front of the station 344 thousand triangles, 45 draws; inside 177 to
+  478 thousand (the cell's bars seen close up are the dearest).
+
 ## RB11: four more shops (sixteen open) (2026-12-08)
 
 Blake, away from home: "maybe at this stage you could design some more shops... Maybe a bowling alley, a cool arcadey

@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop";
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6 } as const;
 const PARENT = [-1, 0, 1, 1, 1, 0, 0];
 const REST: [number, number, number][] = [[0, 0, 0], [0, 0.5, 0], [0, 1.25, 0], [0.33, 1.1, 0], [-0.33, 1.1, 0], [0.13, 0.5, 0], [-0.13, 0.5, 0]];
@@ -22,6 +22,7 @@ const STYLE: Record<Outfit, Style> = {
   repair: { body: 0xd9822b, legs: 0x3a4a6a, skin: 0xc98a5a, shoes: 0x2a2018, hat: "cap", hatCol: 0x2a5aa8, teamBody: false, mask: false },
   attendant: { body: 0xe86a9a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
   posh: { body: 0x1f5a45, legs: 0x1b1420, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "tophat", hatCol: 0x1b1420, teamBody: false, mask: false, monocle: true },
+  cop: { body: 0x2a5aa8, legs: 0x1b2040, skin: 0xe8b890, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
 };
 

@@ -2213,5 +2213,152 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "police_hat",
+  "name": "POLICE HAT",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.3,
+   0.16,
+   0.32
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "handcuffs",
+  "name": "HANDCUFFS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.04,
+   0.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "megaphone",
+  "name": "MEGAPHONE",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.24,
+   0.26,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "box_of_doughnuts",
+  "name": "BOX OF DOUGHNUTS",
+  "carry": "hands",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.4,
+   0.1,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "coffee_pot",
+  "name": "POT OF COLD COFFEE",
+  "carry": "hands",
+  "salvage": {
+   "metal": 1,
+   "electronics": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.2,
+   0.3,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "evidence_box",
+  "name": "BOX OF EVIDENCE",
+  "carry": "hands",
+  "salvage": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.42,
+   0.3,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "riot_shield",
+  "name": "RIOT SHIELD",
+  "carry": "heave",
+  "salvage": {
+   "metal": 2,
+   "rubber": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.6,
+   1.1,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "emergency_doughnut",
+  "name": "THE EMERGENCY DOUGHNUT",
+  "carry": "heave",
+  "salvage": {
+   "rubber": 6
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   1.2,
+   0.45,
+   1.2
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

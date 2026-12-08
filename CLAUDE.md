@@ -186,6 +186,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Their 33 loot ids have no models: `rebuild/tools/loot-wanted.json`, merged by `tools/loot-sync.ts` (the
     workshop's `loot.json` wins once it has the id). Plans drawn with `BFB_MAP=city npx tsx tools/shop-report.ts new`.
   - Waiting on Blake: a walk round the four; whether the bowling lanes should score (an aura task later).
+- **RB12 (in progress): the police station, cops and jail.** Blake's brief, his answers and the four stages:
+  `docs/rebuild/RB12-cops-and-jail.md`. Stage 1 (done): the station, a plan like a shop's in
+  `rebuild/src/sim/station.ts` (`STATION`, with `CELL`, `EVIDENCE`, `RELEASE` for stage 2), placed by `STATION_AT` in
+  `city.ts` (plot kind `station`; it is in `PLACED`, so tests say "16 shops and the station"). Fixture kind `bars`;
+  plan fields `sign`, `civic`; outfit `cop`. Pictures: `node tests/rb-station-shots.mjs <dir>`.
+  Next: stage 2 (stars, beat cops, chase, grab, bust, cell, lock-picking, evidence), stage 3 (stairs, the chief's
+  office), stage 4 (the other heat sources, the wanted board).
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

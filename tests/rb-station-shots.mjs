@@ -1,0 +1,35 @@
+// RB12: pictures of the police station: the front, and each room. Usage: node tests/rb-station-shots.mjs <dir>  (preview on 4183; NIGHT=1 for night)
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+const OUT = process.argv[2] ?? "station", BASE = process.env.BASE ?? "http://localhost:4183", NIGHT = process.env.NIGHT === "1" ? 1 : 0;
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => { if (m.type() === "error" || /sign sheet/.test(m.text())) errors.push(m.text()); });
+await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&hud=0&night=${NIGHT}&name=Blake`);
+await page.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 });
+const adv = (t) => page.evaluate((x) => window.__rb.advance(x), t);
+await adv(30);
+const st = (await page.evaluate(() => window.__rb.map())).shops.find((s) => s.id === "police");
+if (!st) throw new Error("no police station on the map");
+// the station's own plan coordinates (u along the front, v into the building) -> the world: it faces east onto Binbag Avenue
+const X = (v) => st.door[0] - 1.5 - v + 0, Z = (u) => st.door[1] + (u - 12);
+const eyes = async (name, u, v, tu, tv, pitch = 0) => {
+  const x = X(v), z = Z(u), yaw = Math.atan2(X(tv) - x, Z(tu) - z);
+  await page.evaluate(([a, b, y, p]) => { window.__rb.place(window.__rb.slot(), a, b); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [x, z, yaw, pitch]);
+  await adv(40);
+  await page.screenshot({ path: join(OUT, `${name}${NIGHT ? "-night" : ""}.png`) });
+  const p = await page.evaluate(() => window.__rb.perf());
+  console.log(name, "draws", p.draws, "triangles", p.triangles);
+};
+await eyes("station-1-front", 12, -11, 12, 0, 0.2);
+await eyes("station-2-reception", 12, 0.8, 12, 6, -0.05);
+await eyes("station-3-booking-and-cell", 11.5, 9.2, 4, 18, -0.05);
+await eyes("station-4-the-cell-bars", 9.6, 17, 3, 18, -0.05);
+await eyes("station-5-coffee-lounge", 14.9, 9.0, 21, 12, -0.12);
+await eyes("station-6-evidence-room", 14.9, 17.9, 22, 18.5, -0.05);
+if (errors.length) console.log("page errors:", errors); else console.log("no page errors");
+await browser.close();

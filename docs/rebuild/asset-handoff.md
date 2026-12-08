@@ -63,6 +63,10 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB12 (game, 2026-12-08): **the police station is built** (`docs/rebuild/RB12-cops-and-jail.md`), with 8 more
+  loot ids that have no models, in `rebuild/tools/loot-wanted.json` under shop `police_station`: `police_hat`,
+  `handcuffs`, `megaphone`, `box_of_doughnuts`, `coffee_pot`, `evidence_box`, `riot_shield`, and the centrepiece
+  `emergency_doughnut` (a 1.2 m doughnut, pink glaze). Cops are beans built in the game (outfit `cop`).
 - RB11 (game, 2026-12-08): **four more shops are open, with 33 loot ids that have no models.** Blake asked for a
   bowling alley with an arcade (BOWL MOVEMENT), a tattoo parlour (INKOMPETENT TATTOOS), a sports shop (BALLS UP
   SPORTS) and a designer bag shop (HANDBAGS AT DAWN). The ids, names, carry tiers, scraps and the SIZE each plan

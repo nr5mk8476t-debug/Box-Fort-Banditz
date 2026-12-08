@@ -38,7 +38,7 @@ export const CITY = {
 export type Tier = "low" | "mid" | "high";
 export type Pt = [number, number];
 /** what a lot is: a shop to rob, a landmark, somewhere people live or work (solid), or an open PLACE you can cross */
-export type LotKind = "shop" | "landmark" | "terrace" | "flats" | "shut" | "garage" | "works" | "arcade" | "carpark" | "green" | "allotments" | "playground" | "yard" | "court";
+export type LotKind = "shop" | "landmark" | "terrace" | "flats" | "shut" | "garage" | "works" | "arcade" | "carpark" | "green" | "allotments" | "playground" | "yard" | "court" | "station";
 export const OPEN: ReadonlySet<LotKind> = new Set<LotKind>(["carpark", "green", "allotments", "playground", "yard", "court", "arcade"]);
 export interface Plot {
   id: string; name: string; kind: LotKind; tier?: Tier; quarter: string;
@@ -87,8 +87,13 @@ const EXTRA: [Tier, string, string, number, number, "ring" | "avenue" | "fan" | 
   ["low", "ballsup", "BALLS UP SPORTS", 16, 16, "fan"],
   ["mid", "ink", "INKOMPETENT TATTOOS", 12, 16, "avenue"],
 ];
-export const BUILT: ReadonlySet<string> = new Set([...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id)); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
-export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]])]);
+/**
+ * RB12 (Blake: "Mid ring, on an avenue"): the police station. One only, in the north-west quarter's mid block beside
+ * Binbag Avenue, its doors facing the avenue (east). The floor its plan needs: sim/station.ts.
+ */
+const STATION_AT = { quarter: 1, id: "police", name: "TRASHINGTON POLICE", w: 24, d: 22 };
+export const BUILT: ReadonlySet<string> = new Set([...[...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id), STATION_AT.id]); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
+export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]]]);
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
   ["museum", "THE DUSTY RELIC"],
@@ -234,7 +239,7 @@ export function buildCity(seed = 350): CityPlan {
     const mid2 = (v: number) => v > RING[0] && v < RING[1];
     const inBand = (tier: Tier, p: Pt[]) => { const [cu, cv] = centre(p); return tier === "low" ? cu < RING[0] && cv < RING[0] : tier === "mid" ? mid2(cu) && mid2(cv) : (cv > RING[1] && (qi === 2 ? cu > M : cu < M)); };
     const shopLot = new Map<Tier, Pt[]>();
-    let extraLot: Pt[] = [];
+    let extraLot: Pt[] = [], stationLot: Pt[] = [];
     /** Once the streets are in (the blocks exist) and before the alleys: each shop takes a piece of its block big enough for its floor and a yard. */
     const reserve = () => {
       // the inner block wraps round the roundabout: it becomes three pieces fanned round it, each cut straight
@@ -271,19 +276,20 @@ export function buildCity(seed = 350): CityPlan {
         const rest = [band(block, -1e9, s0 - lane, alongU), band(block, s1 + lane, 1e9, alongU), band(strip, -1e9, c0 - lane, !alongU), band(strip, c1 + lane, 1e9, !alongU)];
         lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
       }
-      { // RB11: this quarter's extra shop (see EXTRA): a strip on the side of its block that faces the middle
-        const [tier, , name, w, d, where] = EXTRA[qi];
-        const k = lots.findIndex((p) => { const [cu, cv] = centre(p); return where === "ring" ? cu < RING[0] && mid2(cv) : where === "avenue" ? mid2(cu) && cv < RING[0] : where === "band" ? cu > RING[1] && cv < RING[0] : cu < RING[0] && cv < RING[0] && angle(p) > 60; });
+      const extras: { tier: Tier; name: string; w: number; d: number; where: "ring" | "avenue" | "fan" | "band" | "station"; into: (p: Pt[]) => void }[] = [{ tier: EXTRA[qi][0], name: EXTRA[qi][2], w: EXTRA[qi][3], d: EXTRA[qi][4], where: EXTRA[qi][5], into: (p) => { extraLot = p; } }];
+      if (qi === STATION_AT.quarter) extras.push({ tier: "mid", name: STATION_AT.name, w: STATION_AT.w, d: STATION_AT.d, where: "station", into: (p) => { stationLot = p; } });
+      for (const { tier, name, w, d, where, into } of extras) { // RB11: this quarter's extra shop (see EXTRA): a strip on the side of its block that faces the middle
+        const k = lots.findIndex((p) => { const [cu, cv] = centre(p); return where === "ring" || where === "station" ? cu < RING[0] && mid2(cv) : where === "avenue" ? mid2(cu) && cv < RING[0] : where === "band" ? cu > RING[1] && cv < RING[0] : cu < RING[0] && cv < RING[0] && angle(p) > 60; });
         if (k < 0) throw new Error(`${q.name}: no block for ${name}`);
         const block = lots[k], us = block.map((p) => p[0]), vs = block.map((p) => p[1]);
         const u0 = Math.min(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
-        const alongU = where === "band" || where === "fan", deep = d + 3.6, wide = w + (tier === "low" ? 1.6 : 2.4), lane = 1.7;
+        const alongU = where === "band" || where === "fan" || where === "station", deep = d + 3.6, wide = w + (tier === "low" ? 1.6 : 2.4), lane = 1.7;
         const s0 = alongU ? u0 : v0, s1 = s0 + deep;
-        const c0 = where === "fan" ? v1 - wide : where === "band" ? v0 + 24 : Math.max(...us) - wide - 3, c1 = c0 + wide; // (the mid ones: the far end of the block, so they are a mid shop's distance from home)
+        const c0 = where === "fan" ? v1 - wide : where === "station" ? v0 + 7 : where === "band" ? v0 + 24 : Math.max(...us) - wide - 3, c1 = c0 + wide; // (the mid ones: the far end of the block, so they are a mid shop's distance from home)
         const band = (p: Pt[], lo: number, hi: number, u: boolean) => clip(clip(p, u ? 1 : 0, u ? 0 : 1, lo), u ? -1 : 0, u ? 0 : -1, -hi);
         const strip = band(block, s0, s1, alongU), plot = band(strip, c0, c1, !alongU);
         if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
-        extraLot = plot;
+        into(plot);
         const rest = [band(block, -1e9, s0 - lane, alongU), band(block, s1 + lane, 1e9, alongU), band(strip, -1e9, c0 - lane, !alongU), band(strip, c1 + lane, 1e9, !alongU)];
         lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
       }
@@ -366,6 +372,9 @@ export function buildCity(seed = 350): CityPlan {
       const door: Pt = faceX ? [Math.min(...us) - 1.8, (Math.min(...vs) + Math.max(...vs)) / 2] : [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
       add(extraLot, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
       if (faceX) plots[plots.length - 1].faceX = true; }
+    if (stationLot.length) { const us = stationLot.map((c) => c[0]), vs = stationLot.map((c) => c[1]);
+      add(stationLot, STATION_AT.id, STATION_AT.name, "station", [Math.min(...us) - 1.8, (Math.min(...vs) + Math.max(...vs)) / 2], 2);
+      plots[plots.length - 1].faceX = true; }
     // everything else. Each lot is a ROW of buildings, not one: split along its length into fronts 9 to 16 m wide,
     // mostly wall to wall, now and then with a squeeze-through gap (1.5 m) or a lane (3 m) between, some of those
     // bridged over as an archway. A deep lot is split again back to back. Then each building steps back from its

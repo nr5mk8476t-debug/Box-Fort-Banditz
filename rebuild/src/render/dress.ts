@@ -26,6 +26,8 @@ export const IDENTITY: Record<string, Identity> = {
   bowl: { wall: 0x3a1f5c, trim: 0xff4fd8, awning: [0xff4fd8, 0x3fe0ff], floor: [0x2a2140, 0x231a36], tile: 2, upper: 0x2e184a, stock: [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a, 0xf7f2e6], body: 0x1b1420 },
   ink: { wall: 0x23232b, trim: 0xe0452f, awning: [0x1b1420, 0xe0452f], floor: [0xe9e4d8, 0x1b1420], tile: 1, upper: 0x1d1d24, stock: [0xe0452f, 0x1b1420, 0xf7f2e6, 0x2fb6ff, 0xf2bd2c], body: 0x34323c },
   handbags: { wall: 0xf3e4dc, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0xe8d6cc, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
+  // (RB12: the old game's station: pale walls, blue trim)
+  police: { wall: 0xd8d2c6, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0xd8d2c6, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
   tickedoff: { wall: 0xe7dcc0, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0xd4c8a8, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
@@ -125,11 +127,18 @@ function dressShop(s: PlacedShop) {
     pb(s, a, zOut - 0.03, b - a, 0.06, 0.75, 1.75, 0xa9dcf2, { glow: true, noInk: true }); // the glass (lit at night)
     pb(s, a - 0.1, zOut - 0.06, b - a + 0.2, 0.1, 0.62, 0.13, id.trim); pb(s, a - 0.1, zOut - 0.06, b - a + 0.2, 0.1, 2.5, 0.13, id.trim);
     for (let m = a; m <= b + 0.01; m += (b - a) / Math.max(1, Math.round((b - a) / 2))) pb(s, m - 0.05, zOut - 0.06, 0.1, 0.1, 0.75, 1.75, id.trim);
-    for (let i = 0, c = Math.floor((b - a) / 0.7); i < c; i++) pb(s, a + 0.2 + i * 0.7, zOut + 0.05, 0.36, 0.3, 0.75, 0.25 + hash3(i, a, 3) * 0.45, id.stock[i % id.stock.length], { noInk: true }); // things in the window
+    if (!p.civic) for (let i = 0, c = Math.floor((b - a) / 0.7); i < c; i++) pb(s, a + 0.2 + i * 0.7, zOut + 0.05, 0.36, 0.3, 0.75, 0.25 + hash3(i, a, 3) * 0.45, id.stock[i % id.stock.length], { noInk: true }); // things in the window
   }
   pb(s, door.at - door.w / 2 - 0.12, zOut - 0.06, 0.12, 0.12, 0, 2.3, id.trim); pb(s, door.at + door.w / 2, zOut - 0.06, 0.12, 0.12, 0, 2.3, id.trim);
   const aw = Math.min(p.W + 0.4, 9), a0 = Math.max(-0.2, Math.min(p.W - aw + 0.2, door.at - aw / 2)), stripes = Math.round(aw / 0.7);
-  for (let i = 0; i < stripes; i++) {
+  if (p.civic) { // a flat blue canopy over the doors, a blue lamp either side, two steps, and the corner glass of the chief's office upstairs
+    pb(s, door.at - 3.2, zOut - 1.7, 6.4, 1.7, 2.7, 0.22, id.trim);
+    for (const o of [-2.9, 2.9]) { pb(s, door.at + o - 0.08, zOut - 1.5, 0.16, 0.16, 0, 2.7, 0x34323c); pb(s, door.at + o - 0.22, zOut - 1.64, 0.44, 0.44, 2.05, 0.5, 0x3f8fff, { glow: true }); }
+    pb(s, door.at - 2.4, zOut - 0.7, 4.8, 0.7, 0, 0.1, 0xb9b2a4); 
+    pb(s, p.W - 5.4, zOut - 0.08, 5.7, 0.1, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" }); pb(s, p.W + WALL_T - 0.02, zOut, 0.1, 6.4, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" });
+    pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 1.53, 0.12, id.trim, { layer: "roof" }); pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 3.4, 0.12, id.trim, { layer: "roof" });
+  }
+  else for (let i = 0; i < stripes; i++) {
     const [x, z] = toWorld(s, a0 + (i + 0.5) * (aw / stripes), -WALL_T - 0.75);
     parts.push(P("box", x, 2.78, z, aw / stripes, 0.07, 1.6, id.awning[i % 2], { rx: -0.28 }));
   }

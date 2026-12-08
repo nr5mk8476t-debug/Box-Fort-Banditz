@@ -89,6 +89,7 @@ function buildShop(s: PlacedShop, out: Out) {
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : (f.kind as Mat);
+      if (f.kind === "bars") { add(P("box", x, f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id })); continue; } // (a cell's bars: solid, drawn by the dressing)
       add(P("box", x, f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" ? 0 : 0.5, tag: p.id }));
       if (f.label) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
@@ -111,7 +112,7 @@ function buildShop(s: PlacedShop, out: Out) {
       }
     }
     const tierInk = p.tier === "low" ? "#c8351f" : p.tier === "mid" ? "#1f6fb5" : "#8a6a12";
-    sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, "#f4efe2", tierInk, { glow: true });
+    sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, p.sign?.board ?? "#f4efe2", p.sign?.ink ?? tierInk, { glow: true });
     add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it

@@ -7,6 +7,7 @@
 import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
+import { STATION } from "./station.js";
 import { P, signPart, emitShop, makeOut, type Mat, type Part, type Out, type MapMeta } from "./parts.js";
 
 const R = Math.PI / 180;
@@ -269,10 +270,10 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
 
   for (const pl of plan.plots) {
     if (OPEN.has(pl.kind) && pl.kind !== "arcade") { furnish(pl); continue; }
-    if (pl.kind === "shop" && BUILT.has(pl.id)) {
+    if ((pl.kind === "shop" || pl.kind === "station") && BUILT.has(pl.id)) {
       // a shop with a floorplan: stood on the north side of its plot, its door to the street
       // (it faces the street on the side of its block nearest the middle: north in the south of the map, south in the north)
-      const sp = ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
+      const sp = pl.kind === "station" ? STATION : ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
       { const yard = inset(pl.poly, -1.6), back = pl.cz < 0 ? b.z0 + 0.5 : b.z1 - 0.5; // (so the strip round a shop reads as its service yard, not as left-over paving)
         if (yard.length >= 3) add(prism(yard, 0, 0.016, "tarmac", { flat: true, tint: 0.84 }));
         for (let k = 0; k < 3; k++) add(P("ball", b.x0 + 0.8 + k * 0.55, 0.28, back, 0.66, 0.56, 0.66, "black", { tint: 1.4 }));
