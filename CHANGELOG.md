@@ -2,6 +2,26 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB9 (stage 1): the city after Blake's first play: roads, roundabout, alleys (2026-12-08)
+
+Blake played it: he likes the density, the roundabout's size and the layout. The roads felt too small for cars,
+"there's a gap between every single building", the brown paths on the roundabout "don't make sense", the roads round
+the landmarks "go to nowhere", the buildings on poles look empty, and the buildings are "very bland and not lived
+in" (that is stage 2).
+- **Roads:** the avenues are 12 m wall to wall (were 9.2), the ring streets 9 m (were 6.6), all with kerbs.
+- **The roundabout** is a smooth circle with kerbs and a lane line; stone paths from each avenue to the market and
+  zebra crossings replace the brown paths. Each fort's plot is about half as big again.
+- **Street fronts are unbroken runs now.** A block has at most one back alley, which goes right through to the next
+  street: dark tarmac, dumpsters, bin bags, pallets, a chain-link fence half across, one lamp.
+- **Landmarks:** the dead-end roads are gone. Each has a paved forecourt with bollards and a showpiece (a headless
+  statue, a piggy fountain, a red carpet and giant dice, a taxi rank).
+- **Covered passages** (one a quarter) have walls, strip lights, posters and a stall. **Basketball courts** (at
+  least one a quarter) are fenced in chain-link with a gateway.
+- Fairness holds: each fort's sixteen trips total 2,430 to 2,460 m.
+- **Tests:** 170 headless pass. On foot the cost is unchanged (42 draws, 260 thousand triangles from your fort;
+  software renderer, relative only). The e2e was not rerun for this stage (it runs on the yard map, which is unchanged).
+- **Next:** stage 2, the buildings' look (wall textures, shopfronts and signs, window detail, grime), then cars.
+
 ## RB8 (part 2): shop staff that react (2026-12-08)
 
 Blake: "depends on the class".

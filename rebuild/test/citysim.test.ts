@@ -72,10 +72,14 @@ test("the open places really are open: no building stands on a yard, and you can
   for (const a of plan.arches) { const x = a.poly.reduce((s, c) => s + c[0], 0) / a.poly.length, z = a.poly.reduce((s, c) => s + c[1], 0) / a.poly.length; assert.ok(!low(x, z), "an archway is clear underneath"); }
   for (const a of plan.plots.filter((p) => p.kind === "arcade")) { assert.ok(!low(a.cx, a.cz), "an arcade is clear underneath"); assert.ok(arena.boxes.some((b) => b.poly && b.y - b.h / 2 > 3 && inside(b.poly, a.cx, a.cz)), "and its upper floors are overhead"); }
   // and really: run through the first arcade with the real movement code
-  const ar = plan.plots.find((p) => p.kind === "arcade")!, xs = ar.poly.map((c) => c[0]), x0 = Math.min(...xs) + 1.6, x1 = Math.max(...xs) - 1.6;
+  // (it has walls down its two long sides now: you go in one short end and out of the other)
+  const ar = plan.plots.find((p) => p.kind === "arcade")!;
+  let ll = 0, ex = 1, ez = 0;
+  ar.poly.forEach((a, k) => { const b = ar.poly[(k + 1) % ar.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; ex = (b[0] - a[0]) / l; ez = (b[1] - a[1]) / l; } });
   const sim = new Sim(4, undefined, true); sim.addPlayer("A");
-  const m = sim.players.get(0)!.move; m.x = x0; m.z = ar.cz; m.vx = m.vz = 0;
-  for (let i = 1; i <= 60 * 6 && m.x < x1; i++) { sim.pushInput(0, still(i, { mz: 1, sprint: true, yaw: Math.PI / 2 })); sim.step(); }
-  assert.ok(m.x >= x1, `ran under the arcade from x ${x0.toFixed(1)} to ${m.x.toFixed(1)} of ${x1.toFixed(1)}`);
+  const m = sim.players.get(0)!.move, half = ll / 2 - 1.8; m.x = ar.cx - ex * half; m.z = ar.cz - ez * half; m.vx = m.vz = 0;
+  const along = () => (m.x - ar.cx) * ex + (m.z - ar.cz) * ez;
+  for (let i = 1; i <= 60 * 6 && along() < half; i++) { sim.pushInput(0, still(i, { mz: 1, sprint: true, yaw: Math.atan2(ex, ez) })); sim.step(); }
+  assert.ok(along() >= half, `ran through the covered passage: ${along().toFixed(1)} of ${half.toFixed(1)} m`);
   void CARRY; void PLAYER;
 });

@@ -55,11 +55,12 @@ test("the lots that aren't buildings are places you can cut across, most of all 
   // (v4, Blake: "it just seems like an empty street... congest the player more": a few small yards tucked inside the blocks)
   const open = plan.plots.filter((p) => OPEN.has(p.kind) && p.kind !== "arcade");
   assert.ok(open.length >= 12 && open.length <= 20, `${open.length} open places`);
-  for (const p of open) assert.ok(p.area < 260, `a yard is small (${Math.round(p.area)} m2)`);
+  for (const p of open) assert.ok(p.area < 420, `a yard is small (${Math.round(p.area)} m2)`);
 });
 
 test("v4, dense and tall: narrow streets, buildings of every height mixed everywhere, covered ways and walk-throughs", () => {
-  assert.ok(CITY.avenue * 2 <= 9.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
+  // (v5, after Blake played it: "the roads feel a bit too small. I can't see how cars are going to fit": 12 m and 9 m)
+  assert.ok(CITY.avenue * 2 >= 11 && CITY.avenue * 2 <= 12.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
   const b = plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark");
   assert.ok(b.length >= 300, `${b.length} buildings`);
   for (const [name, set] of [["within 85 m of the middle", b.filter((p) => Math.hypot(p.cx, p.cz) < 85)], ["beyond", b.filter((p) => Math.hypot(p.cx, p.cz) >= 85)]] as const) {
@@ -69,8 +70,14 @@ test("v4, dense and tall: narrow streets, buildings of every height mixed everyw
   for (const lm of plan.plots.filter((p) => p.kind === "landmark")) assert.ok(lm.floors > 12, "a landmark stands over everything");
   // every building is dressed as the class of its ring (the same bands as the shops' tiers)
   for (const p of b) assert.equal(p.cls, Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 72 ? "low" : Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 126 ? "mid" : "high");
-  assert.ok(plan.arches.length >= 12, `${plan.arches.length} archways`);
-  assert.equal(plan.plots.filter((p) => p.kind === "arcade").length, 8, "two walk-through ground floors a quarter");
+  // (v5: "literally there's a gap between every single building": street fronts are unbroken runs now, with a few
+  //  proper back alleys that go right through a block, and one covered passage a quarter)
+  assert.ok(plan.arches.length <= 10, `${plan.arches.length} bridged gaps`);
+  assert.ok(plan.alleys.length >= 8 && plan.alleys.length <= 60, `${plan.alleys.length} alley pieces`);
+  assert.equal(plan.plots.filter((p) => p.kind === "arcade").length, 4, "one covered passage a quarter");
+  assert.ok(plan.plots.filter((p) => p.kind === "court").length >= 4, "at least a ball court a quarter");
+  assert.equal(plan.forecourts.length, 4, "a forecourt for each landmark");
+  assert.equal(plan.roads.filter((r) => !r.name).length, 0, "no streets to nowhere");
 });
 
 test("each shop's plot fits its floorplan; no two lots overlap; nothing is built on the roundabout or the avenues", () => {

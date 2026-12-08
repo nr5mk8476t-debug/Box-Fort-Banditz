@@ -114,6 +114,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     dead ends, shop back doors; low = worn brick and tin, mid = tidy with awnings, high = pale stone and gold; stay
     350 m. In `city.ts`: `row()` splits each lot into buildings, `Plot.cls` / `classAt` is the class by ring,
     `plan.arches`, kind `arcade`. Don't widen streets or thin the buildings without asking him.
+  - **RB9 (in progress): after Blake's first PLAY (his words: `city350/brief.md`, "after PLAYING it").** He likes the
+    density, the layout and the roundabout's size. Stage 1 (done, plan v5): avenues 12 m, ring streets 9 m, kerbs; a
+    smooth roundabout with paved paths and crossings; fort plots half as big again; UNBROKEN street fronts with at
+    most one through-alley a block (`plan.alleys`, dressed with dumpsters and chain-link: `fence()` in
+    `cityscene.ts`); landmark forecourts (`plan.forecourts`) instead of dead-end roads; covered passages with stuff
+    in; fenced basketball courts. Don't add gaps between buildings again. Stage 2 (next): the buildings' LOOK, from
+    the OLD game ("always go back to the original Box Fort Banditz"): painted wall textures, shopfronts and signs on
+    ordinary buildings, window and wall detail, grime and clutter, grass that isn't one colour. Stage 3: cars with
+    basic pathing; a hit is a cartoon splat with a fart noise.
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
     four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in

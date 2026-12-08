@@ -49,7 +49,10 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const w = Math.min(TILE, H - x), d = Math.min(TILE, H - z);
     add(P("box", x + w / 2, -0.05, z + d / 2, w, 0.1, d, "paving", { flat: true, wonk: 0 }));
   }
-  // the two avenues and the two ring streets: tarmac, a broken white line down the middle, in pieces
+  // the two avenues and the two ring streets: tarmac between KERBS, a broken white line down the middle, in pieces
+  const AV = 8, ST = 6, LINES = [0, 72, -72, 126, -126];
+  /** is this spot on some OTHER street's tarmac (a junction), or on the roundabout? No kerb is laid across those. */
+  const junction = (x: number, z: number, alongX: boolean) => Math.hypot(x, z) < CITY.roadOut + 0.6 || LINES.some((c) => Math.abs((alongX ? x : z) - c) < (c === 0 ? AV : ST) / 2 + 0.5);
   const road = (ax: number, az: number, bx: number, bz: number, w: number) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 29)), alongX = Math.abs(bx - ax) > Math.abs(bz - az);
     for (let i = 0; i < n; i++) {
@@ -57,29 +60,62 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       add(P("box", x, 0.006, z, alongX ? l : w, 0.012, alongX ? w : l, "road", { flat: true, wonk: 0 }));
       for (let j = 0; j < Math.floor(l / 6); j++) { const o = (j + 0.5) * 6 - l / 2; add(P("box", x + (alongX ? o : 0), 0.016, z + (alongX ? 0 : o), alongX ? 2.4 : 0.16, 0.01, alongX ? 0.16 : 2.4, "white", { flat: true, wonk: 0 })); }
     }
+    // the kerbs: a low stone edge either side, left out across junctions
+    const m = Math.max(1, Math.round(len / 4)), kl = len / m;
+    for (let i = 0; i < m; i++) for (const side of [1, -1]) {
+      const k = (i + 0.5) / m, x = ax + (bx - ax) * k + (alongX ? 0 : side * (w / 2 + 0.11)), z = az + (bz - az) * k + (alongX ? side * (w / 2 + 0.11) : 0);
+      if (junction(alongX ? ax + (bx - ax) * k : x, alongX ? z : az + (bz - az) * k, alongX)) continue;
+      add(P("box", x, 0.07, z, alongX ? kl : 0.22, 0.14, alongX ? 0.22 : kl, "kerb", { wonk: 0 }));
+    }
   };
-  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * H, 5.6); road(s * CITY.roadOut, 0, s * H, 0, 5.6); }
-  for (const d of [72, 126]) for (const s of [1, -1]) { road(-d - 2, s * d, d + 2, s * d, 4); road(s * d, -d - 2, s * d, d + 2, 4); }
-  for (const lm of plan.plots.filter((p) => p.kind === "landmark")) { // the short streets along each landmark's two inner sides
-    const b = bounds(lm.poly), sx = Math.sign(lm.cx), sz = Math.sign(lm.cz), ix = sx > 0 ? b.x0 : b.x1, iz = sz > 0 ? b.z0 : b.z1;
-    road(ix - sx * 3, iz - sz * 3, ix - sx * 3, sz * H, 3.6); road(ix - sx * 3, iz - sz * 3, sx * H, iz - sz * 3, 3.6);
+  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * H, AV); road(s * CITY.roadOut, 0, s * H, 0, AV); }
+  for (const d of [72, 126]) for (const s of [1, -1]) { road(-d - ST / 2, s * d, d + ST / 2, s * d, ST); road(s * d, -d - ST / 2, s * d, d + ST / 2, ST); }
+  // each landmark's forecourt: pale paving along its two inner sides, bollards, and its own showpiece by the door
+  for (const fc of plan.forecourts) {
+    for (const poly of fc.poly) add(prism(poly, 0, 0.03, "paving", { flat: true, tint: 1.12 }));
+    const { x, z } = fc.at, sx = Math.sign(x), sz = Math.sign(z);
+    add(P("cyl", x - sx * 3.2, 0.45, z - sz * 3.2, 0.3, 0.9, 0.3, "black", { solid: true }));
+    for (let i = 1; i <= 5; i++) { add(P("cyl", x - sx * 3.2 + sx * i * 5, 0.45, z - sz * 3.2, 0.3, 0.9, 0.3, "black", { solid: true })); add(P("cyl", x - sx * 3.2, 0.45, z - sz * 3.2 + sz * i * 5, 0.3, 0.9, 0.3, "black", { solid: true })); }
+    pools.push({ x, z, r: 5 });
+    if (fc.id === "museum") { // a statue of somebody important, missing its head
+      add(P("box", x, 0.6, z, 1.8, 1.2, 1.8, "render", { solid: true })); add(P("cyl", x, 2.1, z, 0.9, 1.8, 0.7, "concrete")); add(P("box", x, 2.7, z, 1.5, 0.3, 0.4, "concrete"));
+      sign(x, 0.7, z - sz * 0.92, 1.5, 0.4, sz > 0 ? Math.PI : 0, "SOMEONE IMPORTANT", "#2a2622", "#f1e2b6");
+    } else if (fc.id === "bank") { // a fountain with a gold piggy on top
+      add(P("cyl", x, 0.3, z, 4.2, 0.6, 4.2, "render", { solid: true })); add(P("cyl", x, 0.56, z, 3.6, 0.1, 3.6, "glass", { noInk: true, wonk: 0 }));
+      add(P("cyl", x, 1.1, z, 0.6, 1.6, 0.6, "render")); add(P("ball", x, 2.3, z, 1.3, 1.0, 1.0, "gold")); add(P("cyl", x + 0.7, 2.25, z, 0.3, 0.3, 0.3, "gold", { rz: Math.PI / 2 }));
+    } else if (fc.id === "casino") { // a red carpet between gold posts, and a giant dice
+      add(P("box", x, 0.035, z, 3, 0.02, 9, "canvasRed", { flat: true, wonk: 0, ry: sx * sz > 0 ? Math.PI / 4 : -Math.PI / 4 }));
+      for (const o of [-2.6, 2.6]) for (const t of [-3, 0, 3]) add(P("cyl", x + o * 0.7 + t * 0.7 * sx * sz * -1, 0.55, z + o * 0.7 * sx * sz + t * 0.7, 0.22, 1.1, 0.22, "gold"));
+      add(P("box", x + sx * 4.5, 1.0, z - sz * 0.5, 2, 2, 2, "white", { solid: true, ry: 0.5 })); for (const [dx, dy] of [[-0.5, 0.5], [0.5, -0.5], [0, 0]]) add(P("ball", x + sx * 4.5 + dx * 0.9, 2.02, z - sz * 0.5 + dy * 0.9, 0.36, 0.1, 0.36, "black", { noInk: true }));
+    } else { // the hotel's taxi rank
+      const cab = (cx: number, cz: number) => { add(P("box", cx, 0.62, cz, 1.8, 0.8, 4.1, "gold", { solid: true })); add(P("box", cx, 1.27, cz, 1.6, 0.6, 2.2, "window")); add(P("box", cx, 1.66, cz, 0.7, 0.2, 0.3, "white", { glow: true })); for (const a of [-1, 1]) for (const b of [-1, 1]) add(P("cyl", cx + a * 0.9, 0.32, cz + b * 1.3, 0.64, 0.24, 0.64, "black", { rz: Math.PI / 2 })); };
+      cab(x + sx * 1.2, z + sz * 6); cab(x + sx * 1.2, z + sz * 11.5);
+      add(P("cyl", x - sx * 1.2, 1.4, z + sz * 3.5, 0.14, 2.8, 0.14, "black", { solid: true })); sign(x - sx * 1.2, 2.6, z + sz * 3.5, 1.3, 0.5, sz > 0 ? Math.PI : 0, "TAXI", "#f2bd2c", "#2a2622", { glow: true });
+    }
   }
 
   // ---------------------------------------------------------------- the roundabout: the road, the green, the market plaza
-  for (let i = 0; i < 28; i++) { // the ring of tarmac, as wedges
-    const a0 = (i / 28) * Math.PI * 2, a1 = ((i + 1) / 28) * Math.PI * 2, r0 = CITY.kerb, r1 = CITY.roadOut;
-    add(prism([[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]], 0, 0.012, "road", { flat: true }));
+  const RB = 72, ring = (r0: number, r1: number, i: number, n = RB): Pt[] => { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; return [[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]]; };
+  for (let i = 0; i < RB; i++) { // the ring of tarmac, in enough wedges to be round, with a kerb inside and out
+    add(prism(ring(CITY.kerb, CITY.roadOut, i), 0, 0.012, "road", { flat: true }));
+    add(prism(ring(CITY.kerb - 0.24, CITY.kerb, i), 0, 0.14, "kerb"));
+    const a = ((i + 0.5) / RB) * Math.PI * 2, off = Math.min(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) * CITY.roadOut;
+    if (off > AV / 2 + 0.4) add(prism(ring(CITY.roadOut, CITY.roadOut + 0.24, i), 0, 0.14, "kerb")); // (open where the avenues come in)
+    if (i % 3 === 0) add(prism(ring((CITY.kerb + CITY.roadOut) / 2 - 0.08, (CITY.kerb + CITY.roadOut) / 2 + 0.08, i * 2, RB * 2), 0.004, 0.012, "white", { flat: true })); // the lane line
   }
-  add(prism(disc(0, 0, CITY.kerb, 28), 0, 0.014, "grass", { flat: true }));
-  add(prism(disc(0, 0, CITY.plaza, 20), 0, 0.022, "paving", { flat: true, tint: 1.08 }));
-  for (let i = 0; i < 4; i++) { // paths from the plaza out to each avenue
-    const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-    add(P("box", c * 24, 0.016, s * 24, Math.abs(c) > 0.5 ? 24 : 4, 0.012, Math.abs(c) > 0.5 ? 4 : 24, "dirt", { flat: true, wonk: 0 }));
+  add(prism(disc(0, 0, CITY.kerb - 0.2, RB), 0, 0.014, "grass", { flat: true }));
+  add(prism(disc(0, 0, CITY.plaza, 48), 0, 0.022, "paving", { flat: true, tint: 1.08 }));
+  for (let i = 0; i < 4; i++) { // a paved path from each avenue to the market, and a zebra crossing over the roundabout's road
+    const a = i * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), mid = (CITY.plaza + CITY.kerb) / 2, len = CITY.kerb - CITY.plaza + 0.4;
+    add(P("box", c * mid, 0.017, s * mid, c ? len : 3.4, 0.012, c ? 3.4 : len, "paving", { flat: true, wonk: 0, tint: 0.93 }));
+    for (const e of [-1.82, 1.82]) add(P("box", c * mid + (c ? 0 : e), 0.03, s * mid + (c ? e : 0), c ? len : 0.24, 0.06, c ? 0.24 : len, "kerb", { wonk: 0 }));
+    for (let k = 0; k < 8; k++) { const r = CITY.kerb + 0.7 + k * 1.05; add(P("box", c * r, 0.02, s * r, c ? 0.55 : 3.6, 0.01, c ? 3.6 : 0.55, "white", { flat: true, wonk: 0 })); }
   }
   // the forts' plots (room to grow: a worn patch 9 m across), the forts' own collision, their bank mats, a lantern each
   const forts = plan.forts.map((f) => ({ x: f.x, z: f.z, mat: { x: f.x, z: f.z - 2.9, r: 1.9 } }));
   forts.forEach((f, i) => {
-    add(prism(disc(f.x, f.z - 0.6, 9, 14), 0, 0.02, "dirt", { flat: true }));
+    { const mid = Math.atan2(f.z, f.x), n = 10, half = 29 * R; // its slice of the green: from near the plaza out to near the kerb
+      for (let k = 0; k < n; k++) { const a0 = mid - half + (2 * half * k) / n, a1 = mid - half + (2 * half * (k + 1)) / n, r0 = CITY.plaza + 3.5, r1 = CITY.kerb - 3.5; add(prism([[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]], 0, 0.06, "dirt", { flat: true })); } }
     add(P("box", f.x, 0.725, f.z, 1.6, 1.45, 2.1, "cardboard", { solid: true, hidden: true }));
     add(P("box", f.x + 0.1, 1.84, f.z + 0.42, 0.74, 0.78, 0.8, "cardboard", { solid: true, hidden: true }));
     for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = f.mat.r; add(P("box", f.mat.x + Math.cos(a) * r, 0.03, f.mat.z + Math.sin(a) * r, 0.8, 0.012, 0.14, k % 2 ? "tape" : "cardboardDark", { ry: -a + Math.PI / 2, flat: true, wonk: 0 })); }
@@ -122,12 +158,12 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   };
   const bin = (x: number, z: number) => { add(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, "leafDark", { solid: true })); add(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, "roof")); };
   for (const s of [1, -1]) for (let d = 54; d < H - 6; d += 24) { // down both sides of both avenues
-    const side = (Math.round(d / 24) % 2 ? 1 : -1) * 3.8;
+    const side = (Math.round(d / 24) % 2 ? 1 : -1) * 4.95;
     lamp(side, s * d); lamp(s * d, side);
     if (d % 48 < 24) { tree(-side, s * (d + 9), 0.45 + rng() * 0.12); tree(s * (d + 9), -side, 0.45 + rng() * 0.12); }
     else { bin(-side, s * (d + 6)); bin(s * (d + 6), -side); }
   }
-  for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 2.75)); lamp(s * (d + 2.75), t); }
+  for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 3.75)); lamp(s * (d + 3.75), t); }
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
 
@@ -238,6 +274,22 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       const legs = inset(body, 0.55);
       for (const [x, z] of legs) add(P("cyl", x, 1.7, z, 0.6, 3.4, 0.6, cls === "high" ? "white" : "concrete", { solid: true }));
       const c = mid(body); pools.push({ x: c[0], z: c[1], r: 4 });
+      // walls down its two longest sides (you walk through the short ends), strip lights, posters and a stall inside
+      const edges = body.map((a, i) => ({ a, b: body[(i + 1) % body.length] })).map((e) => ({ ...e, l: Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) })).sort((p, q) => q.l - p.l).slice(0, 2);
+      edges.forEach((e, k) => {
+        const ex = (e.b[0] - e.a[0]) / e.l, ez = (e.b[1] - e.a[1]) / e.l;
+        let nx = -ez, nz = ex; if (nx * (c[0] - e.a[0]) + nz * (c[1] - e.a[1]) < 0) { nx = -nx; nz = -nz; }
+        add(prism([e.a, e.b, [e.b[0] + nx * 0.3, e.b[1] + nz * 0.3], [e.a[0] + nx * 0.3, e.a[1] + nz * 0.3]], 0, 3.4, mat, { solid: true, tint: tint * 0.85 }));
+        const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2, face = Math.atan2(nx, nz);
+        sign(mx + nx * 0.34 - ex * 2.2, 1.7, mz + nz * 0.34 - ez * 2.2, 1.5, 1.9, face, k ? "LOST: ONE DUCK" : "NO LOITERING", k ? "#ffe27a" : "#c8351f", k ? "#2a2622" : "#f4efe2");
+        sign(mx + nx * 0.34 + ex * 2.2, 1.6, mz + nz * 0.34 + ez * 2.2, 1.7, 1.3, face, k ? "CASH 4 TAT" : "BIG SALE (ISH)", "#f4efe2", k ? "#1f6fb5" : "#8a6a12");
+        add(P("box", mx + nx * 0.6, 3.3, mz + nz * 0.6, Math.abs(ex) > 0.7 ? e.l * 0.6 : 0.2, 0.08, Math.abs(ex) > 0.7 ? 0.2 : e.l * 0.6, "glass", { glow: true, wonk: 0 }));
+        if (k === 0) { // a stall against this wall
+          const sx2 = mx + nx * 1.0, sz2 = mz + nz * 1.0, along = Math.abs(ex) > 0.7;
+          add(P("box", sx2, 0.5, sz2, along ? 2.4 : 0.8, 1.0, along ? 0.8 : 2.4, "wood", { solid: true })); add(P("box", sx2, 2.2, sz2, along ? 2.8 : 1.4, 0.08, along ? 1.4 : 2.8, "canvasRed"));
+          for (let i = 0; i < 4; i++) add(P("box", sx2 + (along ? -0.8 + i * 0.55 : 0), 1.12, sz2 + (along ? 0 : -0.8 + i * 0.55), 0.3, 0.24, 0.3, (["gold", "island", "leaf", "canvasWhite"] as Mat[])[i], { noInk: true }));
+        }
+      });
     }
     if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9 })); } // a stepped top on the tall ones
     else if (cls !== "high" && rng() < 0.5) { const c = spot(body, 1.6); if (c) add(P("box", c[0], y0 + h + 0.9, c[1], 0.7, 1.4, 0.7, cls === "low" ? "tin" : "brickDark")); } // a chimney or a flue
@@ -260,6 +312,46 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const mat: Mat = ar.cls === "low" ? "brickDark" : ar.cls === "mid" ? "brick" : "wallHigh", h = ar.floors * 3;
     add(prism(ar.poly, 3.3, h, mat, { solid: true, tint: 0.9 }));
     add(prism(ar.poly, 3.3 + h, 0.25, "roof"));
+  }
+
+  /** a chain-link fence along a line: posts, three rails, and a thin solid strip you can't walk through */
+  function fence(ax: number, az: number, bx: number, bz: number, h = 2.8) {
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.8) return;
+    const ex = (bx - ax) / len, ez = (bz - az) / len, nx = -ez * 0.05, nz = ex * 0.05, n = Math.max(1, Math.round(len / 2));
+    const strip: Pt[] = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
+    add(prism(strip, 0, h, "metal", { solid: true, hidden: true }));
+    for (const y of [0.25, h / 2, h - 0.1]) add(prism(strip, y, 0.07, "metal"));
+    for (let i = 0; i <= n; i++) add(P("cyl", ax + ex * (len * i) / n, h / 2, az + ez * (len * i) / n, 0.1, h, 0.1, "metal"));
+    // the mesh: thin wires, close enough together to read as chain-link
+    for (let t = 0.35; t < len - 0.1; t += 0.35) add(P("box", ax + ex * t, h / 2, az + ez * t, 0.025, h - 0.3, 0.025, "metal", { noInk: true, wonk: 0 }));
+  }
+  // ---------------------------------------------------------------- the back alleys: grimy, lit by one lamp, and they go right through
+  for (const al of plan.alleys) {
+    add(prism(al.poly, 0, 0.02, "tarmac", { flat: true, tint: 0.82 }));
+    // its long axis (the longest edge), its middle, and how long and wide it is
+    let li = 0, ll = 0;
+    al.poly.forEach((a, i) => { const b = al.poly[(i + 1) % al.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; li = i; } });
+    const a = al.poly[li], b = al.poly[(li + 1) % al.poly.length], ex = (b[0] - a[0]) / ll, ez = (b[1] - a[1]) / ll, [cx, cz] = mid(al.poly), bb = bounds(al.poly);
+    const alongX = Math.abs(ex) > Math.abs(ez), wide = alongX ? bb.z1 - bb.z0 : bb.x1 - bb.x0, side = wide / 2 - 0.85;
+    if (ll < 10 || wide > 6) continue;
+    const at = (t: number, o: number): Pt => [cx + ex * t - ez * o, cz + ez * t + ex * o];
+    for (let t = -ll / 2 + 5, k = 0; t < ll / 2 - 4; t += 9 + rng() * 5, k++) {
+      const o = (k % 2 ? 1 : -1) * Math.max(0.3, side - 0.25), [x, z] = at(t, o), roll = rng();
+      if (roll < 0.45) { // a dumpster, lid up
+        add(P("box", x, 0.6, z, alongX ? 1.9 : 1.1, 1.2, alongX ? 1.1 : 1.9, k % 3 ? "leafDark" : "island", { solid: true, tint: 0.8 }));
+        add(P("box", x, 1.3, z - (alongX ? 0 : 0), alongX ? 1.95 : 1.15, 0.1, alongX ? 1.15 : 1.95, "black", { rx: alongX ? 0.25 : 0, rz: alongX ? 0 : 0.25 }));
+      } else if (roll < 0.75) { // bin bags and a crate
+        for (let i = 0; i < 3; i++) add(P("ball", x + (rng() - 0.5) * 0.9, 0.3, z + (rng() - 0.5) * 0.9, 0.7, 0.6, 0.7, "black", { tint: 1.4 }));
+        add(P("box", x + (alongX ? 1.1 : 0), 0.3, z + (alongX ? 0 : 1.1), 0.6, 0.6, 0.6, "crate"));
+      } else { // a stack of pallets and a puddle
+        for (let i = 0; i < 3; i++) add(P("box", x, 0.09 + i * 0.17, z, 1.1, 0.14, 1.0, "wood", { ry: i * 0.12 }));
+        const [px, pz] = at(t + 2, -o * 0.4); add(prism(disc(px, pz, 0.8, 9), 0.018, 0.012, "window", { flat: true, tint: 1.3 }));
+      }
+    }
+    // a chain-link fence half across it, the gate end left open
+    { const [fx, fz] = at(-ll * 0.12, -wide / 2 + 0.1), [gx, gz] = at(-ll * 0.12, wide / 2 - 1.7); fence(fx, fz, gx, gz, 2.6); }
+    { const [lx, lz] = at(ll * 0.2, wide / 2 - 0.15); add(P("box", lx, 3.1, lz, 0.3, 0.3, 0.3, "glass", { glow: true, wonk: 0 })); pools.push({ x: lx, z: lz, r: 3.2 }); }
   }
 
   /** An open place: its ground, and a few things that say what it is. Nothing here blocks the way across. */
@@ -302,6 +394,16 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       }
       const c = spot(area, 3); if (c) { add(P("box", c[0], 0.75, c[1], 2.6, 1.5, 1.6, "metal", { solid: true })); add(P("box", c[0], 1.55, c[1], 2.8, 0.12, 1.8, "roof")); } // a skip
     } else if (pl.kind === "court") {
+      // chain-link all round, with a gateway in its longest side
+      let gi = 0, gl = 0;
+      area.forEach((a, i) => { const b = area[(i + 1) % area.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > gl) { gl = l; gi = i; } });
+      area.forEach((a, i) => {
+        const b = area[(i + 1) % area.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (i !== gi || l < 6) { fence(a[0], a[1], b[0], b[1], 3.2); return; }
+        const k0 = 0.5 - 1.2 / l, k1 = 0.5 + 1.2 / l;
+        fence(a[0], a[1], a[0] + (b[0] - a[0]) * k0, a[1] + (b[1] - a[1]) * k0, 3.2); fence(a[0] + (b[0] - a[0]) * k1, a[1] + (b[1] - a[1]) * k1, b[0], b[1], 3.2);
+      });
+      { const bb = bounds(area), cx2 = (bb.x0 + bb.x1) / 2, cz2 = (bb.z0 + bb.z1) / 2; add(prism(disc(cx2, cz2, 1.8, 14), 0.03, 0.01, "white", { flat: true })); add(prism(disc(cx2, cz2, 1.62, 14), 0.032, 0.01, "courtRed", { flat: true })); }
       const c = spot(area, 2.5);
       if (c) { add(P("cyl", c[0], 1.6, c[1], 0.14, 3.2, 0.14, "metal", { solid: true })); add(P("box", c[0] + 0.5, 3.0, c[1], 0.08, 1.0, 1.5, "white")); add(P("cyl", c[0] + 0.85, 2.7, c[1], 0.55, 0.05, 0.55, "canvasRed")); }
       const b = bounds(area); add(P("box", (b.x0 + b.x1) / 2, 0.034, (b.z0 + b.z1) / 2, Math.min(8, (b.x1 - b.x0) * 0.6), 0.01, 0.14, "white", { flat: true, wonk: 0 }));

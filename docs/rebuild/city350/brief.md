@@ -95,6 +95,33 @@ His answers to my questions:
 
 That is plan v4 (CHANGELOG RB6.1).
 
+## Blake, after PLAYING it (2026-12-08)
+Likes: the roundabout's size, the market's size, the density ("it feels like there is more in the city than what
+there actually is"), the general layout, the idea of the basketball court.
+Wants changed:
+- "expand each player's land mass a bit more";
+- "increase the size of the roads just a little bit more and start getting just some cars going around... a basic
+  pathing"; kerbs on the roads; the roundabout "not see edges, but just a smooth round circle";
+- "The buildings look very bland and not lived in at all... in the original Box Fort Banditz, there was texture and
+  life to the game... have to do a major rework to the look of the buildings, add textures". "always go back to the
+  original Box Fort Banditz. That game is how I liked the look";
+- the buildings on poles: "you can just enter the building and... it looks empty";
+- "don't add too many alleyways... literally there's a gap between every single building... you walk past maybe 5
+  to 8 stores or shops or buildings, and then you have a really cool alleyway with dumpsters and chain link fences
+  and like grimy stuff... they should be able to connect as well to other roads";
+- round the landmarks "it looks all mangled and jutty"; "the roads that lead to nowhere... get rid of those... put
+  something cool there"; "a few of the buildings... could be a bit bigger";
+- the grass is "just one color palette"; "this brown pathway... on the roundabout doesn't make sense at all";
+- "a basketball court area, just a small one with a chain link fence around it".
+
+His answers: avenues 12 m and ring streets 9 m; a car hit = a cartoon splat (thrown, drop what you carry, up after a
+second or two) "and after you get hit queue a fart noise as well"; the pole buildings become covered passages with
+stuff in; ALL FOUR parts of the old look first (painted wall textures, shopfronts and signs everywhere, window and
+wall detail, street grime and clutter); fort plots about 50% bigger; paved paths with crossings on the roundabout; a
+forecourt for each landmark; keep the height mix but make buildings wider.
+
+Stage 1 of that (the layout) is CHANGELOG RB9 stage 1. Stage 2 is the look; stage 3 is cars.
+
 ## Open questions for Blake
 1. Is it tight enough, or too tight to fight and slide in?
 2. The fort plots: big enough, now he can stand in one?
