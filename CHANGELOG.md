@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB9 (stage 3): cars (2026-12-08)
+
+Blake: "start getting just some cars going around the roads, just a basic pathing"; a hit is "a cartoon splat" and
+"after you get hit queue a fart noise as well".
+- **19 cars on seven fixed loops:** along each avenue, half way round the roundabout and back by the outer ring
+  street; and round both ring streets. They keep right and go anticlockwise round the roundabout, as the old game's
+  traffic did, at a steady 6.5 m/s.
+- **Get in the way and you're run over:** thrown along the car's way and up, what you carry (and one thing from a
+  pocket) on the tarmac, floored for 1.6 seconds, then safe from cars for 3. A splat, then a fart.
+- **No network cost:** where a car is comes from the match's tick, so every player sees the same cars. One draw for
+  all of them.
+- **Basic on purpose:** they don't brake, don't stop for each other where loops cross, and drive through loose loot.
+- **Tests:** 172 headless pass (2 new: every loop stays on tarmac clear of anything solid; a player in the road is
+  thrown and drops the duck, one on the pavement is not).
+
 ## RB9 (stage 2b): lived-in streets, Chinatown and Little Italy (2026-12-08)
 
 Blake: "The buildings look very bland and not lived in at all." All four parts he picked.

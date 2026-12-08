@@ -10,6 +10,7 @@ import { ambient } from "./ambient.js";
 import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF } from "./sim/tune.js";
+import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
@@ -318,6 +319,12 @@ function onEvent(e: SimEvent) {
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
     if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
   }
+  else if (e.t === "splat") {
+    const g = gainAt(whereP(e.p));
+    if (g > 0.05) { sfx.splat(g); sfx.fart(g); }
+    if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast("Run over. Look both ways next time.", "#ff5a3c"); }
+    else if (g > 0.05) toast(`${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
+  }
   else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
@@ -469,6 +476,7 @@ const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh" };
 const CYCLE = MAP === "city" && !q.has("night");
+const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
@@ -536,6 +544,13 @@ function frame(now: number) {
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
   }
   if (session) { const h = session.inv.heat, he = $("heat"), ht = h ? "HEAT " + "★".repeat(h) + "☆".repeat(STAFF.heatMax - h) : ""; if (he.textContent !== ht) { he.textContent = ht; he.classList.toggle("hidden", !h); } }
+  // the traffic: where each car is comes from the match's clock (smoothed between the host's updates)
+  if (MAP === "city" && session?.latest) {
+    if (session.latest.tick !== carClock.tick) { carClock.tick = session.latest.tick; carClock.at = now; }
+    const t = carClock.tick + Math.min(8, (now - carClock.at) * 0.06);
+    for (let i = 0; i < CAR_COUNT; i++) carAt(i, t, carList[i]);
+    view.drawCars(carList);
+  }
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
   if (CYCLE && session?.latest) {
     const tod = timeOfDay(session.latest.tick);

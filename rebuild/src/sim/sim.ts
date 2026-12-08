@@ -17,7 +17,8 @@ import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
 import { PUNCH, THROW, SLIDE, STAFF } from "./tune.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
-import { YARD, LOOT_SPAWNS, yardArena } from "./scene.js";
+import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
+import { CARS, CAR_COUNT, carAt, type CarAt } from "./cars.js";
 import { stepPlayer } from "./rules.js";
 import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
 
@@ -103,7 +104,9 @@ export type SimEvent =
   | { t: "bonk"; p: number }
   | { t: "bowl"; by: number; p: number }
   /** shop staff: they saw you, they knocked it out of your hands, you punched one */
-  | StaffEvent;
+  | StaffEvent
+  /** run over (RB9): which car */
+  | { t: "splat"; p: number; car: number };
 
 interface Claim { slot: number; dist: number }
 interface Contest { item: number; closeTick: number; claims: Claim[] }
@@ -610,7 +613,27 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
+    if (MAP === "city") this.traffic();
     this.staff.step(this);
+  }
+
+  private car: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+  /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */
+  private traffic() {
+    for (let i = 0; i < CAR_COUNT; i++) {
+      const c = carAt(i, this.tick, this.car), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      for (const p of this.players.values()) {
+        const m = p.move;
+        if (!p.connected || m.knockT > 0 || m.immuneT > 0 || m.y > 1.4) continue;
+        const dx = m.x - c.x, dz = m.z - c.z, along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+        if (Math.abs(along) > CARS.halfLen + PLAYER.radius || Math.abs(across) > CARS.halfW + PLAYER.radius) continue;
+        if (!this.knock(p, CARS.down)) continue;
+        m.immuneT = CARS.down + CARS.grace;
+        const side = across >= 0 ? 1 : -1;
+        m.vx = fx * CARS.launch + fz * side * 2.5; m.vz = fz * CARS.launch - fx * side * 2.5; m.vy = CARS.up; m.grounded = false;
+        this.events.push({ t: "splat", p: p.slot, car: i });
+      }
+    }
   }
 
   /** One step of a loose thing: gravity, bounces, friction, sleep; and whether it just hit somebody. */

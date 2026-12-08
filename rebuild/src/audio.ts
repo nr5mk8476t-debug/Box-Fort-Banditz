@@ -297,6 +297,8 @@ export const sfx = {
   robStart() { blip(220, 0.4, "sawtooth", 0.07, 330); },
   crash(gain = 1) { noise(0.5, 0.3 * gain, 600, 0, 0.6); blip(90, 0.4, "sine", 0.25 * gain, 40); sweepNoise(0.4, 0.1 * gain, 3000, 400); [1568, 1318, 1568].forEach((f, i) => blip(f, 0.08, "triangle", 0.05 * gain, undefined, 0.5 + i * 0.1)); },
   /** D1: hit by a car: a cartoon crunch, a spring BOING and a slide-whistle up as you fly */
+  /** RB9 (Blake: "after you get hit queue a fart noise as well"): a moment after the splat */
+  fart(gain = 1) { blip(96, 0.42, "sawtooth", 0.17 * gain, 52, 0.6); blip(140, 0.1, "square", 0.07 * gain, 84, 0.6); blip(70, 0.16, "sawtooth", 0.12 * gain, 44, 1.02); },
   splat(gain = 1) { noise(0.3, 0.28 * gain, 500, 0, 0.6); blip(80, 0.3, "sine", 0.25 * gain, 40); blip(300, 0.45, "square", 0.08 * gain, 900, 0.05); blip(500, 0.7, "sine", 0.1 * gain, 1700, 0.15); [1568, 1318, 1568, 1318].forEach((f, i) => blip(f, 0.08, "triangle", 0.05 * gain, undefined, 0.9 + i * 0.1)); },
   respawn() { [392, 523, 659].forEach((f, i) => blip(f, 0.1, "triangle", 0.09, undefined, i * 0.07)); },
   honk(gain = 1) { blip(370, 0.35, "square", 0.08 * gain); blip(440, 0.35, "square", 0.06 * gain); },

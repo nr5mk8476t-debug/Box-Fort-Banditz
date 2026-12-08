@@ -133,6 +133,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
       themed streets' gateways, lanterns, bunting and stalls. Costs triangles, not draws: watch the budget (the
       roundabout seen from above is at the limit). The sign sheet is 4096 x 4096, 64 px rows: every NEW sign text
       takes room, so reuse texts and colours.
+    - Stage 3 (done): CARS. `rebuild/src/sim/cars.ts`: fixed loops (`ROUTES`), `carAt(i, tick)`: positions come from
+      the tick (no network). They keep RIGHT, anticlockwise round the roundabout. `Sim.traffic()` (city map only)
+      knocks down anyone in the way (`CARS` numbers; event `splat`; `sfx.fart`). Drawn by `View.drawCars` (one
+      instanced mesh). Basic on purpose: no braking, no junction rules. If a street moves, move the loops (the test
+      in `citysim.test.ts` checks every loop point is on tarmac).
     - **BLAKE'S MAP (2026-12-08, after stage 1): plan v6, DONE (`city.ts`: `grounds`, `bridge`; CHANGELOG).** Low = the blocks round the roundabout, mid = the next
       ring, high = the outer band (already how `classAt` works). NO roads cross the outer band (his red lines). Each
       landmark owns its WHOLE corner: NW THE BIG PIGGY BANK (a busy plaza or park in front), NE THE DUSTY RELIC with a

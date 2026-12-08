@@ -8,7 +8,7 @@ import { buildYard, buildPools, buildSky, rz, ryaw, ALL_PARTS } from "./world.js
 import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk } from "./geo.js";
+import { Geo, withInk, trs } from "./geo.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
@@ -72,6 +72,20 @@ export class View {
   /** every grey-box placeholder, whatever its kind: one draw */
   private boxes!: THREE.InstancedMesh;
   private boxColour: THREE.Color[] = [];
+  private cars!: THREE.InstancedMesh;
+  private carColour = [0xe0452f, 0x2f8fd0, 0xf2bd2c, 0x4fae45, 0xf7f2e6, 0x8a5ad0].map((c) => new THREE.Color(c));
+  /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
+  drawCars(list: { x: number; z: number; yaw: number; colour: number }[]) {
+    const c = this.camera.position;
+    let n = 0;
+    for (const car of list) {
+      if (n >= 32 || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
+      this.cars.setColorAt(n, this.carColour[car.colour % this.carColour.length]);
+      this.cars.setMatrixAt(n++, this.m4.compose(this.v3.set(car.x, 0, rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+    }
+    this.cars.count = n; this.cars.visible = n > 0; this.cars.instanceMatrix.needsUpdate = true;
+    if (this.cars.instanceColor) this.cars.instanceColor.needsUpdate = true;
+  }
   private lootModels = 0;
   private blobs!: THREE.InstancedMesh;
   private frames: number[] = [];
@@ -141,6 +155,17 @@ export class View {
     v.scene.add(v.stars);
     v.scene.add(v.camera);
 
+    // ---- the traffic (RB9): one toy car, drawn once for all of them, each in its own colour
+    { const g = new Geo(), white = new THREE.Color(1, 1, 1), put = (geo: THREE.BufferGeometry, x: number, y: number, z: number, color: THREE.Color, alpha = 1, rot = 0) => { g.add(geo, trs(x, y, z, 0, 0, rot), { color, alpha, flat: true }); geo.dispose(); };
+      put(new THREE.BoxGeometry(1.8, 0.75, 4.1), 0, 0.66, 0, white);
+      put(new THREE.BoxGeometry(1.62, 0.62, 2.2), 0, 1.3, -0.25, new THREE.Color(0.2, 0.26, 0.36));
+      put(new THREE.BoxGeometry(1.84, 0.16, 0.5), 0, 0.5, 2.0, new THREE.Color(0.75, 0.75, 0.75));
+      for (const sx of [-0.6, 0.6]) { put(new THREE.BoxGeometry(0.36, 0.2, 0.08), sx, 0.78, 2.06, new THREE.Color(1, 0.95, 0.7), 0); put(new THREE.BoxGeometry(0.36, 0.16, 0.08), sx, 0.78, -2.06, new THREE.Color(1, 0.2, 0.15), 0); }
+      for (const sx of [-0.92, 0.92]) for (const sz of [-1.3, 1.3]) put(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10), sx, 0.34, sz, new THREE.Color(0.1, 0.08, 0.12), 1, Math.PI / 2);
+      v.cars = new THREE.InstancedMesh(withInk(g.build(), 0.035), v.look.material(), 32);
+      v.cars.frustumCulled = false; v.cars.count = 0; v.cars.name = "cars";
+      v.cars.setColorAt(0, white);
+      v.scene.add(v.cars); }
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();
     boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });

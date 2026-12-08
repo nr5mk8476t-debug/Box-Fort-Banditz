@@ -83,3 +83,40 @@ test("the open places really are open: no building stands on a yard, and you can
   assert.ok(along() >= half, `ran through the covered passage: ${along().toFixed(1)} of ${half.toFixed(1)} m`);
   void CARRY; void PLAYER;
 });
+
+// ---- RB9: traffic
+import { CARS, CAR_COUNT, carAt, carRoutes } from "../src/sim/cars.ts";
+test("the cars keep to the tarmac: no loop passes through anything solid, and all of them fit between the kerbs", { skip }, () => {
+  const arena = yardArena(), hit = (x: number, z: number) => arena.boxes.some((b) => b.y - b.h / 2 < 1 && b.h > 0.5 && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2 && (!b.poly || inside(b.poly, x, z)));
+  assert.ok(CAR_COUNT >= 12 && CAR_COUNT <= 32, `${CAR_COUNT} cars`);
+  for (const pts of carRoutes()) for (const [x, z] of pts) {
+    assert.ok(!hit(x, z) && !hit(x + 0.95, z) && !hit(x - 0.95, z) && !hit(x, z + 0.95) && !hit(x, z - 0.95), `a car's way is clear at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    const onRoad = Math.hypot(x, z) < 45 || [0, 72, 126].some((c) => Math.abs(Math.abs(x) - c) < (c ? 3 : 4) || Math.abs(Math.abs(z) - c) < (c ? 3 : 4));
+    assert.ok(onRoad, `on a road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+  // they keep moving at their one speed, and where a car is depends only on the tick
+  const a = carAt(0, 600, { x: 0, z: 0, yaw: 0, colour: 0 }), b = carAt(0, 660, { x: 0, z: 0, yaw: 0, colour: 0 });
+  assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - CARS.speed) < 0.6);
+  assert.deepEqual(carAt(3, 12345, { x: 0, z: 0, yaw: 0, colour: 0 }), carAt(3, 12345, { x: 0, z: 0, yaw: 0, colour: 0 }));
+});
+test("stand in the road and a car sends you flying: thrown, floored, your loot on the tarmac; on the pavement you're safe", { skip }, () => {
+  const sim = new Sim(4, undefined, true);
+  sim.addPlayer("A"); sim.addPlayer("B");
+  const a = sim.players.get(0)!, b = sim.players.get(1)!;
+  // A stands where car 0 will be in a second and a half, holding the duck; B stands on the pavement beside that spot
+  const there = carAt(0, sim.tick + 90, { x: 0, z: 0, yaw: 0, colour: 0 }), fx = Math.sin(there.yaw), fz = Math.cos(there.yaw);
+  const duck = sim.items[0];
+  a.move.x = duck.x; a.move.z = duck.z - 1; sim.action(0, { seq: 1, k: "grab", item: duck.id });
+  for (let i = 0; i < 30; i++) { sim.pushInput(0, still(i + 1)); sim.step(); }
+  assert.equal(a.held, duck.id);
+  a.move.x = there.x; a.move.z = there.z; a.move.vx = a.move.vz = 0;
+  b.move.x = there.x + fz * 3.4; b.move.z = there.z - fx * 3.4; b.move.vx = b.move.vz = 0;
+  const events: string[] = [];
+  let far = 0;
+  for (let i = 0; i < 60 * 4; i++) { sim.pushInput(0, still(100 + i)); sim.pushInput(1, still(100 + i)); sim.step(); for (const e of sim.drainEvents()) events.push(e.t + ":" + ("p" in e ? e.p : "")); far = Math.max(far, Math.hypot(a.move.x - there.x, a.move.z - there.z)); assert.deepEqual(sim.check(), []); }
+  assert.ok(events.includes("splat:0"), "A was run over");
+  assert.ok(!events.includes("splat:1"), "B, on the pavement, was not");
+  assert.equal(a.held, 0, "the duck is out of A's hands");
+  assert.ok(far > 2.5, `thrown ${far.toFixed(1)} m`);
+  assert.equal(events.filter((e) => e === "splat:0").length, 1, "once: the next car doesn't hit someone still on the floor");
+});
