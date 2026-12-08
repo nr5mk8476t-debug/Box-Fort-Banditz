@@ -50,6 +50,16 @@ await eyes("08d-looking-up-at-the-middle", 0, -40, N, 0.5);
 await eyes("09-damp-street", -72, 30, N);
 await eyes("10-lucky-duck-casino", 119, -119, E + 0.78, 0.25);
 await eyes("11-the-dusty-relic", 119, 119, 0.78, 0.25);
+// every shop: from the street in front of its door, and from just inside it
+{ const shops = (await page.evaluate(() => window.__rb.map())).shops;
+  for (const sh of shops) {
+    const dx = sh.centre[0] - sh.door[0], dz = sh.centre[1] - sh.door[1], l = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
+    // (straight out from the door: the plot's front, a few metres back)
+    const out = Math.abs(dz) > Math.abs(dx) ? [sh.door[0], sh.door[1] - Math.sign(dz) * 5] : [sh.door[0] - Math.sign(dx) * 5, sh.door[1]];
+    const face = Math.abs(dz) > Math.abs(dx) ? (dz > 0 ? 0 : Math.PI) : (dx > 0 ? Math.PI / 2 : -Math.PI / 2);
+    await eyes(`shop-${sh.id}-front`, out[0], out[1], face, 0.12);
+    await eyes(`shop-${sh.id}-inside`, sh.door[0] + (dx / l) * 3.2, sh.door[1] + (dz / l) * 3.2, yaw, -0.12);
+  } }
 await cam("12-the-yards-from-above", [150, 60, -40, 100, 0, -100, 58]);
 await cam("13-the-lanes-from-above", [40, 55, 150, 100, 0, 100, 58]);
 // ---- and the game still works here: take THE GOLDEN DUCK from the market, bank it at your fort, sell it at the stall

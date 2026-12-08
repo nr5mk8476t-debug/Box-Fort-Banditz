@@ -3,7 +3,8 @@
 // shared movement code came from a left-handed engine), so everything drawn is mirrored in z here and nowhere else:
 // use `rz()` for positions and `ryaw()` for headings.
 import * as THREE from "three";
-import { YARD_PARTS, YARD_POOLS, type Mat, type Part } from "../sim/scene.js";
+import { YARD_PARTS, YARD_POOLS, PLACED, type Mat, type Part } from "../sim/scene.js";
+import { toWorld, WALL_H } from "../sim/shops.js";
 import { DRESS_PARTS, IDENTITY } from "./dress.js";
 
 /** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
@@ -73,7 +74,11 @@ function prismGeometry(poly: [number, number][], cx: number, cz: number, h: numb
   return g;
 }
 
-export function buildYard(signRect: (p: Part) => [number, number, number, number]): { chunks: THREE.BufferGeometry[]; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
+/** how near (m, to its edge) you must be before a shop's INSIDE is drawn: its stock, fittings and floor (RB7) */
+export const INSIDE_REACH = 34;
+export function buildYard(signRect: (p: Part) => [number, number, number, number]): { chunks: THREE.BufferGeometry[]; reach: number[]; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
+  // each shop's inside floor, as a box on the map: what stands in it (below the ceiling, and not its walls) is that shop's own mesh
+  const rooms = PLACED.map((s) => { const [ax, az] = toWorld(s, 0.02, 0.02), [bx, bz] = toWorld(s, s.plan.W - 0.02, s.plan.D - 0.02); return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; });
   const signs = new Geo(), roof = new Geo(), far = new Geo();
   // the map's own pieces, by the square they stand in: [outlined things, flat ground]
   const cells = new Map<string, [Geo, Geo]>();
@@ -82,7 +87,8 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
   ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
-    { const key = `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo()])); main = c[0]; ground = c[1]; }
+    { const room = p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2 ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
+      const key = room >= 0 ? `shop${room}` : `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo()])); main = c[0]; ground = c[1]; }
     // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
     const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : main;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
@@ -129,7 +135,8 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
   const chunks = [...cells.values()].map(([m, g]) => join(withInk(m.build(), INK), g.build()));
-  return { chunks, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
+  const reach = [...cells.keys()].map((k) => (k.startsWith("shop") ? INSIDE_REACH : 0));
+  return { chunks, reach, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
 }
 
 /** Night: warm pools of lantern light painted on the ground (one additive mesh, no real lights). */

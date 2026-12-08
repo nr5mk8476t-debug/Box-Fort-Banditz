@@ -4,7 +4,7 @@
 // upper floor, plus the street's own furniture and a skyline. Every piece is a Part, so it all merges into the map's
 // few meshes: dressing costs triangles, not draws. Change a plan and the dressing follows it.
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
-import { toWorld, WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
+import { toWorld, unturned, swingPart, WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
@@ -13,6 +13,14 @@ export const IDENTITY: Record<string, Identity> = {
   screwloose: { wall: 0xb5553f, trim: 0xf2c14e, awning: [0xe0452f, 0xf7efdc], floor: [0xd8d2c4, 0xc8c0ae], tile: 2, upper: 0x9c4a38, stock: [0xe0452f, 0xf2bd2c, 0x2f8f4e, 0x2a6ab0, 0x8a8f98, 0xf7f2e6], body: 0xb5733a },
   plugpray: { wall: 0x3f7fb5, trim: 0xffd23c, awning: [0xffd23c, 0x2a5aa8], floor: [0xcfd6dc, 0xbcc6cf], tile: 2, upper: 0x356a98, stock: [0x34323c, 0x9aa9b5, 0x2fb6ff, 0xe0452f, 0xf7f2e6, 0x7dff5a], body: 0x8a8f98 },
   spinsin: { wall: 0x4fb5a5, trim: 0xf7f2e6, awning: [0xf7f2e6, 0xff8fb5], floor: [0xeef4f5, 0x9fd0dc], tile: 1, upper: 0x3f9a8c, stock: [0xf7f2e6, 0x8fd3ff, 0xff8fb5, 0xffe08a], body: 0xe1e5ea },
+  wheelie: { wall: 0xd98a2b, trim: 0x2a2622, awning: [0x2a2622, 0xf2bd2c], floor: [0xcfcac0, 0xb9b3a6], tile: 2, upper: 0xb8741f, stock: [0x34323c, 0xe0452f, 0x2fb6ff, 0xf2bd2c, 0x9aa9b5], body: 0x8a8f98 },
+  rocker: { wall: 0x8a5a3c, trim: 0xf1e2b6, awning: [0x7a9a4a, 0xf1e2b6], floor: [0xc9b48f, 0xb8a27c], tile: 2, upper: 0x754a30, stock: [0xb5733a, 0x7a9a4a, 0xc8351f, 0xf1e2b6, 0x5f8fb0], body: 0x9c6a3e },
+  bass: { wall: 0x5a3f8a, trim: 0xffd23c, awning: [0x1b1420, 0xff5a8a], floor: [0x3a3640, 0x2e2a34], tile: 2, upper: 0x4a3374, stock: [0xe0452f, 0xffd23c, 0x1b1420, 0x2fb6ff, 0xf7f2e6], body: 0x2a2622 },
+  boardsilly: { wall: 0x2f9e8f, trim: 0xff7a2f, awning: [0xff7a2f, 0xf7f2e6], floor: [0xc9c4ba, 0xa9a59c], tile: 2, upper: 0x26857a, stock: [0xff7a2f, 0x7dff5a, 0xff5a8a, 0x2fb6ff, 0xf2bd2c], body: 0xb5733a },
+  bolt: { wall: 0x2a5aa8, trim: 0xffe14d, awning: [0xffe14d, 0x2a5aa8], floor: [0xb9bec4, 0xa3a9b0], tile: 2, upper: 0x234b8c, stock: [0x9aa9b5, 0x34323c, 0xffe14d, 0xe0452f, 0x2fb6ff], body: 0x8a8f98 },
+  carat: { wall: 0xf1ead8, trim: 0xc9a227, awning: [0x14463a, 0xc9a227], floor: [0x14463a, 0x103a30], tile: 2, upper: 0xe0d6bd, stock: [0xc9a227, 0xf7f2e6, 0x8fd3ff, 0xff8fb5], body: 0x3a2a20 },
+  sofa: { wall: 0xe9e2d2, trim: 0x2a2622, awning: [0x2a2622, 0xe9e2d2], floor: [0xd9cfbb, 0xcabfa8], tile: 3, upper: 0xd6cdb8, stock: [0xc9a227, 0x8e1f2e, 0x2a6ab0, 0xf7f2e6, 0x14463a], body: 0x5a4636 },
+  richsounds: { wall: 0x2a2a3a, trim: 0xc9a227, awning: [0xc9a227, 0x1b1420], floor: [0x3a2030, 0x321a28], tile: 2, upper: 0x232331, stock: [0x1b1420, 0xc9a227, 0x9aa9b5, 0xf7f2e6], body: 0x1b1420 },
   tickedoff: { wall: 0xe7dcc0, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0xd4c8a8, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
@@ -168,6 +176,6 @@ function dressStreet() {
   for (let z = -52; z <= 22; z += 15) { tower(-E - 14 - (i % 2) * 5, z, 10, 12, 13 + ((i * 3) % 5) * 5, cols[i % 6], i); i++; tower(E + 14 + (i % 2) * 5, z + 5, 10, 12, 15 + ((i * 7) % 5) * 4, cols[i % 6], i); i++; }
 }
 
-for (const s of PLACED) dressShop(s);
+for (const s of PLACED) { const from = parts.length; dressShop(unturned(s)); for (let i = from; i < parts.length; i++) swingPart(s, parts[i]); }
 if (MAP === "yard") dressStreet(); // (the city furnishes its own streets: sim/cityscene.ts)
 export const DRESS_PARTS: Part[] = parts;

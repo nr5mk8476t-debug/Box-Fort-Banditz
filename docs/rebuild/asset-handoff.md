@@ -63,6 +63,12 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB7 (game, 2026-12-08): **all twelve shops are open in the city** (`docs/rebuild/RB7-twelve-shops.md`), so the loot
+  for the other eight shops is on shelves now: their 55 ids from `loot.json`, unchanged. Things I noticed while placing
+  them: `the_commuter` is 2.2 m wide (it needs a 2.4 m door, which Board Silly has); heave items stand on the floor,
+  not on fixtures. Still wanted from the workshop, in order: the shop fixture kit (the fixtures are grey boxes dressed
+  in code), the low-detail Bandit for crowds (passers-by are next), the rigged Bandit. New asks coming from Blake's
+  answers, NOT to start until he confirms where they go: a police station, a bowling alley, slow cars, cops.
 - RB5 (game): loot can now be **thrown, punted and bounced** (`docs/rebuild/RB5-slapstick.md`). Nothing to change in
   your models. Two things the game now reads from them: a loose thing's collision ball is HALF ITS HEIGHT (clamped
   8 to 45 cm), so a model's origin must stay at its base or it will rest sunk into the floor; and how bouncy it is

@@ -5,7 +5,8 @@
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
 import { buildCity, clip, inside, CITY, OPEN, BUILT, type Plot, type Pt } from "./city.js";
-import { SHOPS, WALL_T, type PlacedShop } from "./shops.js";
+import { WALL_T, type PlacedShop } from "./shops.js";
+import { ALL_SHOPS } from "./shops2.js";
 import { P, signPart, emitShop, makeOut, type Mat, type Part, type Out, type MapMeta } from "./parts.js";
 
 const R = Math.PI / 180;
@@ -186,8 +187,9 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     if (OPEN.has(pl.kind) && pl.kind !== "arcade") { furnish(pl); continue; }
     if (pl.kind === "shop" && BUILT.has(pl.id)) {
       // a shop with a floorplan: stood on the north side of its plot, its door to the street
-      const sp = SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly);
-      const s: PlacedShop = { plan: sp, xEast: (b.x0 + b.x1) / 2 + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T };
+      // (it faces the street on the side of its block nearest the middle: north in the south of the map, south in the north)
+      const sp = ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
+      const s: PlacedShop = pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
       emitShop(s, out);
       continue;

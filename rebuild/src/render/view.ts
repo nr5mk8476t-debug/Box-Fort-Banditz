@@ -27,6 +27,8 @@ const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160, MAX_STARS = 64;
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
+/** how far off (m) a loose or shelved thing is still drawn */
+export const LOOT_REACH = 55;
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
@@ -115,7 +117,7 @@ export class View {
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
     mapGroup.name = "map";
-    for (const g of yard.chunks) mapGroup.add(new THREE.Mesh(g, v.look.material()));
+    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; mapGroup.add(m); });
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.roofs = new THREE.Mesh(yard.roof, v.look.material());
     v.roofs.name = "roofs";
@@ -241,7 +243,7 @@ export class View {
     // ---- the map: squares further off than the haze reaches aren't drawn
     if (eye) this.look.haze(this.scene, 1);
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < far; } }
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < (m.userData.reach || far); } }
     // ---- the camera
     const want = eye && eye.knocked && pratfallOn ? 1 : 0;
     this.pratfall += (want - this.pratfall) * Math.min(1, dt * (want ? 9 : 5));
@@ -300,6 +302,8 @@ export class View {
     let nBox = 0;
     for (const it of items) {
       if (it.hidden) continue;
+      // (RB7: things further off than this aren't drawn: a shop's stock can't be seen from across the city)
+      if (!it.inMyHands && this.camera.position.y < 45 && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
       const l = this.loot[it.kind], k = LOOT[it.kind];
       if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
       let x = it.x, y = it.y, z = it.z, yaw = it.yaw;

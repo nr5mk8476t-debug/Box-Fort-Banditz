@@ -1,13 +1,15 @@
 // The four shops' floorplans, measured (Blake's rules: docs/rebuild/shops-plan.md). Run before anything is decorated.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHOPS, solids, doorPoints } from "../src/sim/shops.ts";
+import { solids, doorPoints } from "../src/sim/shops.ts";
 import { analyse, path, cellOf, BODY, TWO_ABREAST } from "../src/sim/shopcheck.ts";
-import { PLACED, YARD, yardArena, LOOT_SPAWNS, KEEPERS } from "../src/sim/scene.ts";
+import { PLACED, YARD, yardArena, LOOT_SPAWNS, KEEPERS, MAP } from "../src/sim/scene.ts";
 import { LOOT, MATERIALS, kindOf, carryRadius } from "../src/sim/loot.ts";
 import { walkRoute } from "./walk.ts";
 
-for (const plan of SHOPS) {
+// (the yard map has the first four; the city, run with BFB_MAP=city, has all twelve, some of them turned round)
+const yardOnly = MAP === "yard" ? false : "the yard map only";
+for (const plan of PLACED.map((s) => s.plan)) {
   const rep = analyse(plan);
   test(`${plan.name}: every loot spot can be reached, nothing required is a dead end, the main aisle takes two abreast`, () => {
     assert.deepEqual(rep.problems, []);
@@ -48,7 +50,7 @@ for (const plan of SHOPS) {
   });
 }
 
-test("the street: shops don't overlap, they sit inside the map, and every material can be found in the first batch", () => {
+test("the street: shops don't overlap, they sit inside the map, and every material can be found in the first batch", { skip: yardOnly }, () => {
   const spans = PLACED.map((s) => [s.xEast - s.plan.W - 0.3, s.xEast + 0.3]).sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] - spans[i - 1][1] >= 3, `an alley of at least 3 m between shops (${(spans[i][0] - spans[i - 1][1]).toFixed(1)})`);
   assert.ok(spans[0][0] > -YARD.east + 3 && spans[spans.length - 1][1] < YARD.east - 3);
@@ -60,7 +62,7 @@ test("the street: shops don't overlap, they sit inside the map, and every materi
   assert.ok(yardArena().boxes.length > 100);
 });
 
-test("cash and salvage are separate decisions: the best seller isn't the best builder", () => {
+test("cash and salvage are separate decisions: the best seller isn't the best builder", { skip: yardOnly }, () => {
   const perCash = [...LOOT].sort((a, b) => b.cash - a.cash)[0];
   const total = (k: (typeof LOOT)[number]) => (k.salvage.wood ?? 0) + (k.salvage.metal ?? 0) + (k.salvage.electronics ?? 0) + (k.salvage.rubber ?? 0);
   const perBuild = [...LOOT].sort((a, b) => total(b) - total(a))[0];

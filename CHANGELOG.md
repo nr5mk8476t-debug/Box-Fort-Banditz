@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB7: all twelve shops open (2026-12-08)
+
+Blake: next = "the other eight shops".
+- **Eight new shops, planned from his brief and checked like the first four:** WHEELIE DODGY CYCLES, OFF YOUR ROCKER,
+  BASS & DISORDER, BOARD SILLY, BOLT FROM THE BLUE, CARAT & RUN, SOFA SO GOOD, RICH SOUNDS, POOR DECISIONS. Each has
+  its layout, two or three doors, its centrepiece and joke, its keeper (and a guard in the high shops), and the asset
+  chat's loot on the shelves.
+- **A shop plan can now face any way** (`PlacedShop.turn`), so every quarter of the city has an open low, mid and
+  high shop.
+- **Performance:** drawing every shop's stock from everywhere doubled the cost, so loot beyond 55 m and shop insides
+  beyond 34 m are no longer drawn. From your fort: 42 draws and 242 thousand triangles (56 and 240 thousand before,
+  with four shops). Software renderer, so relative only.
+- **Tests:** 162 headless pass (all twelve shops walked with the real movement in the city; each plan stood facing
+  all four ways). Details, limits and Blake's answers for the next updates: `docs/rebuild/RB7-twelve-shops.md`.
+  Pictures: `screenshots/rb7/`.
+
 ## RB6.1 (plan v4): the city closes in (2026-12-07)
 
 Blake: "need more taller buildings... you spawn in the middle and you're overwhelmed by different sized buildings...

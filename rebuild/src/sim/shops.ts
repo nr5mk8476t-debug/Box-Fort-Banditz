@@ -24,8 +24,8 @@ export interface ShopPlan {
 }
 export const WALL_T = 0.3, WALL_H = 3.2;
 
-const F = (kind: FixtureKind, u: number, v: number, w: number, d: number, h: number, label?: string): Fixture => ({ kind, u, v, w, d, h, label });
-const wall = (u: number, v: number, w: number, d: number, h = WALL_H) => F("wall", u, v, w, d, h);
+export const F = (kind: FixtureKind, u: number, v: number, w: number, d: number, h: number, label?: string): Fixture => ({ kind, u, v, w, d, h, label });
+export const wall = (u: number, v: number, w: number, d: number, h = WALL_H) => F("wall", u, v, w, d, h);
 
 export const SCREW_LOOSE: ShopPlan = {
   id: "screwloose", name: "SCREW LOOSE HARDWARE", tier: "low", kind: "hardware", layout: "U-shaped route", W: 16, D: 14,
@@ -153,11 +153,32 @@ export const TICKED_OFF: ShopPlan = {
 export const SHOPS: ShopPlan[] = [PLUG_PRAY, SCREW_LOOSE, SPIN_SIN, TICKED_OFF];
 
 /** A shop standing on the street: its plan, and the world x of the inside's EAST face and z of the inside's FRONT face. */
-export interface PlacedShop { plan: ShopPlan; xEast: number; zFront: number }
-/** plan (u, v) -> world (x, z). The shops face north onto the street, so walking in is walking south: your right is west. */
-export const toWorld = (s: PlacedShop, u: number, v: number): [number, number] => [s.xEast - u, s.zFront - v];
+/**
+ * `turn` (RB7) is how many quarter turns the shop is swung about that front-east corner: 0 = its door faces north (+z),
+ * 1 = west, 2 = south, 3 = east. A plan is always DRAWN facing north; only where it stands turns.
+ */
+export interface PlacedShop { plan: ShopPlan; xEast: number; zFront: number; turn?: 0 | 1 | 2 | 3 }
+const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
+/** plan (u, v) -> world (x, z). Unturned, a shop faces north onto the street, so walking in is walking south: your right is west. */
+export const toWorld = (s: PlacedShop, u: number, v: number): [number, number] => { const t = s.turn ?? 0; return [s.xEast - u * COS[t] + v * SIN[t], s.zFront - u * SIN[t] - v * COS[t]]; };
 /** a plan direction -> a world heading (yaw 0 looks along +z) */
-export const toYaw = (du: number, dv: number): number => Math.atan2(-du, -dv);
+export const toYaw = (du: number, dv: number, s?: PlacedShop): number => Math.atan2(-du, -dv) - ((s?.turn ?? 0) * Math.PI) / 2;
+/** the same shop standing unturned (what the builders draw in), and the swing that puts a point or a piece where it really is */
+export const unturned = (s: PlacedShop): PlacedShop => ({ ...s, turn: 0 });
+export function swing(s: PlacedShop, x: number, z: number): [number, number] {
+  const t = s.turn ?? 0, dx = x - s.xEast, dz = z - s.zFront;
+  return [s.xEast + dx * COS[t] - dz * SIN[t], s.zFront + dx * SIN[t] + dz * COS[t]];
+}
+/** Swing a piece built for the unturned shop. Solid pieces stay square to the map (their sides swap); the rest are turned. */
+export function swingPart<T extends { x: number; z: number; w: number; d: number; ry?: number; rx?: number; rz?: number; solid?: boolean; shape?: string }>(s: PlacedShop, p: T): T {
+  const t = s.turn ?? 0;
+  if (!t) return p;
+  [p.x, p.z] = swing(s, p.x, p.z);
+  const plain = !p.rx && !p.ry && !p.rz && p.shape !== "sign";
+  if (plain) { if (t % 2) { const w = p.w; p.w = p.d; p.d = w; } }
+  else p.ry = (p.ry ?? 0) - (t * Math.PI) / 2;
+  return p;
+}
 
 /** Every solid piece of a shop in plan coordinates: the outer walls (cut for the doors) and the fixtures. */
 export function solids(p: ShopPlan): Fixture[] {

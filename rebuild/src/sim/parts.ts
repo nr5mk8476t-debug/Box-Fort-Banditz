@@ -1,7 +1,7 @@
 // The pieces a map is made of (RB6: split out of scene.ts so the yard and the city can both be built from them):
 // what a part is, and how a SHOP is turned from its measured plan into parts, staff posts and stock.
 // No engine imports here: the headless tests use this file too.
-import { solids, toWorld, toYaw, WALL_H, WALL_T, type PlacedShop, type ShopPlan } from "./shops.js";
+import { solids, toWorld, toYaw, unturned, swing, swingPart, WALL_H, WALL_T, type PlacedShop, type ShopPlan } from "./shops.js";
 import { kindOf } from "./loot.js";
 
 /** A surface, by name. The renderer decides what a name looks like. */
@@ -65,7 +65,17 @@ export const signPart = (x: number, y: number, z: number, w: number, h: number, 
 
 const WALLMAT: Record<ShopPlan["tier"], Mat> = { low: "wallLow", mid: "wallMid", high: "wallHigh" };
 /** One shop, from its plan: floor, walls and fixtures (grey boxes: the dressing goes on top), signs, staff posts, stock. */
-export function emitShop(s: PlacedShop, out: Out) {
+export function emitShop(placed: PlacedShop, out: Out) {
+  // (built as if the shop faced north, then swung to where it really stands: see PlacedShop.turn)
+  const s = unturned(placed), mine = makeOut();
+  buildShop(s, mine);
+  const q = ((placed.turn ?? 0) * Math.PI) / 2;
+  for (const p of mine.parts) out.parts.push(swingPart(placed, p));
+  for (const p of mine.pools) { [p.x, p.z] = swing(placed, p.x, p.z); out.pools.push(p); }
+  for (const k of mine.keepers) { [k.x, k.z] = swing(placed, k.x, k.z); k.yaw -= q; out.keepers.push(k); }
+  for (const l of mine.loot) { [l.x, l.z] = swing(placed, l.x, l.z); out.loot.push(l); }
+}
+function buildShop(s: PlacedShop, out: Out) {
   const add = (...p: Part[]) => { out.parts.push(...p); };
   const sign = (...a: Parameters<typeof signPart>) => add(signPart(...a));
   const { pools, keepers, loot } = out;

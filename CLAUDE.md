@@ -114,7 +114,22 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     dead ends, shop back doors; low = worn brick and tin, mid = tidy with awnings, high = pale stone and gold; stay
     350 m. In `city.ts`: `row()` splits each lot into buildings, `Plot.cls` / `classAt` is the class by ring,
     `plan.arches`, kind `arcade`. Don't widen streets or thin the buildings without asking him.
-  - Next: rotatable shop plans (so shops face any street), the other eight floorplans, the crowd benchmark on his PC.
+- **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
+  - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
+    four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in
+    `main.ts` (`STAFF_OUTFIT`).
+  - `PlacedShop.turn` (0 north, 1 west, 2 south, 3 east). Builders draw the shop unturned (`unturned(s)`) and
+    `swingPart` / `swing` put the pieces in place; `toWorld` and `toYaw(du, dv, s)` already turn. Solid pieces must
+    stay plain boxes (no `ry`).
+  - `test/shops.test.ts` checks whatever the loaded map has placed: four in the yard, twelve with `BFB_MAP=city`
+    (`npm run rb:test` runs both). `test/turn.test.ts` stands each plan all four ways.
+  - Cost rules: loot beyond `LOOT_REACH` (55 m) and a shop's inside beyond `INSIDE_REACH` (34 m) aren't drawn.
+- **Blake's answers for what comes next (RB7 doc, the last section):** day 3 min + night 1 min 30; staff by class
+  (low chases, mid calls the cops, high alarms and shutters); caught = 20 s in jail with the lock-picking game as in
+  the OLD game, and "a really cool police station"; you WIN by becoming mayor with AURA from a daily list of goofy
+  tasks broadcast to everyone (gone once someone does one); BUY sells carrying gear, movement gear, silly weapons;
+  more passers-by who react; a few slow cars. He has asked for a police station and (in an aura example) a bowling
+  alley: ask where they go before adding them.
 - **Waiting on Blake:** a play of `/v2/` and his verdict on the FEEL of RB5 (slide length, punch timing, throw
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
   Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).

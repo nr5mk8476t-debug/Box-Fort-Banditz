@@ -71,7 +71,7 @@ const SHOPS: Record<Tier, [string, string, number, number][]> = {
  * can't be turned yet, so each of these gets a plot on the NORTH side of its block, sized to the plan, with the street
  * in front of it. The other eight are shells with their sign up until their plans are drawn.
  */
-export const BUILT: ReadonlySet<string> = new Set(["screwloose", "plugpray", "spinsin", "tickedoff"]);
+export const BUILT: ReadonlySet<string> = new Set(Object.values(SHOPS).flat().map(([id]) => id)); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
 export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries(Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]));
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
