@@ -63,6 +63,14 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- RB11 (game, 2026-12-08): **four more shops are open, with 33 loot ids that have no models.** Blake asked for a
+  bowling alley with an arcade (BOWL MOVEMENT), a tattoo parlour (INKOMPETENT TATTOOS), a sports shop (BALLS UP
+  SPORTS) and a designer bag shop (HANDBAGS AT DAWN). The ids, names, carry tiers, scraps and the SIZE each plan
+  assumes are in `rebuild/tools/loot-wanted.json` (shop ids `bowl_movement`, `inkompetent`, `balls_up`,
+  `handbags_at_dawn`). When you model one, add it to `models/loot/loot.json` under the same id and keep close to that
+  size (the aisle and door checks used it); your entry then replaces mine. Centrepieces: `the_golden_pin` (a 1.6 m
+  gold bowling pin), `chair_of_regret` (a tattoo chair), `participation_trophy` (a 1.8 m cup), `the_overnight_bag`
+  (a handbag 1.6 m long). Also new in the shops and still boxes dressed in code: arcade cabinets, bowling lanes.
 - RB7 (game, 2026-12-08): **all twelve shops are open in the city** (`docs/rebuild/RB7-twelve-shops.md`), so the loot
   for the other eight shops is on shelves now: their 55 ids from `loot.json`, unchanged. Things I noticed while placing
   them: `the_commuter` is 2.2 m wide (it needs a 2.4 m door, which Board Silly has); heave items stand on the floor,

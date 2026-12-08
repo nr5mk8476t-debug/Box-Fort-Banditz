@@ -2,6 +2,7 @@
 // four in shops.ts: drawn as you walk in, `u` to your right, `v` into the shop. Every one is measured by the same
 // checks (sim/shopcheck.ts, test/shops.test.ts) before it is dressed.
 import { F, wall, SHOPS, type ShopPlan } from "./shops.js";
+import { NEW_SHOPS } from "./shops3.js";
 
 /** a waist-high partition: it blocks your feet, not the keeper's eyes */
 const half = (u: number, v: number, w: number, d: number) => wall(u, v, w, d, 1.2);
@@ -244,6 +245,6 @@ export const RICH_SOUNDS: ShopPlan = {
   staff: [{ u: 13.8, v: 0, w: 4.0, d: 1.5 }],
 };
 
-/** the second batch, and all twelve */
+/** the second batch, and every shop (the third batch, RB11, is shops3.ts) */
 export const MORE_SHOPS: ShopPlan[] = [WHEELIE, ROCKER, BASS, BOARD_SILLY, BOLT, CARAT, SOFA, RICH_SOUNDS];
-export const ALL_SHOPS: ShopPlan[] = [...SHOPS, ...MORE_SHOPS];
+export const ALL_SHOPS: ShopPlan[] = [...SHOPS, ...MORE_SHOPS, ...NEW_SHOPS];

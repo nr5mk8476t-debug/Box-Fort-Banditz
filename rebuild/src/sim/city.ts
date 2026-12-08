@@ -47,6 +47,8 @@ export interface Plot {
   /** its front door (shops and landmarks) */
   door: { x: number; z: number };
   floors: number;
+  /** (a shop) its door faces east or west, towards the middle, not north or south */
+  faceX?: boolean;
   /** the class of its part of town (by distance out): every building dresses as its class */
   cls: Tier;
 }
@@ -71,8 +73,22 @@ const SHOPS: Record<Tier, [string, string, number, number][]> = {
  * can't be turned yet, so each of these gets a plot on the NORTH side of its block, sized to the plan, with the street
  * in front of it. The other eight are shells with their sign up until their plans are drawn.
  */
-export const BUILT: ReadonlySet<string> = new Set(Object.values(SHOPS).flat().map(([id]) => id)); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
-export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries(Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]));
+/**
+ * RB11 (Blake: a bowling alley, a tattoo parlour "in the medium district", a sports store, a fancy bags store): four
+ * more, ONE A QUARTER (district order: NE, NW, SE, SW), each on a block the first twelve don't use:
+ *   ring   = the mid block beside Binbag Avenue, facing the first ring street;
+ *   avenue = the mid block beside Trolley Road, facing it;
+ *   fan    = the piece of the roundabout's block beside Binbag Avenue, facing the avenue (it faces EAST or WEST);
+ *   band   = the outer band's side arm, facing the outer ring street (east or west too).
+ */
+const EXTRA: [Tier, string, string, number, number, "ring" | "avenue" | "fan" | "band"][] = [
+  ["mid", "bowl", "BOWL MOVEMENT", 24, 22, "ring"],
+  ["high", "handbags", "HANDBAGS AT DAWN", 18, 18, "band"], // (on Little Italy)
+  ["low", "ballsup", "BALLS UP SPORTS", 16, 16, "fan"],
+  ["mid", "ink", "INKOMPETENT TATTOOS", 12, 16, "avenue"],
+];
+export const BUILT: ReadonlySet<string> = new Set([...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id)); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
+export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]])]);
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
   ["museum", "THE DUSTY RELIC"],
@@ -218,6 +234,7 @@ export function buildCity(seed = 350): CityPlan {
     const mid2 = (v: number) => v > RING[0] && v < RING[1];
     const inBand = (tier: Tier, p: Pt[]) => { const [cu, cv] = centre(p); return tier === "low" ? cu < RING[0] && cv < RING[0] : tier === "mid" ? mid2(cu) && mid2(cv) : (cv > RING[1] && (qi === 2 ? cu > M : cu < M)); };
     const shopLot = new Map<Tier, Pt[]>();
+    let extraLot: Pt[] = [];
     /** Once the streets are in (the blocks exist) and before the alleys: each shop takes a piece of its block big enough for its floor and a yard. */
     const reserve = () => {
       // the inner block wraps round the roundabout: it becomes three pieces fanned round it, each cut straight
@@ -251,6 +268,22 @@ export function buildCity(seed = 350): CityPlan {
         if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
         shopLot.set(tier, plot);
         // what's left of the block goes back in the pool (with a back lane's width off the shop)
+        const rest = [band(block, -1e9, s0 - lane, alongU), band(block, s1 + lane, 1e9, alongU), band(strip, -1e9, c0 - lane, !alongU), band(strip, c1 + lane, 1e9, !alongU)];
+        lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
+      }
+      { // RB11: this quarter's extra shop (see EXTRA): a strip on the side of its block that faces the middle
+        const [tier, , name, w, d, where] = EXTRA[qi];
+        const k = lots.findIndex((p) => { const [cu, cv] = centre(p); return where === "ring" ? cu < RING[0] && mid2(cv) : where === "avenue" ? mid2(cu) && cv < RING[0] : where === "band" ? cu > RING[1] && cv < RING[0] : cu < RING[0] && cv < RING[0] && angle(p) > 60; });
+        if (k < 0) throw new Error(`${q.name}: no block for ${name}`);
+        const block = lots[k], us = block.map((p) => p[0]), vs = block.map((p) => p[1]);
+        const u0 = Math.min(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+        const alongU = where === "band" || where === "fan", deep = d + 3.6, wide = w + (tier === "low" ? 1.6 : 2.4), lane = 1.7;
+        const s0 = alongU ? u0 : v0, s1 = s0 + deep;
+        const c0 = where === "fan" ? v1 - wide : where === "band" ? v0 + 24 : Math.max(...us) - wide - 3, c1 = c0 + wide; // (the mid ones: the far end of the block, so they are a mid shop's distance from home)
+        const band = (p: Pt[], lo: number, hi: number, u: boolean) => clip(clip(p, u ? 1 : 0, u ? 0 : 1, lo), u ? -1 : 0, u ? 0 : -1, -hi);
+        const strip = band(block, s0, s1, alongU), plot = band(strip, c0, c1, !alongU);
+        if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
+        extraLot = plot;
         const rest = [band(block, -1e9, s0 - lane, alongU), band(block, s1 + lane, 1e9, alongU), band(strip, -1e9, c0 - lane, !alongU), band(strip, c1 + lane, 1e9, !alongU)];
         lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
       }
@@ -329,6 +362,10 @@ export function buildCity(seed = 350): CityPlan {
       add(p, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
     };
     pick("low"); pick("mid"); pick("high");
+    { const [tier, id, name, , , where] = EXTRA[qi], us = extraLot.map((c) => c[0]), vs = extraLot.map((c) => c[1]), faceX = where === "band" || where === "fan";
+      const door: Pt = faceX ? [Math.min(...us) - 1.8, (Math.min(...vs) + Math.max(...vs)) / 2] : [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
+      add(extraLot, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
+      if (faceX) plots[plots.length - 1].faceX = true; }
     // everything else. Each lot is a ROW of buildings, not one: split along its length into fronts 9 to 16 m wide,
     // mostly wall to wall, now and then with a squeeze-through gap (1.5 m) or a lane (3 m) between, some of those
     // bridged over as an archway. A deep lot is split again back to back. Then each building steps back from its

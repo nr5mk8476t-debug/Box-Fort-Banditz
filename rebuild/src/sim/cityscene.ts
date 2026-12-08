@@ -277,7 +277,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
         if (yard.length >= 3) add(prism(yard, 0, 0.016, "tarmac", { flat: true, tint: 0.84 }));
         for (let k = 0; k < 3; k++) add(P("ball", b.x0 + 0.8 + k * 0.55, 0.28, back, 0.66, 0.56, 0.66, "black", { tint: 1.4 }));
         add(P("box", b.x1 - 0.7, 0.3, back, 0.6, 0.6, 0.6, "crate")); add(P("box", b.x1 - 0.6, 0.82, back, 0.44, 0.44, 0.44, "cardboard")); }
-      const s: PlacedShop = pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
+      const mz = (b.z0 + b.z1) / 2;
+      const s: PlacedShop = pl.faceX ? (pl.cx > 0 ? { plan: sp, xEast: b.x0 + 1.1 + WALL_T, zFront: mz + sp.W / 2, turn: 1 } : { plan: sp, xEast: b.x1 - 1.1 - WALL_T, zFront: mz - sp.W / 2, turn: 3 }) : pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
       emitShop(s, out);
       continue;

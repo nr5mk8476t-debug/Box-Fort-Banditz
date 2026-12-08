@@ -2,7 +2,8 @@
 // same place are compared: the plan's own points sent through toWorld, and the built pieces after they are swung.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHOPS, solids, toWorld, toYaw, type PlacedShop } from "../src/sim/shops.ts";
+import { solids, toWorld, toYaw, type PlacedShop } from "../src/sim/shops.ts";
+import { ALL_SHOPS as SHOPS } from "../src/sim/shops2.ts";
 import { emitShop, makeOut } from "../src/sim/parts.ts";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;

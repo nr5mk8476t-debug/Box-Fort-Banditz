@@ -166,7 +166,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     - Stage C (done): `CARS.keep` ("right"; the loops always had an oncoming lane), four car kinds (`View.drawCars`,
       one instanced mesh each); passers-by are `sim/crowd.ts` (`Crowd`: positions from the tick, `hit(i, tick)` on
       the host and, via the `npc` event, on every client). Pictures: `node tests/rb-car-shots.mjs <dir>`.
-    - Next: trim the view above the roundabout (750k triangles, budget 700k); rerun the e2e; ask Blake which side
+    - Next: trim the view above the roundabout (795k triangles after RB11, budget 700k); ask Blake which side
       the cars keep to.
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
@@ -178,6 +178,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `test/shops.test.ts` checks whatever the loaded map has placed: four in the yard, twelve with `BFB_MAP=city`
     (`npm run rb:test` runs both). `test/turn.test.ts` stands each plan all four ways.
   - Cost rules: loot beyond `LOOT_REACH` (55 m) and a shop's inside beyond `INSIDE_REACH` (34 m) aren't drawn.
+- **RB11 (done): four more shops, sixteen open.** BOWL MOVEMENT (mid, a bowling alley and arcade), INKOMPETENT
+  TATTOOS (mid), BALLS UP SPORTS (low), HANDBAGS AT DAWN (high): `rebuild/src/sim/shops3.ts` (`NEW_SHOPS`; in
+  `ALL_SHOPS`). One a quarter, placed by `EXTRA` in `city.ts` on blocks the first twelve don't use; `Plot.faceX` = the
+  door faces east or west (turn 1 or 3 in `cityscene.ts`).
+  - A plan can have `decor` (drawn, never solid: lanes, carpets, neon) and the fixture kind `cabinet` (arcade).
+  - Their 33 loot ids have no models: `rebuild/tools/loot-wanted.json`, merged by `tools/loot-sync.ts` (the
+    workshop's `loot.json` wins once it has the id). Plans drawn with `BFB_MAP=city npx tsx tools/shop-report.ts new`.
+  - Waiting on Blake: a walk round the four; whether the bowling lanes should score (an aura task later).
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

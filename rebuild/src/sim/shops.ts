@@ -6,7 +6,7 @@ export type Side = "front" | "back" | "left" | "right";
 export interface Door { side: Side; at: number; w: number; kind: "entrance" | "side" | "staff" | "loading" | "roller"; name: string }
 /** a box on the floor: u,v = its near-left corner; w along u, d along v, h tall */
 export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string }
-export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate";
+export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet";
 export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
@@ -21,7 +21,11 @@ export interface ShopPlan {
   keeper: Post; guard?: Post;
   /** staff-only floor (painted differently) */
   staff: { u: number; v: number; w: number; d: number }[];
+  /** (RB11) things drawn that are never solid: painted floors (a bowling lane, a runway carpet), neon, wall art. A box
+   *  from height `y`, `h` tall; `ink` gives it an outline; `glow` lights it at night. */
+  decor?: Decor[];
 }
+export interface Decor { u: number; v: number; w: number; d: number; y: number; h: number; color: number; glow?: boolean; ink?: boolean }
 export const WALL_T = 0.3, WALL_H = 3.2;
 
 export const F = (kind: FixtureKind, u: number, v: number, w: number, d: number, h: number, label?: string): Fixture => ({ kind, u, v, w, d, h, label });

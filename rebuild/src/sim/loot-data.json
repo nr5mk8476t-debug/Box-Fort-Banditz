@@ -1604,5 +1604,614 @@
   ],
   "model": true,
   "tris": 3472
+ },
+ {
+  "id": "tennis_balls",
+  "name": "TUBE OF TENNIS BALLS",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.1,
+   0.24,
+   0.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "football",
+  "name": "SLIGHTLY FLAT FOOTBALL",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.28,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "cricket_bat",
+  "name": "CRICKET BAT",
+  "carry": "hands",
+  "salvage": {
+   "wood": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.12,
+   0.08,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "boxing_gloves",
+  "name": "BOXING GLOVES",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.36,
+   0.2,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "dumbbell",
+  "name": "DUMBBELL",
+  "carry": "hands",
+  "salvage": {
+   "metal": 3
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.18,
+   0.18,
+   0.42
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "golf_bag",
+  "name": "BAG OF GOLF CLUBS",
+  "carry": "heave",
+  "salvage": {
+   "metal": 3,
+   "rubber": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.4,
+   1.2,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "exercise_bike",
+  "name": "EXERCISE BIKE (NEVER USED)",
+  "carry": "heave",
+  "salvage": {
+   "metal": 5,
+   "rubber": 2,
+   "electronics": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.55,
+   1.2,
+   1.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "participation_trophy",
+  "name": "THE PARTICIPATION TROPHY",
+  "carry": "drag",
+  "salvage": {
+   "metal": 9
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.9,
+   1.8,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "bowling_pin",
+  "name": "BOWLING PIN",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.12,
+   0.38,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "bowling_ball",
+  "name": "BOWLING BALL",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 3
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.26,
+   0.26,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "bowling_shoes",
+  "name": "RENTAL SHOES (STILL WARM)",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.24,
+   0.12,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "prize_tickets",
+  "name": "ROLL OF PRIZE TICKETS",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.16,
+   0.16,
+   0.08
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "arcade_joystick",
+  "name": "ARCADE JOYSTICK",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.14,
+   0.2,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "claw_teddy",
+  "name": "CLAW MACHINE TEDDY",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.3,
+   0.38,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "arcade_cabinet",
+  "name": "ARCADE CABINET",
+  "carry": "drag",
+  "salvage": {
+   "electronics": 6,
+   "wood": 4
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.7,
+   1.7,
+   0.8
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "the_golden_pin",
+  "name": "THE GOLDEN PIN",
+  "carry": "drag",
+  "salvage": {
+   "metal": 8,
+   "wood": 2
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   0.6,
+   1.6,
+   0.6
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "tattoo_gun",
+  "name": "TATTOO GUN",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1,
+   "electronics": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.08,
+   0.14,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "ink_bottles",
+  "name": "BOX OF INKS",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.2,
+   0.12,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "flash_sheet",
+  "name": "FLASH SHEET (MISSPELT)",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.3,
+   0.4,
+   0.03
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "piercing_tray",
+  "name": "TRAY OF PIERCINGS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.3,
+   0.05,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "neon_open_sign",
+  "name": "NEON 'OPEN' SIGN",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 2,
+   "metal": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.6,
+   0.3,
+   0.08
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "practice_arm",
+  "name": "PRACTICE ARM",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 3
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.14,
+   0.14,
+   0.6
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "artists_stool",
+  "name": "ARTIST'S STOOL",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "rubber": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.4,
+   0.55,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "chair_of_regret",
+  "name": "THE CHAIR OF REGRET",
+  "carry": "drag",
+  "salvage": {
+   "metal": 6,
+   "rubber": 3
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   0.75,
+   1.1,
+   1.7
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "coin_purse",
+  "name": "COIN PURSE",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.12,
+   0.1,
+   0.06
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "silk_scarf",
+  "name": "SILK SCARF",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.24,
+   0.06,
+   0.24
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "clutch_bag",
+  "name": "CLUTCH BAG",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.26,
+   0.14,
+   0.06
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "it_bag",
+  "name": "THE 'IT' BAG",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 2,
+   "metal": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.38,
+   0.3,
+   0.16
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "small_dog_bag",
+  "name": "BAG FOR A VERY SMALL DOG",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.42,
+   0.32,
+   0.22
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "hat_box",
+  "name": "HAT BOX",
+  "carry": "hands",
+  "salvage": {
+   "wood": 1,
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.4,
+   0.28,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "monogram_suitcase",
+  "name": "MONOGRAMMED SUITCASE",
+  "carry": "heave",
+  "salvage": {
+   "luxury": 3,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.5,
+   0.7,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "steamer_trunk",
+  "name": "STEAMER TRUNK",
+  "carry": "drag",
+  "salvage": {
+   "wood": 5,
+   "luxury": 4,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.6,
+   0.6,
+   1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "the_overnight_bag",
+  "name": "THE OVERNIGHT BAG",
+  "carry": "drag",
+  "salvage": {
+   "luxury": 8,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centre": true,
+  "size": [
+   1.1,
+   1.2,
+   1.6
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

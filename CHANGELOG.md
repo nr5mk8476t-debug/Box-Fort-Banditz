@@ -2,6 +2,35 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB11: four more shops (sixteen open) (2026-12-08)
+
+Blake, away from home: "maybe at this stage you could design some more shops... Maybe a bowling alley, a cool arcadey
+designed one. Tattoo parlour that is in the medium district. Maybe a sports store, and go for a fancy bags store."
+His answers: four this round, spread over all three rings; no police station yet.
+- **BOWL MOVEMENT** (mid, 24 x 22 m, north-east on Stain Way): an arcade at the front (lit cabinets), six lanes you
+  can walk and belly slide down, ball returns, neon, scoreboards, THE GUTTER BAR and a prize counter. Loot: pins at
+  the lane ends, balls, rental shoes, prize tickets, a claw-machine teddy, an arcade cabinet. Centrepiece: THE GOLDEN
+  PIN, at the far end of the lanes.
+- **INKOMPETENT TATTOOS** (mid, 12 x 16 m, south-west on Trolley Road): bookings, two booths behind waist-high
+  screens, a back room, three doors. Centrepiece: THE CHAIR OF REGRET ("NO REFUNDS. NO SPELL CHECK.").
+- **BALLS UP SPORTS** (low, 16 x 16 m, south-east by the roundabout on Binbag Avenue): a lap round four display
+  stands, a strip of fake grass, a back room. Centrepiece: THE PARTICIPATION TROPHY ("EVERYONE'S A WINNER").
+- **HANDBAGS AT DAWN** (high, 18 x 18 m, north-west on Little Italy): a red-carpet runway to THE OVERNIGHT BAG
+  (SLEEPS FOUR), wall cases, a guard, an alarmed stockroom.
+- Each is a measured plan first (`rebuild/src/sim/shops3.ts`; drawings and tables:
+  `docs/rebuild/shops/RB11-four-more.md`): no problems from the layout checks; every centrepiece walks out by a door.
+- **33 new loot ids with no models yet** (`rebuild/tools/loot-wanted.json`): they are boxes of the right size until
+  the asset chat models them (noted in `docs/rebuild/asset-handoff.md`).
+- New for plans: `decor` (painted floors, neon, wall art: drawn, never solid) and the fixture kind `cabinet`.
+  A shop can now face east or west (`Plot.faceX`): two of the four do.
+- **The two new mid shops are nearer home than the old four** (about 105 m, against 124 to 142 m). Fairness holds:
+  every fort's trips still total within the test's 6%.
+- Tests: 193 headless pass (106 yard + 87 city); the city play check passes; the two-browser e2e passes 64/64 and
+  65/65 at 110 ms.
+- **Cost (software renderer, relative):** from your fort 397 thousand triangles (was 392), 48 draws. A low street
+  503 thousand (was 475). Looking down on the roundabout 795 thousand (was 750): further OVER the 700 thousand
+  budget, because the sports shop stands beside it. To be trimmed next.
+
 ## RB10 (stage C): toy cars in two lanes, passers-by you can knock over (2026-12-08)
 
 Blake: "make sure the cars drive on the right side of the road, allowing for oncoming cars"; "change the design of

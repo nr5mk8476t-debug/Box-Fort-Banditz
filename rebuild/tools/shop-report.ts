@@ -3,6 +3,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SHOPS, solids, doorPoints } from "../src/sim/shops.ts";
+import { NEW_SHOPS } from "../src/sim/shops3.ts";
+// (`BFB_MAP=city npx tsx tools/shop-report.ts new` draws the third batch, RB11, into RB11-four-more.md)
+const NEW = process.argv[2] === "new", BATCH = NEW ? NEW_SHOPS : SHOPS;
 import { analyse, viewFan, posOf, cellOf, path as route, BODY, TWO_ABREAST, type ShopReport } from "../src/sim/shopcheck.ts";
 import { LOOT, kindOf, mainMaterial, yieldText, CARRY, carryRadius, type Material } from "../src/sim/loot.ts";
 import { walkRoute } from "../test/walk.ts";
@@ -11,7 +14,7 @@ const OUT = path.resolve(import.meta.dirname, "../../docs/rebuild/shops");
 fs.mkdirSync(OUT, { recursive: true });
 const S = 34, PAD = 2.6; // pixels a metre; margin (m)
 const MATCOL: Record<Material, string> = { wood: "#b5793c", metal: "#7d8b96", electronics: "#3f8fd0", rubber: "#3a3a3a", luxury: "#d4a514" };
-const FIXCOL: Record<string, string> = { wall: "#3a3640", shelf: "#b9a98a", rack: "#a98a5c", case: "#a9c4cf", counter: "#8c6a4a", bench: "#9a8f7c", table: "#b0a48f", island: "#9fc0cc", machine: "#c9ced4", seat: "#c98f8f", crate: "#c9a070" };
+const FIXCOL: Record<string, string> = { wall: "#3a3640", shelf: "#b9a98a", rack: "#a98a5c", case: "#a9c4cf", counter: "#8c6a4a", bench: "#9a8f7c", table: "#b0a48f", island: "#9fc0cc", cabinet: "#b48fd0", machine: "#c9ced4", seat: "#c98f8f", crate: "#c9a070" };
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function draw(rep: ShopReport, times: { in: number; outs: { name: string; t: number }[] }): string {
@@ -79,7 +82,8 @@ function draw(rep: ShopReport, times: { in: number; outs: { name: string; t: num
 }
 
 const md: string[] = ["# The first four shops: measured plans (RB2)", "", "Made by `rebuild/tools/shop-report.ts` from the plans in `rebuild/src/sim/shops.ts`. Don't edit by hand: change the plan and run it again.", ""];
-for (const plan of SHOPS) {
+if (NEW) { md[0] = "# Four more shops: measured plans (RB11)"; md[2] = md[2].replace("shops.ts", "shops3.ts"); }
+for (const plan of BATCH) {
   const rep = analyse(plan), g = rep.grid, ep = doorPoints(plan, plan.doors[0]), start = cellOf(g, ep.outside[0], ep.outside[1]);
   const stand = cellOf(g, rep.centre.stand![0], rep.centre.stand![1]), tier = LOOT[kindOf(plan.centre.item)].carry;
   const times = { in: walkRoute(plan, g, route(g, start, stand, BODY + 0.07).cells, null), outs: [] as { name: string; t: number }[] };
@@ -102,4 +106,4 @@ for (const plan of SHOPS) {
   md.push("");
   console.log(`${plan.name}: main aisle ${rep.mainAisle.toFixed(2)} m; in ${times.in.toFixed(1)} s; out ${times.outs.map((x) => x.t.toFixed(1)).join("/")} s; ${rep.problems.length} problems`);
 }
-fs.writeFileSync(path.join(OUT, "README.md"), md.join("\n") + "\n");
+fs.writeFileSync(path.join(OUT, NEW ? "RB11-four-more.md" : "README.md"), md.join("\n") + "\n");

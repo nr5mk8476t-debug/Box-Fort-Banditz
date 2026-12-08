@@ -21,6 +21,11 @@ export const IDENTITY: Record<string, Identity> = {
   carat: { wall: 0xf1ead8, trim: 0xc9a227, awning: [0x14463a, 0xc9a227], floor: [0x14463a, 0x103a30], tile: 2, upper: 0xe0d6bd, stock: [0xc9a227, 0xf7f2e6, 0x8fd3ff, 0xff8fb5], body: 0x3a2a20 },
   sofa: { wall: 0xe9e2d2, trim: 0x2a2622, awning: [0x2a2622, 0xe9e2d2], floor: [0xd9cfbb, 0xcabfa8], tile: 3, upper: 0xd6cdb8, stock: [0xc9a227, 0x8e1f2e, 0x2a6ab0, 0xf7f2e6, 0x14463a], body: 0x5a4636 },
   richsounds: { wall: 0x2a2a3a, trim: 0xc9a227, awning: [0xc9a227, 0x1b1420], floor: [0x3a2030, 0x321a28], tile: 2, upper: 0x232331, stock: [0x1b1420, 0xc9a227, 0x9aa9b5, 0xf7f2e6], body: 0x1b1420 },
+  // (RB11)
+  ballsup: { wall: 0x2f8f4e, trim: 0xf7f2e6, awning: [0x2f8f4e, 0xf7f2e6], floor: [0xc9c4ba, 0xb4afa4], tile: 2, upper: 0x26763f, stock: [0xe0452f, 0xf2bd2c, 0x2a6ab0, 0xf7f2e6, 0x7dff5a], body: 0x8a8f98 },
+  bowl: { wall: 0x3a1f5c, trim: 0xff4fd8, awning: [0xff4fd8, 0x3fe0ff], floor: [0x2a2140, 0x231a36], tile: 2, upper: 0x2e184a, stock: [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a, 0xf7f2e6], body: 0x1b1420 },
+  ink: { wall: 0x23232b, trim: 0xe0452f, awning: [0x1b1420, 0xe0452f], floor: [0xe9e4d8, 0x1b1420], tile: 1, upper: 0x1d1d24, stock: [0xe0452f, 0x1b1420, 0xf7f2e6, 0x2fb6ff, 0xf2bd2c], body: 0x34323c },
+  handbags: { wall: 0xf3e4dc, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0xe8d6cc, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
   tickedoff: { wall: 0xe7dcc0, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0xd4c8a8, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
@@ -88,6 +93,13 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
       parts.push(P("cyl", x, f.h * 0.55, z, 0.5, 0.06, 0.5, 0x34323c, { rz: Math.PI / 2 }));
       parts.push(P("cyl", x + (f.u < 1 ? -0.03 : 0.03), f.h * 0.55, z, 0.34, 0.07, 0.34, f.h > 1.9 ? 0xffb347 : 0x8fd3ff, { rz: Math.PI / 2, noInk: true, glow: f.h > 1.9 }));
     }
+  } else if (f.kind === "cabinet") { // arcade cabinets, shoulder to shoulder: a lit screen, a marquee and a control shelf each
+    const c = Math.max(1, Math.round(len / 0.9)), step = len / c, faces = !along && f.w > 1.2 ? [0, 1] : [f.u < 1 ? 1 : 0];
+    for (let i = 0; i < c; i++) for (const side of along ? [0] : faces) {
+      const col = [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a, 0xff7a2f][(i + side * 2) % 5], a = (along ? f.u : f.v) + i * step;
+      if (along) { pb(s, a + 0.12, f.v - 0.03, step - 0.24, 0.03, 1.05, 0.5, 0x10202e, { noInk: true }); pb(s, a + 0.18, f.v - 0.04, step - 0.36, 0.03, 1.12, 0.36, col, { glow: true, noInk: true }); pb(s, a + 0.08, f.v - 0.04, step - 0.16, 0.03, 1.62, 0.2, col, { glow: true, noInk: true }); pb(s, a + 0.06, f.v - 0.22, step - 0.12, 0.22, 0.86, 0.08, 0x34323c); }
+      else { const face = side ? f.u + f.w : f.u - 0.03; pb(s, face, a + 0.12, 0.03, step - 0.24, 1.05, 0.5, 0x10202e, { noInk: true }); pb(s, side ? face + 0.01 : face - 0.01, a + 0.18, 0.03, step - 0.36, 1.12, 0.36, col, { glow: true, noInk: true }); pb(s, side ? face + 0.01 : face - 0.01, a + 0.08, 0.03, step - 0.16, 1.62, 0.2, col, { glow: true, noInk: true }); pb(s, side ? f.u + f.w : f.u - 0.22, a + 0.06, 0.22, step - 0.12, 0.86, 0.08, 0x34323c); }
+    }
   } else if (f.kind === "seat") {
     pb(s, f.u, f.v - 0.12, f.w, 0.12, 0, 1.0, shade(0xd98a8a, 0.8));
   } else if (f.kind === "crate") {
@@ -104,6 +116,7 @@ function dressShop(s: PlacedShop) {
     pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.022, 0.008, id.floor[1], { flat: true });
   }
   p.fixtures.forEach((f, n) => { if (f.kind !== "wall") dressFixture(s, f, id, n); });
+  for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y, d.h, d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02 });
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
   const spans: [number, number][] = [[0.6, door.at - door.w / 2 - 0.5], [door.at + door.w / 2 + 0.5, p.W - 0.6]];

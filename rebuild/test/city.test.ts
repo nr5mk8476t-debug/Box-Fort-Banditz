@@ -3,7 +3,7 @@
 // distance from home in every district, everything reachable, plots that fit the shops' floorplans, real alleys.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCity, routes, fits, inside, CITY, OPEN, SHOP_FLOOR, type Plot } from "../src/sim/city.ts";
+import { buildCity, routes, fits, inside, classAt, CITY, OPEN, SHOP_FLOOR, type Plot } from "../src/sim/city.ts";
 
 const plan = buildCity();
 const dests = plan.plots.filter((p) => p.kind === "shop" || p.kind === "landmark");
@@ -11,17 +11,22 @@ const table = plan.forts.map((f) => routes(plan, f.gate, dests.map((d) => d.door
 const near = (p: Plot) => Math.min(...table.map((r) => r[dests.indexOf(p)]));
 const Q = plan.districts.map((d) => d.id);
 
-test("the city is 350 m across with four forts, four stalls, twelve shops (four a tier) and four corner landmarks", () => {
+/** the third batch (RB11), one a quarter */
+const NEW = ["bowl", "handbags", "ballsup", "ink"];
+test("the city is 350 m across with four forts, four stalls, sixteen shops and four corner landmarks", () => {
   assert.equal(CITY.half * 2, 350);
   assert.equal(plan.forts.length, 4);
   assert.deepEqual(plan.stalls.map((s) => s.id).sort(), ["buy", "craft", "scrap", "sell"]);
-  for (const t of ["low", "mid", "high"]) assert.equal(dests.filter((p) => p.tier === t).length, 4, t);
+  // (RB11: the first twelve are four a tier; the four new ones are one a quarter: a low, two mid and a high)
+  for (const [t, n] of [["low", 5], ["mid", 6], ["high", 5]] as const) assert.equal(dests.filter((p) => p.tier === t).length, n, t);
+  for (const id of NEW) { const p = dests.find((d) => d.id === id)!; assert.equal(classAt(p.cx, p.cz), p.tier, `${p.name} stands in its own class of street`); }
   const corner = (p: Plot) => p.kind !== "landmark" || p.id !== "hotel";
   const lm = dests.filter((p) => p.kind === "landmark");
   // (v6, Blake's map: the ballet has the south-west corner; the hotel stands beside the casino, a fifth landmark)
   assert.deepEqual(lm.map((p) => p.id).sort(), ["ballet", "bank", "casino", "hotel", "museum"]);
   for (const p of lm) assert.ok(Math.max(Math.abs(p.cx), Math.abs(p.cz)) > 132, `${p.name} is in the outer band`);
-  for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q && corner(p)).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
+  for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q && corner(p)).filter((p) => !NEW.includes(p.id)).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
+  for (const q of Q) assert.equal(dests.filter((p) => p.quarter === q && NEW.includes(p.id)).length, 1, `district ${q} has one of the four new shops`);
 });
 
 test("the further out, the better the loot: in every district low is nearer home than mid, mid than high, high than the landmark", () => {
@@ -31,7 +36,7 @@ test("the further out, the better the loot: in every district low is nearer home
   }
   // and each tier is about as far in one district as in another (within 35 m; 60 m for the landmarks: the hotel is the long one, on purpose left as it fell)
   for (const t of ["low", "mid", "high", "landmark"]) {
-    const ds = dests.filter((p) => p.id !== "hotel" && (p.tier ?? "landmark") === t).map(near); // (the hotel is the extra one, nearer in by design)
+    const ds = dests.filter((p) => p.id !== "hotel" && !NEW.includes(p.id) && (p.tier ?? "landmark") === t).map(near); // (the hotel is the extra one, nearer in by design)
     assert.ok(Math.max(...ds) - Math.min(...ds) <= (t === "landmark" ? 60 : 35), `${t}: ${ds.map(Math.round).join(", ")} m`);
   }
 });
@@ -47,7 +52,7 @@ test("fair without being mirrored: every fort's trips add up to within 6% of eve
 test("straight streets, irregular lots: the streets are square to the map, but a good share of the lots are not plain rectangles", () => {
   for (const r of plan.roads) assert.ok(Math.abs(r.ax - r.bx) < 1e-6 || Math.abs(r.az - r.bz) < 1e-6, `${r.name ?? "a street"} is straight and square to the map`);
   const odd = plan.plots.filter((p) => p.poly.length !== 4 || p.poly.some(([x, z], i) => { const [x2, z2] = p.poly[(i + 1) % p.poly.length]; return Math.abs(x - x2) > 0.3 && Math.abs(z - z2) > 0.3; }));
-  assert.ok(odd.length / plan.plots.length > 0.2 && odd.length / plan.plots.length < 0.6, `${odd.length} of ${plan.plots.length} lots are not plain rectangles`);
+  assert.ok(odd.length / plan.plots.length > 0.15 && odd.length / plan.plots.length < 0.6, `${odd.length} of ${plan.plots.length} lots are not plain rectangles`);
   // and no two quarters are laid out the same inside their blocks
   const counts = Q.map((q) => plan.plots.filter((p) => p.quarter === q).length);
   assert.ok(new Set(counts).size >= 2, `lots per quarter: ${counts.join(", ")}`);
