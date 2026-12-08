@@ -9,6 +9,8 @@ import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from
 import { ambient } from "./ambient.js";
 import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
+import { STAFF } from "./sim/tune.js";
+import { analyse } from "./sim/shopcheck.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -299,6 +301,23 @@ function onEvent(e: SimEvent) {
   else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
   else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
+  else if (e.t === "spotted") {
+    // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
+    const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
+    if (g > 0.05) { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, g, true); if (e.how === "alarm") sfx.alarm("shop", g); else if (e.how === "call") sfx.whistle(g * 0.7); }
+    if (e.p === me) {
+      pop(e.how === "chase" ? "OI!" : e.how === "call" ? "SPOTTED!" : "ALARM!", "#ff5a3c");
+      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "call" ? "They saw that and called it in. HEAT +1." : "The alarm's gone off and the guard is coming. HEAT +2.", "#ff5a3c");
+    } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
+  } else if (e.t === "nab") {
+    const g = gainAt(whereP(e.p));
+    if (g > 0.05) sfx.bonk();
+    if (e.p === me) { feel.hurt(0.4); pop("GOTCHA!", "#ff5a3c"); toast("Knocked out of your hands. Grab it again if you dare.", "#ff5a3c"); }
+  } else if (e.t === "bop") {
+    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
+    if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
+    if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
+  }
   else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
@@ -507,6 +526,16 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd] : staff.slice();
+  // shop staff: at their posts unless the host says one is on the move (drawn a twentieth of a second behind, gliding)
+  if (session) for (let i = 0; i < staff.length; i++) {
+    const d = staff[i], k = KEEPERS[i], sv = session.staff.get(i);
+    if (!sv) { d.x = k.x; d.z = k.z; d.yaw = k.yaw; d.speed = 0; d.flags = G0; continue; }
+    const f = Math.min(1, (now - sv.at) / 50);
+    d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
+    d.speed = sv.mode === 1 ? STAFF.speed : sv.mode === 2 ? STAFF.walk : 0;
+    d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
+  }
+  if (session) { const h = session.inv.heat, he = $("heat"), ht = h ? "HEAT " + "★".repeat(h) + "☆".repeat(STAFF.heatMax - h) : ""; if (he.textContent !== ht) { he.textContent = ht; he.classList.toggle("hidden", !h); } }
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
   if (CYCLE && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
@@ -692,6 +721,25 @@ if (TEST || SHOT) {
     advance: (n = 1) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); frame(vnow); } },
     /** the manual clock, fast: run `n` sixtieths without drawing them (to get to nightfall in a test) */
     skip: (n: number) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); } frame(vnow); },
+    staff: () => (host ? host.sim.staff.list.map((st) => ({ id: st.id, shop: PLACED[st.shop].plan.id, guard: st.guard, mode: st.mode, x: st.x, z: st.z })) : []),
+    /** stand somewhere in a shop where its staff can see you, facing them, and take the thing in reach there */
+    staffTest: (shopId: string) => {
+      const sim = host?.sim, placed = PLACED.find((p) => p.plan.id === shopId), me = session ? sim?.players.get(session.slot) : undefined;
+      if (!sim || !placed || !me || !session) return { ok: false, why: "no match" };
+      const crew = sim.staff.list.filter((st) => PLACED[st.shop] === placed), eyes = sim.staff as unknown as { canSee(st: (typeof crew)[number], x: number, z: number): boolean };
+      const rep = analyse(placed.plan), spots = [...rep.loot].sort((a, b) => Number(a.carry === "pocket") - Number(b.carry === "pocket"));
+      for (const l of spots) {
+        if (!l.stand) continue;
+        const [x, z] = toWorld(placed, l.stand[0], l.stand[1]), [ix, iz] = toWorld(placed, l.spot.u, l.spot.v), who = crew.find((st) => eyes.canSee(st, x, z));
+        const it = sim.items.find((i) => i.state === 0 && Math.hypot(i.homeX - ix, i.homeZ - iz) < 0.05 && Math.hypot(i.x - ix, i.z - iz) < 0.05);
+        if (!who || !it) continue;
+        me.move.x = x; me.move.z = z; me.move.vx = me.move.vz = 0;
+        yaw = Math.atan2(who.x - x, who.z - z); pitch = 0; drive = { yaw, pitch };
+        session.act("grab", it.id);
+        return { ok: true, item: LOOT[it.kind].id, seenBy: who.guard ? "guard" : "keeper" };
+      }
+      return { ok: false, why: "nothing in sight of the staff" };
+    },
     bots: () => bots.map((b) => ({ slot: b.s.slot, x: b.s.me.x, z: b.s.me.z, knockT: b.s.me.knockT })),
     /** take a dummy over: it does exactly this every tick (null = back to strolling) */
     botScript: (i: number, script: Partial<RawInput> | null) => { if (bots[i]) bots[i].script = script; },

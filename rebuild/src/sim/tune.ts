@@ -69,3 +69,27 @@ export const THROW = {
   /** time between throws */
   cooldown: 0.25,
 };
+
+/** Shop staff (RB8): what they notice and how they come after you. */
+export const STAFF = {
+  /** how wide and how far they see (radians, metres) */
+  fov: (Math.PI * 2) / 3, range: 16,
+  /** a look round for someone carrying their stock: every this many ticks */
+  lookEvery: 15,
+  /** running after you (between your walk, 6.67, and your sprint, 10.81), and walking back */
+  speed: 7.6, walk: 3.4,
+  /** close enough to knock it out of your hands */
+  reach: 1.05,
+  /** they give up after this long, or once you're this far outside their shop */
+  giveUp: 8, leash: 2.2,
+  /** punched: sat on the floor for this long */
+  down: 3.5,
+  /** after a fuss, this long before the same shop raises another about the same player */
+  calm: 6,
+  /** a new way to you is planned every this many ticks */
+  repathEvery: 18,
+  /** heat: a mid shop calling it in, a high shop's alarm, and the most you can have */
+  heatCall: 1, heatAlarm: 2, heatMax: 5,
+  /** how long you stagger when they knock your loot out of your hands */
+  stagger: 0.5,
+};

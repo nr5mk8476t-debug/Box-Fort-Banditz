@@ -24,7 +24,9 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number };
+  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number }
+  /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
+  | { t: "staff"; s: number[][] };
 
 function newToken(): string {
   const b = new Uint8Array(12);
@@ -37,6 +39,7 @@ export class HostSession {
   readonly seats = new Map<string, Seat>();
   readonly stats = { out: 0, in: 0 };
   private holdTicks: number;
+  private staffSent = 0;
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
@@ -143,6 +146,11 @@ export class HostSession {
     }
     if (sim.tick % SNAP_EVERY === 0) {
       const everything = sim.tick % 60 === 0;
+      // shop staff: only the ones on the move (the rest are at posts every player already knows)
+      const r2 = (v: number) => Math.round(v * 100) / 100;
+      const on = sim.staff.list.filter((st) => st.moved > this.staffSent || (everything && st.mode !== 0));
+      if (on.length) this.all({ t: "staff", s: on.map((st) => [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
+      this.staffSent = sim.tick;
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;
         this.send(seat.link, encodeSnapshot(sim, seat.slot, everything || seat.needFull));
@@ -150,7 +158,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash });
+          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat });
         }
       }
     }

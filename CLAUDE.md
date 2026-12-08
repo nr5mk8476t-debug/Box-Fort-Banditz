@@ -126,8 +126,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Cost rules: loot beyond `LOOT_REACH` (55 m) and a shop's inside beyond `INSIDE_REACH` (34 m) aren't drawn.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
-  `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Next parts: staff that react by
-  class, then cops and jail, then passers-by who react.
+  `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read
+  `docs/rebuild/RB8-the-city-reacts.md`.
+  - Part 2 (done): shop staff react. `rebuild/src/sim/staff.ts` (the host runs it: `Sim.staff`), tuned by `STAFF` in
+    `sim/tune.ts`. Low = the keeper chases and knocks loot out of your hands (`Sim.nab`); mid = calls it in (heat
+    +1); high = alarm (heat +2) and the guard chases. `SimPlayer.heat` rides in the `inv` message; staff off their
+    posts ride in a `staff` message (`ClientSession.staff`). A staff id is its index in `KEEPERS`. Staff walk the
+    shop's own grid (`shopcheck.path`), so they stop at the door. Tests: `test/staff.test.ts`;
+    `node tests/rb-staff-shots.mjs <dir>`.
+  - Still to do, in order: the high shops' SHUTTERS (a wall that appears mid-match: prediction must agree, nobody
+    trapped), cops + jail + lock-picking + the police station, passers-by who react, heat cooling off.
 - **Blake's answers for what comes next (RB7 doc, the last section):** day 3 min + night 1 min 30; staff by class
   (low chases, mid calls the cops, high alarms and shutters); caught = 20 s in jail with the lock-picking game as in
   the OLD game, and "a really cool police station"; you WIN by becoming mayor with AURA from a daily list of goofy

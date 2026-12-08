@@ -161,6 +161,8 @@ export interface PlacedShop { plan: ShopPlan; xEast: number; zFront: number; tur
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
 /** plan (u, v) -> world (x, z). Unturned, a shop faces north onto the street, so walking in is walking south: your right is west. */
 export const toWorld = (s: PlacedShop, u: number, v: number): [number, number] => { const t = s.turn ?? 0; return [s.xEast - u * COS[t] + v * SIN[t], s.zFront - u * SIN[t] - v * COS[t]]; };
+/** world (x, z) -> plan (u, v): toWorld backwards */
+export const toPlan = (s: PlacedShop, x: number, z: number): [number, number] => { const t = s.turn ?? 0, dx = x - s.xEast, dz = z - s.zFront; return [-(dx * COS[t] + dz * SIN[t]), dx * SIN[t] - dz * COS[t]]; };
 /** a plan direction -> a world heading (yaw 0 looks along +z) */
 export const toYaw = (du: number, dv: number, s?: PlacedShop): number => Math.atan2(-du, -dv) - ((s?.turn ?? 0) * Math.PI) / 2;
 /** the same shop standing unturned (what the builders draw in), and the swing that puts a point or a piece where it really is */

@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB8 (part 2): shop staff that react (2026-12-08)
+
+Blake: "depends on the class".
+- **Low shops:** take something in the keeper's sight and he shouts and comes after you. If he reaches you, what you
+  carry is knocked out of your hands. Drop it, get out of his shop, or last 8 seconds and he gives up. A punch sits
+  him down for 3.5 seconds.
+- **Mid shops:** the keeper calls it in: HEAT +1. **High shops:** the alarm goes off (HEAT +2) and the guard chases.
+- **What they notice:** you taking something while they can see you, or carrying their stock in your hands through
+  their sight. Pockets are hidden.
+- **Heat** (0 to 5) shows as stars on the HUD card. Nothing uses it yet: the cops will.
+- **Not in yet:** the high shops' shutters, cops, jail. Details: `docs/rebuild/RB8-the-city-reacts.md`.
+- **Tests:** 170 headless pass (6 new, one over a 110 ms link). A chase adds under 1.5 KB/s. No drawing cost.
+
 ## RB8 (part 1): the day and night clock (2026-12-08)
 
 Blake: "3 minutes of day and 1 minute 30 for night time".

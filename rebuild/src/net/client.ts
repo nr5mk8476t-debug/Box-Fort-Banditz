@@ -19,7 +19,9 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number }
+export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number }
+/** a member of shop staff away from their post: where the host last said they were, and where they were before that */
+export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number }
 
 export class ClientSession {
   status: "hello" | "live" | "full" | "closed" = "hello";
@@ -35,7 +37,9 @@ export class ClientSession {
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
-  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0 };
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0 };
+  /** shop staff who aren't at their posts, by id */
+  readonly staff = new Map<number, StaffView>();
   /** every item as last heard: the state before and the newest, with the host tick of each */
   private table = new Map<number, { prev: SnapItem & { tick: number }; cur: SnapItem & { tick: number } }>();
   readonly stats = { in: 0, out: 0, snaps: 0, corrections: 0, maxCorrection: 0, rttMs: 0 };
@@ -86,7 +90,14 @@ export class ClientSession {
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash };
+    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0 };
+    else if (m.t === "staff") {
+      for (const [id, x, z, yaw, mode] of m.s) {
+        const old = this.staff.get(id);
+        if (mode === 0) this.staff.delete(id);
+        else this.staff.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: performance.now() });
+      }
+    }
     else if (m.t === "ev") {
       this.events.push(...m.e);
       // the host says our throw hit someone or was caught: its version of events takes over from ours

@@ -15,7 +15,8 @@ import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveIn
 import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
-import { PUNCH, THROW, SLIDE } from "./tune.js";
+import { PUNCH, THROW, SLIDE, STAFF } from "./tune.js";
+import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena } from "./scene.js";
 import { stepPlayer } from "./rules.js";
 import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
@@ -63,6 +64,8 @@ export interface SimPlayer {
   /** the item in your hands (0 = empty), and the small things in your pockets */
   held: number; pockets: number[];
   bank: Rec[]; mats: Record<Material, number>; cash: number;
+  /** how badly the law wants you (0..5): shops that call it in raise it */
+  heat: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -98,7 +101,9 @@ export type SimEvent =
   | { t: "hit"; item: number; kind: number; p: number; by: number; speed: number }
   | { t: "thud"; item: number; kind: number; speed: number }
   | { t: "bonk"; p: number }
-  | { t: "bowl"; by: number; p: number };
+  | { t: "bowl"; by: number; p: number }
+  /** shop staff: they saw you, they knocked it out of your hands, you punched one */
+  | StaffEvent;
 
 interface Claim { slot: number; dist: number }
 interface Contest { item: number; closeTick: number; claims: Claim[] }
@@ -194,6 +199,8 @@ export class Sim {
   private rng: () => number;
   private events: SimEvent[] = [];
   private nextRec = 1;
+  /** the shops' keepers and guards (RB8) */
+  readonly staff = new Staff();
   private body: ItemBody = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, resting: false };
   /** every reward ever given (tests check nothing is paid twice): cash from a sale, or materials from salvage */
   readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean }[] = [];
@@ -219,7 +226,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -323,6 +330,7 @@ export class Sim {
     this.carry(w);
     const rivals = live.filter((cl) => cl.slot !== w.slot).map((cl) => cl.slot);
     this.events.push({ t: "grab", item: it.id, kind: it.kind, by: w.slot, rivals });
+    this.staff.took(this, w.slot, it.id);
     for (const r of rivals) this.events.push({ t: "lost", item: it.id, p: r, to: w.slot });
   }
 
@@ -375,6 +383,16 @@ export class Sim {
     if (ids.length) p.invRev++;
     this.carry(p);
   }
+  /** Shop staff reach you: what you're carrying is knocked out of your hands and you stagger. */
+  nab(slot: number) {
+    const p = this.players.get(slot);
+    if (!p) return;
+    this.unclaim(p);
+    this.spill(p);
+    p.punchT = 0;
+    p.move.stumbleT = Math.max(p.move.stumbleT, STAFF.stagger);
+  }
+  emit(e: SimEvent) { this.events.push(e); }
   /** Knock a player over. Nothing can knock them down again until they've been back up for a while. */
   private knock(p: SimPlayer, time: number) {
     const m = p.move;
@@ -416,6 +434,10 @@ export class Sim {
       const sc = this.inFist(p, o.move.x, o.move.y, o.move.z);
       if (sc >= 0 && sc < score) { score = sc; best = o; }
     }
+    // a member of staff who's after someone can be punched too (nearer than any player in front of you)
+    { let hit: StaffState | null = null, s2 = score;
+      for (const st of this.staff.list) { if (st.mode !== StaffMode.Chase) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
+      if (hit) { this.staff.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     if (!best) {
       // nobody there: boot the nearest loose thing in front of you (not the big stuff)
       let bit: SimItem | null = null; score = Infinity;
@@ -588,6 +610,7 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
+    this.staff.step(this);
   }
 
   /** One step of a loose thing: gravity, bounces, friction, sleep; and whether it just hit somebody. */
