@@ -20,7 +20,7 @@ test("the city is 350 m across with four forts, four stalls, twelve shops (four 
   const lm = dests.filter((p) => p.kind === "landmark");
   // (v6, Blake's map: the ballet has the south-west corner; the hotel stands beside the casino, a fifth landmark)
   assert.deepEqual(lm.map((p) => p.id).sort(), ["ballet", "bank", "casino", "hotel", "museum"]);
-  for (const p of lm) assert.ok(Math.max(Math.abs(p.cx), Math.abs(p.cz)) > 130.5, `${p.name} is in the outer band`);
+  for (const p of lm) assert.ok(Math.max(Math.abs(p.cx), Math.abs(p.cz)) > 132, `${p.name} is in the outer band`);
   for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q && corner(p)).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
 });
 
@@ -62,7 +62,8 @@ test("the lots that aren't buildings are places you can cut across, most of all 
 
 test("v4, dense and tall: narrow streets, buildings of every height mixed everywhere, covered ways and walk-throughs", () => {
   // (v5, after Blake played it: "the roads feel a bit too small. I can't see how cars are going to fit": 12 m and 9 m)
-  assert.ok(CITY.avenue * 2 >= 11 && CITY.avenue * 2 <= 12.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
+  // (v7: and a 3 m raised pavement each side, so a stall and a walker both fit: 14 m and 12 m wall to wall)
+  assert.ok(CITY.avenue * 2 >= 13.5 && CITY.avenue * 2 <= 14.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
   const b = plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark");
   assert.ok(b.length >= 220, `${b.length} buildings`); // (v5 and v6: wider buildings, and the landmarks own their corners)
   for (const [name, set] of [["within 85 m of the middle", b.filter((p) => Math.hypot(p.cx, p.cz) < 85)], ["beyond", b.filter((p) => Math.hypot(p.cx, p.cz) >= 85)]] as const) {
@@ -78,10 +79,10 @@ test("v4, dense and tall: narrow streets, buildings of every height mixed everyw
   assert.ok(plan.arches.length <= 10, `${plan.arches.length} bridged gaps`);
   assert.ok(plan.alleys.length >= 8 && plan.alleys.length <= 60, `${plan.alleys.length} alley pieces`);
   assert.equal(plan.plots.filter((p) => p.kind === "arcade").length, 4, "one covered passage a quarter");
-  assert.ok(plan.plots.filter((p) => p.kind === "court").length >= 4, "at least a ball court a quarter");
+  { const courts = plan.plots.filter((p) => p.kind === "court"); assert.equal(courts.length, 1, "ONE ball court"); assert.equal(courts[0].cls, "low"); assert.ok(Math.hypot(courts[0].cx, courts[0].cz) < 100, "near the roundabout"); }
   assert.ok(plan.grounds.length >= 9, "every landmark has its own grounds");
   // nothing crosses the outer band (his red lines): no street reaches past the outer ring street
-  for (const r of plan.roads) assert.ok(Math.max(Math.abs(r.ax), Math.abs(r.az), Math.abs(r.bx), Math.abs(r.bz)) <= 126 + 4.5 + 1e-6, `${r.name} stops at the outer ring street`);
+  for (const r of plan.roads) assert.ok(Math.max(Math.abs(r.ax), Math.abs(r.az), Math.abs(r.bx), Math.abs(r.bz)) <= 126 + 6 + 1e-6, `${r.name} stops at the outer ring street`);
   assert.ok(Math.hypot(plan.bridge.bx - plan.bridge.ax, plan.bridge.bz - plan.bridge.az) > 40 && plan.bridge.y >= 12, "the sky bridge");
   assert.equal(plan.roads.filter((r) => !r.name).length, 0, "no streets to nowhere");
 });
@@ -91,7 +92,7 @@ test("each shop's plot fits its floorplan; no two lots overlap; nothing is built
   for (const a of plan.plots) {
     assert.ok(Math.hypot(a.cx, a.cz) > CITY.pavement, "clear of the roundabout");
     // (the avenues stop at the outer ring street: the outer band is built right across their line)
-    for (const [x, z] of a.poly) assert.ok(Math.max(Math.abs(x), Math.abs(z)) >= 130.5 - 1e-6 || (Math.abs(x) >= CITY.avenue - 1e-6 && Math.abs(z) >= CITY.avenue - 1e-6 && Math.hypot(x, z) >= CITY.pavement - 1e-6), `${a.id} keeps off the avenues and the roundabout`);
+    for (const [x, z] of a.poly) assert.ok(Math.max(Math.abs(x), Math.abs(z)) >= 132 - 1e-6 || (Math.abs(x) >= CITY.avenue - 1e-6 && Math.abs(z) >= CITY.avenue - 1e-6 && Math.hypot(x, z) >= CITY.pavement - 1e-6), `${a.id} keeps off the avenues and the roundabout`);
     for (const b of plan.plots) if (a !== b) assert.ok(!inside(b.poly, a.cx, a.cz), `${a.id}'s middle is inside ${b.id}`);
   }
 });

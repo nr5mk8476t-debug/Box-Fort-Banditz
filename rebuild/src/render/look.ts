@@ -109,8 +109,12 @@ vec3 painted(vec3 base, float id, vec2 uv, vec3 w, float up) {
     vec2 f = fract(g / 3.0); c = mix(c, soot, 0.35 * max(step(f.x, 0.02), step(f.y, 0.02)));
   } else if (id < 13.5) { // trodden dirt: patches and pebbles
     vec2 g = w.xz;
-    c *= 0.86 + 0.26 * vn(g * 0.7);
-    c = mix(c, c * 0.7, step(0.975, h21(floor(g * 6.0))));
+    c *= 0.8 + 0.34 * vn(g * 0.7);
+    c = mix(c, c * vec3(1.14, 1.1, 0.95), smoothstep(0.55, 0.75, vn(g * 0.23 + 7.0)));        // pale, dry patches
+    c = mix(c, c * 0.72, smoothstep(0.7, 0.74, vn(g * 0.4 + 3.0)));                           // damp ones
+    c = mix(c, c * 0.62, step(0.965, h21(floor(g * 7.0))));                                   // pebbles
+    c = mix(c, c * 0.8, step(abs(fract(vn(g * 0.5) * 6.0) - 0.5), 0.04));                     // trodden tracks
+    c = mix(c, vec3(0.42, 0.62, 0.3), step(0.992, h21(floor(g * 5.0))) * 0.8);                // a weed here and there
   } else if (id < 14.5) { // planks (stalls, fences, floors): boards with a seam and a little grain
     float b = uv.x / 0.22, f = fract(b);
     c *= 0.93 + 0.12 * h21(vec2(floor(b), 1.0));

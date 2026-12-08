@@ -12,4 +12,5 @@ const by = (a: { cx: number; cz: number }, b: { cx: number; cz: number }) => Mat
 const arch = plan.arches.map((a) => ({ a, c: mid(a.poly) })).sort((p, q) => Math.hypot(...p.c) - Math.hypot(...q.c))[0];
 const arcade = plan.plots.filter((p) => p.kind === "arcade").sort(by)[0];
 const yard = plan.plots.filter((p) => OPEN.has(p.kind) && p.kind !== "arcade").sort(by)[0];
-console.log(JSON.stringify({ arch: along(arch.a.poly), arcade: { x: arcade.cx, z: arcade.cz, yaw: Math.atan2(-arcade.cx, -arcade.cz) + Math.PI }, yard: { x: yard.cx, z: yard.cz, yaw: Math.atan2(-yard.cx, -yard.cz) } }));
+const court = plan.plots.find((p) => p.kind === "court")!, alley = plan.alleys.map((a) => ({ a, c: mid(a.poly) })).sort((p, q) => Math.hypot(...p.c) - Math.hypot(...q.c))[0];
+console.log(JSON.stringify({ court: { x: court.cx, z: court.cz }, alley: along(alley.a.poly), arch: along(arch.a.poly), arcade: { x: arcade.cx, z: arcade.cz, yaw: Math.atan2(-arcade.cx, -arcade.cz) + Math.PI }, yard: { x: yard.cx, z: yard.cz, yaw: Math.atan2(-yard.cx, -yard.cz) } }));

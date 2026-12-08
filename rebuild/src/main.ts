@@ -10,6 +10,7 @@ import { ambient } from "./ambient.js";
 import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF } from "./sim/tune.js";
+import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
@@ -476,6 +477,7 @@ const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh" };
 const CYCLE = MAP === "city" && !q.has("night");
+if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));

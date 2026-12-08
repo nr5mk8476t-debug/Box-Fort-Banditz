@@ -26,9 +26,9 @@
 export const CITY = {
   half: 175,
   /** the roundabout, out from its centre: the market plaza, the ring the forts sit in, the kerb, the road's outer edge, the pavement */
-  plaza: 12, fortsIn: 14, fortsOut: 33, kerb: 35, roadOut: 44, pavement: 47,
+  plaza: 12, fortsIn: 14, fortsOut: 33, kerb: 35, roadOut: 44, pavement: 46,
   /** the two avenues (N-S and E-W through the middle): half the width of road plus pavements */
-  avenue: 6,
+  avenue: 7,
   /** the back lane round the edge, inside the boundary wall */
   edgeLane: 3,
   /** the landmark plot's size (m; each district's differs a little) */
@@ -88,7 +88,9 @@ const LANDMARKS: [string, string][] = [
  */
 type Cut = ["H" | "V" | "D" | "C", number, number, number, string?, number?];
 /** the two ring streets, at this distance from the middle (the same in every quarter), and the blocks between them */
-export const RING = [72, 126], STREET = 9, SPANS: [number, number][] = [[6, 67.5], [76.5, 121.5], [130.5, 172]];
+export const RING = [72, 126], STREET = 12, SPANS: [number, number][] = [[7, 66], [78, 120], [132, 172]];
+/** how wide the tarmac is (the rest of a street is its two raised pavements, 3 m each: v7) */
+export const ROADW = { avenue: 8, street: 6 };
 /** the class of a spot, by how far out it is (the same bands the shops' tiers use) */
 export const classAt = (x: number, z: number): Tier => { const m = Math.max(Math.abs(x), Math.abs(z)); return m < RING[0] ? "low" : m < RING[1] ? "mid" : "high"; };
 /** The four neighbourhoods: the same streets, a different mix of homes and places, their own street names. */
@@ -203,7 +205,7 @@ export function buildCity(seed = 350): CityPlan {
     // the streets are the same everywhere and dead straight; the alleys are where it stops being a grid: two or three
     // through each band of blocks, each in its own place and a few degrees off square
     const cuts: Cut[] = [["H", RING[0], 0, STREET, q.streets[0]], ["V", RING[0], 0, STREET, q.streets[1]]];
-    roads.push({ ax: 0, az: q.sz * RING[1], bx: q.sx * OUT, bz: q.sz * RING[1], w: STREET - 2.6, name: q.streets[2] }, { ax: q.sx * RING[1], az: 0, bx: q.sx * RING[1], bz: q.sz * OUT, w: STREET - 2.6, name: q.streets[3] });
+    roads.push({ ax: 0, az: q.sz * RING[1], bx: q.sx * OUT, bz: q.sz * RING[1], w: ROADW.street, name: q.streets[2] }, { ax: q.sx * RING[1], az: 0, bx: q.sx * RING[1], bz: q.sz * OUT, w: ROADW.street, name: q.streets[3] });
     for (const type of ["H", "V"] as const) for (const [a, b] of SPANS) {
       // (v5, Blake: "there's a gap between every single building... you walk past maybe 5 to 8... then a really cool
       //  alleyway": ONE alley across a block at most, and only on some rows of blocks, so most street fronts are unbroken)
@@ -221,7 +223,7 @@ export function buildCity(seed = 350): CityPlan {
       // the inner block wraps round the roundabout: it becomes three pieces fanned round it, each cut straight
       // across where the roundabout's pavement is (lots are convex shapes, and a bite out of a corner isn't)
       { const k = lots.findIndex((p) => inBand("low", p)), blk = lots[k], fan: Pt[][] = [];
-        for (const [a0, a1] of [[0, 30], [30, 60], [60, 90]]) {
+        for (const [a0, a1] of [[0, 33], [33, 57], [57, 90]]) { // (the two beside the avenues are the wider: each holds a shop)
           let p = clip(blk, -Math.sin(a0 * R), Math.cos(a0 * R), 0);
           p = clip(p, Math.sin(a1 * R), -Math.cos(a1 * R), 0);
           p = clip(p, Math.cos((a0 + a1) / 2 * R), Math.sin((a0 + a1) / 2 * R), CITY.pavement);
@@ -239,7 +241,7 @@ export function buildCity(seed = 350): CityPlan {
         // which way the shop's strip runs: across the way out from the middle (it alternates, so no two quarters match)
         // (a built shop: a strip along the block's north side (v0, in the south of the map), its width the plan's)
         const alongU = built ? false : tier === "high" ? u0 > RING[1] : (qi + (tier === "mid" ? 1 : 0)) % 2 === 0;
-        const deep = built ? d + 3.6 : Math.min(w, d) + 4 + rng() * 2, wide = built ? w + 2.4 : Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
+        const deep = built ? d + 3.6 : Math.min(w, d) + 4 + rng() * 2, wide = built ? w + (tier === "low" ? 1.6 : 2.4) : Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
         // the strip (the low shop's is the far half of its block: the near half is cut off by the roundabout)
         const s0 = built ? v0 : tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
         // (the high shop stands on the outer ring street, well along from the avenue: further out than the mid one)
@@ -285,13 +287,13 @@ export function buildCity(seed = 350): CityPlan {
         const clear = (t: number) => Math.hypot(pu + du * t, pv + dv * t) >= CITY.roadOut - 1;
         while (t0 < t1 && !clear(t0)) t0 += 1;
         while (t1 > t0 && !clear(t1)) t1 -= 1;
-        if (t1 - t0 > 10) roads.push({ ax: q.sx * (pu + du * t0), az: q.sz * (pv + dv * t0), bx: q.sx * (pu + du * t1), bz: q.sz * (pv + dv * t1), w: width - 2.6, name });
+        if (t1 - t0 > 10) roads.push({ ax: q.sx * (pu + du * t0), az: q.sz * (pv + dv * t0), bx: q.sx * (pu + du * t1), bz: q.sz * (pv + dv * t1), w: ROADW.street, name });
       }
     }
     // not every lot a perfect rectangle: a corner cut off here, a front set back there, the odd one tapered
     lots = lots.map((p) => {
       const roll = rng(), [cu, cv] = centre(p);
-      if (areaOf(p) < 220 || roll > 0.4) return p;
+      if (areaOf(p) < 220 || roll > 0.1) return p; // (v7: a cut corner now and then, nothing else: no pointless juts)
       const k = Math.floor(rng() * p.length), c0 = p[k];
       let out = p;
       if (roll < 0.22) { // a corner cut off (3 to 7 m)
@@ -352,7 +354,7 @@ export function buildCity(seed = 350): CityPlan {
       return outp;
     };
     const HOMES: Record<Tier, LotKind[]> = { low: ["shut", "works", "garage", "terrace", "shut"], mid: ["terrace", "terrace", "flats", "shut", "terrace"], high: ["flats", "flats", "terrace", "flats", "flats"] };
-    const PLACES: Record<Tier, LotKind[]> = { low: ["yard", "yard", "carpark", "court"], mid: ["green", "playground", "allotments", "carpark"], high: ["green", "green", "court", "carpark"] };
+    const PLACES: Record<Tier, LotKind[]> = { low: ["yard", "yard", "carpark", "green"], mid: ["green", "playground", "allotments", "carpark"], high: ["green", "green", "green", "carpark"] };
     const floorsFor = (area: number) => {
       const r = rng();
       let f = r < 0.12 ? 1 : r < 0.3 ? 2 : r < 0.48 ? 3 : r < 0.62 ? 4 : r < 0.74 ? 5 + Math.floor(rng() * 2) : r < 0.88 ? 7 + Math.floor(rng() * 3) : 10 + Math.floor(rng() * 3);
@@ -369,7 +371,7 @@ export function buildCity(seed = 350): CityPlan {
         const pe = ext(piece), depth = alongU ? pe.v1 - pe.v0 : pe.u1 - pe.u0;
         for (let b of depth > 24 ? row(piece, !alongU, depth / 2 + 1, 0.1) : [piece]) {
           // its own set-back: one side pulled in by up to 3 m (over half of them)
-          if (rng() < 0.58) {
+          if (rng() < 0) { // (v7, Blake: "little juts everywhere that are just not being used": buildings stand square on their line)
             const be = ext(b), side = Math.floor(rng() * 4), by = 0.8 + rng() * 2.2;
             const c = side === 0 ? band(b, be.u0 + by, 1e9, true) : side === 1 ? band(b, -1e9, be.u1 - by, true) : side === 2 ? band(b, be.v0 + by, 1e9, false) : band(b, -1e9, be.v1 - by, false);
             if (c.length >= 3 && areaOf(c) > 40) b = c;
@@ -388,9 +390,12 @@ export function buildCity(seed = 350): CityPlan {
     let yards = 0, arcades = 0;
     for (const k of order) {
       const a = areaOf(built[k].p), [cu, cv] = centre(built[k].p);
-      if (yards < 3 && a > 110 && a < 420) { place.set(k, yards === 0 ? "court" : PLACES[classAt(cu, cv)][Math.floor(rng() * 4)]); yards++; }
+      if (yards < 3 && a > 110 && a < 420) { place.set(k, PLACES[classAt(cu, cv)][Math.floor(rng() * 4)]); yards++; }
       else if (arcades < 1 && a > 110 && a < 320) { place.set(k, "arcade"); arcades++; built[k].f = Math.max(3, Math.min(6, built[k].f)); }
     }
+    // ONE ball court in the whole city (v7, Blake: "just add one cool basketball court area"): in the low district of the
+    // north-west quarter, on the biggest lot there that suits one
+    if (qi === 1) { let best = -1; built.forEach((b, k) => { const [cu, cv] = centre(b.p), a = areaOf(b.p), e2 = ext(b.p); if (!place.has(k) && classAt(cu, cv) === "low" && a > 230 && a < 520 && Math.min(e2.u1 - e2.u0, e2.v1 - e2.v0) > 13 && (best < 0 || a > areaOf(built[best].p))) best = k; }); if (best >= 0) place.set(best, "court"); }
     built.forEach(({ p, f }, k) => {
       const [cu, cv] = centre(p), cls = classAt(cu, cv), kind = place.get(k) ?? HOMES[cls][Math.floor(rng() * 5)];
       const open = OPEN.has(kind) && kind !== "arcade";
@@ -408,6 +413,16 @@ export function buildCity(seed = 350): CityPlan {
   return { plots, forts, stalls, roads, arches, alleys, grounds, bridge, districts: DISTRICTS.map(({ id, name, blurb, sx, sz }) => ({ id, name, blurb, sx, sz })) };
 }
 
+/** v7, raised pavements (Blake: "have sidewalks slightly raised higher than the road", as the original game had): the
+ * tarmac is drawn this far below everything else. The RULES stay flat; the picture drops whatever stands on a road. */
+export const ROAD_DROP = 0.14;
+export function onRoad(x: number, z: number): boolean {
+  const ax = Math.abs(x), az = Math.abs(z), r = Math.hypot(x, z);
+  if (r < CITY.roadOut) return r > CITY.kerb;
+  const out = RING[1] + ROADW.street / 2, a = ROADW.avenue / 2, s = ROADW.street / 2;
+  if (ax > out || az > out) return false;
+  return ax < a || az < a || Math.abs(ax - RING[0]) < s || Math.abs(az - RING[0]) < s || Math.abs(ax - RING[1]) < s || Math.abs(az - RING[1]) < s;
+}
 /** Is this point inside a building (or outside the city)? Open places can be walked across. */
 export function blocked(plan: CityPlan, x: number, z: number): boolean {
   if (Math.abs(x) > CITY.half - 0.5 || Math.abs(z) > CITY.half - 0.5) return true;

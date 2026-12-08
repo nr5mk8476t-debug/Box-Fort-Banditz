@@ -39,7 +39,7 @@ test("a run with the real movement code: from your fort, round the roundabout, d
   sim.addPlayer("A"); sim.addPlayer("B"); sim.addPlayer("C");
   const p = sim.players.get(2)!, m = p.move; // (the south-east fort)
   const shop = PLACED.find((s) => s.plan.id === "screwloose")!, door = shop.plan.doors.find((d) => d.kind === "entrance")!;
-  const doorX = shop.xEast - door.at, way: [number, number][] = [[30, -30], [46, -5], [doorX, -5], [doorX, shop.zFront - 3]];
+  const doorX = shop.xEast - door.at, way: [number, number][] = [[11, -11], [9, -2], [33, -1.5], [47, -5], [doorX, -5.5], [doorX, shop.zFront - 3]]; // (out of the fort by its gateway, along the path, over the crossing)
   let seq = 0, leg = 0, ticks = 0;
   while (leg < way.length && ticks < 60 * 40) {
     const [tx, tz] = way[leg];
@@ -49,7 +49,7 @@ test("a run with the real movement code: from your fort, round the roundabout, d
     assert.deepEqual(sim.check(), []);
   }
   assert.equal(leg, way.length, `got to leg ${leg} of ${way.length} (at ${m.x.toFixed(1)}, ${m.z.toFixed(1)})`);
-  assert.ok(ticks / 60 < 16, `fort to inside the shop in ${(ticks / 60).toFixed(1)} s`);
+  assert.ok(ticks / 60 < 20, `fort to inside the shop in ${(ticks / 60).toFixed(1)} s`);
   assert.ok(m.z < shop.zFront - 1, "inside the shop");
   // something on a shelf is in reach of somewhere you can stand
   const near = sim.items.filter((i) => i.state === ItemState.World && Math.hypot(i.x - m.x, i.z - m.z) < 12);

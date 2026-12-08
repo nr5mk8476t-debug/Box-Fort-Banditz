@@ -72,6 +72,9 @@ export class View {
   /** every grey-box placeholder, whatever its kind: one draw */
   private boxes!: THREE.InstancedMesh;
   private boxColour: THREE.Color[] = [];
+  /** how far below the map's level the ground is drawn at a spot (the city's roads sit lower than its pavements); your own eye follows it smoothly */
+  ground: (x: number, z: number) => number = () => 0;
+  private eyeDrop = 0;
   private cars!: THREE.InstancedMesh;
   private carColour = [0xe0452f, 0x2f8fd0, 0xf2bd2c, 0x4fae45, 0xf7f2e6, 0x8a5ad0].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
@@ -81,7 +84,7 @@ export class View {
     for (const car of list) {
       if (n >= 32 || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
       this.cars.setColorAt(n, this.carColour[car.colour % this.carColour.length]);
-      this.cars.setMatrixAt(n++, this.m4.compose(this.v3.set(car.x, 0, rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+      this.cars.setMatrixAt(n++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
     }
     this.cars.count = n; this.cars.visible = n > 0; this.cars.instanceMatrix.needsUpdate = true;
     if (this.cars.instanceColor) this.cars.instanceColor.needsUpdate = true;
@@ -278,7 +281,8 @@ export class View {
       if (c) this.bob = c.phase; else this.bob += dt * eye.speed * 1.6;
       const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw);
       const bobY = Math.sin(this.bob) * 0.035 * Math.min(1, eye.speed / 6);
-      this.camera.position.set(eye.x, eye.y + (c ? c.eyeY : this.eyeH + bobY), rz(eye.z));
+      this.eyeDrop += (this.ground(eye.x, eye.z) - this.eyeDrop) * Math.min(1, dt * 14);
+      this.camera.position.set(eye.x, eye.y + this.eyeDrop + (c ? c.eyeY : this.eyeH + bobY), rz(eye.z));
       // (the old game's view angle is HORIZONTAL: 90 degrees wide on any screen shape)
       const fov = c ? 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) / this.camera.aspect) * 180 / Math.PI : 76;
       if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
@@ -311,13 +315,13 @@ export class View {
       const show = !p.me || this.pratfall > 0.03 || !eye;
       c.mesh.visible = show;
       if (!show) return;
-      c.mesh.position.set(p.x, p.y, rz(p.z));
+      c.mesh.position.set(p.x, p.y + this.ground(p.x, p.z), rz(p.z));
       c.mesh.rotation.y = ryaw(p.yaw);
       c.update(dt, {
         speed: p.speed, grounded: (p.flags & FLAG.grounded) !== 0, crouching: (p.flags & FLAG.crouching) !== 0, sliding: (p.flags & FLAG.sliding) !== 0,
         knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...p.pose,
       });
-      blob(p.x, p.y > 0.05 && (p.flags & FLAG.grounded) ? p.y : 0, p.z, (p.flags & FLAG.knocked) ? 1.5 : 0.95);
+      blob(p.x, (p.y > 0.05 && (p.flags & FLAG.grounded) ? p.y : 0) + this.ground(p.x, p.z), p.z, (p.flags & FLAG.knocked) ? 1.5 : 0.95);
     };
     for (const p of players) place(p.slot, p);
     for (let i = 0; i < extras.length; i++) place(extras[i].key ?? 100 + i, extras[i]);
@@ -331,7 +335,7 @@ export class View {
       if (!it.inMyHands && this.camera.position.y < 45 && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
       const l = this.loot[it.kind], k = LOOT[it.kind];
       if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
-      let x = it.x, y = it.y, z = it.z, yaw = it.yaw;
+      let x = it.x, y = it.y + this.ground(it.x, it.z), z = it.z, yaw = it.yaw;
       if (it.inMyHands && eye && this.pratfall < 0.5) {
         // in your hands: between the gloves, in front of the camera (it follows where you look, as the old game's did);
         // further out the bigger it is, so a washing machine doesn't fill the screen. Winding up a throw: back and up.

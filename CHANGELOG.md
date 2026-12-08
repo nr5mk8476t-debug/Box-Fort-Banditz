@@ -2,6 +2,28 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB10 (stage B): raised pavements, squared buildings, fort fences, greenery, alleys (2026-12-08)
+
+Blake: "the curbs look really weird... have sidewalks slightly raised higher than the road"; stalls in the way on the
+pavement; "little juts everywhere that are just not being used"; "one cool basketball court"; "a really trash small
+wooden fence" round each fort; more grass and bushes; more texture on the dirt; better alleys.
+- **Raised pavements, as the old game had:** the tarmac sits 14 cm below the pavement with a kerb stone along it, and
+  yellow centre dashes. You, the cars and loose loot drop with the road (in the picture only: the rules stay flat).
+- **Pavements are 3 m wide** (avenues 14 m wall to wall, ring streets 12 m). Stalls stand against the wall and lamps
+  near the kerb, leaving a clear strip of about 2 m; the passers-by walk in it.
+- **Buildings stand square on their line:** no set-backs, a cut corner only now and then. The strip round each real
+  shop is its service yard (tarmac, bin bags, crates), where its side and back doors open.
+- **One basketball court,** in the low district by the roundabout: a hoop each end, the lines painted, a bench, four
+  floodlights, chain-link all round.
+- **Each fort's land has a scrap-plank fence,** waist high and wonky, with a gateway to the market. It can be jumped.
+- **The roundabout** has bushes, flower beds, grass tufts and a hedge inside the kerb; the forts' dirt has dry and
+  damp patches, pebbles, tracks and weeds.
+- **Alleys:** more in them (dumpsters, bags, pallets closer together), washing lines and wires overhead, a fire
+  escape, pipes, a painted tag, a cone.
+- Fairness holds (each fort's trips total 2,568 to 2,588 m). 172 headless tests pass.
+- **Cost (software renderer, relative):** from your fort 384 thousand triangles (was 349), 43 draws. Looking down on
+  the roundabout (the title screen) is 739 thousand: OVER the 700 thousand budget. To be trimmed.
+
 ## RB10 (stage A): windows, doors and shop glass like the old game's; bolder outlines (2026-12-08)
 
 Blake, after playing RB9: "The windows look really weird... when you walk past buildings, there's just a few rectangle
