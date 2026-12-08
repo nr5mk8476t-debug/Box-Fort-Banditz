@@ -127,7 +127,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
       per pixel over the vertex colour; which one is in the colour's ALPHA (1 = plain, 0.98 = pattern 1, 0.96 =
       pattern 2...; 0.5 is still the player's colour, 0 still glows). `PATTERN` in `render/world.ts` maps a `Mat` to
       its pattern; a part with its own `color` gets none. New mats: `stone`, `clapboard`, `tiles`, `whitewash`.
-    - **BLAKE'S MAP (2026-12-08, after stage 1): the next plan.** Low = the blocks round the roundabout, mid = the next
+    - Stage 2b (done): LIVED-IN STREETS, in `cityscene.ts`'s building loop: `sides` (the walls that face a street),
+      a ground-floor business on the longest (`BUSINESS`, `CHINATOWN`, `LITTLE_ITALY` name lists, `FRONTS` colours),
+      sills and air-con boxes in `windows()`, posters (`POSTERS`), tags (`TAGS`), bins, roof tanks, aerials; the two
+      themed streets' gateways, lanterns, bunting and stalls. Costs triangles, not draws: watch the budget (the
+      roundabout seen from above is at the limit). The sign sheet is 4096 x 4096, 64 px rows: every NEW sign text
+      takes room, so reuse texts and colours.
+    - **BLAKE'S MAP (2026-12-08, after stage 1): plan v6, DONE (`city.ts`: `grounds`, `bridge`; CHANGELOG).** Low = the blocks round the roundabout, mid = the next
       ring, high = the outer band (already how `classAt` works). NO roads cross the outer band (his red lines). Each
       landmark owns its WHOLE corner: NW THE BIG PIGGY BANK (a busy plaza or park in front), NE THE DUSTY RELIC with a
       big loading dock, SW THE BANKRUPT BALLET (a grand theatre: red velvet, gold balconies, a huge stage; steal

@@ -216,7 +216,7 @@ export const signKey = (s: { text?: string; board?: string; ink?: string }) => `
 
 /** Every sign in the map, hand-lettered on one sheet (parody names only). Returns the texture and each sign's UVs. */
 export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; rects: Map<string, [number, number, number, number]> } {
-  const W = 2048, H = 4096, ROW = 80, cv = document.createElement("canvas");
+  const W = 4096, H = 4096, ROW = 64, cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;

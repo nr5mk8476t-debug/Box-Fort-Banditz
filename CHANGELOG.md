@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB9 (stage 2b): lived-in streets, Chinatown and Little Italy (2026-12-08)
+
+Blake: "The buildings look very bland and not lived in at all." All four parts he picked.
+- **Shopfronts and signs everywhere:** most ordinary buildings have a little business on the ground floor: a fascia
+  with a parody name (BAGELS & BEAGLES, ODD SOCKS ONLY, CLOSING DOWN SINCE 1987... 44 of them, many from the old
+  game), an awning, a lit window of stock, a door. They are not enterable.
+- **Window and wall detail:** sills on the lower floors, air-con boxes, window boxes of flowers, drainpipes.
+- **Grime and clutter:** posters and painted tags on the worn streets, bins and crates at the kerb, water tanks and
+  aerials on the roofs.
+- **CHINATOWN** (the east ring street) and **LITTLE ITALY** (the west one), between the first ring streets: a gateway
+  at each end, lanterns or bunting strung across, themed shopfronts (WOK THIS WAY, PASTA LA VISTA...), food stalls.
+- **Cost (software renderer, relative only):** draws unchanged (about 40 to 50 on foot). Triangles are up: 329
+  thousand from your fort (was 262), up to 430 thousand on a busy street (budget 700 thousand). Looking down over
+  the roundabout, as the title screen does, is 694 thousand: at the limit. The sign sheet is now 4096 x 4096.
+- **Tests:** 170 headless pass. The e2e (yard map) was not rerun: the yard is unchanged apart from the shared shader.
+
 ## RB9 (plan v6): Blake's map: landmarks own their corners, nothing crosses the outer band (2026-12-08)
 
 Blake drew over the plan: purple = landmarks, gold = high-end, blue = mid, brown = low, red = roads to remove.

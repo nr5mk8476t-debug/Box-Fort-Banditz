@@ -38,6 +38,19 @@ function prism(poly: Pt[], y0: number, h: number, mat: Mat, o: Partial<Part> = {
 const disc = (x: number, z: number, r: number, n = 20): Pt[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, z + Math.sin((i / n) * Math.PI * 2) * r] as Pt);
 
 
+/** Little businesses on the ground floors of ordinary buildings: cartoon parody names only (many from the old game). */
+const BUSINESS = ["BAGELS & BEAGLES", "KNOCK-OFF WATCHES", "SOCKS N STUFF", "DISCOUNT SOUP", "NAIL IT", "PHONE BONES", "WIGS WIGS WIGS", "TOTALLY LEGIT CASH",
+  "USED MATTRESS WORLD", "DOLLAR DOLLAR", "CRUMBS BAKERY", "LAUNDRO-MAAAT", "PET ROCKS", "GOLD 4 CASH 4 GOLD", "TAXIDERMY TIM", "SPEEDY KEYS", "THRIFTY THREADS",
+  "SHOE GOO", "MANNEQUIN MADNESS", "CHEAP ANTIQUES", "PRETZEL LOGIC", "VIDEO RENTALS (STILL)", "BAIT & TACKLE & CAKE", "FAKE PLANTS", "LOST & FOUND & SOLD", "DENTIST?",
+  "TUXEDO RENTALS", "MYSTERY MEAT DELI", "DONUT WORRY", "RAT TRAP DEPOT", "HATS (JUST HATS)", "SECOND-HAND SOAP", "BEANS BEANS BEANS", "A SHOP", "CLOSING DOWN SINCE 1987",
+  "THE SPARE BUTTON", "HAIR TODAY", "FRYING TONIGHT", "ODD SOCKS ONLY", "BARGAIN BUCKET", "YE OLDE VAPE", "KEBABYLON", "CUTS BOTH WAYS", "LOAF ACTUALLY"];
+const CHINATOWN = ["WOK THIS WAY", "DIM SUM & THEN SOME", "NOODLE ME THIS", "LUCKY CAT TAT", "TEA FOR TWO-FIFTY", "FORTUNE FAKERY", "DUMPLING DUNGEON", "BAO WOW", "THE GOLDEN CHOPSTICK", "RICE TO MEET YOU"];
+const LITTLE_ITALY = ["PASTA LA VISTA", "PIZZA BY THE INCH", "GELATO GOOD TO BE TRUE", "MAMMA'S MEATBALLS", "ESPRESSO YOURSELF", "CANNOLI HOPE", "THE LEANING TOWER OF PIZZA", "PENNE FOR YOUR THOUGHTS", "TIRAMISU TOO", "NONNA'S KNOCK-OFFS"];
+const POSTERS = ["LOST: ONE DUCK", "VOTE BIN FOR MAYOR", "NO BALL GAMES", "CASH 4 TAT", "MISSING SOCK", "BIG SALE (ISH)"];
+const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A LIE", "NOT ART", "WET PAINT"];
+/** shopfront colours: [fascia board, letters, awning] */
+const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
+
 export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Out } {
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
   const add = (...p: Part[]) => { parts.push(...p); };
@@ -152,7 +165,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   const solidPlots = plan.plots.filter((p) => !OPEN.has(p.kind));
   /** is this spot inside some building's lot? (a wall right up against the next building gets no windows) */
   const walledIn = (x: number, z: number, self?: Plot) => solidPlots.some((p) => p !== self && Math.abs(x - p.cx) < 60 && Math.abs(z - p.cz) < 60 && inside(p.poly, x, z));
-  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false, self?: Plot) => {
+  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false, self?: Plot, shopSide = -1) => {
     const [cx, cz] = mid(poly);
     let longest = 0, li = 0;
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > longest) { longest = l; li = i; } });
@@ -168,8 +181,15 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
         for (let f = ground === "none" ? 0 : 1; f < floors; f++) {
           const on = rng() < lit;
           add(P("box", x, base + f * 3 + (tall ? 1.6 : 1.75), z, tall ? 1.5 : 1.25, tall ? 2.2 : 1.4, 0.1, on ? "glass" : "window", { ry, noInk: true, glow: on, wonk: 0 }));
+          // near eye level the windows get a sill, and now and then an air-con box or a window box of flowers
+          if (f <= 2) {
+            add(P("box", x + nx * 0.08, base + f * 3 + (tall ? 0.45 : 1.0), z + nz * 0.08, tall ? 1.8 : 1.55, 0.12, 0.26, "kerb", { ry, noInk: true, wonk: 0 }));
+            const r = rng();
+            if (r < 0.07) add(P("box", x + nx * 0.3, base + f * 3 + 0.72, z + nz * 0.3, 0.8, 0.5, 0.55, "metal", { ry, wonk: 0 }));
+            else if (r < 0.13) { add(P("box", x + nx * 0.22, base + f * 3 + 1.14, z + nz * 0.22, 1.2, 0.22, 0.3, "wood", { ry, noInk: true, wonk: 0 })); add(P("box", x + nx * 0.22, base + f * 3 + 1.34, z + nz * 0.22, 1.1, 0.22, 0.26, r < 0.1 ? "canvasRed" : "leaf", { ry, noInk: true, wonk: 0 })); }
+          }
         }
-        if (ground !== "none" && ground !== "open") {
+        if (ground !== "none" && ground !== "open" && i !== shopSide) {
           if (i === li && k === Math.floor(n / 2)) add(P("box", x, base + 1.05, z, 1.1, 2.1, 0.12, "door", { ry, noInk: true, wonk: 0 }));
           else if (ground === "shut") add(P("box", x, base + 1.4, z, 2.2, 1.7, 0.1, k % 2 ? "wood" : "metal", { ry, noInk: true, wonk: 0 })); // boarded up, or a shutter
           else add(P("box", x, base + 1.6, z, 1.25, 1.3, 0.1, "window", { ry, noInk: true, wonk: 0 }));
@@ -281,18 +301,80 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9 })); } // a stepped top on the tall ones
     else if (cls !== "high" && rng() < 0.5) { const c = spot(body, 1.6); if (c) add(P("box", c[0], y0 + h + 0.9, c[1], 0.7, 1.4, 0.7, cls === "low" ? "tin" : "brickDark")); } // a chimney or a flue
     if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, "white")); // a string course over the ground floor
-    if (cls === "mid" && !arcade && rng() < 0.6) { // an awning over the longest open side
-      let li = -1, ll = 5;
-      body.forEach((a, i) => { const b = body[(i + 1) % body.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; li = i; } });
-      if (li >= 0) {
-        const a = body[li], b = body[(li + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], [cx, cz] = mid(body);
-        let nx = -ez / ll, nz = ex / ll;
+    // ---- the street side (RB9, Blake: "very bland and not lived in... texture and life"): which of its walls face a street
+    const sides: { i: number; a: Pt; b: Pt; l: number; nx: number; nz: number; mx: number; mz: number; ry: number; face: number }[] = [];
+    { const [cx, cz] = mid(body);
+      body.forEach((a, i) => {
+        const b = body[(i + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez);
+        if (l < 5) return;
+        let nx = -ez / l, nz = ex / l;
         if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-        if (!walledIn(mx + nx * 0.7, mz + nz * 0.7)) add(P("box", mx + nx * 0.5, 2.95, mz + nz * 0.5, Math.min(ll - 1.2, 7), 0.12, 1.0, (["canvasRed", "island", "canvasWhite", "leaf"] as Mat[])[Math.floor(rng() * 4)], { ry: Math.atan2(-ez, ex), wonk: 0 }));
+        if (!walledIn(mx + nx * 0.7, mz + nz * 0.7, pl) && !walledIn(mx + nx * 2.2, mz + nz * 2.2, pl)) sides.push({ i, a, b, l, nx, nz, mx, mz, ry: Math.atan2(-ez, ex), face: Math.atan2(nx, nz) });
+      }); }
+    sides.sort((p, q) => q.l - p.l);
+    const front = sides[0];
+    // CHINATOWN (the east ring street) and LITTLE ITALY (the west one), between the first ring streets: Blake's map
+    const theme = front && Math.abs(Math.abs(front.mx) - 126) < 6.5 && Math.abs(front.mz) < 72 && Math.abs(front.nx) > 0.7 ? (front.mx > 0 ? "china" : "italy") : "";
+    const industrial = pl.kind === "works" || pl.kind === "garage";
+    let shopSide = -1;
+    if (front && !arcade && (theme || (!industrial && rng() < (cls === "low" ? 0.6 : cls === "mid" ? 0.85 : 0.7)))) {
+      // a little business on the ground floor: a fascia with its name, an awning, a lit window of stock, a door
+      shopSide = front.i;
+      const name = theme === "china" ? CHINATOWN[Math.floor(rng() * CHINATOWN.length)] : theme === "italy" ? LITTLE_ITALY[Math.floor(rng() * LITTLE_ITALY.length)] : BUSINESS[Math.floor(rng() * BUSINESS.length)];
+      const k = name.length % FRONTS.length, [board, ink, cloth] = theme === "china" ? ["#b3201c", "#f2bd2c", "canvasRed"] as const : theme === "italy" ? ["#f4efe2", "#2f8f5a", "leaf"] as const : FRONTS[k];
+      const W = Math.min(front.l - 0.8, 9.5), ex = Math.cos(-front.ry), ez = Math.sin(-front.ry) * -1, out = (d: number, t = 0): Pt => [front.mx + front.nx * d + (front.b[0] - front.a[0]) / front.l * t, front.mz + front.nz * d + (front.b[1] - front.a[1]) / front.l * t];
+      void ex; void ez;
+      { const [x, z] = out(0.14); add(P("box", x, 3.25, z, W, 0.95, 0.22, "woodDark", { ry: front.ry, wonk: 0 })); }
+      { const [x, z] = out(0.27); sign(x, 3.25, z, Math.min(W - 0.4, 0.8 + name.length * 0.34), 0.62, front.face, name, board, ink, { glow: cls !== "low" }); }
+      { const [x, z] = out(0.75); add(P("box", x, 2.72, z, W, 0.1, 1.3, cloth, { ry: front.ry, wonk: 0, tint: theme === "italy" ? 1 : 0.95 })); const [vx, vz] = out(1.4); add(P("box", vx, 2.55, vz, W, 0.3, 0.06, theme === "italy" ? "canvasRed" : "canvasWhite", { ry: front.ry, wonk: 0, noInk: true })); }
+      { const [x, z] = out(0.08, -0.7); add(P("box", x, 1.5, z, W - 2.4, 1.7, 0.12, "white", { ry: front.ry, noInk: true, glow: true, wonk: 0, color: cls === "low" ? 0x9fc4d6 : 0xbfe6f5 })); }
+      { const [x, z] = out(0.2, -0.7); for (let q = 0, n = Math.floor((W - 2.8) / 0.8); q < n; q++) { const [sx2, sz2] = out(0.2, -0.7 - (W - 2.8) / 2 + 0.4 + q * 0.8); add(P("box", sx2, 0.9 + ((q * 7) % 3) * 0.12, sz2, 0.4, 0.5 + ((q * 5) % 3) * 0.18, 0.3, (["gold", "canvasRed", "island", "leaf", "sofa", "canvasWhite"] as Mat[])[(q + k) % 6], { ry: front.ry, noInk: true, wonk: 0 })); } void x; void z; }
+      { const [x, z] = out(0.07, W / 2 - 0.75); add(P("box", x, 1.1, z, 1.1, 2.2, 0.14, "door", { ry: front.ry, wonk: 0 })); }
+      { const [x, z] = out(0.3, W / 2 + 0.2); if (W < front.l - 1.6) add(P("cyl", x, h / 2, z, 0.16, h, 0.16, "metal", { noInk: true })); } // its drainpipe
+      pools.push({ x: front.mx + front.nx * 2, z: front.mz + front.nz * 2, r: 3.2 });
+      if (theme === "china") for (const t of [-W / 2 + 0.5, W / 2 - 0.5]) { const [x, z] = out(1.3, t); add(P("ball", x, 2.2, z, 0.5, 0.62, 0.5, "canvasRed", { glow: true })); add(P("cyl", x, 1.82, z, 0.1, 0.16, 0.1, "gold", { noInk: true })); }
+      if (theme === "italy" && rng() < 0.6) { const [x, z] = out(1.5, -1); add(P("cyl", x, 0.38, z, 0.8, 0.06, 0.8, "canvasWhite")); add(P("cyl", x, 0.19, z, 0.1, 0.38, 0.1, "black", { noInk: true })); for (const o of [-0.7, 0.7]) { const [cx2, cz2] = out(1.5, -1 + o); add(P("box", cx2, 0.25, cz2, 0.36, 0.5, 0.36, "wood", { noInk: true })); } }
+    } else if (front && !arcade) { // no shop: a drainpipe, and on the worn streets a poster or a tag
+      const [x, z] = [front.a[0] + front.nx * 0.12 + (front.b[0] - front.a[0]) * 0.04, front.a[1] + front.nz * 0.12 + (front.b[1] - front.a[1]) * 0.04];
+      add(P("cyl", x, h / 2, z, 0.16, h, 0.16, "metal", { noInk: true }));
+    }
+    // posters and tags on the other street walls, bins and crates at the kerb, tanks and aerials on the roofs
+    for (const sd of sides.slice(shopSide >= 0 ? 1 : 0, 3)) {
+      const r = rng();
+      if (cls === "low" && r < 0.4) { const t = TAGS[Math.floor(rng() * TAGS.length)], col = (["#ff5a8a", "#7dff5a", "#2fb6ff", "#ffe14a"] as const)[Math.floor(rng() * 4)]; sign(sd.mx + sd.nx * 0.15, 1.5, sd.mz + sd.nz * 0.15, Math.min(sd.l - 1, 0.6 + t.length * 0.3), 0.8, sd.face, t, col, "#1b1420"); }
+      else if (cls !== "high" && r < 0.62) { const t = POSTERS[Math.floor(rng() * POSTERS.length)]; sign(sd.mx + sd.nx * 0.15 + (sd.b[0] - sd.a[0]) / sd.l * 1.4, 1.7, sd.mz + sd.nz * 0.15 + (sd.b[1] - sd.a[1]) / sd.l * 1.4, 1.2, 1.5, sd.face, t, "#f7efdc", "#c8351f"); }
+      if (rng() < (cls === "high" ? 0.12 : 0.34)) { const t = (rng() - 0.5) * (sd.l - 2), x = sd.mx + sd.nx * 0.55 + (sd.b[0] - sd.a[0]) / sd.l * t, z = sd.mz + sd.nz * 0.55 + (sd.b[1] - sd.a[1]) / sd.l * t;
+        if (rng() < 0.5) { add(P("cyl", x, 0.5, z, 0.6, 1.0, 0.6, cls === "low" ? "black" : "leafDark", { tint: 1.3 })); add(P("cyl", x, 1.03, z, 0.66, 0.07, 0.66, "roof")); }
+        else { add(P("box", x, 0.3, z, 0.6, 0.6, 0.6, "crate")); if (rng() < 0.5) add(P("box", x + 0.1, 0.85, z, 0.5, 0.5, 0.5, "cardboard")); } }
+    }
+    if (f >= 3 && rng() < 0.3) { const c = spot(body, 2.2); if (c) { for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) add(P("cyl", c[0] + dx, y0 + h + 0.9, c[1] + dz, 0.12, 1.2, 0.12, "woodDark", { noInk: true })); add(P("cyl", c[0], y0 + h + 2.4, c[1], 1.8, 1.9, 1.8, "wood")); add(P("cone", c[0], y0 + h + 3.6, c[1], 2.0, 0.6, 2.0, "roof")); } } // a water tank
+    if (rng() < 0.35) { const c = spot(body, 1.2); if (c) { add(P("cyl", c[0], y0 + h + 1.6, c[1], 0.06, 2.6, 0.06, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.5, c[1], 1.0, 0.04, 0.04, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.1, c[1], 0.7, 0.04, 0.04, "black", { noInk: true })); } } // an aerial
+    windows(body, f, 0, cls === "low" ? 0.16 : cls === "mid" ? 0.4 : 0.55, arcade ? "open" : cls === "low" || pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door", cls === "high", pl, shopSide);
+  }
+  // ---------------------------------------------------------------- CHINATOWN and LITTLE ITALY: a gateway at each end, and things strung across the street
+  for (const side of [1, -1]) {
+    const x = side * 126, china = side > 0, name = china ? "CHINATOWN" : "LITTLE ITALY", post: Mat = china ? "canvasRed" : "leaf";
+    for (const zz of [-66, 66]) { // the gateways, just inside the first ring streets
+      for (const o of [-3.7, 3.7]) { add(P("cyl", x + o, 3.2, zz, 0.5, 6.4, 0.5, post, { solid: true })); add(P("box", x + o, 0.3, zz, 0.9, 0.6, 0.9, "stone")); }
+      add(P("box", x, 6.5, zz, 9.4, 0.5, 0.7, post)); add(P("box", x, 7.25, zz, 8.2, 1.0, 0.4, china ? "gold" : "canvasWhite"));
+      if (china) { add(P("box", x, 8.0, zz, 10.6, 0.3, 1.5, "roof", { tint: 0.7 })); add(P("box", x, 8.3, zz, 7.5, 0.3, 1.1, "canvasRed")); }
+      else add(P("box", x, 7.95, zz, 8.2, 0.4, 0.44, "canvasRed"));
+      for (const f2 of [0, Math.PI]) sign(x, 7.25, zz + (f2 ? -0.22 : 0.22), 6.8, 0.8, f2, name, china ? "#f2bd2c" : "#f7efdc", china ? "#b3201c" : "#2f8f5a", { glow: true });
+      pools.push({ x, z: zz, r: 5 });
+    }
+    for (let zz = -56, k = 0; zz <= 56; zz += 8, k++) { // lanterns (or bunting) across the street
+      add(P("box", x, 6.0, zz, 8.6, 0.04, 0.04, "black", { noInk: true, wonk: 0 }));
+      for (let t = -3.5; t <= 3.5; t += 1) {
+        if (china) add(P("ball", x + t, 5.62, zz, 0.5, 0.6, 0.5, (t + k) % 2 ? "canvasRed" : "gold", { glow: true, noInk: true }));
+        else add(P("cone", x + t, 5.76, zz, 0.04, 0.44, 0.4, (["leaf", "canvasWhite", "canvasRed"] as Mat[])[(((t + 3.5) | 0) + k) % 3], { rx: Math.PI, noInk: true, wonk: 0 }));
       }
     }
-    windows(body, f, 0, cls === "low" ? 0.16 : cls === "mid" ? 0.4 : 0.55, arcade ? "open" : cls === "low" || pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door", cls === "high");
+    for (const zz of [-40, -8, 24, 52]) { // street food: a stall on the pavement, steam or a striped umbrella
+      const sx2 = x + side * 3.75 * (zz % 16 ? 1 : -1);
+      add(P("box", sx2, 0.5, zz, 0.8, 1.0, 2.0, "wood", { solid: true })); add(P("box", sx2, 2.25, zz, 1.5, 0.08, 2.6, china ? "canvasRed" : "leaf")); for (const o of [-1.1, 1.1]) add(P("cyl", sx2, 1.15, zz + o, 0.08, 2.3, 0.08, "woodDark", { noInk: true }));
+      for (let q = 0; q < 3; q++) add(P(china ? "cyl" : "ball", sx2, 1.12, zz - 0.6 + q * 0.6, 0.34, china ? 0.22 : 0.3, 0.34, china ? "wood" : (["canvasRed", "gold", "leaf"] as Mat[])[q], { noInk: true }));
+    }
   }
   // the covered ways: a room or two bridging the gap between two buildings, clear to walk under
   for (const ar of plan.arches) {

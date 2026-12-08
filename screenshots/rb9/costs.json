@@ -1,0 +1,247 @@
+{
+  "01-whole-city": {
+    "meshes": 170,
+    "draws": 170,
+    "triangles": 902211
+  },
+  "02-over-the-roundabout": {
+    "meshes": 183,
+    "draws": 136,
+    "triangles": 693708
+  },
+  "03-the-market": {
+    "meshes": 90,
+    "draws": 40,
+    "triangles": 320938
+  },
+  "04-from-your-fort": {
+    "meshes": 90,
+    "draws": 41,
+    "triangles": 329348
+  },
+  "05-trolley-road-east": {
+    "meshes": 94,
+    "draws": 47,
+    "triangles": 296801
+  },
+  "06-screw-loose": {
+    "meshes": 93,
+    "draws": 47,
+    "triangles": 295005
+  },
+  "07-rust-road": {
+    "meshes": 82,
+    "draws": 31,
+    "triangles": 275639
+  },
+  "08-an-archway": {
+    "meshes": 93,
+    "draws": 49,
+    "triangles": 279264
+  },
+  "08b-a-walk-through": {
+    "meshes": 95,
+    "draws": 52,
+    "triangles": 440059
+  },
+  "08c-a-tucked-away-yard": {
+    "meshes": 87,
+    "draws": 42,
+    "triangles": 399718
+  },
+  "08d-looking-up-at-the-middle": {
+    "meshes": 80,
+    "draws": 34,
+    "triangles": 348900
+  },
+  "09-damp-street": {
+    "meshes": 101,
+    "draws": 51,
+    "triangles": 271366
+  },
+  "09b-chinatown": {
+    "meshes": 79,
+    "draws": 42,
+    "triangles": 366218
+  },
+  "09c-little-italy": {
+    "meshes": 80,
+    "draws": 42,
+    "triangles": 328603
+  },
+  "09d-a-low-street": {
+    "meshes": 94,
+    "draws": 50,
+    "triangles": 429712
+  },
+  "09e-a-mid-street": {
+    "meshes": 80,
+    "draws": 45,
+    "triangles": 390376
+  },
+  "09f-a-high-street": {
+    "meshes": 80,
+    "draws": 39,
+    "triangles": 274378
+  },
+  "10-casino-sky-bridge-hotel": {
+    "meshes": 183,
+    "draws": 117,
+    "triangles": 465484
+  },
+  "10b-under-the-sky-bridge": {
+    "meshes": 82,
+    "draws": 37,
+    "triangles": 227696
+  },
+  "11-the-dusty-relic-and-its-dock": {
+    "meshes": 184,
+    "draws": 112,
+    "triangles": 418102
+  },
+  "11b-the-goods-yard-gate": {
+    "meshes": 75,
+    "draws": 23,
+    "triangles": 124465
+  },
+  "shop-wheelie-front": {
+    "meshes": 93,
+    "draws": 53,
+    "triangles": 369571
+  },
+  "shop-wheelie-inside": {
+    "meshes": 96,
+    "draws": 52,
+    "triangles": 334848
+  },
+  "shop-bass-front": {
+    "meshes": 82,
+    "draws": 34,
+    "triangles": 201618
+  },
+  "shop-bass-inside": {
+    "meshes": 81,
+    "draws": 34,
+    "triangles": 204970
+  },
+  "shop-carat-front": {
+    "meshes": 87,
+    "draws": 33,
+    "triangles": 153625
+  },
+  "shop-carat-inside": {
+    "meshes": 81,
+    "draws": 24,
+    "triangles": 114976
+  },
+  "shop-rocker-front": {
+    "meshes": 99,
+    "draws": 56,
+    "triangles": 352469
+  },
+  "shop-rocker-inside": {
+    "meshes": 99,
+    "draws": 54,
+    "triangles": 336105
+  },
+  "shop-boardsilly-front": {
+    "meshes": 81,
+    "draws": 37,
+    "triangles": 213627
+  },
+  "shop-boardsilly-inside": {
+    "meshes": 80,
+    "draws": 36,
+    "triangles": 213571
+  },
+  "shop-sofa-front": {
+    "meshes": 84,
+    "draws": 31,
+    "triangles": 163154
+  },
+  "shop-sofa-inside": {
+    "meshes": 79,
+    "draws": 23,
+    "triangles": 113792
+  },
+  "shop-screwloose-front": {
+    "meshes": 92,
+    "draws": 52,
+    "triangles": 347630
+  },
+  "shop-screwloose-inside": {
+    "meshes": 92,
+    "draws": 46,
+    "triangles": 297065
+  },
+  "shop-spinsin-front": {
+    "meshes": 82,
+    "draws": 35,
+    "triangles": 194114
+  },
+  "shop-spinsin-inside": {
+    "meshes": 81,
+    "draws": 30,
+    "triangles": 153238
+  },
+  "shop-tickedoff-front": {
+    "meshes": 85,
+    "draws": 36,
+    "triangles": 159140
+  },
+  "shop-tickedoff-inside": {
+    "meshes": 85,
+    "draws": 35,
+    "triangles": 153336
+  },
+  "shop-plugpray-front": {
+    "meshes": 96,
+    "draws": 54,
+    "triangles": 334775
+  },
+  "shop-plugpray-inside": {
+    "meshes": 98,
+    "draws": 47,
+    "triangles": 255217
+  },
+  "shop-bolt-front": {
+    "meshes": 82,
+    "draws": 36,
+    "triangles": 209203
+  },
+  "shop-bolt-inside": {
+    "meshes": 81,
+    "draws": 30,
+    "triangles": 169721
+  },
+  "shop-richsounds-front": {
+    "meshes": 85,
+    "draws": 30,
+    "triangles": 130044
+  },
+  "shop-richsounds-inside": {
+    "meshes": 81,
+    "draws": 24,
+    "triangles": 107646
+  },
+  "12-the-big-piggy-bank": {
+    "meshes": 181,
+    "draws": 112,
+    "triangles": 395113
+  },
+  "12b-the-bank-plaza": {
+    "meshes": 74,
+    "draws": 24,
+    "triangles": 107458
+  },
+  "13-the-bankrupt-ballet": {
+    "meshes": 184,
+    "draws": 117,
+    "triangles": 455378
+  },
+  "13b-the-ballet-forecourt": {
+    "meshes": 77,
+    "draws": 26,
+    "triangles": 117755
+  }
+}
