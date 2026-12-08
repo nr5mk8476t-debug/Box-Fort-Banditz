@@ -74,6 +74,8 @@ input:focus-visible { box-shadow: 0 0 0 3px var(--go), 3px 3px 0 var(--ink); }
 #pops { position: absolute; left: 0; right: 0; top: 30%; text-align: center; }
 .pop { display: inline-block; font: 400 clamp(40px, 7vw, 84px) "Bungee", "Arial Black", sans-serif; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 5px 6px 0 var(--ink); animation: kapow 0.62s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes kapow { 0% { transform: scale(0.2) rotate(calc(var(--tilt, 0deg) * 3)); opacity: 0; } 22% { transform: scale(1.15) rotate(var(--tilt, 0deg)); opacity: 1; } 70% { transform: scale(1) rotate(var(--tilt, 0deg)); opacity: 1; } 100% { transform: scale(1.25) rotate(var(--tilt, 0deg)); opacity: 0; } }
+.clock { margin-top: 6px; padding-top: 6px; border-top: 2px dashed rgba(42, 38, 34, 0.25); font-size: 15px; letter-spacing: 0.04em; }
+.clock.night { color: #2a3a8a; }
 .hud-card { position: absolute; left: 14px; top: 14px; width: 250px; padding: 10px 12px; pointer-events: auto; font-weight: 800; }
 .lp-title { font: 400 16px "Bungee", sans-serif; }
 .lp-code-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }

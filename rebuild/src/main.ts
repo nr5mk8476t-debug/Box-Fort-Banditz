@@ -8,6 +8,7 @@ import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
 import { toWorld } from "./sim/shops.js";
+import { timeOfDay, clockText } from "./sim/clock.js";
 import { CARRY_AT, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -448,6 +449,8 @@ const players: DrawPlayer[] = [], items: DrawItem[] = [];
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh" };
+const CYCLE = MAP === "city" && !q.has("night");
+let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
@@ -504,6 +507,17 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd] : staff.slice();
+  // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
+  if (CYCLE && session?.latest) {
+    const tod = timeOfDay(session.latest.tick);
+    if (tod.night !== view.night) {
+      view.setNight(tod.night);
+      if (clockShown) { pop(tod.night ? "NIGHT FALLS" : "MORNING!", tod.night ? "#9fb4ff" : "#ffcf3a"); toast(tod.night ? `Night ${tod.day}: a minute and a half of dark.` : `Day ${tod.day}: three minutes of daylight.`, tod.night ? "#9fb4ff" : "#ffcf3a"); }
+    }
+    const el = $("clock"), text = clockText(tod);
+    if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
+    clockShown = true;
+  }
   if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(session.latest.tick / 60, c.x, -c.z, extras, G0); }
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
@@ -676,6 +690,8 @@ if (TEST || SHOT) {
     spectate: (cam: number[] | null) => { spectate = cam; },
     /** the manual clock: run `n` sixtieths of a second (host, dummies, then one drawn frame) */
     advance: (n = 1) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); frame(vnow); } },
+    /** the manual clock, fast: run `n` sixtieths without drawing them (to get to nightfall in a test) */
+    skip: (n: number) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); } frame(vnow); },
     bots: () => bots.map((b) => ({ slot: b.s.slot, x: b.s.me.x, z: b.s.me.z, knockT: b.s.me.knockT })),
     /** take a dummy over: it does exactly this every tick (null = back to strolling) */
     botScript: (i: number, script: Partial<RawInput> | null) => { if (bots[i]) bots[i].script = script; },

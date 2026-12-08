@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB8 (part 1): the day and night clock (2026-12-08)
+
+Blake: "3 minutes of day and 1 minute 30 for night time".
+- **The city now runs on a clock:** three minutes of day, a minute and a half of night, the same for every player
+  (it is worked out from the match's tick, so nothing extra is sent). A 35 minute match is nearly eight days.
+- The HUD card shows it ("DAY 2 · 1:07"); "NIGHT FALLS" and "MORNING!" pop up at the change.
+- A link with `?night=0` or `?night=1` pins the time (pictures and tests). The yard map has no clock.
+- **Tests:** 164 headless pass (2 new); `node tests/rb-clock-shots.mjs <dir>` checks it in the browser (4 of 4).
+  No performance change. Nothing happens differently at night yet: raiding is a later update.
+
 ## RB7: all twelve shops open (2026-12-08)
 
 Blake: next = "the other eight shops".

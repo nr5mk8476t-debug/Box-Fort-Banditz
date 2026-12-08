@@ -124,6 +124,10 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `test/shops.test.ts` checks whatever the loaded map has placed: four in the yard, twelve with `BFB_MAP=city`
     (`npm run rb:test` runs both). `test/turn.test.ts` stands each plan all four ways.
   - Cost rules: loot beyond `LOOT_REACH` (55 m) and a shop's inside beyond `INSIDE_REACH` (34 m) aren't drawn.
+- **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
+  (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
+  `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Next parts: staff that react by
+  class, then cops and jail, then passers-by who react.
 - **Blake's answers for what comes next (RB7 doc, the last section):** day 3 min + night 1 min 30; staff by class
   (low chases, mid calls the cops, high alarms and shutters); caught = 20 s in jail with the lock-picking game as in
   the OLD game, and "a really cool police station"; you WIN by becoming mayor with AURA from a daily list of goofy
