@@ -166,6 +166,10 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   /** is this spot inside some building's lot? (a wall right up against the next building gets no windows) */
   const walledIn = (x: number, z: number, self?: Plot) => solidPlots.some((p) => p !== self && Math.abs(x - p.cx) < 60 && Math.abs(z - p.cz) < 60 && inside(p.poly, x, z));
   const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false, self?: Plot, shopSide = -1) => {
+    // (RB10: the original game's windows, drawn by the shader: look.ts `glazed`. Each is one flat piece that carries its
+    //  own random number, its style and how pale its frame is. The styles go with the class of the street.)
+    const cls = self?.cls ?? "mid", frame = cls === "high" ? 0.95 : cls === "mid" ? (rng() < 0.6 ? 0.9 : 0.1) : rng() < 0.3 ? 0.75 : 0.05, wall = floors >= 8 && cls === "high" && rng() < 0.6;
+    const styleOf = (): number => { const r = rng(); return wall ? 7 : cls === "low" ? (r < 0.35 ? 0 : r < 0.53 ? 4 : r < 0.66 ? 5 : r < 0.84 ? 2 : 1) : cls === "mid" ? (r < 0.32 ? 3 : r < 0.56 ? 1 : r < 0.76 ? 2 : 0) : tall ? (r < 0.34 ? 6 : r < 0.62 ? 2 : 0) : (r < 0.4 ? 2 : r < 0.6 ? 1 : 0); };
     const [cx, cz] = mid(poly);
     let longest = 0, li = 0;
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > longest) { longest = l; li = i; } });
@@ -179,20 +183,20 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + ex * t + nx * 0.05, z = a[1] + ez * t + nz * 0.05;
         for (let f = ground === "none" ? 0 : 1; f < floors; f++) {
-          const on = rng() < lit;
-          add(P("box", x, base + f * 3 + (tall ? 1.6 : 1.75), z, tall ? 1.5 : 1.25, tall ? 2.2 : 1.4, 0.1, on ? "glass" : "window", { ry, noInk: true, glow: on, wonk: 0 }));
+          const st = styleOf(), on = st !== 4 && st !== 5 && rng() < lit;
+          add(P("box", x, base + f * 3 + (tall ? 1.6 : 1.72), z, wall ? 3.2 : tall ? 1.6 : 1.45, wall ? 2.9 : tall ? 2.3 : 1.7, 0.1, "window", { ry, noInk: true, wonk: 0, pat: on ? 16 : 15, data: [rng(), st / 8, frame] }));
           // near eye level the windows get a sill, and now and then an air-con box or a window box of flowers
-          if (f <= 2) {
-            add(P("box", x + nx * 0.08, base + f * 3 + (tall ? 0.45 : 1.0), z + nz * 0.08, tall ? 1.8 : 1.55, 0.12, 0.26, "kerb", { ry, noInk: true, wonk: 0 }));
+          if (f <= 2 && !wall) {
+            add(P("box", x + nx * 0.08, base + f * 3 + (tall ? 0.4 : 0.82), z + nz * 0.08, tall ? 1.9 : 1.75, 0.12, 0.28, "kerb", { ry, wonk: 0 }));
             const r = rng();
             if (r < 0.07) add(P("box", x + nx * 0.3, base + f * 3 + 0.72, z + nz * 0.3, 0.8, 0.5, 0.55, "metal", { ry, wonk: 0 }));
             else if (r < 0.13) { add(P("box", x + nx * 0.22, base + f * 3 + 1.14, z + nz * 0.22, 1.2, 0.22, 0.3, "wood", { ry, noInk: true, wonk: 0 })); add(P("box", x + nx * 0.22, base + f * 3 + 1.34, z + nz * 0.22, 1.1, 0.22, 0.26, r < 0.1 ? "canvasRed" : "leaf", { ry, noInk: true, wonk: 0 })); }
           }
         }
         if (ground !== "none" && ground !== "open" && i !== shopSide) {
-          if (i === li && k === Math.floor(n / 2)) add(P("box", x, base + 1.05, z, 1.1, 2.1, 0.12, "door", { ry, noInk: true, wonk: 0 }));
-          else if (ground === "shut") add(P("box", x, base + 1.4, z, 2.2, 1.7, 0.1, k % 2 ? "wood" : "metal", { ry, noInk: true, wonk: 0 })); // boarded up, or a shutter
-          else add(P("box", x, base + 1.6, z, 1.25, 1.3, 0.1, "window", { ry, noInk: true, wonk: 0 }));
+          if (i === li && k === Math.floor(n / 2)) add(P("box", x, base + 1.15, z, 1.2, 2.3, 0.12, "door", { ry, noInk: true, wonk: 0, pat: 18, data: [rng(), 0, frame] }));
+          else if (ground === "shut") add(P("box", x, base + 1.45, z, 2.0, 1.7, 0.1, "wood", { ry, noInk: true, wonk: 0, pat: 15, data: [rng(), (k % 3 ? 4 : 5) / 8, frame] })); // boarded up, or dark with a pane out
+          else { const st = styleOf(); add(P("box", x, base + 1.6, z, 1.45, 1.6, 0.1, "window", { ry, noInk: true, wonk: 0, pat: st !== 4 && st !== 5 && rng() < lit ? 16 : 15, data: [rng(), st / 8, frame] })); }
         }
       }
     });
@@ -250,7 +254,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       for (const o of [-2.9, 2.9]) add(P("cyl", at.x + at.nx * 1.3 + Math.cos(at.ry) * o, 2.2, at.z + at.nz * 1.3 - Math.sin(at.ry) * o, 0.6, 4.4, 0.6, "white", { solid: true }));
       add(P("box", at.x + at.nx * 1.0, 4.55, at.z + at.nz * 1.0, 7, 0.4, 2.6, "roof", { ry: at.ry }));
       sign(at.x + at.nx * 0.09, 3.3, at.z + at.nz * 0.09, 3.6, 0.8, Math.atan2(at.nx, at.nz), "SHUT (FOR NOW)", "#2a2622", "#f4efe2");
-      add(P("box", at.x + at.nx * 0.06, 1.2, at.z + at.nz * 0.06, 2.6, 2.4, 0.14, "door", { ry: at.ry, wonk: 0 }));
+      add(P("box", at.x + at.nx * 0.06, 1.3, at.z + at.nz * 0.06, 2.8, 2.6, 0.14, "door", { ry: at.ry, noInk: true, wonk: 0, pat: 18, data: [0.5, 0, 0.9] }));
       pools.push({ x: at.x + at.nx * 3, z: at.z + at.nz * 3, r: 6 });
       continue;
     }
@@ -327,10 +331,11 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       void ex; void ez;
       { const [x, z] = out(0.14); add(P("box", x, 3.25, z, W, 0.95, 0.22, "woodDark", { ry: front.ry, wonk: 0 })); }
       { const [x, z] = out(0.27); sign(x, 3.25, z, Math.min(W - 0.4, 0.8 + name.length * 0.34), 0.62, front.face, name, board, ink, { glow: cls !== "low" }); }
-      { const [x, z] = out(0.75); add(P("box", x, 2.72, z, W, 0.1, 1.3, cloth, { ry: front.ry, wonk: 0, tint: theme === "italy" ? 1 : 0.95 })); const [vx, vz] = out(1.4); add(P("box", vx, 2.55, vz, W, 0.3, 0.06, theme === "italy" ? "canvasRed" : "canvasWhite", { ry: front.ry, wonk: 0, noInk: true })); }
-      { const [x, z] = out(0.08, -0.7); add(P("box", x, 1.5, z, W - 2.4, 1.7, 0.12, "white", { ry: front.ry, noInk: true, glow: true, wonk: 0, color: cls === "low" ? 0x9fc4d6 : 0xbfe6f5 })); }
-      { const [x, z] = out(0.2, -0.7); for (let q = 0, n = Math.floor((W - 2.8) / 0.8); q < n; q++) { const [sx2, sz2] = out(0.2, -0.7 - (W - 2.8) / 2 + 0.4 + q * 0.8); add(P("box", sx2, 0.9 + ((q * 7) % 3) * 0.12, sz2, 0.4, 0.5 + ((q * 5) % 3) * 0.18, 0.3, (["gold", "canvasRed", "island", "leaf", "sofa", "canvasWhite"] as Mat[])[(q + k) % 6], { ry: front.ry, noInk: true, wonk: 0 })); } void x; void z; }
-      { const [x, z] = out(0.07, W / 2 - 0.75); add(P("box", x, 1.1, z, 1.1, 2.2, 0.14, "door", { ry: front.ry, wonk: 0 })); }
+      // (a striped awning, the glass with its stock along the bottom, and the door: all drawn by the shader, each with its black frame)
+      { const [x, z] = out(0.8); add(P("box", x, 2.72, z, W, 0.12, 1.4, cloth, { ry: front.ry, rx: 0, wonk: 0, pat: 19 })); }
+      { const [x, z] = out(0.09, -0.7); add(P("box", x, 1.42, z, W - 2.2, 2.0, 0.14, "window", { ry: front.ry, noInk: true, wonk: 0, pat: 17, data: [rng(), 0, cls === "high" ? 0.9 : 0.08] })); }
+      { const [x, z] = out(0.09, W / 2 - 0.8); add(P("box", x, 1.2, z, 1.25, 2.4, 0.14, "door", { ry: front.ry, noInk: true, wonk: 0, pat: 18, data: [rng(), 0, cls === "high" ? 0.9 : 0.1] })); }
+      { const [x, z] = out(0.2); add(P("box", x, 0.2, z, W + 0.3, 0.4, 0.3, cls === "high" ? "stone" : "concrete", { ry: front.ry, wonk: 0 })); } // the plinth under the glass
       { const [x, z] = out(0.3, W / 2 + 0.2); if (W < front.l - 1.6) add(P("cyl", x, h / 2, z, 0.16, h, 0.16, "metal", { noInk: true })); } // its drainpipe
       pools.push({ x: front.mx + front.nx * 2, z: front.mz + front.nz * 2, r: 3.2 });
       if (theme === "china") for (const t of [-W / 2 + 0.5, W / 2 - 0.5]) { const [x, z] = out(1.3, t); add(P("ball", x, 2.2, z, 0.5, 0.62, 0.5, "canvasRed", { glow: true })); add(P("cyl", x, 1.82, z, 0.1, 0.16, 0.1, "gold", { noInk: true })); }

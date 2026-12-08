@@ -146,6 +146,23 @@ Blake has started a **full replacement** of the game. The plan and his answers a
       now) to HOTEL COST-A-LOT in the bottom middle. CHINATOWN = the east ring street (x = +126) between Stain Way and
       Rust Road; LITTLE ITALY = the west one (x = -126) between Soggy Road and Swanky Crescent: dressed streets
       (arches, lanterns or bunting, themed parody shopfronts, food stalls), no new enterable shops yet.
+  - **RB10 (in progress): after Blake's SECOND play (2026-12-08).** His words: more black outline ("that cartoony Box
+    Fort look"); "the windows look really weird"; pavements must leave room for a stall AND a walker; NPCs hittable;
+    night is good; alleys need more detail; "when you walk past buildings, there's just a few rectangle colors";
+    ONE cool basketball court, not several; kerbs "really weird": he wants the old game's slightly RAISED pavements;
+    no pointless juts or unused odd shapes ("the spot next to... Beans"); more texture on the forts' dirt; more
+    grass and bushes on the roundabout; "a really trash small wooden fence" round each fort plot; cars must keep to
+    their own side with ONCOMING traffic, and look better. He likes the fort plots, the night, the dumpsters, the
+    twelve real shops' look. His answers: pavements 3 m and raised; the old game's windows with variety by class;
+    the old game's chunky toy cars in a few kinds; passers-by hittable NOW (calling the cops later); square the
+    buildings off and furnish what's left; outlines about 1.5x and on windows and doors; the court in the low
+    district near the roundabout; the fort fence waist high, wonky, with a gateway.
+    - Stage A (done): `look.ts` `glazed()` draws windows (pattern 15 dark, 16 lit), shop glass (17), doors (18) and
+      striped awnings (19) on ONE flat piece each. For 15 to 18 the part's `data` = [its random number, style / 8,
+      how pale the frame is] goes in the vertex colour (it is NOT a colour), and the piece keeps its own 0..1 UVs
+      (`faceUv`). Pattern ids are now 0.01 of alpha each. `INK` is 0.052. Signs use Bungee when it has loaded.
+    - Stage B (next): raised 3 m pavements, squared-off buildings, one court, fort fences, greenery, alleys.
+      Stage C: two-way traffic with proper cars; hittable passers-by.
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
     four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in

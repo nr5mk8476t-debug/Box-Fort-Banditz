@@ -13,6 +13,8 @@ export interface AddOpts {
   /** the piece's own 0..1 UVs are kept (signs); otherwise UVs are box-projected in metres */
   ownUv?: [number, number, number, number];
   flat?: boolean;
+  /** keep the piece's own 0..1 UVs on every face (windows and doors, which the shader draws: look.ts `glazed`) */
+  faceUv?: boolean;
   warp?: (p: THREE.Vector3) => void;
   shade?: (p: THREE.Vector3, c: THREE.Color) => void;
 }
@@ -35,7 +37,7 @@ export class Geo {
       v.applyMatrix4(m);
       this.pos.push(v.x, v.y, v.z);
       if (N) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.nrm.push(n.x, n.y, n.z); } else this.nrm.push(0, 1, 0);
-      if (o.ownUv) this.uv.push(o.ownUv[0] + U.getX(i) * (o.ownUv[2] - o.ownUv[0]), o.ownUv[1] + (1 - U.getY(i)) * (o.ownUv[3] - o.ownUv[1])); else this.uv.push(0, 0);
+      if (o.ownUv) this.uv.push(o.ownUv[0] + U.getX(i) * (o.ownUv[2] - o.ownUv[0]), o.ownUv[1] + (1 - U.getY(i)) * (o.ownUv[3] - o.ownUv[1])); else if (o.faceUv && U) this.uv.push(U.getX(i), U.getY(i)); else this.uv.push(0, 0);
       c.copy(o.color);
       if (o.shade) o.shade(v, c);
       this.col.push(c.r, c.g, c.b, o.alpha ?? 1);
@@ -46,7 +48,7 @@ export class Geo {
       b.set(this.pos[i + 6] - this.pos[i], this.pos[i + 7] - this.pos[i + 1], this.pos[i + 8] - this.pos[i + 2]);
       n.crossVectors(a, b).normalize();
       if (flat) for (let k = 0; k < 9; k += 3) { this.nrm[i + k] = n.x; this.nrm[i + k + 1] = n.y; this.nrm[i + k + 2] = n.z; }
-      if (!o.ownUv) {
+      if (!o.ownUv && !o.faceUv) {
         // box projection in metres, by the face's dominant direction (the same rule as the asset kit)
         const ax = Math.abs(n.x) > Math.abs(n.y) && Math.abs(n.x) > Math.abs(n.z) ? 0 : Math.abs(n.y) > Math.abs(n.z) ? 1 : 2, t = (i / 9) * 6;
         for (let k = 0; k < 3; k++) {

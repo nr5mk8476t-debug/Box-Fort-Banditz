@@ -49,7 +49,7 @@ const PATTERN: Partial<Record<Mat, number>> = {
 /** the map is cut into squares this size (m): each is its own mesh, so the ones behind you or out of sight aren't drawn */
 export const CHUNK = 58;
 /** the ink's width on the world (m): thick, as in the original */
-const INK = 0.035;
+const INK = 0.052; // (RB10, Blake: "emphasize more with the black outlining": half as thick again)
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function patch(x: number, z: number): number { // soft low-frequency blotches
@@ -105,7 +105,8 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
     const shade = (v: THREE.Vector3, c: THREE.Color) => {
       if (flat && p.w * p.d > 60) c.multiplyScalar(0.94 + 0.12 * patch(v.x, v.z)); // big ground sheets: the faintest patchiness
     };
-    const base = { color: col, alpha: p.glow ? 0 : 1 - (p.color === undefined ? PATTERN[p.mat] ?? 0 : 0) * 0.02, shade };
+    if (p.data) col.setRGB(p.data[0], p.data[1], p.data[2]); // (not a colour: what the shader needs to draw this window or door)
+    const base = { color: col, alpha: p.pat ? 1 - p.pat * 0.01 : p.glow ? 0 : 1 - (p.color === undefined ? PATTERN[p.mat] ?? 0 : 0) * 0.01, shade, faceUv: !!p.pat };
     const m = trs(p.x, p.y, rz(p.z), -(p.rx ?? 0) + (h(4) - 0.5) * lean, p.shape === "sign" ? Math.PI - (p.ry ?? 0) : -(p.ry ?? 0), (p.rz ?? 0) + (h(5) - 0.5) * lean);
     if (p.shape === "sign") {
       signs.add(plane, m.clone().scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(0xffffff), alpha: p.glow ? 0 : 1, ownUv: signRect(p) });

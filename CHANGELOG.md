@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB10 (stage A): windows, doors and shop glass like the old game's; bolder outlines (2026-12-08)
+
+Blake, after playing RB9: "The windows look really weird... when you walk past buildings, there's just a few rectangle
+colors and that's it... emphasize more with the black outlining."
+- **Windows are the original game's:** a dark or pale frame with a black line round it, glazing bars, a diagonal
+  glint; lit ones glow warm. By class: low streets have boarded and broken ones and blinds; mid streets have painted
+  shutters and curtains; high streets have tall arched ones, and glass curtain walls on some towers.
+- **Shopfronts:** framed glass in three panes with the stock along the bottom and a sheen, a panelled door with its
+  own little window and handle, a striped awning, a plinth under the glass.
+- **Outlines** are half as thick again, and sills now have them.
+- **Signs** use the chunky lettering the menus use (where the font has loaded).
+- The twelve real shops' upper windows match.
+- **Cost:** each window is still one flat piece (the shader draws the detail), so draws are unchanged and triangles
+  are about the same: 349 thousand from your fort, 456 thousand on the busiest street (budget 700 thousand).
+  Software renderer: relative only.
+
 ## RB9 (stage 3): cars (2026-12-08)
 
 Blake: "start getting just some cars going around the roads, just a basic pathing"; a hit is "a cartoon splat" and

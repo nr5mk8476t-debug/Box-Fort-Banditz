@@ -130,7 +130,7 @@ function dressShop(s: PlacedShop) {
   for (let i = 0, c = Math.floor(p.W / 2.6); i < c; i++) {
     const [wx, wz] = toWorld(s, (i + 0.5) * (p.W / c), -WALL_T + 0.16);
     const lit = hash3(i, p.W, 5) > 0.45;
-    parts.push(P("box", wx, WALL_H + 2.1, wz, 1.2, 1.5, 0.08, lit ? 0xffd27a : 0x6f9fc8, { layer: "roof", glow: lit, noInk: true }));
+    parts.push(P("box", wx, WALL_H + 2.1, wz, 1.4, 1.7, 0.08, 0xffffff, { layer: "roof", noInk: true, pat: lit ? 16 : 15, data: [hash3(i, p.D, 7), (hash3(i, p.W, 9) < 0.4 ? 1 : hash3(i, p.W, 9) < 0.7 ? 2 : 0) / 8, 0.9] }));
     parts.push(P("box", wx, WALL_H + 1.28, wz + 0.03, 1.5, 0.12, 0.2, id.trim, { layer: "roof" }));
   }
 }

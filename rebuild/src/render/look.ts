@@ -123,12 +123,80 @@ vec3 painted(vec3 base, float id, vec2 uv, vec3 w, float up) {
   }
   return c;
 }
+
+// ---- WINDOWS, DOORS, SHOP GLASS (RB10): the original game's, drawn on one flat piece each. For these the vertex
+// colour is not a colour but DATA: r = this one's own random number, g = its style, b = how pale its frame is.
+// uv runs 0..1 across the piece. Returns the colour in rgb and how much it glows in a.
+vec4 glazed(float id, vec3 d, vec2 uv, float night) {
+  vec3 ink = vec3(0.105, 0.078, 0.125), frame = mix(vec3(0.2, 0.17, 0.2), vec3(0.93, 0.9, 0.82), d.b);
+  // (snapped: an interpolated value wobbles in its last bits, and the hashes below would turn that into speckle)
+  float seed = floor(d.r * 200.0 + 0.5) / 200.0, style = floor(d.g * 8.0 + 0.5);
+  float ex = min(uv.x, 1.0 - uv.x), ey = min(uv.y, 1.0 - uv.y), e = min(ex, ey);
+  vec3 c; float glow = 0.0;
+  if (id < 16.5) { // a window (15 = dark, 16 = lit)
+    bool lit = id > 15.5;
+    vec3 glass = lit ? mix(vec3(1.0, 0.72, 0.3), vec3(1.0, 0.86, 0.5), uv.y) : mix(vec3(0.16, 0.26, 0.42), vec3(0.32, 0.5, 0.7), uv.y);
+    float streak = abs(fract((uv.x * 0.9 + uv.y * 0.8) + seed) - 0.5);
+    glass = mix(glass, lit ? vec3(1.0, 0.95, 0.75) : vec3(0.62, 0.8, 0.95), step(streak, 0.07) * (lit ? 0.5 : 0.75));
+    glass = mix(glass, lit ? vec3(1.0, 0.95, 0.75) : vec3(0.62, 0.8, 0.95), step(abs(streak - 0.16), 0.02) * 0.6);
+    c = glass; glow = lit ? 1.0 : 0.0;
+    float bars = max(step(abs(uv.x - 0.5), 0.035), step(abs(uv.y - 0.5), 0.03));
+    if (style > 0.5 && style < 1.5) { // curtains drawn back to either side
+      vec3 cloth = seed < 0.33 ? vec3(0.78, 0.2, 0.2) : seed < 0.66 ? vec3(0.92, 0.88, 0.74) : vec3(0.2, 0.5, 0.36);
+      float drape = step(ex, 0.3 - 0.22 * uv.y) ; c = mix(c, cloth * (0.8 + 0.2 * step(0.5, fract(uv.x * 14.0))), drape * step(0.12, uv.y) + step(0.86, uv.y)); glow *= 0.8;
+    } else if (style < 2.5 && style > 1.5) { // a blind, part way down
+      float down = 0.35 + 0.4 * seed; if (uv.y > down) c = mix(vec3(0.9, 0.87, 0.78), vec3(0.72, 0.69, 0.6), step(0.6, fract(uv.y * 14.0))); glow *= 0.7;
+    } else if (style > 2.5 && style < 3.5) { // painted shutters either side
+      vec3 sh = seed < 0.25 ? vec3(0.16, 0.42, 0.3) : seed < 0.5 ? vec3(0.62, 0.16, 0.14) : seed < 0.75 ? vec3(0.15, 0.3, 0.55) : vec3(0.85, 0.62, 0.12);
+      if (ex < 0.23) { c = sh * (0.78 + 0.22 * step(0.45, fract(uv.y * 11.0))); glow = 0.0; bars = step(abs(ex - 0.225), 0.012); }
+    } else if (style > 3.5 && style < 4.5) { // boarded up
+      float plank = floor(uv.y * 5.0); c = vec3(0.62, 0.45, 0.27) * (0.82 + 0.3 * fract(sin(plank * 12.9898 + seed * 40.0) * 43758.5453)); c = mix(c, ink, 0.6 * step(fract(uv.y * 5.0), 0.07));
+      c = mix(c, ink, 0.5 * step(abs(fract(uv.x * 2.0 + plank * 0.37) - 0.5), 0.012)); glow = 0.0; bars = 0.0;
+    } else if (style > 4.5 && style < 5.5) { // dark, with a pane out
+      c = mix(vec3(0.1, 0.12, 0.18), glass, 0.45); glow = 0.0;
+      vec2 q = uv - vec2(0.3 + 0.4 * seed, 0.62); c = mix(c, vec3(0.04, 0.04, 0.07), step(abs(q.x) + abs(q.y) * 0.8, 0.13));
+    } else if (style > 5.5 && style < 6.5) { // tall, with an arched head
+      vec2 q = vec2((uv.x - 0.5) * 2.0, (uv.y - 0.72) / 0.28); float out_ = step(1.0, q.x * q.x + q.y * q.y) * step(0.72, uv.y);
+      bars = max(bars, step(abs(uv.y - 0.72), 0.02)); if (out_ > 0.5) { c = frame * 0.92; glow = 0.0; bars = 0.0; }
+    } else if (style > 6.5) { // a glass curtain wall: big panes, a heavy grid
+      bars = max(step(abs(fract(uv.x * 2.0) - 0.5), 0.47) , step(abs(fract(uv.y * 2.0) - 0.5), 0.47)); bars = 1.0 - bars; bars = max(step(fract(uv.x * 2.0), 0.06), step(fract(uv.y * 2.0), 0.05));
+    }
+    c = mix(c, frame, bars * step(0.1, e));
+    c = mix(c, frame, step(e, 0.13));
+    c = mix(c, ink, step(e, 0.045));
+    if (bars > 0.5 || e < 0.13) glow = 0.0;
+  } else if (id < 17.5) { // a shopfront's glass: three panes, the stock along the bottom, a sheen
+    c = mix(vec3(0.62, 0.86, 0.95), vec3(0.8, 0.95, 1.0), uv.y);
+    float streak = abs(fract(uv.x * 2.3 + uv.y * 0.55 + seed) - 0.5);
+    c = mix(c, vec3(1.0), 0.55 * step(streak, 0.05) + 0.4 * step(abs(streak - 0.13), 0.018));
+    float col = floor(uv.x * 16.0), hh = 0.12 + 0.2 * fract(sin(col * 91.7 + seed * 50.0) * 43758.5453), pick = fract(sin(col * 12.9898 + seed * 78.233) * 43758.5453);
+    vec3 stock = pick < 0.2 ? vec3(0.88, 0.27, 0.18) : pick < 0.4 ? vec3(0.95, 0.74, 0.17) : pick < 0.6 ? vec3(0.18, 0.56, 0.82) : pick < 0.8 ? vec3(0.31, 0.68, 0.27) : vec3(0.66, 0.35, 0.56);
+    if (uv.y < 0.1 + hh && uv.y > 0.1 && abs(fract(uv.x * 16.0) - 0.5) < 0.36) c = stock;
+    if (uv.y < 0.1) c = frame * 0.8;
+    c = mix(c, frame, max(step(abs(uv.x - 0.333), 0.008), step(abs(uv.x - 0.667), 0.008)));
+    c = mix(c, frame, max(step(ey, 0.06), step(ex, 0.014)));
+    c = mix(c, ink, max(step(ey, 0.022), step(ex, 0.006)));
+    glow = 0.55 * step(0.1, uv.y) * step(0.014, ex);
+  } else { // a door: panelled, a little window, a handle
+    vec3 paint = seed < 0.2 ? vec3(0.55, 0.14, 0.13) : seed < 0.4 ? vec3(0.13, 0.36, 0.26) : seed < 0.6 ? vec3(0.14, 0.24, 0.42) : seed < 0.8 ? vec3(0.42, 0.26, 0.16) : vec3(0.2, 0.18, 0.22);
+    c = paint;
+    vec2 p1 = abs(uv - vec2(0.5, 0.3)) - vec2(0.27, 0.17), p2 = abs(uv - vec2(0.5, 0.72)) - vec2(0.27, 0.15);
+    c = mix(c, paint * 0.72, step(max(p1.x, p1.y), 0.0) * step(-0.03, max(p1.x, p1.y)));
+    if (max(p2.x, p2.y) < 0.0) { c = mix(vec3(0.3, 0.46, 0.64), vec3(0.6, 0.78, 0.92), step(abs(fract(uv.x + uv.y + seed) - 0.5), 0.08)); if (max(p2.x, p2.y) > -0.03) c = ink; }
+    c = mix(c, vec3(0.95, 0.78, 0.25), step(length((uv - vec2(0.84, 0.5)) * vec2(1.0, 2.0)), 0.05));
+    c = mix(c, frame, step(e, 0.09) * step(0.0, uv.y));
+    c = mix(c, ink, max(step(ex, 0.04), step(1.0 - uv.y, 0.025)));
+  }
+  return vec4(c, glow * mix(0.25, 1.0, night));
+}
+
 void main() {
   vec3 n = normalize(vN);
   // alpha: 1 = painted, 0.5 = the player's colour (rgb is its shade), 0 = glows at night
   float team = step(0.25, vCol.a) * step(vCol.a, 0.75);
   float glow = step(vCol.a, 0.25);
   vec3 base = mix(vCol.rgb, vCol.rgb * uTeam, team);
+  float lamp = 0.0; // (a lit window's own glow)
   float ndl = dot(n, uSun);
   vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
 #ifdef SIGN
@@ -137,7 +205,10 @@ void main() {
   // which painted surface (see above), fading to the plain colour far away so fine lines don't shimmer
   if (vCol.a > 0.75 && vCol.a < 0.995 && vInk < 0.5) {
     float far = 1.0 - smoothstep(28.0, 80.0, distance(cameraPosition, vW));
-    base = mix(base, painted(base, floor((1.0 - vCol.a) / 0.02 + 0.5), vUv, vW, abs(n.y)), far);
+    float pid = floor((1.0 - vCol.a) / 0.01 + 0.5);
+    if (pid > 14.5 && pid < 18.5) { vec4 gz = glazed(pid, vCol.rgb, vUv, uNight); base = gz.rgb; lamp = gz.a; }
+    else if (pid > 18.5) base = mix(base, vec3(0.97, 0.94, 0.86), step(0.5, fract(vUv.x * 5.0))) * (1.0 - 0.5 * step(vUv.y, 0.04)); // a striped awning
+    else base = mix(base, painted(base, pid, vUv, vW, abs(n.y)), far);
   }
 #endif
   // cel shading, as in the original game: flat colour in two hard bands (lit, and a cooler shadow), nothing else
@@ -145,6 +216,7 @@ void main() {
   vec3 shade = mix(vec3(0.74, 0.76, 0.92), vec3(1.0), d);
   vec3 c = base * shade * (amb + uSunCol * d);
   c += base * glow * mix(0.5, 2.6, uNight);
+  c += base * lamp * 1.5;
   c = mix(c, uInk * mix(1.0, 0.55, uNight), step(0.5, vInk));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -221,7 +293,8 @@ export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; r
   const g = cv.getContext("2d")!;
   let seed = 12345;
   const r = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
-  const FONT = "Impact, 'Arial Black', 'DejaVu Sans Condensed', sans-serif";
+  // (the chunky lettering the menus use, as the original game's shop signs had; it falls back if the font hasn't loaded)
+  const FONT = "Bungee, Impact, 'Arial Black', 'DejaVu Sans Condensed', sans-serif";
   const rects = new Map<string, [number, number, number, number]>();
   let x = 0, y = 0;
   for (const s of specs) {
