@@ -2,6 +2,27 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB9 (plan v6): Blake's map: landmarks own their corners, nothing crosses the outer band (2026-12-08)
+
+Blake drew over the plan: purple = landmarks, gold = high-end, blue = mid, brown = low, red = roads to remove.
+- **The outer band has no roads across it.** The avenues and the first ring street stop at the outer ring street;
+  beyond it is unbroken high-end frontage between the landmarks.
+- **Each landmark owns its whole corner:**
+  - north-west, THE BIG PIGGY BANK: its tower in the corner, a busy plaza with a piggy fountain and flagpoles down
+    one side, a park with a pond along the other;
+  - north-east, THE DUSTY RELIC: a long museum across the top, a statue garden, and a fenced GOODS IN yard down the
+    side with a loading bay, crates and a lorry;
+  - south-west, THE BANKRUPT BALLET (new): a grand theatre with a stage tower and a gold dome, a red carpet and
+    poster boards out front;
+  - south-east, LUCKY DUCK CASINO, joined by a glass SKY BRIDGE (scenery for now) over low high-end buildings to
+    HOTEL COST-A-LOT, which now stands on the bottom edge with a taxi rank.
+- The high shops moved onto the outer ring street. Tiers are still in order in every quarter, and each fort's trips
+  total 2,517 to 2,569 m (2% apart). The hotel is the one landmark nearer in than its quarter's high shop.
+- Fixed: landmark buildings had lost their windows; high-end roofs were solid gold (now a gold cornice).
+- **Tests:** 170 headless pass. On foot 41 draws and 262 thousand triangles from your fort (unchanged). The whole
+  city from above, never seen in play, is 728 thousand triangles: over the 700 thousand budget. Software renderer.
+- Not yet: Chinatown and Little Italy's dressing, landmark interiors, the ballet's curtain gag.
+
 ## RB9 (stage 2a): painted walls and ground, the old game's way (2026-12-08)
 
 Blake: "there was texture and life to the game... the colors are bland, no texture... the grass. It's just one color".

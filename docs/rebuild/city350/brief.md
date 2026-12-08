@@ -122,6 +122,24 @@ forecourt for each landmark; keep the height mix but make buildings wider.
 
 Stage 1 of that (the layout) is CHANGELOG RB9 stage 1. Stage 2 is the look; stage 3 is cars.
 
+## Blake's MAP (2026-12-08, drawn over the plan's picture while playing)
+- Purple = landmarks. "starting with the massive bank in the top left, I am proposing the bank's land mass takes up
+  that whole corner of the map, not necessarily the whole building... like a park, or... how in front of a bunch of
+  fancy banks, they have a lot of foot traffic". The museum (top right) "with a big loading dock area". The casino
+  (bottom right) with "a glass sky bridge that goes over a few high-end buildings" to the next purple building.
+- "the bankrupt ballet in the bottom left... a grand theater with red velvet curtains and... gold balconies and a huge
+  stage... the proposed stealing opportunities could be instruments. And a funny thing... there could be a show going
+  on and you're trying to steal something and the curtains reveal to a massive audience of your robbery."
+- Gold lines = high-end district (the outer band); blue = medium (the next ring in); brown = low (round the
+  roundabout). Red lines = "where you had roads, but I no longer want roads there" (everything crossing the outer band).
+- Orange line = Chinatown (the east ring street, Stain Way to Rust Road). Green line = Little Italy (the west one,
+  Soggy Road to Swanky Crescent).
+- His answers: the building at the other end of the sky bridge is HOTEL COST-A-LOT; the bridge is scenery for now;
+  Chinatown and Little Italy are dressed streets (arches, lanterns or bunting, themed parody shopfronts, food stalls),
+  no new enterable shops yet; the bank keeps the name THE BIG PIGGY BANK.
+
+That is plan v6 (CHANGELOG RB9 plan v6).
+
 ## Open questions for Blake
 1. Is it tight enough, or too tight to fight and slide in?
 2. The fort plots: big enough, now he can stand in one?

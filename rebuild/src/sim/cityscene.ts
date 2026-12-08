@@ -68,31 +68,11 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       add(P("box", x, 0.07, z, alongX ? kl : 0.22, 0.14, alongX ? 0.22 : kl, "kerb", { wonk: 0 }));
     }
   };
-  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * H, AV); road(s * CITY.roadOut, 0, s * H, 0, AV); }
-  for (const d of [72, 126]) for (const s of [1, -1]) { road(-d - ST / 2, s * d, d + ST / 2, s * d, ST); road(s * d, -d - ST / 2, s * d, d + ST / 2, ST); }
-  // each landmark's forecourt: pale paving along its two inner sides, bollards, and its own showpiece by the door
-  for (const fc of plan.forecourts) {
-    for (const poly of fc.poly) add(prism(poly, 0, 0.03, "paving", { flat: true, tint: 1.12 }));
-    const { x, z } = fc.at, sx = Math.sign(x), sz = Math.sign(z);
-    add(P("cyl", x - sx * 3.2, 0.45, z - sz * 3.2, 0.3, 0.9, 0.3, "black", { solid: true }));
-    for (let i = 1; i <= 5; i++) { add(P("cyl", x - sx * 3.2 + sx * i * 5, 0.45, z - sz * 3.2, 0.3, 0.9, 0.3, "black", { solid: true })); add(P("cyl", x - sx * 3.2, 0.45, z - sz * 3.2 + sz * i * 5, 0.3, 0.9, 0.3, "black", { solid: true })); }
-    pools.push({ x, z, r: 5 });
-    if (fc.id === "museum") { // a statue of somebody important, missing its head
-      add(P("box", x, 0.6, z, 1.8, 1.2, 1.8, "render", { solid: true })); add(P("cyl", x, 2.1, z, 0.9, 1.8, 0.7, "concrete")); add(P("box", x, 2.7, z, 1.5, 0.3, 0.4, "concrete"));
-      sign(x, 0.7, z - sz * 0.92, 1.5, 0.4, sz > 0 ? Math.PI : 0, "SOMEONE IMPORTANT", "#2a2622", "#f1e2b6");
-    } else if (fc.id === "bank") { // a fountain with a gold piggy on top
-      add(P("cyl", x, 0.3, z, 4.2, 0.6, 4.2, "render", { solid: true })); add(P("cyl", x, 0.56, z, 3.6, 0.1, 3.6, "glass", { noInk: true, wonk: 0 }));
-      add(P("cyl", x, 1.1, z, 0.6, 1.6, 0.6, "render")); add(P("ball", x, 2.3, z, 1.3, 1.0, 1.0, "gold")); add(P("cyl", x + 0.7, 2.25, z, 0.3, 0.3, 0.3, "gold", { rz: Math.PI / 2 }));
-    } else if (fc.id === "casino") { // a red carpet between gold posts, and a giant dice
-      add(P("box", x, 0.035, z, 3, 0.02, 9, "canvasRed", { flat: true, wonk: 0, ry: sx * sz > 0 ? Math.PI / 4 : -Math.PI / 4 }));
-      for (const o of [-2.6, 2.6]) for (const t of [-3, 0, 3]) add(P("cyl", x + o * 0.7 + t * 0.7 * sx * sz * -1, 0.55, z + o * 0.7 * sx * sz + t * 0.7, 0.22, 1.1, 0.22, "gold"));
-      add(P("box", x + sx * 4.5, 1.0, z - sz * 0.5, 2, 2, 2, "white", { solid: true, ry: 0.5 })); for (const [dx, dy] of [[-0.5, 0.5], [0.5, -0.5], [0, 0]]) add(P("ball", x + sx * 4.5 + dx * 0.9, 2.02, z - sz * 0.5 + dy * 0.9, 0.36, 0.1, 0.36, "black", { noInk: true }));
-    } else { // the hotel's taxi rank
-      const cab = (cx: number, cz: number) => { add(P("box", cx, 0.62, cz, 1.8, 0.8, 4.1, "gold", { solid: true })); add(P("box", cx, 1.27, cz, 1.6, 0.6, 2.2, "window")); add(P("box", cx, 1.66, cz, 0.7, 0.2, 0.3, "white", { glow: true })); for (const a of [-1, 1]) for (const b of [-1, 1]) add(P("cyl", cx + a * 0.9, 0.32, cz + b * 1.3, 0.64, 0.24, 0.64, "black", { rz: Math.PI / 2 })); };
-      cab(x + sx * 1.2, z + sz * 6); cab(x + sx * 1.2, z + sz * 11.5);
-      add(P("cyl", x - sx * 1.2, 1.4, z + sz * 3.5, 0.14, 2.8, 0.14, "black", { solid: true })); sign(x - sx * 1.2, 2.6, z + sz * 3.5, 1.3, 0.5, sz > 0 ? Math.PI : 0, "TAXI", "#f2bd2c", "#2a2622", { glow: true });
-    }
-  }
+  // (v6: nothing crosses the outer band: the avenues and the first ring street stop at the outer ring street)
+  const OUT = 126 + ST / 2;
+  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * OUT, AV); road(s * CITY.roadOut, 0, s * OUT, 0, AV); }
+  for (const s of [1, -1]) { road(-OUT, s * 72, OUT, s * 72, ST); road(s * 72, -OUT, s * 72, OUT, ST); road(-OUT, s * 126, OUT, s * 126, ST); road(s * 126, -OUT, s * 126, OUT, ST); }
+  // (the landmarks' grounds are laid further down, once the lamps, trees and fences exist)
 
   // ---------------------------------------------------------------- the roundabout: the road, the green, the market plaza
   const RB = 72, ring = (r0: number, r1: number, i: number, n = RB): Pt[] => { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; return [[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]]; };
@@ -157,7 +137,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     add(P("ball", x + 0.8 * s, 3.9 * s, z + 0.3 * s, 2.0 * s, 1.7 * s, 2.0 * s, "leafDark"));
   };
   const bin = (x: number, z: number) => { add(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, "leafDark", { solid: true })); add(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, "roof")); };
-  for (const s of [1, -1]) for (let d = 54; d < H - 6; d += 24) { // down both sides of both avenues
+  for (const s of [1, -1]) for (let d = 54; d < 120; d += 24) { // down both sides of both avenues
     const side = (Math.round(d / 24) % 2 ? 1 : -1) * 4.95;
     lamp(side, s * d); lamp(s * d, side);
     if (d % 48 < 24) { tree(-side, s * (d + 9), 0.45 + rng() * 0.12); tree(s * (d + 9), -side, 0.45 + rng() * 0.12); }
@@ -171,8 +151,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   const placed: PlacedShop[] = [];
   const solidPlots = plan.plots.filter((p) => !OPEN.has(p.kind));
   /** is this spot inside some building's lot? (a wall right up against the next building gets no windows) */
-  const walledIn = (x: number, z: number) => solidPlots.some((p) => Math.abs(x - p.cx) < 40 && Math.abs(z - p.cz) < 40 && inside(p.poly, x, z));
-  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false) => {
+  const walledIn = (x: number, z: number, self?: Plot) => solidPlots.some((p) => p !== self && Math.abs(x - p.cx) < 60 && Math.abs(z - p.cz) < 60 && inside(p.poly, x, z));
+  const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false, self?: Plot) => {
     const [cx, cz] = mid(poly);
     let longest = 0, li = 0;
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > longest) { longest = l; li = i; } });
@@ -181,7 +161,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       if (l < 4.5) return;
       let nx = -ez / l, nz = ex / l;
       if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
-      if (walledIn((a[0] + b[0]) / 2 + nx * 0.7, (a[1] + b[1]) / 2 + nz * 0.7)) return;
+      if (walledIn((a[0] + b[0]) / 2 + nx * 0.7, (a[1] + b[1]) / 2 + nz * 0.7, self)) return;
       const n = Math.floor(l / 3.3), ry = Math.atan2(-ez, ex);
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + ex * t + nx * 0.05, z = a[1] + ez * t + nz * 0.05;
@@ -233,13 +213,18 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {
-      const LOOK: Record<string, [Mat, string, string, number]> = { museum: ["render", "#f1e2b6", "#2a2622", 40], bank: ["concrete", "#1b2040", "#f2bd2c", 44], casino: ["brickDark", "#2a0a14", "#ffd23c", 46], hotel: ["wallHigh", "#f4efe2", "#8a6a12", 52] };
+      const LOOK: Record<string, [Mat, string, string, number]> = { museum: ["stone", "#f1e2b6", "#2a2622", 26], bank: ["concrete", "#1b2040", "#f2bd2c", 44], casino: ["brickDark", "#2a0a14", "#ffd23c", 46], hotel: ["wallHigh", "#f4efe2", "#8a6a12", 54], ballet: ["render", "#5a0f1c", "#f2bd2c", 24] };
       const [mat, board, ink, h] = LOOK[pl.id];
       add(prism(body, 0, h, mat, { solid: true }));
       add(prism(inset(body, -0.5), h, 0.7, "roof"));
       add(prism(inset(body, 4), h + 0.7, 6, mat, { tint: 0.9 }));
-      add(prism(inset(body, 9), h + 6.7, 5, mat, { tint: 0.82 }));
-      windows(body, Math.floor(h / 3), 0, 0.45, "door");
+      { const top = inset(body, 9); if (top.length >= 3) add(prism(top, h + 6.7, 5, mat, { tint: 0.82 })); }
+      if (pl.id === "ballet") { // the stage tower at the corner end, and a gold dome over the front of house
+        const b = bounds(body), far = Math.abs(b.z0) > Math.abs(b.z1) ? b.z0 : b.z1, sgn = far === b.z0 ? 1 : -1;
+        add(prism([[b.x0 + 3, far + sgn * 3], [b.x1 - 3, far + sgn * 3], [b.x1 - 3, far + sgn * 26], [b.x0 + 3, far + sgn * 26]], h, 14, mat, { tint: 0.86 }));
+        add(P("ball", (b.x0 + b.x1) / 2, h + 2, far + sgn * (b.z1 - b.z0 - 14), 22, 14, 22, "gold"));
+      }
+      windows(body, Math.floor(h / 3), 0, 0.45, "door", pl.id !== "bank", pl);
       const at = wallSign(pl, body, 6.2, 2.4, pl.name, board, ink, true);
       // a grand way in: two columns and a canopy, and the word on the door
       for (const o of [-2.9, 2.9]) add(P("cyl", at.x + at.nx * 1.3 + Math.cos(at.ry) * o, 2.2, at.z + at.nz * 1.3 - Math.sin(at.ry) * o, 0.6, 4.4, 0.6, "white", { solid: true }));
@@ -270,6 +255,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
     add(prism(body, y0, h, mat, { solid: true, tint }));
     add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2 }));
+    if (cls === "high") { const lid = inset(body, 0.25); if (lid.length >= 3) add(prism(lid, y0 + h + 0.3, 0.06, "roof", { flat: true })); } // (a gold cornice round a tar roof, not a gold roof)
     if (arcade) { // a walk-through ground floor: the building stands on legs
       add(prism(body, 0, 0.024, "paving", { flat: true, tint: 0.88 }));
       const legs = inset(body, 0.55);
@@ -410,6 +396,81 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       const b = bounds(area); add(P("box", (b.x0 + b.x1) / 2, 0.034, (b.z0 + b.z1) / 2, Math.min(8, (b.x1 - b.x0) * 0.6), 0.01, 0.14, "white", { flat: true, wonk: 0 }));
     }
   }
+
+  // ---------------------------------------------------------------- the landmarks' own grounds (Blake's map: each owns its whole corner)
+  for (const g of plan.grounds) {
+    const b = bounds(g.poly), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, w = b.x1 - b.x0, d = b.z1 - b.z0, sx = Math.sign(cx), sz = Math.sign(cz), longX = w > d;
+    const along = (t: number, o = 0): Pt => (longX ? [cx + t, cz + o] : [cx + o, cz + t]);
+    if (g.kind === "park") { // the bank's park: lawn, a path down the middle, trees, benches, a pond
+      add(prism(g.poly, 0, 0.03, "grass", { flat: true }));
+      { const [x, z] = along(0); add(P("box", x, 0.04, z, longX ? w : 3, 0.012, longX ? 3 : d, "paving", { flat: true, wonk: 0, tint: 0.95 })); }
+      for (let t = -Math.max(w, d) / 2 + 6; t < Math.max(w, d) / 2 - 4; t += 11) for (const o of [-1, 1]) { const [x, z] = along(t, o * 11); tree(x, z, 0.9 + rng() * 0.4); const [bx, bz] = along(t + 5, o * 3.2); add(P("box", bx, 0.42, bz, longX ? 2 : 0.5, 0.1, longX ? 0.5 : 2, "wood", { solid: true })); }
+      { const [x, z] = along(Math.max(w, d) * 0.22, -9); add(prism(disc(x, z, 4.2, 16), 0.03, 0.02, "island", { flat: true, tint: 0.9 })); add(P("cyl", x, 0.2, z, 0.5, 0.4, 0.5, "leafDark")); }
+      for (const t of [-0.3, 0.3]) { const [x, z] = along(Math.max(w, d) * t); lamp(x + (longX ? 0 : 2.4), z + (longX ? 2.4 : 0)); }
+    } else if (g.kind === "plaza") { // a busy paved square: a fountain or a red carpet, bollards, flagpoles
+      add(prism(g.poly, 0, 0.03, "paving", { flat: true, tint: 1.1 }));
+      const [x, z] = along(0);
+      if (g.id === "bank") {
+        add(P("cyl", x, 0.3, z, 7, 0.6, 7, "stone", { solid: true })); add(P("cyl", x, 0.56, z, 6.2, 0.1, 6.2, "island", { noInk: true, wonk: 0 }));
+        add(P("cyl", x, 1.3, z, 0.9, 2.0, 0.9, "stone")); add(P("ball", x, 2.9, z, 2.0, 1.5, 1.5, "gold")); add(P("cyl", x + 1.1, 2.85, z, 0.45, 0.45, 0.45, "gold", { rz: Math.PI / 2 }));
+        for (const t of [-18, 18]) for (const o of [-10, 10]) { const [fx, fz] = along(t, o); add(P("cyl", fx, 4, fz, 0.16, 8, 0.16, "metal", { solid: true })); add(P("box", fx + 0.7, 7.3, fz, 1.3, 0.9, 0.04, "gold")); }
+        for (let t = -22; t <= 22; t += 5.5) { const [qx, qz] = along(t, -12); add(P("cyl", qx, 0.55, qz, 0.2, 1.1, 0.2, "gold")); }
+      } else if (g.id === "casino") {
+        add(P("box", x, 0.045, z, longX ? w * 0.7 : 4, 0.02, longX ? 4 : d * 0.7, "canvasRed", { flat: true, wonk: 0 }));
+        for (let t = -10; t <= 10; t += 4) for (const o of [-2.6, 2.6]) { const [px, pz] = along(t, o); add(P("cyl", px, 0.55, pz, 0.22, 1.1, 0.22, "gold")); }
+        { const [dx, dz] = along(-8, 9); add(P("box", dx, 1.2, dz, 2.4, 2.4, 2.4, "white", { solid: true, ry: 0.5 })); for (const [a, c] of [[-0.5, 0.5], [0.5, -0.5], [0, 0]]) add(P("ball", dx + a, 2.42, dz + c, 0.4, 0.1, 0.4, "black", { noInk: true })); }
+        { const [dx, dz] = along(7, -9); add(P("cyl", dx, 3, dz, 0.5, 6, 0.5, "gold", { solid: true })); sign(dx, 6.6, dz, 4.5, 1.1, sz > 0 ? Math.PI : 0, "ALL-NIGHT LUCK", "#2a0a14", "#ffd23c", { glow: true }); }
+      } else { // the ballet's: a red carpet up to the doors, gold lamp standards, poster boards
+        add(P("box", x, 0.045, z, longX ? w * 0.8 : 4.4, 0.02, longX ? 4.4 : d * 0.8, "canvasRed", { flat: true, wonk: 0 }));
+        for (let t = -9; t <= 9; t += 6) for (const o of [-3.4, 3.4]) { const [px, pz] = along(t, o); add(P("cyl", px, 1.6, pz, 0.2, 3.2, 0.2, "gold", { solid: true })); add(P("ball", px, 3.4, pz, 0.6, 0.6, 0.6, "glass", { glow: true })); pools.push({ x: px, z: pz, r: 3.4 }); }
+        for (const [o, words] of [[-11, "TONIGHT: SWAN PUDDLE"], [11, "NEXT WEEK: THE NUTCRACKED"]] as const) { const [px, pz] = along(-2, o); add(P("box", px, 1.5, pz, longX ? 0.2 : 2.6, 2.6, longX ? 2.6 : 0.2, "woodDark", { solid: true })); sign(px - (longX ? 0.12 * sx : 0), 1.6, pz - (longX ? 0 : 0.12 * sz), 2.3, 2.2, longX ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : (sz > 0 ? Math.PI : 0), words, "#5a0f1c", "#f2bd2c"); }
+      }
+      pools.push({ x, z, r: 7 });
+    } else if (g.kind === "dock") { // the museum's goods yard: fenced, a gateway onto the street, a loading bay, crates, a lorry
+      add(prism(g.poly, 0, 0.03, "tarmac", { flat: true, tint: 0.9 }));
+      // chain-link along the two street sides (toward the middle of the map), with a wide gateway in the long one
+      const ix = sx > 0 ? b.x0 : b.x1, iz = sz > 0 ? b.z0 : b.z1;
+      fence(ix, b.z0, ix, cz - 4, 3); fence(ix, cz + 4, ix, b.z1, 3);
+      fence(b.x0, iz, b.x1, iz, 3);
+      sign(ix - sx * 0.2, 3.6, cz, 6, 1.0, sx > 0 ? -Math.PI / 2 : Math.PI / 2, "GOODS IN", "#2a2622", "#f2bd2c");
+      add(P("box", ix, 4.2, cz, 0.3, 0.3, 8.4, "metal"));
+      // the loading bay against the museum's end: a raised dock, roller doors, a canopy
+      const ox = sx > 0 ? b.x1 : b.x0, oz = sz > 0 ? b.z1 : b.z0;
+      add(P("box", cx, 0.6, oz - sz * 2.2, w - 6, 1.2, 4.4, "concrete", { solid: true }));
+      for (let k = -1; k <= 1; k++) add(P("box", cx + k * 9, 2.8, oz - sz * 0.1, 6, 3.2, 0.2, "metal", { wonk: 0, tint: 0.8 }));
+      add(P("box", cx, 4.8, oz - sz * 2.4, w - 4, 0.3, 5, "roof"));
+      // a lorry backed up to it, crates and pallets about
+      { const lx = cx - 9, lz = oz - sz * 9; add(P("box", lx, 2.0, lz, 2.6, 2.8, 7.5, "canvasWhite", { solid: true })); add(P("box", lx, 1.5, lz - sz * 5, 2.5, 2.2, 2.2, "island", { solid: true })); for (const a of [-1, 1]) for (const c of [-2.6, 2.6, -5]) add(P("cyl", lx + a * 1.3, 0.5, lz + sz * c * -1 * 0 + c * -sz, 1.0, 0.36, 1.0, "black", { rz: Math.PI / 2 })); sign(lx - 1.32, 2.3, lz, 5, 1.0, -Math.PI / 2, "OLD STUFF HAULAGE", "#f7efdc", "#c8351f"); sign(lx + 1.32, 2.3, lz, 5, 1.0, Math.PI / 2, "OLD STUFF HAULAGE", "#f7efdc", "#c8351f"); }
+      for (let k = 0; k < 9; k++) { const x = b.x0 + 4 + rng() * (w - 8), z = b.z0 + 4 + rng() * (d - 16) + (sz > 0 ? 0 : 12), big = rng() < 0.5; if (Math.abs(z - cz) < 5 && Math.abs(x - ix) < 12) continue; add(P("box", x, big ? 0.9 : 0.5, z, big ? 1.8 : 1.1, big ? 1.8 : 1.0, big ? 1.8 : 1.1, k % 3 ? "crate" : "wood", { solid: true })); if (big && rng() < 0.5) add(P("box", x + 0.2, 2.3, z - 0.1, 1.2, 1.0, 1.2, "crate")); }
+      ox; lamp(cx + 6, cz); lamp(cx - 6, cz + sz * 8);
+    } else { // a forecourt: pale paving right up to the building, bollards along the street, and (the hotel) its drop-off
+      add(prism(g.poly, 0, 0.028, "paving", { flat: true, tint: 1.06 }));
+      const ix = sx > 0 ? b.x0 : b.x1, iz = sz > 0 ? b.z0 : b.z1;
+      if (g.id === "hotel") {
+        const cab = (x: number, z: number) => { add(P("box", x, 0.62, z, 4.1, 0.8, 1.8, "gold", { solid: true })); add(P("box", x, 1.27, z, 2.2, 0.6, 1.6, "window")); add(P("box", x, 1.66, z, 0.3, 0.2, 0.7, "white", { glow: true })); for (const a of [-1, 1]) for (const c of [-1, 1]) add(P("cyl", x + a * 1.3, 0.32, z + c * 0.9, 0.64, 0.24, 0.64, "black", { rx: Math.PI / 2 })); };
+        cab(cx - 10, iz + sz * 2.6); cab(cx - 3.5, iz + sz * 2.6);
+        add(P("cyl", cx + 8, 1.4, iz + sz * 1.4, 0.14, 2.8, 0.14, "black", { solid: true })); sign(cx + 8, 2.6, iz + sz * 1.4, 1.3, 0.5, sz > 0 ? Math.PI : 0, "TAXI", "#f2bd2c", "#2a2622", { glow: true });
+        for (const o of [-22, 22]) tree(cx + o, iz + sz * 4.5, 0.55);
+      } else if (g.id === "museum") { // a statue garden at the open end: someone important, missing their head
+        const x = sx > 0 ? b.x0 + 12 : b.x1 - 12, z = cz;
+        add(P("box", x, 0.6, z, 2.2, 1.2, 2.2, "stone", { solid: true })); add(P("cyl", x, 2.3, z, 1.1, 2.2, 0.9, "concrete")); add(P("box", x, 3.0, z, 1.9, 0.36, 0.5, "concrete"));
+        sign(x, 0.7, z - sz * 1.12, 1.9, 0.45, sz > 0 ? Math.PI : 0, "SOMEONE IMPORTANT", "#2a2622", "#f1e2b6");
+        for (const [dx, dz] of [[-7, -9], [7, -9], [-7, 9], [7, 9]]) tree(x + dx, z + dz, 0.8);
+        for (const dz of [-14, 14]) { add(P("box", x, 0.42, z + dz, 2, 0.1, 0.5, "wood", { solid: true })); }
+        pools.push({ x, z, r: 6 });
+      }
+      const n = Math.floor((longX ? w : d) / 6);
+      for (let k = 0; k <= n; k++) { const t = -((longX ? w : d) / 2) + 1 + k * (((longX ? w : d) - 2) / Math.max(1, n)); const x = longX ? cx + t : ix + sx * 0.6, z = longX ? iz + sz * 0.6 : cz + t; add(P("cyl", x, 0.45, z, 0.3, 0.9, 0.3, "black", { solid: true })); }
+    }
+  }
+  // the casino's glass SKY BRIDGE to the hotel, over the roofs between them (scenery for now)
+  { const br = plan.bridge, len = Math.hypot(br.bx - br.ax, br.bz - br.az), mx = (br.ax + br.bx) / 2, mz = (br.az + br.bz) / 2, alongX = Math.abs(br.bx - br.ax) > Math.abs(br.bz - br.az);
+    if (len > 1) {
+      add(P("box", mx, br.y + br.h / 2, mz, alongX ? len : br.w, br.h, alongX ? br.w : len, "island", { glow: true, wonk: 0, tint: 1.15 }));
+      add(P("box", mx, br.y - 0.15, mz, alongX ? len : br.w + 0.4, 0.3, alongX ? br.w + 0.4 : len, "metal", { wonk: 0 }));
+      add(P("box", mx, br.y + br.h + 0.15, mz, alongX ? len : br.w + 0.4, 0.3, alongX ? br.w + 0.4 : len, "gold", { wonk: 0 }));
+      for (let t = -len / 2 + 3; t < len / 2; t += 6) add(P("box", mx + (alongX ? t : 0), br.y + br.h / 2, mz + (alongX ? 0 : t), alongX ? 0.25 : br.w + 0.1, br.h, alongX ? br.w + 0.1 : 0.25, "gold", { wonk: 0 }));
+    } }
 
   // ---------------------------------------------------------------- the edge of the map: a wall you can't climb, and the rest of the city beyond it
   for (const s of [1, -1]) {

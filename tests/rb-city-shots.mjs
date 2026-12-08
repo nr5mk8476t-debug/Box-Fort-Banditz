@@ -48,8 +48,10 @@ await eyes("08b-a-walk-through", SPOTS.arcade.x, SPOTS.arcade.z, E, 0.25);
 await eyes("08c-a-tucked-away-yard", SPOTS.yard.x, SPOTS.yard.z, SPOTS.yard.yaw);
 await eyes("08d-looking-up-at-the-middle", 0, -40, N, 0.5);
 await eyes("09-damp-street", -72, 30, N);
-await eyes("10-lucky-duck-casino", 119, -119, E + 0.78, 0.25);
-await eyes("11-the-dusty-relic", 119, 119, 0.78, 0.25);
+await cam("10-casino-sky-bridge-hotel", [60, 70, -40, 95, 8, -150, 62]);
+await eyes("10b-under-the-sky-bridge", 100, -126, E - 0.5, 0.35);
+await cam("11-the-dusty-relic-and-its-dock", [60, 75, 60, 135, 5, 125, 62]);
+await eyes("11b-the-goods-yard-gate", 126, 100, E, 0.1);
 // every shop: from the street in front of its door, and from just inside it
 { const shops = (await page.evaluate(() => window.__rb.map())).shops;
   for (const sh of shops) {
@@ -60,8 +62,10 @@ await eyes("11-the-dusty-relic", 119, 119, 0.78, 0.25);
     await eyes(`shop-${sh.id}-front`, out[0], out[1], face, 0.12);
     await eyes(`shop-${sh.id}-inside`, sh.door[0] + (dx / l) * 3.2, sh.door[1] + (dz / l) * 3.2, yaw, -0.12);
   } }
-await cam("12-the-yards-from-above", [150, 60, -40, 100, 0, -100, 58]);
-await cam("13-the-lanes-from-above", [40, 55, 150, 100, 0, 100, 58]);
+await cam("12-the-big-piggy-bank", [-60, 75, 60, -135, 5, 125, 62]);
+await eyes("12b-the-bank-plaza", -126, 100, W, 0.15);
+await cam("13-the-bankrupt-ballet", [-60, 70, -50, -150, 5, -125, 62]);
+await eyes("13b-the-ballet-forecourt", -126, -80, W - 0.4, 0.2);
 // ---- and the game still works here: take THE GOLDEN DUCK from the market, bank it at your fort, sell it at the stall
 {
   const ev = (fn, arg) => page.evaluate(fn, arg);

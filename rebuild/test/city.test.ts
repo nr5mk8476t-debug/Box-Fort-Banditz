@@ -16,20 +16,22 @@ test("the city is 350 m across with four forts, four stalls, twelve shops (four 
   assert.equal(plan.forts.length, 4);
   assert.deepEqual(plan.stalls.map((s) => s.id).sort(), ["buy", "craft", "scrap", "sell"]);
   for (const t of ["low", "mid", "high"]) assert.equal(dests.filter((p) => p.tier === t).length, 4, t);
+  const corner = (p: Plot) => p.kind !== "landmark" || p.id !== "hotel";
   const lm = dests.filter((p) => p.kind === "landmark");
-  assert.deepEqual(lm.map((p) => p.id).sort(), ["bank", "casino", "hotel", "museum"]);
-  for (const p of lm) assert.ok(Math.abs(p.cx) > 125 && Math.abs(p.cz) > 125, `${p.name} is in a corner`);
-  for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
+  // (v6, Blake's map: the ballet has the south-west corner; the hotel stands beside the casino, a fifth landmark)
+  assert.deepEqual(lm.map((p) => p.id).sort(), ["ballet", "bank", "casino", "hotel", "museum"]);
+  for (const p of lm) assert.ok(Math.max(Math.abs(p.cx), Math.abs(p.cz)) > 130.5, `${p.name} is in the outer band`);
+  for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q && corner(p)).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
 });
 
 test("the further out, the better the loot: in every district low is nearer home than mid, mid than high, high than the landmark", () => {
   for (const q of Q) {
-    const d = (t: string) => near(dests.find((p) => p.quarter === q && (p.tier ?? "landmark") === t)!);
+    const d = (t: string) => near(dests.find((p) => p.quarter === q && p.id !== "hotel" && (p.tier ?? "landmark") === t)!);
     assert.ok(d("low") < d("mid") - 10 && d("mid") < d("high") - 10 && d("high") < d("landmark") - 10, `${q}: ${[d("low"), d("mid"), d("high"), d("landmark")].map(Math.round).join(" < ")}`);
   }
   // and each tier is about as far in one district as in another (within 35 m; 60 m for the landmarks: the hotel is the long one, on purpose left as it fell)
   for (const t of ["low", "mid", "high", "landmark"]) {
-    const ds = dests.filter((p) => (p.tier ?? "landmark") === t).map(near);
+    const ds = dests.filter((p) => p.id !== "hotel" && (p.tier ?? "landmark") === t).map(near); // (the hotel is the extra one, nearer in by design)
     assert.ok(Math.max(...ds) - Math.min(...ds) <= (t === "landmark" ? 60 : 35), `${t}: ${ds.map(Math.round).join(", ")} m`);
   }
 });
@@ -62,12 +64,13 @@ test("v4, dense and tall: narrow streets, buildings of every height mixed everyw
   // (v5, after Blake played it: "the roads feel a bit too small. I can't see how cars are going to fit": 12 m and 9 m)
   assert.ok(CITY.avenue * 2 >= 11 && CITY.avenue * 2 <= 12.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
   const b = plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark");
-  assert.ok(b.length >= 300, `${b.length} buildings`);
+  assert.ok(b.length >= 220, `${b.length} buildings`); // (v5 and v6: wider buildings, and the landmarks own their corners)
   for (const [name, set] of [["within 85 m of the middle", b.filter((p) => Math.hypot(p.cx, p.cz) < 85)], ["beyond", b.filter((p) => Math.hypot(p.cx, p.cz) >= 85)]] as const) {
     assert.ok(set.filter((p) => p.floors >= 7).length >= 8 && set.filter((p) => p.floors <= 2).length >= 8, `${name}: tall and low side by side`);
     assert.ok(Math.max(...set.map((p) => p.floors)) <= 12);
   }
-  for (const lm of plan.plots.filter((p) => p.kind === "landmark")) assert.ok(lm.floors > 12, "a landmark stands over everything");
+  // (the bank, the casino and the hotel tower over everything; the museum and the theatre are the long, grand, lower ones)
+  for (const lm of plan.plots.filter((p) => p.kind === "landmark")) assert.ok(["museum", "ballet"].includes(lm.id) ? lm.floors >= 8 : lm.floors > 12, `${lm.name}: ${lm.floors} floors`);
   // every building is dressed as the class of its ring (the same bands as the shops' tiers)
   for (const p of b) assert.equal(p.cls, Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 72 ? "low" : Math.max(Math.abs(p.cx), Math.abs(p.cz)) < 126 ? "mid" : "high");
   // (v5: "literally there's a gap between every single building": street fronts are unbroken runs now, with a few
@@ -76,7 +79,10 @@ test("v4, dense and tall: narrow streets, buildings of every height mixed everyw
   assert.ok(plan.alleys.length >= 8 && plan.alleys.length <= 60, `${plan.alleys.length} alley pieces`);
   assert.equal(plan.plots.filter((p) => p.kind === "arcade").length, 4, "one covered passage a quarter");
   assert.ok(plan.plots.filter((p) => p.kind === "court").length >= 4, "at least a ball court a quarter");
-  assert.equal(plan.forecourts.length, 4, "a forecourt for each landmark");
+  assert.ok(plan.grounds.length >= 9, "every landmark has its own grounds");
+  // nothing crosses the outer band (his red lines): no street reaches past the outer ring street
+  for (const r of plan.roads) assert.ok(Math.max(Math.abs(r.ax), Math.abs(r.az), Math.abs(r.bx), Math.abs(r.bz)) <= 126 + 4.5 + 1e-6, `${r.name} stops at the outer ring street`);
+  assert.ok(Math.hypot(plan.bridge.bx - plan.bridge.ax, plan.bridge.bz - plan.bridge.az) > 40 && plan.bridge.y >= 12, "the sky bridge");
   assert.equal(plan.roads.filter((r) => !r.name).length, 0, "no streets to nowhere");
 });
 
@@ -84,7 +90,8 @@ test("each shop's plot fits its floorplan; no two lots overlap; nothing is built
   for (const p of dests.filter((d) => d.kind === "shop")) { const [w, d] = SHOP_FLOOR[p.id]; assert.ok(fits(p.poly, w, d), `${p.name}: a ${w} x ${d} m floor fits its plot (${Math.round(p.area)} m2)`); }
   for (const a of plan.plots) {
     assert.ok(Math.hypot(a.cx, a.cz) > CITY.pavement, "clear of the roundabout");
-    for (const [x, z] of a.poly) assert.ok(Math.abs(x) >= CITY.avenue - 1e-6 && Math.abs(z) >= CITY.avenue - 1e-6 && Math.hypot(x, z) >= CITY.pavement - 1e-6, `${a.id} keeps off the avenues and the roundabout`);
+    // (the avenues stop at the outer ring street: the outer band is built right across their line)
+    for (const [x, z] of a.poly) assert.ok(Math.max(Math.abs(x), Math.abs(z)) >= 130.5 - 1e-6 || (Math.abs(x) >= CITY.avenue - 1e-6 && Math.abs(z) >= CITY.avenue - 1e-6 && Math.hypot(x, z) >= CITY.pavement - 1e-6), `${a.id} keeps off the avenues and the roundabout`);
     for (const b of plan.plots) if (a !== b) assert.ok(!inside(b.poly, a.cx, a.cz), `${a.id}'s middle is inside ${b.id}`);
   }
 });
