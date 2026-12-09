@@ -23,10 +23,12 @@ Blake's words and answers: `docs/rebuild/RB18-shop-designs.md` (the shops) and b
   caged pitch, a drying yard, a vault, a roof terrace...).
 - New: `sim/facade.ts` (`facade`, `DESIGNS`), `Traffic` and `BRAKE` in `sim/cars.ts`, a `cars` message;
   `tests/rb-streets-shots.mjs`. Changed: `CITY.avenue` 8, `STREET` 14 in `sim/city.ts`; walk lines in `walks.ts`.
-- Tests: 245 headless pass (106 yard + 139 city; 2 new). Footpaths and brakes: e2e 64/64 and 65/65 at 110 ms. The street
-  pictures and the budget check for the building designs follow.
-- **Cost:** the building designs add triangles, not draws; the first cut put the high view over the roundabout at
-  773k against a 700k budget, so the small marks were trimmed (re-measuring). The test box renders in software.
+- Tests: 245 headless pass (106 yard + 139 city; 2 new). Footpaths and brakes: e2e 64/64 and 65/65 at 110 ms. After the
+  building designs: e2e 64/64 and 65/65 again; the street and three-shop picture checks pass.
+- **Cost:** the building designs add triangles, not draws. Two savings paid for them: window panes, doors and shop
+  glass are drawn as two flat faces instead of a box (4 triangles, not 12: thousands of them), and round things are
+  slightly chunkier. The high view over the roundabout is 657k triangles and 89 draws (budgets 700k and 250); street
+  views are 254k to 551k. The test box renders in software: relative only.
 
 ## RB17: Blake's third play: a darker city, live pedestrians, patrolling cops, the benchmark block (2026-12-09)
 
