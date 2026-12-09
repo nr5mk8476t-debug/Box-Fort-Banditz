@@ -215,6 +215,8 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   added AFTER `withInk` (no outline shell: at 3 cm it swamps them). Passers-by: `Crowd.scare(i, tick)` (they hurry:
   their own clock runs ahead), `WalkerAt.mood`, `Sim.fright` and the `scare` event. `node tests/rb-face-shots.mjs
   <dir>`; test hook `__rb.mood("angry")`.
+  - Cops: hat kind `police` (a peaked cap, chequered band, the gold BADGE ON THE HAT), `belt`, `braid` (the chief).
+    Blake asked for "a badge"; it is on the cap because of the no-chest-plates rule. Ask him before putting one on the chest.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

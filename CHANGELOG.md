@@ -25,7 +25,10 @@ cartoon eyes; everyone but the players; all four reactions.
 - Tests: 211 headless pass (106 yard + 105 city; 3 new); the browser police check passes; pictures of the faces:
   `node tests/rb-face-shots.mjs <dir>`.
 - **Cost (software renderer, relative):** a person's face adds about 1,300 triangles (no outline shell on the small
-  parts). The two-browser e2e had NOT been rerun when this was committed.
+  parts). The two-browser e2e passes 64/64 and 65/65 at 110 ms (run after the uniforms below).
+- **Police uniforms** (Blake: "make the cops look like a real cop, with a badge and a police hat"): a peaked cap with a
+  chequered band and a gold badge on the front of it, a navy uniform, a duty belt; the chief has gold braid and a
+  moustache. The badge is on the HAT, not the chest: the content rule says nothing flat on a character's chest.
 
 ## RB12 (stage 3): the stairs and the chief's office (2026-12-09)
 

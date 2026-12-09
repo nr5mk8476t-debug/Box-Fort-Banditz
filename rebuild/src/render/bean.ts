@@ -20,7 +20,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
@@ -28,8 +28,10 @@ const STYLE: Record<Outfit, Style> = {
   repair: { body: 0xd9822b, legs: 0x3a4a6a, skin: 0xc98a5a, shoes: 0x2a2018, hat: "cap", hatCol: 0x2a5aa8, teamBody: false, mask: false },
   attendant: { body: 0xe86a9a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
   posh: { body: 0x1f5a45, legs: 0x1b1420, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "tophat", hatCol: 0x1b1420, teamBody: false, mask: false, monocle: true },
-  cop: { body: 0x2a5aa8, legs: 0x1b2040, skin: 0xe8b890, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false },
-  chief: { body: 0x14203f, legs: 0x1b2040, skin: 0xd9a07a, shoes: 0x14100c, hat: "cap", hatCol: 0xc9a227, teamBody: false, mask: false },
+  // (RB13, Blake: "make the cops look like a real cop, with a badge and a police hat": a peaked cap with a chequered
+  //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. Nothing on the chest: the content rule.)
+  cop: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true },
+  chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, braid: true, tash: true },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
 };
 
@@ -76,6 +78,7 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   }
   // the bean
   p.add(ball, trs(0, 0.87, 0, 0, 0, 0, 0.31, 0.44, 0.275), s.body, B.body, T);
+  if (s.belt) p.add(cyl, trs(0, 0.66, 0, 0, 0, 0, 0.285, 0.07, 0.255), 0x0c0c14, B.body);
   // arms (stubby sausages) and mitten hands
   for (const sx of [1, -1]) {
     const bone = sx > 0 ? B.armL : B.armR;
@@ -120,6 +123,15 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   } else if (s.hat === "cap") {
     p.add(half, trs(0, 1.52, 0, 0, 0, 0, 0.215, 0.17, 0.21), s.hatCol, B.head);
     p.add(box, trs(0, 1.535, 0.25, 0.05, 0, 0, 0.28, 0.03, 0.2), s.hatCol, B.head, 1, 0.85);
+  } else if (s.hat === "police") {
+    // a peaked cap: a band round the head, a wide flat crown tipped up at the front, a shiny peak, a gold badge
+    p.add(cyl, trs(0, 1.6, 0, 0, 0, 0, 0.212, 0.1, 0.206), s.hatCol, B.head);
+    p.add(cyl, trs(0, 1.7, -0.01, 0.1, 0, 0, 0.27, 0.07, 0.26), s.hatCol, B.head);
+    p.add(box, trs(0, 1.575, 0.235, 0.22, 0, 0, 0.3, 0.028, 0.17), 0x0c0c14, B.head);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; f.add(box, trs(Math.sin(a) * 0.212, 1.6, Math.cos(a) * 0.206, 0, a, 0, 0.056, 0.05, 0.012), i % 2 ? 0xf7f2e6 : 0x0c0c14, B.head); } // the chequered band
+    f.add(cyl, trs(0, 1.685, 0.262, Math.PI / 2 + 0.1, 0, 0, 0.05, 0.02, 0.058), 0xf2bd2c, B.head); // the badge: a gold shield on the front of the cap
+    f.add(ball, trs(0, 1.685, 0.272, 0, 0, 0, 0.022, 0.026, 0.012), 0x1f3f8a, B.head);
+    if (s.braid) p.add(box, trs(0, 1.592, 0.24, 0.22, 0, 0, 0.26, 0.012, 0.05), 0xf2bd2c, B.head);
   } else if (s.hat === "tophat") {
     p.add(cyl, trs(0, 1.61, 0, 0, 0, 0, 0.24, 0.03, 0.24), s.hatCol, B.head);
     p.add(cyl, trs(0, 1.83, 0, 0, 0, 0, 0.155, 0.42, 0.155), s.hatCol, B.head);
