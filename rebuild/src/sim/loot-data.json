@@ -2397,5 +2397,77 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "trick_peel",
+  "name": "BANANA PEEL",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.1,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "trick_marbles",
+  "name": "BAG OF MARBLES",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.22,
+   0.24,
+   0.22
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "trick_chicken",
+  "name": "LOADED RUBBER CHICKEN",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.16,
+   0.6
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "trick_horn",
+  "name": "AIR HORN",
+  "carry": "hands",
+  "salvage": {
+   "metal": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.14,
+   0.3,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

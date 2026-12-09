@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -20,7 +20,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
@@ -34,6 +34,8 @@ const STYLE: Record<Outfit, Style> = {
   chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true, braid: true, tash: true },
   // RITA, who runs the BUY stall (RB15): a cheery outdoors type in a bobble hat
   hiker: { body: 0xe8822b, legs: 0x4a6a3a, skin: 0xe9b48a, shoes: 0x5a3a24, hat: "beanie", hatCol: 0x2f8f4e, teamBody: false, mask: false },
+  // the man at DIRTY TRICKS (RB15): a long dark coat, a flat cap pulled down, shades, a moustache
+  dealer: { body: 0x3a3028, legs: 0x1b1420, skin: 0xd9a07a, shoes: 0x14100c, hat: "flatcap", hatCol: 0x2a2622, teamBody: false, mask: false, shades: true, tash: true, coat: true },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
 };
 
@@ -85,6 +87,7 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
     f.add(dot, trs(0.131, 0.99, 0.246, -0.1, 0.42, 0, 0.047, 0.059, 0.02), 0xf2bd2c, B.body);
     f.add(dot, trs(0.133, 0.994, 0.256, -0.1, 0.42, 0, 0.02, 0.024, 0.012), 0x1f3f8a, B.body);
   }
+  if (s.coat) p.add(cyl, trs(0, 0.5, 0, 0, 0, 0, 0.3, 0.42, 0.27), s.body, B.body, 1, 0.9);
   if (s.belt) p.add(cyl, trs(0, 0.66, 0, 0, 0, 0, 0.285, 0.07, 0.255), 0x0c0c14, B.body);
   // arms (stubby sausages) and mitten hands
   for (const sx of [1, -1]) {

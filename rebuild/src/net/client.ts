@@ -254,6 +254,8 @@ export class ClientSession {
     return seq;
   }
 
+  /** An action that says which way you're looking (using a weapon). */
+  sendAct(k: ActionKind, yaw: number) { if (this.status === "live") this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k, y: yaw })); }
   /** A press on the cell's lock: which pin, and when on the lock's clock. */
   pick(pin: number, t: number) { if (this.status === "live") this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "pick", pin, lt: Math.round(t * 1000) / 1000 })); }
 

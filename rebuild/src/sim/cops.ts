@@ -191,6 +191,14 @@ export class Cops {
   private plan(c: Cop, x: number, z: number) {
     c.route = this.grid().path(c.x, c.z, x, z) ?? [[x, z]]; c.ri = 0;
   }
+  /** A horn goes off: cops this near can't grab for a while, and they all know where it came from. Was one near? */
+  deafen(h: CopHost, x: number, z: number, r: number, secs: number, slot: number): boolean {
+    let any = false;
+    for (const c of this.list) if (c.mode !== CopMode.Down && Math.hypot(c.x - x, c.z - z) < r) { c.rest = Math.max(c.rest, secs); if (c.mode === CopMode.Wind) { c.mode = CopMode.Chase; c.t = 0; } c.moved = h.tick; any = true; }
+    const k = this.known[slot];
+    if (k) { k.x = x; k.z = z; k.seen = h.tick; }
+    return any;
+  }
   /** can any cop who is on his feet see this player right now? (his id, or -1) */
   anySees(h: CopHost, p: { move: { x: number; y: number; z: number } }): number {
     for (const c of this.list) if (c.mode !== CopMode.Down && this.sees(h, c, p)) return c.id;

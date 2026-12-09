@@ -2,6 +2,32 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB15 (stage 2): DIRTY TRICKS (2026-12-09)
+
+Blake's picks: a separate, shady stall down a back alley (a low-district one near the roundabout), always open, run
+by a shifty man in a long coat; a weapon "goes in your hands"; "one each, very cheap"; they work on the police; your
+own peels and marbles can get you "after a second".
+- **The dealer** stands in the low alley nearest the middle (flat cap, shades, moustache, long coat), with a few
+  crates, an open suitcase and a dim green DIRTY TRICKS board. Press E at him for his card; 1 to 4 buys.
+- **A weapon is a thing in your HANDS**, like loot: they must be empty to buy one, it can be dropped, thrown,
+  grabbed and knocked out of your hands, and it is gone once used. It can't be banked or sold.
+  - BANANA PEEL $10: throw it or drop it (G). A second after it stops it's a trap: whoever steps on it goes over
+    for 1.2 s and spills what they carry. One victim.
+  - BAG OF MARBLES $15: where it lands is a 1.5 m patch for 15 s. Everyone who RUNS over it goes over; walk and
+    you're fine.
+  - LOADED RUBBER CHICKEN $15: CLICK swings it once. It reaches 1.6 times as far as a fist and floors whoever is
+    nearest in front: a player, a cop, a keeper on a chase, a pedestrian.
+  - AIR HORN $15: CLICK for one blast. Players within 7 m stagger and drop what they hold; pedestrians within 12 m
+    take fright; a cop within 7 m can't grab for 2.5 s, and every cop knows where it came from.
+- **On the police:** a cop goes over on a peel or the marbles and is floored by the chicken; the one who did it
+  gets the heat of punching a cop (+2); the horn near a cop is +1.
+- Six of each a day, restocked at dawn. What's bought down the alley isn't announced to the others.
+- Tests: 223 headless pass (106 yard + 117 city; 7 new in `rebuild/test/tricks.test.ts`); the browser shop check
+  passes (14 of 14); the two-browser e2e 64/64 and 65/65 at 110 ms.
+- **Cost:** one more person and a handful of boxes in one alley; the weapons are loot boxes until they're modelled.
+- Not yet: pedestrians don't slip on peels or marbles; a peel isn't predicted on your own machine (you go over a
+  twentieth of a second late, as with a car); the weapons have no models (4 more ids in `loot-wanted.json`).
+
 ## RB15 (stage 1): the BUY stall: RITA'S GEAR (2026-12-09)
 
 Blake's picks: E opens a shop card; carrying gear and movement gear; kept for the match; dear; one carrying item and

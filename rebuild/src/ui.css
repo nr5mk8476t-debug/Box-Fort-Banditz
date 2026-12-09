@@ -170,3 +170,5 @@ body.picking #prompt, body.picking #charge, body.picking #cross { display: none 
 .shop .head { margin-top: 8px; font: 400 15px "Bungee", sans-serif; letter-spacing: 0.04em; color: #8a6a12; }
 .shop .foot { margin-top: 8px; font-size: 13px; opacity: 0.8; }
 body.shopping #prompt, body.shopping #cross { display: none !important; }
+
+.shop h2.dirty { color: #2f8f4e; }

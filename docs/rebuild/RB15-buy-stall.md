@@ -35,3 +35,31 @@ Decisions I made that Blake may want changed:
 - A thing the old gear was holding (the sack's load, the backpack's extra two) is put down when the gear is replaced.
 - The gear isn't lost when you're nicked.
 - The gear isn't drawn on your bean yet.
+
+## Blake's answers for the weapons
+13. Using one: it goes in your hands. 14. Uses: one each, very cheap. 15. On the police: yes, all of them.
+16. Your own peels and marbles: they can get you after a second.
+
+## Stage 2: DIRTY TRICKS (done)
+| # | Thing | Price | How | What it does |
+|---|---|---|---|---|
+| 1 | BANANA PEEL | $10 | throw (hold click) or drop (G) | after 1 s at rest: the next one to step on it is down 1.2 s and spills |
+| 2 | BAG OF MARBLES | $15 | throw or drop | a 1.5 m patch for 15 s: everyone who runs over it is down 1.2 s |
+| 3 | LOADED RUBBER CHICKEN | $15 | click | one swing, 1.6 fists' reach, floors the nearest in front for 1.6 s |
+| 4 | AIR HORN | $15 | click | players within 7 m stagger 1 s and drop what they hold; pedestrians within 12 m take fright |
+
+Six of each a day. Every number is in `TRICK_FX` in `rebuild/src/sim/gear.ts`.
+
+Decisions I made that Blake may want changed:
+- Using one on a cop: a peel, the marbles or the chicken counts as punching him (heat +2); the horn near one is +1.
+- A weapon can be knocked out of your hands and picked up by someone else, and a laid peel can be picked up again.
+- A weapon can go in the SWAG SACK like any hand-sized thing.
+- Purchases at DIRTY TRICKS aren't announced; RITA's are.
+- Pedestrians don't slip on peels or marbles yet.
+
+## Questions for Blake
+1. Are the prices right, now that a weapon is one use: $10 to $15, against a low shop item selling for $10 to $45?
+2. Should pedestrians slip on peels and marbles too?
+3. Should a second weapon fit in a pocket, or is one in your hands the limit (plus the sack)?
+4. Should the gear show on your bean (a backpack on your back, skates on your feet)?
+5. Should being nicked cost you your gear?

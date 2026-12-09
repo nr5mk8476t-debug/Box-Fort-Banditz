@@ -43,6 +43,25 @@ check("the card shuts when you leave", (await page.locator("#shop").getAttribute
 await ev(() => window.__rb.drive({ jump: true })); await adv(8); await ev(() => window.__rb.drive({ jump: false }));
 let top = 0; for (let i = 0; i < 12; i++) { await adv(4); top = Math.max(top, (await ev(() => window.__rb.me())).y); }
 check(`spring boots: a ${top.toFixed(2)} m jump`, top > 1.9);
+// ---- DIRTY TRICKS, down the alley
+check("the map has DIRTY TRICKS", !!map.tricksPad);
+{ const tp = map.tricksPad, tk = map.tricksKeeper, y2 = Math.atan2(tk.x - tp.x, tk.z - tp.z);
+  // from along the alley first, to see the stall in its place
+  await ev(([s, x, z, y]) => { window.__rb.place(s, x, z); window.__rb.look(y, 0); window.__rb.drive({ yaw: y, pitch: 0, jump: false }); }, [slot, tp.x, tp.z, y2]);
+  await adv(40);
+  await page.screenshot({ path: join(OUT, "tricks-1-the-dealer.png") });
+  check("the prompt offers the dealer", /man in the coat/.test(await page.locator("#prompt").textContent()));
+  await ev(() => window.__rb.shop(true, "tricks")); await adv(6);
+  await page.screenshot({ path: join(OUT, "tricks-2-the-card.png") });
+  await ev(() => window.__rb.act("buy", 7 + 3)); await adv(20);
+  const inv2 = await ev(() => window.__rb.inv());
+  check("a rubber chicken in your hands for $15", inv2.held > 0 && inv2.cash === 40 - 15);
+  await ev(() => window.__rb.shop(false)); await adv(6);
+  await page.screenshot({ path: join(OUT, "tricks-3-chicken-in-hand.png") });
+  check("the prompt says how to use it", /wallop/.test(await page.locator("#prompt").textContent()));
+  await ev(() => window.__rb.use()); await adv(20);
+  check("one swing and it's gone", (await ev(() => window.__rb.inv())).held === 0);
+}
 check("no page errors", errors.length === 0);
 if (errors.length) console.log(errors);
 await browser.close();

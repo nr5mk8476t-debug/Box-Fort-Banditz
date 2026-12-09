@@ -20,7 +20,8 @@ import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld } from "./shops.js";
 import { timeOfDay } from "./clock.js";
-import { GEAR, GEAR_FX, BIT } from "./gear.js";
+import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE } from "./gear.js";
+import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
@@ -61,6 +62,8 @@ export interface SimItem {
   respawnT: number;
   /** still where it was put (on its shelf): no gravity */
   rest: boolean;
+  /** (RB15) who last had it in their hands; the tick from which it is a trap underfoot (0 = it isn't one) */
+  laidBy: number; armAt: number;
   /** the last tick anything about it changed (what the host needs to send) */
   moved: number;
 }
@@ -94,7 +97,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -132,6 +135,9 @@ export type SimEvent =
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
+  /** (RB15) DIRTY TRICKS: somebody went over on a peel or the marbles (laid by whom); a chicken was swung or a horn blown */
+  | { t: "trap"; p: number; what: "peel" | "marbles"; by: number; cop: number }
+  | { t: "use"; by: number; what: "chicken" | "horn"; hit: boolean; x: number; z: number }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -247,13 +253,13 @@ export class Sim {
     if (saw || cop >= 0) this.report(p, CROWD.heat, "hit", cop >= 0 ? "cop" : "walker");
   }
   /** Everyone on the pavement near (x, z) takes fright (the ones who did are returned; everybody is told). */
-  private fright(x: number, z: number, not = -1): number[] {
+  private fright(x: number, z: number, not = -1, near = CROWD.scareNear): number[] {
     const ids: number[] = [];
     if (MAP !== "city") return ids;
     for (let j = 0; j < CROWD_COUNT; j++) {
       if (j === not) continue;
       const o = this.crowd.at(j, this.tick, this.walker);
-      if (!o.down && Math.abs(o.x - x) < CROWD.scareNear && Math.abs(o.z - z) < CROWD.scareNear && this.crowd.scare(j, this.tick)) ids.push(j);
+      if (!o.down && Math.abs(o.x - x) < near && Math.abs(o.z - z) < near && this.crowd.scare(j, this.tick)) ids.push(j);
     }
     if (ids.length) this.events.push({ t: "scare", ids, tick: this.tick });
     return ids;
@@ -313,10 +319,12 @@ export class Sim {
     this.cops = new Cops(arena, YARD.half);
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
+    // (RB15) the weapons DIRTY TRICKS sells: a box of each, out of the world until somebody pays for one
+    if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
   addItem(kind: number, x: number, y: number, z: number): SimItem {
-    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, by: -1, air: 0, homeX: x, homeY: y, homeZ: z, respawnT: 0, rest: true, moved: 0 };
+    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, by: -1, air: 0, homeX: x, homeY: y, homeZ: z, respawnT: 0, rest: true, laidBy: -1, armAt: 0, moved: 0 };
     this.items.push(it);
     return it;
   }
@@ -383,6 +391,7 @@ export class Sim {
     else if (a.k === "punch") this.swing(p, Number(a.yaw));
     else if (a.k === "throw") this.throwIt(p, a);
     else if (a.k === "buy") this.buy(p, n);
+    else if (a.k === "use") this.use(p, Number(a.yaw));
     else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
       if (p.jailT <= 0) return;
       const seed = 1 + Math.floor(this.rng() * 1e9);
@@ -414,11 +423,92 @@ export class Sim {
   private small(p: SimPlayer): number { let n = 0; for (const id of p.pockets) if (LOOT[this.item(id)!.kind].carry === "pocket") n++; return n; }
   private sacked(p: SimPlayer): number { for (const id of p.pockets) if (LOOT[this.item(id)!.kind].carry !== "pocket") return id; return 0; }
   /** the BUY stall's stock today (by GEAR's order), the day it was last filled, and a count that moves when it changes */
-  readonly stock: number[] = GEAR.map((g) => g.stock);
+  readonly stock: number[] = [...GEAR.map((g) => g.stock), ...TRICKS.map((t) => t.stock)];
+  /** every weapon there is (in the world or not) */
+  private tricks: SimItem[] = [];
+  private trickOf(it: SimItem | undefined): string { return it && LOOT[it.kind].shop === "dirty_tricks" ? TRICKS.find((t) => kindOf(t.loot) === it.kind)!.id : ""; }
+  /** a weapon is used up: out of the world, back in the dealer's box */
+  private spent(it: SimItem) { it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.respawnT = Infinity; it.armAt = 0; it.rest = true; it.vx = it.vy = it.vz = 0; it.moved = this.tick; }
+  /** DIRTY TRICKS: pay, and it's in your hands (they have to be empty) */
+  private buyTrick(p: SimPlayer, n: number) {
+    const t = TRICKS[n - 1 - GEAR.length], pad = YARD.tricksPad, k = n - 1;
+    if (!t || !pad || !inRing(p.move, pad) || p.jailT > 0 || p.held || this.stock[k] <= 0 || p.cash < t.price) return;
+    const it = this.tricks.find((x) => x.state === ItemState.Gone && LOOT[x.kind].id === t.loot);
+    if (!it) return;
+    this.unclaim(p);
+    p.cash -= t.price; p.spent += t.price; this.stock[k]--; this.shopRev++;
+    it.state = ItemState.Held; it.owner = p.slot; it.laidBy = p.slot; it.armAt = 0; it.rest = false; it.respawnT = Infinity; it.moved = this.tick;
+    p.held = it.id; p.invRev++;
+    this.carry(p);
+    this.events.push({ t: "buy", by: p.slot, gear: k });
+  }
+  /** CLICK with a chicken or a horn in your hands: its one use. */
+  private use(p: SimPlayer, yaw: number) {
+    const it = this.item(p.held), what = this.trickOf(it), m = p.move;
+    if (!it || (what !== "chicken" && what !== "horn") || m.knockT > 0 || p.jailT > 0) return;
+    let hit = false;
+    if (what === "chicken") {
+      // one wallop: whoever is nearest in front (a player, a cop, staff on a chase, a pedestrian) goes down
+      p.punchYaw = Number.isFinite(yaw) ? yaw : m.yaw;
+      const R = TRICK_FX.chickenReach;
+      let best = Infinity, who: (() => void) | null = null;
+      const tryIt = (sc: number, f: () => void) => { if (sc >= 0 && sc < best) { best = sc; who = f; } };
+      for (const o of this.players.values()) if (o !== p && o.connected && o.move.knockT <= 0) tryIt(this.inFist(p, o.move.x, o.move.y, o.move.z, R), () => { if (this.knock(o, TRICK_FX.chickenDown)) { o.move.vx += Math.sin(p.punchYaw) * 4; o.move.vz += Math.cos(p.punchYaw) * 4; } });
+      for (const c of this.cops.list) if (c.mode !== CopMode.Down) tryIt(this.inFist(p, c.x, m.y, c.z, R), () => this.cops.floor(this, c, p.slot));
+      for (const st of this.staff.list) if (st.mode === StaffMode.Chase) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.staff.floor(this, st, p.slot));
+      if (MAP === "city") for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 4 || Math.abs(w.z - m.z) > 4) continue; tryIt(this.inFist(p, w.x, m.y, w.z, R), () => this.floor(i, p.slot, "punch")); }
+      if (who) { (who as () => void)(); hit = true; }
+    } else {
+      // one blast: everyone near staggers and drops what they hold; pedestrians take fright; a cop in earshot can't grab for a moment
+      for (const o of this.players.values()) {
+        if (o === p || !o.connected || o.move.knockT > 0 || Math.hypot(o.move.x - m.x, o.move.z - m.z) > TRICK_FX.hornR) continue;
+        o.move.stumbleT = Math.max(o.move.stumbleT, TRICK_FX.hornStagger); o.punchT = 0;
+        if (o.held) { const h = this.item(o.held)!; this.unclaim(o); o.held = 0; o.invRev++; this.release(o, h, 0, 2.6); this.carry(o); }
+        hit = true;
+      }
+      this.fright(m.x, m.z, -1, TRICK_FX.hornScare);
+      if (this.cops.deafen(this, m.x, m.z, TRICK_FX.hornR, TRICK_FX.hornCop, p.slot)) { hit = true; p.heat = Math.min(COPS.heatMax, p.heat + TRICK_FX.heat); p.invRev++; }
+    }
+    this.unclaim(p);
+    p.held = 0; p.invRev++;
+    this.spent(it);
+    this.carry(p);
+    this.events.push({ t: "use", by: p.slot, what, hit, x: m.x, z: m.z });
+  }
+  /** Peels and marbles lying about: whoever steps on one goes over. Cops too. */
+  private traps() {
+    for (const it of this.tricks) {
+      if (it.state !== ItemState.World || !it.armAt) continue;
+      const what = this.trickOf(it) as "peel" | "marbles";
+      if (what === "marbles" && this.tick > it.armAt + TRICK_FX.marblesFor * SIM_HZ) { this.spent(it); continue; }
+      if (this.tick < it.armAt) continue;
+      const r = what === "peel" ? TRICK_FX.peelR : TRICK_FX.marblesR;
+      let sprung = false;
+      for (const p of this.players.values()) {
+        const m = p.move;
+        if (!p.connected || !m.grounded || m.knockT > 0 || m.immuneT > 0 || p.jailT > 0 || Math.abs(m.y - it.y) > 0.5 || Math.hypot(m.x - it.x, m.z - it.z) > r) continue;
+        if (what === "marbles" && m.vx * m.vx + m.vz * m.vz < 4) continue; // (tiptoe over the marbles and you're fine)
+        if (!this.knock(p, TRICK_FX.down)) continue;
+        m.vx *= SLIP.skid; m.vz *= SLIP.skid;
+        this.events.push({ t: "trap", p: p.slot, what, by: it.laidBy, cop: -1 });
+        sprung = true;
+        if (what === "peel") break;
+      }
+      if (!(sprung && what === "peel")) for (const c of this.cops.list) {
+        if (c.mode === CopMode.Down || c.mode === CopMode.Beat && !c.beat.length || Math.hypot(c.x - it.x, c.z - it.z) > r) continue;
+        this.cops.floor(this, c, it.laidBy);
+        this.events.push({ t: "trap", p: -1, what, by: it.laidBy, cop: c.id });
+        sprung = true;
+        if (what === "peel") break;
+      }
+      if (sprung && what === "peel") this.spent(it);
+    }
+  }
   private stockDay = 1; shopRev = 1;
   /** At the BUY stall: pay for a piece of gear. One carrying item and one movement item: a new one replaces the old. */
   private buy(p: SimPlayer, n: number) {
     const g = GEAR[n - 1], pad = YARD.buyPad;
+    if (n > GEAR.length && n <= SHOP_SIZE) { this.buyTrick(p, n); return; }
     if (!g || !pad || !inRing(p.move, pad) || p.jailT > 0) return;
     const bit = 1 << (n - 1);
     if (p.gear & bit || this.stock[n - 1] <= 0 || p.cash < g.price) return;
@@ -465,6 +555,7 @@ export class Sim {
     const win = top.length === 1 ? top[0] : top[Math.floor(this.rng() * top.length)];
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
+    it.laidBy = w.slot; it.armAt = 0;
     if (LOOT[it.kind].carry === "pocket" || w.held !== 0) { it.state = ItemState.Pocket; w.pockets.push(it.id); } // (a pocket, or the sack)
     else { it.state = ItemState.Held; w.held = it.id; }
     w.invRev++;
@@ -556,9 +647,9 @@ export class Sim {
     this.events.push({ t: "swing", by: p.slot });
   }
   /** Is (x, y, z) in front of this player's fist: in reach, inside the cone, about the same height, no wall between? */
-  private inFist(p: SimPlayer, x: number, y: number, z: number): number {
+  private inFist(p: SimPlayer, x: number, y: number, z: number, reach = 1): number {
     const m = p.move, dx = x - m.x, dz = z - m.z, d = Math.sqrt(dx * dx + dz * dz);
-    if (d > PUNCH.reach || Math.abs(y - m.y) > PUNCH.tall) return -1;
+    if (d > PUNCH.reach * reach || Math.abs(y - m.y) > PUNCH.tall) return -1;
     let ang = Math.atan2(dx, dz) - p.punchYaw;
     while (ang > Math.PI) ang -= Math.PI * 2;
     while (ang < -Math.PI) ang += Math.PI * 2;
@@ -660,7 +751,8 @@ export class Sim {
   private bank(p: SimPlayer) {
     const fort = YARD.forts[p.slot];
     if (!fort || !inRing(p.move, fort.mat)) return;
-    const ids = [p.held, ...p.pockets].filter((id) => id > 0);
+    // (a weapon from DIRTY TRICKS isn't loot: it stays on you)
+    const ids = [p.held, ...p.pockets].filter((id) => id > 0 && !this.trickOf(this.item(id)));
     if (!ids.length) return;
     const kinds: number[] = [];
     for (const id of ids) {
@@ -766,6 +858,7 @@ export class Sim {
       }
     }
     if (MAP === "city") { this.traffic(); this.skittles(); }
+    if (this.tricks.length) this.traps();
     this.staff.step(this);
     const tod = timeOfDay(this.tick);
     this.night = MAP === "city" && tod.night;
@@ -815,7 +908,12 @@ export class Sim {
       return;
     }
     if (res.impact > 3.5) this.events.push({ t: "thud", item: it.id, kind: it.kind, speed: Math.round(res.impact * 10) / 10 });
-    if (b.resting) { it.rest = true; it.by = -1; it.vx = it.vy = it.vz = 0; it.spin = 0; return; }
+    if (b.resting) {
+      it.rest = true; it.by = -1; it.vx = it.vy = it.vz = 0; it.spin = 0;
+      const what = this.trickOf(it); // (a peel or the marbles, come to rest: a trap, once the moment's grace is up)
+      if (what === "peel" || what === "marbles") it.armAt = this.tick + Math.round(TRICK_FX.arm * SIM_HZ);
+      return;
+    }
     if (it.by < 0) return;
     const sp = Math.sqrt(it.vx * it.vx + it.vy * it.vy + it.vz * it.vz);
     if (sp < THROW.hitSpeed) { if (it.air > 20) it.by = -1; return; } // too slow to hurt anyone now

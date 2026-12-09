@@ -655,9 +655,35 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + pe.x; add(P("box", pe.x + Math.cos(a) * 0.22, py + 0.045, pe.z + Math.sin(a) * 0.22, 0.4, 0.05, 0.13, "peel", { ry: -a, wonk: 0 })); }
   }
 
+  // ---------------------------------------------------------------- DIRTY TRICKS (RB15, Blake: "a shady stall in a back alley"
+  // ... "a low-district alley near the roundabout"): the low alley nearest the middle, at a spot clear of its bins. A
+  // few crates, a suitcase open on one, a board, one dim lamp. None of it is solid: nothing new to get stuck on.
+  let tricksPad = { x: 0, z: 0, r: 2.2 }, tricksKeeper = { x: 0, z: 0, yaw: 0 };
+  { const low = plan.alleys.filter((al) => al.cls === "low").sort((p, q) => Math.hypot(...mid(p.poly)) - Math.hypot(...mid(q.poly)))[0];
+    if (!low) throw new Error("no low-district alley for DIRTY TRICKS");
+    let li = 0, ll = 0;
+    low.poly.forEach((a, i) => { const b = low.poly[(i + 1) % low.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; li = i; } });
+    const a = low.poly[li], b = low.poly[(li + 1) % low.poly.length], ex = (b[0] - a[0]) / ll, ez = (b[1] - a[1]) / ll, [cx, cz] = mid(low.poly);
+    // (along the alley from its middle until there is no dumpster in the way)
+    const free = (x: number, z: number) => !parts.some((p) => p.solid && p.shape === "box" && p.y < 2 && Math.abs(p.x - x) < p.w / 2 + 1.5 && Math.abs(p.z - z) < p.d / 2 + 1.5 && p.w < 6 && p.d < 6);
+    let t = 0;
+    for (const o of [0, 2, -2, 4, -4, 6, -6, 8, -8]) if (free(cx + ex * o, cz + ez * o)) { t = o; break; }
+    const px = cx + ex * t, pz = cz + ez * t, kx = px - ez * 1.05, kz = pz + ex * 1.05, yaw = Math.atan2(ez, -ex);
+    tricksPad = { x: px, z: pz, r: 2.2 }; tricksKeeper = { x: kx, z: kz, yaw };
+    const ry = Math.atan2(-ez, ex);
+    for (const [o, h] of [[-0.95, 0.6], [0.95, 0.42]] as const) add(P("box", kx + ex * o + ez * 0.1, h / 2, kz + ez * o - ex * 0.1, 0.62, h, 0.56, "crate", { ry }));
+    add(P("box", kx + ex * 0.95 + ez * 0.1, 0.5, kz + ez * 0.95 - ex * 0.1, 0.6, 0.14, 0.42, "sofa", { ry, tint: 0.7 })); // the open suitcase
+    add(P("ball", kx + ex * 0.85 + ez * 0.1, 0.63, kz + ez * 0.85 - ex * 0.1, 0.16, 0.12, 0.16, "peel", { wonk: 0 }));
+    add(P("box", kx - ez * 0.32, 2.5, kz + ex * 0.32, 1.9, 0.5, 0.06, "woodDark", { ry }));
+    sign(kx - ez * 0.27, 2.5, kz + ex * 0.27, 1.8, 0.42, yaw, "DIRTY TRICKS", "#1b1420", "#7dff5a", { glow: true });
+    add(P("ball", kx - ex * 1.1, 2.05, kz - ez * 1.1, 0.24, 0.26, 0.24, "glass", { glow: true, wonk: 0, tint: 0.8 }));
+    pools.push({ x: px, z: pz, r: 3.2 });
+    for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; add(P("box", px + Math.cos(an) * 2.2, 0.034, pz + Math.sin(an) * 2.2, 0.6, 0.012, 0.12, i % 2 ? "black" : "peel", { ry: -an + Math.PI / 2, flat: true, wonk: 0 })); }
+  }
+
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    sellPad, buyPad, buyKeeper, duckHome: { x: 0, z: 0 }, peels,
+    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: 0 }, peels,
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

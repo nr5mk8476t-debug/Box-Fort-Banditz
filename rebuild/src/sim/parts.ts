@@ -58,6 +58,8 @@ export interface MapMeta {
   sellPad: { x: number; z: number; r: number };
   /** (RB15) the BUY stall: where you stand to buy, and where its keeper stands (none on the yard map) */
   buyPad?: { x: number; z: number; r: number }; buyKeeper?: { x: number; z: number; yaw: number };
+  /** (RB15) DIRTY TRICKS, down an alley: where you stand to buy, and where the dealer stands */
+  tricksPad?: { x: number; z: number; r: number }; tricksKeeper?: { x: number; z: number; yaw: number };
   duckHome: { x: number; z: number };
   peels: { x: number; z: number }[];
   streetN: number; shopFront: number; laneN: number; south: number; east: number;

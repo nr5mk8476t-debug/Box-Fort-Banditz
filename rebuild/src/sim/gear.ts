@@ -36,3 +36,32 @@ export const GEAR_FX = {
   /** skates: speed on tarmac and paving, and on grass and dirt; how much of your speed you keep each tick when you stop pushing */
   skateFast: 1.22, skateSlow: 0.72, coast: 0.988,
 };
+
+// ---------------------------------------------------------------------------------------------- DIRTY TRICKS (RB15 stage 2)
+// Blake: a separate, shady stall down a back alley for weapons; "It goes in your hands"; "One each, very cheap"; they
+// work on the police; your own peels and marbles can get you "after a second". Fort traps come with the night raids.
+// A weapon is a THING like loot (a loot kind, shop "dirty_tricks"): it is put in your hands when you pay, it can be
+// dropped, thrown, grabbed and knocked out of your hands like anything else, and it is gone once used.
+export interface TrickKind { id: string; loot: string; name: string; price: number; stock: number; blurb: string }
+export const TRICKS: TrickKind[] = [
+  { id: "peel", loot: "trick_peel", name: "BANANA PEEL", price: 10, stock: 6, blurb: "Throw it or drop it. Whoever steps on it goes over and spills what they carry." },
+  { id: "marbles", loot: "trick_marbles", name: "BAG OF MARBLES", price: 15, stock: 6, blurb: "Throw it: where it lands, the floor is marbles for a quarter of a minute." },
+  { id: "chicken", loot: "trick_chicken", name: "LOADED RUBBER CHICKEN", price: 15, stock: 6, blurb: "CLICK to swing it. One squeaky wallop floors whoever is in front of you." },
+  { id: "horn", loot: "trick_horn", name: "AIR HORN", price: 15, stock: 6, blurb: "CLICK for one blast. Everyone near you staggers and drops what they hold." },
+];
+/** everything on sale anywhere, in the order the `buy` action numbers it (from 1): RITA's gear, then the tricks */
+export const SHOP_SIZE = GEAR.length + TRICKS.length;
+export const TRICK_FX = {
+  /** a peel or a bag is harmless for this long after it stops, then it is anyone's problem (yours too) */
+  arm: 1,
+  /** how near a peel gets you; how wide the marbles spread and how long they stay */
+  peelR: 0.55, marblesR: 1.5, marblesFor: 15,
+  /** how long a peel or the marbles put you on the floor */
+  down: 1.2,
+  /** the chicken: its reach, as so many fists; how long its victim is down */
+  chickenReach: 1.6, chickenDown: 1.6,
+  /** the horn: how far it staggers people, for how long; how far it frightens pedestrians; how long a cop can't grab after it */
+  hornR: 7, hornStagger: 1.0, hornScare: 12, hornCop: 2.5,
+  /** the heat for using one on a cop */
+  heat: 1,
+};

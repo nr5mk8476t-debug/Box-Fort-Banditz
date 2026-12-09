@@ -15,7 +15,7 @@ import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
-import { GEAR, BIT, GEAR_FX } from "./sim/gear.js";
+import { GEAR, BIT, GEAR_FX, TRICKS } from "./sim/gear.js";
 import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
@@ -210,6 +210,7 @@ function punchNow() {
 canvas.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || !playing() || paused || !locked() || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
+  { const w = heldTrick(); if (w && (w.id === "chicken" || w.id === "horn")) { session.sendAct("use", yaw); return; } } // (a chicken or a horn: the click IS its one use)
   if (session.inv.held) startCharge("mouse"); else punchNow();
 });
 addEventListener("mouseup", (e) => { if (e.button === 0 && chargeBy === "mouse") endCharge(true); });
@@ -232,7 +233,14 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
   if (lockUi.open) { lockUi.key(e.code); if (e.code === "Space") e.preventDefault(); return; } // (A / D choose a pin, SPACE tries it, S or ESC steps away)
-  if (shopOpen && /^Digit[1-7]$/.test(e.code)) { const n = Number(e.code.slice(5)), g = GEAR[n - 1], inv = session!.inv; if (inv.gear & (1 << (n - 1))) sfx.full(); else if ((session!.stock[n - 1] ?? 1) <= 0 || inv.cash < g.price) { sfx.error(); toast(inv.cash < g.price ? `Not enough cash for the ${g.name}: $${g.price}.` : `The ${g.name} is sold out till morning.`, "#c8351f"); } else session!.act("buy", n); return; }
+  if (shopOpen && shopAt === "tricks" && /^Digit[1-4]$/.test(e.code)) {
+    const i = Number(e.code.slice(5)) - 1, g = TRICKS[i], inv = session!.inv, left = session!.stock[GEAR.length + i] ?? 1;
+    if (inv.held) { sfx.full(); toast("Your hands are full: put that down first (G).", "#c8351f"); }
+    else if (left <= 0 || inv.cash < g.price) { sfx.error(); toast(inv.cash < g.price ? `Not enough cash: the ${g.name} is $${g.price}.` : `No more of those till morning.`, "#c8351f"); }
+    else session!.act("buy", GEAR.length + i + 1);
+    return;
+  }
+  if (shopOpen && shopAt === "buy" && /^Digit[1-7]$/.test(e.code)) { const n = Number(e.code.slice(5)), g = GEAR[n - 1], inv = session!.inv; if (inv.gear & (1 << (n - 1))) sfx.full(); else if ((session!.stock[n - 1] ?? 1) <= 0 || inv.cash < g.price) { sfx.error(); toast(inv.cash < g.price ? `Not enough cash for the ${g.name}: $${g.price}.` : `The ${g.name} is sold out till morning.`, "#c8351f"); } else session!.act("buy", n); return; }
   keys.add(e.code);
   if (e.code === "KeyE") interact();
   else if (e.code === "KeyF") startCharge("key");
@@ -256,7 +264,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop" } | { k: "home" } | { k: "full"; kind: number } | null;
+type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | null;
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -264,7 +272,8 @@ function target(): Target {
   const inv = s.inv, carrying = inv.held > 0 || inv.pockets.length > 0, fort = YARD.forts[s.slot];
   if (carrying && fort && inRing(fort.mat)) return { k: "bank" };
   if (inv.bank.length && inRing(YARD.sellPad)) return { k: "sell", kind: inv.bank[0].kind };
-  if (YARD.buyPad && inRing(YARD.buyPad)) return { k: "shop" };
+  if (YARD.buyPad && inRing(YARD.buyPad)) return { k: "shop", at: "buy" };
+  if (YARD.tricksPad && inRing(YARD.tricksPad)) return { k: "shop", at: "tricks" };
   if (s.pendingGrab || s.me.knockT > 0) return null;
   let best = 0, bk = 0, bd = GRAB_REACH, full = -1;
   for (const it of s.items) {
@@ -289,14 +298,23 @@ const closeLock = () => { lockUi.stop(); document.body.classList.remove("picking
 lockUi.onPress = (pin, t) => session?.pick(pin, t);
 lockUi.onCancel = closeLock;
 /** the BUY stall's card: open while you stand at the stall; 1 to 7 buys */
-let shopOpen = false, shopText = "";
-function openShop(on: boolean) { shopOpen = on; $("shop").classList.toggle("hidden", !on); document.body.classList.toggle("shopping", on); if (on) sfx.shopBell(); }
+let shopOpen = false, shopText = "", shopAt: "buy" | "tricks" = "buy";
+/** what you're holding, if it's one of DIRTY TRICKS' weapons */
+const heldTrick = () => { const s = session; if (!s || !s.inv.held) return undefined; const it = s.items.find((i) => i.id === s.inv.held); return it ? TRICKS.find((t) => t.loot === LOOT[it.kind].id) : undefined; };
+function openShop(on: boolean, at: "buy" | "tricks" = shopAt) { shopOpen = on; shopAt = at; $("shop").classList.toggle("hidden", !on); document.body.classList.toggle("shopping", on); if (on) sfx.shopBell(); }
 function drawShop() {
   const s = session!, inv = s.inv, row = (g: (typeof GEAR)[number], i: number) => {
     const own = (inv.gear & (1 << i)) !== 0, left = s.stock[i] ?? g.stock, no = !own && (left <= 0 || inv.cash < g.price);
     return `<div class="row${own ? " own" : no ? " no" : ""}"><kbd>${i + 1}</kbd><span class="name">${g.name}</span><span class="price">${own ? "YOURS" : left <= 0 ? "SOLD OUT" : "$" + g.price}</span><span class="blurb">${g.blurb}${own || left <= 0 ? "" : ` &middot; ${left} left today`}</span></div>`;
   };
-  const html = `<h2>RITA'S GEAR</h2><p class="says">"Everything a go-getter needs to go and get. No refunds, no questions."</p>`
+  const trick = (g: (typeof TRICKS)[number], i: number) => {
+    const k = GEAR.length + i, left = s.stock[k] ?? g.stock, no = left <= 0 || inv.cash < g.price || inv.held > 0;
+    return `<div class="row${no ? " no" : ""}"><kbd>${i + 1}</kbd><span class="name">${g.name}</span><span class="price">${left <= 0 ? "SOLD OUT" : "$" + g.price}</span><span class="blurb">${g.blurb}${left <= 0 ? "" : ` &middot; ${left} left today`}</span></div>`;
+  };
+  const html = shopAt === "tricks"
+    ? `<h2 class="dirty">DIRTY TRICKS</h2><p class="says">"You never saw me. You never bought this. Mind the suitcase."</p>${TRICKS.map(trick).join("")}`
+      + `<div class="foot">You have <b>$${inv.cash}</b>. Press a number to buy: it goes in your <b>hands</b>${inv.held ? " (<b>they're full</b>: put that down first)" : ""}. One use each. <b>E</b> closes.</div>`
+    : `<h2>RITA'S GEAR</h2><p class="says">"Everything a go-getter needs to go and get. No refunds, no questions."</p>`
     + `<div class="head">CARRYING (one at a time)</div>${GEAR.map((g, i) => (g.slot === "carry" ? row(g, i) : "")).join("")}`
     + `<div class="head">MOVEMENT (one at a time)</div>${GEAR.map((g, i) => (g.slot === "move" ? row(g, i) : "")).join("")}`
     + `<div class="foot">You have <b>$${inv.cash}</b>. Press a number to buy. Buying another of the same sort replaces the one you have. Fresh stock each morning. <b>E</b> closes.</div>`;
@@ -308,7 +326,7 @@ function interact() {
   if (t?.k === "grab") session!.act("grab", t.item);
   else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell") session!.act("sell");
-  else if (t?.k === "shop") openShop(!shopOpen);
+  else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "full") sfx.full();
 }
 /** G at your fort: break the first thing in your stash down into materials. */
@@ -369,9 +387,19 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { closeLock(); sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
     else toast(`${who(e.p)} got nicked!${e.lost ? " Their loot is in the police evidence room." : ""}`, PLAYER_COLORS[e.p]);
   } else if (e.t === "buy") {
-    const g = GEAR[e.gear];
-    if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); toast(`You bought the ${g.name}. ${g.blurb}`, "#5fc35f"); }
-    else toast(`${who(e.by)} bought the ${g.name}.`, PLAYER_COLORS[e.by]);
+    const g = e.gear < GEAR.length ? GEAR[e.gear] : TRICKS[e.gear - GEAR.length], dirty = e.gear >= GEAR.length;
+    if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); toast(`You bought ${dirty ? "a" : "the"} ${g.name}. ${g.blurb}`, "#5fc35f"); }
+    else if (!dirty) toast(`${who(e.by)} bought the ${g.name}.`, PLAYER_COLORS[e.by]); // (what's bought down the alley is nobody's business)
+  } else if (e.t === "trap") {
+    if (e.p >= 0) { const g = gainAt(whereP(e.p)); if (g > 0.05) sfx.tumble(); }
+    if (e.p === me) { feel.hurt(0.5); pop(e.what === "peel" ? "WHOOPS!" : "MARBLES!", "#ffe02e"); toast(e.by === me ? `Your own ${e.what === "peel" ? "banana peel" : "marbles"}. Well done.` : `${who(e.by)}'s ${e.what === "peel" ? "banana peel" : "marbles"} got you.`, "#ffe02e"); }
+    else if (e.by === me) { pop("GOT 'EM!", "#5fc35f"); toast(e.cop >= 0 ? `A cop went over on your ${e.what === "peel" ? "banana peel" : "marbles"}. You are more wanted for it.` : `${who(e.p)} went over on your ${e.what === "peel" ? "banana peel" : "marbles"}.`, "#5fc35f"); if (e.cop >= 0) sfx.knockdown(); }
+  } else if (e.t === "use") {
+    const g = gainAt({ x: e.x, y: 0, z: e.z });
+    if (g > 0.05) { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(g); } else { sfx.npcVoice(1.9, g, true); if (e.hit) { sfx.punchPlayer(g); sfx.knockdown(); } else sfx.whiff(); } }
+    if (e.what === "chicken") view.cue(e.by, "punch");
+    if (e.by === me) { if (e.what === "chicken") { feel.punchOut(view.fistSide); pop(e.hit ? "SQUEAK! WALLOP!" : "SQUEAK. (MISSED.)", e.hit ? "#ffcf3a" : "#b9b2a4"); } else pop("HOOOONK!", "#ffcf3a"); }
+    else if (e.what === "horn" && g > 0.3) feel.hurt(0.3);
   } else if (e.t === "restock") {
     if (session!.latest && session!.latest.tick > 600) toast("Morning: RITA's stall has fresh stock.", "#1f6fb5");
   } else if (e.t === "lock") {
@@ -527,9 +555,11 @@ function hud(now: number) {
     else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
-    else if (t?.k === "shop") prompt = key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
+    else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
     else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("G", "drop")}`;
     else if (t?.k === "home") prompt = `Get it home to your fort to bank it<small>hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "put it down")}</small>`;
+    { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
+      if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }
     if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
   }
   $("prompt").innerHTML = prompt;
@@ -567,6 +597,7 @@ let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
+if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
 if (YARD.buyKeeper) staffExtra.push({ slot: 0, x: YARD.buyKeeper.x, y: 0, z: YARD.buyKeeper.z, yaw: YARD.buyKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "hiker", key: 3001 });
 let forceMood = "";
 /** where the station's wanted board hangs (on the wall behind the reception desk, facing the doors) */
@@ -884,11 +915,12 @@ if (TEST || SHOT) {
     dropLink: () => session?.drop(),
     perf: () => ({ ...view.perf(), jsMs, hostTickMs, loadMs }),
     pratfall: () => view.pratfall,
-    map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, buyPad: YARD.buyPad, buyKeeper: YARD.buyKeeper, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
+    map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, buyPad: YARD.buyPad, buyKeeper: YARD.buyKeeper, tricksPad: YARD.tricksPad, tricksKeeper: YARD.tricksKeeper, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
     /** (RB15) the BUY stall: give a player cash (through the books), open or shut the shop card */
     cash: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.cash += n; p.invRev++; host!.sim.ledger.push({ tick: host!.sim.tick, slot, rec: 900000 + host!.sim.ledger.length, kind: 0, cash: n, salvaged: false }); } },
-    shop: (on: boolean) => openShop(on),
+    shop: (on: boolean, at: "buy" | "tricks" = "buy") => openShop(on, at),
+    use: () => session?.sendAct("use", yaw),
     /** (RB14) what is being drawn, biggest first: every visible mesh in view, its triangles (x its instances) and a name */
     meshes: () => {
       const out: { name: string; tris: number; n: number }[] = [], fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));

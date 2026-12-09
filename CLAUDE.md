@@ -231,9 +231,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   `Sim.carry` / `canTake` (the sack's one hand-sized thing lives in `pockets`: `small()` and `sacked()` tell them
   apart). `MapMeta.buyPad` / `buyKeeper` (city only). The card is `#shop` (`openShop`, `drawShop` in `main.ts`).
   Tests: `test/gear.test.ts` (city only); `node tests/rb-shop-shots.mjs <dir>`; hooks `__rb.cash`, `__rb.shop`.
-  - Next: stage 2, DIRTY TRICKS (a shifty man in a long coat down a low-district alley near the roundabout, always
-    open: banana peels, the rubber chicken, a bag of marbles, the air horn; cheap, used up; one weapon at a time);
-    stage 3, the shopping trolley. Fort TRAPS come with the night raids, not now.
+  - Stage 2 (done): DIRTY TRICKS. `gear.ts`: `TRICKS` (peel, marbles, chicken, horn: loot ids `trick_*`, shop
+    `dirty_tricks`, cash 0), `TRICK_FX` (every number), `SHOP_SIZE`. A weapon is a THING: a pool of items made with
+    the match (`Sim.tricks`, state Gone until bought; `spent()` puts one back). Action `buy` numbers GEAR.length + 1
+    onwards put one in your hands (`buyTrick`); action `use` (with `yaw`) is the chicken's or the horn's one go;
+    a peel or the marbles at rest is a trap (`SimItem.armAt`, `laidBy`; `Sim.traps`, host only, not predicted).
+    Events `trap`, `use`. `Cops.deafen`. `MapMeta.tricksPad` / `tricksKeeper` (the low alley nearest the middle,
+    found in `cityscene.ts`). `bank()` leaves weapons on you. Outfits `hiker` (RITA), `dealer` (`coat`).
+    Tests: `test/tricks.test.ts`.
+  - Next: stage 3, the shopping trolley (a thing you push that holds loot and can be nicked). Fort TRAPS come with
+    the night raids, not now. Blake's open questions: the end of `docs/rebuild/RB15-buy-stall.md`.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

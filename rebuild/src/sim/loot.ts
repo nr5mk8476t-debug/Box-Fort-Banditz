@@ -42,6 +42,7 @@ const POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
 const CASH: Record<string, number> = { rubber_duck: 150 };
 function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
   if (CASH[k.id] !== undefined) return CASH[k.id];
+  if ((k as { shop?: string }).shop === "dirty_tricks") return 0; // (bought weapons: not loot, never sold or banked)
   return Math.round((BASE[k.carry] * POSH[k.shopTier] + 30 * (k.salvage.luxury ?? 0)) / 5) * 5;
 }
 
