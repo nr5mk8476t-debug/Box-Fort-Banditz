@@ -116,6 +116,21 @@ export class View {
     for (const m of this.cars) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
+  private carts!: THREE.InstancedMesh;
+  private qRoll = new THREE.Quaternion();
+  /** The shopping trolleys (RB15): one draw for all of them. `tipped` = on its side. */
+  drawTrolleys(list: { x: number; y: number; z: number; yaw: number; tipped: boolean }[]) {
+    const m = this.carts;
+    m.count = 0;
+    for (const t of list) {
+      if (m.count >= 4) break;
+      this.q.setFromAxisAngle(this.up, ryaw(t.yaw));
+      if (t.tipped) this.q.multiply(this.qRoll.setFromAxisAngle(this.v3.set(0, 0, 1), Math.PI / 2));
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(t.x, this.ground(t.x, t.z) + t.y + (t.tipped ? 0.32 : 0), rz(t.z)), this.q, this.s3.set(1, 1, 1)));
+    }
+    m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
+  }
+
   private lootModels = 0;
   private blobs!: THREE.InstancedMesh;
   private frames: number[] = [];
@@ -212,6 +227,27 @@ export class View {
         m.setColorAt(0, white);
         v.scene.add(m); v.cars.push(m);
       } }
+    // ---- the shopping trolley (RB15): a wire basket on a frame, a red handle, four little wheels. It faces +Z; you push from -Z.
+    { const chrome = new THREE.Color(0.78, 0.8, 0.84), dark = new THREE.Color(0.13, 0.11, 0.15), red = new THREE.Color(0.86, 0.2, 0.16), g = new Geo();
+      const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = chrome) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };
+      const W = 0.3, L = 0.46, lo = 0.46, hi = 1.0;
+      box(W * 2, 0.035, L * 2, 0, lo, 0, new THREE.Color(0.66, 0.68, 0.73)); // the basket's floor
+      for (const sx of [-W, W]) { box(0.035, 0.035, L * 2, sx, hi, 0); for (let k = 0; k < 6; k++) box(0.026, hi - lo, 0.026, sx, (hi + lo) / 2, -L + 0.04 + k * ((L * 2 - 0.08) / 5)); }
+      for (const sz of [-L, L]) { box(W * 2, 0.035, 0.035, 0, hi, sz); for (let k = 1; k < 4; k++) box(0.026, hi - lo, 0.026, -W + k * (W / 2), (hi + lo) / 2, sz); }
+      for (const sx of [-W, W]) box(0.035, 0.035, L * 2, sx, (hi + lo) / 2 + 0.02, 0); // a rail half-way up each side
+      box(W * 1.7, 0.035, L * 1.9, 0, 0.17, 0, new THREE.Color(0.6, 0.62, 0.67)); // the tray underneath
+      for (const sx of [-W + 0.04, W - 0.04]) for (const sz of [-L + 0.06, L - 0.06]) {
+        box(0.035, lo - 0.15, 0.035, sx, (lo + 0.15) / 2 + 0.07, sz);
+        const c = new THREE.CylinderGeometry(0.075, 0.075, 0.05, 10); g.add(c, trs(sx, 0.075, sz, 0, 0, Math.PI / 2), { color: dark, flat: true }); c.dispose();
+      }
+      for (const sx of [-W, W]) box(0.035, 0.035, 0.2, sx, hi + 0.04, -L - 0.08); // the handle's arms
+      box(W * 2 + 0.08, 0.06, 0.06, 0, hi + 0.05, -L - 0.18, red);
+      box(0.3, 0.16, 0.02, 0, 0.78, L + 0.022, red); // the shop's plate on the front
+      const m = new THREE.InstancedMesh(withInk(g.build(), 0.018), v.look.material(), 4);
+      m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "trolleys";
+      m.setColorAt(0, new THREE.Color(1, 1, 1)); for (let i = 1; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
+      v.scene.add(m); v.carts = m;
+    }
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();
     boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });

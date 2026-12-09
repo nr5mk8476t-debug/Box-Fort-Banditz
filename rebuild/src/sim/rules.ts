@@ -5,7 +5,7 @@ import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
-import { BIT, GEAR_FX } from "./gear.js";
+import { BIT, GEAR_FX, PUSHING, TROLLEY } from "./gear.js";
 import { SLIDE } from "./tune.js";
 
 /** Knockdowns have a budget (M1 proposal 6.3): 1.2 s down, then 2.5 s when nothing can knock you down again. */
@@ -22,6 +22,9 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
   const sp0 = Math.sqrt(s.vx * s.vx + s.vz * s.vz), dx0 = sp0 > 1e-6 ? s.vx / sp0 : Math.sin(inp.yaw), dz0 = sp0 > 1e-6 ? s.vz / sp0 : Math.cos(inp.yaw);
   let ev: StepEvent = "";
+  // PUSHING A TROLLEY (RB15): both hands on the handle, so no jumping, sliding or dodging
+  const pushing = (gear & PUSHING) !== 0;
+  if (pushing && (inp.jump || inp.crouch || inp.dodge)) inp = { ...inp, jump: false, crouch: false, dodge: false };
 
   // THE FLOP: sprint + crouch before you're up to slide speed. Short, silly, and it still gets you under things.
   const crouchPressed = inp.crouch && !s.crouchLatch;
@@ -37,6 +40,7 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   // ---- gear that changes the step itself (RB15)
   const stamina0 = s.stamina, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
   if (skates) s.carryMul = carry0 * (soft(s.x, s.z) ? GEAR_FX.skateSlow : GEAR_FX.skateFast);
+  if (pushing) s.carryMul *= soft(s.x, s.z) ? TROLLEY.soft : TROLLEY.speed; // (wheels: fine on tarmac, hopeless on grass)
   stepMovement(s, inp, arena);
   s.carryMul = carry0;
   // RUNNING SHOES: some of what the sprint cost comes back

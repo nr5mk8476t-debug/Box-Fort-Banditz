@@ -243,9 +243,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     (`beanGeometry(outfit, gear)`, cached per combination; everyone's gear rides in a `gears` message,
     `DrawPlayer.gear`); nicked = your gear becomes a `confiscated_gear` item on the evidence shelf (`SimItem.gear`;
     grabbing it puts the gear on: event `regear`); the dealer's sales are announced.
-  - Next: stage 3, the shopping trolley. Blake's answers: you PUSH it and it's a thing in the world; it holds one
-    heavy thing and three hand-sized; a punch tips it over, anyone can wheel it away, it's useless on stairs and
-    grass, cars send it flying. Fort TRAPS come with the night raids, not now.
+  - Stage 3 (done): THE SHOPPING TROLLEY. `gear.ts`: `TROLLEY` (every number), `PUSHING` (a bit given to
+    `stepPlayer` while your hands are on one: host and client). `Sim.trolleys` (a pool of 3; state 0 gone, 1 on its
+    wheels, 2 tipped), `SimPlayer.pushing`, `SimItem.cart` (a thing riding in one is still a World item at rest),
+    `trolleySpot` (shared: where a pushed one is), action `push` (R: let go / take the handle / stow what you
+    hold), buy number `SHOP_SIZE + 1` (its stock is the last entry of `Sim.stock`), events `stow`, `tip`. A
+    `trolleys` message (`ClientSession.trolleys`); `inv.push`. `View.drawTrolleys`. Tests: `test/trolley.test.ts`
+    (city only); `node tests/rb-trolley-shots.mjs <dir>`; hooks `__rb.trolleys`, `trolleyKey`, `lootAt`, `tipCart`.
+    Fort TRAPS come with the night raids, not now.
+  - Known: item ids and the snapshot's item count are ONE BYTE (255 at most; the city has 213). Widen them in
+    `net/codec.ts` before adding more loot or pooled items.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

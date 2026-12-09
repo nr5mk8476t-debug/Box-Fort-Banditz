@@ -25,11 +25,13 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number }
+  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
   /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
   | { t: "gears"; g: number[] }
+  /** each trolley: id, state, x, z, yaw, pusher, y, then the ids of what's in it */
+  | { t: "trolleys"; c: number[][] }
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
   | { t: "staff"; s: number[][] }
   /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
@@ -48,6 +50,7 @@ export class HostSession {
   readonly seats = new Map<string, Seat>();
   readonly stats = { out: 0, in: 0 };
   private holdTicks: number;
+  private cartSent = 0;
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
@@ -166,6 +169,9 @@ export class HostSession {
         if (key !== this.wantedSent || (everything && key !== "0000")) { this.wantedSent = key; this.all({ t: "wanted", w }); } }
       if (sim.gearRev !== this.gearSent || everything) { this.gearSent = sim.gearRev; this.all({ t: "gears", g: [0, 1, 2, 3].map((s) => sim.players.get(s)?.gear ?? 0) }); }
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
+      // the shopping trolleys: when one changes hands, load or state, while one is moving, and all of them each second
+      { const ts = sim.trolleys.filter((t) => t.state !== 0 && (everything || sim.cartRev !== this.cartSent || t.moved > this.staffSent));
+        if (ts.length || sim.cartRev !== this.cartSent) { this.cartSent = sim.cartRev; this.all({ t: "trolleys", c: ts.map((t) => [t.id, t.state, r2(t.x), r2(t.z), r2(t.yaw), t.pusher, r2(t.y), ...t.load]) }); } }
       const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode]) });
       this.staffSent = sim.tick;
@@ -176,7 +182,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear });
+          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing });
         }
       }
     }

@@ -65,3 +65,29 @@ export const TRICK_FX = {
   /** the heat for using one on a cop */
   heat: 1,
 };
+
+// ---------------------------------------------------------------------------------------------- THE SHOPPING TROLLEY (RB15 stage 3)
+// Blake: "You push it, it's a thing in the world"; it holds "one heavy thing and three hand-sized"; its weaknesses,
+// all four: a punch tips it over, anyone can wheel it away, it's useless on stairs and grass, cars send it flying.
+// RITA sells it (the `buy` action's number SHOP_SIZE + 1; its stock is the last entry of `Sim.stock`).
+export const TROLLEY = {
+  name: "SHOPPING TROLLEY", price: 300, stock: 1, blurb: "Push it about. One heavy thing and three hand-sized ride in it. Wobbly: a punch tips it, and anyone can wheel it off.",
+  /** how many there can be in a match */
+  pool: 3,
+  /** what rides in it */
+  heave: 1, hands: 3,
+  /** how far ahead of you it rolls; how near you must be to take the handle or load it; its radius for fitting past walls */
+  ahead: 1.15, reach: 2.0, r: 0.34,
+  /** your speed pushing it on hard ground, and on grass and dirt */
+  speed: 0.85, soft: 0.4,
+  /** a step higher than this and you've let go (stairs, a kerb you climbed) */
+  step: 0.3,
+  /** tipped over: how long it lies there; how long its pusher staggers */
+  tipped: 4, stagger: 0.6,
+  /** hit by a car: how fast it leaves, and how quickly it slows (each tick) */
+  launch: 11, drag: 0.955,
+  /** where things sit in the basket: [right, up, forward] of the trolley's middle; the heavy one first, then three hand-sized */
+  seats: [[0, 0.5, 0.12], [-0.14, 0.5, -0.26], [0.14, 0.5, -0.26], [0, 0.82, -0.2]] as [number, number, number][],
+};
+/** not something you own: a bit the movement code is given while your hands are on a trolley's handle */
+export const PUSHING = 1 << 20;

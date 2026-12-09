@@ -2,6 +2,26 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB15 (stage 3): the shopping trolley (2026-12-09)
+
+Blake's picks: "You push it, it's a thing in the world"; it holds "one heavy thing and three hand-sized"; a punch
+tips it over, anyone can wheel it away, it's useless on stairs and grass, cars send it flying.
+- **RITA sells it** (key 8 on her card, $300, one a day). It's wheeled out with your hands on it.
+- **R** is the trolley's key: let go, take the handle, or (hands full, by a parked one) put what you hold in it.
+  While you push, **E** on loot puts it straight in the basket. Small things still go in your pockets.
+- **It holds one heavy thing and three hand-sized.** They stay in it when you let go; anyone can lift them out.
+  Banking at your fort banks the load of the trolley you're pushing.
+- **Its weaknesses:** a punch tips it (the load spills, you stagger, it lies there 4 s); anyone can wheel it off;
+  40% speed on the roundabout's grass and you lose your grip on stairs; a car knocks it down the road.
+- Pushing is 85% speed with no jumping, sliding, dodging or punching. Knocked down or nicked, you let go.
+- New: `TROLLEY` and `PUSHING` in `sim/gear.ts`; `Sim.trolleys`, `trolleySpot`, action `push`, events `stow` and
+  `tip`; a `trolleys` message; `View.drawTrolleys` (one draw for all of them); `rebuild/test/trolley.test.ts`;
+  `tests/rb-trolley-shots.mjs`.
+- Tests: 233 headless pass (106 yard + 127 city; 8 new); the browser trolley check passes (15 checks).
+  E2E_LINE
+- **Cost:** one more draw when a trolley is in view, about 1,400 triangles each. A moving, full trolley
+  sends about 2 KB/s more (an estimate, not measured). The test box renders in software: numbers are relative.
+
 ## RB15 (tweaks): Blake's four calls on the stalls (2026-12-09)
 
 His picks: "Pedestrians slip on peels and marbles", "Show gear on your character", "Being nicked costs you your

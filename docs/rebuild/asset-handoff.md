@@ -63,6 +63,9 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- **2026-12-09 (game, RB15 stage 3):** the SHOPPING TROLLEY is in, built in code (`View.drawTrolleys`): a wire
+  basket 0.6 wide, 0.92 long, floor at 0.46 m, rim at 1.0 m, a red handle at the back, facing +Z. A model is welcome
+  at those sizes (one mesh, about 1,500 triangles). Note: a match can hold 255 loose things for now, and has 213.
 - RB15 (game, 2026-12-09): **two stalls sell things now** (`docs/rebuild/RB15-buy-stall.md`). Four more loot ids
   without models, in `rebuild/tools/loot-wanted.json` under shop `dirty_tricks` (weapons you buy, hold and use):
   `trick_peel` (a banana peel), `trick_marbles` (a small cloth bag), `trick_chicken` (a rubber chicken, 60 cm),

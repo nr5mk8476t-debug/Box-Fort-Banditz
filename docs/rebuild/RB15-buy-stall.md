@@ -69,3 +69,31 @@ Decisions I made that Blake may want changed:
   yes. Announce the dealer's sales: yes. (All done: CHANGELOG "RB15 (tweaks)".)
 - The trolley: you push it and it's a thing in the world; it holds one heavy thing and three hand-sized; a punch
   tips it over; anyone can wheel it away; useless on stairs and grass; cars send it flying.
+
+## Stage 3: THE SHOPPING TROLLEY (done)
+RITA sells it: key 8 on her card, $300, one a day, three in a match at most. Every number is `TROLLEY` in
+`rebuild/src/sim/gear.ts`.
+
+| Rule | How it works |
+|---|---|
+| You push it | It's wheeled out with your hands on it, 1.15 m ahead of you. **R** lets go or takes the handle. Pushing: 85% speed, no jumping, sliding, dodging or punching. |
+| It holds one heavy thing and three hand-sized | While pushing, **E** on loot puts it straight in the basket. By a parked one, **R** puts in what you hold. Small things still go in your pockets. |
+| It's a thing in the world | The load stays in the basket when you let go. Anyone can lift things out with E. Banking at your fort banks the load of the trolley you're pushing. |
+| A punch tips it over | The load goes flying, its pusher staggers 0.6 s, and it lies on its side for 4 s. |
+| Anyone can wheel it away | There are no owners: R on any trolley that's on its wheels with nobody on it. |
+| Useless on stairs and grass | 40% speed on the roundabout's grass; you lose your grip on the second stair. |
+| Cars send it flying | A car tips it and knocks it down the road at 11 m/s. |
+
+You also lose your grip when you're knocked down or nicked.
+
+Decisions I made that Blake may want changed:
+- You can sprint with it (at 85% of your sprint).
+- A belly slide doesn't tip a trolley; only a punch or a car does.
+- The police and shop staff ignore a trolley; loot in it isn't "carried", so a low-shop keeper can't knock it out.
+- Weapons from DIRTY TRICKS can ride in it. They aren't banked with the rest.
+- A trolley bought on day 1 is still there on day 2; RITA's fresh one makes two (three at most).
+
+Known limits:
+- A pushed trolley is kept clear of walls, but it isn't solid: people walk through a parked one.
+- Your own trolley takes a moment (your ping) to appear on the handle after you press R.
+- The match can hold 255 loose things and has 213: the count is sent as one byte. To grow before more loot is added.

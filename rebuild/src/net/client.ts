@@ -5,6 +5,7 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
+import { PUSHING } from "../sim/gear.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
@@ -19,7 +20,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
+export interface Inventory { /** the trolley whose handle you have (0 = none) */ push: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number }
 
@@ -37,11 +38,15 @@ export class ClientSession {
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
-  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0 };
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0, push: 0 };
   /** the BUY stall's stock today, by GEAR's order */
   stock: number[] = [];
   /** what gear every player wears, by slot */
   gears: number[] = [0, 0, 0, 0];
+  /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
+  trolleys = new Map<number, { id: number; state: number; x: number; y: number; z: number; yaw: number; pusher: number; load: number[]; px: number; pz: number; pyaw: number; at: number }>();
+  /** what the movement code is told: your gear, and whether your hands are on a trolley */
+  private get gearNow(): number { return this.inv.push ? this.inv.gear | PUSHING : this.inv.gear; }
   /** the police, by id (as the staff: where the host last said, and before that) */
   readonly cops = new Map<number, StaffView>();
   /** everyone's wanted stars, by slot */
@@ -98,9 +103,13 @@ export class ClientSession {
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0 };
+    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0 };
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
+    else if (m.t === "trolleys") for (const c of m.c as number[][]) {
+      const old = this.trolleys.get(c[0]), at = this.now();
+      this.trolleys.set(c[0], { id: c[0], state: c[1], x: c[2], z: c[3], yaw: c[4], pusher: c[5], y: c[6], load: c.slice(7), px: old ? old.x : c[2], pz: old ? old.z : c[3], pyaw: old ? old.yaw : c[4], at });
+    }
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: performance.now() }); } }
     else if (m.t === "staff") {
@@ -154,7 +163,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.inv.gear);
+    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -191,7 +200,7 @@ export class ClientSession {
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
-    this.lastStep = stepPlayer(this.me, inp, this.arena, this.inv.gear);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;
@@ -216,7 +225,7 @@ export class ClientSession {
   /** Can you punch right now, as far as your own machine can tell? (Empty hands, on your feet, not mid-slide.) */
   canPunch(): boolean {
     const m = this.me;
-    return this.status === "live" && this.punchCd <= 0 && !this.inv.held && m.knockT <= 0 && m.stumbleT <= 0 && m.slideT <= 0 && m.mantleT <= 0;
+    return this.status === "live" && this.punchCd <= 0 && !this.inv.held && !this.inv.push && m.knockT <= 0 && m.stumbleT <= 0 && m.slideT <= 0 && m.mantleT <= 0;
   }
   /** Throw a punch where you're looking. Returns false if you can't right now. The host decides what it hit. */
   punch(yaw: number): boolean {
