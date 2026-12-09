@@ -18,7 +18,7 @@ tips it over, anyone can wheel it away, it's useless on stairs and grass, cars s
   `tip`; a `trolleys` message; `View.drawTrolleys` (one draw for all of them); `rebuild/test/trolley.test.ts`;
   `tests/rb-trolley-shots.mjs`.
 - Tests: 233 headless pass (106 yard + 127 city; 8 new); the browser trolley check passes (15 checks).
-  E2E_LINE
+  The two-browser e2e: 64/64, and 65/65 at 110 ms.
 - **Cost:** one more draw when a trolley is in view, about 1,400 triangles each. A moving, full trolley
   sends about 2 KB/s more (an estimate, not measured). The test box renders in software: numbers are relative.
 
