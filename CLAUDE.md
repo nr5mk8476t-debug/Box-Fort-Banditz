@@ -266,6 +266,26 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     (`shield`, hat `riot`). A thrown hand-sized thing now floors any cop (`Sim.stepLoose`).
   - Tests: `test/squad.test.ts` (city only); `node tests/rb-squad-shots.mjs <dir>`; hooks `__rb.pcars`,
     `pcarsDrawn`, `riotAt`. Anything a client glides must be timed with `this.now()`, not `performance.now()`.
+- **RB17 (stages A to C done; waiting on Blake's verdict on the benchmark block): his third play and the NEW ART
+  DIRECTION.** Read `docs/rebuild/RB17-art-direction.md` first: his words, the brief, his answers, the questions.
+  - The look to hit: an early-2000s city neighbourhood as a chunky black-outlined cartoon. Still TRASHINGTON. NO
+    white, cream or pale-yellow walls: oxblood, russet, plum, petrol teal, charcoal, navy; one accent a business;
+    cream only for lettering and small highlights. The posh end is dark and rich with gold.
+  - Three weights of line: `Part.bold` (heavy, `INK_BOLD` in `render/world.ts`) for silhouettes, roof edges,
+    awnings, big signs; the ordinary outline for frames, sills, props; `noInk` for panes and small marks.
+  - `Part.hue`: a wall colour that KEEPS the material's painted pattern (`color` drops it). Building colours are
+    picked per building in `cityscene.ts` (`HUES`).
+  - `sim/bench.ts` (`benchBlock`, `BENCH`): BELL DELI, LAST STOP VIDEO, RIVET HARDWARE, outsides only, plain walls
+    with sparse brick marks. Don't spread the style until Blake approves it. `?bench=0` = the plain building (for
+    measuring). `node tests/rb-bench-shots.mjs <dir>`.
+  - `sim/walks.ts` (`Walks`): the pavements, corner crossings, roundabout pavement and alleys as a small graph
+    (`route`, `near`, `live`). Cops patrol on it (`Cops.newRound`; `Cop.pause` / `look` / `seed`; ALL eight patrol).
+    Tests that need a cop standing at the station put one there (`stand()` in `test/cops.test.ts`).
+  - Pedestrians: `crowd.ts` `days()` builds each one's DAY (stretches on their own clock: `Doing` Walk / Stand /
+    Window / Shop / Chat); `Crowd.at` reads it. Pairs are walkers 2k and 2k + 1 (`PAIRS`). Still nothing sent.
+    `node tests/rb-crowd-shots.mjs <dir>`.
+  - Shop INSIDES are waiting for Blake's reference photos ("a massive overhaul"). A shop's floor, its tiles and any
+    carpet must each be at least 1 cm apart in height, and clear of the yard strip under the shop (the flicker).
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

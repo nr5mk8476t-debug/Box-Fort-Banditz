@@ -28,8 +28,8 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
   const X0 = b.x0 + 0.12, F = b.x1 - 0.12, ZS = b.z0 + 0.12, ZN = b.z1 - 0.12, E = Math.PI / 2;
   /** a box by its corners */
   const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: number, o: Partial<Part> = {}) => add(P("box", (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), "white", { color, wonk: 0, ...o }));
-  /** a wall of painted brick by its corners (keeps the brick pattern) */
-  const wall = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, hue: number, o: Partial<Part> = {}) => add(P("box", (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), "brick", { hue, wonk: 0, bold: true, ...o }));
+  /** a wall by its corners: plain flat colour (the brief: "leave plenty of uninterrupted wall colour"); `bricksE` adds the few brick marks */
+  const wall = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, hue: number, o: Partial<Part> = {}) => add(P("box", (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), "white", { color: hue, wonk: 0, bold: true, ...o }));
   /** a pane on the east face (shader-drawn: 15 dark window, 16 lit, 17 shop glass, 18 door) */
   const paneE = (z: number, y: number, w: number, h: number, pat: number, style = 0, out = 0.05) => add(P("box", F + out, y, z, w, h, 0.1, pat === 18 ? "door" : "window", { ry: E, noInk: true, wonk: 0, pat, data: [rnd(), style / 8, 0.9] }));
   const paneS = (x: number, y: number, w: number, h: number, pat: number, style = 0) => add(P("box", x, y, ZS - 0.05, w, h, 0.1, "window", { noInk: true, wonk: 0, pat, data: [rnd(), style / 8, 0.9] }));
@@ -49,15 +49,24 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
   const aircon = (z: number, y: number) => { box(F + 0.05, F + 0.6, y, y + 0.48, z - 0.4, z + 0.4, 0xcfd3d8); for (let k = 0; k < 3; k++) box(F + 0.6, F + 0.62, y + 0.1 + k * 0.12, y + 0.15 + k * 0.12, z - 0.3, z + 0.3, 0x6a707a, { noInk: true }); };
   /** a row of little brick teeth under a roof edge on the east face */
   const dentilsE = (z0: number, z1: number, y: number, hue: number) => { for (let z = z0 + 0.3; z < z1 - 0.3; z += 0.8) box(F, F + 0.22, y - 0.36, y, z, z + 0.4, hue); };
+  /** a few bricks picked out on a wall, in twos and threes (the sparse fine marks: never every brick) */
+  const bricksE = (z0: number, z1: number, y0: number, y1: number, dark: number, n: number) => {
+    for (let k = 0; k < n; k++) { const z = z0 + 0.4 + rnd() * (z1 - z0 - 1.6), y = y0 + 0.2 + rnd() * (y1 - y0 - 0.8), m = 2 + Math.floor(rnd() * 2);
+      for (let i = 0; i < m; i++) box(F, F + 0.018, y + i * 0.2, y + i * 0.2 + 0.15, z + (i % 2) * 0.24, z + (i % 2) * 0.24 + 0.46, dark, { noInk: true }); }
+  };
+  const bricksZ = (zf: number, out: number, x0: number, x1: number, y0: number, y1: number, dark: number, n: number) => {
+    for (let k = 0; k < n; k++) { const x = x0 + 0.4 + rnd() * (x1 - x0 - 1.6), y = y0 + 0.2 + rnd() * (y1 - y0 - 0.8), m = 2 + Math.floor(rnd() * 2);
+      for (let i = 0; i < m; i++) box(x + (i % 2) * 0.24, x + (i % 2) * 0.24 + 0.46, y + i * 0.2, y + i * 0.2 + 0.15, Math.min(zf, zf + out * 0.018), Math.max(zf, zf + out * 0.018), dark, { noInk: true }); }
+  };
   const sign = (x: number, y: number, z: number, w: number, h: number, ry: number, text: string, board: number, ink: number, o: Partial<Part> = {}) => add(signPart(x, y, z, w, h, ry, text, "#" + board.toString(16).padStart(6, "0"), "#" + ink.toString(16).padStart(6, "0"), o));
 
   const L = ZN - ZS, zA = ZS + Math.min(8.7, L * 0.37), zB = zA + Math.min(4.9, L * 0.21); // the deli | the video shop | the hardware store
 
   // ================================================================================================== BELL DELI
   { const c = 2.3, H = 10.2, poly: Pt[] = [[X0, ZS], [F - c, ZS], [F, ZS + c], [F, zA], [X0, zA]];
-    add(prism(poly, 0, H, "brick", { solid: true, hue: OX, bold: true }));
+    add(prism(poly, 0, H, "white", { solid: true, color: OX, bold: true }));
     // the roof edge: a deep cornice with brick teeth under it
-    add(prism([[X0, ZS - 0.3], [F - c + 0.12, ZS - 0.3], [F + 0.3, ZS + c - 0.12], [F + 0.3, zA], [X0, zA]], H, 0.5, "brick", { hue: OX_D, bold: true }));
+    add(prism([[X0, ZS - 0.3], [F - c + 0.12, ZS - 0.3], [F + 0.3, ZS + c - 0.12], [F + 0.3, zA], [X0, zA]], H, 0.5, "white", { color: OX_D, bold: true }));
     add(prism([[X0 + 0.2, ZS + 0.2], [F - c - 0.1, ZS + 0.2], [F - 0.25, ZS + c + 0.1], [F - 0.25, zA - 0.2], [X0 + 0.2, zA - 0.2]], H + 0.5, 0.12, "roof", { flat: true }));
     dentilsE(ZS + c, zA, H, OX_D);
     for (let x = X0 + 0.5; x < F - c - 0.5; x += 0.8) box(x, x + 0.4, H - 0.36, H, ZS - 0.22, ZS, OX_D);
@@ -66,15 +75,15 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
     const out = 1.35, ay = 2.95;
     box(F, F + out, ay, ay + 0.28, ZS - out, zA - 1.9, GREEN, { bold: true });
     box(X0 + 1.4, F, ay, ay + 0.28, ZS - out, ZS, GREEN, { bold: true });
-    box(F + out - 0.1, F + out, ay - 0.42, ay, ZS - out, zA - 1.9, GREEN, { bold: true });
-    box(X0 + 1.4, F + out, ay - 0.42, ay, ZS - out, ZS - out + 0.1, GREEN, { bold: true });
-    for (let z = ZS - out + 0.1, k = 0; z < zA - 2.2; z += 0.42, k++) box(F + out - 0.09, F + out + 0.01, ay - 0.62, ay - 0.42, z, z + 0.3, k % 2 ? CREAM : GREEN_D, { noInk: true });
-    for (let x = X0 + 1.5, k = 0; x < F + out - 0.3; x += 0.42, k++) box(x, x + 0.3, ay - 0.62, ay - 0.42, ZS - out - 0.01, ZS - out + 0.09, k % 2 ? CREAM : GREEN_D, { noInk: true });
+    box(F + out - 0.1, F + out, ay - 0.6, ay, ZS - out, zA - 1.9, GREEN, { bold: true });
+    box(X0 + 1.4, F + out, ay - 0.6, ay, ZS - out, ZS - out + 0.1, GREEN, { bold: true });
+    for (let z = ZS - out + 0.1, k = 0; z < zA - 2.2; z += 0.42, k++) box(F + out - 0.09, F + out + 0.01, ay - 0.8, ay - 0.6, z, z + 0.3, k % 2 ? CREAM : GREEN_D, { noInk: true });
+    for (let x = X0 + 1.5, k = 0; x < F + out - 0.3; x += 0.42, k++) box(x, x + 0.3, ay - 0.8, ay - 0.6, ZS - out - 0.01, ZS - out + 0.09, k % 2 ? CREAM : GREEN_D, { noInk: true });
     for (const z of [ZS + 0.6, zA - 2.6]) box(F + out - 0.12, F + out - 0.04, 0, ay - 0.4, z, z + 0.08, INKY, { noInk: true }); // its two poles
-    sign(F + out + 0.02, ay - 0.2, (ZS - out + zA - 1.9) / 2 + 0.4, 3.6, 0.4, E, "BELL DELI", GREEN, CREAM, { glow: true });
-    sign((X0 + 1.4 + F) / 2, ay - 0.2, ZS - out - 0.02, 3.6, 0.4, Math.PI, "BELL DELI", GREEN, CREAM, { glow: true });
+    sign(F + out + 0.02, ay - 0.3, (ZS - out + zA - 1.9) / 2 + 0.4, 4.4, 0.52, E, "BELL DELI", GREEN, CREAM, { glow: true });
+    sign((X0 + 1.4 + F) / 2, ay - 0.3, ZS - out - 0.02, 4.4, 0.52, Math.PI, "BELL DELI", GREEN, CREAM, { glow: true });
     // two gold bells on the wall above it
-    for (const z of [ZS + c + 0.7, zA - 2.4]) { add(P("cone", F + 0.32, 4.55, z, 0.62, 0.62, 0.62, "gold")); add(P("ball", F + 0.32, 4.2, z, 0.2, 0.2, 0.2, "gold")); add(P("box", F + 0.2, 4.9, z, 0.4, 0.08, 0.08, "black", { noInk: true, wonk: 0 })); }
+    for (const z of [(ZS + c + 0.9 + (ZS + c + zA) / 2) / 2, ((ZS + c + zA) / 2 + zA - 1.3) / 2]) { add(P("cone", F + 0.32, 4.55, z, 0.62, 0.62, 0.62, "gold")); add(P("ball", F + 0.32, 4.2, z, 0.2, 0.2, 0.2, "gold")); add(P("box", F + 0.2, 4.9, z, 0.4, 0.08, 0.08, "black", { noInk: true, wonk: 0 })); }
     // ---- the door, cut across the corner: a dark green frame, a glazed door, a step
     { const cx = F - c / 2, cz = ZS + c / 2, n = Math.SQRT1_2, ry = -Math.PI / 4;
       add(P("box", cx + n * 0.06, 1.2, cz - n * 0.06, 1.35, 2.4, 0.12, "door", { ry, noInk: true, wonk: 0, pat: 18, data: [0.31, 0, 0.9] }));
@@ -122,6 +131,7 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
       for (const s of [-0.22, 0.22]) box(x1 - 0.5 + s - 0.03, x1 - 0.5 + s + 0.03, 2.6, 4.45, zo + 0.1, zo + 0.16, IRON, { noInk: true }); // the drop ladder, up out of reach
       for (let y = 2.8; y < 4.4; y += 0.36) box(x1 - 0.75, x1 - 0.25, y, y + 0.05, zo + 0.1, zo + 0.16, IRON, { noInk: true });
     }
+    bricksE(ZS + c, zA, 4.1, H - 0.5, OX_D, 9); bricksZ(ZS, -1, X0, F - c, 4.1, H - 0.5, OX_D, 7);
     pools.push({ x: F + 2.2, z: ZS + 3, r: 4.4 });
   }
 
@@ -157,6 +167,7 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
         for (const o of [-0.42, 0.42]) add(P("cyl", tx + ox * 1.1 + o * c, ty - 0.26, tz + oz * 1.1 - o * s, 0.36, 0.03, 0.36, "white", { color: CREAM, rx: Math.PI / 2, ry, noInk: true, wonk: 0 }));
       }
     }
+    bricksE(zA, zB, 4.2, H - 0.5, PLUM_D, 5);
     pools.push({ x: F + 2.2, z: zm, r: 3.6 });
   }
 
@@ -209,6 +220,14 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
       box(sx - 0.07, sx + 0.07, sy - 0.4, sy + 0.4, sz + 0.8, sz + 1.02, ORANGE, { bold: true });
       add(P("cyl", sx, sy, sz - 1.22, 0.78, 0.14, 0.78, "white", { color: ORANGE, rz: Math.PI / 2, bold: true, wonk: 0 })); add(P("cyl", sx, sy, sz - 1.22, 0.36, 0.16, 0.36, "white", { color: TEAL_D, rz: Math.PI / 2, noInk: true, wonk: 0 })); // the ring end
     }
+    bricksE(zB, bay0, 0.2, 0.9, TEAL_D, 2); bricksE(zB, ZN, 3.5, H, TEAL_D, 6); bricksE(bay1, ZN, 0.3, 3.2, TEAL_D, 3);
+    // ---- its end wall (what you see first, coming from the roundabout): the name painted big on it, two high
+    //      windows, a drainpipe, and ivy getting a hold at the back corner
+    bricksZ(ZN, 1, X0, F, 0.3, H, TEAL_D, 9);
+    add(signPart((X0 + F) / 2 + 0.6, 2.5, ZN + 0.03, 6.4, 1.25, 0, "RIVET HARDWARE", "#234f52", "#f4efe2"));
+    for (const x of [X0 + 2.2, X0 + 4.6]) { add(P("box", x, 4.05, ZN + 0.05, 1.5, 0.9, 0.1, "window", { noInk: true, wonk: 0, pat: 15, data: [rnd(), 0, 0.2] })); box(x - 0.9, x + 0.9, 3.46, 3.6, ZN, ZN + 0.28, 0x9a9488); }
+    box(F - 0.5, F - 0.34, 0, H + 0.4, ZN, ZN + 0.16, 0x3a3e46);
+    for (let k = 0; k < 5; k++) add(P("ball", X0 + 0.5 + (k % 2) * 0.7, 0.7 + k * 0.62, ZN + 0.1, 1.5 - k * 0.14, 1.0, 0.34, k % 2 ? "leaf" : "leafDark", { noInk: true }));
     pools.push({ x: F + 2.2, z: (bay0 + bay1) / 2, r: 4.6 });
   }
 }

@@ -10,9 +10,9 @@ const errors = [];
 let ok = true;
 const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}`); if (!good) ok = false; };
 const VIEWS = [
-  ["1-across-the-road", 7.5, -55, -Math.PI / 2, 0.16],
+  ["1-across-the-road", 6.4, -55, -Math.PI / 2, 0.16],
   ["2-across-the-road-from-the-corner", 6.5, -71, -Math.PI / 2 + 0.75, 0.2],
-  ["3-along-the-pavement-toward-the-signs", -4.6, -36, Math.PI, 0.16],
+  ["3-along-the-pavement-toward-the-signs", -4.2, -37, Math.PI + 0.12, 0.16],
   ["4-under-the-giant-tape", -4.4, -50.5, Math.PI + 0.25, 0.55],
   ["5-into-the-hardware-bay", -3.6, -47.2, -Math.PI / 2 - 0.12, 0.04],
   ["6-the-deli-corner", -2.5, -70.5, -Math.PI / 2 + 0.7, 0.14],

@@ -2,6 +2,32 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB17: Blake's third play: a darker city, live pedestrians, patrolling cops, the benchmark block (2026-12-09)
+
+His words and the art-direction brief: `docs/rebuild/RB17-art-direction.md`.
+- **The flickering shop floors are fixed:** a shop's floor sat at exactly the height of the yard strip under it.
+- **No white or yellow buildings.** Every building picks its own dark, rich colour (oxblood and russet brick, petrol
+  tin, charcoal concrete, plum, teal, navy, bottle green; the posh end in charcoal, navy and aubergine with gold).
+  The landmarks, the police station and the pale shops are repainted.
+- **No blank tall walls:** a wall against a lower neighbour has its windows above the neighbour's roof, and ivy.
+- **Every cop patrols** his own changing round by the pavements and crossings, stopping to look about. Nobody stands
+  outside the station.
+- **Pedestrians have days of their own:** 84 of them, each with their own errands, pace and side of the pavement;
+  they stop to stand about, look in windows, pop into shops, cross at the corners and cut through alleys; twelve
+  pairs walk together and stop to chat.
+- **The benchmark block** in the new art direction, for his verdict before it's spread: BELL DELI, LAST STOP VIDEO
+  (the giant VHS tape) and RIVET HARDWARE (the giant spanner, a bay you can step into), outsides only, on the south
+  avenue by the first ring street. A new HEAVY outline (`Part.bold`) on silhouettes, roof edges, awnings and signs,
+  city-wide on building bodies.
+- New: `rebuild/src/sim/walks.ts` (the pavements' map), `sim/bench.ts`, `Part.hue` and `Part.bold`, `Doing` and
+  `crowdDays` in `crowd.ts`; `tests/rb-crowd-shots.mjs`, `tests/rb-bench-shots.mjs`; hook `__rb.walkers`.
+- Tests: 243 headless pass (106 yard + 137 city). Stages A and B: the two-browser e2e 64/64 and 65/65 at 110 ms; the
+  browser cop, pedestrian and benchmark-block checks pass. E2E17
+- **Cost:** the benchmark block changes its seven views by about 3% in triangles either way and by -4 to +1 draws
+  against the plain building; the heaviest is 535k triangles and 51 draws (budgets 700k and 250). The heavy outline
+  adds no triangles. Pedestrians' days take 0.1 s to work out at load and 0.24 microseconds to read. The test box
+  renders in software: relative only.
+
 ## RB16: police cars, riot cops and tasers (2026-12-09)
 
 Blake's picks: cars "always patrolling"; a car "drives to you, cops jump out"; two of them, "a bit faster than you";

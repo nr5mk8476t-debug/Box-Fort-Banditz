@@ -62,5 +62,51 @@
 - **Cops:** all eight patrol. Each starts somewhere of his own, picks a place 40 to 170 m off, walks there by the
   pavements and crossings (`rebuild/src/sim/walks.ts`), stops to look up and down the street, and picks again.
 
-## Stage B (next): pedestrians with errands
-## Stage C (then): the benchmark block
+## Stage B (done): pedestrians with days of their own
+- **84 pedestrians, each with their own day** (`rebuild/src/sim/crowd.ts`), worked out once from their number: a
+  place to start, then four to six errands, then home to start again. A day lasts 6 to 30 minutes and no two are the
+  same length, so the street never repeats.
+- **An errand** is a walk to somewhere 25 to 150 m off by the pavements, the corner crossings and the alleys
+  (`walks.ts`), at their own pace (1.1 to 1.75 m/s) and on their own side of the pavement. On the way they stop to
+  stand about; when they get there they look in a window; one errand in three is popping into a shop, standing
+  inside a while, and coming out.
+- **Twelve pairs** walk side by side and stop to chat, face to face.
+- Stood still, they look this way and that. About one in five is doing something other than walking at any moment.
+- It still costs nothing to send: where anyone is comes from the match's clock, and being hit or frightened works as
+  before (their own clock falls behind or runs ahead).
+- Known: they don't sit, and the "phone" and "lean on a wall" poses need arm animation the beans don't have yet.
+  Cars don't stop for them and they aren't run over. They don't go into the three benchmark shops (shut).
+
+## Stage C (done, for Blake's verdict): the benchmark block
+The first building on the west side of the south avenue, at the corner of the first ring street: the block you run
+past leaving the southern forts. `rebuild/src/sim/bench.ts`.
+
+| Shop | Built |
+|---|---|
+| **BELL DELI** | Three storeys of oxblood wall. The door cut across the corner in a dark green frame. A bottle-green awning right round both street faces with a scalloped cream edge and the name on both. Shop windows with risers, sills and posts; three slanted crates of fruit with price cards; a newspaper box. A narrow door of its own for the flats. Two floors of framed windows with air-con boxes. Gold bells on the wall. A cornice with brick teeth. A fire escape on the side-street face. |
+| **LAST STOP VIDEO** | A narrow two-storey plum building. A cobalt fascia with the name and orange stripes. A glass door in a deep frame, a window of rental posters. **The giant VHS tape** on an iron arm over the pavement, above head height, turned so both ways down the street see it. |
+| **RIVET HARDWARE** | A squat, wide teal workshop with a stepped parapet. A burnt-orange sign with a rivet each end. **The giant spanner** hung over the pavement. An iron-grid workshop window. The roller door rolled up on a bay you can step into: timber racks one side, shelves of tins the other, the middle clear. Its name painted big on the end wall. |
+
+- **Three weights of line.** `Part.bold` is a new HEAVY outline (11 cm against the usual 5): building silhouettes,
+  roof edges, awnings, fascias, the tape and the spanner. The ordinary outline is on frames, sills, cornices and
+  props. Panes, posters, price cards and the few brick marks have none. Every ordinary building's body and roof edge
+  in the city now has the heavy outline too.
+- **Plain colour, sparse marks:** the three shops' walls are flat colour with a few bricks picked out in twos and
+  threes, as the brief asks. (The rest of the city still has the old all-over brick pattern: to change when this
+  block is approved.)
+- **Movement:** only the masses are solid. Crates, posts and the newspaper box hug the walls and aren't solid; the
+  tape, the spanner and the awning are above head height.
+- **Cost** (the test box renders in software: relative only). Against the plain building that stood there, the seven
+  views change by between -10,000 and +15,000 triangles (about 3%) and by -4 to +1 draws; the heaviest view is
+  535k triangles and 51 draws against budgets of 700k and 250.
+- Pictures: `node tests/rb-bench-shots.mjs <dir>` (`NIGHT=1` for night; it also measures the cost against
+  `?bench=0`, the plain building).
+
+## Questions for Blake
+1. Is the benchmark block the look? What's wrong with it before I spread it?
+2. Spread it how: restyle every ordinary building this way (plain walls, sparse bricks, framed windows), or only
+   the shops and the street fronts players pass most?
+3. The sixteen real shops' OUTSIDES: redo them in this style now, or wait for your store reference photos and do
+   outside and inside together?
+4. Pedestrians: more of them, or about right? Should some carry shopping bags?
+5. Should cars stop for pedestrians at the crossings?
