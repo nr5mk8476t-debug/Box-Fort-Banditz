@@ -185,7 +185,7 @@ test("passers-by keep to the pavements, and a punch or a belly slide puts one on
 });
 
 // ---- RB18: cars always stop for pedestrians (Blake); pedestrians never stop on a road
-import { Traffic, CARS, CAR_COUNT } from "../src/sim/cars.ts";
+import { Traffic } from "../src/sim/cars.ts";
 test("cars brake for pedestrians and never drive through one; nobody stands still on a road; a player's machine agrees where the cars are", { skip }, () => {
   const sim = new Sim(9, undefined, true); sim.addPlayer("A");
   const a = sim.players.get(0)!; a.move.x = 3; a.move.z = -6;

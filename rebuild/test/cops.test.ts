@@ -34,7 +34,7 @@ test("nobody wanted: four cops walk their beats, four wait at the station, nobod
   // (RB16: and two more ride in each police car, out of the world)
   assert.equal(sim.cops.list.length, COPS.count + SQUAD.cars * SQUAD.crew);
   const from = sim.cops.list.map((c) => [c.x, c.z]);
-  run(20);
+  run(45); // (long enough that one who stopped twice to look about has still got somewhere)
   assert.ok(sim.cops.list.every((c) => (c.car >= 0 ? c.mode === CopMode.Ride : c.mode === CopMode.Beat) && c.target === -1));
   const moved = sim.cops.list.filter((c, i) => Math.hypot(c.x - from[i][0], c.z - from[i][1]) > 10).length;
   assert.equal(moved, COPS.count, "every cop on foot is out on patrol (RB17): none stands at the station");

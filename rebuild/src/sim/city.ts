@@ -28,7 +28,7 @@ export const CITY = {
   /** the roundabout, out from its centre: the market plaza, the ring the forts sit in, the kerb, the road's outer edge, the pavement */
   plaza: 12, fortsIn: 14, fortsOut: 33, kerb: 35, roadOut: 44, pavement: 46,
   /** the two avenues (N-S and E-W through the middle): half the width of road plus pavements */
-  avenue: 7,
+  avenue: 8,
   /** the back lane round the edge, inside the boundary wall */
   edgeLane: 3,
   /** the landmark plot's size (m; each district's differs a little) */
@@ -109,8 +109,8 @@ const LANDMARKS: [string, string][] = [
  */
 type Cut = ["H" | "V" | "D" | "C", number, number, number, string?, number?];
 /** the two ring streets, at this distance from the middle (the same in every quarter), and the blocks between them */
-export const RING = [72, 126], STREET = 12, SPANS: [number, number][] = [[7, 66], [78, 120], [132, 172]];
-/** how wide the tarmac is (the rest of a street is its two raised pavements, 3 m each: v7) */
+export const RING = [72, 126], STREET = 14, SPANS: [number, number][] = [[8, 65], [79, 119], [133, 172]]; // (RB18, Blake: "widen the footpath... by an extra metre": the buildings stand a metre further back on every street)
+/** how wide the tarmac is (the rest of a street is its two raised pavements, 4 m each: RB18) */
 export const ROADW = { avenue: 8, street: 6 };
 /** the class of a spot, by how far out it is (the same bands the shops' tiers use) */
 export const classAt = (x: number, z: number): Tier => { const m = Math.max(Math.abs(x), Math.abs(z)); return m < RING[0] ? "low" : m < RING[1] ? "mid" : "high"; };
@@ -263,7 +263,7 @@ export function buildCity(seed = 350): CityPlan {
         // which way the shop's strip runs: across the way out from the middle (it alternates, so no two quarters match)
         // (a built shop: a strip along the block's north side (v0, in the south of the map), its width the plan's)
         const alongU = built ? false : tier === "high" ? u0 > RING[1] : (qi + (tier === "mid" ? 1 : 0)) % 2 === 0;
-        const deep = built ? d + 3.6 : Math.min(w, d) + 4 + rng() * 2, wide = built ? w + (tier === "low" ? 1.6 : 2.4) : Math.max(w, d) + 5 + rng() * 5, lane = 1.7;
+        const deep = built ? d + 3.6 : Math.min(w, d) + 4 + rng() * 2, wide = built ? w + (tier === "low" ? 1.2 : 2.4) : Math.max(w, d) + 5 + rng() * 5, lane = 1.7; // (RB18: the low shops' blocks lost a metre to the footpaths, so their side strips are thinner)
         // the strip (the low shop's is the far half of its block: the near half is cut off by the roundabout)
         const s0 = built ? v0 : tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
         // (the high shop stands on the outer ring street, well along from the avenue: further out than the mid one)
@@ -441,7 +441,7 @@ export function buildCity(seed = 350): CityPlan {
     }
     // ONE ball court in the whole city (v7, Blake: "just add one cool basketball court area"): in the low district of the
     // north-west quarter, on the biggest lot there that suits one
-    if (qi === 1) { let best = -1; built.forEach((b, k) => { const [cu, cv] = centre(b.p), a = areaOf(b.p), e2 = ext(b.p); if (!place.has(k) && classAt(cu, cv) === "low" && a > 230 && a < 520 && Math.min(e2.u1 - e2.u0, e2.v1 - e2.v0) > 13 && (best < 0 || a > areaOf(built[best].p))) best = k; }); if (best >= 0) place.set(best, "court"); }
+    if (qi === 1) { let best = -1; built.forEach((b, k) => { const [cu, cv] = centre(b.p), a = areaOf(b.p), e2 = ext(b.p); if (!place.has(k) && classAt(cu, cv) === "low" && a > 200 && a < 560 && Math.min(e2.u1 - e2.u0, e2.v1 - e2.v0) > 10 && (best < 0 || a > areaOf(built[best].p))) best = k; }); if (best >= 0) place.set(best, "court"); }
     built.forEach(({ p, f }, k) => {
       const [cu, cv] = centre(p), cls = classAt(cu, cv), kind = place.get(k) ?? HOMES[cls][Math.floor(rng() * 5)];
       const open = OPEN.has(kind) && kind !== "arcade";

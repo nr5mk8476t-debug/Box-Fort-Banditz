@@ -27,8 +27,8 @@ export class Walks {
   readonly nodes: WalkNode[] = [];
   constructor(nav: Nav) {
     // the pavements run this far either side of each street's middle
-    const lines: number[] = [];
-    for (const [mid, off] of [[0, 5.4], [72, 4.2], [126, 4.2]] as const) for (const s of [-1, 1]) for (const e of [-1, 1]) { const v = s * mid + e * off; if (!lines.includes(v)) lines.push(v); }
+    const lines: number[] = [], AV = 5.9, R1 = 72 - 4.7;
+    for (const [mid, off] of [[0, 5.9], [72, 4.7], [126, 4.7]] as const) for (const s of [-1, 1]) for (const e of [-1, 1]) { const v = s * mid + e * off; if (!lines.includes(v)) lines.push(v); }
     lines.sort((a, b) => a - b);
     const id = new Map<string, number>();
     const add = (x: number, z: number): number => { if (!nav.free(x, z)) return -1; const n = this.nodes.push({ x, z, to: [] }) - 1; id.set(`${x},${z}`, n); return n; };
@@ -44,12 +44,12 @@ export class Walks {
       join(id.get(`${v},${lines[k]}`) ?? -1, id.get(`${v},${lines[k + 1]}`) ?? -1);
     }
     // round the roundabout's outer pavement, and from it up each avenue's two pavements
-    const r = (CITY.roadOut + CITY.pavement) / 2 + 0.3, ring: number[] = [];
+    const r = CITY.roadOut + 1.25, ring: number[] = [];
     for (let k = 0; k < 24; k++) ring.push(add(Math.round(Math.cos((k * Math.PI) / 12) * r * 100) / 100, Math.round(Math.sin((k * Math.PI) / 12) * r * 100) / 100));
     ring.forEach((n, k) => join(n, ring[(k + 1) % ring.length]));
     for (const s of [-1, 1]) for (const e of [-1, 1]) {
-      const a = add(e * 5.4, s * (r + 0.4)), b = add(s * (r + 0.4), e * 5.4);
-      join(a, id.get(`${e * 5.4},${s * 67.8}`) ?? -1); join(b, id.get(`${s * 67.8},${e * 5.4}`) ?? -1);
+      const a = add(e * AV, s * (r + 0.4)), b = add(s * (r + 0.4), e * AV);
+      join(a, id.get(`${e * AV},${s * R1}`) ?? -1); join(b, id.get(`${s * R1},${e * AV}`) ?? -1);
       for (const n of [a, b]) if (n >= 0) { // onto the ring: the two nearest places on it
         const near = ring.filter((q) => q >= 0).sort((p, q) => this.d(n, p) - this.d(n, q)).slice(0, 2);
         for (const q of near) join(n, q);

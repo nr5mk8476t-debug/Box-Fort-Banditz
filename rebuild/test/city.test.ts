@@ -68,9 +68,10 @@ test("the lots that aren't buildings are places you can cut across, most of all 
 test("v4, dense and tall: narrow streets, buildings of every height mixed everywhere, covered ways and walk-throughs", () => {
   // (v5, after Blake played it: "the roads feel a bit too small. I can't see how cars are going to fit": 12 m and 9 m)
   // (v7: and a 3 m raised pavement each side, so a stall and a walker both fit: 14 m and 12 m wall to wall)
-  assert.ok(CITY.avenue * 2 >= 13.5 && CITY.avenue * 2 <= 14.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
+  // (RB18, Blake: "widen the footpath even a little bit more, by an extra metre": 4 m pavements, so 16 m and 14 m wall to wall)
+  assert.ok(CITY.avenue * 2 >= 15.5 && CITY.avenue * 2 <= 16.5, `an avenue is ${CITY.avenue * 2} m wall to wall`);
   const b = plan.plots.filter((p) => !OPEN.has(p.kind) && p.kind !== "shop" && p.kind !== "landmark");
-  assert.ok(b.length >= 220, `${b.length} buildings`); // (v5 and v6: wider buildings, and the landmarks own their corners)
+  assert.ok(b.length >= 210, `${b.length} buildings`); // (RB18: 217 now: every block is a metre shallower on each street side, for the wider footpaths) // (v5 and v6: wider buildings, and the landmarks own their corners)
   for (const [name, set] of [["within 85 m of the middle", b.filter((p) => Math.hypot(p.cx, p.cz) < 85)], ["beyond", b.filter((p) => Math.hypot(p.cx, p.cz) >= 85)]] as const) {
     assert.ok(set.filter((p) => p.floors >= 7).length >= 8 && set.filter((p) => p.floors <= 2).length >= 8, `${name}: tall and low side by side`);
     assert.ok(Math.max(...set.map((p) => p.floors)) <= 12);
@@ -87,7 +88,7 @@ test("v4, dense and tall: narrow streets, buildings of every height mixed everyw
   { const courts = plan.plots.filter((p) => p.kind === "court"); assert.equal(courts.length, 1, "ONE ball court"); assert.equal(courts[0].cls, "low"); assert.ok(Math.hypot(courts[0].cx, courts[0].cz) < 100, "near the roundabout"); }
   assert.ok(plan.grounds.length >= 9, "every landmark has its own grounds");
   // nothing crosses the outer band (his red lines): no street reaches past the outer ring street
-  for (const r of plan.roads) assert.ok(Math.max(Math.abs(r.ax), Math.abs(r.az), Math.abs(r.bx), Math.abs(r.bz)) <= 126 + 6 + 1e-6, `${r.name} stops at the outer ring street`);
+  for (const r of plan.roads) assert.ok(Math.max(Math.abs(r.ax), Math.abs(r.az), Math.abs(r.bx), Math.abs(r.bz)) <= 126 + 7 + 1e-6, `${r.name} stops at the outer ring street`);
   assert.ok(Math.hypot(plan.bridge.bx - plan.bridge.ax, plan.bridge.bz - plan.bridge.az) > 40 && plan.bridge.y >= 12, "the sky bridge");
   assert.equal(plan.roads.filter((r) => !r.name).length, 0, "no streets to nowhere");
 });

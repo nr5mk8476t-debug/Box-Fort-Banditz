@@ -447,7 +447,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       }
     }
     for (const zz of [-40, -8, 24, 52]) { // street food: a stall on the pavement, steam or a striped umbrella
-      const sx2 = x + side * 5.45 * (zz % 16 ? 1 : -1); // (hard against the wall: the 3 m pavement keeps a clear 2 m to walk in)
+      const sx2 = x + side * 6.45 * (zz % 16 ? 1 : -1); // (hard against the wall: the 4 m pavement keeps a clear 3 m to walk in)
       add(P("box", sx2, 0.5, zz, 0.8, 1.0, 2.0, "wood", { solid: true })); add(P("box", sx2, 2.25, zz, 1.5, 0.08, 2.6, china ? "canvasRed" : "leaf")); for (const o of [-1.1, 1.1]) add(P("cyl", sx2, 1.15, zz + o, 0.08, 2.3, 0.08, "woodDark", { noInk: true }));
       for (let q = 0; q < 3; q++) add(P(china ? "cyl" : "ball", sx2, 1.12, zz - 0.6 + q * 0.6, 0.34, china ? 0.22 : 0.3, 0.34, china ? "wood" : (["canvasRed", "gold", "leaf"] as Mat[])[q], { noInk: true }));
     }
