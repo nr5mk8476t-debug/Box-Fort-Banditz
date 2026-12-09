@@ -22,7 +22,7 @@ His words and the art-direction brief: `docs/rebuild/RB17-art-direction.md`.
 - New: `rebuild/src/sim/walks.ts` (the pavements' map), `sim/bench.ts`, `Part.hue` and `Part.bold`, `Doing` and
   `crowdDays` in `crowd.ts`; `tests/rb-crowd-shots.mjs`, `tests/rb-bench-shots.mjs`; hook `__rb.walkers`.
 - Tests: 243 headless pass (106 yard + 137 city). Stages A and B: the two-browser e2e 64/64 and 65/65 at 110 ms; the
-  browser cop, pedestrian and benchmark-block checks pass. E2E17
+  browser cop, pedestrian and benchmark-block checks pass. After stage C: e2e 64/64 and 65/65 again.
 - **Cost:** the benchmark block changes its seven views by about 3% in triangles either way and by -4 to +1 draws
   against the plain building; the heaviest is 535k triangles and 51 draws (budgets 700k and 250). The heavy outline
   adds no triangles. Pedestrians' days take 0.1 s to work out at load and 0.24 microseconds to read. The test box
