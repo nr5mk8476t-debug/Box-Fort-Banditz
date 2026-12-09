@@ -110,3 +110,30 @@ high-end designer bags. 18 x 18 m inside. runway boutique. Centrepiece: "THE OVE
 | 10 | STEAMER TRUNK (optional dead end) | drag | $570 | 5 wood, 2 metal, 4 luxury scrap | 2.00 m wide, 23 m | yes | no |
 | 11 | THE OVERNIGHT BAG (centrepiece) | drag | $690 | 2 metal, 8 luxury scrap | 2.00 m wide, 12 m | yes | guard |
 
+## TRASHINGTON POLICE
+
+high-end police station. 24 x 22 m inside. reception, booking hall, cell, lounge and evidence room. Centrepiece: "EMERGENCY DOUGHNUT".
+
+![TRASHINGTON POLICE](police.svg)
+
+- Main aisle at its tightest: **2.00 m** (two abreast needs 1.52 m).
+- entrance door, 2.6 m (front doors): the way there is 2.60 m wide; the centrepiece fits out this way.
+- staff door, 1.9 m (back door to the yard): the way there is 1.80 m wide; the centrepiece fits out this way.
+- Walked: in 2.8 s; out with the centrepiece (a heave: slower, no sprint) by the entrance door 3.5 s, by the staff door 3.0 s.
+- Checks: no problems.
+
+| # | Loot | Carried | Cash | Salvage | Way there | Second way | Staff see it |
+|---|---|---|---|---|---|---|---|
+| 1 | HANDCUFFS | pocket | $50 | 1 metal | 2.60 m wide, 6 m | yes | keeper |
+| 2 | POLICE HAT | pocket | $50 | 1 rubber | 2.60 m wide, 13 m | yes | keeper |
+| 3 | MEGAPHONE | hands | $90 | 2 electronics | 2.60 m wide, 13 m | yes | no |
+| 4 | HANDCUFFS | pocket | $50 | 1 metal | 2.00 m wide, 16 m | yes | guard |
+| 5 | BOX OF DOUGHNUTS | hands | $90 | 1 wood | 2.00 m wide, 15 m | yes | no |
+| 6 | BOX OF DOUGHNUTS | hands | $90 | 1 wood | 2.00 m wide, 18 m | yes | no |
+| 7 | POT OF COLD COFFEE | hands | $90 | 1 metal, 1 electronics | 2.00 m wide, 15 m | yes | no |
+| 8 | RUBBER CHICKEN | pocket | $NaN | 2 rubber | 1.80 m wide, 27 m | yes | no |
+| 9 | BOX OF EVIDENCE | hands | $90 | 1 wood, 1 metal | 1.80 m wide, 29 m | yes | no |
+| 10 | CANNED BEANS | pocket | $NaN | 2 metal | 1.80 m wide, 25 m | yes | no |
+| 11 | RIOT SHIELD | heave | $225 | 2 metal, 2 rubber | 2.00 m wide, 28 m | yes | no |
+| 12 | THE EMERGENCY DOUGHNUT (centrepiece) | heave | $225 | 6 rubber | 2.00 m wide, 19 m | yes | no |
+

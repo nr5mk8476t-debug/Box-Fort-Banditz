@@ -24,9 +24,11 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number }
+  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number }
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
-  | { t: "staff"; s: number[][] };
+  | { t: "staff"; s: number[][] }
+  /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
+  | { t: "cops"; c: number[][] };
 
 function newToken(): string {
   const b = new Uint8Array(12);
@@ -150,6 +152,8 @@ export class HostSession {
       const r2 = (v: number) => Math.round(v * 100) / 100;
       const on = sim.staff.list.filter((st) => st.moved > this.staffSent || (everything && st.mode !== 0));
       if (on.length) this.all({ t: "staff", s: on.map((st) => [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
+      const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
+      if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode]) });
       this.staffSent = sim.tick;
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;
@@ -158,7 +162,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat });
+          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60) });
         }
       }
     }

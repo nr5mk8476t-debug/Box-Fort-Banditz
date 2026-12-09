@@ -2,6 +2,31 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB12 (stage 2a): the cops and the cell (2026-12-09)
+
+Blake's picks: foot cops with wanted stars 1 to 3; caught = your loot goes to the evidence room and 20 s in the cell.
+- **Wanted stars:** heat 1 = one star, 3 = two, 5 = three. One cop is sent per star. The HUD shows WANTED and stars.
+- **Eight police:** four walk beats round the mid ring, four wait outside the station. They ignore you until
+  you're wanted.
+- **The chase:** they jog to where you were last seen; one who sees you runs at you (faster than your walk, slower
+  than your sprint). In reach he shouts FREEZE and winds up for half a second: be out of reach or mid-dodge (Q)
+  when it lands and he misses.
+- **Losing them:** they must see you. Out of sight, they search where they last saw you for 6 s and give up. Unseen
+  for 6 s, your heat cools by one every 5 s.
+- **Punch a cop:** he sits down for 3 s, and your heat goes up by 2.
+- **Nicked:** everything you carry goes on the CONFISCATED shelf in the evidence room (anyone can take it; the
+  evidence guard reacts), your heat is wiped, and you are in the holding cell for 20 s. Then you're put outside the
+  front doors.
+- They find their way on a half-metre grid of the whole city (built in 40 ms; the slowest route took 4 ms).
+- NOT yet: the lock-picking break-out (stage 2b), stairs and the chief's office (3), the other heat sources and the
+  wanted board (4). Cops don't trip on peels or get hit by cars yet.
+- Tests: 206 headless pass (106 yard + 100 city; 8 new in `rebuild/test/cops.test.ts`); in the browser
+  (`node tests/rb-cop-shots.mjs`): wanted, two cops sent, nicked, the cell, released; the two-browser e2e 64/64 and
+  65/65 at 110 ms.
+- **Cost (software renderer, relative):** with two cops in view outside the station 317 thousand triangles, 45
+  draws. Cops further than 95 m aren't drawn. Network: their positions are sent 20 times a second when they move
+  (about 2 KB/s by my sums; NOT measured, because the e2e runs on the yard, which has no police).
+
 ## RB12 (stage 1): the police station (2026-12-08)
 
 Blake: "work on the cops and jail. Refer back to the old police station for the design on the outside. Refine the

@@ -93,3 +93,25 @@ export const STAFF = {
   /** how long you stagger when they knock your loot out of your hands */
   stagger: 0.5,
 };
+
+/** The police (RB12, sim/cops.ts). Speeds are the old game's: your walk 6.67 < a cop's run 7.48 < your sprint 10.81. */
+export const COPS = {
+  /** how many there are, and how many of them walk a beat (the rest wait outside the station) */
+  count: 8, beat: 4,
+  walk: 2.0, jog: 4.4, run: 7.48,
+  /** how far they see by day and by night, how wide (radians), and how near they notice you whatever way they face */
+  sight: 24, sightNight: 30, fov: (Math.PI * 200) / 180, near: 3,
+  /** the grab: starts this near, takes this long, lands if you're still this near; then this long before another */
+  grabRange: 1.3, windup: 0.55, grabReach: 2.0, grabRest: 1.1,
+  /** out of sight this long and he goes to look where he last saw you, for this long */
+  lose: 0.8, search: 6,
+  repathEvery: 20,
+  /** punched: on the floor this long; the heat it costs you */
+  down: 3, heatPunch: 2,
+  /** heat for one, two and three stars; cops sent per star; the most heat there is */
+  stars: [1, 3, 5], perStar: 1, heatMax: 5,
+  /** unseen this long, your heat starts to cool: one off every so many seconds */
+  coolAfter: 6, coolEvery: 5,
+  /** seconds in the cell; your heat if you break out */
+  jail: 20, breakoutHeat: 1,
+};

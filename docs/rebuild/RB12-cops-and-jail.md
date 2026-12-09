@@ -47,3 +47,26 @@ old Box Fort Banditz... design a really cool police station as well".
 - New for plans: the fixture kind `bars` (solid, drawn by the dressing), `sign` (the name board's colours), `civic`
   (a plain front: no awning or window display). A new outfit, `cop`.
 - 8 new loot ids without models (`rebuild/tools/loot-wanted.json`).
+
+## Stage 2a: the cops and the cell (done)
+The rules are `rebuild/src/sim/cops.ts`; every number is in `COPS` in `rebuild/src/sim/tune.ts`.
+
+| What | Now |
+|---|---|
+| Stars | heat 1 = one, 3 = two, 5 = three |
+| Cops sent | one per star |
+| Police on the map | 8: four on beats round the mid ring, four outside the station |
+| Speeds | beat 2.0 m/s, jog 4.4, run 7.48 (your walk 6.67, your sprint 10.81) |
+| They see | 24 m by day, 30 m at night, 200 degrees wide; within 3 m whatever way they face |
+| The grab | starts within 1.3 m, lands after 0.55 s if you're within 2.0 m and not dodging; then 1.1 s before another |
+| Losing them | unseen 0.8 s: they go to where they saw you and look about for 6 s |
+| Cooling | unseen 6 s: heat drops by one every 5 s |
+| Punching one | he's down 3 s; heat +2 |
+| The cell | 20 s; then outside the front doors, heat 0 |
+| Your loot | on the CONFISCATED shelf in the evidence room; it belongs to the station now, so its guard reacts |
+
+Decisions I made that Blake may want changed:
+- Being nicked wipes your heat (as the old game).
+- The cell has no door: you are put in and taken out by the rules. Up to four players fit.
+- Cops ignore cars, banana peels and passers-by for now, and never enter the cell.
+- Beat cops walk straight along the pavement and pass through street furniture, as the passers-by do.

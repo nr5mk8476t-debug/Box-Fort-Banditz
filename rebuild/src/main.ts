@@ -10,7 +10,8 @@ import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
 import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
-import { STAFF } from "./sim/tune.js";
+import { STAFF, COPS } from "./sim/tune.js";
+import { starsOf } from "./sim/cops.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
@@ -321,6 +322,20 @@ function onEvent(e: SimEvent) {
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
     if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
   }
+  else if (e.t === "cop") {
+    const c = session!.cops.get(e.cop), g = c ? gainAt({ x: c.x, y: 0, z: c.z }) : 0, mine = e.p === me;
+    if (e.how === "sent") { if (mine) { sfx.siren(0.8); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
+    else if (e.how === "oi") { if (g > 0.05) sfx.whistle(g); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
+    else if (e.how === "freeze") { if (g > 0.05) sfx.npcVoice(0.75, g, true); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
+    else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
+    else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
+    else if (e.how === "down") { if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); } if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
+  } else if (e.t === "bust") {
+    if (e.p === me) { sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
+    else toast(`${who(e.p)} got nicked!${e.lost ? " Their loot is in the police evidence room." : ""}`, PLAYER_COLORS[e.p]);
+  } else if (e.t === "free") {
+    if (e.p === me) { sfx.unlock(); toast(e.how === "served" ? "Time served. Off you go, and behave." : "You're out the back. Still wanted: leg it.", "#5fc35f"); }
+  }
   else if (e.t === "npc") {
     walkers.hit(e.id, e.tick);
     const g = gainAt({ x: e.x, y: 0, z: e.z });
@@ -490,6 +505,7 @@ const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
+const cops: DrawPlayer[] = [];
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
@@ -545,6 +561,16 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd] : staff.slice();
+  // the police: where the host last said, gliding; how fast they move sets their walk
+  if (session) for (const [id, cv] of session.cops) {
+    const d = (cops[id] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: "cop", key: 2000 + id });
+    const f = Math.min(1, (now - cv.at) / 50);
+    d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
+    d.speed = now - cv.at > 200 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 ? 0 : COPS.jog;
+    d.flags = cv.mode === 5 ? G0 | FLAG.knocked : G0;
+    const cam = view.camera.position;
+    if (Math.hypot(d.x - cam.x, d.z + cam.z) < 95) extras.push(d); // (a bean is the costly thing in a frame: only the ones near enough to see)
+  }
   // shop staff: at their posts unless the host says one is on the move (drawn a twentieth of a second behind, gliding)
   if (session) for (let i = 0; i < staff.length; i++) {
     const d = staff[i], k = KEEPERS[i], sv = session.staff.get(i);
@@ -554,7 +580,8 @@ function frame(now: number) {
     d.speed = sv.mode === 1 ? STAFF.speed : sv.mode === 2 ? STAFF.walk : 0;
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
   }
-  if (session) { const h = session.inv.heat, he = $("heat"), ht = h ? "HEAT " + "★".repeat(h) + "☆".repeat(STAFF.heatMax - h) : ""; if (he.textContent !== ht) { he.textContent = ht; he.classList.toggle("hidden", !h); } }
+  if (session) { const left = session.inv.jail > 0 ? Math.max(0, Math.ceil(session.inv.jail - ((session.latest?.tick ?? 0) - session.inv.jailAt) / 60)) : 0, je = $("jailed"), jt = left ? `IN THE CELL · 0:${String(left).padStart(2, "0")}` : ""; if (je.textContent !== jt) { je.textContent = jt; je.classList.toggle("hidden", !left); } }
+  if (session) { const h = session.inv.heat, n = starsOf(h), he = $("heat"), ht = h ? "WANTED " + "★".repeat(n) + "☆".repeat(3 - n) : ""; if (he.textContent !== ht) { he.textContent = ht; he.classList.toggle("hidden", !h); } }
   // the traffic: where each car is comes from the match's clock (smoothed between the host's updates)
   if (MAP === "city" && session?.latest) {
     if (session.latest.tick !== carClock.tick) { carClock.tick = session.latest.tick; carClock.at = now; }
@@ -784,6 +811,10 @@ if (TEST || SHOT) {
     pratfall: () => view.pratfall,
     map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
+    /** (RB12) make a player wanted; where the police are; who is in the cell */
+    heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
+    cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z })) : []),
+    jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,
     place: (slot: number, x: number, z: number) => { const p = host?.sim.players.get(slot); if (p) { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; } },
   };
 }

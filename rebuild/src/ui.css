@@ -139,3 +139,6 @@ h2 { margin: 0; font: 400 28px "Bungee", sans-serif; }
 .keys td:nth-child(odd) { white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { .title-panel, .logo .l2, .spinner-box, .toast { animation: none; } .pop { animation: none; } }
+
+/* RB12: in the holding cell */
+.jailed { margin-top: 4px; padding: 3px 8px; font-size: 15px; letter-spacing: 0.04em; color: #f4efe2; background: #1f3f8a; border-radius: 6px; }

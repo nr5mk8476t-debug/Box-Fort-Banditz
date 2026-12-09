@@ -1,0 +1,292 @@
+// THE TRASHINGTON POLICE (RB12 stage 2; the old game's rules, shared/src/police.ts, cut down to Blake's first version:
+// "Foot cops, stars 1 to 3"). The host runs them; they are part of the match's rules.
+//
+//   HEAT -> WANTED STARS: heat 1 = one star, 3 = two, 5 = three. That many cops are sent after you.
+//   ON THE BEAT: a few cops walk fixed beats round the mid ring; the rest wait outside the station. They ignore you
+//     unless you're wanted.
+//   SENT: they jog to where you were last SEEN (or where the crime was reported). When one sees you he runs at you:
+//     faster than your walk, slower than your sprint.
+//   THE GRAB: in reach he shouts and winds up (a moment to act). Still in reach when it lands, and not mid-dodge (Q)?
+//     You're nicked. Otherwise he stumbles past and comes again.
+//   LOSING THEM: they need to SEE you. Out of sight for a moment and they go to where they last saw you and look
+//     about, then give up. Unseen for a while, your heat cools, a star's worth at a time.
+//   PUNCH ONE: he sits down for a few seconds, and your heat jumps.
+//   NICKED: what you carry goes to the evidence room, your heat is wiped, and you're in the holding cell for 20 s
+//     (Sim.bust). Serve it and you walk out of the front doors.
+//
+// They find their way on a grid of the whole map (Nav, half-metre squares), so they go round buildings and through
+// doors as a player must. No engine imports.
+import { footSd, type ArenaLayout } from "../../../shared/src/arena.js";
+import { SIM_DT } from "../../../shared/src/constants.js";
+import { PLACED } from "./scene.js";
+import { toWorld } from "./shops.js";
+import { COPS } from "./tune.js";
+
+// ------------------------------------------------------------------------------------------------------- the way there
+/** A grid of the map: which half-metre squares a person can stand in, and the shortest way between two of them. */
+export class Nav {
+  readonly n: number; readonly cell = 0.5;
+  readonly blocked: Uint8Array;
+  private g: Float32Array; private from: Int32Array; private stamp: Uint32Array; private gen = 0;
+  private heap: number[] = []; private f: Float32Array; private done: Uint32Array;
+  constructor(arena: ArenaLayout, readonly half: number, r = 0.42) {
+    const n = (this.n = Math.ceil((half * 2) / this.cell));
+    this.blocked = new Uint8Array(n * n);
+    for (const b of arena.boxes) {
+      // (only what stands in a walker's way: taller than a step, and not overhead)
+      if (b.y + b.h / 2 < 0.45 || b.y - b.h / 2 > 1.5) continue;
+      const i0 = Math.max(0, this.ix(b.x - b.w / 2 - r)), i1 = Math.min(n - 1, this.ix(b.x + b.w / 2 + r));
+      const j0 = Math.max(0, this.ix(b.z - b.d / 2 - r)), j1 = Math.min(n - 1, this.ix(b.z + b.d / 2 + r));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        if (this.blocked[j * n + i]) continue;
+        if (footSd(b, this.at(i), this.at(j)).d < r) this.blocked[j * n + i] = 1;
+      }
+    }
+    this.g = new Float32Array(n * n); this.f = new Float32Array(n * n); this.from = new Int32Array(n * n); this.stamp = new Uint32Array(n * n); this.done = new Uint32Array(n * n);
+  }
+  ix(v: number) { return Math.floor((v + this.half) / this.cell); }
+  at(i: number) { return -this.half + (i + 0.5) * this.cell; }
+  free(x: number, z: number): boolean { const i = this.ix(x), j = this.ix(z); return i >= 0 && j >= 0 && i < this.n && j < this.n && !this.blocked[j * this.n + i]; }
+  /** the nearest free square to a point (its index), or -1 */
+  private nearest(x: number, z: number): number {
+    const n = this.n, ci = Math.max(0, Math.min(n - 1, this.ix(x))), cj = Math.max(0, Math.min(n - 1, this.ix(z)));
+    for (let r = 0; r < 12; r++) {
+      let best = -1, bd = Infinity;
+      for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+        if (i < 0 || j < 0 || i >= n || j >= n || (Math.abs(i - ci) !== r && Math.abs(j - cj) !== r) || this.blocked[j * n + i]) continue;
+        const d = (this.at(i) - x) ** 2 + (this.at(j) - z) ** 2;
+        if (d < bd) { bd = d; best = j * n + i; }
+      }
+      if (best >= 0) return best;
+    }
+    return -1;
+  }
+  /** is the straight line between two points clear of everything (for someone walking it)? */
+  clearLine(x0: number, z0: number, x1: number, z1: number): boolean {
+    const d = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.ceil(d / (this.cell * 0.6)));
+    for (let k = 0; k <= steps; k++) if (!this.free(x0 + ((x1 - x0) * k) / steps, z0 + ((z1 - z0) * k) / steps)) return false;
+    return true;
+  }
+  /** The way from a to b as corners to walk to (the last is b itself), or null if there isn't one. A* on the grid. */
+  path(ax: number, az: number, bx: number, bz: number, most = 400000): [number, number][] | null {
+    const n = this.n, a = this.nearest(ax, az), b = this.nearest(bx, bz);
+    if (a < 0 || b < 0) return null;
+    if (a === b) return [[bx, bz]];
+    const gen = ++this.gen, heap = this.heap, f = this.f, g = this.g, from = this.from, stamp = this.stamp;
+    heap.length = 0;
+    const bi = b % n, bj = (b / n) | 0;
+    const h = (k: number) => { const di = Math.abs((k % n) - bi), dj = Math.abs(((k / n) | 0) - bj); return (Math.max(di, dj) + 0.4142 * Math.min(di, dj)) * 1.3; }; // (leaning on the guess: a slightly longer way found much sooner)
+    const push = (k: number) => { heap.push(k); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (f[heap[p]] <= f[heap[c]]) break; const t = heap[p]; heap[p] = heap[c]; heap[c] = t; c = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = c * 2 + 1, r = l + 1; let m = c; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === c) break; const t = heap[m]; heap[m] = heap[c]; heap[c] = t; c = m; } } return top; };
+    stamp[a] = gen; g[a] = 0; f[a] = h(a); from[a] = -1; push(a);
+    let seen = 0, found = false;
+    while (heap.length && seen++ < most) {
+      const k = pop();
+      if (k === b) { found = true; break; }
+      const i = k % n, j = (k / n) | 0, gk = g[k];
+      if (this.done[k] === gen) continue; // (an old entry for a square already settled)
+      this.done[k] = gen;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
+        const q = nj * n + ni;
+        if (this.blocked[q]) continue;
+        if (di && dj && (this.blocked[j * n + ni] || this.blocked[nj * n + i])) continue; // (no cutting a corner)
+        const ng = gk + (di && dj ? 1.4142 : 1);
+        if (stamp[q] === gen && ng >= g[q]) continue;
+        stamp[q] = gen; g[q] = ng; f[q] = ng + h(q); from[q] = k; push(q);
+      }
+    }
+    if (!found) return null;
+    const cells: number[] = [];
+    for (let k = b; k >= 0; k = from[k]) cells.push(k);
+    cells.reverse();
+    // only the corners: from each point, the furthest one that can be walked to in a straight line
+    const out: [number, number][] = [];
+    let cur = 0, cx = ax, cz = az;
+    if (!this.free(cx, cz)) { cx = this.at(cells[0] % n); cz = this.at((cells[0] / n) | 0); out.push([cx, cz]); }
+    while (cur < cells.length - 1) {
+      let next = Math.min(cells.length - 1, cur + 1);
+      for (let k = Math.min(cells.length - 1, cur + 40); k > cur + 1; k -= 3) { if (this.clearLine(cx, cz, this.at(cells[k] % n), this.at((cells[k] / n) | 0))) { next = k; break; } }
+      cx = this.at(cells[next] % n); cz = this.at((cells[next] / n) | 0);
+      out.push([cx, cz]); cur = next;
+    }
+    out[out.length - 1] = this.free(bx, bz) ? [bx, bz] : out[out.length - 1];
+    return out;
+  }
+}
+
+// --------------------------------------------------------------------------------------------------------------- cops
+export const CopMode = { Beat: 0, Sent: 1, Chase: 2, Wind: 3, Search: 4, Down: 5, Back: 6 } as const;
+export type CopMode = (typeof CopMode)[keyof typeof CopMode];
+export interface Cop {
+  id: number; x: number; z: number; yaw: number; mode: CopMode;
+  /** who he's after (a slot, or -1); seconds in this mode */
+  target: number; t: number;
+  route: [number, number][]; ri: number; repath: number;
+  /** his beat (the corners he walks round and which he's heading for), or where he waits at the station */
+  beat: [number, number][]; bi: number; homeX: number; homeZ: number; homeYaw: number;
+  /** seconds since he last saw his target; seconds before he can grab again */
+  blind: number; rest: number;
+  /** the last tick anything about him changed (what the host needs to send) */
+  moved: number;
+}
+export type CopEvent =
+  /** a cop: is sent after you, has seen you ("oi"), is winding up a grab ("freeze"), missed, lost you, was punched */
+  | { t: "cop"; cop: number; p: number; how: "sent" | "oi" | "freeze" | "miss" | "lost" | "down" }
+  | { t: "bust"; p: number; cop: number; lost: number }
+  | { t: "free"; p: number; how: "served" | "picked" };
+/** what the cops need from the match (the Sim gives it) */
+export interface CopHost {
+  tick: number;
+  arena: ArenaLayout;
+  night: boolean;
+  players: Map<number, { slot: number; connected: boolean; heat: number; invRev: number; jailT: number; move: { x: number; y: number; z: number; knockT: number; dodgeT: number } }>;
+  emit(e: CopEvent): void;
+  bust(slot: number, cop: number): void;
+  walled(x0: number, z0: number, x1: number, z1: number, y: number): boolean;
+}
+export const starsOf = (heat: number): number => (heat >= COPS.stars[2] ? 3 : heat >= COPS.stars[1] ? 2 : heat >= COPS.stars[0] ? 1 : 0);
+
+export class Cops {
+  readonly list: Cop[] = [];
+  nav: Nav | null = null;
+  /** where each player was last seen (or reported), the tick a cop last saw them, and their heat last tick */
+  private known: { x: number; z: number; seen: number; heat: number; cool: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, seen: -1e9, heat: 0, cool: 0 }));
+
+  /** `half`: the map's half width. With no police station on the map there are no police. */
+  constructor(private arena: ArenaLayout, private half: number) {
+    const st = PLACED.find((s) => s.plan.id === "police");
+    if (!st) return;
+    // the beats: round each quarter's mid block, on the pavement
+    const a = 75.7, b = 122.3;
+    const loops: [number, number][][] = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => [[sx * a, sz * a], [sx * b, sz * a], [sx * b, sz * b], [sx * a, sz * b]]);
+    for (let i = 0; i < COPS.count; i++) {
+      const onBeat = i < COPS.beat, loop = onBeat ? loops[i % 4] : [];
+      const [hx, hz] = onBeat ? loop[0] : toWorld(st, 6.5 + (i - COPS.beat) * 3.6, -2.2);
+      const yaw = onBeat ? 0 : Math.atan2(toWorld(st, 0, -3)[0] - toWorld(st, 0, 0)[0], toWorld(st, 0, -3)[1] - toWorld(st, 0, 0)[1]);
+      this.list.push({ id: i, x: hx, z: hz, yaw, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: loop, bi: 1, homeX: hx, homeZ: hz, homeYaw: yaw, blind: 0, rest: 0, moved: 0 });
+    }
+  }
+  private grid(): Nav { return (this.nav ??= new Nav(this.arena, this.half)); }
+
+  private walk(h: CopHost, c: Cop, tx: number, tz: number, speed: number): boolean {
+    const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), step = speed * SIM_DT;
+    if (d < 1e-4) return true;
+    c.yaw = Math.atan2(dx, dz); c.moved = h.tick;
+    if (d <= step) { c.x = tx; c.z = tz; return true; }
+    c.x += (dx / d) * step; c.z += (dz / d) * step;
+    return false;
+  }
+  private follow(h: CopHost, c: Cop, speed: number): boolean {
+    if (c.ri >= c.route.length) return true;
+    const [x, z] = c.route[c.ri];
+    if (this.walk(h, c, x, z, speed)) c.ri++;
+    return c.ri >= c.route.length;
+  }
+  private plan(c: Cop, x: number, z: number) {
+    c.route = this.grid().path(c.x, c.z, x, z) ?? [[x, z]]; c.ri = 0;
+  }
+  /** can this cop see that player right now? */
+  private sees(h: CopHost, c: Cop, p: { move: { x: number; y: number; z: number } }): boolean {
+    const dx = p.move.x - c.x, dz = p.move.z - c.z, d = Math.hypot(dx, dz);
+    if (d > (h.night ? COPS.sightNight : COPS.sight)) return false;
+    if (d > COPS.near) {
+      let a = Math.atan2(dx, dz) - c.yaw;
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      if (Math.abs(a) > COPS.fov / 2) return false;
+    }
+    return !h.walled(c.x, c.z, p.move.x, p.move.z, 1.3);
+  }
+  /** A punch landed on him: down he goes, and whoever did it is wanted for it. */
+  floor(h: CopHost, c: Cop, by: number) {
+    c.mode = CopMode.Down; c.t = 0; c.route = []; c.moved = h.tick;
+    const p = h.players.get(by);
+    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.invRev++; }
+    h.emit({ t: "cop", cop: c.id, p: by, how: "down" });
+  }
+  private release(h: CopHost, c: Cop) { c.mode = CopMode.Back; c.target = -1; c.route = []; c.t = 0; c.moved = h.tick; }
+  /** every cop after this player stands down (they've been nicked, or they've left) */
+  callOff(h: CopHost, slot: number) { for (const c of this.list) if (c.target === slot && c.mode !== CopMode.Down) this.release(h, c); else if (c.target === slot) c.target = -1; }
+
+  step(h: CopHost) {
+    if (!this.list.length) return;
+    // ---- heat: a fresh report says where you are; unseen for long enough, it cools
+    for (const p of h.players.values()) {
+      const k = this.known[p.slot];
+      if (p.heat > k.heat) { k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; k.cool = 0; }
+      if (p.heat > 0 && p.jailT <= 0 && h.tick - k.seen > COPS.coolAfter * 60) {
+        if ((k.cool += SIM_DT) >= COPS.coolEvery) { k.cool = 0; p.heat--; p.invRev++; }
+      } else k.cool = 0;
+      k.heat = p.heat;
+    }
+    // ---- who is sent after whom (twice a second)
+    if (h.tick % 30 === 0) for (const p of h.players.values()) {
+      const want = p.connected && p.jailT <= 0 ? starsOf(p.heat) * COPS.perStar : 0;
+      const on = this.list.filter((c) => c.target === p.slot);
+      if (on.length > want) { if (!want) this.callOff(h, p.slot); continue; }
+      const k = this.known[p.slot];
+      for (let need = want - on.length; need > 0; need--) {
+        let best: Cop | null = null, bd = Infinity;
+        for (const c of this.list) { if (c.target >= 0 || (c.mode !== CopMode.Beat && c.mode !== CopMode.Back)) continue; const d = Math.hypot(c.x - k.x, c.z - k.z); if (d < bd) { bd = d; best = c; } }
+        if (!best) break;
+        best.target = p.slot; best.mode = CopMode.Sent; best.t = 0; best.blind = 0; best.rest = 0; best.moved = h.tick;
+        this.plan(best, k.x, k.z);
+        h.emit({ t: "cop", cop: best.id, p: p.slot, how: "sent" });
+      }
+    }
+    for (const c of this.list) {
+      c.t += SIM_DT;
+      if (c.rest > 0) c.rest -= SIM_DT;
+      if (c.mode === CopMode.Down) { if (c.t >= COPS.down) { c.t = 0; c.mode = c.target >= 0 ? CopMode.Search : CopMode.Back; c.route = []; c.moved = h.tick; if (c.target >= 0) { const k = this.known[c.target]; this.plan(c, k.x, k.z); } } continue; }
+      if (c.mode === CopMode.Beat) {
+        if (c.beat.length) { const [x, z] = c.beat[c.bi]; if (this.walk(h, c, x, z, COPS.walk)) c.bi = (c.bi + 1) % c.beat.length; }
+        continue;
+      }
+      if (c.mode === CopMode.Back) {
+        const [hx, hz] = c.beat.length ? c.beat[c.bi] : [c.homeX, c.homeZ];
+        if (!c.route.length) this.plan(c, hx, hz);
+        if (this.follow(h, c, COPS.jog)) { c.mode = CopMode.Beat; c.route = []; if (!c.beat.length) c.yaw = c.homeYaw; c.moved = h.tick; }
+        continue;
+      }
+      const p = h.players.get(c.target);
+      if (!p || !p.connected || p.jailT > 0) { this.release(h, c); continue; }
+      const k = this.known[p.slot];
+      // (a look every few ticks; while winding up he is looking straight at you anyway)
+      const look = (h.tick + c.id * 2) % 4 === 0;
+      const visible = look ? this.sees(h, c, p) : c.blind === 0;
+      if (look) { if (visible) { c.blind = 0; k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; } else c.blind += SIM_DT * 4; }
+      const d = Math.hypot(p.move.x - c.x, p.move.z - c.z);
+      if (c.mode === CopMode.Wind) {
+        c.yaw = Math.atan2(p.move.x - c.x, p.move.z - c.z); c.moved = h.tick;
+        if (c.t < COPS.windup) continue;
+        if (d <= COPS.grabReach && p.move.dodgeT <= 0 && Math.abs(p.move.y) < 1.6 && !h.walled(c.x, c.z, p.move.x, p.move.z, 1.0)) { const id = c.id; h.bust(p.slot, id); continue; }
+        c.mode = CopMode.Chase; c.t = 0; c.rest = COPS.grabRest; c.repath = 0;
+        h.emit({ t: "cop", cop: c.id, p: p.slot, how: "miss" });
+        continue;
+      }
+      if (c.mode === CopMode.Sent || c.mode === CopMode.Search) {
+        if (visible && look) { c.mode = CopMode.Chase; c.t = 0; c.repath = 0; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "oi" }); continue; }
+        if (c.mode === CopMode.Sent) { if (this.follow(h, c, COPS.jog)) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; } }
+        else { // looking about where you were last seen
+          if (!this.follow(h, c, COPS.jog)) continue;
+          c.yaw += SIM_DT * 2.2; c.moved = h.tick;
+          if (c.t > COPS.search) { h.emit({ t: "cop", cop: c.id, p: p.slot, how: "lost" }); this.release(h, c); }
+        }
+        continue;
+      }
+      // ---- the chase
+      if (c.blind > COPS.lose) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; this.plan(c, k.x, k.z); continue; }
+      if (d <= COPS.grabRange && c.rest <= 0 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
+      if (d < 0.7) continue;
+      const nav = this.grid();
+      if (nav.clearLine(c.x, c.z, p.move.x, p.move.z)) { c.route = []; this.walk(h, c, p.move.x, p.move.z, COPS.run); }
+      else {
+        if (--c.repath <= 0 || c.ri >= c.route.length) { c.repath = COPS.repathEvery; this.plan(c, p.move.x, p.move.z); }
+        this.follow(h, c, COPS.run);
+      }
+    }
+  }
+}

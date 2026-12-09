@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { SHOPS, solids, doorPoints } from "../src/sim/shops.ts";
 import { NEW_SHOPS } from "../src/sim/shops3.ts";
+import { STATION } from "../src/sim/station.ts";
 // (`BFB_MAP=city npx tsx tools/shop-report.ts new` draws the third batch, RB11, into RB11-four-more.md)
-const NEW = process.argv[2] === "new", BATCH = NEW ? NEW_SHOPS : SHOPS;
+const NEW = process.argv[2] === "new", BATCH = NEW ? [...NEW_SHOPS, STATION] : SHOPS; // (and the police station, RB12)
 import { analyse, viewFan, posOf, cellOf, path as route, BODY, TWO_ABREAST, type ShopReport } from "../src/sim/shopcheck.ts";
 import { LOOT, kindOf, mainMaterial, yieldText, CARRY, carryRadius, type Material } from "../src/sim/loot.ts";
 import { walkRoute } from "../test/walk.ts";
@@ -14,7 +15,7 @@ const OUT = path.resolve(import.meta.dirname, "../../docs/rebuild/shops");
 fs.mkdirSync(OUT, { recursive: true });
 const S = 34, PAD = 2.6; // pixels a metre; margin (m)
 const MATCOL: Record<Material, string> = { wood: "#b5793c", metal: "#7d8b96", electronics: "#3f8fd0", rubber: "#3a3a3a", luxury: "#d4a514" };
-const FIXCOL: Record<string, string> = { wall: "#3a3640", shelf: "#b9a98a", rack: "#a98a5c", case: "#a9c4cf", counter: "#8c6a4a", bench: "#9a8f7c", table: "#b0a48f", island: "#9fc0cc", cabinet: "#b48fd0", machine: "#c9ced4", seat: "#c98f8f", crate: "#c9a070" };
+const FIXCOL: Record<string, string> = { wall: "#3a3640", shelf: "#b9a98a", rack: "#a98a5c", case: "#a9c4cf", counter: "#8c6a4a", bench: "#9a8f7c", table: "#b0a48f", island: "#9fc0cc", cabinet: "#b48fd0", bars: "#55505c", machine: "#c9ced4", seat: "#c98f8f", crate: "#c9a070" };
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function draw(rep: ShopReport, times: { in: number; outs: { name: string; t: number }[] }): string {

@@ -15,7 +15,12 @@ import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveIn
 import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
-import { PUNCH, THROW, SLIDE, STAFF } from "./tune.js";
+import { PUNCH, THROW, SLIDE, STAFF, COPS } from "./tune.js";
+import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
+import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
+import { toWorld } from "./shops.js";
+import { timeOfDay } from "./clock.js";
+import { PLACED } from "./scene.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
 import { CARS, CAR_COUNT, carAt, type CarAt } from "./cars.js";
@@ -68,6 +73,8 @@ export interface SimPlayer {
   bank: Rec[]; mats: Record<Material, number>; cash: number;
   /** how badly the law wants you (0..5): shops that call it in raise it */
   heat: number;
+  /** ticks left in the holding cell (0 = free) */
+  jailT: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -106,6 +113,8 @@ export type SimEvent =
   | { t: "bowl"; by: number; p: number }
   /** shop staff: they saw you, they knocked it out of your hands, you punched one */
   | StaffEvent
+  /** the police (RB12): a cop's doings, a bust (how many things went to the evidence room), a release */
+  | CopEvent
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -214,6 +223,41 @@ export class Sim {
   }
   /** the shops' keepers and guards (RB8) */
   readonly staff = new Staff();
+  /** the police (RB12): made with the match (they need its walls) */
+  readonly cops: Cops;
+  night = false;
+  private evidenceAt = 0;
+  walled(x0: number, z0: number, x1: number, z1: number, y: number) { return walled(this.arena, x0, z0, x1, z1, y); }
+  /** Nicked: what you carry goes to the evidence room, your heat is wiped, and you're put in the holding cell. */
+  bust(slot: number, cop: number) {
+    const p = this.players.get(slot), st = PLACED.find((s) => s.plan === STATION);
+    if (!p || !st || p.jailT > 0) return;
+    this.unclaim(p);
+    const ids = [p.held, ...p.pockets].filter((id) => id > 0), shop = PLACED.indexOf(st);
+    for (const id of ids) {
+      const it = this.item(id)!, [u, v] = EVIDENCE.spots[this.evidenceAt++ % EVIDENCE.spots.length], [x, z] = toWorld(st, u, v);
+      it.state = ItemState.World; it.owner = -1; it.x = x; it.z = z; it.y = EVIDENCE.y + Math.floor((this.evidenceAt - 1) / EVIDENCE.spots.length) * 0.02; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = true; it.moved = this.tick;
+      this.staff.rehome(id, shop); // (it's the station's now: take it back and the evidence guard is after you)
+    }
+    p.held = 0; p.pockets = []; p.invRev++;
+    this.carry(p);
+    p.heat = 0; p.punchT = 0; p.deferred.length = 0; p.queue.length = 0;
+    const [cu, cv] = CELL.spots[slot % CELL.spots.length], [x, z] = toWorld(st, cu, cv), m = p.move;
+    m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
+    p.jailT = Math.round(COPS.jail * SIM_HZ);
+    this.cops.callOff(this, slot);
+    this.events.push({ t: "bust", p: slot, cop, lost: ids.length });
+  }
+  /** Out of the cell: by the front doors (time served), or the back (the lock picked: still wanted). */
+  setFree(slot: number, how: "served" | "picked") {
+    const p = this.players.get(slot), st = PLACED.find((s) => s.plan === STATION);
+    if (!p || !st || p.jailT <= 0) return;
+    const [u, v] = how === "served" ? RELEASE.front : RELEASE.back, [x, z] = toWorld(st, u + (slot - 1.5) * 0.9, v), m = p.move;
+    m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.grounded = true;
+    p.jailT = 0; p.queue.length = 0; p.invRev++;
+    if (how === "picked") p.heat = Math.max(p.heat, COPS.breakoutHeat);
+    this.events.push({ t: "free", p: slot, how });
+  }
   private body: ItemBody = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, resting: false };
   /** every reward ever given (tests check nothing is paid twice): cash from a sale, or materials from salvage */
   readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean }[] = [];
@@ -222,6 +266,7 @@ export class Sim {
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true) {
     this.arena = arena;
     this.rng = makeRng(seed);
+    this.cops = new Cops(arena, YARD.half);
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
   }
@@ -239,7 +284,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -249,7 +294,7 @@ export class Sim {
     if (!p || p.connected === on) return;
     p.connected = on;
     p.queue.length = 0; p.deferred.length = 0; p.punchT = 0;
-    if (!on) { this.putDownAll(p); this.unclaim(p); }
+    if (!on) { this.putDownAll(p); this.unclaim(p); this.cops.callOff(this, slot); }
   }
   removePlayer(slot: number) {
     const p = this.players.get(slot);
@@ -451,6 +496,10 @@ export class Sim {
     { let hit: StaffState | null = null, s2 = score;
       for (const st of this.staff.list) { if (st.mode !== StaffMode.Chase) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
       if (hit) { this.staff.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
+    // a cop in the way of your fist sits down (and you're wanted for it)
+    { let hit: Cop | null = null, s2 = score;
+      for (const c of this.cops.list) { if (c.mode === CopMode.Down || Math.abs(c.x - m.x) > 3 || Math.abs(c.z - m.z) > 3) continue; const sc = this.inFist(p, c.x, m.y, c.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = c; } }
+      if (hit) { this.cops.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a passer-by in the way of your fist goes down too (the city only: they're not in the yard)
     if (!best && MAP === "city") {
       let hit = -1, s3 = Infinity;
@@ -631,6 +680,9 @@ export class Sim {
     }
     if (MAP === "city") { this.traffic(); this.skittles(); }
     this.staff.step(this);
+    this.night = MAP === "city" && timeOfDay(this.tick).night;
+    this.cops.step(this);
+    for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
   }
 
   /** A fast belly slide through a passer-by takes their legs out (bowling, as with players). */
@@ -746,6 +798,7 @@ export class Sim {
     const r = (v: number) => Math.round(v * 1e6) / 1e6;
     const ps = [...this.players.values()].map((p) => [p.slot, r(p.move.x), r(p.move.y), r(p.move.z), r(p.move.vx), r(p.move.vz), p.held, p.pockets.join("."), p.bank.length, p.cash, p.ackSeq, p.actSeq]);
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
-    return JSON.stringify([this.tick, ps, is]);
+    const cs = this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]);
+    return JSON.stringify([this.tick, ps, is, cs]);
   }
 }

@@ -72,6 +72,8 @@ export class Staff {
     if (s === undefined) { const it = h.item(id); s = it ? this.shopAt(it.homeX, it.homeZ, 0.4) : -1; this.itemShop.set(id, s); }
     return s;
   }
+  /** this thing belongs to another shop now (the police's evidence shelf) */
+  rehome(id: number, shop: number) { this.itemShop.set(id, shop); }
   private grid(shop: number): Grid { const r = this.rooms[shop]; return (r.grid ??= makeGrid(r.s.plan)); }
   /** is this player carrying this shop's goods, in their hands (or, with `pockets`, anywhere on them)? */
   private carrying(h: StaffHost, p: { held: number; pockets: number[] }, shop: number, pockets: boolean): boolean {
