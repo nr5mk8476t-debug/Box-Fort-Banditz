@@ -91,7 +91,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const cells = new Map<string, [Geo, Geo, Geo]>();
   let main = new Geo(), ground = new Geo(), bold = new Geo();
   const col = new THREE.Color();
-  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
   ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
     { const room = p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2 ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
@@ -125,6 +125,14 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
       const top = new THREE.PlaneGeometry(p.w, p.d, nx, nz).rotateX(-Math.PI / 2);
       ground.add(top, m.clone().multiply(trs(0, p.h / 2, 0)), base);
       top.dispose();
+      return;
+    }
+    if (p.shape === "box" && p.pat && p.noInk && p.d <= 0.16) {
+      // (RB18) a window pane, a door or a shop's glass: only its two faces are ever seen, so that is all that's drawn
+      // (4 triangles, not 12: there are thousands of them)
+      const sc = new THREE.Vector3(p.w, p.h, 1);
+      ground.add(plane, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, p.d / 2)).scale(sc), { ...base, flat: true });
+      ground.add(plane, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, -p.d / 2)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).scale(sc), { ...base, flat: true });
       return;
     }
     if (p.shape === "box") {
