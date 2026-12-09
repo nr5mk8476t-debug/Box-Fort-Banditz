@@ -152,3 +152,27 @@ test("the cell's lock: the host checks every press; solved, you're out the back 
   assert.equal(p.heat, COPS.breakoutHeat, "still wanted");
   assert.deepEqual(sim.check(), []);
 });
+
+test("the station's stairs: you walk up them to the floor over reception, and the glass keeps you in", { skip }, async () => {
+  const { UP } = await import("../src/sim/station.ts");
+  const { toYaw } = await import("../src/sim/shops.ts");
+  const { sim, p } = make();
+  const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 0.8, 13.6);
+  put(p, x, z);
+  const up = toYaw(0, -1, st), walk = (s: number, yaw: number) => { for (let i = 0; i < Math.round(s * 60); i++) { sim.pushInput(p.slot, { seq: sim.tick + 1, mz: 1, yaw }); sim.step(); } };
+  walk(2.2, up);
+  { const [u, v] = toPlan(st, p.move.x, p.move.z); assert.ok(Math.abs(p.move.y - UP.y) < 0.05 && v < 8.1, `at the top of the stairs (u ${u.toFixed(1)}, v ${v.toFixed(1)}, y ${p.move.y.toFixed(2)})`); }
+  // on, straight at the front windows: stopped by the glass, still upstairs
+  walk(3, up);
+  { const [, v] = toPlan(st, p.move.x, p.move.z); assert.ok(v > 0.2 && v < 1.2 && Math.abs(p.move.y - UP.y) < 0.05, `stopped at the glass (v ${v.toFixed(2)}, y ${p.move.y.toFixed(2)})`); }
+  // into the chief's office through its doorway
+  walk(0.4, toYaw(0, 1, st));
+  { const [, v] = toPlan(st, p.move.x, p.move.z); put(p, ...toWorld(st, 14, 3.8)); void v; }
+  walk(1.2, toYaw(1, 0, st));
+  { const [u] = toPlan(st, p.move.x, p.move.z); assert.ok(u > 17 && Math.abs(p.move.y - UP.y) < 0.05, `in the chief's office (u ${u.toFixed(1)})`); }
+  // wanted up here: a cop comes, but can't see or grab you through the floor, and your heat doesn't cool in the station
+  p.heat = 1;
+  for (let i = 0; i < 60 * 30; i++) { sim.pushInput(p.slot, { seq: sim.tick + 1 }); sim.step(); for (const e of sim.drainEvents()) assert.notEqual(e.t, "bust"); }
+  assert.equal(p.heat, 1);
+  assert.deepEqual(sim.check(), []);
+});

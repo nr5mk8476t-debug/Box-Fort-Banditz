@@ -84,3 +84,15 @@ Waiting = out the front after 20 s with none.
 4. Should cops trip on banana peels and get knocked over by cars?
 5. The evidence shelf holds everyone's confiscated loot together. Should a rival stealing YOUR loot from it be told
    to you?
+
+## Stage 3: the stairs and the chief's office (done)
+- Twelve steps (28 cm each) up the left wall of the booking hall, towards the front, to a floor 3.38 m up over
+  reception (24 x 8 m).
+- THE CHIEF'S OFFICE: the front corner (8 x 7.6 m), glass on two sides over the avenue; his desk; TROPHIES (ALL
+  MINE); the chief asleep. THE DETECTIVES' ROOM: the rest (16 x 7.6 m).
+- Loot upstairs: two WORLD'S BEST CHIEF trophies, GOLDEN HANDCUFFS, a box of evidence.
+- Known and accepted for now:
+  - the windows are open frames (no see-through material yet);
+  - cops and shop staff don't climb stairs; upstairs you can't be grabbed, but heat doesn't cool in the station;
+  - the desk sergeant "sees" a theft upstairs as if it were on his floor (the alarm still goes);
+  - the chief never wakes.

@@ -2344,6 +2344,43 @@
   "tris": 0
  },
  {
+  "id": "chief_trophy",
+  "name": "WORLD'S BEST CHIEF TROPHY",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.4,
+   0.22
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "golden_handcuffs",
+  "name": "GOLDEN HANDCUFFS",
+  "carry": "pocket",
+  "salvage": {
+   "luxury": 1,
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centre": false,
+  "size": [
+   0.22,
+   0.04,
+   0.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
   "id": "emergency_doughnut",
   "name": "THE EMERGENCY DOUGHNUT",
   "carry": "heave",

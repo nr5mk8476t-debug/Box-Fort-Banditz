@@ -152,6 +152,8 @@ export const starsOf = (heat: number): number => (heat >= COPS.stars[2] ? 3 : he
 export class Cops {
   readonly list: Cop[] = [];
   nav: Nav | null = null;
+  /** the station's floor (x0, x1, z0, z1) */
+  private nick: [number, number, number, number] | null = null;
   /** where each player was last seen (or reported), the tick a cop last saw them, and their heat last tick */
   private known: { x: number; z: number; seen: number; heat: number; cool: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, seen: -1e9, heat: 0, cool: 0 }));
 
@@ -159,6 +161,7 @@ export class Cops {
   constructor(private arena: ArenaLayout, private half: number) {
     const st = PLACED.find((s) => s.plan.id === "police");
     if (!st) return;
+    { const [ax, az] = toWorld(st, 0, 0), [bx, bz] = toWorld(st, st.plan.W, st.plan.D); this.nick = [Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz)]; }
     // the beats: round each quarter's mid block, on the pavement
     const a = 75.7, b = 122.3;
     const loops: [number, number][][] = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => [[sx * a, sz * a], [sx * b, sz * a], [sx * b, sz * b], [sx * a, sz * b]]);
@@ -191,6 +194,7 @@ export class Cops {
   /** can this cop see that player right now? */
   private sees(h: CopHost, c: Cop, p: { move: { x: number; y: number; z: number } }): boolean {
     const dx = p.move.x - c.x, dz = p.move.z - c.z, d = Math.hypot(dx, dz);
+    if (p.move.y > 2.4) return false; // (on an upper floor: they can't see through the ceiling, and they don't do stairs)
     if (d > (h.night ? COPS.sightNight : COPS.sight)) return false;
     if (d > COPS.near) {
       let a = Math.atan2(dx, dz) - c.yaw;
@@ -217,7 +221,9 @@ export class Cops {
     for (const p of h.players.values()) {
       const k = this.known[p.slot];
       if (p.heat > k.heat) { k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; k.cool = 0; }
-      if (p.heat > 0 && p.jailT <= 0 && h.tick - k.seen > COPS.coolAfter * 60) {
+      // (nobody cools off INSIDE the police station: hiding upstairs from the police isn't a way out)
+      const inNick = this.nick && p.move.x > this.nick[0] && p.move.x < this.nick[1] && p.move.z > this.nick[2] && p.move.z < this.nick[3];
+      if (p.heat > 0 && p.jailT <= 0 && !inNick && h.tick - k.seen > COPS.coolAfter * 60) {
         if ((k.cool += SIM_DT) >= COPS.coolEvery) { k.cool = 0; p.heat--; p.invRev++; }
       } else k.cool = 0;
       k.heat = p.heat;

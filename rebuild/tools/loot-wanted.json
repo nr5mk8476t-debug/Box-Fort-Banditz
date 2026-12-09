@@ -44,5 +44,7 @@
   "coffee_pot": { "name": "POT OF COLD COFFEE", "tier": "hands", "scrap": { "metal": 1, "electronic": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.2, 0.3, 0.26] },
   "evidence_box": { "name": "BOX OF EVIDENCE", "tier": "hands", "scrap": { "wood": 1, "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.42, 0.3, 0.34] },
   "riot_shield": { "name": "RIOT SHIELD", "tier": "heave", "scrap": { "metal": 2, "rubber": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.6, 1.1, 0.12] },
+  "chief_trophy": { "name": "WORLD'S BEST CHIEF TROPHY", "tier": "hands", "scrap": { "metal": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.4, 0.22] },
+  "golden_handcuffs": { "name": "GOLDEN HANDCUFFS", "tier": "pocket", "scrap": { "luxury": 1, "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.04, 0.1] },
   "emergency_doughnut": { "name": "THE EMERGENCY DOUGHNUT", "tier": "heave", "scrap": { "rubber": 6 }, "shop": "police_station", "shopTier": "high", "centrepiece": true, "size": [1.2, 0.45, 1.2] }
 }

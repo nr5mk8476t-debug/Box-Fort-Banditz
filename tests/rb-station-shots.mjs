@@ -17,9 +17,9 @@ const st = (await page.evaluate(() => window.__rb.map())).shops.find((s) => s.id
 if (!st) throw new Error("no police station on the map");
 // the station's own plan coordinates (u along the front, v into the building) -> the world: it faces east onto Binbag Avenue
 const X = (v) => st.door[0] - 1.5 - v + 0, Z = (u) => st.door[1] + (u - 12);
-const eyes = async (name, u, v, tu, tv, pitch = 0) => {
+const eyes = async (name, u, v, tu, tv, pitch = 0, up = 0) => {
   const x = X(v), z = Z(u), yaw = Math.atan2(X(tv) - x, Z(tu) - z);
-  await page.evaluate(([a, b, y, p]) => { window.__rb.place(window.__rb.slot(), a, b); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [x, z, yaw, pitch]);
+  await page.evaluate(([a, b, y, p, h]) => { window.__rb.place(window.__rb.slot(), a, b, h); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [x, z, yaw, pitch, up]);
   await adv(40);
   await page.screenshot({ path: join(OUT, `${name}${NIGHT ? "-night" : ""}.png`) });
   const p = await page.evaluate(() => window.__rb.perf());
@@ -31,5 +31,10 @@ await eyes("station-3-booking-and-cell", 11.5, 9.2, 4, 18, -0.05);
 await eyes("station-4-the-cell-bars", 9.6, 17, 3, 18, -0.05);
 await eyes("station-5-coffee-lounge", 14.9, 9.0, 21, 12, -0.12);
 await eyes("station-6-evidence-room", 14.9, 17.9, 22, 18.5, -0.05);
+await eyes("station-7-the-stairs", 3.4, 13.0, 0.8, 9, 0.25);
+await eyes("station-8-upstairs-detectives", 1.2, 6.8, 12, 2, -0.1, 3.38);
+await eyes("station-9-the-chiefs-office", 16.6, 6.6, 21, 2.5, -0.12, 3.38);
+await eyes("station-10-the-chief-overlooks-the-avenue", 22, 6.4, 19.5, -6, -0.2, 3.38);
+await eyes("station-1-front", 12, -11, 12, 0, 0.2, 0);
 if (errors.length) console.log("page errors:", errors); else console.log("no page errors");
 await browser.close();

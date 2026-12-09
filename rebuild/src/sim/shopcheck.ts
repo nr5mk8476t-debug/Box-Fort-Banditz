@@ -21,7 +21,7 @@ export function makeGrid(p: ShopPlan): Grid {
   const u0 = -MARGIN, v0 = -MARGIN, w = Math.ceil((p.W + MARGIN * 2) / CELL), h = Math.ceil((p.D + MARGIN * 2) / CELL);
   const blocked = new Uint8Array(w * h);
   for (const f of solids(p)) {
-    if (f.h <= STEP) continue;
+    if ((f.y ?? 0) + f.h <= STEP || (f.y ?? 0) >= 1.9) continue; // (a step you walk up; or something overhead: an upper floor)
     const i0 = Math.max(0, Math.floor((f.u - u0) / CELL)), i1 = Math.min(w - 1, Math.ceil((f.u + f.w - u0) / CELL) - 1);
     const j0 = Math.max(0, Math.floor((f.v - v0) / CELL)), j1 = Math.min(h - 1, Math.ceil((f.v + f.d - v0) / CELL) - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) blocked[j * w + i] = 1;
@@ -129,14 +129,14 @@ export function sees(p: ShopPlan, post: Post, u: number, v: number, y: number, f
   for (let i = 1; i < n; i++) {
     const t = i / n, su = post.u + du * t, sv = post.v + dv * t, sy = 1.5 + (y - 1.5) * t;
     if ((1 - t) * d < 0.45) break; // the last step is the thing's own shelf
-    for (const f of fx) if (f.h > sy && su >= f.u && su <= f.u + f.w && sv >= f.v && sv <= f.v + f.d) return false;
+    for (const f of fx) if ((f.y ?? 0) < 1.9 && f.h > sy && su >= f.u && su <= f.u + f.w && sv >= f.v && sv <= f.v + f.d) return false;
   }
   return true;
 }
 
 /** How far the keeper can see along each direction of their view (for drawing the cone). */
 export function viewFan(p: ShopPlan, post: Post, fov = Math.PI * 2 / 3, range = 14, rays = 80): [number, number][] {
-  const base = Math.atan2(post.face[1], post.face[0]), fx = solids(p).filter((f) => f.h >= 1.4), out: [number, number][] = [];
+  const base = Math.atan2(post.face[1], post.face[0]), fx = solids(p).filter((f) => f.h >= 1.4 && (f.y ?? 0) < 1.9), out: [number, number][] = [];
   for (let i = 0; i <= rays; i++) {
     const a = base - fov / 2 + (fov * i) / rays, cu = Math.cos(a), cv = Math.sin(a);
     let d = 0;

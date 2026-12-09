@@ -200,8 +200,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     copied; the lock itself is `shared/src/lockpick.ts`, run by the host too (actions `pickStart` and `pick` with
     `pin` and `t`; events `lock`, `lockr`; `SimPlayer.lock`). Solved = `Sim.setFree(slot, "picked")`: out the back,
     heat 1. While the screen is open the mouse and keys go to it, not to movement.
-  - Next: stage 3 (stairs, the chief's office upstairs), stage 4 (the other heat sources: hitting a passer-by, a
-    cop seeing stolen loot, robbing a player; the wanted board's faces). Open for Blake: the numbers in the RB12 doc.
+  - Stage 3 (done): STAIRS and an upper floor (the first in the rebuild). In a plan, a `Fixture` can have `y` (its
+    base height), kind `step` (a block from the floor up: 12 of 28 cm make the stairs) and `unseen` (solid, not
+    drawn: the window walls); `ShopPlan.upper` = { y, top, rooms, well } and `dress.ts` `dressUpper` builds the
+    ceiling (with the stairwell's hole), the closed part of the upper storey and the roof. `station.ts`: `UP`,
+    `CHIEF`. The layout checks and the staff's eyes ignore anything with `y >= 1.9`. Cops don't do stairs
+    (`Cops.sees` is false above 2.4 m) and heat doesn't cool inside the station (`nick`). `__rb.place(slot, x, z, y)`.
+  - Next: stage 4 (the other heat sources: hitting a passer-by, a cop seeing stolen loot, robbing a player; the
+    wanted board's faces). Open for Blake: the questions at the end of the RB12 doc.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

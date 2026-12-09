@@ -5,8 +5,8 @@
 export type Side = "front" | "back" | "left" | "right";
 export interface Door { side: Side; at: number; w: number; kind: "entrance" | "side" | "staff" | "loading" | "roller"; name: string }
 /** a box on the floor: u,v = its near-left corner; w along u, d along v, h tall */
-export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string }
-export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet" | "bars";
+export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string; /** (RB12) how high its base is: an upper floor's slab, walls and furniture. 0 if left out. */ y?: number; /** solid but not drawn (glass, a rail) */ unseen?: boolean }
+export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet" | "bars" | "step";
 export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
@@ -26,6 +26,9 @@ export interface ShopPlan {
   decor?: Decor[];
   /** (RB12) the name board's own colours, and a plain civic front: no awning or window display */
   sign?: { board: string; ink: string }; civic?: boolean;
+  /** (RB12 stage 3) an upper floor you can walk on: how high its floor is, the rooms' outline (plan rectangles) for the
+   *  roof over them, and the stairwell's hole in the ground floor's ceiling */
+  upper?: { y: number; top: number; rooms: { u: number; v: number; w: number; d: number }[]; well: { u: number; v: number; w: number; d: number } };
 }
 export interface Decor { u: number; v: number; w: number; d: number; y: number; h: number; color: number; glow?: boolean; ink?: boolean }
 export const WALL_T = 0.3, WALL_H = 3.2;

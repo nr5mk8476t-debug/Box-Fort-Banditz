@@ -34,9 +34,11 @@ export const IDENTITY: Record<string, Identity> = {
 const parts: Part[] = [];
 const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, color: number, o: Partial<Part> = {}): Part => ({ shape, x, y, z, w, h, d, mat: "white", color, wonk: 0, ...o });
 /** a box given in a shop's plan coordinates (u, v = its near-left corner), standing on y0 */
+/** (a fixture upstairs is dressed as one on the ground is, lifted to its floor) */
+let lift = 0;
 function pb(s: PlacedShop, u: number, v: number, w: number, d: number, y0: number, h: number, color: number, o: Partial<Part> = {}) {
   const [x, z] = toWorld(s, u + w / 2, v + d / 2);
-  parts.push(P("box", x, y0 + h / 2, z, w, h, d, color, o));
+  parts.push(P("box", x, lift + y0 + h / 2, z, w, h, d, color, lift ? { layer: "roof", ...o } : o));
 }
 const shade = (hex: number, k: number) => { const r = Math.min(255, Math.round(((hex >> 16) & 255) * k)), g = Math.min(255, Math.round(((hex >> 8) & 255) * k)), b = Math.min(255, Math.round((hex & 255) * k)); return (r << 16) | (g << 8) | b; };
 
@@ -117,8 +119,8 @@ function dressShop(s: PlacedShop) {
     if ((Math.floor(u / T) + Math.floor(v / T)) % 2) continue;
     pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.022, 0.008, id.floor[1], { flat: true });
   }
-  p.fixtures.forEach((f, n) => { if (f.kind !== "wall") dressFixture(s, f, id, n); });
-  for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y, d.h, d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02 });
+  p.fixtures.forEach((f, n) => { if (f.kind !== "wall" && f.kind !== "step" && !f.unseen) { lift = f.y ?? 0; dressFixture(s, f, id, n); lift = 0; } });
+  for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y, d.h, d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(d.y >= WALL_H ? { layer: "roof" as const } : {}) });
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
   const spans: [number, number][] = [[0.6, door.at - door.w / 2 - 0.5], [door.at + door.w / 2 + 0.5, p.W - 0.6]];
@@ -135,13 +137,14 @@ function dressShop(s: PlacedShop) {
     pb(s, door.at - 3.2, zOut - 1.7, 6.4, 1.7, 2.7, 0.22, id.trim);
     for (const o of [-2.9, 2.9]) { pb(s, door.at + o - 0.08, zOut - 1.5, 0.16, 0.16, 0, 2.7, 0x34323c); pb(s, door.at + o - 0.22, zOut - 1.64, 0.44, 0.44, 2.05, 0.5, 0x3f8fff, { glow: true }); }
     pb(s, door.at - 2.4, zOut - 0.7, 4.8, 0.7, 0, 0.1, 0xb9b2a4); 
-    pb(s, p.W - 5.4, zOut - 0.08, 5.7, 0.1, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" }); pb(s, p.W + WALL_T - 0.02, zOut, 0.1, 6.4, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" });
-    pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 1.53, 0.12, id.trim, { layer: "roof" }); pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 3.4, 0.12, id.trim, { layer: "roof" });
+    if (!p.upper) { pb(s, p.W - 5.4, zOut - 0.08, 5.7, 0.1, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" }); pb(s, p.W + WALL_T - 0.02, zOut, 0.1, 6.4, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" });
+      pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 1.53, 0.12, id.trim, { layer: "roof" }); pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 3.4, 0.12, id.trim, { layer: "roof" }); }
   }
   else for (let i = 0; i < stripes; i++) {
     const [x, z] = toWorld(s, a0 + (i + 0.5) * (aw / stripes), -WALL_T - 0.75);
     parts.push(P("box", x, 2.78, z, aw / stripes, 0.07, 1.6, id.awning[i % 2], { rx: -0.28 }));
   }
+  if (p.upper) { dressUpper(s, id); return; }
   // ---- the building above: an upper floor with lit windows, a cornice, and the roof over the shop
   const [cx, cz] = toWorld(s, p.W / 2, p.D / 2), X = p.W + WALL_T * 2, Z = p.D + WALL_T * 2;
   parts.push(P("box", cx, WALL_H + 0.09, cz, X + 0.1, 0.18, Z + 0.1, 0x4a4652, { layer: "roof" }));
@@ -155,6 +158,30 @@ function dressShop(s: PlacedShop) {
     parts.push(P("box", wx, WALL_H + 2.1, wz, 1.4, 1.7, 0.08, 0xffffff, { layer: "roof", noInk: true, pat: lit ? 16 : 15, data: [hash3(i, p.D, 7), (hash3(i, p.W, 9) < 0.4 ? 1 : hash3(i, p.W, 9) < 0.7 ? 2 : 0) / 8, 0.9] }));
     parts.push(P("box", wx, WALL_H + 1.28, wz + 0.03, 1.5, 0.12, 0.2, id.trim, { layer: "roof" }));
   }
+}
+
+/** A building with an upper floor you can WALK on (RB12: the police station): the ground floor's ceiling with a hole
+ *  for the stairs, a roof over the upstairs rooms, and the rest of the upper storey as a closed block. The upstairs
+ *  walls, floor and furniture are in the plan (fixtures with a height), so they are solid and already drawn. */
+function dressUpper(s: PlacedShop, id: Identity) {
+  const p = s.plan, up = p.upper!, R = { layer: "roof" as const };
+  const inRoom = (u: number, v: number) => [...up.rooms, up.well].some((r) => u > r.u && u < r.u + r.w && v > r.v && v < r.v + r.d);
+  // the ceiling over the ground floor, in 2 m squares, left out over the stairwell and under the upstairs rooms (their slab is the ceiling)
+  for (let u = 0; u < p.W; u += 2) for (let v = 0; v < p.D; v += 2) {
+    const w = Math.min(2, p.W - u), d = Math.min(2, p.D - v);
+    if (inRoom(u + w / 2, v + d / 2)) continue;
+    pb(s, u, v, w, d, WALL_H - 0.05, 0.05, 0xcfc8b8, { ...R, glow: true, noInk: true });
+  }
+  for (let v = 2; v < p.D - 1; v += 4) pb(s, p.W * 0.3, v, p.W * 0.5, 0.3, WALL_H - 0.11, 0.06, 0xfff6d0, { ...R, glow: true });
+  // the closed part of the upper storey: everything that isn't a room, as blocks, with windows on the outside
+  for (let u = 0; u < p.W; u += 2) for (let v = 0; v < p.D; v += 2) {
+    const w = Math.min(2, p.W - u), d = Math.min(2, p.D - v);
+    if (inRoom(u + w / 2, v + d / 2)) continue;
+    pb(s, u - (u === 0 ? WALL_T : 0), v, w + (u === 0 ? WALL_T : 0) + (u + w >= p.W ? WALL_T : 0), d + (v + d >= p.D ? WALL_T : 0), WALL_H + 0.18, up.top - WALL_H - 0.18, id.upper, { ...R, noInk: true });
+  }
+  // the roof over everything, a cornice round it, and a strip light in each room
+  pb(s, -WALL_T - 0.15, -WALL_T - 0.15, p.W + WALL_T * 2 + 0.3, p.D + WALL_T * 2 + 0.3, up.top, 0.3, shade(id.upper, 0.72), R);
+  for (const r of up.rooms) { pb(s, r.u, r.v, r.w, r.d, up.top - 0.05, 0.05, 0xcfc8b8, { ...R, glow: true, noInk: true }); pb(s, r.u + r.w * 0.25, r.v + r.d / 2 - 0.15, r.w * 0.5, 0.3, up.top - 0.11, 0.06, 0xfff6d0, { ...R, glow: true }); }
 }
 
 function dressStreet() {

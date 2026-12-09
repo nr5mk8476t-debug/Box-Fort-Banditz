@@ -8,7 +8,8 @@ import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
-import { toWorld } from "./sim/shops.js";
+import { toWorld, toYaw } from "./sim/shops.js";
+import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
@@ -525,6 +526,9 @@ const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CA
 let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
+const staffExtra: DrawPlayer[] = [];
+/** the chief of police: upstairs, asleep at his desk (RB12: "a useless chief") */
+{ const st = PLACED.find((s) => s.plan === STATION); if (st) { const [x, z] = toWorld(st, CHIEF.u, CHIEF.v); staffExtra.push({ slot: 0, x, y: UP.y, z, yaw: toYaw(CHIEF.face[0], CHIEF.face[1], st), pitch: 0, speed: 0, flags: G0 | FLAG.crouching, held: 0, me: false, connected: true, outfit: "chief", key: 3000 }); } }
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
@@ -579,7 +583,7 @@ function frame(now: number) {
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
-  const extras = crowd.length ? [...staff, ...crowd] : staff.slice();
+  const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra];
   // the police: where the host last said, gliding; how fast they move sets their walk
   if (session) for (const [id, cv] of session.cops) {
     const d = (cops[id] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: "cop", key: 2000 + id });
@@ -838,6 +842,6 @@ if (TEST || SHOT) {
     /** the lock-picking screen: is it open, the lock as this player sees it, and a key press on it */
     lock: () => (lockUi.run ? { sel: lockUi.sel, set: lockUi.run.set, pins: lockUi.run.def.pins.length, order: lockUi.run.def.order, solved: lockUi.run.solved, now: lockUi.now(), history: lockUi.history, def: lockUi.run.def } : null),
     lockKey: (code: string) => lockUi.key(code), lockSelect: (i: number) => lockUi.select(i), lockPress: () => lockUi.press(), lockGreen: (pin: number) => { const r = lockUi.run; if (!r) return false; const d = r.def.pins[pin], q = pinPos(d, lockUi.now()); return q >= d.lo + 0.015 && q <= d.hi - 0.015; },
-    place: (slot: number, x: number, z: number) => { const p = host?.sim.players.get(slot); if (p) { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; } },
+    place: (slot: number, x: number, z: number, y?: number) => { const p = host?.sim.players.get(slot); if (p) { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; if (y !== undefined) { p.move.y = y; p.move.vy = 0; } } },
   };
 }

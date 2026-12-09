@@ -2,6 +2,27 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB12 (stage 3): the stairs and the chief's office (2026-12-09)
+
+Blake: "A chief's office upstairs overlooking outside." His pick: real stairs you walk up.
+- **Stairs:** twelve steps up the left wall of the booking hall to a floor over reception. The first walkable upper
+  floor in the new game.
+- **The chief's office:** the front corner, glass on two sides over Binbag Avenue. The chief is asleep at his desk
+  (gold cap, Zzz). His cabinet, TROPHIES (ALL MINE), holds two WORLD'S BEST CHIEF trophies; GOLDEN HANDCUFFS are on
+  his desk. All can be stolen.
+- **The detectives' room:** two desks, COLD CASES shelving, a case board with string, a box of evidence.
+- The upstairs windows are open frames you can see through from both sides (the game has no see-through material
+  yet); you can't walk or fall through them.
+- **Police and upstairs:** cops don't climb stairs and can't see or grab you up there, but your heat never cools
+  while you are inside the station, so it isn't a hiding place.
+- How it's made: a plan's fixtures can have a height (`y`), a kind `step`, and be `unseen` (solid, not drawn); a
+  plan can have `upper` (the rooms and the stairwell), which `render/dress.ts` `dressUpper` roofs over.
+- Tests: 208 headless pass (106 yard + 102 city), one of them walking up the stairs with the real movement, into
+  the glass and into the chief's office; the browser police check passes (11 of 11); the two-browser e2e 64/64 and
+  65/65 at 110 ms.
+- **Cost (software renderer, relative):** in front of the station 383 thousand triangles (was 344), 50 draws; on
+  the stairs 465 thousand; in the chief's office looking out 446 thousand, 59 draws.
+
 ## RB12 (stage 2b): pick the cell's lock (2026-12-09)
 
 Blake: "go to jail for 20 seconds of the round, with a lock picking game, refer back to the old Box Fort Banditz."
