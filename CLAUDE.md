@@ -166,8 +166,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     - Stage C (done): `CARS.keep` ("right"; the loops always had an oncoming lane), four car kinds (`View.drawCars`,
       one instanced mesh each); passers-by are `sim/crowd.ts` (`Crowd`: positions from the tick, `hit(i, tick)` on
       the host and, via the `npc` event, on every client). Pictures: `node tests/rb-car-shots.mjs <dir>`.
-    - Next: trim the view above the roundabout (795k triangles after RB11, budget 700k); ask Blake which side
-      the cars keep to.
+    - (The roundabout view was trimmed in RB14; Blake: cars "just keep in their lane", as they do.)
 - **RB7 (done): all twelve shops open.** Read `docs/rebuild/RB7-twelve-shops.md`.
   - The other eight plans are `rebuild/src/sim/shops2.ts` (`MORE_SHOPS`, `ALL_SHOPS`); the yard map still has the first
     four (`SHOPS`). A new shop also needs its colours in `render/dress.ts` (`IDENTITY`) and its keeper's outfit in
@@ -215,8 +214,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   added AFTER `withInk` (no outline shell: at 3 cm it swamps them). Passers-by: `Crowd.scare(i, tick)` (they hurry:
   their own clock runs ahead), `WalkerAt.mood`, `Sim.fright` and the `scare` event. `node tests/rb-face-shots.mjs
   <dir>`; test hook `__rb.mood("angry")`.
-  - Cops: hat kind `police` (a peaked cap, chequered band, the gold BADGE ON THE HAT), `belt`, `braid` (the chief).
-    Blake asked for "a badge"; it is on the cap because of the no-chest-plates rule. Ask him before putting one on the chest.
+  - Cops: hat kind `police` (a peaked cap, chequered band, a gold badge on it), `belt`, `braid` (the chief), and
+    `badge` (a gold shield ON THE CHEST: Blake's exception to the no-chest-plates rule, RB14, for the police only).
+- **RB14 (done): Blake's calls.** Say "PEDESTRIANS", not passers-by, in messages, docs and on-screen text (the code
+  keeps `Crowd` / `walkers`). A cop who merely SEES you carrying loot does nothing (the `loot` report was removed):
+  cops come from a shop's call, a seen crime (hit a pedestrian, rob a rival, punch a cop) or heat. Pedestrians you
+  haven't touched carry on with their day. The roundabout view is 627k triangles (budget 700k): loot is no longer
+  drawn from a high camera unless the roofs are off; the face's small parts are low-detail balls (`dot`). To find
+  what a view costs: `__rb.meshes()`.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read
@@ -272,7 +277,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - Never claim tests passed when they didn't. Report: a summary, the files changed, the tests, the limitations, and what's next.
 
 ## Content rules
-- Characters: no flat boxes or plates on the chest or front (no vests, shirt panels, ties, badges, tee prints, aprons or buttons). `npcRenderer` throws away any part named in `NO_CHEST`.
+- Characters: no flat boxes or plates on the chest or front (no vests, shirt panels, ties, badges, tee prints, aprons or buttons). `npcRenderer` throws away any part named in `NO_CHEST`. One exception (Blake, RB14): the police wear a badge on the chest.
 - Cartoon parody brands only. No real pub or brand names. The pub is THE SOGGY SHAMROCK; its drinks are GUZZLE'S, KILLKENNEL, HARPY LAGER and O'BINLID'S.
 - No real-money monetization; in-game cash only. No realistic drug presentation.
 - Don't add landmarks unless Blake asks.

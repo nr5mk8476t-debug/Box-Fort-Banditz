@@ -2,6 +2,25 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB14: Blake's calls on the police; the roundabout view back under budget (2026-12-09)
+
+Blake: "Yes have a badge on their chest... if a cop just sees you dragging loot it shouldn't trigger cops, but yeah
+if the shop keeper calls the cops, or your heat is too high. Can we call passers-by pedestrians from now on."
+- **A badge on the chest** for the police (a gold shield, left side), as well as the one on the cap. This is his
+  exception to the no-chest-plates rule, for the police only.
+- **A cop who only sees you with loot does nothing.** That trigger is removed. Cops come when a shop calls it in,
+  when a crime is seen (hitting a pedestrian, robbing a rival in front of a cop, punching a cop), or your heat is up.
+- **"Pedestrians"** is the word from now on (the on-screen text says so; the code still says `Crowd` and `walkers`).
+- **The view over the roundabout (the title screen): 627 thousand triangles and 81 draws** (was 858 thousand and
+  153; the budget is 700 thousand). Two causes, both fixed:
+  - from a high camera every shop's stock in the city was being drawn under its roof: 223 thousand triangles of
+    loot nobody could see. Now only with the roofs off (plan pictures);
+  - the new faces were about 3,500 triangles each, not the 1,300 I reported: their small parts were made of
+    full-detail balls. Now low-detail ones: a person is about 5,900 triangles.
+- New test hook `__rb.meshes()`: everything being drawn, biggest first.
+- Tests: 211 headless pass (106 yard + 105 city); the browser police check passes; the two-browser e2e 64/64 and
+  65/65 at 110 ms.
+
 ## RB13: friendlier faces with expressions; RB12 stage 4: more ways to be wanted, the wanted board (2026-12-09)
 
 Blake: "finish stage 4. Can you make the pedestrians a little less creepy, adjust their faces a bit and... add some

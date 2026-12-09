@@ -375,7 +375,8 @@ export class View {
     for (const it of items) {
       if (it.hidden) continue;
       // (RB7: things further off than this aren't drawn: a shop's stock can't be seen from across the city)
-      if (!it.inMyHands && this.camera.position.y < 45 && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
+      // (RB14: from high up too, unless the roofs are off for a plan picture: the roofs hide the stock anyway. That was 220 thousand triangles over the roundabout.)
+      if (!it.inMyHands && (this.camera.position.y < 45 || this.roofs.visible) && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
       const l = this.loot[it.kind], k = LOOT[it.kind];
       if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
       let x = it.x, y = it.y + this.ground(it.x, it.z), z = it.z, yaw = it.yaw;

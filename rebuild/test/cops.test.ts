@@ -215,17 +215,15 @@ test("hit a passer-by with another one near: the other takes fright and runs, an
   sim.crowd.at(a, sim.tick, w); assert.equal(w.mood, 0);
 });
 
-test("a cop who sees shop goods in your HANDS comes after you; in your pocket he sees nothing", { skip }, () => {
-  for (const pocket of [false, true]) {
-    const { sim, p, run } = make();
-    const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -7); // in front of the cops waiting outside the station
-    put(p, x, z);
-    const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && sim.staff.shopAt(i.homeX, i.homeZ, 0.4) >= 0)!;
-    if (pocket) { loot.state = ItemState.Pocket; loot.owner = p.slot; p.pockets.push(loot.id); } else { loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
-    run(0.6);
-    assert.equal(p.heat, pocket ? 0 : 1, pocket ? "hidden in a pocket" : "seen in your hands");
-    if (!pocket) assert.ok(sim.drainEvents().some((e) => e.t === "seen" && e.why === "loot"));
-  }
+test("a cop who only SEES you carrying shop goods does nothing (Blake: cops come when a shop calls it in, or your heat is up)", { skip }, () => {
+  const { sim, p, run } = make();
+  const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -7); // in front of the cops waiting outside the station
+  put(p, x, z);
+  const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && sim.staff.shopAt(i.homeX, i.homeZ, 0.4) >= 0)!;
+  loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id;
+  run(3);
+  assert.equal(p.heat, 0);
+  assert.ok(sim.cops.list.every((c) => c.target === -1));
 });
 
 test("knock the loot out of a rival's hands in front of a cop: you are wanted for it", { skip }, () => {

@@ -1,4 +1,5 @@
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
+import * as THREE from "three";
 import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js";
 import { HostSession, SEAT_HOLD_S } from "./net/host.js";
 import { ClientSession, type RawInput } from "./net/client.js";
@@ -360,14 +361,14 @@ function onEvent(e: SimEvent) {
     if (e.p === me) {
       sfx.whistle(0.6);
       pop(e.by === "cop" ? "OI!" : "SOMEBODY SAW THAT!", "#3f8fff");
-      toast(e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit that passer-by. WANTED." : "Somebody saw you hit that passer-by and called the police. WANTED.") : e.why === "loot" ? "A cop has spotted the stolen goods in your hands. WANTED. (What's in your pockets is hidden.)" : "A cop saw you rob them. WANTED.", "#1f6fb5");
+      toast(e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit that pedestrian. WANTED." : "Somebody saw you hit that pedestrian and called the police. WANTED.") : "A cop saw you rob them. WANTED.", "#1f6fb5");
     }
   }
   else if (e.t === "npc") {
     walkers.hit(e.id, e.tick);
     const g = gainAt({ x: e.x, y: 0, z: e.z });
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, g, true); view.burst(e.x, 1.2, e.z); }
-    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a passer-by over." : "You decked a passer-by. Rude.", "#ffcf3a"); }
+    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
@@ -528,7 +529,7 @@ const G0 = FLAG.connected | FLAG.grounded;
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop" };
 const CYCLE = MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
-/** the passers-by as this machine knows them: the host's "npc" events keep everyone's the same */
+/** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
 const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
@@ -853,6 +854,18 @@ if (TEST || SHOT) {
     pratfall: () => view.pratfall,
     map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
+    /** (RB14) what is being drawn, biggest first: every visible mesh in view, its triangles (x its instances) and a name */
+    meshes: () => {
+      const out: { name: string; tris: number; n: number }[] = [], fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
+      view.scene.traverseVisible((o) => {
+        const m = o as THREE.Mesh & { count?: number; isInstancedMesh?: boolean };
+        if (!m.isMesh || !m.geometry) return;
+        if (m.frustumCulled && !m.isInstancedMesh) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!fr.intersectsObject(m)) return; }
+        const g = m.geometry, base = (g.index ? g.index.count : g.getAttribute("position").count) / 3, n = m.isInstancedMesh ? m.count ?? 0 : 1;
+        if (n) out.push({ name: m.name || ((m as unknown as { isSkinnedMesh?: boolean }).isSkinnedMesh ? "bean" : (m.parent?.name || m.parent?.parent?.name || "?")), tris: Math.round(base * n), n });
+      });
+      return out.sort((a, b) => b.tris - a.tris);
+    },
     /** (RB13) pictures: give every face that isn't a player's this mood ("" = as the game says) */
     mood: (m: string) => { forceMood = m; },
     posts: () => KEEPERS.map((k) => ({ x: k.x, z: k.z, yaw: k.yaw })),

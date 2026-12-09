@@ -101,9 +101,14 @@ Waiting = out the front after 20 s with none.
 | What | Seen by | Heat |
 |---|---|---|
 | Hitting a passer-by | another passer-by within 14 m with a clear view, or any cop | +1 |
-| Shop goods in your hands | a cop (not in your pockets; not while still in that shop) | +1 |
 | Knocking loot out of a rival | a cop | +1 |
 | Punching a cop | (he noticed) | +2 |
 
 At most one report every 4 s for the same player. The MOST WANTED board hangs behind the reception desk and lists
 whoever has stars, most wanted first.
+
+## Blake's calls after stage 4 (RB14)
+- A cop who only sees you carrying loot does nothing: that report was removed. Cops come when a shop calls it in,
+  when a crime is seen, or when your heat is up.
+- The police wear a badge on the chest (his exception to the no-chest-plates rule) and on the cap.
+- They are PEDESTRIANS from now on. Ones you haven't done anything to go on about their day.

@@ -20,7 +20,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "none"; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
@@ -29,9 +29,9 @@ const STYLE: Record<Outfit, Style> = {
   attendant: { body: 0xe86a9a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
   posh: { body: 0x1f5a45, legs: 0x1b1420, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "tophat", hatCol: 0x1b1420, teamBody: false, mask: false, monocle: true },
   // (RB13, Blake: "make the cops look like a real cop, with a badge and a police hat": a peaked cap with a chequered
-  //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. Nothing on the chest: the content rule.)
-  cop: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true },
-  chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, braid: true, tash: true },
+  //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. RB14: and a badge on the chest, his exception to the rule, for the police only.)
+  cop: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true },
+  chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true, braid: true, tash: true },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
 };
 
@@ -67,7 +67,7 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   const hit = cache.get(outfit);
   if (hit) return hit;
   const s = STYLE[outfit], p = new Parts(), f = new Parts(); // (f: the face's small parts, which get NO ink outline: at 3 cm it would swamp them)
-  const ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  const dot = new THREE.SphereGeometry(1, 8, 5), ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   const T = s.teamBody ? 0.5 : 1; // alpha 0.5 = takes the player's colour
   const INKC = 0x1b1420;
   // legs and shoes
@@ -78,6 +78,11 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   }
   // the bean
   p.add(ball, trs(0, 0.87, 0, 0, 0, 0, 0.31, 0.44, 0.275), s.body, B.body, T);
+  if (s.badge) { // a gold shield with a blue middle, on the left of the chest
+    f.add(dot, trs(0.13, 0.99, 0.238, -0.1, 0.42, 0, 0.058, 0.07, 0.022), 0x1b1420, B.body);
+    f.add(dot, trs(0.131, 0.99, 0.246, -0.1, 0.42, 0, 0.047, 0.059, 0.02), 0xf2bd2c, B.body);
+    f.add(dot, trs(0.133, 0.994, 0.256, -0.1, 0.42, 0, 0.02, 0.024, 0.012), 0x1f3f8a, B.body);
+  }
   if (s.belt) p.add(cyl, trs(0, 0.66, 0, 0, 0, 0, 0.285, 0.07, 0.255), 0x0c0c14, B.body);
   // arms (stubby sausages) and mitten hands
   for (const sx of [1, -1]) {
@@ -96,21 +101,21 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
     //  eyebrows, a proper smile, rosy cheeks. The brows, eyes and mouth hang on their own bones.)
     for (const sx of [1, -1]) {
       if (!s.shades) {
-        f.add(ball, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.02, 0, 0, 0, 0.06, 0.07, 0.03), INKC, B.eyes); // (its own thin dark rim)
-        f.add(ball, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.012, 0, 0, 0, 0.052, 0.062, 0.03), 0xffffff, B.eyes);
-        f.add(ball, trs(FACE.eyeX * sx - 0.006 * sx, FACE.eyeY - 0.004, FACE.z + 0.012, 0, 0, 0, 0.024, 0.03, 0.014), INKC, B.eyes);
-        f.add(ball, trs(FACE.eyeX * sx - 0.014 * sx + 0.008, FACE.eyeY + 0.012, FACE.z + 0.022, 0, 0, 0, 0.009, 0.01, 0.006), 0xffffff, B.eyes); // a glint
+        f.add(dot, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.02, 0, 0, 0, 0.06, 0.07, 0.03), INKC, B.eyes); // (its own thin dark rim)
+        f.add(dot, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.012, 0, 0, 0, 0.052, 0.062, 0.03), 0xffffff, B.eyes);
+        f.add(dot, trs(FACE.eyeX * sx - 0.006 * sx, FACE.eyeY - 0.004, FACE.z + 0.012, 0, 0, 0, 0.024, 0.03, 0.014), INKC, B.eyes);
+        f.add(dot, trs(FACE.eyeX * sx - 0.014 * sx + 0.008, FACE.eyeY + 0.012, FACE.z + 0.022, 0, 0, 0, 0.009, 0.01, 0.006), 0xffffff, B.eyes); // a glint
       }
       f.add(box, trs(FACE.eyeX * sx, FACE.browY + (s.shades ? 0.02 : 0), FACE.z + 0.012, 0, 0, 0, 0.082, 0.022, 0.024), INKC, sx > 0 ? B.browL : B.browR);
-      f.add(ball, trs(0.138 * sx, 1.385, 0.138, 0, 0, 0, 0.036, 0.026, 0.02), 0xf08a8a, B.head); // a rosy cheek
+      f.add(dot, trs(0.138 * sx, 1.385, 0.138, 0, 0, 0, 0.036, 0.026, 0.02), 0xf08a8a, B.head); // a rosy cheek
     }
     if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
     if (s.tash) p.add(box, trs(0, 1.385, 0.2, 0, 0, 0, 0.17, 0.036, 0.04), 0x4a3320, B.head);
     if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.2, 6, 14), trs(FACE.eyeX, FACE.eyeY, FACE.z + 0.02, 0, 0, 0, 0.062, 0.07, 0.05), 0xc9a227, B.head); }
     // the smile: the bottom half of a ring (turned over, it's a frown); and the round mouth of a gasp, shut to nothing until wanted
     f.add(new THREE.TorusGeometry(1, 0.2, 5, 10, Math.PI), trs(0, FACE.mouthY + 0.026, FACE.z + 0.006, 0, 0, Math.PI, 0.062, 0.046, 0.05), INKC, B.smile);
-    f.add(ball, trs(0, FACE.mouthY - 0.004, FACE.z + 0.004, 0, 0, 0, 0.046, 0.056, 0.02), INKC, B.gasp);
-    f.add(ball, trs(0, FACE.mouthY - 0.008, FACE.z + 0.012, 0, 0, 0, 0.034, 0.042, 0.016), 0x8e2a2a, B.gasp);
+    f.add(dot, trs(0, FACE.mouthY - 0.004, FACE.z + 0.004, 0, 0, 0, 0.046, 0.056, 0.02), INKC, B.gasp);
+    f.add(dot, trs(0, FACE.mouthY - 0.008, FACE.z + 0.012, 0, 0, 0, 0.034, 0.042, 0.016), 0x8e2a2a, B.gasp);
   }
   // the hat
   if (s.hat === "beanie") {
@@ -130,14 +135,14 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
     p.add(box, trs(0, 1.575, 0.235, 0.22, 0, 0, 0.3, 0.028, 0.17), 0x0c0c14, B.head);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; f.add(box, trs(Math.sin(a) * 0.212, 1.6, Math.cos(a) * 0.206, 0, a, 0, 0.056, 0.05, 0.012), i % 2 ? 0xf7f2e6 : 0x0c0c14, B.head); } // the chequered band
     f.add(cyl, trs(0, 1.685, 0.262, Math.PI / 2 + 0.1, 0, 0, 0.05, 0.02, 0.058), 0xf2bd2c, B.head); // the badge: a gold shield on the front of the cap
-    f.add(ball, trs(0, 1.685, 0.272, 0, 0, 0, 0.022, 0.026, 0.012), 0x1f3f8a, B.head);
+    f.add(dot, trs(0, 1.685, 0.272, 0, 0, 0, 0.022, 0.026, 0.012), 0x1f3f8a, B.head);
     if (s.braid) p.add(box, trs(0, 1.592, 0.24, 0.22, 0, 0, 0.26, 0.012, 0.05), 0xf2bd2c, B.head);
   } else if (s.hat === "tophat") {
     p.add(cyl, trs(0, 1.61, 0, 0, 0, 0, 0.24, 0.03, 0.24), s.hatCol, B.head);
     p.add(cyl, trs(0, 1.83, 0, 0, 0, 0, 0.155, 0.42, 0.155), s.hatCol, B.head);
     p.add(cyl, trs(0, 1.65, 0, 0, 0, 0, 0.16, 0.05, 0.16), 0xc9a227, B.head);
   } else p.add(ball, trs(0, 1.56, -0.05, 0, 0, 0, 0.225, 0.14, 0.2), 0x5a3a24, B.head); // no hat: a mop of hair
-  for (const g of [ball, cap, box, cyl, half]) g.dispose();
+  for (const g of [dot, ball, cap, box, cyl, half]) g.dispose();
   // the inked body, then the face's parts added as they are (ink = 0: drawn as surface, no outline shell)
   const inked = withInk(p.build(), INK), fg = f.build(), nf = fg.getAttribute("position").count;
   const out = new THREE.BufferGeometry();

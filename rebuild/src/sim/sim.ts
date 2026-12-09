@@ -125,7 +125,7 @@ export type SimEvent =
   | { t: "lockr"; p: number; r: "guard" | "solved" }
   /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
   | { t: "scare"; ids: number[]; tick: number }
-  | { t: "seen"; p: number; why: "hit" | "loot" | "rob"; by: "cop" | "walker" }
+  | { t: "seen"; p: number; why: "hit" | "rob"; by: "cop" | "walker" }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -253,7 +253,7 @@ export class Sim {
     return ids;
   }
   /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
-  private report(p: SimPlayer, heat: number, why: "hit" | "loot" | "rob", by: "cop" | "walker") {
+  private report(p: SimPlayer, heat: number, why: "hit" | "rob", by: "cop" | "walker") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
     p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
     p.heat = Math.min(COPS.heatMax, p.heat + heat); p.invRev++;
@@ -735,13 +735,7 @@ export class Sim {
     this.staff.step(this);
     this.night = MAP === "city" && timeOfDay(this.tick).night;
     this.cops.step(this);
-    // (RB13) a cop who sees you carrying shop goods in your HANDS comes after you (what's in your pockets is hidden)
-    if (this.cops.list.length && this.tick % 15 === 0) for (const p of this.players.values()) {
-      if (!p.connected || !p.held || p.heat > 0 || p.jailT > 0 || this.tick < p.seenT) continue;
-      const it = this.item(p.held)!, shop = this.staff.shopAt(it.homeX, it.homeZ, 0.4);
-      if (shop < 0 || this.staff.shopAt(p.move.x, p.move.z, 0.5) === shop) continue; // (not shop goods; or still in the shop: that's the keeper's business)
-      if (this.cops.anySees(this, p) >= 0) this.report(p, 1, "loot", "cop");
-    }
+    // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
   }
 
