@@ -5,6 +5,9 @@
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
+import { facade } from "./facade.js";
+/** what each ordinary building was dealt (for the tests and the report) */
+export const designs: { roof: number; front: number; extras: string[] }[] = [];
 import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
@@ -348,9 +351,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       : [0x64395e, 0x2f6b6e, 0x2f3f6e, 0x2f5a46, 0x4a5568, 0x7a3a4a, 0x35506a, 0x5c3a5a];
     const hue = HUES[Math.floor(rng() * HUES.length)];
     const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
-    add(prism(body, y0, h, mat, { solid: true, tint, hue, bold: true })); // (RB17: the heavy outline on every building's silhouette)
-    add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2, bold: true }));
-    if (cls === "high") { const lid = inset(body, 0.25); if (lid.length >= 3) add(prism(lid, y0 + h + 0.3, 0.06, "roof", { flat: true })); } // (a gold cornice round a tar roof, not a gold roof)
+    add(prism(body, y0, h, mat, { solid: true, tint, color: hue, bold: true })); // (RB18: plain flat colour, as on the first three shops; facade.ts adds the few brick marks) // (RB17: the heavy outline on every building's silhouette)
+    { const lid = inset(body, 0.22); void rng(); if (lid.length >= 3) add(prism(lid, y0 + h, 0.06, "roof", { flat: true })); } // (the roof's tar; the roofline itself is the building's design: facade.ts)
     if (arcade) { // a walk-through ground floor: the building stands on legs
       add(prism(body, 0, 0.024, "paving", { flat: true, tint: 0.88 }));
       const legs = inset(body, 0.55);
@@ -361,7 +363,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       edges.forEach((e, k) => {
         const ex = (e.b[0] - e.a[0]) / e.l, ez = (e.b[1] - e.a[1]) / e.l;
         let nx = -ez, nz = ex; if (nx * (c[0] - e.a[0]) + nz * (c[1] - e.a[1]) < 0) { nx = -nx; nz = -nz; }
-        add(prism([e.a, e.b, [e.b[0] + nx * 0.3, e.b[1] + nz * 0.3], [e.a[0] + nx * 0.3, e.a[1] + nz * 0.3]], 0, 3.4, mat, { solid: true, tint: tint * 0.85, hue }));
+        add(prism([e.a, e.b, [e.b[0] + nx * 0.3, e.b[1] + nz * 0.3], [e.a[0] + nx * 0.3, e.a[1] + nz * 0.3]], 0, 3.4, mat, { solid: true, tint: tint * 0.85, color: hue }));
         const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2, face = Math.atan2(nx, nz);
         sign(mx + nx * 0.34 - ex * 2.2, 1.7, mz + nz * 0.34 - ez * 2.2, 1.5, 1.9, face, k ? "LOST: ONE DUCK" : "NO LOITERING", k ? "#ffe27a" : "#c8351f", k ? "#2a2622" : "#f4efe2");
         sign(mx + nx * 0.34 + ex * 2.2, 1.6, mz + nz * 0.34 + ez * 2.2, 1.7, 1.3, face, k ? "CASH 4 TAT" : "BIG SALE (ISH)", "#f4efe2", k ? "#1f6fb5" : "#8a6a12");
@@ -373,9 +375,9 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
         }
       });
     }
-    if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9, hue })); } // a stepped top on the tall ones
+    if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9, color: hue, bold: true })); } // a stepped top on the tall ones
     else if (cls !== "high" && rng() < 0.5) { const c = spot(body, 1.6); if (c) add(P("box", c[0], y0 + h + 0.9, c[1], 0.7, 1.4, 0.7, cls === "low" ? "tin" : "brickDark")); } // a chimney or a flue
-    if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, mat, { hue, tint: 1.5 })); // a string course over the ground floor
+    if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, mat, { color: hue, tint: 1.5 })); // a string course over the ground floor
     // ---- the street side (RB9, Blake: "very bland and not lived in... texture and life"): which of its walls face a street
     const sides: { i: number; a: Pt; b: Pt; l: number; nx: number; nz: number; mx: number; mz: number; ry: number; face: number }[] = [];
     { const [cx, cz] = mid(body);
@@ -415,6 +417,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       const [x, z] = [front.a[0] + front.nx * 0.12 + (front.b[0] - front.a[0]) * 0.04, front.a[1] + front.nz * 0.12 + (front.b[1] - front.a[1]) * 0.04];
       add(P("cyl", x, h / 2, z, 0.16, h, 0.16, "metal", { noInk: true }));
     }
+    // (RB18) its DESIGN: a roofline, a rhythm to its front and a handful of extras, each one of several (facade.ts)
+    if (!arcade) { const d = facade({ body, sides, floors: f, y0, h, cls, hue, industrial, hasShop: shopSide >= 0, brick: brickish, rng, add, prism, inset }); designs.push(d); }
     // posters and tags on the other street walls, bins and crates at the kerb, tanks and aerials on the roofs
     for (const sd of sides.slice(shopSide >= 0 ? 1 : 0, 3)) {
       const r = rng();

@@ -1,0 +1,45 @@
+// RB18: the city's streets in the new look, from the player's eyes, with what each view costs.
+// Usage: node tests/rb-streets-shots.mjs <dir>   (preview on 4183; NIGHT=1 for night)
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+const OUT = process.argv[2] ?? "streets", BASE = process.env.BASE ?? "http://localhost:4183", NIGHT = process.env.NIGHT ? 1 : 0;
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+const errors = [], warns = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); if (m.type() === "warning" && /sign sheet/.test(m.text())) warns.push(m.text()); });
+await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&night=${NIGHT}&name=Blake`);
+await page.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 });
+const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => window.__rb.advance(x), t);
+await adv(30);
+let ok = true;
+const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}`); if (!good) ok = false; };
+const slot = await ev(() => window.__rb.slot()), costs = {};
+const E = Math.PI / 2, S = Math.PI, W = -Math.PI / 2, N = 0;
+const eyes = async (name, x, z, yaw, pitch = 0.14) => {
+  await ev(([s, x, z, y, p]) => { window.__rb.place(s, x, z); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [slot, x, z, yaw, pitch]);
+  await adv(14); await page.screenshot({ path: join(OUT, `street-${name}${NIGHT ? "-night" : ""}.png`) });
+  const p = await ev(() => window.__rb.perf()); costs[name] = { draws: p.draws, triangles: p.triangles };
+};
+const cam = async (name, c) => { await ev((c) => window.__rb.spectate(c), c); await adv(6); await page.screenshot({ path: join(OUT, `street-${name}${NIGHT ? "-night" : ""}.png`) }); const p = await ev(() => window.__rb.perf()); costs[name] = { draws: p.draws, triangles: p.triangles }; await ev(() => window.__rb.spectate(null)); await adv(2); };
+await cam("0-over-the-roundabout", [58, 46, -66, 0, 0, 0, 58]);
+await eyes("1-low-east-avenue", 50, -5.6, E, 0.16);
+await eyes("2-low-north-avenue", 5.6, 50, N, 0.18);
+await eyes("3-mid-ring-street", 76.5, 20, N, 0.18);
+await eyes("4-mid-corner", 68, 68, N + 0.8, 0.2);
+await eyes("5-high-outer-street", 40, 131, E + 0.15, 0.18);
+await eyes("6-high-corner", 120, 131, W - 0.5, 0.22);
+await eyes("7-west-low", -50, 5.6, W, 0.16);
+await eyes("8-from-your-fort", 14, -19.5, -0.6, 0.05);
+await eyes("9-looking-up", -76.5, -30, S, 0.55);
+console.log("  view".padEnd(30), "draws", "triangles");
+for (const [n, c] of Object.entries(costs)) console.log("  " + n.padEnd(28), String(c.draws).padEnd(5), c.triangles);
+check("every view inside the budgets (250 draws, 700k triangles)", Object.values(costs).every((c) => c.draws <= 250 && c.triangles <= 700000));
+check("the sign sheet has room for every sign", warns.length === 0);
+check("no errors on the page", errors.length === 0);
+if (errors.length) console.log(errors.slice(0, 5).join("\n"));
+await browser.close();
+console.log(ok ? "STREETS: ALL OK" : "STREETS: FAILED");
+process.exit(ok ? 0 : 1);
