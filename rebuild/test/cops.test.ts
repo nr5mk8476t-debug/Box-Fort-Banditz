@@ -176,3 +176,69 @@ test("the station's stairs: you walk up them to the floor over reception, and th
   assert.equal(p.heat, 1);
   assert.deepEqual(sim.check(), []);
 });
+
+// ---------------------------------------------------------------------------------------------- RB13: stage 4
+test("hit a passer-by with another one near: the other takes fright and runs, and you're reported; alone, nobody knows", { skip }, async () => {
+  const { CROWD, CROWD_COUNT } = await import("../src/sim/crowd.ts");
+  const { sim, p } = make();
+  const w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0, mood: 0 }, o = { ...w };
+  const far = (x: number, z: number) => sim.cops.list.every((c) => Math.hypot(c.x - x, c.z - z) > 40);
+  // run the clock until two passers-by are close together, well away from any cop
+  let a = -1, b = -1;
+  for (let t = 0; t < 60 * 240 && a < 0; t++) {
+    sim.step();
+    if (sim.tick % 20) continue;
+    for (let i = 0; i < CROWD_COUNT && a < 0; i++) { sim.crowd.at(i, sim.tick, w); if (!far(w.x, w.z)) continue; for (let j = 0; j < CROWD_COUNT; j++) { if (j === i) continue; sim.crowd.at(j, sim.tick, o); const d = Math.hypot(o.x - w.x, o.z - w.z); if (d > 2.5 && d < 6) { a = i; b = j; break; } } }
+  }
+  assert.ok(a >= 0, "two passers-by near each other");
+  sim.crowd.at(a, sim.tick, w);
+  put(p, w.x + 0.8, w.z); sim.drainEvents();
+  sim.action(p.slot, { seq: 1, k: "punch", yaw: -Math.PI / 2 });
+  const ev: { t: string }[] = [];
+  for (let i = 0; i < 30; i++) { sim.pushInput(p.slot, { seq: sim.tick + 1 }); sim.step(); ev.push(...sim.drainEvents()); }
+  assert.ok(ev.some((e) => e.t === "npc"), "the passer-by went down");
+  const scare = ev.find((e) => e.t === "scare") as { ids: number[]; tick: number } | undefined;
+  assert.ok(scare && scare.ids.includes(b), "the other one took fright");
+  assert.ok(ev.some((e) => e.t === "seen"), "and it was reported");
+  assert.equal(p.heat, CROWD.heat);
+  sim.crowd.at(b, sim.tick, o);
+  assert.equal(o.mood, 1); assert.ok(o.speed > 2.4, `hurrying (${o.speed.toFixed(1)} m/s)`);
+  sim.crowd.at(a, sim.tick, w); assert.equal(w.mood, 1, "the one on the floor looks shocked");
+  // every machine agrees where the frightened one is: a fresh crowd told the same things at the same ticks
+  const other = new (await import("../src/sim/crowd.ts")).Crowd();
+  for (const e of ev as { t: string; id?: number; tick?: number; ids?: number[] }[]) { if (e.t === "npc") other.hit(e.id!, e.tick!); if (e.t === "scare") for (const id of e.ids!) other.scare(id, e.tick!); }
+  for (const t of [sim.tick, sim.tick + 100, sim.tick + 900]) { const m = sim.crowd.at(b, t, { ...w }), n = other.at(b, t, { ...w }); assert.ok(Math.abs(m.x - n.x) < 1e-6 && Math.abs(m.z - n.z) < 1e-6); }
+  // back on their feet: angry for a while, then calm
+  for (let i = 0; i < 60 * (CROWD.down + 1); i++) sim.step();
+  sim.crowd.at(a, sim.tick, w); assert.equal(w.mood, 2, "up again, and angry");
+  for (let i = 0; i < 60 * (CROWD.angry + 1); i++) sim.step();
+  sim.crowd.at(a, sim.tick, w); assert.equal(w.mood, 0);
+});
+
+test("a cop who sees shop goods in your HANDS comes after you; in your pocket he sees nothing", { skip }, () => {
+  for (const pocket of [false, true]) {
+    const { sim, p, run } = make();
+    const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -7); // in front of the cops waiting outside the station
+    put(p, x, z);
+    const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && sim.staff.shopAt(i.homeX, i.homeZ, 0.4) >= 0)!;
+    if (pocket) { loot.state = ItemState.Pocket; loot.owner = p.slot; p.pockets.push(loot.id); } else { loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
+    run(0.6);
+    assert.equal(p.heat, pocket ? 0 : 1, pocket ? "hidden in a pocket" : "seen in your hands");
+    if (!pocket) assert.ok(sim.drainEvents().some((e) => e.t === "seen" && e.why === "loot"));
+  }
+});
+
+test("knock the loot out of a rival's hands in front of a cop: you are wanted for it", { skip }, () => {
+  const sim = new Sim(7, arena), a = sim.addPlayer("Blake")!, b = sim.addPlayer("Tyson")!;
+  const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -7);
+  put(a, x, z); put(b, x - 0.9, z);
+  const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1)!;
+  loot.state = ItemState.Held; loot.owner = b.slot; b.held = loot.id; b.heat = 1; b.seenT = 1e9; // (the rival is already wanted: this is about the puncher)
+  sim.action(a.slot, { seq: 1, k: "punch", yaw: -Math.PI / 2 });
+  const ev: { t: string; why?: string; p?: number }[] = [];
+  for (let i = 0; i < 30; i++) { sim.pushInput(a.slot, { seq: sim.tick + 1 }); sim.pushInput(b.slot, { seq: sim.tick + 1 }); sim.step(); ev.push(...sim.drainEvents()); }
+  assert.equal(b.held, 0, "it was knocked out of their hands");
+  assert.ok(ev.some((e) => e.t === "seen" && e.why === "rob" && e.p === a.slot));
+  assert.equal(a.heat, 1);
+  assert.deepEqual(sim.check(), []);
+});

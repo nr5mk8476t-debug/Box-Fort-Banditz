@@ -191,6 +191,11 @@ export class Cops {
   private plan(c: Cop, x: number, z: number) {
     c.route = this.grid().path(c.x, c.z, x, z) ?? [[x, z]]; c.ri = 0;
   }
+  /** can any cop who is on his feet see this player right now? (his id, or -1) */
+  anySees(h: CopHost, p: { move: { x: number; y: number; z: number } }): number {
+    for (const c of this.list) if (c.mode !== CopMode.Down && this.sees(h, c, p)) return c.id;
+    return -1;
+  }
   /** can this cop see that player right now? */
   private sees(h: CopHost, c: Cop, p: { move: { x: number; y: number; z: number } }): boolean {
     const dx = p.move.x - c.x, dz = p.move.z - c.z, d = Math.hypot(dx, dz);

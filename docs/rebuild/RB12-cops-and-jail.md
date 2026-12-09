@@ -96,3 +96,14 @@ Waiting = out the front after 20 s with none.
   - cops and shop staff don't climb stairs; upstairs you can't be grabbed, but heat doesn't cool in the station;
   - the desk sergeant "sees" a theft upstairs as if it were on his floor (the alarm still goes);
   - the chief never wakes.
+
+## Stage 4: the other ways to be wanted, and the board (done)
+| What | Seen by | Heat |
+|---|---|---|
+| Hitting a passer-by | another passer-by within 14 m with a clear view, or any cop | +1 |
+| Shop goods in your hands | a cop (not in your pockets; not while still in that shop) | +1 |
+| Knocking loot out of a rival | a cop | +1 |
+| Punching a cop | (he noticed) | +2 |
+
+At most one report every 4 s for the same player. The MOST WANTED board hangs behind the reception desk and lists
+whoever has stars, most wanted first.

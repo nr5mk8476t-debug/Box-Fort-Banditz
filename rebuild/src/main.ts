@@ -355,6 +355,14 @@ function onEvent(e: SimEvent) {
     if (e.p === me) closeLock();
     if (e.p === me) { sfx.unlock(); toast(e.how === "served" ? "Time served. Off you go, and behave." : "You're out the back. Still wanted: leg it.", "#5fc35f"); }
   }
+  else if (e.t === "scare") { for (const id of e.ids) walkers.scare(id, e.tick); }
+  else if (e.t === "seen") {
+    if (e.p === me) {
+      sfx.whistle(0.6);
+      pop(e.by === "cop" ? "OI!" : "SOMEBODY SAW THAT!", "#3f8fff");
+      toast(e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit that passer-by. WANTED." : "Somebody saw you hit that passer-by and called the police. WANTED.") : e.why === "loot" ? "A cop has spotted the stolen goods in your hands. WANTED. (What's in your pockets is hidden.)" : "A cop saw you rob them. WANTED.", "#1f6fb5");
+    }
+  }
   else if (e.t === "npc") {
     walkers.hit(e.id, e.tick);
     const g = gainAt({ x: e.x, y: 0, z: e.z });
@@ -527,6 +535,9 @@ let clockShown = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
+let forceMood = "";
+/** where the station's wanted board hangs (on the wall behind the reception desk, facing the doors) */
+const wantedAt = (() => { const st = PLACED.find((s) => s.plan === STATION); if (!st) return null; const [x, z] = toWorld(st, 18.6, 7.22); return { x, z, yaw: toYaw(0, -1, st) }; })();
 /** the chief of police: upstairs, asleep at his desk (RB12: "a useless chief") */
 { const st = PLACED.find((s) => s.plan === STATION); if (st) { const [x, z] = toWorld(st, CHIEF.u, CHIEF.v); staffExtra.push({ slot: 0, x, y: UP.y, z, yaw: toYaw(CHIEF.face[0], CHIEF.face[1], st), pitch: 0, speed: 0, flags: G0 | FLAG.crouching, held: 0, me: false, connected: true, outfit: "chief", key: 3000 }); } }
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
@@ -591,6 +602,7 @@ function frame(now: number) {
     d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
     d.speed = now - cv.at > 200 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 ? 0 : COPS.jog;
     d.flags = cv.mode === 5 ? G0 | FLAG.knocked : G0;
+    d.pose = { mood: cv.mode >= 1 && cv.mode <= 4 ? "angry" : "calm" };
     const cam = view.camera.position;
     if (Math.hypot(d.x - cam.x, d.z + cam.z) < 95) extras.push(d); // (a bean is the costly thing in a frame: only the ones near enough to see)
   }
@@ -602,6 +614,11 @@ function frame(now: number) {
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
     d.speed = sv.mode === 1 ? STAFF.speed : sv.mode === 2 ? STAFF.walk : 0;
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
+    d.pose = { mood: sv.mode === 1 ? "angry" : "calm" };
+  }
+  if (session && wantedAt) { // the MOST WANTED board in the police station's reception
+    const rows = session.roster.map((r) => ({ name: r.name, n: session!.wanted[r.slot] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
+    view.board("wanted", wantedAt.x, 1.75, wantedAt.z, wantedAt.yaw, 2.9, 1.26, "MOST WANTED", rows.length ? rows.map((r) => `${r.name.toUpperCase().slice(0, 12)} ${"★".repeat(r.n)}`) : ["NOBODY.", "(SUSPICIOUS.)"]);
   }
   if (lockUi.open) { if (jailLeft() <= 0) closeLock(); else lockUi.update(dt, jailLeft(), ((session?.latest?.tick ?? lockTick) - lockTick) / 60); }
   if (session) { const left = session.inv.jail > 0 ? Math.max(0, Math.ceil(session.inv.jail - ((session.latest?.tick ?? 0) - session.inv.jailAt) / 60)) : 0, je = $("jailed"), jt = left ? `IN THE CELL · 0:${String(left).padStart(2, "0")}` : ""; if (je.textContent !== jt) { je.textContent = jt; je.classList.toggle("hidden", !left); } }
@@ -625,6 +642,7 @@ function frame(now: number) {
     clockShown = true;
   }
   if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); }
+  if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
@@ -835,6 +853,9 @@ if (TEST || SHOT) {
     pratfall: () => view.pratfall,
     map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
+    /** (RB13) pictures: give every face that isn't a player's this mood ("" = as the game says) */
+    mood: (m: string) => { forceMood = m; },
+    posts: () => KEEPERS.map((k) => ({ x: k.x, z: k.z, yaw: k.yaw })),
     /** (RB12) make a player wanted; where the police are; who is in the cell */
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
     cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z })) : []),

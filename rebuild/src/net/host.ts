@@ -1,6 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
+import { starsOf } from "../sim/cops.js";
 import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent } from "../sim/sim.js";
 import type { Material } from "../sim/loot.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
@@ -28,7 +29,9 @@ export type HostMsg =
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
   | { t: "staff"; s: number[][] }
   /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
-  | { t: "cops"; c: number[][] };
+  | { t: "cops"; c: number[][] }
+  /** everyone's wanted stars, by slot (for the board in the police station): sent when it changes */
+  | { t: "wanted"; w: number[] };
 
 function newToken(): string {
   const b = new Uint8Array(12);
@@ -42,6 +45,7 @@ export class HostSession {
   readonly stats = { out: 0, in: 0 };
   private holdTicks: number;
   private staffSent = 0;
+  private wantedSent = "";
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
@@ -152,6 +156,8 @@ export class HostSession {
       const r2 = (v: number) => Math.round(v * 100) / 100;
       const on = sim.staff.list.filter((st) => st.moved > this.staffSent || (everything && st.mode !== 0));
       if (on.length) this.all({ t: "staff", s: on.map((st) => [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
+      { const w = [0, 1, 2, 3].map((s) => { const p = sim.players.get(s); return p && p.jailT <= 0 ? starsOf(p.heat) : 0; }), key = w.join("");
+        if (key !== this.wantedSent || (everything && key !== "0000")) { this.wantedSent = key; this.all({ t: "wanted", w }); } }
       const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode]) });
       this.staffSent = sim.tick;

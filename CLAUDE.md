@@ -206,8 +206,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     ceiling (with the stairwell's hole), the closed part of the upper storey and the roof. `station.ts`: `UP`,
     `CHIEF`. The layout checks and the staff's eyes ignore anything with `y >= 1.9`. Cops don't do stairs
     (`Cops.sees` is false above 2.4 m) and heat doesn't cool inside the station (`nick`). `__rb.place(slot, x, z, y)`.
-  - Next: stage 4 (the other heat sources: hitting a passer-by, a cop seeing stolen loot, robbing a player; the
-    wanted board's faces). Open for Blake: the questions at the end of the RB12 doc.
+  - Stage 4 (done): `Sim.report` (heat +1, event `seen`: `why` hit / loot / rob, `by` cop / walker; `SimPlayer.seenT`
+    spaces them out), `Cops.anySees`, the `wanted` message (everyone's stars) and `View.board` (a painted card whose
+    words change: the MOST WANTED board). Open for Blake: the questions at the end of the RB12 doc.
+- **RB13 (done): faces and expressions** (Blake: the passers-by were "creepy"). `render/bean.ts`: everyone but the
+  players has big eyes, brows, a smile and cheeks on face bones (`browL`, `browR`, `eyes`, `smile`, `gasp`);
+  `Pose.mood` = calm / scared / angry / dizzy (`MOODS`); knocked flat is always dizzy. The face's small parts are
+  added AFTER `withInk` (no outline shell: at 3 cm it swamps them). Passers-by: `Crowd.scare(i, tick)` (they hurry:
+  their own clock runs ahead), `WalkerAt.mood`, `Sim.fright` and the `scare` event. `node tests/rb-face-shots.mjs
+  <dir>`; test hook `__rb.mood("angry")`.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

@@ -49,6 +49,32 @@ async function loadGeometry(loader: GLTFLoader, url: string): Promise<THREE.Buff
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  /** (RB13) boards whose words change during a match (the police station's MOST WANTED): a painted card each */
+  private boards = new Map<string, { mesh: THREE.Mesh; ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; text: string }>();
+  board(id: string, x: number, y: number, z: number, yaw: number, w: number, h: number, title: string, lines: string[]) {
+    let b = this.boards.get(id);
+    if (!b) {
+      const cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.round((512 * h) / w);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+      mesh.position.set(x, y, rz(z)); mesh.rotation.y = ryaw(yaw);
+      this.scene.add(mesh);
+      b = { mesh, ctx: cv.getContext("2d")!, tex, text: "" };
+      this.boards.set(id, b);
+    }
+    const text = title + "|" + lines.join("|");
+    if (text === b.text) return;
+    b.text = text;
+    const g = b.ctx, W = g.canvas.width, H = g.canvas.height;
+    g.fillStyle = "#f1e2b6"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#c8351f"; g.fillRect(0, 0, W, 54);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#f7f2e6"; g.font = '36px "Bungee", "Arial Black", sans-serif'; g.fillText(title, W / 2, 29);
+    g.fillStyle = "#1b1420"; g.font = `${lines.length > 2 ? 30 : 36}px "Bungee", "Arial Black", sans-serif`;
+    const step = (H - 64) / Math.max(1, lines.length);
+    lines.forEach((l, i) => g.fillText(l, W / 2, 62 + step * (i + 0.5), W - 24));
+    b.tex.needsUpdate = true;
+  }
   readonly camera = new THREE.PerspectiveCamera(76, 1, 0.08, 800);
   night = false;
   /** 0 = first person .. 1 = the pratfall cam (third person) */

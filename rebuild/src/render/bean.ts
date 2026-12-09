@@ -8,9 +8,15 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 
 export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief";
-const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6 } as const;
-const PARENT = [-1, 0, 1, 1, 1, 0, 0];
-const REST: [number, number, number][] = [[0, 0, 0], [0, 0.5, 0], [0, 1.25, 0], [0.33, 1.1, 0], [-0.33, 1.1, 0], [0.13, 0.5, 0], [-0.13, 0.5, 0]];
+// (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
+//  the smile, and the round mouth of a gasp)
+const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
+const PARENT = [-1, 0, 1, 1, 1, 0, 0, 2, 2, 2, 2, 2];
+const FACE = { eyeX: 0.082, eyeY: 1.462, browY: 1.535, mouthY: 1.352, z: 0.186 };
+const REST: [number, number, number][] = [[0, 0, 0], [0, 0.5, 0], [0, 1.25, 0], [0.33, 1.1, 0], [-0.33, 1.1, 0], [0.13, 0.5, 0], [-0.13, 0.5, 0],
+  [FACE.eyeX, FACE.browY, FACE.z], [-FACE.eyeX, FACE.browY, FACE.z], [0, FACE.eyeY, FACE.z], [0, FACE.mouthY, FACE.z], [0, FACE.mouthY - 0.004, FACE.z]];
+/** how a face looks (everyone but the players, who wear a mask and a grin) */
+export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
@@ -58,7 +64,7 @@ const cache = new Map<Outfit, THREE.BufferGeometry>();
 export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   const hit = cache.get(outfit);
   if (hit) return hit;
-  const s = STYLE[outfit], p = new Parts();
+  const s = STYLE[outfit], p = new Parts(), f = new Parts(); // (f: the face's small parts, which get NO ink outline: at 3 cm it would swamp them)
   const ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   const T = s.teamBody ? 0.5 : 1; // alpha 0.5 = takes the player's colour
   const INKC = 0x1b1420;
@@ -79,14 +85,30 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   // the head: a ball, dot eyes
   p.add(ball, trs(0, 1.43, 0, 0, 0, 0, 0.21, 0.205, 0.2), s.skin, B.head);
   if (s.mask) p.add(ball, trs(0, 1.455, 0.035, 0, 0, 0, 0.214, 0.062, 0.185), INKC, B.head); // the bandit mask, right round
-  for (const sx of [1, -1]) {
-    if (s.mask) p.add(ball, trs(0.078 * sx, 1.457, 0.183, 0, 0, 0, 0.046, 0.05, 0.03), 0xffffff, B.head);
-    if (!s.shades) p.add(ball, trs(0.078 * sx, 1.455, s.mask ? 0.2 : 0.185, 0, 0, 0, 0.026, 0.032, 0.022), INKC, B.head);
+  if (s.mask) {
+    for (const sx of [1, -1]) { p.add(ball, trs(0.078 * sx, 1.457, 0.183, 0, 0, 0, 0.046, 0.05, 0.03), 0xffffff, B.head); p.add(ball, trs(0.078 * sx, 1.455, 0.2, 0, 0, 0, 0.026, 0.032, 0.022), INKC, B.head); }
+    p.add(box, trs(0, 1.345, 0.185, 0, 0, 0, 0.12, 0.025, 0.03), 0xffffff, B.head); // a toothy grin
+  } else {
+    // (RB13, Blake: "make the pedestrians a little less creepy... add some expressions": big friendly cartoon eyes,
+    //  eyebrows, a proper smile, rosy cheeks. The brows, eyes and mouth hang on their own bones.)
+    for (const sx of [1, -1]) {
+      if (!s.shades) {
+        f.add(ball, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.02, 0, 0, 0, 0.06, 0.07, 0.03), INKC, B.eyes); // (its own thin dark rim)
+        f.add(ball, trs(FACE.eyeX * sx, FACE.eyeY, FACE.z - 0.012, 0, 0, 0, 0.052, 0.062, 0.03), 0xffffff, B.eyes);
+        f.add(ball, trs(FACE.eyeX * sx - 0.006 * sx, FACE.eyeY - 0.004, FACE.z + 0.012, 0, 0, 0, 0.024, 0.03, 0.014), INKC, B.eyes);
+        f.add(ball, trs(FACE.eyeX * sx - 0.014 * sx + 0.008, FACE.eyeY + 0.012, FACE.z + 0.022, 0, 0, 0, 0.009, 0.01, 0.006), 0xffffff, B.eyes); // a glint
+      }
+      f.add(box, trs(FACE.eyeX * sx, FACE.browY + (s.shades ? 0.02 : 0), FACE.z + 0.012, 0, 0, 0, 0.082, 0.022, 0.024), INKC, sx > 0 ? B.browL : B.browR);
+      f.add(ball, trs(0.138 * sx, 1.385, 0.138, 0, 0, 0, 0.036, 0.026, 0.02), 0xf08a8a, B.head); // a rosy cheek
+    }
+    if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
+    if (s.tash) p.add(box, trs(0, 1.385, 0.2, 0, 0, 0, 0.17, 0.036, 0.04), 0x4a3320, B.head);
+    if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.2, 6, 14), trs(FACE.eyeX, FACE.eyeY, FACE.z + 0.02, 0, 0, 0, 0.062, 0.07, 0.05), 0xc9a227, B.head); }
+    // the smile: the bottom half of a ring (turned over, it's a frown); and the round mouth of a gasp, shut to nothing until wanted
+    f.add(new THREE.TorusGeometry(1, 0.2, 5, 10, Math.PI), trs(0, FACE.mouthY + 0.026, FACE.z + 0.006, 0, 0, Math.PI, 0.062, 0.046, 0.05), INKC, B.smile);
+    f.add(ball, trs(0, FACE.mouthY - 0.004, FACE.z + 0.004, 0, 0, 0, 0.046, 0.056, 0.02), INKC, B.gasp);
+    f.add(ball, trs(0, FACE.mouthY - 0.008, FACE.z + 0.012, 0, 0, 0, 0.034, 0.042, 0.016), 0x8e2a2a, B.gasp);
   }
-  if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
-  if (s.tash) p.add(box, trs(0, 1.36, 0.195, 0, 0, 0, 0.17, 0.04, 0.04), 0x4a3320, B.head);
-  if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.22, 6, 14), trs(0.078, 1.455, 0.2, 0, 0, 0, 0.05, 0.05, 0.05), 0xc9a227, B.head); }
-  p.add(box, trs(0, 1.345, 0.185, 0, 0, 0, s.mask ? 0.12 : 0.09, 0.025, 0.03), s.mask ? 0xffffff : 0x8a3a2a, B.head); // a grin (players: a toothy one)
   // the hat
   if (s.hat === "beanie") {
     p.add(half, trs(0, 1.5, -0.005, -0.12, 0, 0, 0.222, 0.2, 0.215), s.hatCol, B.head, 0.5);
@@ -104,13 +126,26 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
     p.add(cyl, trs(0, 1.65, 0, 0, 0, 0, 0.16, 0.05, 0.16), 0xc9a227, B.head);
   } else p.add(ball, trs(0, 1.56, -0.05, 0, 0, 0, 0.225, 0.14, 0.2), 0x5a3a24, B.head); // no hat: a mop of hair
   for (const g of [ball, cap, box, cyl, half]) g.dispose();
-  const out = withInk(p.build(), INK);
+  // the inked body, then the face's parts added as they are (ink = 0: drawn as surface, no outline shell)
+  const inked = withInk(p.build(), INK), fg = f.build(), nf = fg.getAttribute("position").count;
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(inked.attributes)) {
+    const A = inked.getAttribute(name), Fa = name === "ink" ? null : fg.getAttribute(name), size = A.itemSize;
+    const arr = new (name === "skinIndex" ? Uint16Array : Float32Array)((A.count + nf) * size);
+    arr.set(A.array as ArrayLike<number>);
+    if (Fa) arr.set(Fa.array as ArrayLike<number>, A.count * size);
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  inked.dispose(); fg.dispose();
+  out.computeBoundingSphere(); out.computeBoundingBox();
   out.userData.triangles = out.getAttribute("position").count / 3;
   cache.set(outfit, out);
   return out;
 }
 
-export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number }
+export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood }
+/** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */
+const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7] };
 
 export class Bean {
   readonly mesh: THREE.SkinnedMesh;
@@ -121,6 +156,7 @@ export class Bean {
   /** one-off moves (seconds since each began; a big number = not happening): set by `cue` */
   private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
   private fist = 1; private wasSliding = false;
+  private face = [0, 0, 1, 1, 0];
 
   /** Start a one-off move: a punch (fists alternate), a throw, taking a hit, a bonk off a wall. */
   cue(what: "punch" | "throw" | "hit" | "bonk") {
@@ -159,6 +195,16 @@ export class Bean {
     this.wasSliding = s.sliding;
     const ph = this.phase, sw = Math.sin(ph) * (0.85 + 0.45 * run) * move, k = 1 - this.down, t = this.t;
     for (let i = 0; i < b.length; i++) { b[i].rotation.set(0, 0, 0); b[i].scale.set(1, 1, 1); }
+    { // the face: eased towards its mood; a blink now and then
+      const want = MOODS[s.knocked ? "dizzy" : s.mood ?? "calm"], f = this.face;
+      for (let i = 0; i < 5; i++) f[i] = ease(f[i], want[i], 11);
+      const blink = (t * 0.37 + this.phase * 0.01) % 1 < 0.035 && f[2] < 1.1 ? 0.12 : 1;
+      for (const [brow, sgn] of [[B.browL, 1], [B.browR, -1]] as const) { b[brow].position.y = FACE.browY - REST[B.head][1] + f[0]; b[brow].rotation.z = -sgn * f[1]; }
+      b[B.eyes].scale.set(0.94 + f[2] * 0.06, f[2] * blink, 1);
+      const sm = Math.abs(f[3]);
+      b[B.smile].scale.set(0.3 + sm * 0.7, Math.max(0.001, sm), Math.max(0.001, sm)); b[B.smile].rotation.z = f[3] < 0 ? Math.PI : 0;
+      b[B.gasp].scale.set(Math.max(0.001, f[4]), Math.max(0.001, f[4] * (1 + Math.sin(t * 14) * 0.06)), Math.max(0.001, f[4]));
+    }
     b[B.body].position.z = 0;
     const bounce = Math.abs(Math.sin(ph)) * 0.08 * move * k, breathe = Math.sin(t * 2.3) * 0.02, drop = this.squat * 0.2;
     // the bean: bounces, waddles side to side, leans into a run and back under a load, squashes as it lands each step

@@ -8,7 +8,7 @@ import { FLAG } from "./net/codec.js";
 const OUTFITS: Outfit[] = ["keeper", "repair", "attendant", "posh", "keeper", "attendant"];
 /** how many are drawn at once, and from how far */
 export const AMBIENT = { most: 14, reach: 70, count: CROWD_COUNT };
-const all: (WalkerAt & { d: number; id: number })[] = Array.from({ length: CROWD_COUNT }, (_, id) => ({ x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0, d: 0, id }));
+const all: (WalkerAt & { d: number; id: number })[] = Array.from({ length: CROWD_COUNT }, (_, id) => ({ x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0, mood: 0, d: 0, id }));
 const near: (typeof all)[number][] = [];
 
 /** Add the passers-by near (cx, cz) at this tick to the list of people to draw. */
@@ -22,6 +22,6 @@ export function ambient(crowd: Crowd, tick: number, cx: number, cz: number, into
   near.sort((p, q) => p.d - q.d);
   for (let i = 0; i < Math.min(AMBIENT.most, near.length); i++) {
     const n = near[i];
-    into.push({ slot: n.look % 4, x: n.x, y: 0, z: n.z, yaw: n.yaw, pitch: 0, speed: n.speed, flags: n.down ? flags | FLAG.knocked : flags, held: 0, me: false, connected: true, outfit: OUTFITS[n.look % OUTFITS.length], key: 1000 + n.id });
+    into.push({ slot: n.look % 4, x: n.x, y: 0, z: n.z, yaw: n.yaw, pitch: 0, speed: n.speed, flags: n.down ? flags | FLAG.knocked : flags, held: 0, me: false, connected: true, outfit: OUTFITS[n.look % OUTFITS.length], key: 1000 + n.id, pose: { mood: n.mood === 1 ? "scared" : n.mood === 2 ? "angry" : "calm" } });
   }
 }

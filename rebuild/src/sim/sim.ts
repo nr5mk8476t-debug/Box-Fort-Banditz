@@ -78,6 +78,8 @@ export interface SimPlayer {
   jailT: number;
   /** the cell's lock, once you've started on it, and the tick its clock started */
   lock: LockRun | null; lockT0: number;
+  /** the tick before which nothing more is reported about you */
+  seenT: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -121,6 +123,9 @@ export type SimEvent =
   /** the cell's lock: a player starts on it (the lock's seed and the tick its clock starts), and what a press did */
   | { t: "lock"; p: number; seed: number; tick: number }
   | { t: "lockr"; p: number; r: "guard" | "solved" }
+  /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
+  | { t: "scare"; ids: number[]; tick: number }
+  | { t: "seen"; p: number; why: "hit" | "loot" | "rob"; by: "cop" | "walker" }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -225,7 +230,34 @@ export class Sim {
   private walker: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
   private floor(i: number, by: number, how: "punch" | "slide") {
     const w = this.crowd.at(i, this.tick, this.walker), x = w.x, z = w.z;
-    if (this.crowd.hit(i, this.tick)) this.events.push({ t: "npc", id: i, by, how, tick: this.tick, x, z });
+    if (!this.crowd.hit(i, this.tick)) return;
+    this.events.push({ t: "npc", id: i, by, how, tick: this.tick, x, z });
+    // (RB13) the others nearby take fright; and if one of them (or a cop) saw who did it, it's reported
+    const near = this.fright(x, z, i), p = this.players.get(by);
+    if (!p) return;
+    let saw = near.some((j) => { const o = this.crowd.at(j, this.tick, this.walker); return !walled(this.arena, o.x, o.z, p.move.x, p.move.z, 1.3); });
+    if (!saw) for (let j = 0; j < CROWD_COUNT && !saw; j++) { if (j === i) continue; const o = this.crowd.at(j, this.tick, this.walker); saw = !o.down && Math.hypot(o.x - x, o.z - z) < CROWD.witness && !walled(this.arena, o.x, o.z, p.move.x, p.move.z, 1.3); }
+    const cop = this.cops.anySees(this, p);
+    if (saw || cop >= 0) this.report(p, CROWD.heat, "hit", cop >= 0 ? "cop" : "walker");
+  }
+  /** Everyone on the pavement near (x, z) takes fright (the ones who did are returned; everybody is told). */
+  private fright(x: number, z: number, not = -1): number[] {
+    const ids: number[] = [];
+    if (MAP !== "city") return ids;
+    for (let j = 0; j < CROWD_COUNT; j++) {
+      if (j === not) continue;
+      const o = this.crowd.at(j, this.tick, this.walker);
+      if (!o.down && Math.abs(o.x - x) < CROWD.scareNear && Math.abs(o.z - z) < CROWD.scareNear && this.crowd.scare(j, this.tick)) ids.push(j);
+    }
+    if (ids.length) this.events.push({ t: "scare", ids, tick: this.tick });
+    return ids;
+  }
+  /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
+  private report(p: SimPlayer, heat: number, why: "hit" | "loot" | "rob", by: "cop" | "walker") {
+    if (p.jailT > 0 || this.tick < p.seenT) return;
+    p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
+    p.heat = Math.min(COPS.heatMax, p.heat + heat); p.invRev++;
+    this.events.push({ t: "seen", p: p.slot, why, by });
   }
   /** the shops' keepers and guards (RB8) */
   readonly staff = new Staff();
@@ -290,7 +322,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -552,6 +584,7 @@ export class Sim {
     const offBalance = v.slideT > 0 || !v.grounded;
     let ko = false;
     if (best.hits >= PUNCH.count || offBalance) ko = this.knock(best, PUNCH.down);
+    const robbed = best.held > 0 || best.pockets.length > 0;
     if (!ko && best.held) { // what was in their hands pops out
       this.unclaim(best);
       const it = this.item(best.held)!;
@@ -560,7 +593,9 @@ export class Sim {
       it.vx += (dx / l) * 2; it.vz += (dz / l) * 2;
       this.carry(best);
     }
-    if (ko) p.punchCd = PUNCH.afterKo;
+    if (ko) { p.punchCd = PUNCH.afterKo; this.fright(v.x, v.z); }
+    // (RB13) knocking the loot out of a rival in front of a cop is a crime like any other
+    if (robbed && (ko || !best.held) && this.cops.anySees(this, p) >= 0) this.report(p, 1, "rob", "cop");
     this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, blocked: false, item: 0 });
   }
 
@@ -700,6 +735,13 @@ export class Sim {
     this.staff.step(this);
     this.night = MAP === "city" && timeOfDay(this.tick).night;
     this.cops.step(this);
+    // (RB13) a cop who sees you carrying shop goods in your HANDS comes after you (what's in your pockets is hidden)
+    if (this.cops.list.length && this.tick % 15 === 0) for (const p of this.players.values()) {
+      if (!p.connected || !p.held || p.heat > 0 || p.jailT > 0 || this.tick < p.seenT) continue;
+      const it = this.item(p.held)!, shop = this.staff.shopAt(it.homeX, it.homeZ, 0.4);
+      if (shop < 0 || this.staff.shopAt(p.move.x, p.move.z, 0.5) === shop) continue; // (not shop goods; or still in the shop: that's the keeper's business)
+      if (this.cops.anySees(this, p) >= 0) this.report(p, 1, "loot", "cop");
+    }
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
   }
 
@@ -726,6 +768,7 @@ export class Sim {
         const side = across >= 0 ? 1 : -1;
         m.vx = fx * CARS.launch + fz * side * 2.5; m.vz = fz * CARS.launch - fx * side * 2.5; m.vy = CARS.up; m.grounded = false;
         this.events.push({ t: "splat", p: p.slot, car: i });
+        this.fright(m.x, m.z);
       }
     }
   }

@@ -2,6 +2,31 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB13: friendlier faces with expressions; RB12 stage 4: more ways to be wanted, the wanted board (2026-12-09)
+
+Blake: "finish stage 4. Can you make the pedestrians a little less creepy, adjust their faces a bit and... add some
+expressions to their face, say when they get hit, their face turns frightened, or angry." His picks: big friendly
+cartoon eyes; everyone but the players; all four reactions.
+- **New faces** (passers-by, shop staff, guards, cops, the chief): big white eyes with a pupil and a glint,
+  eyebrows, a curved smile, rosy cheeks, a blink. Players keep the mask and grin.
+- **Expressions:** calm (a smile), scared (wide eyes, raised brows, a gasp), angry (lowered brows, a frown), dizzy
+  (squinting, when knocked flat). The brows, eyes and mouth are on bones of their own, so it is still one mesh and
+  one draw a person.
+- **Passers-by react:** one who is hit looks shocked on the floor and glares at the world for 5 s once up. Others
+  within 9 m of a knock-down or a car splat take fright and hurry off along the pavement at twice the speed for 4 s.
+- **Cops and staff** look angry while they're after someone, and dizzy when punched.
+- **Stage 4, the other ways to be wanted:**
+  - hit a passer-by where another passer-by (within 14 m, in sight) or a cop can see: heat +1;
+  - a cop sees shop goods in your HANDS (pockets are hidden; inside the shop it's the keeper's business): heat +1;
+  - knock the loot out of a rival in front of a cop: heat +1.
+  Each at most once every 4 s for the same player. You're told what was seen and by whom.
+- **The MOST WANTED board** in the station's reception shows who is wanted right now, with their stars.
+- Still one mesh a person; every machine agrees where a frightened passer-by is (the host says who and when).
+- Tests: 211 headless pass (106 yard + 105 city; 3 new); the browser police check passes; pictures of the faces:
+  `node tests/rb-face-shots.mjs <dir>`.
+- **Cost (software renderer, relative):** a person's face adds about 1,300 triangles (no outline shell on the small
+  parts). The two-browser e2e had NOT been rerun when this was committed.
+
 ## RB12 (stage 3): the stairs and the chief's office (2026-12-09)
 
 Blake: "A chief's office upstairs overlooking outside." His pick: real stairs you walk up.
