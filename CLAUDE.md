@@ -222,6 +222,18 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   haven't touched carry on with their day. The roundabout view is 627k triangles (budget 700k): loot is no longer
   drawn from a high camera unless the roofs are off; the face's small parts are low-detail balls (`dot`). To find
   what a view costs: `__rb.meshes()`.
+- **RB15 (in progress): the BUY stall and DIRTY TRICKS.** Blake's answers: `docs/rebuild/RB15-buy-stall.md`.
+  Stage 1 (done): RITA'S GEAR at the BUY stall. `rebuild/src/sim/gear.ts` (`GEAR`: id, name, slot, price, stock;
+  `BIT`; `GEAR_FX`: every number). `SimPlayer.gear` is a set of bits, `spent` what they've paid; action `buy` (the
+  item's number in `GEAR`, from 1); `Sim.stock` / `shopRev`, restocked when the day changes (event `restock`);
+  events `buy`. The gear rides in `inv`, the stock in a `shop` message. MOVEMENT gear is applied in
+  `sim/rules.ts` `stepPlayer(s, inp, arena, gear)`: the host and `ClientSession` both pass it. CARRYING gear is in
+  `Sim.carry` / `canTake` (the sack's one hand-sized thing lives in `pockets`: `small()` and `sacked()` tell them
+  apart). `MapMeta.buyPad` / `buyKeeper` (city only). The card is `#shop` (`openShop`, `drawShop` in `main.ts`).
+  Tests: `test/gear.test.ts` (city only); `node tests/rb-shop-shots.mjs <dir>`; hooks `__rb.cash`, `__rb.shop`.
+  - Next: stage 2, DIRTY TRICKS (a shifty man in a long coat down a low-district alley near the roundabout, always
+    open: banana peels, the rubber chicken, a bag of marbles, the air horn; cheap, used up; one weapon at a time);
+    stage 3, the shopping trolley. Fort TRAPS come with the night raids, not now.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

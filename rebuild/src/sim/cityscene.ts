@@ -150,7 +150,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   });
   // the market: four stalls round the plaza, each with its back to an avenue and its counter to the middle
   const STALL: Record<string, [string, string, Mat]> = { sell: ["SELL", "#c8351f", "canvasRed"], buy: ["BUY", "#1f6fb5", "island"], craft: ["CRAFT", "#8a6a12", "gold"], scrap: ["SCRAP", "#3a3640", "metal"] };
-  let sellPad = { x: 0, z: 0, r: 2.3 };
+  let sellPad = { x: 0, z: 0, r: 2.3 }, buyPad = { x: 0, z: 0, r: 2.3 }, buyKeeper = { x: 0, z: 0, yaw: 0 };
   for (const st of plan.stalls) {
     const [word, ink, cloth] = STALL[st.id];
     // which way it faces (toward the middle), and a turn of its pieces to match
@@ -167,6 +167,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const [px, pz] = T(0, -3.2);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(P("box", px + Math.cos(a) * 2.3, 0.032, pz + Math.sin(a) * 2.3, 0.75, 0.012, 0.16, i % 2 ? "tape" : cloth, { ry: -a + Math.PI / 2, flat: true, wonk: 0 })); }
     if (st.id === "sell") sellPad = { x: px, z: pz, r: 2.3 };
+    if (st.id === "buy") { buyPad = { x: px, z: pz, r: 2.3 }; const [kx, kz] = T(0, 0.95); buyKeeper = { x: kx, z: kz, yaw: Math.atan2(fx, fz) }; }
   }
   add(P("box", 0, 0.12, 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
 
@@ -656,7 +657,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
 
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    sellPad, duckHome: { x: 0, z: 0 }, peels,
+    sellPad, buyPad, buyKeeper, duckHome: { x: 0, z: 0 }, peels,
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

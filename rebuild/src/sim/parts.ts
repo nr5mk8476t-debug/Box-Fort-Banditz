@@ -56,6 +56,8 @@ export interface MapMeta {
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];
   sellPad: { x: number; z: number; r: number };
+  /** (RB15) the BUY stall: where you stand to buy, and where its keeper stands (none on the yard map) */
+  buyPad?: { x: number; z: number; r: number }; buyKeeper?: { x: number; z: number; yaw: number };
   duckHome: { x: number; z: number };
   peels: { x: number; z: number }[];
   streetN: number; shopFront: number; laneN: number; south: number; east: number;

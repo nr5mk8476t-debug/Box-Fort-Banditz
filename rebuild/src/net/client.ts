@@ -19,7 +19,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number }
+export interface Inventory { held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number }
 
@@ -37,7 +37,9 @@ export class ClientSession {
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
-  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0 };
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0 };
+  /** the BUY stall's stock today, by GEAR's order */
+  stock: number[] = [];
   /** the police, by id (as the staff: where the host last said, and before that) */
   readonly cops = new Map<number, StaffView>();
   /** everyone's wanted stars, by slot */
@@ -94,7 +96,8 @@ export class ClientSession {
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0 };
+    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0 };
+    else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: performance.now() }); } }
     else if (m.t === "staff") {
@@ -148,7 +151,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena);
+    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.inv.gear);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -185,7 +188,7 @@ export class ClientSession {
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
-    this.lastStep = stepPlayer(this.me, inp, this.arena);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.inv.gear);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;

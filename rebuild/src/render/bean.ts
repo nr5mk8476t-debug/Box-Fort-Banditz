@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -32,6 +32,8 @@ const STYLE: Record<Outfit, Style> = {
   //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. RB14: and a badge on the chest, his exception to the rule, for the police only.)
   cop: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true },
   chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true, braid: true, tash: true },
+  // RITA, who runs the BUY stall (RB15): a cheery outdoors type in a bobble hat
+  hiker: { body: 0xe8822b, legs: 0x4a6a3a, skin: 0xe9b48a, shoes: 0x5a3a24, hat: "beanie", hatCol: 0x2f8f4e, teamBody: false, mask: false },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
 };
 

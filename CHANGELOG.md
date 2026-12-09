@@ -2,6 +2,27 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB15 (stage 1): the BUY stall: RITA'S GEAR (2026-12-09)
+
+Blake's picks: E opens a shop card; carrying gear and movement gear; kept for the match; dear; one carrying item and
+one movement item at a time; limited stock restocked each morning; a cheery outdoors type who can't be robbed.
+Weapons go to their own shady stall, DIRTY TRICKS (stage 2); the shopping trolley is stage 3.
+- **The BUY stall works.** Stand at it and press E: a card lists what RITA sells. Press 1 to 7 to buy.
+- **Carrying:** BACKPACK $180 (six pockets, not four); SWAG SACK $150 (a second hand-sized thing over your shoulder,
+  8% slower with it full); LIFTING BELT $260 (a heavy load slows you half as much; sprint with a heave).
+- **Movement:** RUNNING SHOES $200 (a sprint lasts about 13 s, not 8); SPRING BOOTS $280 (a 2.2 m jump, not 1.2 m);
+  KNEE PADS $160 (a faster, longer belly slide that bowls people over from further off); ROLLER SKATES $240 (22%
+  quicker on tarmac and paving, 28% slower on the roundabout's grass, and you roll on when you stop pushing).
+- **Rules:** two of each a day, restocked at dawn; buying another of the same sort REPLACES the one you have (no
+  refund); everyone is told who bought what.
+- What the movement gear does is run by the host AND by your own machine (`stepPlayer(..., gear)`), so it is
+  predicted like the rest of your movement.
+- Tests: 216 headless pass (106 yard + 110 city; 5 new in `rebuild/test/gear.test.ts`, each item's effect measured
+  with the real movement); in the browser (`node tests/rb-shop-shots.mjs`): the card, a purchase, six pockets on the
+  HUD, a 2.2 m jump; the two-browser e2e 64/64 and 65/65 at 110 ms.
+- **Cost:** one more person (RITA) and a 2D card. Nothing else is drawn.
+- Not yet: the gear isn't shown on your bean (no backpack on your back, no skates on your feet).
+
 ## RB14: Blake's calls on the police; the roundabout view back under budget (2026-12-09)
 
 Blake: "Yes have a badge on their chest... if a cop just sees you dragging loot it shouldn't trigger cops, but yeah

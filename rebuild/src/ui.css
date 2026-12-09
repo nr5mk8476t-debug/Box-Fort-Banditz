@@ -155,3 +155,18 @@ h2 { margin: 0; font: 400 28px "Bungee", sans-serif; }
 .jail-help { font: 700 15px "Nunito", sans-serif; color: #f3e2b8; text-shadow: 1px 1px 0 var(--ink); text-align: center; max-width: 92vw; }
 .jail-help b { color: #ffe14a; }
 body.picking #prompt, body.picking #charge, body.picking #cross { display: none !important; }
+
+/* RB15: the BUY stall's card */
+.shop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, 94vw); z-index: 15; pointer-events: none; font-weight: 800; }
+.shop.hidden { display: none; }
+.shop h2 { margin: 0 0 2px; font: 400 30px "Bungee", sans-serif; color: #1f6fb5; }
+.shop .says { margin: 0 0 10px; font-size: 14px; opacity: 0.8; }
+.shop .row { display: grid; grid-template-columns: 34px 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 8px; border-top: 2px dashed rgba(42, 38, 34, 0.2); }
+.shop .row kbd { font: 400 18px "Bungee", sans-serif; background: #1b1420; color: #f7f2e6; border-radius: 6px; padding: 2px 0; text-align: center; }
+.shop .row .name { font-size: 17px; } .shop .row .blurb { grid-column: 2 / 4; font-size: 13px; font-weight: 700; opacity: 0.75; }
+.shop .row .price { font: 400 18px "Bungee", sans-serif; color: #2f8f4e; }
+.shop .row.no { opacity: 0.45; } .shop .row.no .price { color: #c8351f; }
+.shop .row.own { background: rgba(47, 143, 78, 0.16); } .shop .row.own .price { color: #1b1420; }
+.shop .head { margin-top: 8px; font: 400 15px "Bungee", sans-serif; letter-spacing: 0.04em; color: #8a6a12; }
+.shop .foot { margin-top: 8px; font-size: 13px; opacity: 0.8; }
+body.shopping #prompt, body.shopping #cross { display: none !important; }

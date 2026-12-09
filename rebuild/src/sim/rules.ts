@@ -3,7 +3,9 @@
 import { stepMovement, groundHeightAt, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
-import { YARD } from "./scene.js";
+import { YARD, MAP } from "./scene.js";
+import { CITY } from "./city.js";
+import { BIT, GEAR_FX } from "./gear.js";
 import { SLIDE } from "./tune.js";
 
 /** Knockdowns have a budget (M1 proposal 6.3): 1.2 s down, then 2.5 s when nothing can knock you down again. */
@@ -12,7 +14,11 @@ export const SLIP = { down: 1.2, immune: 2.5, r: 0.5, skid: 0.6 };
 /** What happened this step, if anything: you slipped on a peel, belly-slid into a wall, or started a dive. */
 export type StepEvent = "" | "slip" | "bonk" | "dive" | "flop";
 
-export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout): StepEvent {
+/** (RB15) is this spot hard going for wheels: the grass and dirt of the roundabout's middle? */
+const soft = (x: number, z: number) => MAP === "city" && x * x + z * z < CITY.kerb * CITY.kerb && x * x + z * z > 12 * 12;
+
+/** `gear`: what the player has bought (sim/gear.ts bits). The host and the player's own machine pass the same. */
+export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0): StepEvent {
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
   const sp0 = Math.sqrt(s.vx * s.vx + s.vz * s.vz), dx0 = sp0 > 1e-6 ? s.vx / sp0 : Math.sin(inp.yaw), dz0 = sp0 > 1e-6 ? s.vz / sp0 : Math.cos(inp.yaw);
   let ev: StepEvent = "";
@@ -28,12 +34,27 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout): St
     ev = "flop";
   }
 
+  // ---- gear that changes the step itself (RB15)
+  const stamina0 = s.stamina, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
+  if (skates) s.carryMul = carry0 * (soft(s.x, s.z) ? GEAR_FX.skateSlow : GEAR_FX.skateFast);
   stepMovement(s, inp, arena);
+  s.carryMul = carry0;
+  // RUNNING SHOES: some of what the sprint cost comes back
+  if (gear & BIT.shoes && s.stamina < stamina0) s.stamina += (stamina0 - s.stamina) * GEAR_FX.shoesSave;
+  // SPRING BOOTS: a jump leaves the ground faster
+  if (gear & BIT.springs && wasGrounded && !s.grounded && inp.jump && s.vy > PLAYER.jumpSpeed * 0.9 && s.vy < PLAYER.jumpSpeed * 1.05) s.vy *= GEAR_FX.jump;
+  // ROLLER SKATES: stop pushing and you roll on
+  if (skates && s.grounded && wasGrounded && s.slideT <= 0 && s.knockT <= 0 && Math.abs(inp.mx) < 0.1 && Math.abs(inp.mz) < 0.1 && !soft(s.x, s.z)) {
+    const was = Math.sqrt(vx0 * vx0 + vz0 * vz0), now = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
+    if (was > 0.6 && now < was && now > was * 0.5) { s.vx = vx0 * GEAR_FX.coast; s.vz = vz0 * GEAR_FX.coast; } // (not into a wall: that stop is real)
+  }
 
   if (!wasSliding && ev === "" && s.slideT > 0 && slideLeft <= 0) {
     // THE DIVE: the faster you came in, the faster (and further) you go
-    const sp = Math.sqrt(s.vx * s.vx + s.vz * s.vz), want = Math.min(SLIDE.maxSpeed, sp0 * SLIDE.entryBoost);
+    const pads = (gear & BIT.pads) !== 0; // KNEE PADS: faster, and for longer
+    const sp = Math.sqrt(s.vx * s.vx + s.vz * s.vz), want = Math.min(SLIDE.maxSpeed, sp0 * SLIDE.entryBoost) * (pads ? GEAR_FX.slideSpeed : 1);
     if (sp > 1e-6) { s.vx *= want / sp; s.vz *= want / sp; }
+    if (pads) s.slideT *= GEAR_FX.slideTime;
     ev = "dive";
   } else if (wasSliding) {
     const sp1 = Math.sqrt(s.vx * s.vx + s.vz * s.vz);

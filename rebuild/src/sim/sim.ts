@@ -20,6 +20,7 @@ import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld } from "./shops.js";
 import { timeOfDay } from "./clock.js";
+import { GEAR, GEAR_FX, BIT } from "./gear.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
@@ -80,6 +81,8 @@ export interface SimPlayer {
   lock: LockRun | null; lockT0: number;
   /** the tick before which nothing more is reported about you */
   seenT: number;
+  /** (RB15) what you've bought at the BUY stall (sim/gear.ts bits), and what you've spent there */
+  gear: number; spent: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -91,7 +94,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -126,6 +129,9 @@ export type SimEvent =
   /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
   | { t: "scare"; ids: number[]; tick: number }
   | { t: "seen"; p: number; why: "hit" | "rob"; by: "cop" | "walker" }
+  /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
+  | { t: "buy"; by: number; gear: number }
+  | { t: "restock" }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -322,7 +328,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -376,6 +382,7 @@ export class Sim {
     else if (a.k === "salvage") this.salvage(p, n);
     else if (a.k === "punch") this.swing(p, Number(a.yaw));
     else if (a.k === "throw") this.throwIt(p, a);
+    else if (a.k === "buy") this.buy(p, n);
     else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
       if (p.jailT <= 0) return;
       const seed = 1 + Math.floor(this.rng() * 1e9);
@@ -396,7 +403,33 @@ export class Sim {
   }
   /** Is there room for this thing: a free pocket for small things, empty hands for the rest? */
   canTake(p: SimPlayer, it: SimItem): boolean {
-    return LOOT[it.kind].carry === "pocket" ? p.pockets.length < POCKETS : p.held === 0;
+    const c = LOOT[it.kind].carry;
+    if (c === "pocket") return this.small(p) < this.pocketsOf(p);
+    // (the SWAG SACK: with your hands full, one more hand-sized thing goes over your shoulder)
+    return p.held === 0 || (c === "hands" && (p.gear & BIT.sack) !== 0 && !this.sacked(p));
+  }
+  /** how many pockets this player has (the BACKPACK adds two) */
+  pocketsOf(p: SimPlayer): number { return p.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS; }
+  /** the small things in their pockets; the hand-sized thing in their sack (0 = none). Both are kept in `pockets`. */
+  private small(p: SimPlayer): number { let n = 0; for (const id of p.pockets) if (LOOT[this.item(id)!.kind].carry === "pocket") n++; return n; }
+  private sacked(p: SimPlayer): number { for (const id of p.pockets) if (LOOT[this.item(id)!.kind].carry !== "pocket") return id; return 0; }
+  /** the BUY stall's stock today (by GEAR's order), the day it was last filled, and a count that moves when it changes */
+  readonly stock: number[] = GEAR.map((g) => g.stock);
+  private stockDay = 1; shopRev = 1;
+  /** At the BUY stall: pay for a piece of gear. One carrying item and one movement item: a new one replaces the old. */
+  private buy(p: SimPlayer, n: number) {
+    const g = GEAR[n - 1], pad = YARD.buyPad;
+    if (!g || !pad || !inRing(p.move, pad) || p.jailT > 0) return;
+    const bit = 1 << (n - 1);
+    if (p.gear & bit || this.stock[n - 1] <= 0 || p.cash < g.price) return;
+    for (let i = 0; i < GEAR.length; i++) if (GEAR[i].slot === g.slot) p.gear &= ~(1 << i);
+    p.gear |= bit; p.cash -= g.price; p.spent += g.price; p.invRev++;
+    this.stock[n - 1]--; this.shopRev++;
+    // (what the old gear was holding has nowhere to go: it's put down)
+    for (let id = this.sacked(p); id && !(p.gear & BIT.sack); id = 0) { p.pockets.splice(p.pockets.indexOf(id), 1); this.release(p, this.item(id)!, 0.6); }
+    while (this.small(p) > this.pocketsOf(p)) { const k = p.pockets.findIndex((id) => LOOT[this.item(id)!.kind].carry === "pocket"), id = p.pockets[k]; p.pockets.splice(k, 1); this.release(p, this.item(id)!, -0.6); }
+    this.carry(p);
+    this.events.push({ t: "buy", by: p.slot, gear: n - 1 });
   }
 
   private claim(p: SimPlayer, itemId: number) {
@@ -432,7 +465,7 @@ export class Sim {
     const win = top.length === 1 ? top[0] : top[Math.floor(this.rng() * top.length)];
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
-    if (LOOT[it.kind].carry === "pocket") { it.state = ItemState.Pocket; w.pockets.push(it.id); }
+    if (LOOT[it.kind].carry === "pocket" || w.held !== 0) { it.state = ItemState.Pocket; w.pockets.push(it.id); } // (a pocket, or the sack)
     else { it.state = ItemState.Held; w.held = it.id; }
     w.invRev++;
     this.carry(w);
@@ -444,9 +477,10 @@ export class Sim {
 
   /** What's in your hands slows you (the client predicts with the same numbers: they ride in the move state). */
   private carry(p: SimPlayer) {
-    const tier = p.held ? CARRY[LOOT[this.item(p.held)!.kind].carry] : null;
-    p.move.carryMul = tier ? tier.speed : 1;
-    p.move.carryHeavy = !!tier && tier.noSprint;
+    const tier = p.held ? CARRY[LOOT[this.item(p.held)!.kind].carry] : null, belt = (p.gear & BIT.belt) !== 0;
+    // (the LIFTING BELT halves what a load costs you and lets you sprint with a heave; a full SWAG SACK slows you a little)
+    p.move.carryMul = (tier ? (belt ? 1 - (1 - tier.speed) * (1 - GEAR_FX.beltEase) : tier.speed) : 1) * (this.sacked(p) ? GEAR_FX.sackSlow : 1);
+    p.move.carryHeavy = !!tier && tier.noSprint && !(belt && LOOT[this.item(p.held)!.kind].carry === "heave");
     p.move.handsFull = !!tier;
   }
 
@@ -677,7 +711,7 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         const inp = p.queue.shift()!;
-        const ev = stepPlayer(p.move, inp, this.arena);
+        const ev = stepPlayer(p.move, inp, this.arena, p.gear);
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
           this.spill(p);
@@ -702,7 +736,7 @@ export class Sim {
         const v = b.move;
         if (b === a || !b.connected || v.knockT > 0 || v.immuneT > 0 || v.slideT > 0 || Math.abs(v.y - m.y) > 1) continue;
         const dx = v.x - m.x, dz = v.z - m.z, d = Math.sqrt(dx * dx + dz * dz);
-        if (d > SLIDE.bowlReach || dx * m.vx + dz * m.vz <= 0) continue;
+        if (d > SLIDE.bowlReach + (a.gear & BIT.pads ? GEAR_FX.bowlReach : 0) || dx * m.vx + dz * m.vz <= 0) continue;
         if (!this.knock(b, SLIDE.bowlDown)) continue;
         v.vx = m.vx * 0.5; v.vz = m.vz * 0.5;
         m.vx *= SLIDE.bowlKeep; m.vz *= SLIDE.bowlKeep;
@@ -733,7 +767,9 @@ export class Sim {
     }
     if (MAP === "city") { this.traffic(); this.skittles(); }
     this.staff.step(this);
-    this.night = MAP === "city" && timeOfDay(this.tick).night;
+    const tod = timeOfDay(this.tick);
+    this.night = MAP === "city" && tod.night;
+    if (tod.day !== this.stockDay) { this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     this.cops.step(this);
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
@@ -833,10 +869,13 @@ export class Sim {
     }
     const recs = new Set<number>();
     for (const p of ps) {
-      if (p.pockets.length > POCKETS) bad.push(`slot ${p.slot} has ${p.pockets.length} things in ${POCKETS} pockets`);
+      if (this.small(p) > this.pocketsOf(p)) bad.push(`slot ${p.slot} has ${this.small(p)} small things in ${this.pocketsOf(p)} pockets`);
+      if (p.pockets.length - this.small(p) > (p.gear & BIT.sack ? 1 : 0)) bad.push(`slot ${p.slot} has a hand-sized thing in a pocket and no sack for it`);
+      for (const slot of ["carry", "move"] as const) if (GEAR.filter((g, i) => g.slot === slot && p.gear & (1 << i)).length > 1) bad.push(`slot ${p.slot} has two ${slot} items`);
       if (new Set(p.pockets).size !== p.pockets.length) bad.push(`slot ${p.slot} has the same thing in two pockets`);
       const paid = this.ledger.filter((l) => l.slot === p.slot).reduce((s, l) => s + l.cash, 0);
-      if (paid !== p.cash) bad.push(`slot ${p.slot}: cash ${p.cash} but the ledger says ${paid}`);
+      if (paid - p.spent !== p.cash) bad.push(`slot ${p.slot}: cash ${p.cash} but the ledger says ${paid} earned and ${p.spent} spent`);
+      if (p.cash < 0) bad.push(`slot ${p.slot} is in debt`);
       for (const m of MATERIALS) {
         const got = this.ledger.filter((l) => l.slot === p.slot && l.salvaged).reduce((s, l) => s + (LOOT[l.kind].salvage[m] ?? 0), 0);
         if (got !== p.mats[m]) bad.push(`slot ${p.slot}: ${p.mats[m]} ${m} but the ledger says ${got}`);
