@@ -1055,6 +1055,8 @@ if (TEST || SHOT) {
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
     cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, riot: c.riot, car: c.car })) : []),
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
+    // every pedestrian right now: where, which way, and what they're doing (0 walk, 1 stand, 2 window, 3 in a shop, 4 chat)
+    walkers: () => { const t = session?.latest?.tick ?? 0, out = []; for (let i = 0; i < 84; i++) { const w = walkers.at(i, t, { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }); out.push({ id: i, x: w.x, z: w.z, yaw: w.yaw, doing: w.doing ?? 0, speed: w.speed }); } return out; },
     pcarsDrawn: () => pcarList.map((c) => ({ ...c })),
     pcars: () => (host ? host.sim.squad.cars.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, yaw: c.yaw })) : []),
     riotAt: (id: number, slot: number, x: number, z: number) => { const c = host?.sim.cops.list[id]; if (!c) return; c.x = x; c.z = z; c.mode = 2; c.target = slot; c.riot = true; c.armor = 1; c.zapCd = 0; c.rest = 0; c.blind = 0; c.t = 0; c.route = []; c.moved = host!.sim.tick; },

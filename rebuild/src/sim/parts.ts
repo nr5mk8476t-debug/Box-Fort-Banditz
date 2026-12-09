@@ -33,6 +33,8 @@ export interface Part {
   /** ground-level piece: no ground shading */
   flat?: boolean;
   /** an exact colour instead of the surface's usual one; no outline; which layer it's drawn in; which shop it belongs to */
+  /** (RB17) a HEAVY outline: building silhouettes, roof edges, awnings, big signs (Blake's three weights of line) */
+  bold?: boolean;
   /** (RB17) a wall's own colour that KEEPS its material's painted pattern (`color` loses it) */
   hue?: number;
   color?: number; noInk?: boolean; layer?: "roof" | "far"; tag?: string;

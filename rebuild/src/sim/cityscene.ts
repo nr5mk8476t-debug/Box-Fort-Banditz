@@ -4,6 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
+import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
@@ -292,6 +293,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       emitShop(s, out);
       continue;
     }
+    // (RB17 stage C) the benchmark block: BELL DELI, LAST STOP VIDEO and RIVET HARDWARE, in the new art direction
+    if (BENCH_ON && pl.kind !== "landmark" && inside(pl.poly, BENCH.x, BENCH.z)) { benchBlock(bounds(pl.poly), add, prism, pools, rng); continue; }
     const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {
@@ -345,8 +348,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       : [0x64395e, 0x2f6b6e, 0x2f3f6e, 0x2f5a46, 0x4a5568, 0x7a3a4a, 0x35506a, 0x5c3a5a];
     const hue = HUES[Math.floor(rng() * HUES.length)];
     const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
-    add(prism(body, y0, h, mat, { solid: true, tint, hue }));
-    add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2 }));
+    add(prism(body, y0, h, mat, { solid: true, tint, hue, bold: true })); // (RB17: the heavy outline on every building's silhouette)
+    add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2, bold: true }));
     if (cls === "high") { const lid = inset(body, 0.25); if (lid.length >= 3) add(prism(lid, y0 + h + 0.3, 0.06, "roof", { flat: true })); } // (a gold cornice round a tar roof, not a gold roof)
     if (arcade) { // a walk-through ground floor: the building stands on legs
       add(prism(body, 0, 0.024, "paving", { flat: true, tint: 0.88 }));

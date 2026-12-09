@@ -94,10 +94,10 @@ function days(): Day[] {
   for (let i = 0; i < CROWD_COUNT; i++) {
     const pair = i < PAIRS * 2;
     if (pair && i % 2) { // the other half of a pair: the same day, a step to one side, and turned to face them when they stop to chat
-      const lead = DAYS[i - 1], shift = (sg: Seg, px: number, pz: number): [number, number] => { const qx = px + Math.cos(sg.yaw) * 0.85, qz = pz - Math.sin(sg.yaw) * 0.85; return nav.free(qx, qz) ? [qx, qz] : [px, pz]; };
+      const lead = DAYS[i - 1], shift = (sg: Seg, px: number, pz: number): [number, number] => { const qx = px + Math.cos(sg.yaw) * 1.05, qz = pz - Math.sin(sg.yaw) * 1.05; return nav.free(qx, qz) ? [qx, qz] : [px, pz]; };
       let px = 0, pz = 0, first = true;
       const segs = lead.segs.map((sg) => {
-        if (sg.doing !== Doing.Walk) { const [qx, qz] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; px = qx; pz = qz; return { ...sg, x0: qx, z0: qz, x1: qx, z1: qz, yaw: sg.doing === Doing.Chat ? sg.yaw - Math.PI / 2 : sg.yaw }; }
+        if (sg.doing !== Doing.Walk) { const [qx, qz] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; px = qx; pz = qz; return { ...sg, x0: qx, z0: qz, x1: qx, z1: qz, yaw: sg.doing === Doing.Chat ? sg.yaw + Math.PI /* face to face */ : sg.yaw }; }
         let [ax, az] = first ? shift(sg, sg.x0, sg.z0) : [px, pz], [bx, bz] = shift(sg, sg.x1, sg.z1); if (!nav.clearLine(ax, az, bx, bz)) { bx = sg.x1; bz = sg.z1; if (!nav.clearLine(ax, az, bx, bz)) { ax = sg.x0; az = sg.z0; } } first = false; px = bx; pz = bz; // (never through a wall: back in step behind them instead)
         return { ...sg, x0: ax, z0: az, x1: bx, z1: bz, yaw: Math.atan2(bx - ax, bz - az) };
       });
@@ -130,7 +130,8 @@ export class Crowd {
     // (a fright puts their own clock ahead: the extra ground they cover while hurrying)
     const run = this.fleeAt[i] >= 0 ? Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1) : 0, flee = this.fleeing(i, tick);
     out.mood = flee ? 1 : this.downUntil[i] > 0 && tick < this.downUntil[i] + CROWD.angry * 60 ? 2 : 0;
-    let s = (w.total * ((i * 0.37) % 1) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
+    // (everyone starts somewhere different in their day; the two of a pair start at the same point of theirs)
+    let s = (w.total * (((i < PAIRS * 2 ? i >> 1 : i) * 0.37) % 1) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
     // (which stretch of their day: a binary search of its times)
     let lo = 0, hi = w.segs.length - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (w.segs[m].t0 <= s) lo = m; else hi = m - 1; }

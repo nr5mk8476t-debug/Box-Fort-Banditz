@@ -49,6 +49,7 @@ const PATTERN: Partial<Record<Mat, number>> = {
 /** the map is cut into squares this size (m): each is its own mesh, so the ones behind you or out of sight aren't drawn */
 export const CHUNK = 58;
 /** the ink's width on the world (m): thick, as in the original */
+const INK_BOLD = 0.11;
 const INK = 0.052; // (RB10, Blake: "emphasize more with the black outlining": half as thick again)
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -87,16 +88,16 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const rooms = PLACED.map((s) => { const [ax, az] = toWorld(s, 0.02, 0.02), [bx, bz] = toWorld(s, s.plan.W - 0.02, s.plan.D - 0.02); return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; });
   const signs = new Geo(), roof = new Geo(), far = new Geo();
   // the map's own pieces, by the square they stand in: [outlined things, flat ground]
-  const cells = new Map<string, [Geo, Geo]>();
-  let main = new Geo(), ground = new Geo();
+  const cells = new Map<string, [Geo, Geo, Geo]>();
+  let main = new Geo(), ground = new Geo(), bold = new Geo();
   const col = new THREE.Color();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 12, 8), plane = new THREE.PlaneGeometry(1, 1);
   ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
     { const room = p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2 ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
-      const key = room >= 0 ? `shop${room}` : `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo()])); main = c[0]; ground = c[1]; }
+      const key = room >= 0 ? `shop${room}` : `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo(), new Geo()])); main = c[0]; ground = c[1]; bold = c[2]; }
     // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
-    const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : main;
+    const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : p.bold ? bold : main;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
     const wonkK = p.wonk ?? 1, flat = !!p.flat;
     const lean = flat || !wonkK ? 0 : LEAN * wonkK;
@@ -141,7 +142,8 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   });
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
-  const chunks = [...cells.values()].map(([m, g]) => join(withInk(m.build(), INK), g.build()));
+  // (RB17: and the big shapes get a HEAVY one: about twice as thick)
+  const chunks = [...cells.values()].map(([m, g, b]) => { const thin = join(withInk(m.build(), INK), g.build()), heavy = b.build(); return heavy.getAttribute("position").count ? join(thin, withInk(heavy, INK_BOLD)) : thin; });
   const reach = [...cells.keys()].map((k) => (k.startsWith("shop") ? INSIDE_REACH : 0));
   return { chunks, reach, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
 }
