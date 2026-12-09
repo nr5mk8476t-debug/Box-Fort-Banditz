@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB15 (tweaks): Blake's four calls on the stalls (2026-12-09)
+
+His picks: "Pedestrians slip on peels and marbles", "Show gear on your character", "Being nicked costs you your
+gear", "Announce the dealer's sales too".
+- **Pedestrians slip** on a peel or the marbles like anyone else (a peel is used up). If it's seen, it's reported as
+  hitting a pedestrian.
+- **Gear shows on your character,** for everyone to see: a green backpack or a sack on your back, a lifting belt, pink
+  running shoes, spring boots on coils, knee pads, blue roller skates. Nothing on the chest. Still one mesh a person.
+- **Nicked: the police take your gear.** It goes on the CONFISCATED shelf as a BAG OF CONFISCATED GEAR. Whoever
+  picks the bag up (you, after you're out, or a rival) puts the gear on; it replaces what they had of each sort.
+- **Everyone is told** when somebody buys a weapon from the man in the coat.
+- Tests: 225 headless pass (106 yard + 119 city; 2 new); the browser shop and police checks pass; the two-browser
+  e2e 64/64 and 65/65 at 110 ms.
+- **Cost:** gear adds 100 to 700 triangles to the one wearing it. Each combination of gear is its own mesh, built
+  the first time somebody wears it.
+
 ## RB15 (stage 2): DIRTY TRICKS (2026-12-09)
 
 Blake's picks: a separate, shady stall down a back alley (a low-district one near the roundabout), always open, run

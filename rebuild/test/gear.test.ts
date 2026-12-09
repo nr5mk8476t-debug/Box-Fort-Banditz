@@ -114,3 +114,19 @@ test("the movement gear, with the real movement: shoes sprint further, springs j
   assert.ok(stop(BIT.skates) - stop(0) > 3, "rolling on after you stop pushing");
   assert.equal(gearBit("nothing"), 0);
 });
+
+test("nicked: your gear is bagged up on the evidence shelf, and whoever takes the bag puts it on", { skip }, () => {
+  const sim = new Sim(11, arena), a = sim.addPlayer("Blake")!, b = sim.addPlayer("Tyson")!;
+  a.gear = BIT.backpack | BIT.skates; b.gear = BIT.sack;
+  sim.bust(a.slot, 0);
+  assert.equal(a.gear, 0, "the police took it");
+  const bag = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].id === "confiscated_gear")!;
+  assert.ok(bag && bag.gear === (BIT.backpack | BIT.skates), "a bag of it is on the shelf");
+  b.move.x = bag.x - 0.8; b.move.z = bag.z; b.move.y = 0;
+  sim.action(b.slot, { seq: 1, k: "grab", item: bag.id });
+  for (let i = 0; i < 40; i++) { sim.pushInput(b.slot, { seq: sim.tick + 1 }); sim.step(); }
+  assert.equal(b.gear, BIT.backpack | BIT.skates, "the rival is wearing it now (the backpack replaced his sack)");
+  assert.equal(b.held, 0); assert.equal(bag.state, ItemState.Gone);
+  assert.ok(sim.drainEvents().some((e) => e.t === "regear" && e.by === b.slot));
+  assert.deepEqual(sim.check(), []);
+});

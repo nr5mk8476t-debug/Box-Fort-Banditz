@@ -26,7 +26,7 @@ const INK = 0.02;
 const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160, MAX_STARS = 64;
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
-export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
+export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 /** how far off (m) a loose or shelved thing is still drawn */
 export const LOOT_REACH = 55;
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
@@ -289,10 +289,14 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  private character(key: number, team: string, outfit: Outfit): Bean {
+  private gearOf = new Map<number, number>();
+  private character(key: number, team: string, outfit: Outfit, gear = 0): Bean {
     let c = this.chars.get(key);
+    // (new gear: a new bean with it on)
+    if (c && (this.gearOf.get(key) ?? 0) !== gear) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); c = undefined; }
     if (!c) {
-      c = new Bean(beanGeometry(outfit), this.look.material(team));
+      this.gearOf.set(key, gear);
+      c = new Bean(beanGeometry(outfit, gear), this.look.material(team));
       this.chars.set(key, c);
       this.scene.add(c.mesh);
     }
@@ -353,7 +357,7 @@ export class View {
     // ---- the beans
     const seen = new Set<number>();
     const place = (key: number, p: DrawPlayer) => {
-      const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit");
+      const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0);
       seen.add(key);
       const show = !p.me || this.pratfall > 0.03 || !eye;
       c.mesh.visible = show;

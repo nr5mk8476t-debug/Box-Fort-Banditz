@@ -6,6 +6,7 @@
 // colour, the hat and what's on the face.
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
+import { BIT } from "../sim/gear.js";
 
 export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
@@ -65,10 +66,14 @@ class Parts {
   }
 }
 
-const cache = new Map<Outfit, THREE.BufferGeometry>();
-/** The mesh for one outfit (built once; players share "bandit" and are tinted by the material's team colour). */
-export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
-  const hit = cache.get(outfit);
+const cache = new Map<string, THREE.BufferGeometry>();
+/**
+ * The mesh for one outfit (built once; players share "bandit" and are tinted by the material's team colour).
+ * `gear` (RB15, Blake: "Show gear on your character"): what they've bought at the BUY stall (sim/gear.ts bits) is on
+ * them, in the same mesh: a backpack or a sack on the back, a belt, and what's on their feet. Never on the chest.
+ */
+export function beanGeometry(outfit: Outfit, gear = 0): THREE.BufferGeometry {
+  const cacheKey = outfit + ":" + gear, hit = cache.get(cacheKey);
   if (hit) return hit;
   const s = STYLE[outfit], p = new Parts(), f = new Parts(); // (f: the face's small parts, which get NO ink outline: at 3 cm it would swamp them)
   const dot = new THREE.SphereGeometry(1, 8, 5), ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -86,6 +91,19 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
     f.add(dot, trs(0.13, 0.99, 0.238, -0.1, 0.42, 0, 0.058, 0.07, 0.022), 0x1b1420, B.body);
     f.add(dot, trs(0.131, 0.99, 0.246, -0.1, 0.42, 0, 0.047, 0.059, 0.02), 0xf2bd2c, B.body);
     f.add(dot, trs(0.133, 0.994, 0.256, -0.1, 0.42, 0, 0.02, 0.024, 0.012), 0x1f3f8a, B.body);
+  }
+  if (gear) {
+    const strap = 0x3a2a20;
+    if (gear & BIT.backpack) { p.add(box, trs(0, 0.95, -0.3, 0.08, 0, 0, 0.36, 0.44, 0.2), 0x2f8f4e, B.body); p.add(box, trs(0, 1.12, -0.42, 0.08, 0, 0, 0.26, 0.14, 0.06), 0x256f3e, B.body); }
+    if (gear & BIT.sack) { p.add(ball, trs(-0.1, 0.92, -0.33, 0, 0, 0.2, 0.24, 0.3, 0.2), 0xc9a86a, B.body); p.add(cyl, trs(-0.02, 1.2, -0.3, 0.5, 0, 0.3, 0.035, 0.16, 0.035), strap, B.body); }
+    if (gear & BIT.belt) p.add(cyl, trs(0, 0.64, 0, 0, 0, 0, 0.292, 0.12, 0.262), 0x8a5a3c, B.body);
+    for (const sx of [1, -1]) {
+      const bone = sx > 0 ? B.legL : B.legR;
+      if (gear & BIT.shoes) p.add(ball, trs(0.135 * sx, 0.075, 0.06, 0, 0, 0, 0.125, 0.085, 0.19), 0xff5a8a, bone);
+      if (gear & BIT.springs) { p.add(cyl, trs(0.135 * sx, 0.02, 0.04, 0, 0, 0, 0.1, 0.04, 0.1), 0xb9c2ca, bone); p.add(cyl, trs(0.135 * sx, -0.03, 0.04, 0, 0, 0, 0.07, 0.04, 0.07), 0x8a8f98, bone); p.add(ball, trs(0.135 * sx, 0.075, 0.05, 0, 0, 0, 0.12, 0.08, 0.18), 0xf2bd2c, bone); }
+      if (gear & BIT.pads) p.add(ball, trs(0.13 * sx, 0.34, 0.07, 0, 0, 0, 0.075, 0.085, 0.06), 0x1b1420, bone);
+      if (gear & BIT.skates) { p.add(box, trs(0.135 * sx, 0.07, 0.05, 0, 0, 0, 0.17, 0.12, 0.32), 0x2fb6ff, bone); for (const dz of [-0.06, 0.16]) p.add(cyl, trs(0.135 * sx, -0.01, dz, 0, 0, Math.PI / 2, 0.06, 0.16, 0.06), 0xf2bd2c, bone); }
+    }
   }
   if (s.coat) p.add(cyl, trs(0, 0.5, 0, 0, 0, 0, 0.3, 0.42, 0.27), s.body, B.body, 1, 0.9);
   if (s.belt) p.add(cyl, trs(0, 0.66, 0, 0, 0, 0, 0.285, 0.07, 0.255), 0x0c0c14, B.body);
@@ -161,7 +179,7 @@ export function beanGeometry(outfit: Outfit): THREE.BufferGeometry {
   inked.dispose(); fg.dispose();
   out.computeBoundingSphere(); out.computeBoundingBox();
   out.userData.triangles = out.getAttribute("position").count / 3;
-  cache.set(outfit, out);
+  cache.set(cacheKey, out);
   return out;
 }
 

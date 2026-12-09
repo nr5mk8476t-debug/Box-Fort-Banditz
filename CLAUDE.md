@@ -239,8 +239,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     Events `trap`, `use`. `Cops.deafen`. `MapMeta.tricksPad` / `tricksKeeper` (the low alley nearest the middle,
     found in `cityscene.ts`). `bank()` leaves weapons on you. Outfits `hiker` (RITA), `dealer` (`coat`).
     Tests: `test/tricks.test.ts`.
-  - Next: stage 3, the shopping trolley (a thing you push that holds loot and can be nicked). Fort TRAPS come with
-    the night raids, not now. Blake's open questions: the end of `docs/rebuild/RB15-buy-stall.md`.
+  - Tweaks (done, Blake's calls): pedestrians slip on traps (`floor(i, by, "trap")`); gear is DRAWN on players
+    (`beanGeometry(outfit, gear)`, cached per combination; everyone's gear rides in a `gears` message,
+    `DrawPlayer.gear`); nicked = your gear becomes a `confiscated_gear` item on the evidence shelf (`SimItem.gear`;
+    grabbing it puts the gear on: event `regear`); the dealer's sales are announced.
+  - Next: stage 3, the shopping trolley. Blake's answers: you PUSH it and it's a thing in the world; it holds one
+    heavy thing and three hand-sized; a punch tips it over, anyone can wheel it away, it's useless on stairs and
+    grass, cars send it flying. Fort TRAPS come with the night raids, not now.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

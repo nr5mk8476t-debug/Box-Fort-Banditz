@@ -28,6 +28,8 @@ export type HostMsg =
   | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
+  /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
+  | { t: "gears"; g: number[] }
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
   | { t: "staff"; s: number[][] }
   /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
@@ -49,6 +51,7 @@ export class HostSession {
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
+  private gearSent = 0;
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
@@ -161,6 +164,7 @@ export class HostSession {
       if (on.length) this.all({ t: "staff", s: on.map((st) => [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
       { const w = [0, 1, 2, 3].map((s) => { const p = sim.players.get(s); return p && p.jailT <= 0 ? starsOf(p.heat) : 0; }), key = w.join("");
         if (key !== this.wantedSent || (everything && key !== "0000")) { this.wantedSent = key; this.all({ t: "wanted", w }); } }
+      if (sim.gearRev !== this.gearSent || everything) { this.gearSent = sim.gearRev; this.all({ t: "gears", g: [0, 1, 2, 3].map((s) => sim.players.get(s)?.gear ?? 0) }); }
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
       const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode]) });

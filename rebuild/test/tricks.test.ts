@@ -133,3 +133,18 @@ test("they work on the police: a cop goes over on a peel, and the one who laid i
   assert.equal(a.heat, Math.min(COPS.heatMax, 1 + COPS.heatPunch), "more wanted for it");
   void kindOf;
 });
+
+test("pedestrians slip on a peel too (and it's gone)", { skip }, async () => {
+  const { CROWD_COUNT } = await import("../src/sim/crowd.ts");
+  const { sim, ps: [a], at, act, run, buy } = make();
+  const peel = buy(a, "peel")!;
+  at(a, OPEN.x, OPEN.z); act(a, { k: "drop" }); run(1.6);
+  at(a, -6, -6);
+  // put it in front of a pedestrian, a few steps ahead of them
+  const w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0, mood: 0 };
+  sim.crowd.at(7 % CROWD_COUNT, sim.tick + 90, w);
+  peel.x = w.x; peel.z = w.z; peel.y = 0;
+  const ev = run(2.5);
+  assert.ok(ev.some((e) => e.t === "npc" && e.how === "trap" && e.id === 7), "a pedestrian went over");
+  assert.equal(peel.state, ItemState.Gone);
+});

@@ -40,6 +40,8 @@ export class ClientSession {
   inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0 };
   /** the BUY stall's stock today, by GEAR's order */
   stock: number[] = [];
+  /** what gear every player wears, by slot */
+  gears: number[] = [0, 0, 0, 0];
   /** the police, by id (as the staff: where the host last said, and before that) */
   readonly cops = new Map<number, StaffView>();
   /** everyone's wanted stars, by slot */
@@ -98,6 +100,7 @@ export class ClientSession {
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0 };
     else if (m.t === "shop") this.stock = m.stock;
+    else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: performance.now() }); } }
     else if (m.t === "staff") {

@@ -389,7 +389,11 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "buy") {
     const g = e.gear < GEAR.length ? GEAR[e.gear] : TRICKS[e.gear - GEAR.length], dirty = e.gear >= GEAR.length;
     if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); toast(`You bought ${dirty ? "a" : "the"} ${g.name}. ${g.blurb}`, "#5fc35f"); }
-    else if (!dirty) toast(`${who(e.by)} bought the ${g.name}.`, PLAYER_COLORS[e.by]); // (what's bought down the alley is nobody's business)
+    else toast(`${who(e.by)} bought ${dirty ? "a" : "the"} ${g.name}${dirty ? " from the man in the coat" : ""}.`, PLAYER_COLORS[e.by]);
+  } else if (e.t === "regear") {
+    const names = GEAR.filter((_, i) => e.gear & (1 << i)).map((g) => g.name).join(" and ");
+    if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
+    else toast(`${who(e.by)} took the ${names} from the evidence room.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "trap") {
     if (e.p >= 0) { const g = gainAt(whereP(e.p)); if (g > 0.05) sfx.tumble(); }
     if (e.p === me) { feel.hurt(0.5); pop(e.what === "peel" ? "WHOOPS!" : "MARBLES!", "#ffe02e"); toast(e.by === me ? `Your own ${e.what === "peel" ? "banana peel" : "marbles"}. Well done.` : `${who(e.by)}'s ${e.what === "peel" ? "banana peel" : "marbles"} got you.`, "#ffe02e"); }
@@ -422,7 +426,7 @@ function onEvent(e: SimEvent) {
     walkers.hit(e.id, e.tick);
     const g = gainAt({ x: e.x, y: 0, z: e.z });
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, g, true); view.burst(e.x, 1.2, e.z); }
-    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
+    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
@@ -643,8 +647,8 @@ function frame(now: number) {
     for (const p of v.players) {
       if (p.me) {
         const flags = FLAG.connected | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0) | (knocked ? FLAG.knocked : 0) | (m.mantleT > 0 ? FLAG.mantling : 0);
-        players.push({ slot: p.slot, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, speed, flags, held: p.held, me: true, connected: true });
-      } else if (p.flags & FLAG.connected) players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true });
+        players.push({ slot: p.slot, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, speed, flags, held: p.held, me: true, connected: true, gear: session!.gears[p.slot] ?? 0 });
+      } else if (p.flags & FLAG.connected) players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true, gear: session!.gears[p.slot] ?? 0 });
     }
     for (const it of v.items) {
       items.push({

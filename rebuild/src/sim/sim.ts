@@ -64,6 +64,8 @@ export interface SimItem {
   rest: boolean;
   /** (RB15) who last had it in their hands; the tick from which it is a trap underfoot (0 = it isn't one) */
   laidBy: number; armAt: number;
+  /** (a BAG OF CONFISCATED GEAR) the gear in it: whoever picks it up puts it on */
+  gear?: number;
   /** the last tick anything about it changed (what the host needs to send) */
   moved: number;
 }
@@ -135,13 +137,15 @@ export type SimEvent =
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
+  /** somebody took a bag of confiscated gear off the evidence shelf and put it on */
+  | { t: "regear"; by: number; gear: number }
   /** (RB15) DIRTY TRICKS: somebody went over on a peel or the marbles (laid by whom); a chicken was swung or a horn blown */
   | { t: "trap"; p: number; what: "peel" | "marbles"; by: number; cop: number }
   | { t: "use"; by: number; what: "chicken" | "horn"; hit: boolean; x: number; z: number }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
-  | { t: "npc"; id: number; by: number; how: "punch" | "slide"; tick: number; x: number; z: number };
+  | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 interface Claim { slot: number; dist: number }
 interface Contest { item: number; closeTick: number; claims: Claim[] }
@@ -240,7 +244,7 @@ export class Sim {
   /** the passers-by (RB10: they can be knocked over) */
   readonly crowd = new Crowd();
   private walker: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
-  private floor(i: number, by: number, how: "punch" | "slide") {
+  private floor(i: number, by: number, how: "punch" | "slide" | "trap") {
     const w = this.crowd.at(i, this.tick, this.walker), x = w.x, z = w.z;
     if (!this.crowd.hit(i, this.tick)) return;
     this.events.push({ t: "npc", id: i, by, how, tick: this.tick, x, z });
@@ -290,6 +294,12 @@ export class Sim {
       this.staff.rehome(id, shop); // (it's the station's now: take it back and the evidence guard is after you)
     }
     p.held = 0; p.pockets = []; p.invRev++;
+    // (RB15, Blake: "Being nicked costs you your gear": it's bagged up and put on the shelf with the rest)
+    if (p.gear) {
+      const bag = this.bags.find((b) => b.state === ItemState.Gone);
+      if (bag) { const [u, v] = EVIDENCE.spots[this.evidenceAt++ % EVIDENCE.spots.length], [x, z] = toWorld(st, u, v); bag.state = ItemState.World; bag.owner = -1; bag.x = x; bag.z = z; bag.y = EVIDENCE.y; bag.vx = bag.vy = bag.vz = 0; bag.rest = true; bag.gear = p.gear; bag.laidBy = slot; bag.moved = this.tick; this.staff.rehome(bag.id, shop); }
+      p.gear = 0; this.gearRev++;
+    }
     this.carry(p);
     p.heat = 0; p.punchT = 0; p.deferred.length = 0; p.queue.length = 0;
     const [cu, cv] = CELL.spots[slot % CELL.spots.length], [x, z] = toWorld(st, cu, cv), m = p.move;
@@ -320,6 +330,7 @@ export class Sim {
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
     // (RB15) the weapons DIRTY TRICKS sells: a box of each, out of the world until somebody pays for one
+    if (this.cops.list.length) for (let i = 0; i < 4; i++) { const it = this.addItem(kindOf("confiscated_gear"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; this.bags.push(it); }
     if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
@@ -424,6 +435,8 @@ export class Sim {
   private sacked(p: SimPlayer): number { for (const id of p.pockets) if (LOOT[this.item(id)!.kind].carry !== "pocket") return id; return 0; }
   /** the BUY stall's stock today (by GEAR's order), the day it was last filled, and a count that moves when it changes */
   readonly stock: number[] = [...GEAR.map((g) => g.stock), ...TRICKS.map((t) => t.stock)];
+  /** the bags the police put confiscated gear in (out of the world until needed) */
+  private bags: SimItem[] = [];
   /** every weapon there is (in the world or not) */
   private tricks: SimItem[] = [];
   private trickOf(it: SimItem | undefined): string { return it && LOOT[it.kind].shop === "dirty_tricks" ? TRICKS.find((t) => kindOf(t.loot) === it.kind)!.id : ""; }
@@ -501,10 +514,20 @@ export class Sim {
         sprung = true;
         if (what === "peel") break;
       }
+      // (RB15, Blake: "Pedestrians slip on peels and marbles") they go over like anyone, and it's yours to answer for if it's seen
+      if (!(sprung && what === "peel") && MAP === "city" && (this.tick + it.id) % 3 === 0) for (let i = 0; i < CROWD_COUNT; i++) {
+        const w = this.crowd.at(i, this.tick, this.walker);
+        if (w.down || Math.abs(w.x - it.x) > r || Math.abs(w.z - it.z) > r) continue;
+        this.floor(i, it.laidBy, "trap");
+        sprung = true;
+        if (what === "peel") break;
+      }
       if (sprung && what === "peel") this.spent(it);
     }
   }
   private stockDay = 1; shopRev = 1;
+  /** moves whenever anybody's gear changes (everyone is told what everyone wears) */
+  gearRev = 1;
   /** At the BUY stall: pay for a piece of gear. One carrying item and one movement item: a new one replaces the old. */
   private buy(p: SimPlayer, n: number) {
     const g = GEAR[n - 1], pad = YARD.buyPad;
@@ -513,7 +536,7 @@ export class Sim {
     const bit = 1 << (n - 1);
     if (p.gear & bit || this.stock[n - 1] <= 0 || p.cash < g.price) return;
     for (let i = 0; i < GEAR.length; i++) if (GEAR[i].slot === g.slot) p.gear &= ~(1 << i);
-    p.gear |= bit; p.cash -= g.price; p.spent += g.price; p.invRev++;
+    p.gear |= bit; p.cash -= g.price; p.spent += g.price; p.invRev++; this.gearRev++;
     this.stock[n - 1]--; this.shopRev++;
     // (what the old gear was holding has nowhere to go: it's put down)
     for (let id = this.sacked(p); id && !(p.gear & BIT.sack); id = 0) { p.pockets.splice(p.pockets.indexOf(id), 1); this.release(p, this.item(id)!, 0.6); }
@@ -556,6 +579,14 @@ export class Sim {
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     it.laidBy = w.slot; it.armAt = 0;
+    if (it.gear) { // a bag of confiscated gear: you put it on (it replaces what you had of each sort), and the bag is done with
+      for (let i = 0; i < GEAR.length; i++) if (it.gear & (1 << i)) { for (let j = 0; j < GEAR.length; j++) if (GEAR[j].slot === GEAR[i].slot) w.gear &= ~(1 << j); }
+      w.gear |= it.gear; w.invRev++; this.gearRev++;
+      this.events.push({ t: "regear", by: w.slot, gear: it.gear });
+      it.gear = 0; this.spent(it); this.carry(w);
+      for (const r of live) if (r.slot !== w.slot) this.events.push({ t: "lost", item: it.id, p: r.slot, to: w.slot });
+      return;
+    }
     if (LOOT[it.kind].carry === "pocket" || w.held !== 0) { it.state = ItemState.Pocket; w.pockets.push(it.id); } // (a pocket, or the sack)
     else { it.state = ItemState.Held; w.held = it.id; }
     w.invRev++;

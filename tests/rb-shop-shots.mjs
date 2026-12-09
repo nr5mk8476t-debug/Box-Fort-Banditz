@@ -43,6 +43,13 @@ check("the card shuts when you leave", (await page.locator("#shop").getAttribute
 await ev(() => window.__rb.drive({ jump: true })); await adv(8); await ev(() => window.__rb.drive({ jump: false }));
 let top = 0; for (let i = 0; i < 12; i++) { await adv(4); top = Math.max(top, (await ev(() => window.__rb.me())).y); }
 check(`spring boots: a ${top.toFixed(2)} m jump`, top > 1.9);
+// the gear shows on you: seen from behind and from the side on the plaza
+await ev(() => window.__rb.act("buy", 1)); // (nothing: you're not at the stall. The backpack and springs are on already)
+await ev(([s]) => window.__rb.place(s, 7, 7), [slot]); await adv(20);
+{ const me0 = await ev(() => window.__rb.me());
+  await ev((c) => window.__rb.spectate(c), [me0.x + 1.6, 1.3, me0.z - 2.4, me0.x, 0.85, me0.z, 40]); await adv(20);
+  await page.screenshot({ path: join(OUT, "shop-5-gear-on-your-back.png") });
+  await ev(() => window.__rb.spectate(null)); await adv(4); }
 // ---- DIRTY TRICKS, down the alley
 check("the map has DIRTY TRICKS", !!map.tricksPad);
 { const tp = map.tricksPad, tk = map.tricksKeeper, y2 = Math.atan2(tk.x - tp.x, tk.z - tp.z);

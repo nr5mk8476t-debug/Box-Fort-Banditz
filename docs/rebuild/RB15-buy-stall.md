@@ -63,3 +63,9 @@ Decisions I made that Blake may want changed:
 3. Should a second weapon fit in a pocket, or is one in your hands the limit (plus the sack)?
 4. Should the gear show on your bean (a backpack on your back, skates on your feet)?
 5. Should being nicked cost you your gear?
+
+## Blake's answers (after stage 2)
+- Pedestrians slip on peels and marbles: yes. Gear shown on your character: yes. Being nicked costs you your gear:
+  yes. Announce the dealer's sales: yes. (All done: CHANGELOG "RB15 (tweaks)".)
+- The trolley: you push it and it's a thing in the world; it holds one heavy thing and three hand-sized; a punch
+  tips it over; anyone can wheel it away; useless on stairs and grass; cars send it flying.
