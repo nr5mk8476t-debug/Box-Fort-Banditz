@@ -64,7 +64,7 @@ export function facade(q: FacadeIn): { roof: number; front: number; extras: stri
   for (const sd of sides.slice(0, 3)) {
     if (roof === 0) { // a deep cornice with brick teeth under it
       on(sd, 0, top + 0.22, 0.12, sd.l + 0.3, 0.44, 0.6, cap, { bold: true });
-      for (let t = -sd.l / 2 + 0.5; t < sd.l / 2 - 0.4; t += 1.0) on(sd, t, top - 0.2, 0.1, 0.44, 0.36, 0.2, dark, { noInk: true });
+      for (let t = -sd.l / 2 + 0.6; t < sd.l / 2 - 0.4; t += 1.5) on(sd, t, top - 0.2, 0.1, 0.5, 0.36, 0.2, dark, { noInk: true });
     } else if (roof === 1) { // a stepped parapet: higher in the middle
       on(sd, 0, top + 0.3, 0.02, sd.l, 0.6, 0.4, hue, { bold: true });
       if (sd === front && sd.l > 7) { on(sd, 0, top + 0.95, 0.02, sd.l * 0.56, 0.7, 0.4, hue, { bold: true }); on(sd, 0, top + 1.55, 0.02, sd.l * 0.26, 0.5, 0.4, hue, { bold: true }); on(sd, 0, top + 1.86, 0.04, sd.l * 0.26 + 0.2, 0.12, 0.5, dark); }
@@ -100,7 +100,7 @@ export function facade(q: FacadeIn): { roof: number; front: number; extras: stri
 
   // ---------------------------------------------------------------------------------------------------------- the extras
   // lintels over the windows you walk past (the sills are there already)
-  if (rng() < 0.7) { for (const sd of sides.slice(0, 2)) for (const c of cols(sd)) for (let fl = 1; fl < Math.min(f, 4); fl++) on(sd, c, y0 + fl * 3 + (cls === "high" ? 2.86 : 2.68), 0.08, cls === "high" ? 1.9 : 1.75, 0.2, 0.16, dark, { noInk: true }); extras.push("lintels"); }
+  if (rng() < 0.7) { for (const sd of sides.slice(0, 1)) for (const c of cols(sd)) for (let fl = 1; fl < Math.min(f, 3); fl++) on(sd, c, y0 + fl * 3 + (cls === "high" ? 2.86 : 2.68), 0.08, cls === "high" ? 1.9 : 1.75, 0.2, 0.16, dark, { noInk: true }); extras.push("lintels"); }
   // a fire escape down the front: landings under the windows of two columns, rails, stairs between, a drop ladder
   if (front && f >= 3 && fr !== 2 && cls !== "high" && rng() < 0.42) {
     const cs = cols(front);
@@ -119,7 +119,8 @@ export function facade(q: FacadeIn): { roof: number; front: number; extras: stri
   // a stoop: steps up to the door with iron rails (only where there's no shop on the front)
   if (front && !q.hasShop && cls !== "low" && rng() < 0.5) { const n = Math.floor(front.l / 3.3), t = -front.l / 2 + ((Math.floor(n / 2) + 0.5) * front.l) / n; for (let k = 0; k < 3; k++) on(front, t, 0.09 + k * 0.18, 0.95 - k * 0.3, 1.9, 0.18, 0.5, 0x8a857c); for (const s of [-1, 1]) on(front, t + s * 0.95, 0.75, 0.6, 0.05, 0.9, 1.1, IRON, { noInk: true }); extras.push("stoop"); }
   // a few bricks picked out on the street walls (never every brick)
-  if (q.brick) { for (const sd of sides.slice(0, 2)) for (let k = 0, n = Math.min(7, Math.floor((sd.l * Math.min(h, 12)) / 26)); k < n; k++) { const t = (rng() - 0.5) * (sd.l - 2.4), y = y0 + 3.9 + rng() * Math.max(0.5, Math.min(h, 13) - 5), m = 2 + Math.floor(rng() * 2); for (let i = 0; i < m; i++) on(sd, t + (i % 2) * 0.24, y + i * 0.2, 0.012, 0.46, 0.15, 0.02, i === 1 ? light : dark, { noInk: true }); } extras.push("brick marks"); }
+  if (q.brick) { for (const sd of sides.slice(0, 1)) for (let k = 0, n = Math.min(4, Math.floor((sd.l * Math.min(h, 12)) / 30)); k < n; k++) // (the front only, and few: small marks cost triangles the far views can't spare)
+    { const t = (rng() - 0.5) * (sd.l - 2.4), y = y0 + 3.9 + rng() * Math.max(0.5, Math.min(h, 13) - 5), m = 2 + Math.floor(rng() * 2); for (let i = 0; i < m; i++) on(sd, t + (i % 2) * 0.24, y + i * 0.2, 0.012, 0.46, 0.15, 0.02, i === 1 ? light : dark, { noInk: true }); } extras.push("brick marks"); }
   // on the roof: a garden, a billboard, or the head of the stairs
   { const r = rng(), inn = q.inset(q.body, 1.4);
     if (inn.length >= 3) { const cx = inn.reduce((s, p) => s + p[0], 0) / inn.length, cz = inn.reduce((s, p) => s + p[1], 0) / inn.length;

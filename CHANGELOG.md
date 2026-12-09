@@ -2,6 +2,32 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB18: wider footpaths, cars that brake, the new look across the city, a design for every shop (2026-12-09)
+
+Blake's words and answers: `docs/rebuild/RB18-shop-designs.md` (the shops) and below.
+- **Footpaths a metre wider each side** (4 m), by standing the buildings back, as he chose: avenues are 16 m wall to
+  wall, ring streets 14 m; the roads are unchanged. The roundabout's own outer pavement stays 2 m (the corner shops
+  beside it have no room to give).
+- **Cars always stop for pedestrians.** A car eases to a stop for a pedestrian on the road ahead (or one about to
+  step out) and for a stopped car in front, then pulls away. Players are NOT braked for (his call): you still get
+  splatted. A car that has stopped hurts nobody.
+- **Pedestrians never stop on a road:** nobody starts, ends or pauses an errand on the tarmac.
+- **The new look on every ordinary building**, with many designs so neighbours don't match: six rooflines (cornice
+  with brick teeth, stepped parapet, battlements, stepped gable, dark mansard, plain coping), four fronts (plain,
+  piers, projecting bays, a base storey of its own colour) and a handful of extras (fire escapes, lintels, roof
+  gardens, rooftop billboards, stair heads, stoops with railings, balconies, a few bricks picked out, signs painted
+  on side walls). Works and garages get roller doors, loading aprons and saw-tooth roofs. Walls are plain flat
+  colour with the heavy outline.
+- **A written design for each of the nineteen shops**, for his approval before any are built: each with an extra bit
+  that belongs to its trade (the hardware store's lumber yard, the mechanic's garage on the side, a scrapyard, a
+  caged pitch, a drying yard, a vault, a roof terrace...).
+- New: `sim/facade.ts` (`facade`, `DESIGNS`), `Traffic` and `BRAKE` in `sim/cars.ts`, a `cars` message;
+  `tests/rb-streets-shots.mjs`. Changed: `CITY.avenue` 8, `STREET` 14 in `sim/city.ts`; walk lines in `walks.ts`.
+- Tests: 245 headless pass (106 yard + 139 city; 2 new). Footpaths and brakes: e2e 64/64 and 65/65 at 110 ms. The street
+  pictures and the budget check for the building designs follow.
+- **Cost:** the building designs add triangles, not draws; the first cut put the high view over the roundabout at
+  773k against a 700k budget, so the small marks were trimmed (re-measuring). The test box renders in software.
+
 ## RB17: Blake's third play: a darker city, live pedestrians, patrolling cops, the benchmark block (2026-12-09)
 
 His words and the art-direction brief: `docs/rebuild/RB17-art-direction.md`.

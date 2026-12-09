@@ -215,3 +215,19 @@ test("cars brake for pedestrians and never drive through one; nobody stands stil
   assert.ok([...moved].every((m) => m > 120), `every car keeps getting round (the slowest went ${Math.min(...moved).toFixed(0)} m)`);
   assert.ok(worst < 1.2, `a player's machine has each car within ${worst.toFixed(2)} m of where the host has it`);
 });
+
+// ---- RB18: the new look, spread through the city with many designs
+import { designs } from "../src/sim/cityscene.ts";
+import { DESIGNS } from "../src/sim/facade.ts";
+test("every ordinary building is dealt a design, and the city uses every roofline, every kind of front and plenty of extras", { skip }, () => {
+  assert.ok(designs.length >= 190, `${designs.length} buildings dressed`);
+  const live = designs.filter((d) => d.roof !== 5 || d.front !== 0 || !d.extras.includes("roller door"));
+  for (let r = 0; r < DESIGNS.roof; r++) assert.ok(designs.filter((d) => d.roof === r).length >= 8, `roofline ${r} is used`);
+  for (let fr = 0; fr < DESIGNS.front; fr++) assert.ok(live.filter((d) => d.front === fr).length >= 12, `front ${fr} is used`);
+  const extras = new Set(designs.flatMap((d) => d.extras));
+  for (const e of ["fire escape", "lintels", "roof garden", "billboard", "stair head", "stoop", "balconies", "brick marks", "painted sign", "roller door", "saw-tooth roof"]) assert.ok(extras.has(e), `somebody has ${e}`);
+  // not the same thing over and over: at least forty different combinations of roofline, front and extras
+  assert.ok(new Set(designs.map((d) => `${d.roof}|${d.front}|${d.extras.join(",")}`)).size >= 40, "plenty of different combinations");
+  // no pale walls: every building's own colour is dark (Blake: no white or yellow buildings)
+  for (const p of YARD_PARTS) if (p.shape === "prism" && p.solid && p.color !== undefined) { const r = (p.color >> 16) & 255, g = (p.color >> 8) & 255, b = p.color & 255; assert.ok((r * 0.3 + g * 0.59 + b * 0.11) * (p.tint ?? 1) < 150, `a building is too pale: #${p.color.toString(16)}`); }
+});

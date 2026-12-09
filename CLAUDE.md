@@ -286,6 +286,18 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `node tests/rb-crowd-shots.mjs <dir>`.
   - Shop INSIDES are waiting for Blake's reference photos ("a massive overhaul"). A shop's floor, its tiles and any
     carpet must each be at least 1 cm apart in height, and clear of the yard strip under the shop (the flicker).
+- **RB18 (in progress): Blake approved the new look; spreading it, and redoing the shops.**
+  - Done: footpaths 4 m (`CITY.avenue` 8, `STREET` 14: buildings stand back, roads unchanged; don't narrow them
+    again). Cars brake for PEDESTRIANS, not players (`Traffic`, `BRAKE` in `sim/cars.ts`: each car has its own clock
+    that falls behind while it slows; the host decides (`Sim.brakes`), a `cars` message tells everyone; draw with
+    `session.traffic.at`). Pedestrians never stop on a road (`onRoad` in `crowd.ts`).
+  - Done: every ordinary building gets a DESIGN from `sim/facade.ts` (roofline x front x extras; `designs` in
+    `cityscene.ts` records them). Walls are plain `color` now, not `hue` + pattern. Small marks cost triangles: the
+    roundabout seen from above is near the 700k budget, so keep lintels and brick marks to the front wall.
+  - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
+    ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
+    HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store
+    reference photos for the insides are still to come.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read
