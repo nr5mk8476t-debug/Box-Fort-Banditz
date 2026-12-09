@@ -24,7 +24,7 @@ const run = async (query, tag) => {
   await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&night=${NIGHT}&name=Blake${query}`);
   await page.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 });
   const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => window.__rb.advance(x), t);
-  await adv(30);
+  await adv(30); await ev(() => window.__rb.skip(260)); // (a moment when no car is passing the block)
   const slot = await ev(() => window.__rb.slot()), costs = {};
   for (const [name, x, z, yaw, pitch] of VIEWS) {
     await ev(([s, x, z, y, p]) => { window.__rb.place(s, x, z); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [slot, x, z, yaw, pitch]);
