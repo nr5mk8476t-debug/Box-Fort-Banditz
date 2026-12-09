@@ -24,7 +24,7 @@ interface Route { pts: [number, number][]; at: number[]; len: number; cars: numb
 const ROUTES: Route[] = [];
 
 /** a closed loop through these corners, each corner rounded off */
-function loop(corners: [number, number][], cars: number, phase: number, round = 3.2) {
+function loop(corners: [number, number][], cars: number, phase: number, round = 3.2, into = ROUTES) {
   // (which side of the road: the loops are laid out keeping right; flipped north to south they keep left)
   if (CARS.keep === "left") corners = corners.map(([x, z]) => [x, -z]);
   const pts: [number, number][] = [];
@@ -39,7 +39,7 @@ function loop(corners: [number, number][], cars: number, phase: number, round = 
   }
   const at = [0];
   for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; at.push(at[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-  ROUTES.push({ pts, at, len: at[pts.length], cars, phase });
+  into.push({ pts, at, len: at[pts.length], cars, phase });
 }
 /** points round the roundabout, anticlockwise from one angle to another (degrees; 0 = east, 90 = north) */
 function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [number, number][] {
@@ -78,5 +78,29 @@ export function carAt(i: number, tick: number, out: CarAt): CarAt {
   out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); out.colour = c.colour; out.kind = c.kind;
   return out;
 }
+// ---- THE POLICE CARS' BEATS (RB16): each patrols one loop like the traffic does, so on patrol it costs nothing to send.
+const BEATS: Route[] = [];
+{ const L = CARS.lane, S = 72, X = 126 + L;
+  loop([[S - L, S - L], [S - L, -S + L], [-S + L, -S + L], [-S + L, S - L]], 1, 0.33, 3.2, BEATS);
+  loop([[X, -X], [X, X], [-X, X], [-X, -X]], 1, 0.36, 3.2, BEATS); }
+export const beatLen = (i: number): number => BEATS[i % BEATS.length].len;
+/** where police car `i` is, `s` metres round its beat */
+export function beatAt(i: number, s: number, out: CarAt): CarAt {
+  const rt = BEATS[i % BEATS.length];
+  s = ((s % rt.len) + rt.len) % rt.len;
+  let lo = 0, hi = rt.pts.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rt.at[m] <= s) lo = m; else hi = m - 1; }
+  const a = rt.pts[lo], b = rt.pts[(lo + 1) % rt.pts.length], l = rt.at[lo + 1] - rt.at[lo] || 1, t = (s - rt.at[lo]) / l;
+  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  return out;
+}
+/** how far round its beat the nearest point to (x, z) is, and where that is */
+export function beatNear(i: number, x: number, z: number): { s: number; x: number; z: number } {
+  const rt = BEATS[i % BEATS.length];
+  let best = 0, bd = Infinity;
+  for (let k = 0; k < rt.pts.length; k++) { const d = (rt.pts[k][0] - x) ** 2 + (rt.pts[k][1] - z) ** 2; if (d < bd) { bd = d; best = k; } }
+  return { s: rt.at[best], x: rt.pts[best][0], z: rt.pts[best][1] };
+}
+export const beatRoutes = (): [number, number][][] => BEATS.map((r) => r.pts);
 /** every point of every loop (the tests check they are all on tarmac) */
 export const carRoutes = (): [number, number][][] => ROUTES.map((r) => r.pts);

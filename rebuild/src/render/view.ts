@@ -116,6 +116,33 @@ export class View {
     for (const m of this.cars) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
+  /** the police cars (RB16): the same car three times over: lights off, the red lit, the blue lit */
+  private police: THREE.InstancedMesh[] = [];
+  /** `lights`: 0 off, 1 flashing. One draw for each state in view. */
+  drawPolice(list: { x: number; z: number; yaw: number; lights: boolean }[], now: number) {
+    for (const m of this.police) m.count = 0;
+    const flash = 1 + (Math.floor(now / 170) & 1);
+    for (const car of list) {
+      const m = this.police[car.lights ? flash : 0];
+      if (!m || m.count >= 4) continue;
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+    }
+    for (const m of this.police) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
+  }
+  /** a taser's aim: thin crackling lines from each aiming cop to whoever he's aiming at (sim coordinates) */
+  private beams!: THREE.InstancedMesh;
+  drawBeams(list: number[][], now: number) {
+    const m = this.beams;
+    m.count = 0;
+    for (const [x0, y0, z0, x1, y1, z1] of list) {
+      if (m.count >= 4) break;
+      const ax = x0, az = rz(z0), bx = x1, bz = rz(z1), dx = bx - ax, dy = y1 - y0, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1;
+      this.q.setFromUnitVectors(this.v3.set(0, 0, 1), this.s3.set(dx / l, dy / l, dz / l));
+      const w = 0.6 + 0.4 * Math.sin(now * 0.06 + m.count);
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2), this.q, this.s3.set(w, w, l)));
+    }
+    m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
+  }
   private carts!: THREE.InstancedMesh;
   private qRoll = new THREE.Quaternion();
   /** The shopping trolleys (RB15): one draw for all of them. `tipped` = on its side. */
@@ -227,6 +254,30 @@ export class View {
         m.setColorAt(0, white);
         v.scene.add(m); v.cars.push(m);
       } }
+    // ---- the police car (RB16): the same chunky toy car in black and white, a chequered stripe, a light bar on the roof
+    { const white = new THREE.Color(0.96, 0.96, 0.94), black = new THREE.Color(0.1, 0.1, 0.13), dark = new THREE.Color(0.11, 0.09, 0.13), glass = new THREE.Color(0.44, 0.71, 0.85), blue = new THREE.Color(0.16, 0.36, 0.78);
+      for (let state = 0; state < 3; state++) {
+        const g = new Geo(), box = (w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.Color, alpha = 1) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, alpha, flat: true }); b.dispose(); };
+        const len = 4.1, half = len / 2;
+        box(1.98, 0.24, 0.22, 0, 0.36, half + 0.04, dark, 0.5); box(1.98, 0.24, 0.22, 0, 0.36, -half - 0.04, dark, 0.5);
+        for (const sx of [-0.62, 0.62]) { box(0.36, 0.2, 0.08, sx, 0.76, half + 0.02, new THREE.Color(1, 0.96, 0.75), 0); box(0.36, 0.17, 0.08, sx, 0.76, -half - 0.02, new THREE.Color(0.9, 0.22, 0.2), 0); }
+        for (const sx of [-0.94, 0.94]) for (const sz of [half - 0.75, -half + 0.75]) { const c = new THREE.CylinderGeometry(0.38, 0.38, 0.32, 12); g.add(c, trs(sx, 0.38, sz, 0, 0, Math.PI / 2), { color: dark, alpha: 0.5, flat: true }); c.dispose(); }
+        box(1.9, 0.72, 1.5, 0, 0.66, 0, white); box(1.9, 0.72, 1.32, 0, 0.66, half - 0.66, black); box(1.9, 0.72, 1.28, 0, 0.66, -half + 0.64, black); // white doors, a black bonnet and boot
+        box(1.68, 0.6, 2.1, 0, 1.3, -0.25, white); box(1.72, 0.4, 1.9, 0, 1.32, -0.25, glass, 0.5);
+        for (let k = 0; k < 6; k++) for (const sx of [-0.955, 0.955]) box(0.02, 0.14, 0.25, sx, 0.72 + (k % 2) * 0.14, -0.62 + k * 0.25, blue, 0.5); // the chequers down each side
+        box(1.3, 0.07, 0.34, 0, 1.63, -0.2, dark, 0.5); // the light bar: red on one side, blue on the other, one of them lit
+        box(0.52, 0.2, 0.3, -0.36, 1.74, -0.2, state === 1 ? new THREE.Color(1, 0.2, 0.15) : new THREE.Color(0.5, 0.12, 0.1), state === 1 ? 0 : 0.5);
+        box(0.52, 0.2, 0.3, 0.36, 1.74, -0.2, state === 2 ? new THREE.Color(0.25, 0.5, 1) : new THREE.Color(0.1, 0.2, 0.5), state === 2 ? 0 : 0.5);
+        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), 4);
+        m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "police:" + state;
+        for (let i = 0; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
+        v.scene.add(m); v.police.push(m);
+      }
+      const bolt = new THREE.BoxGeometry(0.035, 0.035, 1);
+      v.beams = new THREE.InstancedMesh(bolt, new THREE.MeshBasicMaterial({ color: 0xfff27a, fog: false }), 4);
+      v.beams.frustumCulled = false; v.beams.count = 0; v.beams.visible = false; v.beams.name = "taser";
+      v.scene.add(v.beams);
+    }
     // ---- the shopping trolley (RB15): a wire basket on a frame, a red handle, four little wheels. It faces +Z; you push from -Z.
     { const chrome = new THREE.Color(0.78, 0.8, 0.84), dark = new THREE.Color(0.13, 0.11, 0.15), red = new THREE.Color(0.86, 0.2, 0.16), g = new Geo();
       const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = chrome) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };

@@ -115,3 +115,38 @@ export const COPS = {
   /** seconds in the cell; your heat if you break out */
   jail: 20, breakoutHeat: 1,
 };
+
+// ---------------------------------------------------------------------------------------------- RB16: police cars, riot cops
+// Blake: cars "always patrolling"; a car "drives to you, cops jump out"; two cars, "a bit faster than you"; nothing
+// stops one ("it's a hazard"); "flashing lights and a siren". Tasers: "only 3 star cops, make them look like they are
+// in riot gear"; short range, dodgeable; riot cops take two punches and carry a shield.
+export const SQUAD = {
+  /** how many cars, and the cops in each */
+  cars: 2, crew: 2,
+  /** on patrol it keeps the traffic's pace; on a call it's faster than your sprint (10.8) */
+  fast: 12.5,
+  /** on patrol it notices a wanted player this near, ahead of it */
+  sight: 24,
+  /** stars at which the nearest car is called to you, and at which every car is */
+  callAt: 2, allAt: 3,
+  /** it pulls up this near to where you were last seen; thinks again about the way this often (ticks) */
+  stopAt: 11, replan: 90,
+  /** where the crew stand when they get out: this far to the kerb side, this far apart */
+  doorOut: 1.9, doorGap: 1.3,
+};
+export const TASER = {
+  /** fired from no further than this, and no nearer (he grabs instead) */
+  range: 8, min: 2.2,
+  /** how long he aims (you see the line and hear the whine); a dodge or a slide in the last part of it makes him miss */
+  aim: 1.0, duck: 0.3,
+  /** hit: flat and twitching this long; then this long before he can fire again; after a broken aim, this long */
+  down: 2.0, reload: 5, lostAim: 1.5,
+  /** how much further than `range` you must get before the shot falls short */
+  slack: 1.5,
+};
+export const RIOT = {
+  /** the punches a helmet soaks up before one floors him; how long a soaked punch stops him grabbing */
+  armor: 1, shaken: 0.9,
+  /** a thrown thing coming at his front, within this angle of where he faces, bounces off the shield */
+  shield: (Math.PI * 70) / 180,
+};

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Sim, ItemState } from "../src/sim/sim.ts";
 import { yardArena, PLACED, MAP, YARD } from "../src/sim/scene.ts";
 import { CopMode, starsOf, Nav } from "../src/sim/cops.ts";
-import { COPS } from "../src/sim/tune.ts";
+import { COPS, SQUAD } from "../src/sim/tune.ts";
 import { toWorld, toPlan } from "../src/sim/shops.ts";
 import { CELL, EVIDENCE, STATION } from "../src/sim/station.ts";
 
@@ -29,10 +29,11 @@ test("the way there: a cop can get from the station to every fort and into every
 
 test("nobody wanted: four cops walk their beats, four wait at the station, nobody is chased", { skip }, () => {
   const { sim, run } = make();
-  assert.equal(sim.cops.list.length, COPS.count);
+  // (RB16: and two more ride in each police car, out of the world)
+  assert.equal(sim.cops.list.length, COPS.count + SQUAD.cars * SQUAD.crew);
   const from = sim.cops.list.map((c) => [c.x, c.z]);
   run(20);
-  assert.ok(sim.cops.list.every((c) => c.mode === CopMode.Beat && c.target === -1));
+  assert.ok(sim.cops.list.every((c) => (c.car >= 0 ? c.mode === CopMode.Ride : c.mode === CopMode.Beat) && c.target === -1));
   const moved = sim.cops.list.filter((c, i) => Math.hypot(c.x - from[i][0], c.z - from[i][1]) > 10).length;
   assert.equal(moved, COPS.beat, "the beat cops have walked on; the rest haven't moved");
   assert.deepEqual(sim.check(), []);
@@ -100,7 +101,7 @@ test("out of sight: they look where they last saw you, give up, and your heat co
   assert.equal(p.heat, 0, "the heat has cooled");
   assert.ok(lost, "the cop gave up the search");
   run(40);
-  assert.ok(sim.cops.list.every((c) => c.target === -1 && (c.mode === CopMode.Beat || c.mode === CopMode.Back)));
+  assert.ok(sim.cops.list.every((c) => c.target === -1 && (c.mode === CopMode.Beat || c.mode === CopMode.Back || c.mode === CopMode.Ride)));
 });
 
 test("punch a cop: he sits down, and you are wanted for it", { skip }, () => {

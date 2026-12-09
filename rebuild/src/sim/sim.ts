@@ -15,8 +15,9 @@ import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveIn
 import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
-import { PUNCH, THROW, SLIDE, STAFF, COPS } from "./tune.js";
+import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER } from "./tune.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
+import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld } from "./shops.js";
 import { timeOfDay } from "./clock.js";
@@ -298,6 +299,15 @@ export class Sim {
   readonly staff = new Staff();
   /** the police (RB12): made with the match (they need its walls) */
   readonly cops: Cops;
+  /** the police cars (RB16) */
+  readonly squad: Squad;
+  /** A taser lands: flat on your back, and what you carry goes flying. False if nothing can floor you just now. */
+  zap(slot: number): boolean {
+    const p = this.players.get(slot);
+    if (!p || !this.knock(p, TASER.down)) return false;
+    p.move.vx *= 0.2; p.move.vz *= 0.2;
+    return true;
+  }
   night = false;
   private evidenceAt = 0;
   walled(x0: number, z0: number, x1: number, z1: number, y: number) { return walled(this.arena, x0, z0, x1, z1, y); }
@@ -346,6 +356,7 @@ export class Sim {
     this.arena = arena;
     this.rng = makeRng(seed);
     this.cops = new Cops(arena, YARD.half);
+    this.squad = new Squad(this.cops);
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
     // (RB15) the weapons DIRTY TRICKS sells: a box of each, out of the world until somebody pays for one
@@ -491,7 +502,7 @@ export class Sim {
       let best = Infinity, who: (() => void) | null = null;
       const tryIt = (sc: number, f: () => void) => { if (sc >= 0 && sc < best) { best = sc; who = f; } };
       for (const o of this.players.values()) if (o !== p && o.connected && o.move.knockT <= 0) tryIt(this.inFist(p, o.move.x, o.move.y, o.move.z, R), () => { if (this.knock(o, TRICK_FX.chickenDown)) { o.move.vx += Math.sin(p.punchYaw) * 4; o.move.vz += Math.cos(p.punchYaw) * 4; } });
-      for (const c of this.cops.list) if (c.mode !== CopMode.Down) tryIt(this.inFist(p, c.x, m.y, c.z, R), () => this.cops.floor(this, c, p.slot));
+      for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride) tryIt(this.inFist(p, c.x, m.y, c.z, R), () => this.cops.floor(this, c, p.slot));
       for (const st of this.staff.list) if (st.mode === StaffMode.Chase) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.staff.floor(this, st, p.slot));
       if (MAP === "city") for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 4 || Math.abs(w.z - m.z) > 4) continue; tryIt(this.inFist(p, w.x, m.y, w.z, R), () => this.floor(i, p.slot, "punch")); }
       if (who) { (who as () => void)(); hit = true; }
@@ -532,8 +543,8 @@ export class Sim {
         if (what === "peel") break;
       }
       if (!(sprung && what === "peel")) for (const c of this.cops.list) {
-        if (c.mode === CopMode.Down || c.mode === CopMode.Beat && !c.beat.length || Math.hypot(c.x - it.x, c.z - it.z) > r) continue;
-        this.cops.floor(this, c, it.laidBy);
+        if (c.mode === CopMode.Down || c.mode === CopMode.Ride || c.mode === CopMode.Beat && !c.beat.length || Math.hypot(c.x - it.x, c.z - it.z) > r) continue;
+        this.cops.floor(this, c, it.laidBy, true); // (no helmet helps with a banana peel)
         this.events.push({ t: "trap", p: -1, what, by: it.laidBy, cop: c.id });
         sprung = true;
         if (what === "peel") break;
@@ -876,7 +887,7 @@ export class Sim {
       if (hit) { this.staff.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a cop in the way of your fist sits down (and you're wanted for it)
     { let hit: Cop | null = null, s2 = score;
-      for (const c of this.cops.list) { if (c.mode === CopMode.Down || Math.abs(c.x - m.x) > 3 || Math.abs(c.z - m.z) > 3) continue; const sc = this.inFist(p, c.x, m.y, c.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = c; } }
+      for (const c of this.cops.list) { if (c.mode === CopMode.Down || c.mode === CopMode.Ride || Math.abs(c.x - m.x) > 3 || Math.abs(c.z - m.z) > 3) continue; const sc = this.inFist(p, c.x, m.y, c.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = c; } }
       if (hit) { this.cops.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a shopping trolley in the way goes over, and what's in it goes everywhere
     if (!best) {
@@ -1079,6 +1090,7 @@ export class Sim {
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = TROLLEY.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     this.cops.step(this);
+    this.squad.step(this);
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
   }
@@ -1094,8 +1106,12 @@ export class Sim {
   private car: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */
   private traffic() {
-    for (let i = 0; i < CAR_COUNT; i++) {
-      const c = carAt(i, this.tick, this.car), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const n = CAR_COUNT + this.squad.cars.length;
+    for (let i = 0; i < n; i++) {
+      // (the police cars count too, numbered after the traffic; one that has pulled up hurts nobody)
+      const pc = i >= CAR_COUNT ? this.squad.cars[i - CAR_COUNT] : null;
+      if (pc && !Squad.rolling(pc)) continue;
+      const c = pc ?? carAt(i, this.tick, this.car), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       for (const p of this.players.values()) {
         const m = p.move;
         if (!p.connected || m.knockT > 0 || m.immuneT > 0 || m.y > 1.4) continue;
@@ -1158,6 +1174,19 @@ export class Sim {
         }
       }
       this.events.push({ t: "hit", item: it.id, kind: it.kind, p: p.slot, by, speed: Math.round(sp * 10) / 10 });
+      return;
+    }
+    // (RB16) a cop in the way: a hand-sized thing or bigger floors him, unless it comes at a riot shield
+    if (THROW.mass[LOOT[it.kind].carry] > 0.3 && b.y < 1.9) for (const c of this.cops.list) {
+      if (c.mode === CopMode.Down || c.mode === CopMode.Ride) continue;
+      const dx = b.x - c.x, dz = b.z - c.z, reach = r + PLAYER.radius;
+      if (dx * dx + dz * dz > reach * reach) continue;
+      const by = it.by, shield = this.cops.shielded(c, it.vx, it.vz);
+      it.by = -1;
+      it.vx *= shield ? -0.55 : -0.25; it.vz *= shield ? -0.55 : -0.25; it.vy = Math.max(it.vy, shield ? 3 : 2);
+      if (shield) this.events.push({ t: "cop", cop: c.id, p: by, how: "clang" });
+      else this.cops.floor(this, c, by);
+      this.events.push({ t: "thud", item: it.id, kind: it.kind, speed: Math.round(sp * 10) / 10 });
       break;
     }
   }
@@ -1221,7 +1250,7 @@ export class Sim {
     const r = (v: number) => Math.round(v * 1e6) / 1e6;
     const ps = [...this.players.values()].map((p) => [p.slot, r(p.move.x), r(p.move.y), r(p.move.z), r(p.move.vx), r(p.move.vz), p.held, p.pockets.join("."), p.bank.length, p.cash, p.ackSeq, p.actSeq]);
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
-    const cs = this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]);
+    const cs = [...this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]), ...this.squad.cars.map((c) => [c.mode, c.target, r(c.x), r(c.z)])];
     const ts = this.trolleys.map((t) => [t.state, t.pusher, r(t.x), r(t.z), t.load.join(".")]);
     return JSON.stringify([this.tick, ps, is, cs, ts]);
   }

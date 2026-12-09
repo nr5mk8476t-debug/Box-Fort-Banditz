@@ -32,6 +32,8 @@ export type HostMsg =
   | { t: "gears"; g: number[] }
   /** each trolley: id, state, x, z, yaw, pusher, y, then the ids of what's in it */
   | { t: "trolleys"; c: number[][] }
+  /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
+  | { t: "pcars"; c: number[][] }
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
   | { t: "staff"; s: number[][] }
   /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
@@ -173,7 +175,10 @@ export class HostSession {
       { const ts = sim.trolleys.filter((t) => t.state !== 0 && (everything || sim.cartRev !== this.cartSent || t.moved > this.staffSent));
         if (ts.length || sim.cartRev !== this.cartSent) { this.cartSent = sim.cartRev; this.all({ t: "trolleys", c: ts.map((t) => [t.id, t.state, r2(t.x), r2(t.z), r2(t.yaw), t.pusher, r2(t.y), ...t.load]) }); } }
       const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
-      if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode]) });
+      if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
+      // the police cars: on patrol a car's place comes from the clock (told once); off its beat, where it is
+      { const pc = sim.squad.cars.filter((c) => everything || c.moved > this.staffSent);
+        if (pc.length) this.all({ t: "pcars", c: pc.map((c) => [c.id, c.mode, r2(c.x), r2(c.z), r2(c.yaw), r2(c.off)]) }); }
       this.staffSent = sim.tick;
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;

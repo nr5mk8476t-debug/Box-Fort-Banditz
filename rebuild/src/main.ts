@@ -18,7 +18,7 @@ import { LockpickUI } from "./lockui.js";
 import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE } from "./sim/gear.js";
 import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
-import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
+import { CAR_COUNT, CARS, carAt, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
 import { CARRY_AT, trolleySpot, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
@@ -357,6 +357,8 @@ function drawShop() {
     + `<div class="foot">You have <b>$${inv.cash}</b>. Press a number to buy. Buying another of the same sort replaces the one you have. Fresh stock each morning. <b>E</b> closes.</div>`;
   if (html !== shopText) { shopText = html; $("shop").innerHTML = html; }
 }
+const pcarDraw: Record<number, { x: number; z: number; yaw: number; lights: boolean }> = {}, pcarList: { x: number; z: number; yaw: number; lights: boolean }[] = [], pcarAt = { x: 0, z: 0, yaw: 0, colour: 0 }, beamList: number[][] = [];
+let sirenAt = 0;
 const cartDraw: Record<number, { x: number; y: number; z: number; yaw: number; tipped: boolean }> = {}, cartList: { x: number; y: number; z: number; yaw: number; tipped: boolean }[] = [];
 function interact() {
   if (jailLeft() > 0) { if (!lockUi.open) session!.act("pickStart"); return; }
@@ -420,7 +422,18 @@ function onEvent(e: SimEvent) {
     else if (e.how === "freeze") { if (g > 0.05) sfx.npcVoice(0.75, g, true); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
     else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
     else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
+    else if (e.how === "aim") { if (g > 0.05) sfx.slapWindup(); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
+    else if (e.how === "clang") { if (g > 0.05) sfx.bonk(); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
     else if (e.how === "down") { if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); } if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
+  } else if (e.t === "zap") {
+    const c = session!.cops.get(e.cop), g = c ? gainAt({ x: c.x, y: 0, z: c.z }) : 0, at = whereP(e.p);
+    if (g > 0.04) sfx.zap(Math.min(1, g * 1.4));
+    if (e.hit && at) view.burst(at.x, at.y + 1, at.z, 12, 0xfff27a, 1.3);
+    if (e.p === me) { if (e.hit) { feel.hurt(0.7); pop("ZAPPED!", "#fff27a"); toast("Tasered. You're flat on your back for two seconds, and he's coming.", "#c8a51f"); } else { pop("MISSED!", "#5fc35f"); } }
+  } else if (e.t === "pcar") {
+    if (e.p === me && e.how === "called") { sfx.siren(0.9); toast("A police car has been called to you. It can't leave the road: use the alleys.", "#1f6fb5"); }
+    else if (e.p === me && e.how === "spotted") { sfx.siren(0.9); pop("SPOTTED!", "#3f8fff"); toast("A patrol car has seen you.", "#1f6fb5"); }
+    else if (e.p === me && e.how === "stopped") toast("The police car has pulled up: two cops are out and after you.", "#1f6fb5");
   } else if (e.t === "bust") {
     if (e.p === me) { closeLock(); sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
     else toast(`${who(e.p)} got nicked!${e.lost ? " Their loot is in the police evidence room." : ""}`, PLAYER_COLORS[e.p]);
@@ -716,14 +729,18 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra];
+  beamList.length = 0;
   // the police: where the host last said, gliding; how fast they move sets their walk
   if (session) for (const [id, cv] of session.cops) {
-    const d = (cops[id] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: "cop", key: 2000 + id });
+    if (cv.mode === 8) continue; // (riding in a police car)
+    const ck = id + (cv.riot ? 100 : 0);
+    const d = (cops[ck] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: cv.riot ? "riot" : "cop", key: 2000 + ck });
     const f = Math.min(1, (now - cv.at) / 50);
     d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
-    d.speed = now - cv.at > 200 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 ? 0 : COPS.jog;
+    d.speed = now - cv.at > 200 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 || cv.mode === 7 ? 0 : COPS.jog;
     d.flags = cv.mode === 5 ? G0 | FLAG.knocked : G0;
-    d.pose = { mood: cv.mode >= 1 && cv.mode <= 4 ? "angry" : "calm" };
+    d.pose = { mood: (cv.mode >= 1 && cv.mode <= 4) || cv.mode === 7 ? "angry" : "calm" };
+    if (cv.mode === 7 && (cv.target ?? -1) >= 0) { const tp = players.find((p) => p.slot === cv.target); if (tp) beamList.push([d.x, 1.05, d.z, tp.x, tp.y + 0.9, tp.z]); } // his taser's aim
     const cam = view.camera.position;
     if (Math.hypot(d.x - cam.x, d.z + cam.z) < 95) extras.push(d); // (a bean is the costly thing in a frame: only the ones near enough to see)
   }
@@ -751,6 +768,23 @@ function frame(now: number) {
     for (let i = 0; i < CAR_COUNT; i++) carAt(i, t, carList[i]);
     view.drawCars(carList);
   }
+  // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)
+  if (session && session.pcars.size) {
+    pcarList.length = 0;
+    const t = carClock.tick + Math.min(8, (now - carClock.at) * 0.06);
+    let siren = 0;
+    for (const c of session.pcars.values()) {
+      const d = (pcarDraw[c.id] ??= { x: c.x, z: c.z, yaw: c.yaw, lights: false });
+      if (c.mode === 0) { const a = beatAt(c.id, c.off + (t / 60) * CARS.speed, pcarAt); d.x = a.x; d.z = a.z; d.yaw = a.yaw; }
+      else { const f = Math.min(1, (now - c.at) / 50); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 8); }
+      d.lights = c.mode === 1 || c.mode === 2;
+      if (c.mode === 1) siren = Math.max(siren, gainAt({ x: d.x, y: 0, z: d.z }));
+      pcarList.push(d);
+    }
+    view.drawPolice(pcarList, now);
+    if (siren > 0.04 && now - sirenAt > 900) { sirenAt = now; sfx.siren(Math.min(1, siren * 1.6)); }
+  }
+  view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
   if (CYCLE && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
@@ -1019,7 +1053,10 @@ if (TEST || SHOT) {
     posts: () => KEEPERS.map((k) => ({ x: k.x, z: k.z, yaw: k.yaw })),
     /** (RB12) make a player wanted; where the police are; who is in the cell */
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
-    cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z })) : []),
+    cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, riot: c.riot, car: c.car })) : []),
+    // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
+    pcars: () => (host ? host.sim.squad.cars.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, yaw: c.yaw })) : []),
+    riotAt: (id: number, slot: number, x: number, z: number) => { const c = host?.sim.cops.list[id]; if (!c) return; c.x = x; c.z = z; c.mode = 2; c.target = slot; c.riot = true; c.armor = 1; c.zapCd = 0; c.rest = 0; c.blind = 0; c.t = 0; c.route = []; c.moved = host!.sim.tick; },
     jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,
     /** the lock-picking screen: is it open, the lock as this player sees it, and a key press on it */
     lock: () => (lockUi.run ? { sel: lockUi.sel, set: lockUi.run.set, pins: lockUi.run.def.pins.length, order: lockUi.run.def.order, solved: lockUi.run.solved, now: lockUi.now(), history: lockUi.history, def: lockUi.run.def } : null),
