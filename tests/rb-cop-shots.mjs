@@ -41,6 +41,29 @@ await adv(60 * 20);
 check("let out after 20 s", (await ev((s) => window.__rb.jail(s), slot)) === 0);
 await adv(20);
 await page.screenshot({ path: join(OUT, "cops-4-time-served.png") });
+// ---- again, and this time pick the lock
+await ev(([s, a, b]) => { window.__rb.place(s, a, b); window.__rb.heat(s, 1); }, [slot, x, z]);
+for (let i = 0; i < 60 * 25 && !(await ev((s) => window.__rb.jail(s), slot)); i += 6) await adv(6);
+check("nicked again", (await ev((s) => window.__rb.jail(s), slot)) > 0);
+await ev(() => window.__rb.act("pickStart"));
+await adv(12);
+check("E opens the lock", !!(await ev(() => window.__rb.lock())));
+await page.screenshot({ path: join(OUT, "cops-5-picking-the-lock.png") });
+let solved = false;
+for (let i = 0; i < 60 * 14 && !solved; i++) {
+  await adv(1);
+  const l = await ev(() => window.__rb.lock());
+  if (!l) { solved = true; break; }
+  const pin = l.order[Math.min(l.set, l.pins - 1)];
+  if (l.sel !== pin) await ev((n) => window.__rb.lockSelect(n), pin);
+  else if (await ev((n) => window.__rb.lockGreen(n), pin)) { await ev(() => window.__rb.lockPress()); if (l.set === 2) await page.screenshot({ path: join(OUT, "cops-6-three-pins-set.png") }); }
+}
+await adv(20);
+check("the lock opened: out of the cell", (await ev((s) => window.__rb.jail(s), slot)) === 0);
+const me = await ev(() => window.__rb.me());
+check("out the back of the station", me.x < st.door[0] - 22);
+check("still wanted", /WANTED/.test(await page.locator("#heat").textContent()));
+await page.screenshot({ path: join(OUT, "cops-7-out-the-back.png") });
 const p = await ev(() => window.__rb.perf());
 console.log(`  draws ${p.draws}, triangles ${p.triangles}`);
 check("no page errors", errors.length === 0);

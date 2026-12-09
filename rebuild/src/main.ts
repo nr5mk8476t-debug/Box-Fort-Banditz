@@ -12,6 +12,8 @@ import { toWorld } from "./sim/shops.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
+import { LockpickUI } from "./lockui.js";
+import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, carAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
@@ -204,6 +206,7 @@ function punchNow() {
 }
 canvas.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || !playing() || paused || !locked() || !session) return;
+  if (lockUi.open) { lockUi.key("Mouse0"); return; }
   if (session.inv.held) startCharge("mouse"); else punchNow();
 });
 addEventListener("mouseup", (e) => { if (e.button === 0 && chargeBy === "mouse") endCharge(true); });
@@ -211,6 +214,7 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => { if (locked()) pause(false); else if (playing() && !TEST && !ended) pause(true); });
 addEventListener("mousemove", (e) => {
   if (!locked()) return;
+  if (lockUi.open) { lockUi.mouse(e.movementX, e.movementY); return; } // (picking the cell's lock: the mouse moves the pick, not your head)
   // (a browser sometimes reports one huge jump as the mouse is captured: drop it, as the old game does)
   const dx = Math.abs(e.movementX) > 400 ? 0 : e.movementX, dy = Math.abs(e.movementY) > 400 ? 0 : e.movementY;
   const k = 0.0022 * settings.mouseSensitivity, lim = Math.PI / 2 - 0.05;
@@ -224,6 +228,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
+  if (lockUi.open) { lockUi.key(e.code); if (e.code === "Space") e.preventDefault(); return; } // (A / D choose a pin, SPACE tries it, S or ESC steps away)
   keys.add(e.code);
   if (e.code === "KeyE") interact();
   else if (e.code === "KeyF") startCharge("key");
@@ -269,7 +274,15 @@ function target(): Target {
   if (full >= 0) return { k: "full", kind: full };
   return inv.held > 0 ? { k: "home" } : null;
 }
+/** the lock-picking screen (in the cell: E starts on the lock) and the tick the lock's clock started */
+const lockUi = new LockpickUI(document.body);
+let lockTick = 0;
+const jailLeft = () => (session && session.inv.jail > 0 ? Math.max(0, session.inv.jail - ((session.latest?.tick ?? 0) - session.inv.jailAt) / 60) : 0);
+const closeLock = () => { lockUi.stop(); document.body.classList.remove("picking"); };
+lockUi.onPress = (pin, t) => session?.pick(pin, t);
+lockUi.onCancel = closeLock;
 function interact() {
+  if (jailLeft() > 0) { if (!lockUi.open) session!.act("pickStart"); return; }
   const t = target();
   if (t?.k === "grab") session!.act("grab", t.item);
   else if (t?.k === "bank") session!.act("bank");
@@ -331,9 +344,14 @@ function onEvent(e: SimEvent) {
     else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
     else if (e.how === "down") { if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); } if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
   } else if (e.t === "bust") {
-    if (e.p === me) { sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
+    if (e.p === me) { closeLock(); sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
     else toast(`${who(e.p)} got nicked!${e.lost ? " Their loot is in the police evidence room." : ""}`, PLAYER_COLORS[e.p]);
+  } else if (e.t === "lock") {
+    if (e.p === me) { lockTick = e.tick; lockUi.start(e.seed, Math.max(0, ((session!.latest?.tick ?? e.tick) - e.tick) / 60)); document.body.classList.add("picking"); keys.clear(); }
+  } else if (e.t === "lockr") {
+    if (e.p !== me && e.r === "guard") { const g = gainAt(whereP(e.p)); if (g > 0.05) sfx.guard(); }
   } else if (e.t === "free") {
+    if (e.p === me) closeLock();
     if (e.p === me) { sfx.unlock(); toast(e.how === "served" ? "Time served. Off you go, and behave." : "You're out the back. Still wanted: leg it.", "#5fc35f"); }
   }
   else if (e.t === "npc") {
@@ -463,7 +481,8 @@ function hud(now: number) {
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   let prompt = "";
-  if (live && s!.me.knockT <= 0) {
+  if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
+  else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
@@ -580,6 +599,7 @@ function frame(now: number) {
     d.speed = sv.mode === 1 ? STAFF.speed : sv.mode === 2 ? STAFF.walk : 0;
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
   }
+  if (lockUi.open) { if (jailLeft() <= 0) closeLock(); else lockUi.update(dt, jailLeft(), ((session?.latest?.tick ?? lockTick) - lockTick) / 60); }
   if (session) { const left = session.inv.jail > 0 ? Math.max(0, Math.ceil(session.inv.jail - ((session.latest?.tick ?? 0) - session.inv.jailAt) / 60)) : 0, je = $("jailed"), jt = left ? `IN THE CELL · 0:${String(left).padStart(2, "0")}` : ""; if (je.textContent !== jt) { je.textContent = jt; je.classList.toggle("hidden", !left); } }
   if (session) { const h = session.inv.heat, n = starsOf(h), he = $("heat"), ht = h ? "WANTED " + "★".repeat(n) + "☆".repeat(3 - n) : ""; if (he.textContent !== ht) { he.textContent = ht; he.classList.toggle("hidden", !h); } }
   // the traffic: where each car is comes from the match's clock (smoothed between the host's updates)
@@ -815,6 +835,9 @@ if (TEST || SHOT) {
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
     cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z })) : []),
     jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,
+    /** the lock-picking screen: is it open, the lock as this player sees it, and a key press on it */
+    lock: () => (lockUi.run ? { sel: lockUi.sel, set: lockUi.run.set, pins: lockUi.run.def.pins.length, order: lockUi.run.def.order, solved: lockUi.run.solved, now: lockUi.now(), history: lockUi.history, def: lockUi.run.def } : null),
+    lockKey: (code: string) => lockUi.key(code), lockSelect: (i: number) => lockUi.select(i), lockPress: () => lockUi.press(), lockGreen: (pin: number) => { const r = lockUi.run; if (!r) return false; const d = r.def.pins[pin], q = pinPos(d, lockUi.now()); return q >= d.lo + 0.015 && q <= d.hi - 0.015; },
     place: (slot: number, x: number, z: number) => { const p = host?.sim.players.get(slot); if (p) { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; } },
   };
 }

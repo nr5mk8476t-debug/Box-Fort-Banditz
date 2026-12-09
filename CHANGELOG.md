@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB12 (stage 2b): pick the cell's lock (2026-12-09)
+
+Blake: "go to jail for 20 seconds of the round, with a lock picking game, refer back to the old Box Fort Banditz."
+- **The old game's lock-picking, copied:** in the cell press E. A lock of 4 to 6 pins, different every time: find
+  the STUCK pin (A / D or the mouse), press SPACE or click while its top is in the green. A slip drops a pin and
+  makes noise; three slips bring the guard (4 s locked out); the tension gives out after 12 to 17 s. S or ESC steps
+  away.
+- **Open it and you're out the back door, still wanted (one star).** Or wait out the 20 s and leave by the front,
+  clean.
+- The host runs the same lock on the same seed and checks every press at the time you made it, so a slow connection
+  can't cheat it or be cheated.
+- Tests: 207 headless pass (106 yard + 101 city); in the browser a whole break-out (nicked, E, every pin, out the
+  back, still wanted); the two-browser e2e 64/64 and 65/65 at 110 ms.
+- Cost: nothing new is drawn in the world; the lock is a 2D screen.
+
 ## RB12 (stage 2a): the cops and the cell (2026-12-09)
 
 Blake's picks: foot cops with wanted stars 1 to 3; caught = your loot goes to the evidence room and 20 s in the cell.

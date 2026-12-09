@@ -68,7 +68,7 @@ export class HostSession {
       if (m.t === "ping") { this.send(link, { t: "pong", id: Number(m.id) || 0 }); return; }
       if (!seat || seat.link !== link) return;
       if (m.t === "pong") { const r = this.sim.tick - (Number(m.id) || 0); if (r >= 0 && r < 600) { seat.rtt.push(r); if (seat.rtt.length > 3) seat.rtt.shift(); } return; }
-      if (m.t === "a") this.sim.action(seat.slot, { seq: m.s, k: m.k, item: m.i, yaw: m.y, pitch: m.p, c: m.c, at: m.at, pocket: m.pk === 1 } as Action);
+      if (m.t === "a") this.sim.action(seat.slot, { seq: m.s, k: m.k, item: m.i, yaw: m.y, pitch: m.p, c: m.c, at: m.at, pocket: m.pk === 1, pin: m.pin, t: m.lt } as Action);
       else if (m.t === "bye") { this.leave(seat); link.close(); }
     };
     link.onClose = () => {

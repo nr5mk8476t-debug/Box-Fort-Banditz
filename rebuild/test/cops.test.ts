@@ -121,3 +121,34 @@ test("three stars: three cops; the same seed and inputs give the same match", { 
   assert.equal(a.n, 3);
   assert.equal(a.sim.hash(), b.sim.hash());
 });
+
+test("the cell's lock: the host checks every press; solved, you're out the back and still wanted", { skip }, async () => {
+  const { pinPos } = await import("../../shared/src/lockpick.ts");
+  const { sim, p, run } = make();
+  const st = PLACED.find((s) => s.plan === STATION)!;
+  sim.bust(p.slot, 0);
+  assert.ok(p.jailT > 0);
+  sim.action(p.slot, { seq: 1, k: "pickStart" });
+  const start = sim.drainEvents().find((e) => e.t === "lock");
+  assert.ok(start && start.t === "lock" && start.seed > 0);
+  const lock = p.lock!;
+  // a press from the future is ignored; a wrong pin is a slip (nothing is set)
+  sim.action(p.slot, { seq: 2, k: "pick", pin: lock.def.order[0], t: 30 });
+  assert.equal(lock.lastT, 0, "a press from the future never reaches the lock");
+  // set every pin in its binding order, each at a moment it is in its green band
+  let seq = 2, t = 0.2;
+  for (let n = 0; n < lock.def.pins.length; n++) {
+    const pin = lock.def.order[n], d = lock.def.pins[pin];
+    while (!(pinPos(d, t) >= d.lo + 0.01 && pinPos(d, t) <= d.hi - 0.01)) t += 0.01;
+    run(Math.max(0, t - (sim.tick - p.lockT0) / 60) + 0.05);
+    sim.action(p.slot, { seq: ++seq, k: "pick", pin, t });
+    t += 0.05;
+  }
+  assert.equal(p.jailT, 0, "the lock opened");
+  const ev = sim.drainEvents();
+  assert.ok(ev.some((e) => e.t === "lockr" && e.r === "solved") && ev.some((e) => e.t === "free" && e.how === "picked"));
+  const [, v] = toPlan(st, p.move.x, p.move.z);
+  assert.ok(v > STATION.D + 1, "outside the back door");
+  assert.equal(p.heat, COPS.breakoutHeat, "still wanted");
+  assert.deepEqual(sim.check(), []);
+});

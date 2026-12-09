@@ -248,6 +248,9 @@ export class ClientSession {
     return seq;
   }
 
+  /** A press on the cell's lock: which pin, and when on the lock's clock. */
+  pick(pin: number, t: number) { if (this.status === "live") this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "pick", pin, lt: Math.round(t * 1000) / 1000 })); }
+
   ping() {
     const id = ++this.pingId;
     this.pings.set(id, this.now());

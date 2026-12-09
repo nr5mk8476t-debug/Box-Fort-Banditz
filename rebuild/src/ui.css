@@ -142,3 +142,16 @@ h2 { margin: 0; font: 400 28px "Bungee", sans-serif; }
 
 /* RB12: in the holding cell */
 .jailed { margin-top: 4px; padding: 3px 8px; font-size: 15px; letter-spacing: 0.04em; color: #f4efe2; background: #1f3f8a; border-radius: 6px; }
+
+/* RB12 stage 2b: the lock-picking screen (the old game's) */
+.jail { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: repeating-linear-gradient(90deg, rgba(27,20,32,0.72) 0 18px, rgba(27,20,32,0.45) 18px 64px); z-index: 20; pointer-events: none; }
+.jail.hidden { display: none; }
+.jail-title { font: 400 44px "Bungee", sans-serif; color: #ff5a3c; text-shadow: 3px 3px 0 var(--ink); text-align: center; }
+.jail-title span { display: block; font: 900 17px "Nunito", sans-serif; color: #f3e2b8; text-shadow: 2px 2px 0 var(--ink); }
+.jail-timer { font: 900 18px "Nunito", sans-serif; color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.jail-timer.urgent { color: #7dff9a; }
+.jail canvas { pointer-events: auto; cursor: none; width: min(640px, 92vw); height: auto; border-radius: 18px; box-shadow: 0 8px 0 rgba(27, 20, 32, 0.6); background: rgba(27,20,32,0.5); }
+.jail-help { font: 700 15px "Nunito", sans-serif; color: #f3e2b8; text-shadow: 1px 1px 0 var(--ink); text-align: center; max-width: 92vw; }
+.jail-help b { color: #ffe14a; }
+body.picking #prompt, body.picking #charge, body.picking #cross { display: none !important; }

@@ -20,6 +20,7 @@ import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld } from "./shops.js";
 import { timeOfDay } from "./clock.js";
+import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
@@ -75,6 +76,8 @@ export interface SimPlayer {
   heat: number;
   /** ticks left in the holding cell (0 = free) */
   jailT: number;
+  /** the cell's lock, once you've started on it, and the tick its clock started */
+  lock: LockRun | null; lockT0: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -86,13 +89,13 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
  * input it was made on (`at`). A throw with empty hands and `pocket` set takes the last thing you pocketed.
  */
-export interface Action { seq: number; k: ActionKind; item?: number; yaw?: number; pitch?: number; c?: number; at?: number; pocket?: boolean }
+export interface Action { seq: number; k: ActionKind; item?: number; yaw?: number; pitch?: number; c?: number; at?: number; pocket?: boolean; /** a lock-pick press: which pin, and when on the lock's own clock (s) */ pin?: number; t?: number }
 export type SimEvent =
   | { t: "grab"; item: number; kind: number; by: number; rivals: number[] }
   | { t: "lost"; item: number; p: number; to: number }
@@ -115,6 +118,9 @@ export type SimEvent =
   | StaffEvent
   /** the police (RB12): a cop's doings, a bust (how many things went to the evidence room), a release */
   | CopEvent
+  /** the cell's lock: a player starts on it (the lock's seed and the tick its clock starts), and what a press did */
+  | { t: "lock"; p: number; seed: number; tick: number }
+  | { t: "lockr"; p: number; r: "guard" | "solved" }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
@@ -244,7 +250,7 @@ export class Sim {
     p.heat = 0; p.punchT = 0; p.deferred.length = 0; p.queue.length = 0;
     const [cu, cv] = CELL.spots[slot % CELL.spots.length], [x, z] = toWorld(st, cu, cv), m = p.move;
     m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
-    p.jailT = Math.round(COPS.jail * SIM_HZ);
+    p.jailT = Math.round(COPS.jail * SIM_HZ); p.lock = null;
     this.cops.callOff(this, slot);
     this.events.push({ t: "bust", p: slot, cop, lost: ids.length });
   }
@@ -254,7 +260,7 @@ export class Sim {
     if (!p || !st || p.jailT <= 0) return;
     const [u, v] = how === "served" ? RELEASE.front : RELEASE.back, [x, z] = toWorld(st, u + (slot - 1.5) * 0.9, v), m = p.move;
     m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.grounded = true;
-    p.jailT = 0; p.queue.length = 0; p.invRev++;
+    p.jailT = 0; p.lock = null; p.queue.length = 0; p.invRev++;
     if (how === "picked") p.heat = Math.max(p.heat, COPS.breakoutHeat);
     this.events.push({ t: "free", p: slot, how });
   }
@@ -284,7 +290,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -338,6 +344,18 @@ export class Sim {
     else if (a.k === "salvage") this.salvage(p, n);
     else if (a.k === "punch") this.swing(p, Number(a.yaw));
     else if (a.k === "throw") this.throwIt(p, a);
+    else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
+      if (p.jailT <= 0) return;
+      const seed = 1 + Math.floor(this.rng() * 1e9);
+      p.lock = newLockRun(seed); p.lockT0 = this.tick;
+      this.events.push({ t: "lock", p: p.slot, seed, tick: this.tick });
+    } else if (a.k === "pick") { // the host replays the press on its own copy of the lock, at the time the player says (never in the future)
+      const t = Number(a.t), now = (this.tick - p.lockT0) / SIM_HZ;
+      if (p.jailT <= 0 || !p.lock || !Number.isFinite(t) || t < 0 || t > now + 0.75) return;
+      const r = lockPress(p.lock, Math.floor(Number(a.pin)), t);
+      if (r === "guard" || r === "solved") this.events.push({ t: "lockr", p: p.slot, r });
+      if (r === "solved") this.setFree(p.slot, "picked");
+    }
   }
 
   private dist(p: SimPlayer, it: SimItem): number {

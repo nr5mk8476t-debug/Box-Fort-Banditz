@@ -196,8 +196,12 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `SimPlayer.jailT`). They ride in a `cops` message (`ClientSession.cops`); the jail seconds ride in `inv`. No
     station on the map (the yard) = no police. Tests: `test/cops.test.ts` (city only);
     `node tests/rb-cop-shots.mjs <dir>`; test hooks `__rb.heat`, `__rb.cops`, `__rb.jail`.
-  - Next: stage 2b (the old game's lock-picking, `shared/src/lockpick.ts` + `client/src/game/lockpickUI.ts`: out the
-    back, heat 1), stage 3 (stairs, the chief's office), stage 4 (the other heat sources, the wanted board).
+  - Stage 2b (done): the old game's lock-picking. `rebuild/src/lockui.ts` is `client/src/game/lockpickUI.ts`
+    copied; the lock itself is `shared/src/lockpick.ts`, run by the host too (actions `pickStart` and `pick` with
+    `pin` and `t`; events `lock`, `lockr`; `SimPlayer.lock`). Solved = `Sim.setFree(slot, "picked")`: out the back,
+    heat 1. While the screen is open the mouse and keys go to it, not to movement.
+  - Next: stage 3 (stairs, the chief's office upstairs), stage 4 (the other heat sources: hitting a passer-by, a
+    cop seeing stolen loot, robbing a player; the wanted board's faces). Open for Blake: the numbers in the RB12 doc.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read

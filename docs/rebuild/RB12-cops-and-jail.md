@@ -70,3 +70,17 @@ Decisions I made that Blake may want changed:
 - The cell has no door: you are put in and taken out by the rules. Up to four players fit.
 - Cops ignore cars, banana peels and passers-by for now, and never enter the cell.
 - Beat cops walk straight along the pavement and pass through street furniture, as the passers-by do.
+
+## Stage 2b: the lock (done)
+The old game's lock-picking screen and rules, unchanged (`shared/src/lockpick.ts`, `rebuild/src/lockui.ts`). In the
+cell, E starts on the lock (a fresh one each time). 4 to 6 pins; one is STUCK at a time; set it while its top is in
+the green; three slips bring the guard (4 s); the tension lasts 12 to 17 s. Open = out the back door with one star.
+Waiting = out the front after 20 s with none.
+
+## Questions for Blake once he has played it
+1. Is 20 s the right time, given that a good pick takes about 10 to 15 s?
+2. One cop per star: enough, or should three stars mean more?
+3. Should being nicked wipe your heat (as now), or leave you with a star?
+4. Should cops trip on banana peels and get knocked over by cars?
+5. The evidence shelf holds everyone's confiscated loot together. Should a rival stealing YOUR loot from it be told
+   to you?
