@@ -2,10 +2,12 @@
 // round each block. Where each one is comes from the match's tick, so every player sees the same person in the same
 // place and nothing is sent... until one is HIT: the host says who and when (one small event), and from then on that
 // walker's own clock is behind by the time they spent on the floor, the same on every machine.
+import { MAP, PLACED, YARD, yardArena } from "./scene.js";
+import { toWorld } from "./shops.js";
+import { Nav } from "./cops.js";
+import { Walks } from "./walks.js";
 // Still to come (with the cops): a walker who's been hit, or who sees a theft, calling it in.
 
-/** the blocks' spans along each axis (sim/city.ts SPANS), and how far out from a block's wall they walk (past any stall) */
-const SPANS: [number, number][] = [[7, 66], [78, 120], [132, 172]], OUT = 1.9;
 export const CROWD = {
   /** floored for this long, then up and on their way */
   down: 3.5,
@@ -18,19 +20,99 @@ export const CROWD = {
   /** (RB13) hit one where another passer-by this near can see, and it's reported: heat +1, at most once every so many seconds */
   witness: 14, heat: 1, heatEvery: 4,
 };
-interface Walker { x0: number; z0: number; x1: number; z1: number; len: number; off: number; v: number; look: number }
-const WALKERS: Walker[] = [];
-{ let n = 0;
-  for (const sx of [1, -1]) for (const sz of [1, -1]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    if (i === 0 && j === 0) continue; // (the inner block wraps the roundabout: its pavement isn't a rectangle)
-    const [u0, u1] = SPANS[i], [v0, v1] = SPANS[j];
-    const x0 = Math.min(sx * u0, sx * u1) - OUT, x1 = Math.max(sx * u0, sx * u1) + OUT, z0 = Math.min(sz * v0, sz * v1) - OUT, z1 = Math.max(sz * v0, sz * v1) + OUT;
-    const len = 2 * (x1 - x0 + z1 - z0);
-    for (let k = 0; k < 9; k++) { WALKERS.push({ x0, z0, x1, z1, len, off: ((n * 0.37 + k * 0.11) % 1) * len, v: (1.25 + (n % 5) * 0.14) * (n % 2 ? 1 : -1), look: n }); n++; }
+// ---- THEIR DAYS (RB17, Blake: "all the pedestrians are just in line, and they look like they have no soul or life...
+// each NPC practically has their own pathing"). Every pedestrian has a day of their own, worked out once from their
+// number: somewhere to start, then errand after errand: walk to a place by the pavements and the crossings (their own
+// side of the pavement, their own pace), stop on the way to stand about, look in a window when they get there, pop
+// into a shop and browse, and at last walk home to start again. Some go about in pairs and stop to chat.
+// A day is a list of stretches on the pedestrian's OWN clock, so where anyone is still comes from the match's tick
+// alone: every machine works out the same days and nothing is sent.
+/** what they're doing: walking, stood about, looking in a window, inside a shop, chatting with the one they're with */
+export const Doing = { Walk: 0, Stand: 1, Window: 2, Shop: 3, Chat: 4 } as const;
+interface Seg { t0: number; t1: number; x0: number; z0: number; x1: number; z1: number; yaw: number; doing: number }
+interface Day { segs: Seg[]; total: number; v: number; look: number }
+export const CROWD_COUNT = 84;
+/** how many of them go about in pairs (two each) */
+const PAIRS = 12;
+let DAYS: Day[] | null = null;
+function days(): Day[] {
+  if (DAYS) return DAYS;
+  DAYS = [];
+  if (MAP !== "city") { for (let i = 0; i < CROWD_COUNT; i++) DAYS.push({ segs: [{ t0: 0, t1: 1, x0: 0, z0: -9999, x1: 0, z1: -9999, yaw: 0, doing: Doing.Stand }], total: 1, v: 0, look: i }); return DAYS; }
+  const nav = new Nav(yardArena(), YARD.half), walks = new Walks(nav), live = walks.live, N = walks.nodes;
+  // the shops a pedestrian can pop into: a spot outside the door, a spot inside, and the pavement they're reached from
+  const shops: { node: number; out: [number, number]; in: [number, number] }[] = [];
+  for (const s of PLACED) {
+    if (s.plan.civic) continue;
+    const d = s.plan.doors[0], out = toWorld(s, d.at, -1.7) as [number, number];
+    let inn: [number, number] | null = null;
+    for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn = q; break; } }
+    if (!inn || !nav.free(out[0], out[1])) continue;
+    const node = live.slice().sort((a, b) => Math.hypot(N[a].x - out[0], N[a].z - out[1]) - Math.hypot(N[b].x - out[0], N[b].z - out[1])).slice(0, 6).find((n) => nav.clearLine(N[n].x, N[n].z, out[0], out[1]));
+    if (node !== undefined) shops.push({ node, out, in: inn });
   }
+  const make = (i: number, side: number, chatty: boolean): Day => {
+    let seed = (Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const v = 1.1 + rnd() * 0.65, segs: Seg[] = [];
+    const home = live[Math.floor(rnd() * live.length)];
+    let t = 0, x = N[home].x, z = N[home].z, yaw = 0, cur = home;
+    const walkTo = (bx: number, bz: number) => { const d = Math.hypot(bx - x, bz - z); if (d < 0.05) return; yaw = Math.atan2(bx - x, bz - z); segs.push({ t0: t, t1: t + d / v, x0: x, z0: z, x1: bx, z1: bz, yaw, doing: Doing.Walk }); t += d / v; x = bx; z = bz; };
+    const stop = (secs: number, doing: number, face = yaw) => { segs.push({ t0: t, t1: t + secs, x0: x, z0: z, x1: x, z1: z, yaw: face, doing }); t += secs; };
+    /** which way is the nearest wall from here (to look in its window)? */
+    const wallYaw = (): number => { for (const r of [1.6, 2.4, 3.4]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; if (!nav.free(x + Math.sin(a) * r, z + Math.cos(a) * r)) return a; } return yaw + Math.PI / 2; };
+    const along = (to: number) => { // by the pavements to another place on the map, keeping to their own side of them
+      const path = walks.route(cur, to);
+      for (let k = 1; k < path.length; k++) {
+        const a = N[path[k - 1]], b = N[path[k]], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = ((b.z - a.z) / l) * side, nz = (-(b.x - a.x) / l) * side;
+        const off = nav.clearLine(a.x + nx, a.z + nz, b.x + nx, b.z + nz) && nav.clearLine(x, z, a.x + nx, a.z + nz);
+        walkTo(a.x + (off ? nx : 0), a.z + (off ? nz : 0));
+        walkTo(b.x + (off ? nx : 0), b.z + (off ? nz : 0));
+        if (k < path.length - 1 && rnd() < 0.32) stop(3 + rnd() * 9, chatty ? Doing.Chat : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
+      }
+      cur = to;
+    };
+    const errands = 4 + Math.floor(rnd() * 3);
+    for (let e = 0; e < errands; e++) {
+      const r = rnd();
+      if (shops.length && r < 0.34) { // pop into a shop
+        const sh = shops[Math.floor(rnd() * shops.length)];
+        along(sh.node); walkTo(sh.out[0], sh.out[1]); walkTo(sh.in[0], sh.in[1]);
+        stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2);
+        walkTo(sh.out[0], sh.out[1]); walkTo(N[sh.node].x, N[sh.node].z);
+      } else {
+        let to = cur;
+        for (let k = 0; k < 8; k++) { const q = live[Math.floor(rnd() * live.length)], d = Math.hypot(N[q].x - x, N[q].z - z); if (d > 25 && d < 150) { to = q; break; } }
+        along(to);
+        if (chatty) stop(8 + rnd() * 16, Doing.Chat); else stop(7 + rnd() * 16, Doing.Window, wallYaw());
+      }
+    }
+    along(home); walkTo(N[home].x, N[home].z);
+    if (!segs.length) stop(5, Doing.Stand);
+    return { segs, total: t, v, look: i };
+  };
+  for (let i = 0; i < CROWD_COUNT; i++) {
+    const pair = i < PAIRS * 2;
+    if (pair && i % 2) { // the other half of a pair: the same day, a step to one side, and turned to face them when they stop to chat
+      const lead = DAYS[i - 1], shift = (sg: Seg, px: number, pz: number): [number, number] => { const qx = px + Math.cos(sg.yaw) * 0.85, qz = pz - Math.sin(sg.yaw) * 0.85; return nav.free(qx, qz) ? [qx, qz] : [px, pz]; };
+      let px = 0, pz = 0, first = true;
+      const segs = lead.segs.map((sg) => {
+        if (sg.doing !== Doing.Walk) { const [qx, qz] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; px = qx; pz = qz; return { ...sg, x0: qx, z0: qz, x1: qx, z1: qz, yaw: sg.doing === Doing.Chat ? sg.yaw - Math.PI / 2 : sg.yaw }; }
+        let [ax, az] = first ? shift(sg, sg.x0, sg.z0) : [px, pz], [bx, bz] = shift(sg, sg.x1, sg.z1); if (!nav.clearLine(ax, az, bx, bz)) { bx = sg.x1; bz = sg.z1; if (!nav.clearLine(ax, az, bx, bz)) { ax = sg.x0; az = sg.z0; } } first = false; px = bx; pz = bz; // (never through a wall: back in step behind them instead)
+        return { ...sg, x0: ax, z0: az, x1: bx, z1: bz, yaw: Math.atan2(bx - ax, bz - az) };
+      });
+      DAYS.push({ segs, total: lead.total, v: lead.v, look: i * 7 + 3 });
+    } else {
+      const d = make(i, pair ? -0.42 : -0.95 + ((i * 0.618) % 1) * 1.9, pair);
+      if (pair) for (const sg of d.segs) if (sg.doing === Doing.Chat) sg.yaw += Math.PI / 2; // (turned toward the one beside them)
+      DAYS.push(d);
+    }
+  }
+  return DAYS;
 }
-export const CROWD_COUNT = WALKERS.length;
-export interface WalkerAt { x: number; z: number; yaw: number; down: boolean; speed: number; look: number; /** how they feel: 0 calm, 1 scared, 2 angry */ mood?: number }
+/** every stretch of every day (the tests check nobody walks through a wall) */
+export const crowdDays = (): { x0: number; z0: number; x1: number; z1: number; doing: number }[][] => days().map((d) => d.segs);
+export interface WalkerAt { x: number; z: number; yaw: number; down: boolean; speed: number; look: number; /** how they feel: 0 calm, 1 scared, 2 angry */ mood?: number; /** what they're doing (Doing) */ doing?: number }
 
 export class Crowd {
   /** seconds each walker's clock is behind (the time they've spent floored), and the tick they're down until */
@@ -42,20 +124,19 @@ export class Crowd {
   private fleeing(i: number, tick: number) { return this.fleeAt[i] >= 0 && tick < this.fleeAt[i] + CROWD.flee * 60; }
 
   at(i: number, tick: number, out: WalkerAt): WalkerAt {
-    const w = WALKERS[i];
+    const w = days()[i];
     out.look = w.look;
     if (tick < this.downUntil[i]) { out.x = this.hx[i]; out.z = this.hz[i]; out.yaw = this.hyaw[i]; out.down = true; out.speed = 0; out.mood = 1; return out; }
     // (a fright puts their own clock ahead: the extra ground they cover while hurrying)
     const run = this.fleeAt[i] >= 0 ? Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1) : 0, flee = this.fleeing(i, tick);
     out.mood = flee ? 1 : this.downUntil[i] > 0 && tick < this.downUntil[i] + CROWD.angry * 60 ? 2 : 0;
-    let s = (w.off + w.v * (tick / 60 - this.behind[i] + this.ahead[i] + run)) % w.len; if (s < 0) s += w.len;
-    const a = w.x1 - w.x0, b = w.z1 - w.z0;
-    if (s < a) { out.x = w.x0 + s; out.z = w.z0; out.yaw = Math.PI / 2; }
-    else if (s < a + b) { out.x = w.x1; out.z = w.z0 + (s - a); out.yaw = 0; }
-    else if (s < 2 * a + b) { out.x = w.x1 - (s - a - b); out.z = w.z1; out.yaw = -Math.PI / 2; }
-    else { out.x = w.x0; out.z = w.z1 - (s - 2 * a - b); out.yaw = Math.PI; }
-    if (w.v < 0) out.yaw += Math.PI;
-    out.down = false; out.speed = Math.abs(w.v) * (flee ? CROWD.fleeSpeed : 1);
+    let s = (w.total * ((i * 0.37) % 1) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
+    // (which stretch of their day: a binary search of its times)
+    let lo = 0, hi = w.segs.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (w.segs[m].t0 <= s) lo = m; else hi = m - 1; }
+    const g = w.segs[lo], k = g.t1 > g.t0 ? Math.min(1, (s - g.t0) / (g.t1 - g.t0)) : 0;
+    out.x = g.x0 + (g.x1 - g.x0) * k; out.z = g.z0 + (g.z1 - g.z0) * k; out.yaw = g.yaw; out.doing = g.doing;
+    out.down = false; out.speed = g.doing === Doing.Walk ? w.v * (flee ? CROWD.fleeSpeed : 1) : 0;
     return out;
   }
   /** Give walker `i` a fright at this tick (false: on the floor, or already running). The same call on every machine. */
