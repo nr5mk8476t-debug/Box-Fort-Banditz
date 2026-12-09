@@ -1,7 +1,7 @@
 // One step of one player: the shared movement, plus the rebuild's own rules that depend only on you and the map. The
 // host and your own machine both run THIS, so a slip, a dive or a wall bonk is predicted the instant it happens.
 import { stepMovement, groundHeightAt, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
-import type { ArenaLayout } from "../../../shared/src/arena.js";
+import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
@@ -18,7 +18,21 @@ export type StepEvent = "" | "slip" | "bonk" | "dive" | "flop";
 const soft = (x: number, z: number) => MAP === "city" && x * x + z * z < CITY.kerb * CITY.kerb && x * x + z * z > 12 * 12;
 
 /** `gear`: what the player has bought (sim/gear.ts bits). The host and the player's own machine pass the same. */
-export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0): StepEvent {
+/** A thing in the street that's in your way but isn't part of the map (a shopping trolley someone else has, or nobody has). */
+export interface Solid { x: number; z: number }
+const NO_SOLIDS: Solid[] = [];
+/** would a standing player overlap a wall here? (their middle, a little off the floor) */
+function blockedAt(arena: ArenaLayout, x: number, y: number, z: number): boolean {
+  const r = PLAYER.radius - 0.02, cy = y + 0.9;
+  for (const b of nearBoxes(arena, x, z, r + 0.5)) {
+    if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+    const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
+    if (dx * dx + dz * dz < r * r) return true;
+  }
+  return false;
+}
+/** `solids`: the trolleys in your way (not the one you push). You're eased out of them: the host and your own machine agree, since both know where they stand. */
+export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0, solids: Solid[] = NO_SOLIDS): StepEvent {
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
   const sp0 = Math.sqrt(s.vx * s.vx + s.vz * s.vz), dx0 = sp0 > 1e-6 ? s.vx / sp0 : Math.sin(inp.yaw), dz0 = sp0 > 1e-6 ? s.vz / sp0 : Math.cos(inp.yaw);
   let ev: StepEvent = "";
@@ -43,6 +57,17 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   if (pushing) s.carryMul *= soft(s.x, s.z) ? TROLLEY.soft : TROLLEY.speed; // (wheels: fine on tarmac, hopeless on grass)
   stepMovement(s, inp, arena);
   s.carryMul = carry0;
+  // A TROLLEY IN THE WAY (Blake: "make it solid"): you can't walk through it, though you can jump it
+  if (solids.length && s.y < TROLLEY.over) for (const t of solids) {
+    const dx = s.x - t.x, dz = s.z - t.z, d2 = dx * dx + dz * dz, min = PLAYER.radius + TROLLEY.r;
+    if (d2 >= min * min) continue;
+    const d = Math.sqrt(d2), nx = d > 1e-4 ? dx / d : Math.sin(inp.yaw + Math.PI), nz = d > 1e-4 ? dz / d : Math.cos(inp.yaw + Math.PI);
+    const ex = t.x + nx * min, ez = t.z + nz * min;
+    if (blockedAt(arena, ex, s.y, ez)) continue; // (never shoved into a wall: squeeze past instead)
+    s.x = ex; s.z = ez;
+    const into = s.vx * nx + s.vz * nz;
+    if (into < 0 && s.slideT <= 0) { s.vx -= nx * into; s.vz -= nz * into; } // (a belly slide keeps its speed: it's about to tip the thing)
+  }
   // RUNNING SHOES: some of what the sprint cost comes back
   if (gear & BIT.shoes && s.stamina < stamina0) s.stamina += (stamina0 - s.stamina) * GEAR_FX.shoesSave;
   // SPRING BOOTS: a jump leaves the ground faster

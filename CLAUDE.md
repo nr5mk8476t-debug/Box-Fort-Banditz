@@ -250,7 +250,9 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     hold), buy number `SHOP_SIZE + 1` (its stock is the last entry of `Sim.stock`), events `stow`, `tip`. A
     `trolleys` message (`ClientSession.trolleys`); `inv.push`. `View.drawTrolleys`. Tests: `test/trolley.test.ts`
     (city only); `node tests/rb-trolley-shots.mjs <dir>`; hooks `__rb.trolleys`, `trolleyKey`, `lootAt`, `tipCart`.
-    Fort TRAPS come with the night raids, not now.
+    Fort TRAPS come with the night raids, not now. A trolley is SOLID to players: `stepPlayer(s, inp, arena, gear,
+    solids)` eases you out of every trolley but your own (host: `Sim.solidsFor`; client: `ClientSession.solids`).
+    A fast belly slide tips one (`TROLLEY.slideSpeed`).
   - Known: item ids and the snapshot's item count are ONE BYTE (255 at most; the city has 213). Widen them in
     `net/codec.ts` before adding more loot or pooled items.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`

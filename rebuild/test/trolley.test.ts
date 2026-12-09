@@ -181,3 +181,24 @@ test("the same seed and the same play end in the same place", { skip }, () => {
   };
   assert.equal(go(), go());
 });
+
+test("it's solid: you can't walk through a parked one (your own you push), and a fast belly slide tips it", { skip }, () => {
+  const { sim, ps: [a, b], at, act, run, buy } = make(["Blake", "Tyson"]);
+  at(b, OPEN.x + 30, OPEN.z);
+  const t = buy(a);
+  at(a, -6, -6, 0); run(0.2);
+  act(a, { k: "push" }); run(0.1); // parked, dead ahead of Blake (north of him)
+  assert.equal(t.pusher, -1);
+  // Tyson walks straight at it from the far side: he stops against it
+  at(b, t.x, t.z + 3, Math.PI);
+  run(2, (s) => (s === b.slot ? { mz: 1, yaw: Math.PI } : {}));
+  assert.ok(Math.hypot(b.move.x - t.x, b.move.z - t.z) > 0.6, `he's against it, not in it (${Math.hypot(b.move.x - t.x, b.move.z - t.z).toFixed(2)} m)`);
+  assert.ok(b.move.z > t.z - 0.2, "and hasn't gone through");
+  assert.equal(t.state, 1, "walking into it doesn't tip it");
+  // now he takes a run-up and belly-slides into it
+  at(b, t.x, t.z + 9, Math.PI);
+  const ev = [...run(1.1, (s) => (s === b.slot ? { mz: 1, sprint: true, yaw: Math.PI } : {})), ...run(1.2, (s) => (s === b.slot ? { mz: 1, sprint: true, crouch: true, yaw: Math.PI } : {}))];
+  assert.ok(ev.some((e) => e.t === "tip" && e.by === b.slot), "the slide tipped it");
+  assert.equal(t.state, 2);
+  void sim;
+});

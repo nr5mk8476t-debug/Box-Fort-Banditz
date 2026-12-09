@@ -88,12 +88,15 @@ You also lose your grip when you're knocked down or nicked.
 
 Decisions I made that Blake may want changed:
 - You can sprint with it (at 85% of your sprint).
-- A belly slide doesn't tip a trolley; only a punch or a car does.
 - The police and shop staff ignore a trolley; loot in it isn't "carried", so a low-shop keeper can't knock it out.
 - Weapons from DIRTY TRICKS can ride in it. They aren't banked with the rest.
 - A trolley bought on day 1 is still there on day 2; RITA's fresh one makes two (three at most).
 
 Known limits:
-- A pushed trolley is kept clear of walls, but it isn't solid: people walk through a parked one.
+- A trolley is solid to players (Blake's call) but cops, staff and pedestrians walk through it.
 - Your own trolley takes a moment (your ping) to appear on the handle after you press R.
 - The match can hold 255 loose things and has 213: the count is sent as one byte. To grow before more loot is added.
+
+## Blake's answers (after stage 3)
+- Slides tip it: yes (done). Make it solid: yes (done, for players). Price: keep $300, one a day.
+- Next: cop cars and tasers (`docs/rebuild/RB16-cop-cars.md`).

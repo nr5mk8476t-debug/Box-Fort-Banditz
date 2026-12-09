@@ -657,15 +657,37 @@ export class Sim {
     if (!t) return;
     p.cash -= TROLLEY.price; p.spent += TROLLEY.price; p.invRev++; this.stock[k]--; this.shopRev++;
     const o = trolleySpot(this.arena, m.x, m.y, m.z, m.yaw);
+    this.cartsOut++;
     t.state = 1; t.x = o.x; t.z = o.z; t.y = m.y; t.yaw = m.yaw; t.load = []; t.vx = t.vz = 0; t.tipT = 0; t.pusher = -1; t.moved = this.tick; this.cartRev++;
     if (!p.held) { this.unclaim(p); t.pusher = p.slot; p.pushing = t.id; }
     this.events.push({ t: "buy", by: p.slot, gear: k });
   }
   private cartAt = { x: 0, z: 0 };
+  private solidList: Trolley[] = [];
+  private static NONE: Trolley[] = [];
+  /** the trolleys that are in this player's way: every one in the world but the one they push */
+  private solidsFor(p: SimPlayer): Trolley[] {
+    if (!this.cartsOut) return Sim.NONE;
+    const out = this.solidList; out.length = 0;
+    for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) out.push(t);
+    return out;
+  }
+  /** how many trolleys are in the world */
+  private cartsOut = 0;
   /** Every tick: a pushed trolley goes where its pusher goes (and is let go of when they can't hold on); a tipped one slides, then is stood up. */
   private carts() {
     for (const t of this.trolleys) {
       if (t.state === 0) continue;
+      // (Blake: a belly slide tips it too) a fast slide into one that's on its wheels
+      if (t.state === 1) for (const s of this.players.values()) {
+        const m = s.move;
+        if (!s.connected || m.slideT <= 0 || s.pushing === t.id || m.vx * m.vx + m.vz * m.vz < TROLLEY.slideSpeed * TROLLEY.slideSpeed) continue;
+        const dx = t.x - m.x, dz = t.z - m.z;
+        if (dx * dx + dz * dz > TROLLEY.slideReach * TROLLEY.slideReach || dx * m.vx + dz * m.vz <= 0) continue;
+        this.tip(t, s.slot); m.vx *= 0.5; m.vz *= 0.5;
+        break;
+      }
+      if (t.state !== 1 && t.pusher >= 0) continue;
       if (t.pusher >= 0) {
         const p = this.players.get(t.pusher), m = p?.move;
         if (!p || !m || p.pushing !== t.id) { t.pusher = -1; this.cartRev++; continue; }
@@ -995,7 +1017,7 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         const inp = p.queue.shift()!;
-        const ev = stepPlayer(p.move, inp, this.arena, p.pushing ? p.gear | PUSHING : p.gear);
+        const ev = stepPlayer(p.move, inp, this.arena, p.pushing ? p.gear | PUSHING : p.gear, this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
           this.spill(p);

@@ -80,6 +80,10 @@ export const TROLLEY = {
   ahead: 1.15, reach: 2.0, r: 0.34,
   /** your speed pushing it on hard ground, and on grass and dirt */
   speed: 0.85, soft: 0.4,
+  /** it's solid to anyone whose feet are lower than this (so you can jump one) */
+  over: 0.85,
+  /** a belly slide at least this fast tips it, from this near */
+  slideSpeed: 5, slideReach: 0.85,
   /** a step higher than this and you've let go (stairs, a kerb you climbed) */
   step: 0.3,
   /** tipped over: how long it lies there; how long its pusher staggers */

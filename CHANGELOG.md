@@ -2,6 +2,17 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB15 (trolley tweaks): solid, and slides tip it (2026-12-09)
+
+Blake's calls: "Make it solid", "Yes, slides tip it", "Keep $300, one a day".
+- **A trolley is solid** to everyone but the one pushing it: you're eased out of it, never into a wall. You can jump
+  one. The host and your own machine both do it (`stepPlayer(..., solids)`), so it's predicted.
+- **A fast belly slide tips it** like a punch (5 m/s or more, `TROLLEY.slideSpeed`).
+- Cops, shop staff and pedestrians still walk through a trolley.
+- Tests: 234 headless pass (106 yard + 128 city; 1 new); the browser trolley check passes; the two-browser e2e
+  64/64, and 65/65 at 110 ms.
+- **Cost:** none measured: one distance check a trolley a step, only once one has been bought.
+
 ## RB15 (stage 3): the shopping trolley (2026-12-09)
 
 Blake's picks: "You push it, it's a thing in the world"; it holds "one heavy thing and three hand-sized"; a punch
