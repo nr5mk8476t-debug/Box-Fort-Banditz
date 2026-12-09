@@ -21,7 +21,7 @@ const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}
 const x = st.door[0] + 7, z = st.door[1];
 await ev(([s, a, b]) => { window.__rb.place(s, a, b); window.__rb.look(-Math.PI / 2, 0); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0 }); }, [slot, x, z]);
 await adv(20);
-check("eight police on the map", (await ev(() => window.__rb.cops())).length === 8);
+check("eight police on foot, and four more riding in the two cars", (await ev(() => window.__rb.cops())).filter((c) => c.car < 0).length === 8 && (await ev(() => window.__rb.cops())).filter((c) => c.car >= 0).length === 4);
 await page.screenshot({ path: join(OUT, "cops-1-outside-the-station.png") });
 await ev(([s]) => window.__rb.heat(s, 3), [slot]);
 await adv(45);

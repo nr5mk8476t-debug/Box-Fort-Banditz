@@ -19,8 +19,8 @@ gear", short range and dodgeable; riot cops take two punches and carry a shield.
 - New: `rebuild/src/sim/squad.ts` (`Squad`, `Roads`, `CarMode`); `SQUAD`, `TASER`, `RIOT` in `tune.ts`; police beats
   in `cars.ts`; `CopMode.Aim` and `Ride`; events `pcar`, `zap`, cop `aim` and `clang`; a `pcars` message; outfit
   `riot`; `View.drawPolice`, `View.drawBeams`; `rebuild/test/squad.test.ts`; `tests/rb-squad-shots.mjs`.
-- Tests: 242 headless pass (106 yard + 136 city; 8 new). The browser checks and the e2e: results in the next entry line.
-  E2E16
+- Tests: 242 headless pass (106 yard + 136 city; 8 new). The browser police-car check passes (8 checks);
+  the two-browser e2e 64/64, and 65/65 at 110 ms.
 - **Cost:** a police car in view is one draw and about 1,000 triangles; a riot cop is a bean like any other. A car
   off its beat sends about 0.5 KB/s (an estimate, not measured). The test box renders in software: numbers are relative.
 
