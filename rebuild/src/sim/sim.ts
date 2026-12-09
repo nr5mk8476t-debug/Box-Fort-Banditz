@@ -27,7 +27,8 @@ import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpic
 import { PLACED } from "./scene.js";
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
-import { CARS, CAR_COUNT, carAt, type CarAt } from "./cars.js";
+import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt } from "./cars.js";
+import { onRoad } from "./city.js";
 import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
 import { stepPlayer } from "./rules.js";
 import { LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
@@ -1082,7 +1083,7 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
-    if (MAP === "city") { this.traffic(); this.skittles(); }
+    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
     this.staff.step(this);
@@ -1104,6 +1105,17 @@ export class Sim {
     }
   }
   private car: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+  /** the traffic's brakes (RB18): cars stop for pedestrians */
+  readonly cars = new Traffic();
+  private pedX = new Float32Array(CROWD_COUNT * 2); private pedZ = new Float32Array(CROWD_COUNT * 2);
+  private brakes() {
+    for (let i = 0; i < CROWD_COUNT; i++) {
+      let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
+      w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
+    }
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad);
+    this.cars.step(this.tick);
+  }
   /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */
   private traffic() {
     const n = CAR_COUNT + this.squad.cars.length;
@@ -1111,7 +1123,8 @@ export class Sim {
       // (the police cars count too, numbered after the traffic; one that has pulled up hurts nobody)
       const pc = i >= CAR_COUNT ? this.squad.cars[i - CAR_COUNT] : null;
       if (pc && !Squad.rolling(pc)) continue;
-      const c = pc ?? carAt(i, this.tick, this.car), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      const c = pc ?? this.cars.at(i, this.tick, this.car), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      if (!pc && this.cars.v[i] < 0.25) continue; // (a car that has stopped for a pedestrian hurts nobody)
       for (const p of this.players.values()) {
         const m = p.move;
         if (!p.connected || m.knockT > 0 || m.immuneT > 0 || m.y > 1.4) continue;

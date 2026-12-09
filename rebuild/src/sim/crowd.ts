@@ -4,6 +4,7 @@
 // walker's own clock is behind by the time they spent on the floor, the same on every machine.
 import { MAP, PLACED, YARD, yardArena } from "./scene.js";
 import { toWorld } from "./shops.js";
+import { onRoad } from "./city.js";
 import { Nav } from "./cops.js";
 import { Walks } from "./walks.js";
 // Still to come (with the cops): a walker who's been hit, or who sees a theft, calling it in.
@@ -39,7 +40,9 @@ function days(): Day[] {
   if (DAYS) return DAYS;
   DAYS = [];
   if (MAP !== "city") { for (let i = 0; i < CROWD_COUNT; i++) DAYS.push({ segs: [{ t0: 0, t1: 1, x0: 0, z0: -9999, x1: 0, z1: -9999, yaw: 0, doing: Doing.Stand }], total: 1, v: 0, look: i }); return DAYS; }
-  const nav = new Nav(yardArena(), YARD.half), walks = new Walks(nav), live = walks.live, N = walks.nodes;
+  const nav = new Nav(yardArena(), YARD.half), walks = new Walks(nav), N = walks.nodes;
+  // (RB18, Blake: "avoid pedestrians stopping on roads": nobody starts, ends or pauses at a place that's on the tarmac)
+  const live = walks.live.filter((n) => !onRoad(N[n].x, N[n].z));
   // the shops a pedestrian can pop into: a spot outside the door, a spot inside, and the pavement they're reached from
   const shops: { node: number; out: [number, number]; in: [number, number] }[] = [];
   for (const s of PLACED) {
@@ -68,7 +71,7 @@ function days(): Day[] {
         const off = nav.clearLine(a.x + nx, a.z + nz, b.x + nx, b.z + nz) && nav.clearLine(x, z, a.x + nx, a.z + nz);
         walkTo(a.x + (off ? nx : 0), a.z + (off ? nz : 0));
         walkTo(b.x + (off ? nx : 0), b.z + (off ? nz : 0));
-        if (k < path.length - 1 && rnd() < 0.32) stop(3 + rnd() * 9, chatty ? Doing.Chat : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
+        if (k < path.length - 1 && rnd() < 0.32 && !onRoad(x, z) && !onRoad(x + 1.1, z) && !onRoad(x - 1.1, z) && !onRoad(x, z + 1.1) && !onRoad(x, z - 1.1)) stop(3 + rnd() * 9, chatty ? Doing.Chat : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
       }
       cur = to;
     };

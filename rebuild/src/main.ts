@@ -18,7 +18,7 @@ import { LockpickUI } from "./lockui.js";
 import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE } from "./sim/gear.js";
 import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
-import { CAR_COUNT, CARS, carAt, beatAt, type CarAt } from "./sim/cars.js";
+import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
 import { CARRY_AT, trolleySpot, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
@@ -765,7 +765,10 @@ function frame(now: number) {
   if (MAP === "city" && session?.latest) {
     if (session.latest.tick !== carClock.tick) { carClock.tick = session.latest.tick; carClock.at = now; }
     const t = carClock.tick + Math.min(8, (now - carClock.at) * 0.06);
-    for (let i = 0; i < CAR_COUNT; i++) carAt(i, t, carList[i]);
+    { const tr = session.traffic, to = session.latest.tick; // (ease each car on, tick by tick, as the host does)
+      if (to - tr.tick > 120 || to < tr.tick) tr.tick = to;
+      while (tr.tick < to) tr.step(tr.tick + 1);
+      for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
     view.drawCars(carList);
   }
   // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)

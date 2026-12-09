@@ -6,6 +6,10 @@ import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent
 import type { Material } from "../sim/loot.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
+import { CAR_COUNT } from "../sim/cars.js";
+import { MAP } from "../sim/scene.js";
+const ALL_CARS = Array.from({ length: CAR_COUNT }, (_, i) => i);
+
 
 /** send the world every this many ticks (3 = 20 times a second) */
 export const SNAP_EVERY = 3;
@@ -34,6 +38,8 @@ export type HostMsg =
   | { t: "trolleys"; c: number[][] }
   /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
   | { t: "pcars"; c: number[][] }
+  /** the traffic's brakes: [car, may it go, seconds it is behind the clock, its speed 0..1] */
+  | { t: "cars"; c: number[][] }
   /** shop staff who are away from their posts (or have just got back): [id, x, z, yaw, mode] each */
   | { t: "staff"; s: number[][] }
   /** the police who have moved since the last one: [id, x, z, yaw, mode] each */
@@ -150,6 +156,9 @@ export class HostSession {
     for (const seat of [...this.seats.values()]) {
       if (!seat.link && sim.tick - seat.dropTick > this.holdTicks) this.leave(seat);
     }
+    // the traffic's brakes: a car that must stop (or may go again) is told at once; every car's clock once a second
+    if (sim.cars.news.length) { this.all({ t: "cars", c: sim.cars.tell(sim.cars.news) }); sim.cars.news.length = 0; }
+    if (sim.tick % 60 === 30 && MAP === "city") this.all({ t: "cars", c: sim.cars.tell(ALL_CARS) });
     if (sim.tick % 60 === 0) {
       // the fair grab window covers the slowest connected player's one-way trip (plus a little), so a grab pressed at
       // the same moment as the host's always lands inside it

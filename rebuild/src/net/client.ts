@@ -12,6 +12,8 @@ import { PUNCH, THROW } from "../sim/tune.js";
 import type { Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
+import { Traffic } from "../sim/cars.js";
+
 
 const TICK_MS = 1000 / 60;
 /** everyone else is drawn this far in the past, between two answers from the host */
@@ -52,6 +54,8 @@ export class ClientSession {
   private get gearNow(): number { return this.inv.push ? this.inv.gear | PUSHING : this.inv.gear; }
   /** the police, by id (as the staff: where the host last said, and before that) */
   readonly cops = new Map<number, StaffView & { riot?: boolean; target?: number }>();
+  /** the traffic's brakes, as the host last said (main.ts steps it on with the match's clock) */
+  readonly traffic = new Traffic();
   /** the police cars: mode 0 = on its beat (its place comes from the clock and `off`), else where the host last said */
   readonly pcars = new Map<number, { id: number; mode: number; x: number; z: number; yaw: number; off: number; px: number; pz: number; at: number }>();
   /** everyone's wanted stars, by slot */
@@ -118,6 +122,7 @@ export class ClientSession {
     }
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at: performance.now() }); } }
+    else if (m.t === "cars") this.traffic.hear(m.c as number[][]);
     else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now() }); } }
     else if (m.t === "staff") {
       for (const [id, x, z, yaw, mode] of m.s) {

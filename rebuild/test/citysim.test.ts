@@ -183,3 +183,35 @@ test("passers-by keep to the pavements, and a punch or a belly slide puts one on
   for (let i = 0; i < 3; i++) { sim.pushInput(0, still(100 + i, { crouch: true })); sim.step(); for (const e of sim.drainEvents()) if (e.t === "npc" && e.how === "slide") slid++; }
   assert.ok(slid >= 1, "bowled over");
 });
+
+// ---- RB18: cars always stop for pedestrians (Blake); pedestrians never stop on a road
+import { Traffic, CARS, CAR_COUNT } from "../src/sim/cars.ts";
+test("cars brake for pedestrians and never drive through one; nobody stands still on a road; a player's machine agrees where the cars are", { skip }, () => {
+  const sim = new Sim(9, undefined, true); sim.addPlayer("A");
+  const a = sim.players.get(0)!; a.move.x = 3; a.move.z = -6;
+  const w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }, c = { x: 0, z: 0, yaw: 0, colour: 0 }, c2 = { x: 0, z: 0, yaw: 0, colour: 0 };
+  const far = new Traffic(), post: { at: number; c: number[][] }[] = [];
+  const start = Array.from({ length: CAR_COUNT }, (_, i) => { const p = sim.cars.at(i, 0, c); return [p.x, p.z]; });
+  let through = 0, stops = 0, stoodOnRoad = 0, worst = 0, moved = new Float32Array(CAR_COUNT);
+  for (let t = 0; t < 60 * 240; t++) {
+    sim.pushInput(0, still(t + 1)); sim.step(); sim.drainEvents();
+    // (what the host would send: news at once, everything once a second; it arrives 6 ticks late)
+    if (sim.cars.news.length) { stops += sim.cars.news.filter((i) => !sim.cars.go[i]).length; post.push({ at: sim.tick + 6, c: sim.cars.tell(sim.cars.news) }); sim.cars.news.length = 0; }
+    if (sim.tick % 60 === 30) post.push({ at: sim.tick + 6, c: sim.cars.tell(Array.from({ length: CAR_COUNT }, (_, i) => i)) });
+    while (post.length && post[0].at <= sim.tick) far.hear(post.shift()!.c);
+    far.step(sim.tick);
+    for (let i = 0; i < CAR_COUNT; i++) {
+      const p = sim.cars.at(i, sim.tick, c), fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+      if (sim.tick > 120) { const q = far.at(i, sim.tick, c2); worst = Math.max(worst, Math.hypot(q.x - p.x, q.z - p.z)); }
+      if (sim.tick % 600 === 0) { moved[i] += Math.hypot(p.x - start[i][0], p.z - start[i][1]); start[i] = [p.x, p.z]; }
+      if (sim.cars.v[i] < 0.2) continue; // (stopped: whoever walks past its bumper is safe)
+      for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w); const dx = w.x - p.x, dz = w.z - p.z; if (Math.abs(dx * fx + dz * fz) < CARS.halfLen - 0.1 && Math.abs(dx * fz - dz * fx) < CARS.halfW - 0.1) through++; }
+    }
+    if (sim.tick % 30 === 0) for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w); if (!w.speed && !w.down && onRoad(w.x, w.z)) stoodOnRoad++; }
+  }
+  assert.ok(stops > 10, `cars stopped ${stops} times in four minutes`);
+  assert.equal(through, 0, "no moving car ever overlapped a pedestrian");
+  assert.equal(stoodOnRoad, 0, "nobody stands still on a road");
+  assert.ok([...moved].every((m) => m > 120), `every car keeps getting round (the slowest went ${Math.min(...moved).toFixed(0)} m)`);
+  assert.ok(worst < 1.2, `a player's machine has each car within ${worst.toFixed(2)} m of where the host has it`);
+});
