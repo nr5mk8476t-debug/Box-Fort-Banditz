@@ -776,7 +776,7 @@ function frame(now: number) {
     for (const c of session.pcars.values()) {
       const d = (pcarDraw[c.id] ??= { x: c.x, z: c.z, yaw: c.yaw, lights: false });
       if (c.mode === 0) { const a = beatAt(c.id, c.off + (t / 60) * CARS.speed, pcarAt); d.x = a.x; d.z = a.z; d.yaw = a.yaw; }
-      else { const f = Math.min(1, (now - c.at) / 50); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 8); }
+      else { const f = Math.max(0, Math.min(1, (now - c.at) / 50)); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 8); }
       d.lights = c.mode === 1 || c.mode === 2;
       if (c.mode === 1) siren = Math.max(siren, gainAt({ x: d.x, y: 0, z: d.z }));
       pcarList.push(d);
@@ -1055,6 +1055,7 @@ if (TEST || SHOT) {
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
     cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, riot: c.riot, car: c.car })) : []),
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
+    pcarsDrawn: () => pcarList.map((c) => ({ ...c })),
     pcars: () => (host ? host.sim.squad.cars.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, yaw: c.yaw })) : []),
     riotAt: (id: number, slot: number, x: number, z: number) => { const c = host?.sim.cops.list[id]; if (!c) return; c.x = x; c.z = z; c.mode = 2; c.target = slot; c.riot = true; c.armor = 1; c.zapCd = 0; c.rest = 0; c.blind = 0; c.t = 0; c.route = []; c.moved = host!.sim.tick; },
     jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,

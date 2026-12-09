@@ -2,6 +2,28 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB16: police cars, riot cops and tasers (2026-12-09)
+
+Blake's picks: cars "always patrolling"; a car "drives to you, cops jump out"; two of them, "a bit faster than you";
+nothing stops one; "flashing lights and a siren"; tasers for "only 3 star cops, make them look like they are in riot
+gear", short range and dodgeable; riot cops take two punches and carry a shield. Read `docs/rebuild/RB16-cop-cars.md`.
+- **Two police cars patrol** the ring streets at the traffic's pace. A moving one knocks you flying like any car.
+- **A call:** at two stars the nearest car is called to you; at three, both. At one star a car only comes if it sees
+  you in the road ahead. It dashes BY ROAD at 12.5 m/s (your sprint is 10.8) with lights and siren, pulls up about
+  11 m off, and its crew of two get out and chase on foot. When they're back in, it returns to its beat.
+- **Riot cops** are the cops sent after someone with three stars: a helmet and visor, shoulder pads, a clear shield
+  on one arm. The helmet soaks up one punch; the shield turns a thrown thing from the front; a peel still works.
+- **The taser:** from 2.2 to 8 m he aims for a second (a crackling line everyone can see), then fires. A wall between
+  you, a dodge or a belly slide at the end of the aim, and he misses. A hit puts you flat for 2 s and spills your loot.
+- **New for all cops:** a thrown hand-sized or heavier thing floors an ordinary cop.
+- New: `rebuild/src/sim/squad.ts` (`Squad`, `Roads`, `CarMode`); `SQUAD`, `TASER`, `RIOT` in `tune.ts`; police beats
+  in `cars.ts`; `CopMode.Aim` and `Ride`; events `pcar`, `zap`, cop `aim` and `clang`; a `pcars` message; outfit
+  `riot`; `View.drawPolice`, `View.drawBeams`; `rebuild/test/squad.test.ts`; `tests/rb-squad-shots.mjs`.
+- Tests: 242 headless pass (106 yard + 136 city; 8 new). The browser checks and the e2e: results in the next entry line.
+  E2E16
+- **Cost:** a police car in view is one draw and about 1,000 triangles; a riot cop is a bean like any other. A car
+  off its beat sends about 0.5 KB/s (an estimate, not measured). The test box renders in software: numbers are relative.
+
 ## RB15 (trolley tweaks): solid, and slides tip it (2026-12-09)
 
 Blake's calls: "Make it solid", "Yes, slides tip it", "Keep $300, one a day".

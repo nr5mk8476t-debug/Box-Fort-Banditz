@@ -118,7 +118,7 @@ export class ClientSession {
     }
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at: performance.now() }); } }
-    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: performance.now() }); } }
+    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now() }); } }
     else if (m.t === "staff") {
       for (const [id, x, z, yaw, mode] of m.s) {
         const old = this.staff.get(id);

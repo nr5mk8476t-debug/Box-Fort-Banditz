@@ -255,6 +255,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     A fast belly slide tips one (`TROLLEY.slideSpeed`).
   - Known: item ids and the snapshot's item count are ONE BYTE (255 at most; the city has 213). Widen them in
     `net/codec.ts` before adding more loot or pooled items.
+- **RB16 (done): police cars, riot cops and tasers.** Blake's answers and every rule: `docs/rebuild/RB16-cop-cars.md`.
+  - `rebuild/src/sim/squad.ts`: `Squad` (two `PoliceCar`s; `CarMode` Patrol / Respond / Stopped / Return) and `Roads`
+    (a graph of the avenues, ring streets and roundabout; `path()` ends at the nearest road to a spot). On patrol a
+    car's place is `beatAt(id, off + tick / 60 * CARS.speed)` (`cars.ts`: nothing sent); off its beat it rides in a
+    `pcars` message (`ClientSession.pcars`). Each car's crew are extra cops in `Cops.list` (`Cop.car`, mode `Ride`
+    = not in the world; `Cops.enlist`, `deploy`). Numbers: `SQUAD` in `tune.ts`.
+  - Riot cops: `Cop.riot` / `armor` / `zapCd` (set by `kit()` when sent after three stars), `CopMode.Aim`, `TASER`
+    and `RIOT` in `tune.ts`, `CopHost.zap`, `Cops.shielded`, `Cops.floor(h, c, by, slipped)`. Outfit `riot`
+    (`shield`, hat `riot`). A thrown hand-sized thing now floors any cop (`Sim.stepLoose`).
+  - Tests: `test/squad.test.ts` (city only); `node tests/rb-squad-shots.mjs <dir>`; hooks `__rb.pcars`,
+    `pcarsDrawn`, `riotAt`. Anything a client glides must be timed with `this.now()`, not `performance.now()`.
 - **RB8 (in progress): what the city does.** Part 1 (done): the day and night clock, `rebuild/src/sim/clock.ts`
   (`CLOCK`: day 180 s, night 90 s; `timeOfDay(tick)`). The city follows it unless the link has `?night=`. Test hook
   `__rb.skip(n)` runs ticks without drawing; `node tests/rb-clock-shots.mjs <dir>`. Read
