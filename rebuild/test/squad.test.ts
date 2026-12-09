@@ -123,7 +123,7 @@ test("three stars: every car is called, and the cops who come are in riot gear",
   const sent = sim.cops.list.filter((c) => c.target === p.slot);
   assert.equal(sent.length, 3, "three on foot straight away");
   assert.ok(sent.every((c) => c.riot && c.armor === 1), "all in riot gear");
-  assert.ok(sent.every((c) => !c.beat.length), "from the station, not off a beat");
+  assert.ok(sent.every((c) => c.id >= COPS.beat), "the reserve, not the first four");
 });
 
 test("the taser: a second's aim you can see, then flat on your back; a dodge at the end of it, or a wall, and he misses", { skip }, () => {

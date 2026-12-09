@@ -543,7 +543,7 @@ export class Sim {
         if (what === "peel") break;
       }
       if (!(sprung && what === "peel")) for (const c of this.cops.list) {
-        if (c.mode === CopMode.Down || c.mode === CopMode.Ride || c.mode === CopMode.Beat && !c.beat.length || Math.hypot(c.x - it.x, c.z - it.z) > r) continue;
+        if (c.mode === CopMode.Down || c.mode === CopMode.Ride || Math.hypot(c.x - it.x, c.z - it.z) > r) continue;
         this.cops.floor(this, c, it.laidBy, true); // (no helmet helps with a banana peel)
         this.events.push({ t: "trap", p: -1, what, by: it.laidBy, cop: c.id });
         sprung = true;

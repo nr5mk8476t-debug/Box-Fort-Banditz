@@ -10,7 +10,9 @@ import { CELL, EVIDENCE, STATION } from "../src/sim/station.ts";
 
 const skip = MAP === "city" ? false : "the city map only";
 const arena = MAP === "city" ? yardArena() : undefined;
-const make = () => { const sim = new Sim(7, arena); const p = sim.addPlayer("Blake")!; return { sim, p, run: (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) { sim.pushInput(p.slot, { seq: sim.tick + 1 }); sim.step(); } } }; };
+/** (RB17: every cop patrols now. These tests were written with four waiting outside the station, so they put four there.) */
+const stand = (sim: Sim) => { const st = PLACED.find((s) => s.plan === STATION); if (!st) return; for (let i = COPS.beat; i < COPS.count; i++) { const c = sim.cops.list[i], [x, z] = toWorld(st, 6.5 + (i - COPS.beat) * 3.6, -2.2); c.x = x; c.z = z; c.beat = [[x, z]]; c.bi = 1; c.pause = 1e9; c.look = Math.atan2(toWorld(st, 0, -3)[0] - toWorld(st, 0, 0)[0], toWorld(st, 0, -3)[1] - toWorld(st, 0, 0)[1]); c.yaw = c.look; } };
+const make = (roam = false) => { const sim = new Sim(7, arena); if (!roam) stand(sim); const p = sim.addPlayer("Blake")!; return { sim, p, run: (s: number) => { for (let i = 0; i < Math.round(s * 60); i++) { sim.pushInput(p.slot, { seq: sim.tick + 1 }); sim.step(); } } }; };
 const put = (p: { move: { x: number; z: number; vx: number; vz: number } }, x: number, z: number) => { p.move.x = x; p.move.z = z; p.move.vx = 0; p.move.vz = 0; };
 
 test("stars: heat 1 is one star, 3 is two, 5 is three", { skip }, () => {
@@ -28,14 +30,16 @@ test("the way there: a cop can get from the station to every fort and into every
 });
 
 test("nobody wanted: four cops walk their beats, four wait at the station, nobody is chased", { skip }, () => {
-  const { sim, run } = make();
+  const { sim, run } = make(true);
   // (RB16: and two more ride in each police car, out of the world)
   assert.equal(sim.cops.list.length, COPS.count + SQUAD.cars * SQUAD.crew);
   const from = sim.cops.list.map((c) => [c.x, c.z]);
   run(20);
   assert.ok(sim.cops.list.every((c) => (c.car >= 0 ? c.mode === CopMode.Ride : c.mode === CopMode.Beat) && c.target === -1));
   const moved = sim.cops.list.filter((c, i) => Math.hypot(c.x - from[i][0], c.z - from[i][1]) > 10).length;
-  assert.equal(moved, COPS.beat, "the beat cops have walked on; the rest haven't moved");
+  assert.equal(moved, COPS.count, "every cop on foot is out on patrol (RB17): none stands at the station");
+  // and no two are walking the same round
+  assert.equal(new Set(sim.cops.list.filter((c) => c.car < 0).map((c) => c.beat.map((p) => p.join(",")).join(";"))).size, COPS.count);
   assert.deepEqual(sim.check(), []);
 });
 
@@ -229,6 +233,7 @@ test("a cop who only SEES you carrying shop goods does nothing (Blake: cops come
 
 test("knock the loot out of a rival's hands in front of a cop: you are wanted for it", { skip }, () => {
   const sim = new Sim(7, arena), a = sim.addPlayer("Blake")!, b = sim.addPlayer("Tyson")!;
+  stand(sim);
   const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -7);
   put(a, x, z); put(b, x - 0.9, z);
   const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1)!;

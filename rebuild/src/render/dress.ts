@@ -18,17 +18,17 @@ export const IDENTITY: Record<string, Identity> = {
   bass: { wall: 0x5a3f8a, trim: 0xffd23c, awning: [0x1b1420, 0xff5a8a], floor: [0x3a3640, 0x2e2a34], tile: 2, upper: 0x4a3374, stock: [0xe0452f, 0xffd23c, 0x1b1420, 0x2fb6ff, 0xf7f2e6], body: 0x2a2622 },
   boardsilly: { wall: 0x2f9e8f, trim: 0xff7a2f, awning: [0xff7a2f, 0xf7f2e6], floor: [0xc9c4ba, 0xa9a59c], tile: 2, upper: 0x26857a, stock: [0xff7a2f, 0x7dff5a, 0xff5a8a, 0x2fb6ff, 0xf2bd2c], body: 0xb5733a },
   bolt: { wall: 0x2a5aa8, trim: 0xffe14d, awning: [0xffe14d, 0x2a5aa8], floor: [0xb9bec4, 0xa3a9b0], tile: 2, upper: 0x234b8c, stock: [0x9aa9b5, 0x34323c, 0xffe14d, 0xe0452f, 0x2fb6ff], body: 0x8a8f98 },
-  carat: { wall: 0xf1ead8, trim: 0xc9a227, awning: [0x14463a, 0xc9a227], floor: [0x14463a, 0x103a30], tile: 2, upper: 0xe0d6bd, stock: [0xc9a227, 0xf7f2e6, 0x8fd3ff, 0xff8fb5], body: 0x3a2a20 },
-  sofa: { wall: 0xe9e2d2, trim: 0x2a2622, awning: [0x2a2622, 0xe9e2d2], floor: [0xd9cfbb, 0xcabfa8], tile: 3, upper: 0xd6cdb8, stock: [0xc9a227, 0x8e1f2e, 0x2a6ab0, 0xf7f2e6, 0x14463a], body: 0x5a4636 },
+  carat: { wall: 0x1f4a3e, trim: 0xc9a227, awning: [0x14463a, 0xc9a227], floor: [0x14463a, 0x103a30], tile: 2, upper: 0x1a3d34, stock: [0xc9a227, 0xf7f2e6, 0x8fd3ff, 0xff8fb5], body: 0x3a2a20 },
+  sofa: { wall: 0x3c3a46, trim: 0x2a2622, awning: [0x8e1f2e, 0xc9a227], floor: [0xd9cfbb, 0xcabfa8], tile: 3, upper: 0x33313c, stock: [0xc9a227, 0x8e1f2e, 0x2a6ab0, 0xf7f2e6, 0x14463a], body: 0x5a4636 },
   richsounds: { wall: 0x2a2a3a, trim: 0xc9a227, awning: [0xc9a227, 0x1b1420], floor: [0x3a2030, 0x321a28], tile: 2, upper: 0x232331, stock: [0x1b1420, 0xc9a227, 0x9aa9b5, 0xf7f2e6], body: 0x1b1420 },
   // (RB11)
   ballsup: { wall: 0x2f8f4e, trim: 0xf7f2e6, awning: [0x2f8f4e, 0xf7f2e6], floor: [0xc9c4ba, 0xb4afa4], tile: 2, upper: 0x26763f, stock: [0xe0452f, 0xf2bd2c, 0x2a6ab0, 0xf7f2e6, 0x7dff5a], body: 0x8a8f98 },
   bowl: { wall: 0x3a1f5c, trim: 0xff4fd8, awning: [0xff4fd8, 0x3fe0ff], floor: [0x2a2140, 0x231a36], tile: 2, upper: 0x2e184a, stock: [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a, 0xf7f2e6], body: 0x1b1420 },
   ink: { wall: 0x23232b, trim: 0xe0452f, awning: [0x1b1420, 0xe0452f], floor: [0xe9e4d8, 0x1b1420], tile: 1, upper: 0x1d1d24, stock: [0xe0452f, 0x1b1420, 0xf7f2e6, 0x2fb6ff, 0xf2bd2c], body: 0x34323c },
-  handbags: { wall: 0xf3e4dc, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0xe8d6cc, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
+  handbags: { wall: 0x5a2a3c, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0x4a2232, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
   // (RB12: the old game's station: pale walls, blue trim)
-  police: { wall: 0xd8d2c6, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0xd8d2c6, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
-  tickedoff: { wall: 0xe7dcc0, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0xd4c8a8, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
+  police: { wall: 0x56607a, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0x4a546c, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
+  tickedoff: { wall: 0x3f2a48, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0x35233d, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
 const parts: Part[] = [];
@@ -117,10 +117,11 @@ function dressShop(s: PlacedShop) {
   const T = id.tile;
   for (let u = 0; u < p.W; u += T) for (let v = 0; v < p.D; v += T) {
     if ((Math.floor(u / T) + Math.floor(v / T)) % 2) continue;
-    pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.022, 0.008, id.floor[1], { flat: true });
+    pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.026, 0.01, id.floor[1], { flat: true });
   }
   p.fixtures.forEach((f, n) => { if (f.kind !== "wall" && f.kind !== "step" && !f.unseen) { lift = f.y ?? 0; dressFixture(s, f, id, n); lift = 0; } });
-  for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y, d.h, d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(d.y >= WALL_H ? { layer: "roof" as const } : {}) });
+  for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, // (a carpet or a painted line: lifted clear of the tiles)
+    d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(d.y >= WALL_H ? { layer: "roof" as const } : {}) });
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
   const spans: [number, number][] = [[0.6, door.at - door.w / 2 - 0.5], [door.at + door.w / 2 + 0.5, p.W - 0.6]];

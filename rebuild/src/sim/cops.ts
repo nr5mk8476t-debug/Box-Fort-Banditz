@@ -21,6 +21,7 @@ import { SIM_DT } from "../../../shared/src/constants.js";
 import { PLACED } from "./scene.js";
 import { toWorld } from "./shops.js";
 import { COPS, TASER, RIOT } from "./tune.js";
+import { Walks } from "./walks.js";
 
 // ------------------------------------------------------------------------------------------------------- the way there
 /** A grid of the map: which half-metre squares a person can stand in, and the shortest way between two of them. */
@@ -138,6 +139,8 @@ export interface Cop {
   ducked: boolean;
   /** the police car he rides in (-1 = he's on foot) */
   car: number;
+  /** (RB17) on patrol: seconds left standing and looking about, which way he was facing when he stopped, his own dice */
+  pause: number; look: number; seed: number;
 }
 export type CopEvent =
   /** a cop: is sent after you, has seen you ("oi"), is winding up a grab ("freeze"), missed, lost you, was punched */
@@ -175,20 +178,20 @@ export class Cops {
     const st = PLACED.find((s) => s.plan.id === "police");
     if (!st) return;
     { const [ax, az] = toWorld(st, 0, 0), [bx, bz] = toWorld(st, st.plan.W, st.plan.D); this.nick = [Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz)]; }
-    // the beats: round each quarter's mid block, on the pavement
-    const a = 75.7, b = 122.3;
-    const loops: [number, number][][] = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => [[sx * a, sz * a], [sx * b, sz * a], [sx * b, sz * b], [sx * a, sz * b]]);
+    // (RB17, Blake: "the cops just stand at the front... they need to be roaming around... observing people":
+    //  EVERY cop patrols. Each starts somewhere of his own, picks a place to walk to, goes by the pavements and the
+    //  crossings, stops now and then to look up and down the street, and picks again. No two walk the same round.)
+    this.walks = new Walks(this.grid());
+    const live = this.walks.live;
     for (let i = 0; i < COPS.count; i++) {
-      const onBeat = i < COPS.beat, loop = onBeat ? loops[i % 4] : [];
-      const [hx, hz] = onBeat ? loop[0] : toWorld(st, 6.5 + (i - COPS.beat) * 3.6, -2.2);
-      const yaw = onBeat ? 0 : Math.atan2(toWorld(st, 0, -3)[0] - toWorld(st, 0, 0)[0], toWorld(st, 0, -3)[1] - toWorld(st, 0, 0)[1]);
-      this.list.push({ id: i, x: hx, z: hz, yaw, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: loop, bi: 1, homeX: hx, homeZ: hz, homeYaw: yaw, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1 });
+      const n = this.walks.nodes[live[(i * 37 + 11) % live.length]];
+      this.list.push({ id: i, x: n.x, z: n.z, yaw: i * 1.3, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: [[n.x, n.z]], bi: 1, homeX: n.x, homeZ: n.z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1, pause: 0, look: 0, seed: (i * 2654435761 + 12345) >>> 0 });
     }
   }
   /** A cop who rides in a police car (RB16): he isn't in the world until the car stops and he gets out. His id. */
   enlist(car: number, x: number, z: number): number {
     const id = this.list.length;
-    this.list.push({ id, x, z, yaw: 0, mode: CopMode.Ride, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: [], bi: 0, homeX: x, homeZ: z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car });
+    this.list.push({ id, x, z, yaw: 0, mode: CopMode.Ride, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: [], bi: 0, homeX: x, homeZ: z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car, pause: 0, look: 0, seed: id + 1 });
     return id;
   }
   /** He gets out of his car at (x, z) and goes after this player; (cx, cz) is where he walks back to. */
@@ -212,6 +215,17 @@ export class Cops {
     return Math.abs(a) < RIOT.shield;
   }
   private grid(): Nav { return (this.nav ??= new Nav(this.arena, this.half)); }
+  /** the pavements' map (RB17) */
+  walks: Walks | null = null;
+  private dice(c: Cop): number { c.seed = (Math.imul(c.seed, 1664525) + 1013904223) >>> 0; return c.seed / 4294967296; }
+  /** somewhere new to walk to: a place 40 to 170 m off, by the pavements */
+  private newRound(c: Cop) {
+    const w = this.walks!, from = w.near(c.x, c.z);
+    let to = from;
+    for (let k = 0; k < 8; k++) { const q = w.live[Math.floor(this.dice(c) * w.live.length)], d = Math.hypot(w.nodes[q].x - c.x, w.nodes[q].z - c.z); if (d > 40 && d < 170) { to = q; break; } }
+    c.beat = w.route(from, to).map((n) => [w.nodes[n].x, w.nodes[n].z] as [number, number]);
+    c.bi = Math.hypot(c.beat[0][0] - c.x, c.beat[0][1] - c.z) < 0.5 && c.beat.length > 1 ? 1 : 0;
+  }
 
   private walk(h: CopHost, c: Cop, tx: number, tz: number, speed: number): boolean {
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), step = speed * SIM_DT;
@@ -299,7 +313,7 @@ export class Cops {
         let best: Cop | null = null, bd = Infinity;
         // (three stars: the riot squad comes from the station if anyone's there, not off a beat)
         const riot = starsOf(p.heat) >= 3;
-        for (const c of this.list) { if (c.target >= 0 || c.car >= 0 || (c.mode !== CopMode.Beat && c.mode !== CopMode.Back)) continue; const d = Math.hypot(c.x - k.x, c.z - k.z) + (riot && c.beat.length ? 1000 : 0); if (d < bd) { bd = d; best = c; } }
+        for (const c of this.list) { if (c.target >= 0 || c.car >= 0 || (c.mode !== CopMode.Beat && c.mode !== CopMode.Back)) continue; const d = Math.hypot(c.x - k.x, c.z - k.z) + (riot && c.id < COPS.beat ? 1000 : 0); if (d < bd) { bd = d; best = c; } }
         if (!best) break;
         this.kit(best, riot);
         best.target = p.slot; best.mode = CopMode.Sent; best.t = 0; best.blind = 0; best.rest = 0; best.moved = h.tick;
@@ -315,11 +329,22 @@ export class Cops {
       if (c.mode === CopMode.Down) { if (c.t >= COPS.down) { c.t = 0; c.mode = c.target >= 0 ? CopMode.Search : CopMode.Back; c.route = []; c.moved = h.tick; if (c.target >= 0) { const k = this.known[c.target]; this.plan(c, k.x, k.z); } } continue; }
       if (c.mode === CopMode.Beat) {
         if (c.riot) { this.kit(c, false); c.moved = h.tick; }
-        if (c.beat.length) { const [x, z] = c.beat[c.bi]; if (this.walk(h, c, x, z, COPS.walk)) c.bi = (c.bi + 1) % c.beat.length; }
+        if (c.pause > 0) { // stood looking up and down the street
+          c.pause -= SIM_DT; c.yaw = c.look + Math.sin(c.t * 1.3) * 1.1;
+          if (h.tick % 6 === 0) c.moved = h.tick;
+          continue;
+        }
+        if (c.bi >= c.beat.length) this.newRound(c);
+        const [x, z] = c.beat[c.bi];
+        if (this.walk(h, c, x, z, COPS.walk)) {
+          c.bi++;
+          const end = c.bi >= c.beat.length, r = this.dice(c);
+          if (end || r < 0.3) { c.pause = end ? 3 + r * 4 : 1.5 + r * 8; c.look = c.yaw; c.t = 0; }
+        }
         continue;
       }
       if (c.mode === CopMode.Back) {
-        const [hx, hz] = c.beat.length ? c.beat[c.bi] : [c.homeX, c.homeZ];
+        const [hx, hz] = c.beat.length ? c.beat[Math.min(c.bi, c.beat.length - 1)] : [c.homeX, c.homeZ];
         if (!c.route.length) this.plan(c, hx, hz);
         if (this.follow(h, c, COPS.jog)) { c.mode = c.car >= 0 ? CopMode.Ride : CopMode.Beat; if (c.car >= 0) this.kit(c, false); c.route = []; if (!c.beat.length) c.yaw = c.homeYaw; c.moved = h.tick; }
         continue;

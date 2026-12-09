@@ -210,6 +210,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   const placed: PlacedShop[] = [];
   const solidPlots = plan.plots.filter((p) => !OPEN.has(p.kind));
   /** is this spot inside some building's lot? (a wall right up against the next building gets no windows) */
+  /** the building whose lot this spot is in (a wall against a LOWER neighbour still shows above its roof) */
+  const neighbour = (x: number, z: number, self?: Plot) => solidPlots.find((p) => p !== self && Math.abs(x - p.cx) < 60 && Math.abs(z - p.cz) < 60 && inside(p.poly, x, z));
   const walledIn = (x: number, z: number, self?: Plot) => solidPlots.some((p) => p !== self && Math.abs(x - p.cx) < 60 && Math.abs(z - p.cz) < 60 && inside(p.poly, x, z));
   const windows = (poly: Pt[], floors: number, base: number, lit: number, ground: "door" | "shut" | "none" | "open", tall = false, self?: Plot, shopSide = -1) => {
     // (RB10: the original game's windows, drawn by the shader: look.ts `glazed`. Each is one flat piece that carries its
@@ -224,11 +226,16 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       if (l < 4.5) return;
       let nx = -ez / l, nz = ex / l;
       if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
-      if (walledIn((a[0] + b[0]) / 2 + nx * 0.7, (a[1] + b[1]) / 2 + nz * 0.7, self)) return;
+      // (RB17, Blake: "just a big brick wall... no windows": a wall against a neighbour is blank only as high as the
+      //  neighbour stands. Above its roof the wall is in plain view, so it gets its windows, and some ivy lower down.)
+      const next = neighbour((a[0] + b[0]) / 2 + nx * 0.7, (a[1] + b[1]) / 2 + nz * 0.7, self);
+      const over = next ? (next.kind === "landmark" ? 99 : Math.max(2, next.floors + 1)) : 0;
+      if (over >= floors) return;
       const n = Math.floor(l / 3.3), ry = Math.atan2(-ez, ex);
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + ex * t + nx * 0.05, z = a[1] + ez * t + nz * 0.05;
-        for (let f = ground === "none" ? 0 : 1; f < floors; f++) {
+        if (over && k % 3 === 1 && rng() < 0.5) { const hgt = 1.6 + rng() * 2.6; add(P("box", x + nx * 0.04, base + over * 3 - 0.2 + hgt / 2, z + nz * 0.04, 1.6 + rng() * 1.4, hgt, 0.16, rng() < 0.5 ? "leafDark" : "leaf", { ry, noInk: true, wonk: 0 })); } // ivy up from the neighbour's roof
+        for (let f = Math.max(ground === "none" ? 0 : 1, over); f < floors; f++) {
           const st = styleOf(), on = st !== 4 && st !== 5 && rng() < lit;
           add(P("box", x, base + f * 3 + (tall ? 1.6 : 1.72), z, wall ? 3.2 : tall ? 1.6 : 1.45, wall ? 2.9 : tall ? 2.3 : 1.7, 0.1, "window", { ry, noInk: true, wonk: 0, pat: on ? 16 : 15, data: [rng(), st / 8, frame] }));
           // near eye level the windows get a sill, and now and then an air-con box or a window box of flowers
@@ -239,7 +246,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
             else if (r < 0.13) { add(P("box", x + nx * 0.22, base + f * 3 + 1.14, z + nz * 0.22, 1.2, 0.22, 0.3, "wood", { ry, noInk: true, wonk: 0 })); add(P("box", x + nx * 0.22, base + f * 3 + 1.34, z + nz * 0.22, 1.1, 0.22, 0.26, r < 0.1 ? "canvasRed" : "leaf", { ry, noInk: true, wonk: 0 })); }
           }
         }
-        if (ground !== "none" && ground !== "open" && i !== shopSide) {
+        if (!over && ground !== "none" && ground !== "open" && i !== shopSide) {
           if (i === li && k === Math.floor(n / 2)) add(P("box", x, base + 1.15, z, 1.2, 2.3, 0.12, "door", { ry, noInk: true, wonk: 0, pat: 18, data: [rng(), 0, frame] }));
           else if (ground === "shut") add(P("box", x, base + 1.45, z, 2.0, 1.7, 0.1, "wood", { ry, noInk: true, wonk: 0, pat: 15, data: [rng(), (k % 3 ? 4 : 5) / 8, frame] })); // boarded up, or dark with a pane out
           else { const st = styleOf(); add(P("box", x, base + 1.6, z, 1.45, 1.6, 0.1, "window", { ry, noInk: true, wonk: 0, pat: st !== 4 && st !== 5 && rng() < lit ? 16 : 15, data: [rng(), st / 8, frame] })); }
@@ -276,7 +283,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       // (it faces the street on the side of its block nearest the middle: north in the south of the map, south in the north)
       const sp = pl.kind === "station" ? STATION : ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
       { const yard = inset(pl.poly, -1.6), back = pl.cz < 0 ? b.z0 + 0.5 : b.z1 - 0.5; // (so the strip round a shop reads as its service yard, not as left-over paving)
-        if (yard.length >= 3) add(prism(yard, 0, 0.016, "tarmac", { flat: true, tint: 0.84 }));
+        if (yard.length >= 3) add(prism(yard, 0, 0.01, "tarmac", { flat: true, tint: 0.84 })); // (kept well under the shop's own floor: two faces at one height flicker)
         for (let k = 0; k < 3; k++) add(P("ball", b.x0 + 0.8 + k * 0.55, 0.28, back, 0.66, 0.56, 0.66, "black", { tint: 1.4 }));
         add(P("box", b.x1 - 0.7, 0.3, back, 0.6, 0.6, 0.6, "crate")); add(P("box", b.x1 - 0.6, 0.82, back, 0.44, 0.44, 0.44, "cardboard")); }
       const mz = (b.z0 + b.z1) / 2;
@@ -290,19 +297,20 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     if (pl.kind === "landmark") {
       const LOOK: Record<string, [Mat, string, string, number]> = { museum: ["stone", "#f1e2b6", "#2a2622", 26], bank: ["concrete", "#1b2040", "#f2bd2c", 44], casino: ["brickDark", "#2a0a14", "#ffd23c", 46], hotel: ["wallHigh", "#f4efe2", "#8a6a12", 54], ballet: ["render", "#5a0f1c", "#f2bd2c", 24] };
       const [mat, board, ink, h] = LOOK[pl.id];
-      add(prism(body, 0, h, mat, { solid: true }));
+      const hue = ({ museum: 0x5a5048, bank: 0x3a4660, casino: 0x5a2630, hotel: 0x2c3048, ballet: 0x5a2a3c } as Record<string, number>)[pl.id]; // (RB17: dark and rich, like the rest of the city)
+      add(prism(body, 0, h, mat, { hue, solid: true }));
       add(prism(inset(body, -0.5), h, 0.7, "roof"));
-      add(prism(inset(body, 4), h + 0.7, 6, mat, { tint: 0.9 }));
-      { const top = inset(body, 9); if (top.length >= 3) add(prism(top, h + 6.7, 5, mat, { tint: 0.82 })); }
+      add(prism(inset(body, 4), h + 0.7, 6, mat, { hue, tint: 0.9 }));
+      { const top = inset(body, 9); if (top.length >= 3) add(prism(top, h + 6.7, 5, mat, { hue, tint: 0.82 })); }
       if (pl.id === "ballet") { // the stage tower at the corner end, and a gold dome over the front of house
         const b = bounds(body), far = Math.abs(b.z0) > Math.abs(b.z1) ? b.z0 : b.z1, sgn = far === b.z0 ? 1 : -1;
-        add(prism([[b.x0 + 3, far + sgn * 3], [b.x1 - 3, far + sgn * 3], [b.x1 - 3, far + sgn * 26], [b.x0 + 3, far + sgn * 26]], h, 14, mat, { tint: 0.86 }));
+        add(prism([[b.x0 + 3, far + sgn * 3], [b.x1 - 3, far + sgn * 3], [b.x1 - 3, far + sgn * 26], [b.x0 + 3, far + sgn * 26]], h, 14, mat, { hue, tint: 0.86 }));
         add(P("ball", (b.x0 + b.x1) / 2, h + 2, far + sgn * (b.z1 - b.z0 - 14), 22, 14, 22, "gold"));
       }
       windows(body, Math.floor(h / 3), 0, 0.45, "door", pl.id !== "bank", pl);
       const at = wallSign(pl, body, 6.2, 2.4, pl.name, board, ink, true);
       // a grand way in: two columns and a canopy, and the word on the door
-      for (const o of [-2.9, 2.9]) add(P("cyl", at.x + at.nx * 1.3 + Math.cos(at.ry) * o, 2.2, at.z + at.nz * 1.3 - Math.sin(at.ry) * o, 0.6, 4.4, 0.6, "white", { solid: true }));
+      for (const o of [-2.9, 2.9]) add(P("cyl", at.x + at.nx * 1.3 + Math.cos(at.ry) * o, 2.2, at.z + at.nz * 1.3 - Math.sin(at.ry) * o, 0.6, 4.4, 0.6, "stone", { solid: true, tint: 1.5 }));
       add(P("box", at.x + at.nx * 1.0, 4.55, at.z + at.nz * 1.0, 7, 0.4, 2.6, "roof", { ry: at.ry }));
       sign(at.x + at.nx * 0.09, 3.3, at.z + at.nz * 0.09, 3.6, 0.8, Math.atan2(at.nx, at.nz), "SHUT (FOR NOW)", "#2a2622", "#f4efe2");
       add(P("box", at.x + at.nx * 0.06, 1.3, at.z + at.nz * 0.06, 2.8, 2.6, 0.14, "door", { ry: at.ry, noInk: true, wonk: 0, pat: 18, data: [0.5, 0, 0.9] }));
@@ -326,22 +334,31 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     const cls = pl.cls, f = pl.floors;
     // (the old game's mix of walls by tier: low = grimy brick, whitewash, tin, concrete, clapboard; mid = render, brick, clapboard, tile; high = stone)
     const mats: Mat[] = cls === "low" ? (pl.kind === "works" || pl.kind === "garage" ? ["tin", "concrete", "tin", "brickDark"] : ["brickDark", "brickDark", "whitewash", "concrete", "clapboard", "brick"]) : cls === "mid" ? ["render", "brick", "clapboard", "tiles", "whitewash", "render", "brick"] : ["stone", "stone", "stone", "concrete", "tiles"];
-    const mat = mats[Math.floor(rng() * mats.length)], tint = cls === "low" ? 0.74 + rng() * 0.2 : cls === "mid" ? 0.96 + rng() * 0.16 : 0.97 + rng() * 0.08;
+    const mat = mats[Math.floor(rng() * mats.length)], tint = 0.92 + rng() * 0.16;
+    // (RB17, Blake: "I don't want light contrast colors... darker": every building gets its own rich, dark colour, by
+    //  what it's made of and the class of its street. No white, cream or pale yellow walls anywhere.)
+    const brickish = mat === "brick" || mat === "brickDark" || mat === "whitewash";
+    const HUES = cls === "high" ? [0x3c3a46, 0x26304f, 0x3f2a48, 0x1f4a3e, 0x4a3f3c, 0x2c3440, 0x4a2830]
+      : brickish ? [0x7a2e2a, 0x8f4a30, 0x6e3a2e, 0x86322c, 0x9a4e34, 0x5a3a36, 0x74402c]
+      : mat === "tin" ? [0x3f5f66, 0x4a5568, 0x55606a, 0x3a5a4e]
+      : mat === "concrete" ? [0x55525c, 0x4f5560, 0x5e5650]
+      : [0x64395e, 0x2f6b6e, 0x2f3f6e, 0x2f5a46, 0x4a5568, 0x7a3a4a, 0x35506a, 0x5c3a5a];
+    const hue = HUES[Math.floor(rng() * HUES.length)];
     const arcade = pl.kind === "arcade", y0 = arcade ? 3.4 : 0, h = f * 3 + 0.4 - y0;
-    add(prism(body, y0, h, mat, { solid: true, tint }));
+    add(prism(body, y0, h, mat, { solid: true, tint, hue }));
     add(prism(inset(body, -0.3), y0 + h, 0.3, cls === "high" ? "gold" : "roof", { tint: 0.9 + rng() * 0.2 }));
     if (cls === "high") { const lid = inset(body, 0.25); if (lid.length >= 3) add(prism(lid, y0 + h + 0.3, 0.06, "roof", { flat: true })); } // (a gold cornice round a tar roof, not a gold roof)
     if (arcade) { // a walk-through ground floor: the building stands on legs
       add(prism(body, 0, 0.024, "paving", { flat: true, tint: 0.88 }));
       const legs = inset(body, 0.55);
-      for (const [x, z] of legs) add(P("cyl", x, 1.7, z, 0.6, 3.4, 0.6, cls === "high" ? "white" : "concrete", { solid: true }));
+      for (const [x, z] of legs) add(P("cyl", x, 1.7, z, 0.6, 3.4, 0.6, cls === "high" ? "stone" : "concrete", { solid: true }));
       const c = mid(body); pools.push({ x: c[0], z: c[1], r: 4 });
       // walls down its two longest sides (you walk through the short ends), strip lights, posters and a stall inside
       const edges = body.map((a, i) => ({ a, b: body[(i + 1) % body.length] })).map((e) => ({ ...e, l: Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) })).sort((p, q) => q.l - p.l).slice(0, 2);
       edges.forEach((e, k) => {
         const ex = (e.b[0] - e.a[0]) / e.l, ez = (e.b[1] - e.a[1]) / e.l;
         let nx = -ez, nz = ex; if (nx * (c[0] - e.a[0]) + nz * (c[1] - e.a[1]) < 0) { nx = -nx; nz = -nz; }
-        add(prism([e.a, e.b, [e.b[0] + nx * 0.3, e.b[1] + nz * 0.3], [e.a[0] + nx * 0.3, e.a[1] + nz * 0.3]], 0, 3.4, mat, { solid: true, tint: tint * 0.85 }));
+        add(prism([e.a, e.b, [e.b[0] + nx * 0.3, e.b[1] + nz * 0.3], [e.a[0] + nx * 0.3, e.a[1] + nz * 0.3]], 0, 3.4, mat, { solid: true, tint: tint * 0.85, hue }));
         const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2, face = Math.atan2(nx, nz);
         sign(mx + nx * 0.34 - ex * 2.2, 1.7, mz + nz * 0.34 - ez * 2.2, 1.5, 1.9, face, k ? "LOST: ONE DUCK" : "NO LOITERING", k ? "#ffe27a" : "#c8351f", k ? "#2a2622" : "#f4efe2");
         sign(mx + nx * 0.34 + ex * 2.2, 1.6, mz + nz * 0.34 + ez * 2.2, 1.7, 1.3, face, k ? "CASH 4 TAT" : "BIG SALE (ISH)", "#f4efe2", k ? "#1f6fb5" : "#8a6a12");
@@ -353,9 +370,9 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
         }
       });
     }
-    if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9 })); } // a stepped top on the tall ones
+    if (f >= 6) { const c = inset(body, 2.2); if (c.length >= 3) add(prism(c, y0 + h + 0.3, 2.6, mat, { tint: tint * 0.9, hue })); } // a stepped top on the tall ones
     else if (cls !== "high" && rng() < 0.5) { const c = spot(body, 1.6); if (c) add(P("box", c[0], y0 + h + 0.9, c[1], 0.7, 1.4, 0.7, cls === "low" ? "tin" : "brickDark")); } // a chimney or a flue
-    if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, "white")); // a string course over the ground floor
+    if (cls === "high" && f >= 2) add(prism(inset(body, -0.14), 3.3, 0.26, mat, { hue, tint: 1.5 })); // a string course over the ground floor
     // ---- the street side (RB9, Blake: "very bland and not lived in... texture and life"): which of its walls face a street
     const sides: { i: number; a: Pt; b: Pt; l: number; nx: number; nz: number; mx: number; mz: number; ry: number; face: number }[] = [];
     { const [cx, cz] = mid(body);

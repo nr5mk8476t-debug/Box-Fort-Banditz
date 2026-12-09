@@ -33,6 +33,8 @@ export interface Part {
   /** ground-level piece: no ground shading */
   flat?: boolean;
   /** an exact colour instead of the surface's usual one; no outline; which layer it's drawn in; which shop it belongs to */
+  /** (RB17) a wall's own colour that KEEPS its material's painted pattern (`color` loses it) */
+  hue?: number;
   color?: number; noInk?: boolean; layer?: "roof" | "far"; tag?: string;
   /** a "prism": an upright shape on this outline (world x, z corners of a convex polygon). x, z, w, d are its bounds. */
   poly?: [number, number][];
@@ -88,7 +90,7 @@ function buildShop(s: PlacedShop, out: Out) {
   const { pools, keepers, loot } = out;
     const p = s.plan;
     const [cx, cz] = toWorld(s, p.W / 2, p.D / 2);
-    add(P("box", cx, 0.01, cz, p.W, 0.012, p.D, "floor", { flat: true, wonk: 0 }));
+    add(P("box", cx, 0.017, cz, p.W, 0.012, p.D, "floor", { flat: true, wonk: 0 })); // (its top is 13 mm clear of the yard under it and of the tiles over it)
     for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);

@@ -34,11 +34,11 @@ const PAINT: Record<Mat, number> = {
   grass: 0x6cc24a, dirt: 0xc79a5e, paving: 0xcfc8ba, road: 0x5c5964, cardboard: 0xd9a55c, cardboardDark: 0xb98440, tape: 0xf2e6c0, wood: 0xb5733a, woodDark: 0x8a5226,
   metal: 0x9aa9b5, canvasRed: 0xe0452f, canvasWhite: 0xf7efdc, leaf: 0x4fae45, leafDark: 0x3a8f3e, trunk: 0x80542e, rubber: 0x34323c, sofa: 0xa85a8f,
   gold: 0xf2bd2c, glass: 0xffe08a, black: 0x1b1420, white: 0xf7f2e6, peel: 0xffdb2e, flagRed: 0xe0452f, sign: 0xffffff,
-  wallLow: 0xb5553f, wallMid: 0x5f8fb0, wallHigh: 0xe7dcc0, floor: 0xd8d2c4, staffFloor: 0xbba8d6,
+  wallLow: 0x8a3a30, wallMid: 0x3f5f80, wallHigh: 0x3f3d52, floor: 0xd8d2c4, staffFloor: 0xbba8d6,
   shelf: 0xc9b089, counter: 0x8a5a3a, bench: 0xa39884, island: 0x8fc7d9, machine: 0xe1e5ea, seat: 0xd98a8a, crate: 0xcfa468,
   // the city
-  stone: 0xe8dfc8, clapboard: 0xd9c9a0, tiles: 0x7fb0a8, whitewash: 0xb86a50,
-  brick: 0xc66a4a, brickDark: 0x9c4f3a, render: 0xe9dcc0, concrete: 0xb9b4ac, tin: 0x8fa3b3, roof: 0x4a4352, tarmac: 0x77747f, soil: 0x8a6240, sand: 0xe8cf8a, courtRed: 0xd9714a, kerb: 0xe4ddcf, window: 0x2c3a52, door: 0x5a3a2a,
+  stone: 0x4d4a58, clapboard: 0x4f6f6c, tiles: 0x3f6f72, whitewash: 0x8f4a38,
+  brick: 0x9a4a34, brickDark: 0x7a342c, render: 0x6a4458, concrete: 0xb9b4ac, tin: 0x8fa3b3, roof: 0x4a4352, tarmac: 0x77747f, soil: 0x8a6240, sand: 0xe8cf8a, courtRed: 0xd9714a, kerb: 0xe4ddcf, window: 0x2c3a52, door: 0x5a3a2a,
 };
 const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 3;
 /** which painted surface each material gets (look.ts `painted`): the original game's wall and ground textures */
@@ -101,7 +101,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
     const wonkK = p.wonk ?? 1, flat = !!p.flat;
     const lean = flat || !wonkK ? 0 : LEAN * wonkK;
     const wallOf = p.tag && p.mat.startsWith("wall") ? IDENTITY[p.tag]?.wall : undefined;
-    col.setHex(p.color ?? wallOf ?? PAINT[p.mat]).multiplyScalar((p.tint ?? 1) * (1 + (h(1) - 0.5) * 2 * VARY));
+    col.setHex(p.color ?? p.hue ?? wallOf ?? PAINT[p.mat]).multiplyScalar((p.tint ?? 1) * (1 + (h(1) - 0.5) * 2 * VARY));
     const shade = (v: THREE.Vector3, c: THREE.Color) => {
       if (flat && p.w * p.d > 60) c.multiplyScalar(0.94 + 0.12 * patch(v.x, v.z)); // big ground sheets: the faintest patchiness
     };

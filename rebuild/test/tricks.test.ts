@@ -124,6 +124,7 @@ test("they work on the police: a cop goes over on a peel, and the one who laid i
   const st = PLACED.find((s) => s.plan === STATION)!, [x, z] = toWorld(st, 12, -9);
   at(a, x, z); act(a, { k: "drop" }); run(1.6);
   at(a, x + 3, z);
+  { const c = sim.cops.list[4]; [c.x, c.z] = toWorld(st, 6.5, -2.2); c.beat = [[c.x, c.z]]; c.bi = 1; c.pause = 1e9; } // (a cop outside the station, as there used to be)
   // be wanted, so a cop comes; he runs straight over the peel on his way
   a.heat = 1;
   let down = false;
