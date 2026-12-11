@@ -8,7 +8,7 @@ import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
 /** what each ordinary building was dealt (for the tests and the report) */
 export const designs: { roof: number; front: number; extras: string[] }[] = [];
-import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
+import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, RIVET_AT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
 import { STATION } from "./station.js";
@@ -286,6 +286,13 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       // a shop with a floorplan: stood on the north side of its plot, its door to the street
       // (it faces the street on the side of its block nearest the middle: north in the south of the map, south in the north)
       const sp = pl.kind === "station" ? STATION : ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
+      if (pl.id === RIVET_AT.id) { // (RB18: its own site, not a strip of a block: see RIVET_AT)
+        const s: PlacedShop = { plan: sp, xEast: RIVET_AT.x, zFront: RIVET_AT.z, turn: 3 };
+        placed.push(s); emitShop(s, out);
+        // the wedge left between the hall's back corner and the building behind: a lean-to store, so nothing is left over
+        add(prism([[-27.45, -47.75], [-27.45, -42.3], [-31.0, -47.75]].map(([x, z]) => [x, z] as Pt), 0, 4.4, "tin", { solid: true, bold: true, color: 0x4a5560 }));
+        continue;
+      }
       { const yard = inset(pl.poly, -1.6), back = pl.cz < 0 ? b.z0 + 0.5 : b.z1 - 0.5; // (so the strip round a shop reads as its service yard, not as left-over paving)
         if (yard.length >= 3) add(prism(yard, 0, 0.01, "tarmac", { flat: true, tint: 0.84 })); // (kept well under the shop's own floor: two faces at one height flicker)
         for (let k = 0; k < 3; k++) add(P("ball", b.x0 + 0.8 + k * 0.55, 0.28, back, 0.66, 0.56, 0.66, "black", { tint: 1.4 }));
@@ -297,7 +304,7 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       continue;
     }
     // (RB17 stage C) the benchmark block: BELL DELI, LAST STOP VIDEO and RIVET HARDWARE, in the new art direction
-    if (BENCH_ON && pl.kind !== "landmark" && inside(pl.poly, BENCH.x, BENCH.z)) { benchBlock(bounds(pl.poly), add, prism, pools, rng); continue; }
+    if (BENCH_ON && pl.kind !== "landmark" && inside(pl.poly, BENCH.x, BENCH.z)) { benchBlock(bounds(pl.poly), add, prism, pools, rng, true); continue; }
     const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {

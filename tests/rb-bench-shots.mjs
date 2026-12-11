@@ -37,7 +37,7 @@ const run = async (query, tag) => {
   if (tag !== null) {
     await ev(([s]) => { window.__rb.place(s, -4.5, -47.2); window.__rb.look(-Math.PI / 2, 0); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0, mz: 1 }); }, [slot]); await adv(90);
     const inBay = await ev(() => window.__rb.me());
-    check(`you can step into the hardware bay (x ${inBay.x.toFixed(1)})`, inBay.x < -8.6 && inBay.x > -11.2);
+    check(`you can walk in at the hardware store's roller door (x ${inBay.x.toFixed(1)})`, inBay.x < -8.6); // (RB18: it is a real shop now, so you carry on in)
     await ev(([s]) => { window.__rb.place(s, -4.5, -55); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0, mz: 1 }); }, [slot]); await adv(90);
     const atWall = await ev(() => window.__rb.me());
     check(`the video shop's front is solid (x ${atWall.x.toFixed(1)})`, atWall.x > -8.0);

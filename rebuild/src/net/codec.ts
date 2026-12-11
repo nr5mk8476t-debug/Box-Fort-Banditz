@@ -13,7 +13,7 @@ export interface SnapPlayer { slot: number; flags: number; held: number; cash: n
 export interface SnapItem { id: number; kind: number; state: number; owner: number; x: number; y: number; z: number; yaw: number }
 export interface Snapshot { tick: number; ackSeq: number; ackAct: number; own: MoveState | null; players: SnapPlayer[]; items: SnapItem[] }
 
-const buf = new ArrayBuffer(8192);
+const buf = new ArrayBuffer(16384);
 /** an item that hasn't changed for this many ticks isn't sent (a full list goes out every second and to a new arrival) */
 export const ITEM_FRESH = 30;
 const dv = new DataView(buf);
@@ -34,7 +34,7 @@ export function encodeSnapshot(sim: Sim, forSlot: number, full = true): ArrayBuf
   dv.setUint32(o, me ? me.actSeq : 0); o += 4;
   dv.setUint8(o, me ? 1 : 0); o += 1;
   dv.setUint8(o, sim.players.size); o += 1;
-  const itemCountAt = o; o += 1;
+  const itemCountAt = o; o += 2; // (RB18: item ids, what you hold and the count are two bytes: more than 255 things)
   if (me) {
     for (const k of MOVE_NUM_KEYS) { dv.setFloat64(o, me.move[k]); o += 8; }
     let bits = 0, i = 0;
@@ -45,7 +45,7 @@ export function encodeSnapshot(sim: Sim, forSlot: number, full = true): ArrayBuf
     const m = p.move;
     dv.setUint8(o, p.slot); o += 1;
     dv.setUint8(o, playerFlags(p)); o += 1;
-    dv.setUint8(o, p.held); o += 1;
+    dv.setUint16(o, p.held); o += 2;
     dv.setUint32(o, p.cash); o += 4;
     dv.setFloat32(o, m.x); o += 4; dv.setFloat32(o, m.y); o += 4; dv.setFloat32(o, m.z); o += 4;
     dv.setFloat32(o, m.yaw); o += 4;
@@ -55,12 +55,12 @@ export function encodeSnapshot(sim: Sim, forSlot: number, full = true): ArrayBuf
   let ni = 0;
   for (const it of sim.items) {
     if (!full && sim.tick - it.moved > ITEM_FRESH) continue;
-    dv.setUint8(o, it.id); dv.setUint8(o + 1, it.kind); dv.setUint8(o + 2, it.state); dv.setInt8(o + 3, it.owner); o += 4;
+    dv.setUint16(o, it.id); dv.setUint8(o + 2, it.kind); dv.setUint8(o + 3, it.state); dv.setInt8(o + 4, it.owner); o += 5;
     dv.setFloat32(o, it.x); o += 4; dv.setFloat32(o, it.y); o += 4; dv.setFloat32(o, it.z); o += 4;
     dv.setFloat32(o, it.yaw); o += 4;
     ni++;
   }
-  dv.setUint8(itemCountAt, ni);
+  dv.setUint16(itemCountAt, ni);
   return buf.slice(0, o);
 }
 
@@ -73,7 +73,7 @@ export function decodeSnapshot(ab: ArrayBuffer): Snapshot | null {
   const ackAct = d.getUint32(o); o += 4;
   const hasOwn = d.getUint8(o) === 1; o += 1;
   const np = d.getUint8(o); o += 1;
-  const ni = d.getUint8(o); o += 1;
+  const ni = d.getUint16(o); o += 2;
   let own: MoveState | null = null;
   if (hasOwn) {
     own = makeMoveState(0, 0);
@@ -84,14 +84,14 @@ export function decodeSnapshot(ab: ArrayBuffer): Snapshot | null {
   }
   const players: SnapPlayer[] = [];
   for (let i = 0; i < np; i++) {
-    const slot = d.getUint8(o), flags = d.getUint8(o + 1), held = d.getUint8(o + 2), cash = d.getUint32(o + 3); o += 7;
+    const slot = d.getUint8(o), flags = d.getUint8(o + 1), held = d.getUint16(o + 2), cash = d.getUint32(o + 4); o += 8;
     const x = d.getFloat32(o), y = d.getFloat32(o + 4), z = d.getFloat32(o + 8), yaw = d.getFloat32(o + 12); o += 16;
     const pitch = d.getInt8(o) / 80, speed = d.getUint8(o + 1) / 10; o += 2;
     players.push({ slot, flags, held, cash, x, y, z, yaw, pitch, speed });
   }
   const items: SnapItem[] = [];
   for (let i = 0; i < ni; i++) {
-    const id = d.getUint8(o), kind = d.getUint8(o + 1), state = d.getUint8(o + 2), owner = d.getInt8(o + 3); o += 4;
+    const id = d.getUint16(o), kind = d.getUint8(o + 2), state = d.getUint8(o + 3), owner = d.getInt8(o + 4); o += 5;
     items.push({ id, kind, state, owner, x: d.getFloat32(o), y: d.getFloat32(o + 4), z: d.getFloat32(o + 8), yaw: d.getFloat32(o + 12) }); o += 16;
   }
   return { tick, ackSeq, ackAct, own, players, items };

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -41,6 +41,8 @@ const STYLE: Record<Outfit, Style> = {
   riot: { body: 0x1b2438, legs: 0x10141f, skin: 0xe8b890, shoes: 0x0c0c14, hat: "riot", hatCol: 0x1b2438, teamBody: false, mask: false, belt: true, badge: true, shield: true },
   dealer: { body: 0x3a3028, legs: 0x1b1420, skin: 0xd9a07a, shoes: 0x14100c, hat: "flatcap", hatCol: 0x2a2622, teamBody: false, mask: false, shades: true, tash: true, coat: true },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
+  // (RB18) RIVET HARDWARE's yard hand: hi-vis from neck to knee, an orange hard hat (the colour IS the outfit: nothing on the chest)
+  hivis: { body: 0xd4e22a, legs: 0x2a3a5a, skin: 0xd9a07a, shoes: 0x3a2a20, hat: "cap", hatCol: 0xf28a1c, teamBody: false, mask: false, tash: true },
 };
 
 /** A tiny skinned-mesh writer: coloured parts, each tied to one bone. */

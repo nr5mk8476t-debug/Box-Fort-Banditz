@@ -294,6 +294,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Done: every ordinary building gets a DESIGN from `sim/facade.ts` (roofline x front x extras; `designs` in
     `cityscene.ts` records them). Walls are plain `color` now, not `hue` + pattern. Small marks cost triangles: the
     roundabout seen from above is near the 700k budget, so keep lintels and brick marks to the front wall.
+  - **RB18.1 (done): RIVET HARDWARE is real, the first shop that isn't one box** (his photos:
+    `docs/rebuild/refs/hardware/`; "Big warehouse + yard", planks, posts and cement as loot, a forklift that is a
+    hazard, a keeper inside and a yard worker). The plan is `sim/shops4.ts` (`RIVET`; `FORKLIFT`, `forkliftAt`), its
+    site `RIVET_AT` in `city.ts` (an L round the back of the deli and the video shop; `bench.ts` now builds only
+    those two). A plan can have `cuts` (not its own floor), `yards` (open air, fenced), `shed` (roof height: a tall
+    hall drawn by `dressShed` in `render/dress.ts`), `paint`, `hand` (the yard's keeper: `StaffState.yard`,
+    `Staff.theirs`), and fixtures `fence` / `lumber` / `pack`. `perimeter()` and `floorRects()` in `shops.ts` give
+    the outline and the floor. The forklift hits players only (`Sim.forklift`, event `splat` with `car: -1`), drawn
+    by `View.drawForklift`. Item ids and the item count are TWO bytes now. `test/rivet.test.ts` (city only);
+    `node tests/rb-rivet-shots.mjs <dir>`. Use this shop as the pattern for the next ones with a yard or a wing.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

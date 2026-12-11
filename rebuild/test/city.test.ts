@@ -12,13 +12,14 @@ const near = (p: Plot) => Math.min(...table.map((r) => r[dests.indexOf(p)]));
 const Q = plan.districts.map((d) => d.id);
 
 /** the third batch (RB11), one a quarter */
-const NEW = ["bowl", "handbags", "ballsup", "ink"];
-test("the city is 350 m across with four forts, four stalls, sixteen shops and four corner landmarks", () => {
+const NEW = ["bowl", "handbags", "ballsup", "ink", "rivet"];
+test("the city is 350 m across with four forts, four stalls, seventeen shops and four corner landmarks", () => {
   assert.equal(CITY.half * 2, 350);
   assert.equal(plan.forts.length, 4);
   assert.deepEqual(plan.stalls.map((s) => s.id).sort(), ["buy", "craft", "scrap", "sell"]);
   // (RB11: the first twelve are four a tier; the four new ones are one a quarter: a low, two mid and a high)
-  for (const [t, n] of [["low", 5], ["mid", 6], ["high", 5]] as const) assert.equal(dests.filter((p) => p.tier === t).length, n, t);
+  // (RB18: RIVET HARDWARE, a sixth low one, on its own L-shaped site in the south-west)
+  for (const [t, n] of [["low", 6], ["mid", 6], ["high", 5]] as const) assert.equal(dests.filter((p) => p.tier === t).length, n, t);
   for (const id of NEW) { const p = dests.find((d) => d.id === id)!; assert.equal(classAt(p.cx, p.cz), p.tier, `${p.name} stands in its own class of street`); }
   const corner = (p: Plot) => p.kind !== "landmark" || p.id !== "hotel";
   const lm = dests.filter((p) => p.kind === "landmark");
@@ -26,7 +27,7 @@ test("the city is 350 m across with four forts, four stalls, sixteen shops and f
   assert.deepEqual(lm.map((p) => p.id).sort(), ["ballet", "bank", "casino", "hotel", "museum"]);
   for (const p of lm) assert.ok(Math.max(Math.abs(p.cx), Math.abs(p.cz)) > 132, `${p.name} is in the outer band`);
   for (const q of Q) assert.deepEqual(dests.filter((p) => p.quarter === q && corner(p)).filter((p) => !NEW.includes(p.id)).map((p) => p.tier ?? "landmark").sort(), ["high", "landmark", "low", "mid"], `district ${q} has one of each`);
-  for (const q of Q) assert.equal(dests.filter((p) => p.quarter === q && NEW.includes(p.id)).length, 1, `district ${q} has one of the four new shops`);
+  for (const q of Q) assert.equal(dests.filter((p) => p.quarter === q && NEW.includes(p.id) && p.id !== "rivet").length, 1, `district ${q} has one of the four new shops`);
 });
 
 test("the further out, the better the loot: in every district low is nearer home than mid, mid than high, high than the landmark", () => {

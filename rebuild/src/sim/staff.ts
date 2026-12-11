@@ -11,7 +11,7 @@
 // They see with the same eyes the floorplan checks use (shopcheck.sees) and walk the same grid (shopcheck.path), so a
 // keeper can only go where a player can. No engine imports.
 import { PLACED, KEEPERS } from "./scene.js";
-import { toWorld, toPlan, type PlacedShop } from "./shops.js";
+import { toWorld, toPlan, inYard, type PlacedShop } from "./shops.js";
 import { makeGrid, path, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
 import { STAFF } from "./tune.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
@@ -20,6 +20,8 @@ export const StaffMode = { Post: 0, Chase: 1, Back: 2, Down: 3 } as const;
 export type StaffMode = (typeof StaffMode)[keyof typeof StaffMode];
 export interface StaffState {
   id: number; shop: number; guard: boolean;
+  /** (RB18) they work the shop's YARD: they watch and chase out there, and the others only indoors */
+  yard: boolean;
   homeX: number; homeZ: number; homeYaw: number;
   x: number; z: number; yaw: number;
   mode: StaffMode;
@@ -60,7 +62,7 @@ export class Staff {
     this.quiet = placed.map(() => [0, 0, 0, 0]);
     posts.forEach((k, id) => {
       const shop = placed.findIndex((s) => s.plan.id === k.shop);
-      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });
+      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });
     });
   }
   /** which shop's floor a point is on (-1 = none) */
@@ -79,6 +81,13 @@ export class Staff {
   private carrying(h: StaffHost, p: { held: number; pockets: number[] }, shop: number, pockets: boolean): boolean {
     if (p.held && this.shopOfItem(h, p.held) === shop) return true;
     return pockets && p.pockets.some((id) => this.shopOfItem(h, id) === shop);
+  }
+  /** (RB18) is that spot on this member of staff's side of the shop? A shop with no yard is all one side. `slack`: how far over the line still counts. */
+  private theirs(st: StaffState, x: number, z: number, slack = 0): boolean {
+    const r = this.rooms[st.shop], plan = r.s.plan;
+    if (!plan.yards) return true;
+    const [u, v] = toPlan(r.s, x, z);
+    return st.yard ? inYard(plan, u, v, slack) : !inYard(plan, u, v, -slack);
   }
   /** can this member of staff see that spot (from where they stand, the way they face)? */
   private canSee(st: StaffState, x: number, z: number): boolean {
@@ -100,14 +109,15 @@ export class Staff {
     const p = h.players.get(slot)!;
     if (h.tick < this.quiet[shop][slot]) return;
     const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down);
-    if (!crew.some((st) => this.canSee(st, p.move.x, p.move.z))) return;
+    const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(st, p.move.x, p.move.z));
+    if (!seen.length) return;
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
     const plan = this.rooms[shop].s.plan, cls = plan.tier;
     // who goes after them: the guard if there is one, else (a low shop) the keeper
-    const chaser = crew.find((st) => st.guard) ?? (cls === "low" ? crew.find((st) => !st.guard) : undefined);
+    const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" ? seen.find((st) => !st.guard) : undefined);
     if (cls !== "low") { p.heat = Math.min(STAFF.heatMax, p.heat + (cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)); p.invRev++; }
     if (chaser && chaser.mode !== StaffMode.Chase) { chaser.mode = StaffMode.Chase; chaser.target = slot; chaser.t = 0; chaser.repath = 0; chaser.route = []; chaser.moved = h.tick; }
-    h.emit({ t: "spotted", staff: (chaser ?? crew[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });
+    h.emit({ t: "spotted", staff: (chaser ?? seen[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });
   }
 
   /** A punch landed on them: down they go. */
@@ -159,7 +169,7 @@ export class Staff {
       } else if (st.mode === StaffMode.Chase) {
         const p = h.players.get(st.target);
         st.t += SIM_DT;
-        const gone = !p || !p.connected || this.shopAt(p.move.x, p.move.z, STAFF.leash) !== st.shop;
+        const gone = !p || !p.connected || this.shopAt(p.move.x, p.move.z, STAFF.leash) !== st.shop || !this.theirs(st, p.move.x, p.move.z, 1.5);
         if (gone || st.t > STAFF.giveUp || (st.t > 0.6 && !this.carrying(h, p!, st.shop, true))) { st.mode = StaffMode.Back; st.target = -1; st.route = []; st.moved = h.tick; continue; }
         const d = Math.hypot(p!.move.x - st.x, p!.move.z - st.z);
         if (d < STAFF.reach && p!.move.knockT <= 0) {

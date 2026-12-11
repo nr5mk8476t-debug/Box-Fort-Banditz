@@ -17,8 +17,8 @@ test("the city map: 350 m, four forts and a SELL pad in the middle, four working
   assert.equal(YARD.forts.length, 4);
   for (const f of YARD.forts) assert.ok(Math.hypot(f.x, f.z) < 33, "a fort is on the roundabout");
   assert.ok(Math.hypot(YARD.sellPad.x, YARD.sellPad.z) < 12, "the SELL pad is on the market plaza");
-  assert.equal(PLACED.length, 17, "all sixteen shops are open, and the police station");
-  for (const sx of [1, -1]) for (const sz of [1, -1]) assert.equal(PLACED.filter((s) => { const [x, z] = [s.xEast, s.zFront]; return s.plan.id !== "police" && Math.sign(x) === sx && Math.sign(z) === sz; }).length, 4, "four in every quarter");
+  assert.equal(PLACED.length, 18, "all seventeen shops are open, and the police station");
+  for (const sx of [1, -1]) for (const sz of [1, -1]) assert.equal(PLACED.filter((s) => { const [x, z] = [s.xEast, s.zFront]; return s.plan.id !== "police" && s.plan.id !== "rivet" && Math.sign(x) === sx && Math.sign(z) === sz; }).length, 4, "four in every quarter (and RIVET HARDWARE, a fifth in the south-west)");
   assert.ok(LOOT_SPAWNS.length >= 100, `${LOOT_SPAWNS.length} things on shelves`);
   const arena = yardArena();
   assert.ok(arena.boxes.length > 300 && arena.boxes.some((b) => b.poly), `${arena.boxes.length} solid things, some on angled outlines`);

@@ -25,6 +25,10 @@ import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING } fr
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
+import { FORKLIFT, forkliftIn } from "./shops4.js";
+/** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
+const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
+export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
 import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt } from "./cars.js";
@@ -1083,7 +1087,7 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
-    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); }
+    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forklift(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
     this.staff.step(this);
@@ -1094,6 +1098,24 @@ export class Sim {
     this.squad.step(this);
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
+  }
+
+  /** (RB18) RIVET HARDWARE's forklift, on its loop round the lumber yard: in its way = knocked flat, as by a (slow) car. */
+  private forklift() {
+    const at = forkliftWorld(this.tick);
+    if (!at || !at.moving) return;
+    const fx = Math.sin(at.yaw), fz = Math.cos(at.yaw);
+    for (const p of this.players.values()) {
+      const m = p.move;
+      if (!p.connected || m.knockT > 0 || m.immuneT > 0 || m.y > 1.4) continue;
+      const dx = m.x - at.x, dz = m.z - at.z, along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+      if (Math.abs(along) > FORKLIFT.halfLen + PLAYER.radius || Math.abs(across) > FORKLIFT.halfW + PLAYER.radius) continue;
+      if (!this.knock(p, FORKLIFT.down)) continue;
+      m.immuneT = FORKLIFT.down + CARS.grace;
+      const side = across >= 0 ? 1 : -1;
+      m.vx = fx * FORKLIFT.launch + fz * side * 2; m.vz = fz * FORKLIFT.launch - fx * side * 2; m.vy = FORKLIFT.up; m.grounded = false;
+      this.events.push({ t: "splat", p: p.slot, car: -1 });
+    }
   }
 
   /** A fast belly slide through a passer-by takes their legs out (bowling, as with players). */

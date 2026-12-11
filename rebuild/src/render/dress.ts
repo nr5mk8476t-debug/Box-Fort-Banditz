@@ -4,7 +4,7 @@
 // upper floor, plus the street's own furniture and a skyline. Every piece is a Part, so it all merges into the map's
 // few meshes: dressing costs triangles, not draws. Change a plan and the dressing follows it.
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
-import { toWorld, unturned, swingPart, WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
+import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
@@ -28,6 +28,8 @@ export const IDENTITY: Record<string, Identity> = {
   handbags: { wall: 0x5a2a3c, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0x4a2232, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
   // (RB12: the old game's station: pale walls, blue trim)
   police: { wall: 0x56607a, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0x4a546c, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
+  // (RB18: teal, burnt orange and steel; the aisle signs are blue)
+  rivet: { wall: 0x2f6b6e, trim: 0xe8792a, awning: [0xe8792a, 0xf4efe2], floor: [0x8b8e94, 0x8b8e94], tile: 3, upper: 0x2f6b6e, stock: [0xe8792a, 0xf2bd2c, 0x1f4fa8, 0x34323c, 0xd0342c, 0xf4efe2, 0x2f9e8f], body: 0x5a6068 },
   tickedoff: { wall: 0x3f2a48, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0x35233d, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
@@ -106,6 +108,40 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
     }
   } else if (f.kind === "seat") {
     pb(s, f.u, f.v - 0.12, f.w, 0.12, 0, 1.0, shade(0xd98a8a, 0.8));
+  } else if (f.kind === "fence") { // chain-link: posts, rails, and wires close enough to read as mesh
+    const steel = 0x4a4f58, n = Math.max(1, Math.round(len / 2.3));
+    for (let i = 0; i <= n; i++) { const a = (len - 0.1) * (i / n); if (along) pb(s, f.u + a, f.v + deep / 2 - 0.05, 0.1, 0.1, 0, FENCE_H + 0.1, steel); else pb(s, f.u + deep / 2 - 0.05, f.v + a, 0.1, 0.1, 0, FENCE_H + 0.1, steel); }
+    for (const y of [0.12, FENCE_H - 0.06]) { if (along) pb(s, f.u, f.v + deep / 2 - 0.03, f.w, 0.06, y, 0.06, steel); else pb(s, f.u + deep / 2 - 0.03, f.v, 0.06, f.d, y, 0.06, steel); }
+    for (let y = 0.42; y < FENCE_H - 0.2; y += 0.3) { if (along) pb(s, f.u, f.v + deep / 2 - 0.008, f.w, 0.016, y, 0.016, 0x7d838c, { noInk: true }); else pb(s, f.u + deep / 2 - 0.008, f.v, 0.016, f.d, y, 0.016, 0x7d838c, { noInk: true }); }
+    for (let a = 0.3; a < len - 0.1; a += 0.3) { if (along) pb(s, f.u + a, f.v + deep / 2 - 0.008, 0.016, 0.016, 0.18, FENCE_H - 0.24, 0x7d838c, { noInk: true }); else pb(s, f.u + deep / 2 - 0.008, f.v + a, 0.016, 0.016, 0.18, FENCE_H - 0.24, 0x7d838c, { noInk: true }); }
+  } else if (f.kind === "lumber") { // a yard rack: coloured steel uprights with arms, a banded pack of timber on every arm
+    const col = n % 2 ? 0x1f6fa8 : 0xe8792a, bays = Math.max(1, Math.round(len / 2.2)), bay = len / bays, WOOD = [0xe3c078, 0x9a5a3c, 0xf0d9a0, 0x8fa86a, 0xc9955a];
+    for (let i = 0; i <= bays; i++) { const a = Math.min(len - 0.14, i * bay); if (along) { pb(s, f.u + a, f.v + deep / 2 - 0.07, 0.14, 0.14, 0, f.h, col); pb(s, f.u + a - 0.03, f.v + 0.05, 0.2, deep - 0.1, 0, 0.1, col); } else { pb(s, f.u + deep / 2 - 0.07, f.v + a, 0.14, 0.14, 0, f.h, col); pb(s, f.u + 0.05, f.v + a - 0.03, deep - 0.1, 0.2, 0, 0.1, col); } }
+    [0.1, 1.25, 2.0, 2.75].forEach((y, t) => {
+      for (let i = 0; i <= bays; i++) { const a = Math.min(len - 0.1, i * bay + 0.02); if (along) pb(s, f.u + a, f.v + 0.04, 0.1, deep - 0.08, y, 0.08, col, { noInk: true }); else pb(s, f.u + 0.04, f.v + a, deep - 0.08, 0.1, y, 0.08, col, { noInk: true }); }
+      for (let i = 0; i < bays; i++) {
+        if (t > 0 && rnd(i * 5 + t * 3) < 0.16) continue; // an empty arm
+        const wood = WOOD[Math.floor(rnd(i * 7 + t * 11) * WOOD.length)], hgt = 0.3 + rnd(i + t * 9) * 0.22, l = bay - 0.3 - rnd(i * 3 + t) * 0.5, a = i * bay + 0.2, dd = deep - 0.2 - rnd(i + t) * 0.2;
+        if (along) { pb(s, f.u + a, f.v + 0.1, l, dd, y + 0.08, hgt, wood); for (const k of [0.25, 0.75]) pb(s, f.u + a + l * k - 0.03, f.v + 0.09, 0.06, dd + 0.02, y + 0.08, hgt + 0.012, 0x3a3640, { noInk: true }); }
+        else { pb(s, f.u + 0.1, f.v + a, dd, l, y + 0.08, hgt, wood); for (const k of [0.25, 0.75]) pb(s, f.u + 0.09, f.v + a + l * k - 0.03, dd + 0.02, 0.06, y + 0.08, hgt + 0.012, 0x3a3640, { noInk: true }); }
+      }
+    });
+  } else if (f.kind === "pack") { // banded packs stacked on bearers: the layers, the straps, and what the ends show
+    const st = f.style ?? 0, dark = shade(PACK_COLOUR[st], 0.62);
+    if (st === 4) { // a pallet of cement bags
+      pb(s, f.u - 0.04, f.v - 0.04, f.w + 0.08, f.d + 0.08, 0, 0.14, 0xb5733a);
+      for (let y = 0.34; y < f.h - 0.05; y += 0.2) { pb(s, f.u - 0.012, f.v - 0.012, f.w + 0.024, f.d + 0.024, y, 0.02, 0x8a857a, { noInk: true }); }
+      pb(s, f.u + f.w / 2 - 0.01, f.v - 0.014, 0.02, f.d + 0.028, 0.14, f.h - 0.14, 0x8a857a, { noInk: true }); pb(s, f.u - 0.014, f.v + f.d / 2 - 0.01, f.w + 0.028, 0.02, 0.14, f.h - 0.14, 0x8a857a, { noInk: true });
+      return;
+    }
+    for (let a = 0.5; a < len - 0.2; a += 1.1) { if (along) pb(s, f.u + a, f.v - 0.03, 0.12, f.d + 0.06, 0, 0.09, 0x6a5a48); else pb(s, f.u - 0.03, f.v + a, f.w + 0.06, 0.12, 0, 0.09, 0x6a5a48); } // bearers
+    for (let y = 0.5; y < f.h - 0.1; y += 0.5) pb(s, f.u - 0.012, f.v - 0.012, f.w + 0.024, f.d + 0.024, y, 0.03, dark, { noInk: true }); // where one pack sits on the next
+    for (const k of [0.2, 0.5, 0.8]) { if (along) pb(s, f.u + len * k - 0.03, f.v - 0.014, 0.06, f.d + 0.028, 0.02, f.h - 0.008, 0x34323c, { noInk: true }); else pb(s, f.u - 0.014, f.v + len * k - 0.03, f.w + 0.028, 0.06, 0.02, f.h - 0.008, 0x34323c, { noInk: true }); } // straps
+    if (st === 0) pb(s, f.u - 0.02, f.v - 0.02, f.w + 0.04, f.d + 0.04, f.h, 0.035, 0xf4ead0); // the wrapped pine: a pale sheet over the top
+    if (st === 3) for (const end of [0, 1]) for (let i = 0, c = Math.floor(deep / 0.26); i < c; i++) for (let y = 0.2; y < f.h - 0.1; y += 0.26) { // round posts: their ends
+      const [x, z] = toWorld(s, along ? (end ? f.u + f.w + 0.012 : f.u - 0.012) : f.u + 0.14 + i * 0.26, along ? f.v + 0.14 + i * 0.26 : end ? f.v + f.d + 0.012 : f.v - 0.012);
+      parts.push(P("cyl", x, y, z, 0.2, 0.03, 0.2, 0xe9d2a0, { noInk: true, ...(along ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 }) }));
+    }
   } else if (f.kind === "crate") {
     for (let i = 0; i < 3; i++) pb(s, f.u - 0.02, f.v + 0.1 + i * (f.d - 0.3) / 2, f.w + 0.04, 0.1, f.h * 0.2, f.h * 0.6, shade(0xcfa468, 0.78), { noInk: true });
   }
@@ -115,13 +151,15 @@ function dressShop(s: PlacedShop) {
   const p = s.plan, id = IDENTITY[p.id];
   // ---- the floor: tiles in two tones (a carpet for the posh shop is the same thing, bigger)
   const T = id.tile;
-  for (let u = 0; u < p.W; u += T) for (let v = 0; v < p.D; v += T) {
+  if (!p.shed) for (let u = 0; u < p.W; u += T) for (let v = 0; v < p.D; v += T) { // (a shed's floor is bare concrete)
     if ((Math.floor(u / T) + Math.floor(v / T)) % 2) continue;
     pb(s, u, v, Math.min(T, p.W - u), Math.min(T, p.D - v), 0.026, 0.01, id.floor[1], { flat: true });
   }
+  perimeter(p).forEach((f, n) => { if (f.kind === "fence") dressFixture(s, f, id, n + 100); });
   p.fixtures.forEach((f, n) => { if (f.kind !== "wall" && f.kind !== "step" && !f.unseen) { lift = f.y ?? 0; dressFixture(s, f, id, n); lift = 0; } });
   for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, // (a carpet or a painted line: lifted clear of the tiles)
     d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(d.y >= WALL_H ? { layer: "roof" as const } : {}) });
+  if (p.shed) { dressShed(s, id); return; }
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
   const spans: [number, number][] = [[0.6, door.at - door.w / 2 - 0.5], [door.at + door.w / 2 + 0.5, p.W - 0.6]];
@@ -159,6 +197,84 @@ function dressShop(s: PlacedShop) {
     parts.push(P("box", wx, WALL_H + 2.1, wz, 1.4, 1.7, 0.08, 0xffffff, { layer: "roof", noInk: true, pat: lit ? 16 : 15, data: [hash3(i, p.D, 7), (hash3(i, p.W, 9) < 0.4 ? 1 : hash3(i, p.W, 9) < 0.7 ? 2 : 0) / 8, 0.9] }));
     parts.push(P("box", wx, WALL_H + 1.28, wz + 0.03, 1.5, 0.12, 0.2, id.trim, { layer: "roof" }));
   }
+}
+
+/** RIVET HARDWARE (RB18): a tall shed, not a shop with flats over it. The walls carry on up to the roof, which sits on
+ *  bare steel trusses with skylights and strip lights (Blake's photos); the avenue front keeps the stepped parapet,
+ *  the orange sign and the giant spanner he approved; the ring-street side gets the trade door and the yard's gantry. */
+function dressShed(s: PlacedShop, id: Identity) {
+  const p = s.plan, H = p.shed!, R = { layer: "roof" as const }, TEAL = id.wall, TEAL_D = shade(TEAL, 0.74), ORANGE = 0xc8581f, INKY = 0x1b1420, STEEL = 0x8a8f98, DARK = 0x3a3e46;
+  const sign = (u: number, v: number, y: number, w: number, h: number, ry: number, text: string, board: string, ink: string, glow = false) => { const [x, z] = toWorld(s, u, v); parts.push({ shape: "sign", x, y, z, w, h, d: 0.02, mat: "sign", ry, text, board, ink, ...(glow ? { glow: true } : {}) }); };
+  const cyl = (u: number, v: number, y: number, r: number, t: number, color: number, o: Partial<Part> = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P("cyl", x, y, z, r, t, r, color, o)); };
+  // ---- the walls, on up to the roof (and over the doorways)
+  for (const f of perimeter(p)) if (f.kind === "wall") pb(s, f.u, f.v, f.w, f.d, WALL_H, H - WALL_H, TEAL, { ...R, bold: true });
+  for (const d of p.doors) { if (d.kind === "roller" && d.side !== "front") continue; if (d.side === "front") pb(s, d.at - d.w / 2, -WALL_T, d.w, WALL_T, WALL_H, H - WALL_H, TEAL, R); else if (d.side === "left") pb(s, -WALL_T, d.at - d.w / 2, WALL_T, d.w, WALL_H, H - WALL_H, TEAL, R); }
+  for (const f of p.fixtures) if (f.kind === "wall" && f.h >= WALL_H) pb(s, f.u, f.v, f.w, f.d, WALL_H, H - WALL_H, TEAL, R); // (the wall between the hall and the yard)
+  { const ws = p.fixtures.filter((f) => f.kind === "wall" && f.h >= WALL_H && f.w > f.d).sort((x, y) => x.u - y.u); // and over the doorway through it: a lintel, and the door rolled up
+    for (let i = 0; i + 1 < ws.length; i++) { const a = ws[i], b = ws[i + 1], g0 = a.u + a.w, g1 = b.u; if (Math.abs(a.v - b.v) > 0.01 || g1 - g0 < 1 || g1 - g0 > 6) continue;
+      pb(s, g0, a.v, g1 - g0, a.d, 2.9, WALL_H - 2.9, TEAL); pb(s, g0, a.v, g1 - g0, a.d, WALL_H, H - WALL_H, TEAL, R); pb(s, g0 - 0.05, a.v - 0.1, g1 - g0 + 0.1, a.d + 0.2, 2.6, 0.36, STEEL); } }
+  // ---- the roof: a slab over each indoor piece, a skylight down its length, trusses across it, strip lights under them
+  for (const r of floorRects(p)) {
+    if (r.yard) continue;
+    pb(s, r.u - WALL_T, r.v - WALL_T, r.w + WALL_T * 2, r.d + WALL_T * 2, H, 0.16, 0x4a4f58, R);
+    const alongU = r.w >= r.d, len = alongU ? r.w : r.d, wide = alongU ? r.d : r.w;
+    for (const k of wide > 9 ? [0.3, 0.7] : [0.5]) { // skylights: pale from below (they glow), a raised box on top
+      if (alongU) { pb(s, r.u + 0.8, r.v + wide * k - 0.6, len - 1.6, 1.2, H - 0.03, 0.03, 0xdfeaf2, { ...R, glow: true, noInk: true }); pb(s, r.u + 0.7, r.v + wide * k - 0.7, len - 1.4, 1.4, H + 0.16, 0.22, 0xa9c4d2, R); }
+      else { pb(s, r.u + wide * k - 0.6, r.v + 0.8, 1.2, len - 1.6, H - 0.03, 0.03, 0xdfeaf2, { ...R, glow: true, noInk: true }); pb(s, r.u + wide * k - 0.7, r.v + 0.7, 1.4, len - 1.4, H + 0.16, 0.22, 0xa9c4d2, R); }
+    }
+    for (let a = 1.6; a < len - 1; a += 3.4) { // a truss: two chords and the posts between them
+      if (alongU) { pb(s, r.u + a, r.v, 0.12, wide, H - 0.22, 0.14, DARK, R); pb(s, r.u + a, r.v, 0.12, wide, H - 1.1, 0.12, DARK, R); for (let b = 0.6; b < wide; b += 1.9) pb(s, r.u + a + 0.02, r.v + b, 0.08, 0.08, H - 0.98, 0.76, DARK, { ...R, noInk: true }); pb(s, r.u + a - 0.1, r.v + wide * 0.2, 0.32, wide * 0.6, H - 1.24, 0.08, 0xfff6d0, { ...R, glow: true }); }
+      else { pb(s, r.u, r.v + a, wide, 0.12, H - 0.22, 0.14, DARK, R); pb(s, r.u, r.v + a, wide, 0.12, H - 1.1, 0.12, DARK, R); for (let b = 0.6; b < wide; b += 1.9) pb(s, r.u + b, r.v + a + 0.02, 0.08, 0.08, H - 0.98, 0.76, DARK, { ...R, noInk: true }); pb(s, r.u + wide * 0.2, r.v + a - 0.1, wide * 0.6, 0.32, H - 1.24, 0.08, 0xfff6d0, { ...R, glow: true }); }
+    }
+  }
+  // ---- the avenue front: the stepped parapet with a dark coping on each step, the sign, the roller door, the window, THE GIANT SPANNER
+  const door = p.doors[0], zm = door.at, a0 = 13.4, a1 = p.W + WALL_T, O = -WALL_T;
+  pb(s, a0 - 0.05, O - 0.2, a1 - a0 + 0.1, 1.4, H, 0.5, TEAL, { ...R, bold: true });
+  pb(s, zm - 3.3, O - 0.2, 6.6, 1.4, H + 0.5, 0.75, TEAL, { ...R, bold: true }); pb(s, zm - 1.8, O - 0.2, 3.6, 1.4, H + 1.25, 0.6, TEAL, { ...R, bold: true });
+  for (const [y, a, b] of [[H + 0.5, a0 - 0.1, zm - 3.3], [H + 0.5, zm + 3.3, a1 + 0.1], [H + 1.25, zm - 3.4, zm - 1.8], [H + 1.25, zm + 1.8, zm + 3.4], [H + 1.85, zm - 1.9, zm + 1.9]]) pb(s, a, O - 0.28, b - a, 1.53, y, 0.12, TEAL_D, R);
+  pb(s, zm - 3.0, O - 0.34, 6.0, 0.14, H + 0.6, 1.1, ORANGE, { ...R, bold: true });
+  sign(zm, O - 0.36, H + 1.15, 4.6, 0.9, 0, "RIVET HARDWARE", "#c8581f", "#f4efe2", true);
+  for (const k of [-1, 1]) { cyl(zm + k * 2.62, O - 0.42, H + 1.15, 0.5, 0.16, 0xe8b23a, { rx: Math.PI / 2 }); cyl(zm + k * 2.62, O - 0.52, H + 1.15, 0.2, 0.1, 0x8a5a1c, { rx: Math.PI / 2, noInk: true }); }
+  pb(s, door.at - door.w / 2 - 0.1, O - 0.12, door.w + 0.2, 0.5, 2.95, 0.42, STEEL); // the door, rolled up into its box
+  for (let k = 0; k < 3; k++) pb(s, door.at - door.w / 2, O - 0.14, door.w, 0.02, 3.0 + k * 0.11, 0.045, 0x5a5f68, { noInk: true });
+  for (const k of [-1, 1]) { const u = door.at + k * (door.w / 2 + 0.07); pb(s, u - 0.07, O - 0.08, 0.14, 0.3, 0, 2.95, 0x5a5f68); for (let i = 0; i < 4; i++) cyl(u + k * 0.3, O - 0.22, 0.13 + i * 0.26, 0.3, 0.26, i % 2 ? INKY : 0xf2bd2c, { noInk: i > 0 }); }
+  { const u0 = a0 + 0.55, u1 = door.at - door.w / 2 - 0.55, y0 = 1.0, y1 = 3.0, [x, z] = toWorld(s, (u0 + u1) / 2, O - 0.05); // the workshop window: small panes in an iron grid
+    parts.push(P("box", x, (y0 + y1) / 2, z, u1 - u0, y1 - y0, 0.1, 0xffffff, { noInk: true, pat: 16, data: [0.37, 0, 0.2] }));
+    pb(s, u0 - 0.12, O - 0.14, u1 - u0 + 0.24, 0.14, y1, 0.16, TEAL_D); pb(s, u0 - 0.14, O - 0.3, u1 - u0 + 0.28, 0.3, y0 - 0.14, 0.14, 0x9a9488);
+    for (let k = 0; k <= 3; k++) pb(s, u0 + ((u1 - u0) * k) / 3 - 0.04, O - 0.16, 0.08, 0.08, y0, y1 - y0, 0x2a2e36, { noInk: true });
+    for (let k = 1; k < 3; k++) pb(s, u0, O - 0.16, u1 - u0, 0.08, y0 + ((y1 - y0) * k) / 3 - 0.04, 0.08, 0x2a2e36, { noInk: true }); }
+  { const su = p.W - 2.0, sv = O - 1.5, sy = 4.3; // the spanner: on an iron arm over the pavement, above head height
+    pb(s, su - 0.06, sv - 0.3, 0.12, 1.8, sy + 0.72, 0.12, INKY); for (const o of [-0.55, 0.55]) pb(s, su + o - 0.02, sv - 0.02, 0.04, 0.04, sy + 0.14, 0.58, INKY, { noInk: true });
+    pb(s, su - 1.0, sv - 0.07, 2.0, 0.14, sy - 0.14, 0.28, ORANGE, { bold: true });
+    for (const k of [-1, 1]) pb(s, su - 1.5, sv - 0.07, 0.65, 0.14, sy + k * 0.3 - 0.13, 0.26, ORANGE, { bold: true });
+    pb(s, su - 1.02, sv - 0.07, 0.22, 0.14, sy - 0.4, 0.8, ORANGE, { bold: true });
+    cyl(su + 1.22, sv, sy, 0.78, 0.14, ORANGE, { rx: Math.PI / 2, bold: true }); cyl(su + 1.22, sv, sy, 0.36, 0.16, TEAL_D, { rx: Math.PI / 2, noInk: true }); }
+  // ---- the end wall by the roundabout: the name painted big on it
+  sign(p.W + WALL_T + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
+  // ---- the ring-street side: the name again, the trade door under its canopy, and the yard's gantry over the gate
+  sign(-WALL_T - 0.03, 15.0, 4.5, 6.4, 1.25, Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
+  { const d = p.doors[1]; pb(s, -WALL_T - 1.3, d.at - d.w / 2 - 0.3, 1.3, d.w + 0.6, 2.45, 0.16, ORANGE, { bold: true });
+    for (const k of [-1, 1]) pb(s, -WALL_T - 0.1, d.at + k * (d.w / 2 + 0.08) - 0.08, 0.14, 0.16, 0, 2.45, ORANGE);
+    sign(-WALL_T - 1.32, d.at, 2.53, 1.5, 0.4, Math.PI / 2, "LOADING", "#3a3640", "#f4efe2"); }
+  { const g = p.doors[2], g0 = g.at - g.w / 2, g1 = g.at + g.w / 2;
+    for (const v of [g0 - 0.24, g1 + 0.04]) pb(s, -WALL_T - 0.02, v, 0.22, 0.2, 0, 4.3, DARK);
+    pb(s, -WALL_T - 0.06, g0 - 0.3, 0.3, g.w + 0.6, 3.5, 0.9, ORANGE, { bold: true });
+    sign(-WALL_T - 0.08, g.at, 3.95, 4.0, 0.62, Math.PI / 2, "TIMBER", "#c8581f", "#f4efe2", true);
+    // the gate itself, slid open along the inside of the fence
+    pb(s, 0.1, g0 - g.w - 0.1, 0.06, g.w, 0.1, 0.06, DARK); pb(s, 0.1, g0 - g.w - 0.1, 0.06, g.w, FENCE_H - 0.3, 0.06, DARK);
+    for (let k = 0; k <= 8; k++) pb(s, 0.1, g0 - g.w - 0.1 + (g.w - 0.06) * (k / 8), 0.05, 0.05, 0.1, FENCE_H - 0.4, DARK, { noInk: k % 4 > 0 });
+    for (const k of [0, 1]) cyl(0.13, g0 - g.w + 0.3 + k * (g.w - 0.8), 0.1, 0.2, 0.07, INKY, { rz: Math.PI / 2 }); }
+  // ---- the yard: tin roofs on posts over the racks, and a lamp on a pole
+  for (const f of p.fixtures) if (f.kind === "lumber") {
+    const o = 0.9, along = f.w >= f.d;
+    pb(s, f.u - (along ? 0.3 : o), f.v - (along ? o : 0.3), f.w + (along ? 0.6 : o + 0.2), f.d + (along ? o + 0.2 : 0.6), f.h + 0.5, 0.1, 0x9aa3ad, { ...R, bold: true });
+    for (let k = 0; k < 6; k++) { if (along) pb(s, f.u - 0.3 + (f.w + 0.5) * (k / 5), f.v - o, 0.05, f.d + o + 0.2, f.h + 0.6, 0.03, 0x7d858f, { ...R, noInk: true }); else pb(s, f.u - o, f.v - 0.3 + (f.d + 0.5) * (k / 5), f.w + o + 0.2, 0.05, f.h + 0.6, 0.03, 0x7d858f, { ...R, noInk: true }); }
+    for (const k of [0, 1]) { if (along) pb(s, f.u - 0.2 + k * (f.w + 0.26), f.v - o + 0.1, 0.14, 0.14, 0, f.h + 0.5, DARK); else pb(s, f.u - o + 0.1, f.v - 0.2 + k * (f.d + 0.26), 0.14, 0.14, 0, f.h + 0.5, DARK); }
+  }
+  { const y = p.yards?.[0]; if (y) { pb(s, y.u + 3.9, y.v + y.d - 2.9, 0.16, 0.16, 0, 5.2, DARK); pb(s, y.u + 3.9, y.v + y.d - 3.9, 0.16, 1.1, 5.1, 0.12, DARK); pb(s, y.u + 3.7, y.v + y.d - 4.2, 0.56, 0.5, 4.9, 0.2, 0xfff6d0, { glow: true }); } }
+  // ---- the island's front: a board full of holes
+  for (const f of p.fixtures) if (f.kind === "island") for (const side of [0, 1]) for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++)
+    pb(s, f.u + 0.2 + i * ((f.w - 0.4) / 8) - 0.04, side ? f.v + f.d + 0.045 : f.v - 0.06, 0.08, 0.015, 0.2 + j * 0.2, 0.08, INKY, { noInk: true });
 }
 
 /** A building with an upper floor you can WALK on (RB12: the police station): the ground floor's ceiling with a hole

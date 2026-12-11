@@ -2,6 +2,47 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB18.1: RIVET HARDWARE is a real shop, with its lumber yard (2026-12-11)
+
+Blake sent five reference photos (`docs/rebuild/refs/hardware/`): "This is how a hardware store is supposed to look
+like... with the lumber yard." His answers: a big warehouse and yard; planks, posts and cement are loot; a forklift
+driving about as a hazard; a keeper inside AND a yard worker.
+- **The first shop that isn't one box.** RIVET HARDWARE is an L round the back of BELL DELI and LAST STOP VIDEO:
+  **the bay** (the roller-door front on the avenue he approved: stepped parapet, orange sign, the giant spanner),
+  **the hall** behind its two neighbours (a 6 m shed on bare steel trusses with skylights and strip lights, a bare
+  concrete floor, long rows of tall shelving under blue aisle signs, a paint wall, an orange island, the trade
+  counter) and **the lumber yard** on the ring street (gravel, chain-link, a gantry sign over the truck gate, tall
+  racks with orange and blue uprights under tin roofs, banded packs in pine, hardwood and treated green, round
+  posts, a pallet of cement, a saw bench). 326 m2 indoors (an ordinary shop is 224) and a 209 m2 yard.
+- **Three ways in and out:** the roller door on the avenue, a trade door on the ring street, the yard gate on the
+  ring street; a roller door joins the hall and the yard.
+- **THE FORKLIFT** trundles round a painted lane in the yard. In its way = knocked flat (the car's splat and fart).
+  Its place comes from the match clock, like the traffic: nothing is sent.
+- **Two keepers, a half each:** the trade counter's keeper watches and chases indoors; the yard hand (hi-vis, an
+  orange hard hat) watches and chases in the yard. Neither crosses the line between them.
+- **Loot:** 28 things. New: SUSPICIOUSLY BENDY PLANK, ROUND FENCE POST, BAG OF QUICK-ISH CEMENT, SLIGHTLY USED
+  PALLET, TIN OF BEIGE-ISH PAINT and the centrepiece, THE MIXER ("MIX IT TILL YOU MAKE IT"). Yard loot is heavy,
+  cheap and mostly wood. No models yet: grey boxes (`tools/loot-wanted.json`, and a note in the asset handoff).
+- **It took the place of four ordinary buildings.** The deli and the video shop are untouched.
+- **Under the bonnet:** a plan can now have `cuts` (pieces of its rectangle that aren't its own), `yards` (open to
+  the sky, fenced), `shed` (a tall hall, no flats above), `paint`, a `hand` (the yard's keeper), and the fixture kinds
+  `fence`, `lumber` and `pack`. `perimeter()` and `floorRects()` in `sim/shops.ts` work out the outline; the layout
+  checks, the staff's eyes and the turn tests all follow it. Item ids, what you hold and the item count are now TWO
+  bytes on the wire (the city has 241 things; one byte stopped at 255).
+- **Fixed on the way:** the new street layout showed a car could clip a pedestrian while swinging round a corner or
+  pulling away with someone at its flank. Cars now also look at where they'll be in under half a second, and at
+  anyone right beside them.
+- New: `sim/shops4.ts` (`RIVET`, `FORKLIFT`, `forkliftAt`), `RIVET_AT` in `sim/city.ts`, `dressShed` in
+  `render/dress.ts`, `View.drawForklift`, outfit `hivis`, `test/rivet.test.ts`, `tests/rb-rivet-shots.mjs`.
+- Tests: 255 headless pass (106 yard + 149 city; 5 new). e2e 64/64 and 65/65 at 110 ms. The RIVET walk-through
+  (in at each door, out of each, the walls and fence solid, the forklift knocks you down), the street and the
+  three-shop picture checks pass.
+- **Cost:** RIVET's heaviest view is 578k triangles and 67 draws (budgets 700k and 250). The high view over the
+  roundabout is unchanged at 658k and 89. The test machine renders in software, so these are relative.
+- **Known:** the buildings behind the yard show it blank walls; the yard is dim at night (one lamp); cops and
+  pedestrians don't know about the forklift (it only hits players); the loot has no models; the hall's upper walls
+  are bare. The other eighteen shops are unchanged.
+
 ## RB18: wider footpaths, cars that brake, the new look across the city, a design for every shop (2026-12-09)
 
 Blake's words and answers: `docs/rebuild/RB18-shop-designs.md` (the shops) and below.

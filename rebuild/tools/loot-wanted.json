@@ -53,5 +53,11 @@
   "trick_chicken": { "name": "LOADED RUBBER CHICKEN", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.2, 0.16, 0.6] },
   "trick_horn": { "name": "AIR HORN", "tier": "hands", "scrap": { "metal": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.14, 0.3, 0.14] },
 
-  "confiscated_gear": { "name": "BAG OF CONFISCATED GEAR", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "police_evidence", "shopTier": "low", "size": [0.5, 0.4, 0.4] }
+  "confiscated_gear": { "name": "BAG OF CONFISCATED GEAR", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "police_evidence", "shopTier": "low", "size": [0.5, 0.4, 0.4] },
+  "timber_plank": { "name": "SUSPICIOUSLY BENDY PLANK", "tier": "heave", "scrap": { "wood": 6 }, "shop": "rivet", "shopTier": "low", "size": [0.24, 0.07, 2.4] },
+  "fence_post": { "name": "ROUND FENCE POST", "tier": "hands", "scrap": { "wood": 3 }, "shop": "rivet", "shopTier": "low", "size": [0.13, 0.13, 1.5] },
+  "cement_bag": { "name": "BAG OF QUICK-ISH CEMENT", "tier": "heave", "scrap": { "metal": 3 }, "shop": "rivet", "shopTier": "low", "size": [0.42, 0.18, 0.62] },
+  "wooden_pallet": { "name": "SLIGHTLY USED PALLET", "tier": "heave", "scrap": { "wood": 5 }, "shop": "rivet", "shopTier": "low", "size": [1.0, 0.15, 1.2] },
+  "paint_tin": { "name": "TIN OF BEIGE-ISH PAINT", "tier": "hands", "scrap": { "metal": 2 }, "shop": "rivet", "shopTier": "low", "size": [0.24, 0.26, 0.24] },
+  "cement_mixer": { "name": "THE MIXER", "tier": "drag", "scrap": { "metal": 8, "rubber": 2 }, "shop": "rivet", "shopTier": "low", "centrepiece": true, "size": [0.8, 1.2, 1.3] }
 }

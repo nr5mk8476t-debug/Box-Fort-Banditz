@@ -108,13 +108,18 @@ export class Traffic {
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
   decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean) {
     for (let i = 0; i < CAR_COUNT; i++) {
-      const c = this.at(i, tick, TMP_CAR), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       let go = 1;
+      // (RB18: looked at twice: where the car is, and where it will be in under half a second, pointing the way it will
+      //  point then. Round a corner its nose swings across people the straight-ahead look never saw.)
+      for (const later of [0, 24]) { if (!go) break;
+      const c = this.at(i, tick + later * this.v[i], TMP_CAR), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
       for (let k = 0; k < n * 2 && go; k++) {
-        const dx = px[k] - c.x, dz = pz[k] - c.z, along = dx * fx + dz * fz;
-        if (along < -0.4 || along > CARS.halfLen + BRAKE.ahead || Math.abs(dx * fz - dz * fx) > BRAKE.side) continue;
+        const dx = px[k] - c.x, dz = pz[k] - c.z, along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
+        // (RB18: somebody right beside it or squeezing past its tail counts too: it doesn't pull away, or swing round a corner, into them)
+        const beside = along > -CARS.halfLen - 0.3 && across < CARS.halfW + 0.3;
+        if (!beside && (along < -0.4 || along > CARS.halfLen + BRAKE.ahead || across > BRAKE.side)) continue;
         if (onRoad(px[k], pz[k])) go = 0;
-      }
+      } }
       // a car stopped or slowing just ahead on the same loop
       if (go) { const me = FLEET[i], rt = ROUTES[me.route], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed;
         for (let j = 0; j < CAR_COUNT && go; j++) { if (j === i || FLEET[j].route !== me.route || this.v[j] > 0.95) continue; let gap = (FLEET[j].off + (tick / 60 - this.behind[j]) * CARS.speed - s) % rt.len; if (gap < 0) gap += rt.len; if (gap < CARS.halfLen * 2 + BRAKE.gap) go = 0; } }

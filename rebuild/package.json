@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test test/*.test.ts && BFB_MAP=city tsx --test test/citysim.test.ts test/shops.test.ts test/cops.test.ts test/gear.test.ts test/tricks.test.ts test/trolley.test.ts test/squad.test.ts",
+    "test": "tsx --test test/*.test.ts && BFB_MAP=city tsx --test test/citysim.test.ts test/shops.test.ts test/cops.test.ts test/gear.test.ts test/tricks.test.ts test/trolley.test.ts test/squad.test.ts test/rivet.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

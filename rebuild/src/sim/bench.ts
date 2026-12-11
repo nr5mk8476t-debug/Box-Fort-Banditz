@@ -23,7 +23,7 @@ export const BENCH_ON = !(typeof location !== "undefined" && /[?&]bench=0/.test(
 const OX = 0x7a2e2a, OX_D = 0x5a211f, PLUM = 0x64395e, PLUM_D = 0x4a2a46, TEAL = 0x2f6b6e, TEAL_D = 0x234f52;
 const GREEN = 0x1f6b3a, GREEN_D = 0x14482a, COBALT = 0x2447b8, ORANGE = 0xc8581f, CREAM = 0xf4efe2, INKY = 0x1b1420, STEEL = 0x8a8f98;
 
-export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }, add: (p: Part) => void, prism: (poly: Pt[], y0: number, h: number, mat: Mat, o?: Partial<Part>) => Part, pools: { x: number; z: number; r: number }[], rnd: () => number) {
+export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }, add: (p: Part) => void, prism: (poly: Pt[], y0: number, h: number, mat: Mat, o?: Partial<Part>) => Part, pools: { x: number; z: number; r: number }[], rnd: () => number, pair = false) {
   // (the street front is the east side, x = F; the corner is its south end, on the ring street)
   const X0 = b.x0 + 0.12, F = b.x1 - 0.12, ZS = b.z0 + 0.12, ZN = b.z1 - 0.12, E = Math.PI / 2;
   /** a box by its corners */
@@ -60,7 +60,8 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
   };
   const sign = (x: number, y: number, z: number, w: number, h: number, ry: number, text: string, board: number, ink: number, o: Partial<Part> = {}) => add(signPart(x, y, z, w, h, ry, text, "#" + board.toString(16).padStart(6, "0"), "#" + ink.toString(16).padStart(6, "0"), o));
 
-  const L = ZN - ZS, zA = ZS + Math.min(8.7, L * 0.37), zB = zA + Math.min(4.9, L * 0.21); // the deli | the video shop | the hardware store
+  // the deli | the video shop | the hardware store (RB18, `pair`: RIVET HARDWARE is a real shop now, built from its plan next door: only the first two here)
+  const L = ZN - ZS, zA = ZS + Math.min(8.7, L * (pair ? 0.645 : 0.37)), zB = pair ? ZN : zA + Math.min(4.9, L * 0.21);
 
   // ================================================================================================== BELL DELI
   { const c = 2.3, H = 10.2, poly: Pt[] = [[X0, ZS], [F - c, ZS], [F, ZS + c], [F, zA], [X0, zA]];
@@ -172,7 +173,7 @@ export function benchBlock(b: { x0: number; x1: number; z0: number; z1: number }
   }
 
   // ============================================================================================= RIVET HARDWARE
-  { const H = 5.0, bay0 = zB + 3.5, bay1 = Math.min(bay0 + 4.4, ZN - 1.4), deep = 2.7, zm = (zB + ZN) / 2;
+  if (!pair) { const H = 5.0, bay0 = zB + 3.5, bay1 = Math.min(bay0 + 4.4, ZN - 1.4), deep = 2.7, zm = (zB + ZN) / 2;
     // the masses: a back block, the two sides of the bay, and the wall over it (the bay itself is open: step in)
     wall(X0, F - deep, 0, H, zB, ZN, TEAL, { solid: true });
     wall(F - deep, F, 0, H, zB, bay0, TEAL, { solid: true });

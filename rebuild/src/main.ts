@@ -20,7 +20,7 @@ import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
-import { CARRY_AT, trolleySpot, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
+import { CARRY_AT, trolleySpot, forkliftWorld, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
@@ -657,14 +657,14 @@ let lastT = clockNow(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
-const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop" };
+const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
 const CYCLE = MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
 const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : STAFF_OUTFIT[k.shop] }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -770,6 +770,7 @@ function frame(now: number) {
       while (tr.tick < to) tr.step(tr.tick + 1);
       for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
     view.drawCars(carList);
+    view.drawForklift(forkliftWorld(t)); // (RB18: RIVET HARDWARE's yard)
   }
   // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)
   if (session && session.pcars.size) {

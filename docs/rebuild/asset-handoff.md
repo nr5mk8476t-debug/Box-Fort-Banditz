@@ -117,3 +117,18 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   (ladder, tandem, exhaust scooter); say if carried items need another axis. No outlines are baked. Not started: the
   rigged Bandit, the low-detail Bandit, the fixture kit.
 - RB2 (game): this file started. Nothing new from the workshop has been pulled since AS2.
+
+## 2026-12-11 (game chat): RIVET HARDWARE is a real shop: six new loot ids wanted
+Blake's reference photos are in `docs/rebuild/refs/hardware/`. The game draws grey boxes at these sizes until models
+land in `models/loot/` (ids as below; shop `rivet`, shopTier `low`). Sizes are across, tall, long, in metres.
+| id | name | tier | scrap | size |
+|---|---|---|---|---|
+| `timber_plank` | SUSPICIOUSLY BENDY PLANK | heave | wood 6 | 0.24, 0.07, 2.4 |
+| `fence_post` | ROUND FENCE POST | hands | wood 3 | 0.13, 0.13, 1.5 |
+| `cement_bag` | BAG OF QUICK-ISH CEMENT | heave | metal 3 | 0.42, 0.18, 0.62 |
+| `wooden_pallet` | SLIGHTLY USED PALLET | heave | wood 5 | 1.0, 0.15, 1.2 |
+| `paint_tin` | TIN OF BEIGE-ISH PAINT | hands | metal 2 | 0.24, 0.26, 0.24 |
+| `cement_mixer` | THE MIXER (centrepiece) | drag | metal 8, rubber 2 | 0.8, 1.2, 1.3 |
+The cement's scrap is a guess (there is no "stone" material): Blake tunes the numbers.
+Also wanted later, as kit pieces: a cantilever timber rack, a banded timber pack, a forklift (the game builds all
+three in code for now).

@@ -143,6 +143,15 @@ export class View {
     }
     m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
   }
+  /** RIVET HARDWARE's forklift (RB18): one mesh, moved each frame; hidden when you are far from the yard */
+  private fork: THREE.Mesh | null = null;
+  drawForklift(at: { x: number; z: number; yaw: number } | null) {
+    const m = this.fork;
+    if (!m) return;
+    const c = this.camera.position;
+    m.visible = !!at && Math.hypot(at.x - c.x, rz(at.z) - c.z) < 90;
+    if (at && m.visible) { m.position.set(at.x, 0, rz(at.z)); m.rotation.y = ryaw(at.yaw); }
+  }
   private carts!: THREE.InstancedMesh;
   private qRoll = new THREE.Quaternion();
   /** The shopping trolleys (RB15): one draw for all of them. `tipped` = on its side. */
@@ -298,6 +307,26 @@ export class View {
       m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "trolleys";
       m.setColorAt(0, new THREE.Color(1, 1, 1)); for (let i = 1; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.carts = m;
+    }
+    // ---- RIVET HARDWARE's forklift (RB18): a chunky yellow truck, a black mast and forks with a pack of planks on, a driver in hi-vis. It faces +Z.
+    { const yel = new THREE.Color(0.95, 0.72, 0.1), dark = new THREE.Color(0.12, 0.11, 0.14), steel = new THREE.Color(0.32, 0.34, 0.38), wood = new THREE.Color(0.86, 0.72, 0.42), hv = new THREE.Color(0.82, 0.88, 0.16), skin = new THREE.Color(0.85, 0.63, 0.48), g = new Geo();
+      const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = yel) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };
+      const wheel = (x: number, z: number, r: number) => { const c = new THREE.CylinderGeometry(r, r, 0.22, 12); g.add(c, trs(x, r, z, 0, 0, Math.PI / 2), { color: dark, flat: true }); c.dispose(); };
+      box(1.05, 0.5, 1.5, 0, 0.5, -0.25); box(1.05, 0.7, 0.55, 0, 0.95, -0.82); // the body, and the counterweight behind the seat
+      box(0.6, 0.12, 0.5, 0, 0.82, -0.3, dark); // the seat
+      for (const sx of [-0.46, 0.46]) for (const sz of [-0.5, 0.42]) box(0.06, 1.2, 0.06, sx, 1.4, sz, dark); // the cage
+      box(1.02, 0.06, 1.02, 0, 2.02, -0.04, dark);
+      for (const sx of [-0.34, 0.34]) box(0.1, 2.3, 0.1, sx, 1.25, 0.6, steel); // the mast
+      box(0.78, 0.08, 0.08, 0, 2.36, 0.6, steel); box(0.78, 0.3, 0.06, 0, 0.62, 0.66, steel);
+      for (const sx of [-0.26, 0.26]) box(0.12, 0.05, 1.0, sx, 0.46, 1.16, steel); // the forks
+      box(0.8, 0.3, 0.95, 0, 0.64, 1.18, wood); box(0.82, 0.02, 0.06, 0, 0.8, 0.95, dark); box(0.82, 0.02, 0.06, 0, 0.8, 1.4, dark); // a pack of planks on them
+      wheel(-0.52, 0.32, 0.3); wheel(0.52, 0.32, 0.3); wheel(-0.5, -0.72, 0.24); wheel(0.5, -0.72, 0.24);
+      box(0.16, 0.1, 0.02, -0.3, 0.6, -1.1, new THREE.Color(0.9, 0.2, 0.15)); box(0.16, 0.1, 0.02, 0.3, 0.6, -1.1, new THREE.Color(0.9, 0.2, 0.15));
+      { const b = new THREE.SphereGeometry(0.3, 10, 7); g.add(b, trs(0, 1.24, -0.3, 0, 0, 0, 1, 1.25, 0.9), { color: hv, flat: true }); g.add(b, trs(0, 1.74, -0.28, 0, 0, 0, 0.72, 0.72, 0.72), { color: skin, flat: true }); g.add(b, trs(0, 1.9, -0.28, 0, 0, 0, 0.78, 0.4, 0.82), { color: new THREE.Color(0.95, 0.54, 0.1), flat: true }); b.dispose(); }
+      box(0.4, 0.04, 0.04, 0, 1.2, 0.12, dark); // the wheel he's holding
+      const m = new THREE.Mesh(withInk(g.build(), 0.045), v.look.material());
+      m.frustumCulled = false; m.visible = false; m.name = "forklift";
+      v.scene.add(m); v.fork = m;
     }
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();

@@ -22,8 +22,9 @@ for (const turn of [0, 1, 2, 3] as const) test(`every shop stands facing ${["nor
     assert.deepEqual([Math.round(dx - ix), Math.round(dz - iz)], [[0, 2], [-2, 0], [0, -2], [2, 0]][turn]);
     assert.equal(out.loot.length, plan.loot.length + 1);
     for (const l of out.loot) { const [a, b] = toWorld(s, 0, 0), [c, e] = toWorld(s, plan.W, plan.D); assert.ok(l.x >= Math.min(a, c) - 0.01 && l.x <= Math.max(a, c) + 0.01 && l.z >= Math.min(b, e) - 0.01 && l.z <= Math.max(b, e) + 0.01, "stock is inside the shop"); }
-    out.keepers.forEach((k) => { const post = k.guard ? plan.guard! : plan.keeper, [x, z] = toWorld(s, post.u, post.v); assert.ok(near(k.x, x) && near(k.z, z)); assert.ok(near(Math.sin(k.yaw), Math.sin(toYaw(post.face[0], post.face[1], s))) && near(Math.cos(k.yaw), Math.cos(toYaw(post.face[0], post.face[1], s)))); });
+    out.keepers.forEach((k) => { const post = k.guard ? plan.guard! : k.yard ? plan.hand! : plan.keeper, [x, z] = toWorld(s, post.u, post.v); assert.ok(near(k.x, x) && near(k.z, z)); assert.ok(near(Math.sin(k.yaw), Math.sin(toYaw(post.face[0], post.face[1], s))) && near(Math.cos(k.yaw), Math.cos(toYaw(post.face[0], post.face[1], s)))); });
     // the name over the door faces the street
+    if (plan.shed) continue; // (a shed's name is hung by its dressing: render/dress.ts)
     const name = out.parts.find((p) => p.shape === "sign" && p.text === plan.name)!;
     assert.ok(near(Math.sin(name.ry ?? 0), [0, -1, 0, 1][turn]) && near(Math.cos(name.ry ?? 0), [1, 0, -1, 0][turn]), "the sign faces out");
   }

@@ -5,8 +5,10 @@
 export type Side = "front" | "back" | "left" | "right";
 export interface Door { side: Side; at: number; w: number; kind: "entrance" | "side" | "staff" | "loading" | "roller"; name: string }
 /** a box on the floor: u,v = its near-left corner; w along u, d along v, h tall */
-export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string; /** (RB12) how high its base is: an upper floor's slab, walls and furniture. 0 if left out. */ y?: number; /** solid but not drawn (glass, a rail) */ unseen?: boolean }
-export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet" | "bars" | "step";
+export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string; /** (RB12) how high its base is: an upper floor's slab, walls and furniture. 0 if left out. */ y?: number; /** solid but not drawn (glass, a rail) */ unseen?: boolean; /** (RB18) its own colour, instead of its kind's */ color?: number; /** (RB18) how it is dressed: a timber pack's wood (0 pine, 1 hardwood, 2 treated, 3 round posts, 4 cement bags) */ style?: number }
+export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet" | "bars" | "step"
+  // (RB18) a chain-link fence (solid, seen through); a tall yard rack of timber; a banded pack of timber on the ground
+  | "fence" | "lumber" | "pack";
 export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
@@ -19,6 +21,12 @@ export interface ShopPlan {
   /** the centrepiece (also a loot spot) */
   centre: LootSpot; joke: string;
   keeper: Post; guard?: Post;
+  /** (RB18) a second keeper who works the YARD: they watch and chase out there, the keeper indoors */
+  hand?: Post;
+  /** (RB18) a shop that isn't one box. `cuts`: pieces of the W x D rectangle that are NOT the shop's (a neighbour stands
+   *  there). `yards`: pieces that are open to the sky (gravel, a fence round them instead of a wall). `shed`: the
+   *  roof's height when the building is one tall hall, not a ceiling with a floor of flats over it. `paint`: wall colour. */
+  cuts?: Rect[]; yards?: Rect[]; shed?: number; paint?: number;
   /** staff-only floor (painted differently) */
   staff: { u: number; v: number; w: number; d: number }[];
   /** (RB11) things drawn that are never solid: painted floors (a bowling lane, a runway carpet), neon, wall art. A box
@@ -30,6 +38,7 @@ export interface ShopPlan {
    *  roof over them, and the stairwell's hole in the ground floor's ceiling */
   upper?: { y: number; top: number; rooms: { u: number; v: number; w: number; d: number }[]; well: { u: number; v: number; w: number; d: number } };
 }
+export interface Rect { u: number; v: number; w: number; d: number }
 export interface Decor { u: number; v: number; w: number; d: number; y: number; h: number; color: number; glow?: boolean; ink?: boolean }
 export const WALL_T = 0.3, WALL_H = 3.2;
 
@@ -191,8 +200,72 @@ export function swingPart<T extends { x: number; z: number; w: number; d: number
   return p;
 }
 
-/** Every solid piece of a shop in plan coordinates: the outer walls (cut for the doors) and the fixtures. */
-export function solids(p: ShopPlan): Fixture[] {
+const within = (r: Rect, u: number, v: number, m = 0) => u > r.u - m && u < r.u + r.w + m && v > r.v - m && v < r.v + r.d + m;
+/** is this point of the plan the shop's own floor (indoors or yard)? */
+export const inShop = (p: ShopPlan, u: number, v: number): boolean => u > 0 && u < p.W && v > 0 && v < p.D && !(p.cuts ?? []).some((c) => within(c, u, v));
+/** is it in one of the shop's yards (`m`: that much beyond its edge counts too)? */
+export const inYard = (p: ShopPlan, u: number, v: number, m = 0): boolean => (p.yards ?? []).some((c) => within(c, u, v, m));
+export const FENCE_H = 2.6;
+/** a timber pack's colour by its `style`: pine, hardwood, treated pine, round posts, cement bags */
+export const PACK_COLOUR = [0xe3c078, 0x9a5a3c, 0x8fa86a, 0xc9a06a, 0xb9b4a8];
+const marks = (p: ShopPlan, along: "u" | "v"): number[] => {
+  const len = along === "u" ? p.W : p.D, at = new Set<number>([0, len]);
+  for (const r of [...(p.cuts ?? []), ...(p.yards ?? [])]) { at.add(along === "u" ? r.u : r.v); at.add(along === "u" ? r.u + r.w : r.v + r.d); }
+  for (const d of p.doors) if ((d.side === "front" || d.side === "back") === (along === "u")) { at.add(d.at - d.w / 2); at.add(d.at + d.w / 2); }
+  return [...at].filter((x) => x >= 0 && x <= len).sort((a, b) => a - b);
+};
+/** The shop's floor as a few rectangles (indoors and yard apart): what gets a floor, tiles, a roof. */
+export function floorRects(p: ShopPlan): (Rect & { yard: boolean })[] {
+  if (!p.cuts && !p.yards) return [{ u: 0, v: 0, w: p.W, d: p.D, yard: false }];
+  const us = marks(p, "u"), vs = marks(p, "v"), out: (Rect & { yard: boolean })[] = [];
+  for (let j = 0; j + 1 < vs.length; j++) {
+    let run: (Rect & { yard: boolean }) | null = null;
+    for (let i = 0; i + 1 < us.length; i++) {
+      const cu = (us[i] + us[i + 1]) / 2, cv = (vs[j] + vs[j + 1]) / 2;
+      if (!inShop(p, cu, cv)) { run = null; continue; }
+      const yard = inYard(p, cu, cv);
+      if (run && run.yard === yard) run.w = us[i + 1] - run.u;
+      else out.push(run = { u: us[i], v: vs[j], w: us[i + 1] - us[i], d: vs[j + 1] - vs[j], yard });
+    }
+  }
+  // (join pieces stacked one behind the other)
+  for (let a = 0; a < out.length; a++) for (let b = a + 1; b < out.length; b++) {
+    const A = out[a], B = out[b];
+    if (A.yard === B.yard && Math.abs(A.u - B.u) < 1e-6 && Math.abs(A.w - B.w) < 1e-6 && Math.abs(A.v + A.d - B.v) < 1e-6) { A.d += B.d; out.splice(b, 1); b = a; }
+  }
+  return out;
+}
+/** The outer walls of a shop that isn't one box (RB18): a wall wherever its own floor meets anything else, standing
+ *  on the OUTSIDE of the line; a chain-link fence where the floor is a yard; gaps for the doors. */
+function outline(p: ShopPlan): Fixture[] {
+  const us = marks(p, "u"), vs = marks(p, "v"), e = 0.01, out: Fixture[] = [];
+  const door = (side: Side, a: number, b: number) => p.doors.some((d) => d.side === side && (a + b) / 2 > d.at - d.w / 2 && (a + b) / 2 < d.at + d.w / 2);
+  const piece = (yard: boolean, u: number, v: number, w: number, d: number) => {
+    const kind: FixtureKind = yard ? "fence" : "wall", h = yard ? FENCE_H : WALL_H, last = out[out.length - 1];
+    if (last && last.kind === kind && w === last.w && Math.abs(last.u - u) < 1e-6 && Math.abs(last.v + last.d - v) < 1e-6) { last.d += d; return; }
+    if (last && last.kind === kind && d === last.d && Math.abs(last.v - v) < 1e-6 && Math.abs(last.u + last.w - u) < 1e-6) { last.w += w; return; }
+    out.push({ kind, u, v, w, d, h });
+  };
+  for (const v of vs) for (let i = 0; i + 1 < us.length; i++) { // the lines across
+    const a = us[i], b = us[i + 1], m = (a + b) / 2, near = inShop(p, m, v - e), far = inShop(p, m, v + e);
+    if (near === far || (v === 0 && door("front", a, b)) || (v === p.D && door("back", a, b))) continue;
+    piece(inYard(p, m, far ? v + e : v - e), a, far ? v - WALL_T : v, b - a, WALL_T);
+  }
+  for (const u of us) for (let j = 0; j + 1 < vs.length; j++) { // the lines up and down
+    const a = vs[j], b = vs[j + 1], m = (a + b) / 2, near = inShop(p, u - e, m), far = inShop(p, u + e, m);
+    if (near === far || (u === 0 && door("left", a, b)) || (u === p.W && door("right", a, b))) continue;
+    piece(inYard(p, far ? u + e : u - e, m), far ? u - WALL_T : u, a, WALL_T, b - a);
+  }
+  for (const u of us) for (const v of vs) for (const [su, sv] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { // a post in each outside corner
+    if (!inShop(p, u + su * e, v + sv * e) || inShop(p, u - su * e, v + sv * e) || inShop(p, u + su * e, v - sv * e)) continue;
+    const yard = inYard(p, u + su * e, v + sv * e);
+    out.push({ kind: yard ? "fence" : "wall", u: su > 0 ? u - WALL_T : u, v: sv > 0 ? v - WALL_T : v, w: WALL_T, d: WALL_T, h: yard ? FENCE_H : WALL_H });
+  }
+  return out;
+}
+/** The outer walls alone (cut for the doors). */
+export function perimeter(p: ShopPlan): Fixture[] {
+  if (p.cuts || p.yards) return outline(p);
   const out: Fixture[] = [];
   const run = (side: Side) => {
     const len = side === "front" || side === "back" ? p.W : p.D;
@@ -209,9 +282,10 @@ export function solids(p: ShopPlan): Fixture[] {
     seg(a, len + WALL_T);
   };
   run("front"); run("back"); run("left"); run("right");
-  out.push(...p.fixtures);
   return out;
 }
+/** Every solid piece of a shop in plan coordinates: the outer walls (cut for the doors) and the fixtures. */
+export function solids(p: ShopPlan): Fixture[] { return [...perimeter(p), ...p.fixtures]; }
 
 /** The middle of a doorway, and a point one step outside it (plan coordinates). */
 export function doorPoints(p: ShopPlan, d: Door): { inside: [number, number]; outside: [number, number] } {

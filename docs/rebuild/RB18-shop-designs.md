@@ -65,3 +65,25 @@ His answers: show a plan for each shop first; make BELL DELI, LAST STOP VIDEO an
 2. Is each "extra bit" right? Swap or change any you don't like.
 3. Should the staff see into the yards? (Easier loot if they can't; fairer if they can.)
 4. Build order after the first two: by district (low first), or your favourites first?
+
+## RIVET HARDWARE, built (2026-12-11)
+Blake's photos: `docs/rebuild/refs/hardware/` ("This is how a hardware store is supposed to look like... with the
+lumber yard"). His answers: a big warehouse and yard; planks, posts and cement are loot (the banded packs are
+scenery); a forklift driving about as a hazard; a keeper inside and a yard worker, a half each.
+
+What was built (pictures: `screenshots/rb18/rivet-*.png`; the plan from above is `rivet-17`):
+- **The site:** an L round the back of BELL DELI and LAST STOP VIDEO. Its roller-door front stays on the avenue; the
+  hall runs behind its two neighbours; the yard opens onto the ring street. Four ordinary buildings went.
+- **Sizes:** 326 m2 indoors (an ordinary shop is 224 m2) and a 209 m2 yard: 535 m2 in all. That is as much as the
+  low district's block by the roundabout can give without moving the deli and the video shop.
+- **Ways out:** the avenue roller door (4.2 m), the trade door (2.2 m) and the yard gate (4.6 m), both on the ring
+  street. The narrowest main aisle is 2.6 m.
+- **The forklift:** a 23 m loop round a painted lane, 2.1 m/s, a pause at each corner; 1.6 s on the floor if it gets you.
+- **Staff:** the keeper sees down the aisles from the trade counter; the yard hand stands by the gate.
+
+Questions for Blake after his walk round it:
+1. Is it big enough, or should the deli and the video shop move so the hall can take the whole corner?
+2. The forklift: faster, slower, a second one? Should it stop for the yard hand, and hit cops and pedestrians too?
+3. Should the big banded packs be stealable with a trolley or two people (you said scenery for now)?
+4. The hall's high walls are bare and the neighbours' walls behind the yard are blank: banners, ads, ivy?
+5. Night: floodlights in the yard, or keep it dark for sneaking?

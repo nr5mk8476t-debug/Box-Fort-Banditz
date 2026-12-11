@@ -2,7 +2,7 @@
 // can you get to every loot spot and out by every door, how wide is the tightest point on the way, is there a second
 // way round, can the centrepiece be carried out, and what can the keeper see from their post.
 // It works on the plan alone (a 10 cm grid), so it runs headless in the tests and in the report that draws the plans.
-import { solids, doorPoints, type Door, type Fixture, type LootSpot, type Post, type ShopPlan } from "./shops.js";
+import { solids, doorPoints, inShop, type Door, type Fixture, type LootSpot, type Post, type ShopPlan } from "./shops.js";
 import { LOOT, carryRadius, kindOf } from "./loot.js";
 import { PLAYER } from "../../../shared/src/constants.js";
 import { GRAB_REACH } from "./sim.js";
@@ -30,7 +30,7 @@ export function makeGrid(p: ShopPlan): Grid {
   const outs = p.doors.map((d) => doorPoints(p, d).outside);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = u0 + (i + 0.5) * CELL, v = v0 + (j + 0.5) * CELL;
-    if (u > -0.3 && u < p.W + 0.3 && v > -0.3 && v < p.D + 0.3) continue;
+    if (u > -0.3 && u < p.W + 0.3 && v > -0.3 && v < p.D + 0.3) { if (p.cuts && u > 0 && u < p.W && v > 0 && v < p.D && !inShop(p, u, v)) blocked[j * w + i] = 1; continue; } // (a neighbour's piece of the rectangle)
     if (!outs.some(([du, dv]) => Math.hypot(u - du, v - dv) < 2.1)) blocked[j * w + i] = 1;
   }
   // distance to the nearest blocked cell (two-pass chamfer, in metres)
@@ -129,14 +129,14 @@ export function sees(p: ShopPlan, post: Post, u: number, v: number, y: number, f
   for (let i = 1; i < n; i++) {
     const t = i / n, su = post.u + du * t, sv = post.v + dv * t, sy = 1.5 + (y - 1.5) * t;
     if ((1 - t) * d < 0.45) break; // the last step is the thing's own shelf
-    for (const f of fx) if ((f.y ?? 0) < 1.9 && f.h > sy && su >= f.u && su <= f.u + f.w && sv >= f.v && sv <= f.v + f.d) return false;
+    for (const f of fx) if (f.kind !== "fence" && (f.y ?? 0) < 1.9 && f.h > sy && su >= f.u && su <= f.u + f.w && sv >= f.v && sv <= f.v + f.d) return false;
   }
   return true;
 }
 
 /** How far the keeper can see along each direction of their view (for drawing the cone). */
 export function viewFan(p: ShopPlan, post: Post, fov = Math.PI * 2 / 3, range = 14, rays = 80): [number, number][] {
-  const base = Math.atan2(post.face[1], post.face[0]), fx = solids(p).filter((f) => f.h >= 1.4 && (f.y ?? 0) < 1.9), out: [number, number][] = [];
+  const base = Math.atan2(post.face[1], post.face[0]), fx = solids(p).filter((f) => f.kind !== "fence" && f.h >= 1.4 && (f.y ?? 0) < 1.9), out: [number, number][] = [];
   for (let i = 0; i <= rays; i++) {
     const a = base - fov / 2 + (fov * i) / rays, cu = Math.cos(a), cv = Math.sin(a);
     let d = 0;
