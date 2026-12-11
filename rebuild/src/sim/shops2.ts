@@ -4,6 +4,7 @@
 import { F, wall, SHOPS, type ShopPlan } from "./shops.js";
 import { NEW_SHOPS } from "./shops3.js";
 import { RIVET } from "./shops4.js";
+import { BOLT } from "./shops5.js"; // (RB19: BOLT FROM THE BLUE is the mechanic's now)
 
 /** a waist-high partition: it blocks your feet, not the keeper's eyes */
 const half = (u: number, v: number, w: number, d: number) => wall(u, v, w, d, 1.2);
@@ -123,33 +124,6 @@ export const BOARD_SILLY: ShopPlan = {
   staff: [{ u: 9.0, v: 0, w: 3.8, d: 1.5 }],
 };
 
-export const BOLT: ShopPlan = {
-  id: "bolt", name: "BOLT FROM THE BLUE", tier: "mid", kind: "scooter and small-motor workshop", layout: "two bays", W: 20, D: 18,
-  doors: [
-    { side: "front", at: 4.0, w: 2.2, kind: "entrance", name: "entrance" },
-    { side: "back", at: 15.0, w: 3.2, kind: "roller", name: "roller door to the service yard" },
-    { side: "left", at: 11.0, w: 1.6, kind: "side", name: "side door" },
-  ],
-  fixtures: [
-    F("counter", 7.6, 2.2, 5.0, 0.9, 1.0, "PARTS"),
-    // the tool island splits the floor into two bays, with a way across in the middle
-    F("island", 9.2, 5.6, 1.6, 2.6, 1.1, "TOOLS"), F("island", 9.2, 10.4, 1.6, 2.6, 1.1, "TOOLS"),
-    F("case", 0, 4.0, 0.7, 3.0, 2.0, "TOOL CABINET"),
-    F("shelf", 19.2, 4.0, 0.8, 7.0, 2.0, "COMPONENTS"),
-    // the office in the rear corner
-    wall(0, 14.0, 4.7, 0.2), wall(4.5, 14.2, 0.2, 1.0), wall(4.5, 16.8, 0.2, 1.2),
-    F("table", 0.6, 16.6, 2.4, 1.0, 0.8, "THE OFFICE"),
-  ],
-  loot: [
-    { u: 2.6, v: 8.6, item: "oil_barrel" }, { u: 6.4, v: 12.0, item: "body_panel" }, { u: 13.6, v: 7.0, item: "scooter_motor" },
-    { u: 19.5, v: 5.0, item: "wiring_loom", y: 1.0 }, { u: 19.5, v: 8.0, item: "controller", y: 1.0 }, { u: 19.5, v: 10.4, item: "scooter_tyre", y: 1.0 },
-    { u: 10.0, v: 6.4, item: "wiring_loom", y: 1.15 }, { u: 10.0, v: 11.6, item: "scooter_tyre", y: 1.15 },
-    { u: 1.6, v: 17.0, item: "controller", optional: true, y: 0.85 },
-  ],
-  centre: { u: 15.0, v: 13.0, item: "mid_life_crisis" }, joke: "THE MID-LIFE CRISIS",
-  keeper: { u: 10.0, v: 1.1, face: [0.2, 1], name: "the mechanic" },
-  staff: [{ u: 7.4, v: 0, w: 5.4, d: 2.2 }],
-};
 
 export const CARAT: ShopPlan = {
   id: "carat", name: "CARAT & RUN", tier: "high", kind: "jewellery", layout: "central island, perimeter route", W: 18, D: 18,

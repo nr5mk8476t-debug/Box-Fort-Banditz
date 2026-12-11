@@ -15,11 +15,12 @@ import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
-import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE } from "./sim/gear.js";
+import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE, CHEST_ID, CHEST_LIFT } from "./sim/gear.js";
 import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
+import { HOIST, hoistY, hoistSettled } from "./sim/shops5.js";
 import { CARRY_AT, trolleySpot, forkliftWorld, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -272,7 +273,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | null;
+type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | null;
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -297,6 +298,8 @@ function target(): Target {
     bd = d; best = it.id; bk = it.kind;
   }
   if (best) return { k: "grab", item: best, kind: bk };
+  // (RB19) a hoist's button, when there's nothing nearer to take
+  for (let n = 0; n < s.hoistAt.length; n++) { const h = s.hoistAt[n]; if (Math.hypot(h.bx - s.me.x, h.bz - s.me.z) < HOIST.reach && hoistSettled(s.hoists[n], s.latest?.tick ?? 0)) return { k: "hoist", n, up: s.hoists[n].up }; }
   if (full >= 0) return { k: "full", kind: full };
   return inv.held > 0 ? { k: "home" } : null;
 }
@@ -359,7 +362,7 @@ function drawShop() {
 }
 const pcarDraw: Record<number, { x: number; z: number; yaw: number; lights: boolean }> = {}, pcarList: { x: number; z: number; yaw: number; lights: boolean }[] = [], pcarAt = { x: 0, z: 0, yaw: 0, colour: 0 }, beamList: number[][] = [];
 let sirenAt = 0;
-const cartDraw: Record<number, { x: number; y: number; z: number; yaw: number; tipped: boolean }> = {}, cartList: { x: number; y: number; z: number; yaw: number; tipped: boolean }[] = [];
+const cartDraw: Record<number, { x: number; y: number; z: number; yaw: number; tipped: boolean; chest?: boolean }> = {}, cartList: { x: number; y: number; z: number; yaw: number; tipped: boolean; chest?: boolean }[] = [];
 function interact() {
   if (jailLeft() > 0) { if (!lockUi.open) session!.act("pickStart"); return; }
   const t = target();
@@ -367,6 +370,7 @@ function interact() {
   else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell") session!.act("sell");
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
+  else if (t?.k === "hoist") session!.act("hoist", t.n);
   else if (t?.k === "full") sfx.full();
 }
 /** G at your fort: break the first thing in your stash down into materials. */
@@ -442,6 +446,10 @@ function onEvent(e: SimEvent) {
     else toast(`${who(e.by)} bought a ${TROLLEY.name}. It'd be a shame if somebody tipped it over.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "stow") {
     if (e.by === me) { sfx.drop(); toast(`In the trolley: ${the(LOOT[e.kind].name)}.`, "#ffcf3a"); }
+  } else if (e.t === "hoist") {
+    const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
+    if (g > 0.05) { if (e.up) sfx.unlock(); else { sfx.impact("metal", 14, g); sfx.knockdown(); } }
+    if (!e.up && h && g > 0.2) view.burst(h.x, 0.4, h.z);
   } else if (e.t === "tip") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
     if (g > 0.03) sfx.crash(Math.min(1, g * (e.car ? 1 : 0.7)));
@@ -493,8 +501,8 @@ function onEvent(e: SimEvent) {
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
     if (g > 0.05) { sfx.splat(g); sfx.fart(g); }
-    if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast("Run over. Look both ways next time.", "#ff5a3c"); }
-    else if (g > 0.05) toast(`${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
+    if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
+    else if (g > 0.05) toast(e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
   else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
   else if (e.t === "punch") {
@@ -619,6 +627,7 @@ function hud(now: number) {
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
+    else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
@@ -629,8 +638,8 @@ function hud(now: number) {
     if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
   }
   { const n = live && !shopOpen ? trolleyNear() : null; // the trolley's own key, under whatever E would do
-    if (n) { const line = n.how === "letgo" ? key("R", "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} in it`
-      : n.how === "push" ? key("R", "push the trolley") : n.how === "stow" ? key("R", "put it in the trolley") : "That won't fit in the trolley";
+    if (n) { const line = n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
+      : n.how === "push" ? key("R", n.t.id === CHEST_ID ? "push the tool chest" : "push the trolley") : n.how === "stow" ? key("R", n.t.id === CHEST_ID ? "put it on the tool chest" : "put it in the trolley") : "That won't fit in the trolley";
       prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>` : ""); } }
   $("prompt").innerHTML = prompt;
   const b = $("banner");
@@ -664,7 +673,8 @@ if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
+const hoistList: { x: number; y: number; z: number; yaw: number; colour: number }[] = [];
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -771,6 +781,7 @@ function frame(now: number) {
       for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
     view.drawCars(carList);
     view.drawForklift(forkliftWorld(t)); // (RB18: RIVET HARDWARE's yard)
+    { const s = session; hoistList.length = 0; s.hoistAt.forEach((h, k) => hoistList.push({ x: h.x, y: hoistY(s.hoists[k], t), z: h.z, yaw: h.yaw, colour: h.colour })); view.drawHoists(hoistList); } // (RB19: the mechanic's)
   }
   // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)
   if (session && session.pcars.size) {
@@ -810,12 +821,12 @@ function frame(now: number) {
       const pu = t.pusher >= 0 ? players.find((p) => p.slot === t.pusher) : undefined;
       if (pu && t.state === 1) { const o = trolleySpot(arena, pu.x, pu.y, pu.z, pu.yaw, d); d.x = o.x; d.z = o.z; d.yaw = pu.yaw; d.y = pu.y; }
       else { const f = Math.min(1, (now - t.at) / 50); d.x = t.px + (t.x - t.px) * f; d.z = t.pz + (t.z - t.pz) * f; d.yaw = t.yaw; d.y = t.y; }
-      d.tipped = t.state === 2;
+      d.tipped = t.state === 2; d.chest = t.id === CHEST_ID;
       cartList.push(d);
       if (t.load.length && t.state === 1) { // what's in it rides in the basket, wherever that is drawn
         const sx = Math.sin(d.yaw), sz = Math.cos(d.yaw);
         let h = 0;
-        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1]; it.yaw = d.yaw; }
+        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1] + (d.chest ? CHEST_LIFT : 0); it.yaw = d.yaw; }
       }
     }
     view.drawTrolleys(cartList);
@@ -974,6 +985,11 @@ if (TEST || SHOT) {
     get mode() { return mode; }, get code() { return roomCode; }, get ended() { return ended; }, get reconnecting() { return reconnecting; },
     status: () => session?.status ?? "none",
     slot: () => session?.slot ?? -1,
+    /** (RB19) where a shop stands: its plan's corner in the world, and which way its u and v run */
+    shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
+    /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */
+    hoists: () => (session ? session.hoistAt.map((h, k) => ({ shop: PLACED[h.shop].plan.id, n: h.n, up: session!.hoists[k].up, y: hoistY(session!.hoists[k], session!.latest?.tick ?? 0) })) : []),
+    pressHoist: (k: number) => { const sim = host?.sim; if (!sim || !sim.hoists[k]) return; sim.hoists[k] = { up: !sim.hoists[k].up, at: sim.tick }; sim.hoistRev++; (sim as unknown as { hoistBusy: number; carsDown: number }).hoistBusy = 200; (sim as unknown as { carsDown: number }).carsDown = 9; },
     me: () => (session ? { x: session.me.x, y: session.me.y, z: session.me.z, knockT: session.me.knockT, yaw } : null),
     snap: () => session?.latest ?? null,
     view: () => session?.view() ?? null,
@@ -983,7 +999,7 @@ if (TEST || SHOT) {
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
     drive: (d: Partial<RawInput> | null) => { drive = d; if (d && typeof d.yaw === "number") yaw = d.yaw; },
     look: (y: number, p = 0) => { yaw = y; pitch = p; },
-    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push", item?: number) => session?.act(k, item),
+    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist", item?: number) => session?.act(k, item),
     target, interact, canSalvage,
     punch: () => punchNow(),
     /** wind up for `c` (0..1) and throw: from the hands, or (empty hands) the last pocketed thing */

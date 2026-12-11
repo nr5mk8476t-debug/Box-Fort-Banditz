@@ -48,7 +48,7 @@ export interface Part {
 export interface Pool { x: number; z: number; r: number }
 
 export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean }
-export interface LootSpawn { kind: number; x: number; y: number; z: number; shop: string; centre: boolean }
+export interface LootSpawn { kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
 
 export const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
   ({ shape, x, y, z, w, h, d, mat, ...o });
@@ -99,7 +99,7 @@ function buildShop(s: PlacedShop, out: Out) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
       const y0 = f.y ?? 0;
-      if (f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.unseen) { add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id })); continue; } // (a cell's bars: solid, drawn by the dressing)
+      if (f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.unseen) { add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id })); continue; } // (a cell's bars: solid, drawn by the dressing)
       add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? { color: p.paint } : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
       if (f.label) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
@@ -137,5 +137,5 @@ function buildShop(s: PlacedShop, out: Out) {
       const [x, z] = toWorld(s, post.u, post.v);
       keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand ? { yard: true } : {}) });
     }
-    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre }); }
+    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre, ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

@@ -143,9 +143,13 @@ test("pedestrians slip on a peel too (and it's gone)", { skip }, async () => {
   at(a, -6, -6);
   // put it in front of a pedestrian, a few steps ahead of them
   const w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0, mood: 0 };
-  sim.crowd.at(7 % CROWD_COUNT, sim.tick + 90, w);
+  // (whoever is out walking just now: each pedestrian has a day of their own, and may be stood at a window)
+  let who = -1;
+  for (let k = 0; k < CROWD_COUNT && who < 0; k++) { sim.crowd.at(k, sim.tick, w); const x0 = w.x, z0 = w.z, s0 = w.speed; sim.crowd.at(k, sim.tick + 90, w); if (s0 > 0 && w.speed > 0 && Math.hypot(w.x - x0, w.z - z0) > 1.5) who = k; }
+  assert.ok(who >= 0, "somebody is out walking");
+  sim.crowd.at(who, sim.tick + 90, w);
   peel.x = w.x; peel.z = w.z; peel.y = 0;
   const ev = run(2.5);
-  assert.ok(ev.some((e) => e.t === "npc" && e.how === "trap" && e.id === 7), "a pedestrian went over");
+  assert.ok(ev.some((e) => e.t === "npc" && e.how === "trap" && (e.id === who || e.id === (who ^ 1))), "a pedestrian went over (them, or whoever they're walking with)");
   assert.equal(peel.state, ItemState.Gone);
 });

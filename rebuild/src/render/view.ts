@@ -9,6 +9,7 @@ import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
 import { Geo, withInk, trs } from "./geo.js";
+import { procLoot, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
@@ -143,6 +144,25 @@ export class View {
     }
     m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
   }
+  /** the cars on the mechanic's hoists (RB19) and the hoists' carriages: one draw each, moved as the cars go up and down */
+  private hoistCars: THREE.InstancedMesh | null = null;
+  private hoistLifts: THREE.InstancedMesh | null = null;
+  private tint = new THREE.Color();
+  drawHoists(list: { x: number; y: number; z: number; yaw: number; colour: number }[]) {
+    const cars = this.hoistCars, lifts = this.hoistLifts;
+    if (!cars || !lifts) return;
+    const c = this.camera.position;
+    let n = 0;
+    for (const h of list) {
+      if (n >= 6 || Math.hypot(h.x - c.x, rz(h.z) - c.z) > 90) continue;
+      this.q.setFromAxisAngle(this.up, ryaw(h.yaw));
+      cars.setColorAt(n, this.tint.setHex(h.colour));
+      cars.setMatrixAt(n, this.m4.compose(this.v3.set(h.x, h.y, rz(h.z)), this.q, this.s3.set(1, 1, 1)));
+      lifts.setMatrixAt(n++, this.m4.compose(this.v3.set(h.x, h.y, rz(h.z)), this.q, this.s3.set(1, 1, 1)));
+    }
+    cars.count = lifts.count = n; cars.visible = lifts.visible = n > 0;
+    cars.instanceMatrix.needsUpdate = lifts.instanceMatrix.needsUpdate = true; if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
+  }
   /** RIVET HARDWARE's forklift (RB18): one mesh, moved each frame; hidden when you are far from the yard */
   private fork: THREE.Mesh | null = null;
   drawForklift(at: { x: number; z: number; yaw: number } | null) {
@@ -155,10 +175,19 @@ export class View {
   private carts!: THREE.InstancedMesh;
   private qRoll = new THREE.Quaternion();
   /** The shopping trolleys (RB15): one draw for all of them. `tipped` = on its side. */
-  drawTrolleys(list: { x: number; y: number; z: number; yaw: number; tipped: boolean }[]) {
+  private chest: THREE.Mesh | null = null;
+  drawTrolleys(list: { x: number; y: number; z: number; yaw: number; tipped: boolean; chest?: boolean }[]) {
     const m = this.carts;
     m.count = 0;
+    if (this.chest) this.chest.visible = false;
     for (const t of list) {
+      if (t.chest && this.chest) { // (RB19) the mechanic's roller tool chest
+        const c = this.camera.position;
+        this.chest.visible = Math.hypot(t.x - c.x, rz(t.z) - c.z) < 110;
+        this.q.setFromAxisAngle(this.up, ryaw(t.yaw)); if (t.tipped) this.q.multiply(this.qRoll.setFromAxisAngle(this.v3.set(0, 0, 1), Math.PI / 2));
+        this.chest.position.set(t.x, this.ground(t.x, t.z) + t.y + (t.tipped ? 0.34 : 0), rz(t.z)); this.chest.quaternion.copy(this.q);
+        continue;
+      }
       if (m.count >= 4) break;
       this.q.setFromAxisAngle(this.up, ryaw(t.yaw));
       if (t.tipped) this.q.multiply(this.qRoll.setFromAxisAngle(this.v3.set(0, 0, 1), Math.PI / 2));
@@ -308,6 +337,12 @@ export class View {
       m.setColorAt(0, new THREE.Color(1, 1, 1)); for (let i = 1; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.carts = m;
     }
+    // ---- the mechanic's roller tool chest (RB19): red, six drawers, a black lid, a push bar at the back. It faces +Z; you push from -Z.
+    { const m = new THREE.Mesh(withInk(toolChest(), 0.035), v.look.material()); m.frustumCulled = false; m.visible = false; m.name = "tool chest"; v.scene.add(m); v.chest = m; }
+    // ---- the mechanic's cars and hoist carriages (RB19)
+    { const cars = new THREE.InstancedMesh(withInk(hoistCar(), 0.05), v.look.material(), 6), lifts = new THREE.InstancedMesh(withInk(hoistArms(), 0.035), v.look.material(), 6);
+      for (const m of [cars, lifts]) { m.frustumCulled = false; m.count = 0; m.visible = false; for (let i = 0; i < 6; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); }
+      cars.name = "hoist cars"; lifts.name = "hoist lifts"; v.hoistCars = cars; v.hoistLifts = lifts; }
     // ---- RIVET HARDWARE's forklift (RB18): a chunky yellow truck, a black mast and forks with a pack of planks on, a driver in hi-vis. It faces +Z.
     { const yel = new THREE.Color(0.95, 0.72, 0.1), dark = new THREE.Color(0.12, 0.11, 0.14), steel = new THREE.Color(0.32, 0.34, 0.38), wood = new THREE.Color(0.86, 0.72, 0.42), hv = new THREE.Color(0.82, 0.88, 0.16), skin = new THREE.Color(0.85, 0.63, 0.48), g = new Geo();
       const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = yel) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };
@@ -337,7 +372,7 @@ export class View {
     v.boxes.setColorAt(0, new THREE.Color(1, 1, 1));
     v.scene.add(v.boxes);
     LOOT.forEach((k, i) => {
-      const model = models[i];
+      const model = models[i] ?? (used.has(i) ? procLoot(k.id) : null); // (RB19: a few things are built in code until the workshop models them)
       v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
       if (!model) { v.loot.push(null); return; }
       v.lootModels++;

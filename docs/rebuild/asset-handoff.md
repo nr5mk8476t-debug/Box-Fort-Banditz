@@ -132,3 +132,25 @@ land in `models/loot/` (ids as below; shop `rivet`, shopTier `low`). Sizes are a
 The cement's scrap is a guess (there is no "stone" material): Blake tunes the numbers.
 Also wanted later, as kit pieces: a cantilever timber rack, a banded timber pack, a forklift (the game builds all
 three in code for now).
+
+## 2026-12-11 (game chat): the mechanic's (BOLT FROM THE BLUE): eleven loot ids and four props wanted
+Blake's reference photos: `docs/rebuild/refs/mechanic/`. The design: `docs/rebuild/RB19-mechanic.md`. The game builds
+stand-ins in code (`rebuild/src/render/proc.ts`); a model in `models/loot/<id>.glb` replaces its stand-in at the next
+build. Shop `bolt_from_the_blue`, shopTier `mid`. Sizes are across, tall, long, in metres.
+| id | name | tier | scrap | size | note |
+|---|---|---|---|---|---|
+| `crated_engine` | THE ENGINE (centrepiece) | drag | metal 12, electronics 3, wood 2 | 0.95, 1.1, 1.15 | strapped to a pallet |
+| `alloy_wheel` | ALLOY WHEEL (HOT) | heave | metal 3, rubber 3 | 0.28, 0.72, 0.72 | STANDS on its tread, axle ACROSS (x): it is drawn on the cars |
+| `car_tyre` | NEARLY ROUND TYRE | hands | rubber 4 | 0.24, 0.66, 0.66 | stands the same way |
+| `car_bonnet` | SOMEBODY'S BONNET | heave | metal 6 | 1.3, 0.14, 1.1 | |
+| `jerry_can` | JERRY CAN | hands | metal 2, rubber 1 | 0.18, 0.46, 0.34 | |
+| `car_battery` | FLAT-ISH CAR BATTERY | hands | electronics 3, metal 1 | 0.2, 0.22, 0.3 | |
+| `motor_oil` | BOTTLE OF SLIPPY OIL | hands | rubber 2 | 0.2, 0.32, 0.12 | |
+| `impact_wrench` | RATTLE GUN | hands | metal 2, electronics 1 | 0.1, 0.24, 0.3 | |
+| `spanner_set` | SPANNER SET (ONE MISSING) | pocket | metal 2 | 0.36, 0.06, 0.2 | |
+| `spark_plugs` | BOX OF SPARK PLUGS | pocket | metal 1, electronics 1 | 0.2, 0.1, 0.14 | |
+| `number_plate` | NUMBER PLATE (N0 1D34) | pocket | metal 1 | 0.5, 0.12, 0.03 | |
+Props the game draws itself for now, wanted as models later: the hoist car WITHOUT wheels (4.3 x 1.9 m, its wheel
+hubs 0.94 m out and 1.38 m fore and aft of its middle, 0.36 m up; white panels take a colour), the hoist's carriage
+and arms, the roller tool chest (0.72 x 0.56 m, lid at 1.1 m), a two-post hoist.
+The old shop's `scooter_motor` and `scooter_tyre` are no longer on any shelf.

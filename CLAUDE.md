@@ -304,6 +304,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     the outline and the floor. The forklift hits players only (`Sim.forklift`, event `splat` with `car: -1`), drawn
     by `View.drawForklift`. Item ids and the item count are TWO bytes now. `test/rivet.test.ts` (city only);
     `node tests/rb-rivet-shots.mjs <dir>`. Use this shop as the pattern for the next ones with a yard or a wing.
+  - **RB19 (done): BOLT FROM THE BLUE is the MECHANIC'S** (his photos: `docs/rebuild/refs/mechanic/`; his answers
+    and every rule: `docs/rebuild/RB19-mechanic.md`). A parts shop and a three-bay garage, 28 x 16 m, a `shed`.
+    `sim/shops5.ts`: `BOLT`, `BAYS`, `HOIST`, `hoistY`, `hoistsIn`. Plan fields `hoists` and `chest`; a loot spot can
+    be `hoist: n` (a wheel: it rides with that car, out of reach when up) or `chest: true`. Fixture kinds `hoist`,
+    `tyres`, `drum`, `chest`, `tyrerack` (drawn by the dressing). A hoist is `{ up, at }`: its height comes from the
+    tick it was pressed on (`Sim.pressHoist`, `hoistStep` runs BEFORE anyone moves; action `hoist`; event `hoist`;
+    `splat` with `car: -2`; a `hoists` message; `ClientSession.hoists`). A lowered car is solid to players (discs:
+    `Solid.r`). The roller tool chest is trolley `CHEST_ID` (`Trolley.chest`). `render/proc.ts`: the cars, hoist
+    carriages, chest and stand-in loot models built in code (`procLoot`). `test/bolt.test.ts` (city only);
+    `node tests/rb-bolt-shots.mjs <dir>`; hooks `__rb.shopSite`, `hoists`, `pressHoist`. A long shop (plan wider
+    than 24 m) starts at its block's corner and its plot's door is its near end.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

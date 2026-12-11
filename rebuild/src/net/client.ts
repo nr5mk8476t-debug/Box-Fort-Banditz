@@ -13,6 +13,8 @@ import type { Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { Traffic } from "../sim/cars.js";
+import { PLACED } from "../sim/scene.js";
+import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
 
 
 const TICK_MS = 1000 / 60;
@@ -48,8 +50,18 @@ export class ClientSession {
   /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
   trolleys = new Map<number, { id: number; state: number; x: number; y: number; z: number; yaw: number; pusher: number; load: number[]; px: number; pz: number; pyaw: number; at: number }>();
   /** the trolleys in your way (every one but yours), kept up to date as the host reports them */
-  private solids: { x: number; z: number }[] = [];
-  private resolid() { this.solids = [...this.trolleys.values()].filter((t) => t.state !== 0 && t.id !== this.inv.push); }
+  private solids: { x: number; z: number; r?: number }[] = [];
+  private resolid() {
+    this.solids = [...this.trolleys.values()].filter((t) => t.state !== 0 && t.id !== this.inv.push);
+    // (RB19) a car let down off its hoist is in your way too, exactly when the host says it is
+    const tick = this.latest?.tick ?? 0;
+    this.hoistMoving = false;
+    this.hoistAt.forEach((h, k) => { const st = this.hoists[k]; if (!hoistSettled(st, tick)) this.hoistMoving = true; if (hoistY(st, tick) < HOIST.low) this.solids.push(...h.discs); });
+  }
+  /** (RB19) the car hoists: where each stands, and which way each was last sent (the host's word) */
+  readonly hoistAt = hoistsIn(PLACED);
+  hoists: HoistState[] = this.hoistAt.map((h) => ({ up: h.up0, at: -1e6 }));
+  private hoistMoving = false;
   /** what the movement code is told: your gear, and whether your hands are on a trolley */
   private get gearNow(): number { return this.inv.push ? this.inv.gear | PUSHING : this.inv.gear; }
   /** the police, by id (as the staff: where the host last said, and before that) */
@@ -115,6 +127,7 @@ export class ClientSession {
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0 }, this.resolid();
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
+    else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "trolleys") for (const c of m.c as number[][]) {
       const old = this.trolleys.get(c[0]), at = this.now();
       this.trolleys.set(c[0], { id: c[0], state: c[1], x: c[2], z: c[3], yaw: c[4], pusher: c[5], y: c[6], load: c.slice(7), px: old ? old.x : c[2], pz: old ? old.z : c[3], pyaw: old ? old.yaw : c[4], at });
@@ -212,6 +225,7 @@ export class ClientSession {
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
+    if (this.hoistMoving) this.resolid();
     this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow, this.solids);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;

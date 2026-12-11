@@ -19,7 +19,7 @@ const soft = (x: number, z: number) => MAP === "city" && x * x + z * z < CITY.ke
 
 /** `gear`: what the player has bought (sim/gear.ts bits). The host and the player's own machine pass the same. */
 /** A thing in the street that's in your way but isn't part of the map (a shopping trolley someone else has, or nobody has). */
-export interface Solid { x: number; z: number }
+export interface Solid { x: number; z: number; /** (RB19) its radius, if it isn't a trolley (a car let down off its hoist) */ r?: number }
 const NO_SOLIDS: Solid[] = [];
 /** would a standing player overlap a wall here? (their middle, a little off the floor) */
 function blockedAt(arena: ArenaLayout, x: number, y: number, z: number): boolean {
@@ -59,7 +59,7 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   s.carryMul = carry0;
   // A TROLLEY IN THE WAY (Blake: "make it solid"): you can't walk through it, though you can jump it
   if (solids.length && s.y < TROLLEY.over) for (const t of solids) {
-    const dx = s.x - t.x, dz = s.z - t.z, d2 = dx * dx + dz * dz, min = PLAYER.radius + TROLLEY.r;
+    const dx = s.x - t.x, dz = s.z - t.z, d2 = dx * dx + dz * dz, min = PLAYER.radius + (t.r ?? TROLLEY.r);
     if (d2 >= min * min) continue;
     const d = Math.sqrt(d2), nx = d > 1e-4 ? dx / d : Math.sin(inp.yaw + Math.PI), nz = d > 1e-4 ? dz / d : Math.cos(inp.yaw + Math.PI);
     const ex = t.x + nx * min, ez = t.z + nz * min;

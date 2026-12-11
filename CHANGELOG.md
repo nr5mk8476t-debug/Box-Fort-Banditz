@@ -2,6 +2,33 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB19: BOLT FROM THE BLUE is the mechanic's (2026-12-11)
+
+Blake sent three garage photos (`docs/rebuild/refs/mechanic/`): "full detail full thought into this... clutter, cool
+cars on hoists, tool boxes, grime". His answers, the whole design and every rule: `docs/rebuild/RB19-mechanic.md`.
+- **BOLT FROM THE BLUE rebuilt as a parts shop with a three-bay garage:** 28 x 16 m (twice an ordinary shop) under a
+  tin roof on trusses. Navy and yellow outside, a giant lightning bolt over the pavement, three roller doors you
+  walk in through. Indoors: blue two-post hoists, a red car and a navy car up in the air and a black one on the
+  floor a wheel short, the long bench under a pegboard and a wall of bins, a tyre rack, tyre stacks, oil drums, tool
+  chests, hose reels, a bonnet on chains, oil stains, and THE ENGINE on a pallet under its crane.
+- **Every hoist has a big red button.** E drops its car in half a second; press again and it climbs back. Under it
+  when it lands = flattened and spat out sideways: you, a rival, or the mechanic who works under the red car.
+- **Wheels come off the cars** (twelve ALLOY WHEELS), but only once the car is down: up in the air they are out of
+  reach. A car on the floor is solid.
+- **The big roller tool chest can be pushed out** (R, like a trolley) with two RATTLE GUNS and a toolbox on its lid.
+- **Loot:** 40 things, eleven of them new. The engine is the prize (a drag).
+- **Staff:** the keeper at the parts counter and the mechanic. Mid district: seen stealing, they call the police.
+- Models built in code until the asset chat makes them: the cars, the hoist carriages, the chest and ten loot items.
+- New: `sim/shops5.ts`, `render/proc.ts`, `boltDress` in `render/dress.ts`, `View.drawHoists`, a `hoists` message,
+  action `hoist`, `test/bolt.test.ts`, `tests/rb-bolt-shots.mjs`.
+- Changed on the way: a long shop starts at its block's corner and is measured from its near door (so the mid
+  district stays nearer home than the high one); two older tests no longer depend on which pedestrian is where.
+- Tests: 260 headless pass (106 yard + 154 city; 5 new). The garage walk-through passes by day and night.
+- **Cost:** the garage's heaviest view is 649k triangles and 84 draws (budgets 700k and 250): the whole workshop
+  seen from its back corner, with the street beyond. Most views are 160k to 330k. Software rendering: relative only.
+- **Known:** no forecourt (no land in front); staff, cops and pedestrians walk through a lowered car; a hoist does
+  not lift a player standing on it.
+
 ## RB18.1: RIVET HARDWARE is a real shop, with its lumber yard (2026-12-11)
 
 Blake sent five reference photos (`docs/rebuild/refs/hardware/`): "This is how a hardware store is supposed to look

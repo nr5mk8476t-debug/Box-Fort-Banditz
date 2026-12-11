@@ -36,6 +36,8 @@ export type HostMsg =
   | { t: "gears"; g: number[] }
   /** each trolley: id, state, x, z, yaw, pusher, y, then the ids of what's in it */
   | { t: "trolleys"; c: number[][] }
+  /** (RB19) the car hoists that changed: [number, up, the tick it was pressed on] */
+  | { t: "hoists"; c: number[][] }
   /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
   | { t: "pcars"; c: number[][] }
   /** the traffic's brakes: [car, may it go, seconds it is behind the clock, its speed 0..1] */
@@ -59,6 +61,7 @@ export class HostSession {
   readonly stats = { out: 0, in: 0 };
   private holdTicks: number;
   private cartSent = 0;
+  private hoistSent = 0;
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
@@ -180,6 +183,7 @@ export class HostSession {
         if (key !== this.wantedSent || (everything && key !== "0000")) { this.wantedSent = key; this.all({ t: "wanted", w }); } }
       if (sim.gearRev !== this.gearSent || everything) { this.gearSent = sim.gearRev; this.all({ t: "gears", g: [0, 1, 2, 3].map((s) => sim.players.get(s)?.gear ?? 0) }); }
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
+      if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }
       // the shopping trolleys: when one changes hands, load or state, while one is moving, and all of them each second
       { const ts = sim.trolleys.filter((t) => t.state !== 0 && (everything || sim.cartRev !== this.cartSent || t.moved > this.staffSent));
         if (ts.length || sim.cartRev !== this.cartSent) { this.cartSent = sim.cartRev; this.all({ t: "trolleys", c: ts.map((t) => [t.id, t.state, r2(t.x), r2(t.z), r2(t.yaw), t.pusher, r2(t.y), ...t.load]) }); } }

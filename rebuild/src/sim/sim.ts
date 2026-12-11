@@ -19,13 +19,15 @@ import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER } from "./tune.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
-import { toWorld } from "./shops.js";
+import { toWorld, toYaw } from "./shops.js";
 import { timeOfDay } from "./clock.js";
-import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING } from "./gear.js";
+import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
 import { FORKLIFT, forkliftIn } from "./shops4.js";
+import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
+import type { Solid } from "./rules.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -109,7 +111,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -157,11 +159,13 @@ export type SimEvent =
   | { t: "use"; by: number; what: "chicken" | "horn"; hit: boolean; x: number; z: number }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
+  /** (RB19) a hoist's button was pressed: its car is on its way down (or up) */
+  | { t: "hoist"; n: number; up: boolean; by: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
-export interface Trolley { id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
+export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
 /** Where a pushed trolley is: ahead of its pusher, pulled back toward them until it's clear of the walls. The host and the pusher's own machine both use this. */
 export function trolleySpot(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
   const sx = Math.sin(yaw), sz = Math.cos(yaw);
@@ -363,10 +367,22 @@ export class Sim {
     this.cops = new Cops(arena, YARD.half);
     this.squad = new Squad(this.cops);
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
-    if (stock) for (const l of LOOT_SPAWNS) this.addItem(l.kind, l.x, l.y, l.z);
+    const chestLoad: SimItem[] = [];
+    if (stock) for (const l of LOOT_SPAWNS) {
+      const it = this.addItem(l.kind, l.x, l.y, l.z);
+      if (l.chest) chestLoad.push(it);
+      if (l.hoist !== undefined) { // (a wheel on a car on a hoist: it rides with the car)
+        const sh = PLACED.findIndex((s) => s.plan.id === l.shop), k = this.hoistAt.findIndex((h) => h.shop === sh && h.n === l.hoist);
+        if (k >= 0) { this.riders.push({ it, k }); it.y = it.homeY = this.hoistAt[k].up0 ? HOIST.top : 0; it.yaw = this.hoistAt[k].yaw; }
+      }
+    }
     // (RB15) the weapons DIRTY TRICKS sells: a box of each, out of the world until somebody pays for one
     if (this.cops.list.length) for (let i = 0; i < 4; i++) { const it = this.addItem(kindOf("confiscated_gear"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; this.bags.push(it); }
     if (YARD.buyPad) for (let i = 0; i < TROLLEY.pool; i++) this.trolleys.push({ id: i + 1, state: 0, x: 0, y: 0, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 });
+    // (RB19) the mechanic's roller tool chest: a trolley that starts in his workshop with his tools on it
+    { const sh = PLACED.find((s) => s.plan.chest);
+      if (sh && this.trolleys.length === TROLLEY.pool) { const c = sh.plan.chest!, [x, z] = toWorld(sh, c.u, c.v), t: Trolley = { id: CHEST_ID, chest: true, state: 1, x, y: 0, z, yaw: toYaw(c.face[0], c.face[1], sh), pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 };
+        this.trolleys.push(t); this.cartsOut++; for (const it of chestLoad) this.stow(t, it); } }
     if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
@@ -440,6 +456,7 @@ export class Sim {
     else if (a.k === "buy") this.buy(p, n);
     else if (a.k === "use") this.use(p, Number(a.yaw));
     else if (a.k === "push") this.push(p);
+    else if (a.k === "hoist") this.pressHoist(p, n);
     else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
       if (p.jailT <= 0) return;
       const seed = 1 + Math.floor(this.rng() * 1e9);
@@ -605,7 +622,7 @@ export class Sim {
     let h = 0;
     for (const id of t.load) {
       const it = this.item(id)!, s = TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : ++h];
-      it.x = t.x + sx * s[2] + sz * s[0]; it.z = t.z + sz * s[2] - sx * s[0]; it.y = t.y + s[1]; it.yaw = t.yaw; it.moved = this.tick;
+      it.x = t.x + sx * s[2] + sz * s[0]; it.z = t.z + sz * s[2] - sx * s[0]; it.y = t.y + s[1] + (t.chest ? CHEST_LIFT : 0); it.yaw = t.yaw; it.moved = this.tick;
     }
   }
   /** A thing goes in a trolley. It stays a thing in the world (anyone can lift it out), but it rides with the trolley. */
@@ -664,6 +681,7 @@ export class Sim {
     }
     p.punchT = 0;
     best.pusher = p.slot; p.pushing = best.id; p.invRev++; this.cartRev++;
+    if (best.chest && best.load.length) this.staff.took(this, p.slot, best.load[0]); // (wheeling the shop's tools out: the staff may see it)
   }
   /** RITA's dearest thing: it's wheeled out beside you (and your hands are on it, if they were empty). */
   private buyTrolley(p: SimPlayer) {
@@ -679,14 +697,58 @@ export class Sim {
     this.events.push({ t: "buy", by: p.slot, gear: k });
   }
   private cartAt = { x: 0, z: 0 };
-  private solidList: Trolley[] = [];
-  private static NONE: Trolley[] = [];
+  private solidList: Solid[] = [];
+  private static NONE: Solid[] = [];
   /** the trolleys that are in this player's way: every one in the world but the one they push */
-  private solidsFor(p: SimPlayer): Trolley[] {
-    if (!this.cartsOut) return Sim.NONE;
+  private solidsFor(p: SimPlayer): Solid[] {
+    if (!this.cartsOut && !this.carsDown) return Sim.NONE;
     const out = this.solidList; out.length = 0;
     for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) out.push(t);
+    if (this.carsDown) this.hoistAt.forEach((h, k) => { if (hoistY(this.hoists[k], this.tick) < HOIST.low) out.push(...h.discs); });
     return out;
+  }
+
+  // ------------------------------------------------------------------------------------------------- the hoists (RB19)
+  /** every car hoist on the map (the mechanic's), and which way each is going */
+  readonly hoistAt: HoistAt[] = hoistsIn(PLACED);
+  readonly hoists: HoistState[] = this.hoistAt.map((h) => ({ up: h.up0, at: -1e6 }));
+  hoistRev = 1;
+  /** the wheels still on the cars */
+  private riders: { it: SimItem; k: number }[] = [];
+  /** how many cars are down or on their way (so most ticks cost nothing) */
+  private carsDown = this.hoistAt.filter((h) => !h.up0).length;
+  private hoistBusy = 0;
+  /** E at a hoist's button: its car comes down (fast) or goes back up (slowly). Nothing happens while it is moving. */
+  private pressHoist(p: SimPlayer, k: number) {
+    const at = this.hoistAt[k], h = this.hoists[k];
+    if (!at || p.move.knockT > 0 || p.jailT > 0 || !hoistSettled(h, this.tick)) return;
+    if (Math.hypot(p.move.x - at.bx, p.move.z - at.bz) > HOIST.reach) return;
+    h.up = !h.up; h.at = this.tick; this.hoistRev++; this.hoistBusy = Math.round(HOIST.rise * SIM_HZ) + 4;
+    this.carsDown = this.hoists.filter((x, i) => !x.up || !hoistSettled(x, this.tick) || hoistY(x, this.tick) < HOIST.low || i === k).length;
+    this.events.push({ t: "hoist", n: k, up: h.up, by: p.slot });
+  }
+  /** Every tick while one is moving: its wheels ride with it; on the way down it flattens whoever is under it. */
+  private hoistStep() {
+    if (this.hoistBusy <= 0) return;
+    this.hoistBusy--;
+    for (const r of this.riders) { const it = r.it; if (it.state === ItemState.World && it.rest && it.x === it.homeX && it.z === it.homeZ) { const y = hoistY(this.hoists[r.k], this.tick); if (y !== it.y) { it.y = it.homeY = y; it.moved = this.tick; } } }
+    this.hoistAt.forEach((at, k) => {
+      const h = this.hoists[k];
+      if (h.up) return;
+      const y = hoistY(h, this.tick), was = hoistY(h, this.tick - 1);
+      if (!(was >= HOIST.low && y < HOIST.low)) return;
+      const fx = Math.sin(at.yaw), fz = Math.cos(at.yaw);
+      const under = (x: number, z: number) => { const dx = x - at.x, dz = z - at.z; return Math.abs(dx * fx + dz * fz) < HOIST_CAR.halfLen + 0.1 && Math.abs(dx * fz - dz * fx) < HOIST_CAR.halfW + 0.1; };
+      for (const p of this.players.values()) {
+        const m = p.move;
+        if (!p.connected || m.y > HOIST.low || !under(m.x, m.z)) continue;
+        const side = (m.x - at.x) * fz - (m.z - at.z) * fx >= 0 ? 1 : -1;
+        if (m.knockT <= 0 && this.knock(p, HOIST.down)) this.events.push({ t: "splat", p: p.slot, car: -2 });
+        m.vx = fz * side * HOIST.shove; m.vz = -fx * side * HOIST.shove; // (spat out sideways from under it)
+      }
+      for (const st of this.staff.list) if (st.mode !== StaffMode.Down && under(st.x, st.z)) this.staff.floor(this, st, -1);
+    });
+    if (this.hoistBusy === 0) this.carsDown = this.hoists.filter((x) => !x.up).length;
   }
   /** how many trolleys are in the world */
   private cartsOut = 0;
@@ -1027,6 +1089,7 @@ export class Sim {
   // ------------------------------------------------------------------------------------------------- the step
   step() {
     this.tick++;
+    this.hoistStep(); // (before anyone moves: a car on its way down catches whoever is under it, THEN it is in the way)
     for (const p of this.players.values()) {
       if (!p.connected) { stepMovement(p.move, NEUTRAL(p.ackSeq, p.move), this.arena); continue; } // settles to a stop
       p.allowance = Math.min(INPUT_ALLOWANCE, p.allowance + 1);
@@ -1287,6 +1350,6 @@ export class Sim {
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
     const cs = [...this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]), ...this.squad.cars.map((c) => [c.mode, c.target, r(c.x), r(c.z)])];
     const ts = this.trolleys.map((t) => [t.state, t.pusher, r(t.x), r(t.z), t.load.join(".")]);
-    return JSON.stringify([this.tick, ps, is, cs, ts]);
+    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at])]);
   }
 }

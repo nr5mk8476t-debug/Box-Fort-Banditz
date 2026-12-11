@@ -65,7 +65,7 @@ const SHOPS: Record<Tier, [string, string, number, number][]> = {
   // (in district order: NE, NW, SE, SW. The four shops that are BUILT so far are in the south, because a built shop's
   //  door faces north for now: see BUILT below)
   low: [["wheelie", "WHEELIE DODGY CYCLES", 14, 18], ["rocker", "OFF YOUR ROCKER", 18, 16], ["screwloose", "SCREW LOOSE HARDWARE", 16, 14], ["plugpray", "PLUG & PRAY REPAIRS", 12, 16]],
-  mid: [["bass", "BASS & DISORDER", 18, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bolt", "BOLT FROM THE BLUE", 20, 18]],
+  mid: [["bass", "BASS & DISORDER", 18, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bolt", "BOLT FROM THE BLUE", 28, 16]],
   high: [["carat", "CARAT & RUN", 18, 18], ["sofa", "SOFA SO GOOD", 22, 18], ["tickedoff", "TICKED OFF", 14, 18], ["richsounds", "RICH SOUNDS, POOR DECISIONS", 20, 18]],
 };
 /**
@@ -275,7 +275,7 @@ export function buildCity(seed = 350): CityPlan {
         // the strip (the low shop's is the far half of its block: the near half is cut off by the roundabout)
         const s0 = built ? v0 : tier === "low" ? (alongU ? u1 : v1) - deep : alongU ? u0 : v0, s1 = s0 + deep;
         // (the high shop stands on the outer ring street, well along from the avenue: further out than the mid one)
-        const c0 = tier === "low" ? (alongU ? v1 : u1) - wide - (built ? 0 : rng() * 6) : tier === "high" ? (qi === 2 ? u0 + 3 : u1 - wide - 3) : (alongU ? v0 : u0) + (built ? 3 : 0), c1 = c0 + wide;
+        const c0 = tier === "low" ? (alongU ? v1 : u1) - wide - (built ? 0 : rng() * 6) : tier === "high" ? (qi === 2 ? u0 + 3 : u1 - wide - 3) : (alongU ? v0 : u0) + (built ? (w > 24 ? 0.4 : 3) : 0), c1 = c0 + wide; // (RB19: a long shop, the mechanic's, starts at its block's corner so it is no further from home)
         const band = (p: Pt[], lo: number, hi: number, u: boolean) => clip(clip(p, u ? 1 : 0, u ? 0 : 1, lo), u ? -1 : 0, u ? 0 : -1, -hi);
         const strip = band(block, s0, s1, alongU), plot = band(strip, c0, c1, !alongU);
         if (plot.length < 3 || !fits(plot, w, d)) throw new Error(`${q.name}: ${name} does not fit its block`);
@@ -372,7 +372,8 @@ export function buildCity(seed = 350): CityPlan {
         const ox = m[0] - cu, oz = m[1] - cv, ol = Math.hypot(ox, oz) || 1, out: Pt = [m[0] + (ox / ol) * 1.8, m[1] + (oz / ol) * 1.8], dh = Math.hypot(out[0], out[1]);
         if (dh < dd) { dd = dh; door = out; }
       }
-      if (BUILT.has(id)) { const us = p.map((c) => c[0]), vs = p.map((c) => c[1]); door = [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8]; }
+      if (BUILT.has(id)) { const us = p.map((c) => c[0]), vs = p.map((c) => c[1]); door = [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
+        if (SHOP_FLOOR[id][0] > 24) door[0] = Math.min(...us) + 5; } // (RB19: a long shop's way in is at its near end: the mechanic's parts door, not the middle of its three bays)
       add(p, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
     };
     pick("low"); pick("mid"); pick("high");

@@ -8,8 +8,10 @@ export interface Door { side: Side; at: number; w: number; kind: "entrance" | "s
 export interface Fixture { u: number; v: number; w: number; d: number; h: number; kind: FixtureKind; label?: string; /** (RB12) how high its base is: an upper floor's slab, walls and furniture. 0 if left out. */ y?: number; /** solid but not drawn (glass, a rail) */ unseen?: boolean; /** (RB18) its own colour, instead of its kind's */ color?: number; /** (RB18) how it is dressed: a timber pack's wood (0 pine, 1 hardwood, 2 treated, 3 round posts, 4 cement bags) */ style?: number }
 export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "rack" | "case" | "machine" | "table" | "seat" | "crate" | "cabinet" | "bars" | "step"
   // (RB18) a chain-link fence (solid, seen through); a tall yard rack of timber; a banded pack of timber on the ground
-  | "fence" | "lumber" | "pack";
-export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** how high it sits (on a shelf or counter) */ y?: number }
+  | "fence" | "lumber" | "pack"
+  // (RB19, the mechanic's) a hoist's post; a stack of tyres; an oil drum; a roller tool chest. All drawn by the dressing.
+  | "hoist" | "tyres" | "drum" | "chest" | "tyrerack";
+export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean; /** (RB19) it is on the car on this hoist (a wheel): it rides up and down with it */ hoist?: number; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
   id: string; name: string; tier: "low" | "mid" | "high"; kind: string; layout: string;
@@ -27,6 +29,10 @@ export interface ShopPlan {
    *  there). `yards`: pieces that are open to the sky (gravel, a fence round them instead of a wall). `shed`: the
    *  roof's height when the building is one tall hall, not a ceiling with a floor of flats over it. `paint`: wall colour. */
   cuts?: Rect[]; yards?: Rect[]; shed?: number; paint?: number;
+  /** (RB19) car hoists: where each stands (its middle), whether its car starts up, the car's colour, and which way the car points (1 = nose to the back of the shop) */
+  /** (RB19) a roller tool chest you can push out like a trolley: where it starts, and which way its handle end points (a plan direction) */
+  chest?: { u: number; v: number; face: [number, number] };
+  hoists?: { u: number; v: number; up: boolean; colour: number; face: number }[];
   /** staff-only floor (painted differently) */
   staff: { u: number; v: number; w: number; d: number }[];
   /** (RB11) things drawn that are never solid: painted floors (a bowling lane, a runway carpet), neon, wall art. A box

@@ -95,3 +95,7 @@ export const TROLLEY = {
 };
 /** not something you own: a bit the movement code is given while your hands are on a trolley's handle */
 export const PUSHING = 1 << 20;
+/** (RB19) the mechanic's big roller TOOL CHEST is a trolley too (pushed, loaded, tipped the same way): this is its id, after the pool's */
+export const CHEST_ID = TROLLEY.pool + 1;
+/** how much higher things ride on it than in a trolley's basket (on its lid) */
+export const CHEST_LIFT = 0.62;

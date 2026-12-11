@@ -2596,5 +2596,210 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "spark_plugs",
+  "name": "BOX OF SPARK PLUGS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1,
+   "electronics": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.2,
+   0.1,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "motor_oil",
+  "name": "BOTTLE OF SLIPPY OIL",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.2,
+   0.32,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "car_battery",
+  "name": "FLAT-ISH CAR BATTERY",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 3,
+   "metal": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.2,
+   0.22,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "number_plate",
+  "name": "NUMBER PLATE (N0 1D34)",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.5,
+   0.12,
+   0.03
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "alloy_wheel",
+  "name": "ALLOY WHEEL (HOT)",
+  "carry": "heave",
+  "salvage": {
+   "metal": 3,
+   "rubber": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.28,
+   0.72,
+   0.72
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "car_tyre",
+  "name": "NEARLY ROUND TYRE",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 4
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.24,
+   0.66,
+   0.66
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "spanner_set",
+  "name": "SPANNER SET (ONE MISSING)",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.36,
+   0.06,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "jerry_can",
+  "name": "JERRY CAN",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "rubber": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.18,
+   0.46,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "car_bonnet",
+  "name": "SOMEBODY'S BONNET",
+  "carry": "heave",
+  "salvage": {
+   "metal": 6
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   1.3,
+   0.14,
+   1.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "crated_engine",
+  "name": "THE ENGINE",
+  "carry": "drag",
+  "salvage": {
+   "metal": 12,
+   "electronics": 3,
+   "wood": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   0.95,
+   1.1,
+   1.15
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "impact_wrench",
+  "name": "RATTLE GUN",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "electronics": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.1,
+   0.24,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
  }
 ]
