@@ -24,6 +24,9 @@ cars on hoists, tool boxes, grime". His answers, the whole design and every rule
 - Changed on the way: a long shop starts at its block's corner and is measured from its near door (so the mid
   district stays nearer home than the high one); two older tests no longer depend on which pedestrian is where.
 - Tests: 260 headless pass (106 yard + 154 city; 5 new). The garage walk-through passes by day and night.
+  e2e 64/64 and 65/65 at 110 ms. (The e2e's shop robbery had a race in it: it took a screenshot between pocketing a
+  watch and leaving, and the guard, at 7.6 m/s, sometimes got there first. The picture is now taken before the
+  watch is. The game is unchanged.)
 - **Cost:** the garage's heaviest view is 649k triangles and 84 draws (budgets 700k and 250): the whole workshop
   seen from its back corner, with the street beyond. Most views are 160k to 330k. Software rendering: relative only.
 - **Known:** no forecourt (no land in front); staff, cops and pedestrians walk through a lowered car; a hoist does

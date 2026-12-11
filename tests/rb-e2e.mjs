@@ -127,9 +127,12 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(B, (n) => window.__rb.items().length === n, h0.items.length), "the friend's machine knows about every one of them");
   await rb(A, (w) => window.__rb.place(0, w.x, w.z + 1.1), watch);
   ok(await until(A, (id) => { const t = window.__rb.target(); return t?.k === "grab" && t.item === id; }, watch.id), "standing at the watch island, E offers the nearest watch");
-  await rb(A, () => { window.__rb.look(Math.PI, -0.35); window.__rb.interact(); });
-  ok(await until(A, () => window.__rb.inv().pockets.length === 1), "it goes in a pocket (hands still free)");
+  // (the picture is taken BEFORE the watch is: the guard runs at 7.6 m/s and a screenshot on this machine takes about
+  //  three quarters of a second, so taking it afterwards was a race the guard sometimes won)
+  await rb(A, () => { window.__rb.look(Math.PI, -0.35); });
   await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-in-ticked-off.png`) });
+  await rb(A, () => { window.__rb.interact(); });
+  ok(await until(A, () => window.__rb.inv().pockets.length === 1), "it goes in a pocket (hands still free)");
   // (RB8: this is a HIGH shop and the consultant was looking: the alarm goes off and the guard comes. Don't hang about.)
   await rb(A, (m) => window.__rb.place(0, m.x, m.z), map.forts[0].mat);
   ok(await until(A, () => window.__rb.inv().heat === 2), "the alarm went off as you took it: HEAT 2");
