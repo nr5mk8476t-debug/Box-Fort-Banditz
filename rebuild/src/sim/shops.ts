@@ -25,6 +25,8 @@ export interface ShopPlan {
   keeper: Post; guard?: Post;
   /** (RB18) a second keeper who works the YARD: they watch and chase out there, the keeper indoors */
   hand?: Post;
+  /** (RB19.1, Blake: "the mechanic should chase you") the hand comes after a thief himself, whatever the shop's class does besides */
+  handChases?: boolean;
   /** (RB18) a shop that isn't one box. `cuts`: pieces of the W x D rectangle that are NOT the shop's (a neighbour stands
    *  there). `yards`: pieces that are open to the sky (gravel, a fence round them instead of a wall). `shed`: the
    *  roof's height when the building is one tall hall, not a ceiling with a floor of flats over it. `paint`: wall colour. */

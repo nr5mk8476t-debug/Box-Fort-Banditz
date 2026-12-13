@@ -20,7 +20,8 @@ import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
-import { HOIST, hoistY, hoistSettled } from "./sim/shops5.js";
+import { HOIST, HOIST_CAR, hoistY, hoistSettled } from "./sim/shops5.js";
+const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
 import { CARRY_AT, trolleySpot, forkliftWorld, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -448,8 +449,13 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.drop(); toast(`In the trolley: ${the(LOOT[e.kind].name)}.`, "#ffcf3a"); }
   } else if (e.t === "hoist") {
     const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
-    if (g > 0.05) { if (e.up) sfx.unlock(); else { sfx.impact("metal", 14, g); sfx.knockdown(); } }
-    if (!e.up && h && g > 0.2) view.burst(h.x, 0.4, h.z);
+    // (Blake: "a quick buzzer and then it drops": the buzzer now, the crash when it lands)
+    if (g > 0.05) { if (e.up) sfx.unlock(); else sfx.error(); }
+    if (!e.up && h) landings.push({ n: e.n, at: (session?.latest?.tick ?? 0) + Math.round((HOIST.warn + HOIST.drop) * 60) });
+  } else if (e.t === "sag") {
+    const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
+    if (g > 0.05) { sfx.impact("metal", 9, g); sfx.bonk(); }
+    if (h && g > 0.3) { view.burst(h.x, 0.3, h.z); toast("That was its last wheel. It's sitting on its brake discs now."); }
   } else if (e.t === "tip") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
     if (g > 0.03) sfx.crash(Math.min(1, g * (e.car ? 1 : 0.7)));
@@ -674,6 +680,9 @@ const walkers = new Crowd();
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const hoistList: { x: number; y: number; z: number; yaw: number; colour: number }[] = [];
+/** cars on their way down: the crash is played when each lands */
+const landings: { n: number; at: number }[] = [];
+const WHEEL_KIND = LOOT.findIndex((k) => k.id === "alloy_wheel");
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
@@ -781,7 +790,18 @@ function frame(now: number) {
       for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
     view.drawCars(carList);
     view.drawForklift(forkliftWorld(t)); // (RB18: RIVET HARDWARE's yard)
-    { const s = session; hoistList.length = 0; s.hoistAt.forEach((h, k) => hoistList.push({ x: h.x, y: hoistY(s.hoists[k], t), z: h.z, yaw: h.yaw, colour: h.colour })); view.drawHoists(hoistList); } // (RB19: the mechanic's)
+    { const s = session; hoistList.length = 0; // (RB19: the mechanic's)
+      s.hoistAt.forEach((h, k) => {
+        let y = hoistY(s.hoists[k], t);
+        if (y <= 0) { // on the floor with no wheels left on it: it sits on its discs
+          let on = 0;
+          for (const it of s.items) if (it.kind === WHEEL_KIND && it.state === ItemState.World && it.y < 0.1 && Math.abs(Math.hypot(it.x - h.x, it.z - h.z) - WHEEL_OUT) < 0.08) on++;
+          if (!on) y = -HOIST.sag;
+        }
+        hoistList.push({ x: h.x, y, z: h.z, yaw: h.yaw, colour: h.colour });
+      });
+      view.drawHoists(hoistList);
+      for (let i = landings.length - 1; i >= 0; i--) if (s.latest!.tick >= landings[i].at) { const h = s.hoistAt[landings[i].n], g = gainAt({ x: h.x, y: 0, z: h.z }); if (g > 0.05) { sfx.impact("metal", 14, g); sfx.knockdown(); } if (g > 0.2) view.burst(h.x, 0.4, h.z); landings.splice(i, 1); } }
   }
   // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)
   if (session && session.pcars.size) {

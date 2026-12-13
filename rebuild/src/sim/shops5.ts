@@ -89,7 +89,7 @@ export const BOLT: ShopPlan = {
   ],
   centre: { u: 14.9, v: 11.6, item: "crated_engine" }, joke: "ONE CAREFUL OWNER",
   keeper: { u: 3.0, v: 6.5, face: [0.25, -1], name: "the parts counter" },
-  hand: { u: BAYS[0], v: 7.5, face: [0.5, 1], name: "the mechanic" }, // (under the red car: the button is right there)
+  hand: { u: BAYS[0], v: 7.5, face: [0.5, 1], name: "the mechanic" }, handChases: true, // (under the red car: the button is right there)
   staff: [{ u: 0.3, v: 5.6, w: 7.4, d: 2.9 }],
   decor: [
     // the bays: a yellow box painted round each hoist, hazard stripes inside each roller door
@@ -116,6 +116,10 @@ export const HOIST = {
   top: 2.7,
   /** seconds to come down, and to go back up */
   drop: 0.55, rise: 2.6,
+  /** (Blake: "a quick buzzer and then it drops") seconds the buzzer sounds before a car starts down */
+  warn: 0.45,
+  /** how far a car settles when its last wheel is taken (m): it sits on its brake discs */
+  sag: 0.2,
   /** below this a car is in your way (solid), and this is where it catches anyone still under it */
   low: 1.45,
   /** how near the button you must stand (m), and where it is from the hoist's middle (the right-hand post, street side) */
@@ -127,10 +131,10 @@ export interface HoistState { up: boolean; at: number }
 /** how high a hoist's car is at a tick */
 export function hoistY(h: HoistState, tick: number): number {
   const t = (tick - h.at) / 60;
-  return h.up ? Math.min(HOIST.top, Math.max(0, t / HOIST.rise) * HOIST.top) : Math.max(0, HOIST.top * (1 - Math.max(0, t) / HOIST.drop));
+  return h.up ? Math.min(HOIST.top, Math.max(0, t / HOIST.rise) * HOIST.top) : Math.max(0, HOIST.top * (1 - Math.max(0, t - HOIST.warn) / HOIST.drop));
 }
 /** has it finished moving? (a button does nothing until it has) */
-export const hoistSettled = (h: HoistState, tick: number): boolean => (tick - h.at) / 60 >= (h.up ? HOIST.rise : HOIST.drop);
+export const hoistSettled = (h: HoistState, tick: number): boolean => (tick - h.at) / 60 >= (h.up ? HOIST.rise : HOIST.drop + HOIST.warn);
 
 /** A hoist as it stands in the world: its car's middle and heading, its button, and the three discs that stand for the car when it is down. */
 export interface HoistAt { shop: number; n: number; x: number; z: number; yaw: number; bx: number; bz: number; colour: number; up0: boolean; discs: { x: number; z: number; r: number }[] }

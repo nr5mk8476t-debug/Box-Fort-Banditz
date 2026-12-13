@@ -57,7 +57,7 @@ test("a raised car's wheels are out of reach; the button brings it down in a bli
   assert.equal(t.sim.hoists[t.k0].up, false);
   t.act(0, "hoist", t.k0); t.run(5);
   assert.equal(t.sim.hoists[t.k0].up, false, "pressing it again while it moves does nothing");
-  t.run(Math.round(HOIST.drop * 60) + 2);
+  t.run(Math.round((HOIST.drop + HOIST.warn) * 60) + 2);
   assert.equal(hoistY(t.sim.hoists[t.k0], t.sim.tick), 0);
   assert.ok(ws.every((w) => w.y === 0), "its wheels came down with it");
   const hev = t.of("hoist") as Extract<SimEvent, { t: "hoist" }>[];
@@ -78,7 +78,7 @@ test("stand under a car when it is dropped and you are flattened (once) and spat
   assert.ok(Math.abs(mech.x - t.sim.hoistAt[t.k0].x) < HOIST_CAR.halfW && Math.abs(mech.z - t.sim.hoistAt[t.k0].z) < HOIST_CAR.halfLen, "he works under the red car");
   t.put(1, BAYS[0] + 0.3, BAY_V + 1.0); // B is under it
   t.press(0, 0); // A is at the button, beside it
-  t.run(Math.round(HOIST.drop * 60) + 6);
+  t.run(Math.round((HOIST.drop + HOIST.warn) * 60) + 6);
   const sp = t.of("splat") as Extract<SimEvent, { t: "splat" }>[];
   assert.deepEqual(sp.map((e) => [e.p, e.car]), [[1, -2]]);
   assert.ok(t.pu(1).knockT > 0, "B is on the floor");
@@ -128,4 +128,25 @@ test("the big roller tool chest: it starts in the workshop with three tools on i
   assert.ok(load.every((i) => Math.hypot(i.x - chest.x, i.z - chest.z) < 0.6), "the tools came with it");
   t.act(0, "push"); t.run(3);
   assert.equal(t.sim.players.get(0)!.pushing, 0, "R again lets go");
+});
+
+test("RB19.1: a buzzer's warning before the drop; the last wheel off a car on the floor makes it sag; the mechanic comes after a thief he sees", { skip }, () => {
+  let t = setup();
+  t.press(0, 0); t.run(Math.round(HOIST.warn * 60) - 2);
+  assert.equal(hoistY(t.sim.hoists[t.k0], t.sim.tick), HOIST.top, "it hasn't moved yet: that's the buzzer");
+  t.run(Math.round(HOIST.drop * 60) + 6);
+  assert.equal(hoistY(t.sim.hoists[t.k0], t.sim.tick), 0);
+  // the black car has three wheels on: take them all (a fresh match: nobody has dropped a car on the mechanic)
+  t = setup();
+  const ws = t.wheelsOf(2);
+  assert.equal(t.sim.wheelsOn(t.k0 + 2), 3);
+  const mech0 = t.staff.find((s) => s.yard)!; let chased = false, nabbed = false;
+  for (const w of ws) { const [u, v] = [w.homeX, w.homeZ]; const m = t.pu(1); m.x = u + (u > t.sim.hoistAt[t.k0 + 2].x ? 1 : -1) * 0.9; m.z = v; t.act(1, "grab", w.id); for (let i = 0; i < 40; i++) { t.run(1); chased ||= mech0.mode === StaffMode.Chase; } if (t.of("nab").length) nabbed = true; if (!nabbed) assert.equal(t.sim.players.get(1)!.held, w.id); if (w !== ws[ws.length - 1]) { t.act(1, "drop"); t.run(20); w.x += 3; } }
+  assert.equal(t.sim.wheelsOn(t.k0 + 2), 0);
+  assert.deepEqual((t.of("sag") as { n: number }[]).map((e) => e.n), [t.k0 + 2], "it sagged once, on the last one");
+  const sp = t.of("spotted") as Extract<SimEvent, { t: "spotted" }>[];
+  assert.ok(sp.length > 0, "somebody saw all that");
+  assert.equal(sp[0].how, "call", "a mid shop: the police are called");
+  assert.ok(t.sim.players.get(1)!.heat >= 1);
+  assert.ok(chased || nabbed, "and the mechanic comes after you himself");
 });

@@ -161,6 +161,8 @@ export type SimEvent =
   | { t: "splat"; p: number; car: number }
   /** (RB19) a hoist's button was pressed: its car is on its way down (or up) */
   | { t: "hoist"; n: number; up: boolean; by: number }
+  /** (RB19.1) the last wheel came off a car on the floor: it drops onto its brake discs */
+  | { t: "sag"; n: number }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
@@ -723,9 +725,16 @@ export class Sim {
     const at = this.hoistAt[k], h = this.hoists[k];
     if (!at || p.move.knockT > 0 || p.jailT > 0 || !hoistSettled(h, this.tick)) return;
     if (Math.hypot(p.move.x - at.bx, p.move.z - at.bz) > HOIST.reach) return;
-    h.up = !h.up; h.at = this.tick; this.hoistRev++; this.hoistBusy = Math.round(HOIST.rise * SIM_HZ) + 4;
+    h.up = !h.up; h.at = this.tick; this.hoistRev++; this.hoistBusy = Math.round((HOIST.rise + HOIST.warn) * SIM_HZ) + 4;
     this.carsDown = this.hoists.filter((x, i) => !x.up || !hoistSettled(x, this.tick) || hoistY(x, this.tick) < HOIST.low || i === k).length;
     this.events.push({ t: "hoist", n: k, up: h.up, by: p.slot });
+  }
+  /** how many of a car's wheels are still on it */
+  wheelsOn(k: number): number { let n = 0; for (const r of this.riders) if (r.k === k && r.it.state === ItemState.World && r.it.x === r.it.homeX && r.it.z === r.it.homeZ) n++; return n; }
+  /** A thing was just taken: if it was a car's last wheel, the car settles onto its discs. */
+  private wheelOff(it: SimItem) {
+    const r = this.riders.find((x) => x.it === it);
+    if (r && this.wheelsOn(r.k) === 0) this.events.push({ t: "sag", n: r.k });
   }
   /** Every tick while one is moving: its wheels ride with it; on the way down it flattens whoever is under it. */
   private hoistStep() {
@@ -747,6 +756,9 @@ export class Sim {
         m.vx = fz * side * HOIST.shove; m.vz = -fx * side * HOIST.shove; // (spat out sideways from under it)
       }
       for (const st of this.staff.list) if (st.mode !== StaffMode.Down && under(st.x, st.z)) this.staff.floor(this, st, -1);
+      // (Blake: "a dropped car should flatten anyone") cops and pedestrians too
+      for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && under(c.x, c.z)) this.cops.floor(this, c, -1, true);
+      if (MAP === "city") for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && under(w.x, w.z) && this.crowd.hit(i, this.tick)) this.events.push({ t: "npc", id: i, by: -1, how: "trap", tick: this.tick, x: w.x, z: w.z }); }
     });
     if (this.hoistBusy === 0) this.carsDown = this.hoists.filter((x) => !x.up).length;
   }
@@ -833,7 +845,7 @@ export class Sim {
     if (cart && LOOT[it.kind].carry !== "pocket") { // (hands on a trolley's handle: straight into the basket)
       this.stow(cart, it);
       this.events.push({ t: "stow", by: w.slot, item: it.id, kind: it.kind, cart: cart.id });
-      this.staff.took(this, w.slot, it.id);
+      this.staff.took(this, w.slot, it.id); this.wheelOff(it);
       for (const r of live) if (r.slot !== w.slot) this.events.push({ t: "lost", item: it.id, p: r.slot, to: w.slot });
       return;
     }
@@ -843,7 +855,7 @@ export class Sim {
     this.carry(w);
     const rivals = live.filter((cl) => cl.slot !== w.slot).map((cl) => cl.slot);
     this.events.push({ t: "grab", item: it.id, kind: it.kind, by: w.slot, rivals });
-    this.staff.took(this, w.slot, it.id);
+    this.staff.took(this, w.slot, it.id); this.wheelOff(it);
     for (const r of rivals) this.events.push({ t: "lost", item: it.id, p: r, to: w.slot });
   }
 
