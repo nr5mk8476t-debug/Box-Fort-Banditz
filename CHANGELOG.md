@@ -2,6 +2,13 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB19.2: alloy wheels are $40 (2026-12-13)
+
+Blake's call: lower the wheel price. An ALLOY WHEEL (HOT) sells for $40, down from $70 (twelve of them made the
+mechanic's the best money in the mid district). Nothing else changed. Next: BASS & DISORDER, the music shop, at its
+current size, once his reference photos arrive.
+- Tests: the loot, gear and mechanic's headless tests pass.
+
 ## RB19.1: proper shelving, a bigger RIVET HARDWARE, and Blake's calls on the mechanic's (2026-12-13)
 
 Blake: "refine the hardware store and mechanics... I would prefer the hardware store to just take up the whole block

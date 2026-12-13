@@ -39,7 +39,7 @@ export interface LootKind {
 // shop is, plus a premium for luxury scrap (jewellery sells; planks don't). Named exceptions below.
 const BASE: Record<CarryTier, number> = { pocket: 10, hands: 18, heave: 45, drag: 90 };
 const POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
-const CASH: Record<string, number> = { rubber_duck: 150 };
+const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40 }; // (Blake, RB19.2: "lower the wheel price": twelve of them at $70 made the mechanic's the best money in the mid district)
 function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
   if (CASH[k.id] !== undefined) return CASH[k.id];
   if ((k as { shop?: string }).shop === "dirty_tricks" || (k as { shop?: string }).shop === "police_evidence") return 0; // (bought weapons: not loot, never sold or banked)

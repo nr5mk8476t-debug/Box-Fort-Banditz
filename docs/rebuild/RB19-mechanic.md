@@ -77,3 +77,9 @@ take the fourth wheel off a car, yes, the car sags. Yes, the mechanic should cha
 0.45 s; cops and pedestrians under a falling car go down; event `sag` and the car drops 0.2 m onto its discs; the
 mechanic chases (`handChases`) and the police are still called. He also asked for more detail and proper shelving:
 see the CHANGELOG's RB19.1 entry. Still open: the wheel price ($70 x 12), a forecourt, which shop next.
+
+## RB19.2: Blake's answers (2026-12-13)
+- Alloy wheels: lower the price. Now $40 each (`CASH` in `sim/loot.ts`), down from $70.
+- He did not ask for the forecourt, and did not object to BELL DELI and LAST STOP VIDEO's new spot: both left as they are.
+- Next shop: **BASS & DISORDER** (the music shop, mid district), at its CURRENT size, and he will send reference
+  photos first. Don't design it until they arrive.

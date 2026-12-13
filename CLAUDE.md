@@ -326,6 +326,8 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     The mechanic's: `HOIST.warn` (the buzzer), a dropped car floors cops and pedestrians too, event `sag`
     (`Sim.wheelsOn`), `handChases`, fixture kind `prop` (compressor, bumpers, exhausts). WATCH THE BUDGET: RIVET's
     inside is 76k triangles and the street past it is 695k of 700k.
+  - **NEXT (Blake, 2026-12-13): BASS & DISORDER, the music shop (mid), at its CURRENT size. He is sending reference
+    photos FIRST: don't design it until they arrive.** Alloy wheels are $40 now (`CASH` in `sim/loot.ts`).
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store
