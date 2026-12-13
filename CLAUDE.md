@@ -326,8 +326,18 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     The mechanic's: `HOIST.warn` (the buzzer), a dropped car floors cops and pedestrians too, event `sag`
     (`Sim.wheelsOn`), `handChases`, fixture kind `prop` (compressor, bumpers, exhausts). WATCH THE BUDGET: RIVET's
     inside is 76k triangles and the street past it is 695k of 700k.
-  - **NEXT (Blake, 2026-12-13): BASS & DISORDER, the music shop (mid), at its CURRENT size. He is sending reference
-    photos FIRST: don't design it until they arrive.** Alloy wheels are $40 now (`CASH` in `sim/loot.ts`).
+  - **RB20 (done): BASS & DISORDER is the MUSIC SHOP with a MEZZANINE** (his photos: `docs/rebuild/refs/music/`; his
+    answers and every rule: `docs/rebuild/RB20-music-shop.md`). 14 x 16 m, a `shed`, dark and neon. `sim/shops6.ts`:
+    `BASS`, `MEZZ` (the mezzanine: 3.36 m up over the back half, a rail with a gap for the piano), `INST` (the styles
+    of fixture kind `inst`), `AMP`, `DARK`, `PLAY`, `CRUSH`, `spotsIn`. Plan fields `spots` (things to USE with E:
+    `amp`, `lights`, `play`) and `ground` (a shed's floor colour). Action `spot`; `Sim.spotAt`, `dark`, `useSpot`,
+    `ampStep`, `crush` (a heave or drag coming DOWN faster than 5 m/s flattens whoever is under it: `splat` with
+    `car: -3`); events `play`, `lights`, `amp`, `blast`; a `dark` message. Staff see 40% as far in a dark shop and
+    never see anyone above 2.4 m. Part layer `loft` = inside a shop above its ceiling line (drawn with the shop's
+    inside, hidden with the roofs): use it, not `roof`, for anything on a mezzanine. `render/music.ts` draws the
+    instruments, slatwall, counter, front and neon; outfit `rocker`; `sfx.riff(what)`. In `main.ts` a spot within
+    0.7 m beats loot for E. `test/bass.test.ts` (city only); `node tests/rb-bass-shots.mjs <dir>`; hooks
+    `__rb.spots()`, `__rb.dark()`. Waiting on Blake: the questions at the end of the RB20 doc, and which shop next.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

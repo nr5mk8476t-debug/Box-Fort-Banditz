@@ -9,7 +9,8 @@ import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
-import { toWorld, toYaw } from "./sim/shops.js";
+import { toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
+import { PLAY, AMP } from "./sim/shops6.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
@@ -274,7 +275,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | null;
+type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -298,9 +299,16 @@ function target(): Target {
     if (pocket ? small >= cap : inv.held > 0 && !sackFree) { full = it.kind; continue; }
     bd = d; best = it.id; bk = it.kind;
   }
+  // (RB20) standing right at something to play, switch or turn up: that, before the loot beside it
+  const spot = (reach: number): Target => { for (let n = 0; n < s.spotAt.length; n++) { const p = s.spotAt[n]; if (Math.abs(p.y - s.me.y) < 1.2 && Math.hypot(p.x - s.me.x, p.z - s.me.z) < reach) return { k: "spot", n, kind: p.kind, what: p.what }; } return null; };
+  const close = s.spotAt.length ? spot(0.7) : null;
+  if (close) return close;
   if (best) return { k: "grab", item: best, kind: bk };
   // (RB19) a hoist's button, when there's nothing nearer to take
   for (let n = 0; n < s.hoistAt.length; n++) { const h = s.hoistAt[n]; if (Math.hypot(h.bx - s.me.x, h.bz - s.me.z) < HOIST.reach && hoistSettled(s.hoists[n], s.latest?.tick ?? 0)) return { k: "hoist", n, up: s.hoists[n].up }; }
+  // (RB20) something to play, switch or turn up
+  const near = s.spotAt.length ? spot(PLAY.reach * 0.8) : null;
+  if (near) return near;
   if (full >= 0) return { k: "full", kind: full };
   return inv.held > 0 ? { k: "home" } : null;
 }
@@ -372,6 +380,7 @@ function interact() {
   else if (t?.k === "sell") session!.act("sell");
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "hoist") session!.act("hoist", t.n);
+  else if (t?.k === "spot") session!.act("spot", t.n);
   else if (t?.k === "full") sfx.full();
 }
 /** G at your fort: break the first thing in your stash down into materials. */
@@ -452,6 +461,22 @@ function onEvent(e: SimEvent) {
     // (Blake: "a quick buzzer and then it drops": the buzzer now, the crash when it lands)
     if (g > 0.05) { if (e.up) sfx.unlock(); else sfx.error(); }
     if (!e.up && h) landings.push({ n: e.n, at: (session?.latest?.tick ?? 0) + Math.round((HOIST.warn + HOIST.drop) * 60) });
+  } else if (e.t === "play") {
+    const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
+    if (p && g > 0.05) { sfx.riff(p.what, g); view.burst(p.x, p.y + 1.2, p.z, 3, 0xff5ad8, 0.5); }
+  } else if (e.t === "lights") {
+    const p = session?.spotAt.find((x) => x.shop === e.shop && x.kind === "lights"), g = p ? gainAt(p) : 0;
+    if (g > 0.05) sfx.riff("switch", g);
+    if (e.by === me) toast(e.on ? "Lights on." : "Lights OFF. The staff can barely see past the end of the counter now.", "#9fb4ff");
+  } else if (e.t === "amp") {
+    const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
+    if (g > 0.05) sfx.riff("whine", g);
+    if (e.by === me) toast("You turned it up to 11...", "#ffb347");
+  } else if (e.t === "blast") {
+    const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
+    ampUntil = performance.now() + AMP.again * 1000;
+    if (p && g > 0.05) { sfx.riff("blast", g); view.burst(p.x + Math.sin(p.yaw) * 1.5, 1.2, p.z + Math.cos(p.yaw) * 1.5, 14, 0xffe02e, 1.6); if (g > 0.4) feel.hurt(e.hit.includes(me) ? 1 : 0.35); }
+    if (e.hit.includes(me)) { pop("WHAM!", "#ff5ad8"); toast("Flattened by a wall of noise. Somebody turned THE BIG AMP up to 11.", "#ff5ad8"); }
   } else if (e.t === "sag") {
     const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
     if (g > 0.05) { sfx.impact("metal", 9, g); sfx.bonk(); }
@@ -507,8 +532,8 @@ function onEvent(e: SimEvent) {
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
     if (g > 0.05) { sfx.splat(g); sfx.fart(g); }
-    if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
-    else if (g > 0.05) toast(e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
+    if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
+    else if (g > 0.05) toast(e.car === -3 ? `${who(e.p)} was flattened by something falling from a great height.` : e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
   else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
   else if (e.t === "punch") {
@@ -539,6 +564,7 @@ function onEvent(e: SimEvent) {
     const at = whereI(e.item), g = gainAt(at);
     if (g > 0.03) sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed, g);
     if (at && e.speed > 6) view.burst(at.x, at.y + 0.1, at.z, 4, 0xffffff, 0.6);
+    if (e.kind === PIANO_KIND && e.speed > 5 && g > 0.03) { sfx.riff("crash", g); if (at) view.burst(at.x, 0.6, at.z, 16, 0xf4efe2, 1.8); }
   }
   else if (e.t === "bonk") { if (e.p !== me) { view.cue(e.p, "bonk"); const at = whereP(e.p); if (at) view.burst(at.x, at.y + 0.5, at.z, 8, 0xffe02e, 1); if (gainAt(at) > 0.05) { sfx.bonk(); } } }
   else if (e.t === "bowl") {
@@ -634,6 +660,8 @@ function hud(now: number) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
+    else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
+      : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", `have a go on the ${t.what}`);
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
@@ -672,7 +700,7 @@ let lastT = clockNow(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
-const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "attendant", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
+const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
 const CYCLE = MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
@@ -683,6 +711,15 @@ const hoistList: { x: number; y: number; z: number; yaw: number; colour: number 
 /** cars on their way down: the crash is played when each lands */
 const landings: { n: number; at: number }[] = [];
 const WHEEL_KIND = LOOT.findIndex((k) => k.id === "alloy_wheel");
+const PIANO_KIND = LOOT.findIndex((k) => k.id === "grand_piano");
+/** (RB20) are you standing in a shop whose lights are off? (then it's night for you: the neon glows) */
+function inTheDark(): boolean {
+  const s = session; if (!s || !s.dark.includes(true)) return false;
+  for (let i = 0; i < PLACED.length; i++) if (s.dark[i]) { const [u, v] = toPlan(PLACED[i], s.me.x, s.me.z); if (inShop(PLACED[i].plan, u, v)) return true; }
+  return false;
+}
+let ampUntil = 0;
+let nightShown: boolean | null = null, dimWas = false, dimBase = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
@@ -821,11 +858,15 @@ function frame(now: number) {
   }
   view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
+  const dim = inTheDark();
+  if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
+  dimWas = dim;
   if (CYCLE && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
-    if (tod.night !== view.night) {
-      view.setNight(tod.night);
-      if (clockShown) { pop(tod.night ? "NIGHT FALLS" : "MORNING!", tod.night ? "#9fb4ff" : "#ffcf3a"); toast(tod.night ? `Night ${tod.day}: a minute and a half of dark.` : `Day ${tod.day}: three minutes of daylight.`, tod.night ? "#9fb4ff" : "#ffcf3a"); }
+    if ((tod.night || dim) !== view.night) view.setNight(tod.night || dim);
+    if (tod.night !== nightShown) {
+      const first = nightShown === null; nightShown = tod.night;
+      if (clockShown && !first) { pop(tod.night ? "NIGHT FALLS" : "MORNING!", tod.night ? "#9fb4ff" : "#ffcf3a"); toast(tod.night ? `Night ${tod.day}: a minute and a half of dark.` : `Day ${tod.day}: three minutes of daylight.`, tod.night ? "#9fb4ff" : "#ffcf3a"); }
     }
     const el = $("clock"), text = clockText(tod);
     if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
@@ -1008,6 +1049,9 @@ if (TEST || SHOT) {
     /** (RB19) where a shop stands: its plan's corner in the world, and which way its u and v run */
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
     /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */
+    /** (RB20) the things you can use, and the shops whose lights are off */
+    spots: () => (session?.spotAt ?? []).map((p, n) => ({ n, shop: PLACED[p.shop].plan.id, kind: p.kind, what: p.what, x: p.x, y: p.y, z: p.z })),
+    dark: () => (session?.dark ?? []).map((d, i) => (d ? PLACED[i].plan.id : "")).filter(Boolean),
     hoists: () => (session ? session.hoistAt.map((h, k) => ({ shop: PLACED[h.shop].plan.id, n: h.n, up: session!.hoists[k].up, y: hoistY(session!.hoists[k], session!.latest?.tick ?? 0) })) : []),
     pressHoist: (k: number) => { const sim = host?.sim; if (!sim || !sim.hoists[k]) return; sim.hoists[k] = { up: !sim.hoists[k].up, at: sim.tick }; sim.hoistRev++; (sim as unknown as { hoistBusy: number; carsDown: number }).hoistBusy = 200; (sim as unknown as { carsDown: number }).carsDown = 9; },
     me: () => (session ? { x: session.me.x, y: session.me.y, z: session.me.z, knockT: session.me.knockT, yaw } : null),
@@ -1019,7 +1063,7 @@ if (TEST || SHOT) {
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
     drive: (d: Partial<RawInput> | null) => { drive = d; if (d && typeof d.yaw === "number") yaw = d.yaw; },
     look: (y: number, p = 0) => { yaw = y; pitch = p; },
-    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist", item?: number) => session?.act(k, item),
+    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist" | "spot", item?: number) => session?.act(k, item),
     target, interact, canSalvage,
     punch: () => punchNow(),
     /** wind up for `c` (0..1) and throw: from the hands, or (empty hands) the last pocketed thing */

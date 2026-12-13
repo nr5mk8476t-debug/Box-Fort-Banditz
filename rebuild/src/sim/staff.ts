@@ -10,6 +10,7 @@
 //
 // They see with the same eyes the floorplan checks use (shopcheck.sees) and walk the same grid (shopcheck.path), so a
 // keeper can only go where a player can. No engine imports.
+import { DARK } from "./shops6.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, type PlacedShop } from "./shops.js";
 import { makeGrid, path, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
@@ -39,6 +40,8 @@ export interface StaffHost {
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
   nab(slot: number): void;
+  /** (RB20) the shops whose lights are off */
+  dark?: boolean[];
 }
 export type StaffEvent =
   | { t: "spotted"; staff: number; p: number; how: "chase" | "call" | "alarm"; shop: string }
@@ -90,10 +93,10 @@ export class Staff {
     return st.yard ? inYard(plan, u, v, slack) : !inYard(plan, u, v, -slack);
   }
   /** can this member of staff see that spot (from where they stand, the way they face)? */
-  private canSee(st: StaffState, x: number, z: number): boolean {
+  private canSee(st: StaffState, x: number, z: number, far = 1): boolean {
     const r = this.rooms[st.shop], [u, v] = toPlan(r.s, st.x, st.z), [pu, pv] = toPlan(r.s, x, z);
     const [fu, fv] = toPlan({ ...r.s, xEast: 0, zFront: 0 }, Math.sin(st.yaw), Math.cos(st.yaw));
-    return sees(r.s.plan, { u, v, face: [fu, fv], name: "" }, pu, pv, 1.2, STAFF.fov, STAFF.range);
+    return sees(r.s.plan, { u, v, face: [fu, fv], name: "" }, pu, pv, 1.2, STAFF.fov, STAFF.range * far);
   }
 
   /** A player has just taken this item into their hands or a pocket. */
@@ -109,7 +112,9 @@ export class Staff {
     const p = h.players.get(slot)!;
     if (h.tick < this.quiet[shop][slot]) return;
     const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down);
-    const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(st, p.move.x, p.move.z));
+    if (p.move.y > 2.4) return; // (RB20) up on a mezzanine: out of sight from the shop floor
+    const far = h.dark?.[shop] ? DARK.sight : 1; // (and with the lights off they see less far)
+    const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(st, p.move.x, p.move.z, far));
     if (!seen.length) return;
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
     const plan = this.rooms[shop].s.plan, cls = plan.tier;

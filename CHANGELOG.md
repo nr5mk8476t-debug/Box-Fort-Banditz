@@ -2,6 +2,39 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB20: BASS & DISORDER, the music shop with a mezzanine (2026-12-13)
+
+Blake, with four photos (`docs/rebuild/refs/music/`): "make the music shop around half the size of the mechanics shop,
+and could you add an open upstairs mezzanine area, and put pianos and bigger instruments up there, on the ground
+floor, is a standard music shop, make it look cool... full detailed." His answers: the mezzanine across the back
+half; the grand piano leaves by being shoved off the edge; play the instruments, the amp stack stuns, the mirror
+ball and neon; dark and neon, one bored rocker. Everything is in `docs/rebuild/RB20-music-shop.md`.
+- **The shop:** 14 x 16 m (224 m2, half the mechanic's), 7 m high, on its old site. The front half is open to the
+  roof: THE BIG AMP by the door, a wall of guitars on black slatwall, amp stacks, a lighting truss, a mirror ball,
+  the stairs. Under the mezzanine: a glass counter of pedals, STRINGS AND THINGS, basses, keyboards, a wall of
+  cymbals, two drum kits on rugs. On the mezzanine: THE BABY GRAND, three uprights, a harp, double basses,
+  timpani, a marimba. Outside: a black front, the name in pink neon, a giant pink guitar taller than the roof.
+- **The piano:** carry it to the gap in the rail and throw. Any heave or drag coming down faster than 5 m/s flattens
+  whoever it lands on (players, staff, cops, pedestrians).
+- **THE BIG AMP:** E, a whine, then everyone in front of it goes over (not you). It rests 14 s.
+- **The lights:** E at the fuse box. Lights off = the staff see 40% as far, and the neon glows.
+- **Instruments:** E plays a riff on the drums, keyboards, pianos, harp, timpani and marimba.
+- Standing right at a thing you can use, E uses it; otherwise E takes the nearest loot as before.
+- New: plan fields `spots` and `ground`, fixture kind `inst`, part layer `loft` (inside a shop above its ceiling
+  line: drawn only with the shop's inside), action `spot`, outfit `rocker`, nine loot ids with stand-in models.
+- Changed outside the music shop: a centrepiece upstairs has its joke board upstairs; nobody on a mezzanine is seen
+  by staff on the shop floor.
+- Tests: typecheck clean; `npm run rb:test` 106 (yard) + 161 (city) pass, 0 fail (6 new in `test/bass.test.ts`);
+  `tests/rb-e2e.mjs` 64/64, and 65/65 with `LATENCY=110`; `tests/rb-bass-shots.mjs` ALL OK day and night (12 play
+  checks); `tests/rb-streets-shots.mjs` ALL OK.
+- Performance (software renderer: relative only): inside the shop 156k to 537k triangles, 38 to 72 draws; the
+  heaviest view (over the rail, out through the door) 670k of 700k, 81 draws. The roundabout from above first went
+  to 704,912 (over), because the mezzanine's contents were drawn with the roof; the new `loft` layer brought it to
+  696,162 (it was 696k before).
+- Limits: staff and cops don't climb stairs; the mirror ball doesn't turn; the amp's blast ignores furniture; a
+  plan view with the roofs off still shows loot that is upstairs; the nine new loot models are stand-ins.
+- Screenshots: `screenshots/rb20/`.
+
 ## RB19.2: alloy wheels are $40 (2026-12-13)
 
 Blake's call: lower the wheel price. An ALLOY WHEEL (HOT) sells for $40, down from $70 (twelve of them made the

@@ -2801,5 +2801,173 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "grand_piano",
+  "name": "THE BABY GRAND",
+  "carry": "drag",
+  "salvage": {
+   "wood": 10,
+   "metal": 5,
+   "luxury": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": true,
+  "size": [
+   1.5,
+   1.05,
+   1.9
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "effects_pedal",
+  "name": "FUZZ PEDAL (ANGRY BEE)",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.12,
+   0.07,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "drumsticks",
+  "name": "DRUMSTICKS (CHEWED)",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.06,
+   0.03,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "cymbal",
+  "name": "CRASH CYMBAL",
+  "carry": "hands",
+  "salvage": {
+   "metal": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.5,
+   0.06,
+   0.5
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "snare_drum",
+  "name": "SNARE DRUM",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.4,
+   0.2,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "cello",
+  "name": "CELLO (NO BOW)",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.5,
+   1.25,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "piano_stool",
+  "name": "PIANO STOOL",
+  "carry": "hands",
+  "salvage": {
+   "wood": 2,
+   "luxury": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.6,
+   0.5,
+   0.35
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "metronome",
+  "name": "METRONOME",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.12,
+   0.22,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "sheet_music",
+  "name": "SHEET MUSIC (CHOPSTICKS)",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centre": false,
+  "size": [
+   0.24,
+   0.02,
+   0.32
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

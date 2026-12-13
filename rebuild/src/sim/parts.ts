@@ -37,7 +37,7 @@ export interface Part {
   bold?: boolean;
   /** (RB17) a wall's own colour that KEEPS its material's painted pattern (`color` loses it) */
   hue?: number;
-  color?: number; noInk?: boolean; layer?: "roof" | "far"; tag?: string;
+  color?: number; noInk?: boolean; layer?: "roof" | "far" | /** (RB20) inside a shop but above its ceiling line (a mezzanine and what stands on it): drawn with the shop's inside, hidden with the roofs */ "loft"; tag?: string;
   /** a "prism": an upright shape on this outline (world x, z corners of a convex polygon). x, z, w, d are its bounds. */
   poly?: [number, number][];
   /** drawn by the shader as a window (15 dark, 16 lit), a shopfront's glass (17), a door (18) or a striped awning (19); `data` = [its own random number, its style 0..7 / 8, how pale its frame is] */
@@ -93,7 +93,7 @@ function buildShop(s: PlacedShop, out: Out) {
     const p = s.plan;
     const [cx] = toWorld(s, p.W / 2, p.D / 2);
     // (its top is 13 mm clear of the yard under it and of the tiles over it)
-    for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.shed ? { color: 0x8b8e94 } : {}) })); }
+    for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.shed ? { color: p.ground ?? 0x8b8e94 } : {}) })); }
     for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
@@ -101,10 +101,10 @@ function buildShop(s: PlacedShop, out: Out) {
       const y0 = f.y ?? 0;
       // (a cell's bars and the like: solid, drawn by the dressing. RB19.1: in a shed (the hardware store, the mechanic's)
       //  the shelving is too: the dressing builds real steel shelving with real stock on it, not a block)
-      const drawn = f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || !!f.unseen
+      const drawn = f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen
         || (!!p.shed && (f.kind === "shelf" || f.kind === "rack" || f.kind === "case" || f.kind === "crate" || f.kind === "bench" || f.kind === "counter"));
       if (drawn) add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
-      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? { color: p.paint } : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
+      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? { color: p.paint } : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
       if (f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         const bd = p.shed && tall ? p.sign?.board ?? "#f4efe2" : "#f4efe2", ik = p.shed && tall ? p.sign?.ink ?? "#3a3640" : "#3a3640", sh = p.shed && tall ? 0.46 : 0.32;
@@ -133,8 +133,9 @@ function buildShop(s: PlacedShop, out: Out) {
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it
     const [jx, jz] = toWorld(s, p.centre.u, p.centre.v);
-    sign(jx, 2.55, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
-    sign(jx, 2.55, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
+    const jy = (p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55; // (RB20: a centrepiece upstairs has its board upstairs)
+    sign(jx, jy, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
+    sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
     for (const post of [p.keeper, p.guard, p.hand]) {
       if (!post) continue;

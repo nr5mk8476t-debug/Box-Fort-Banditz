@@ -14,6 +14,7 @@ import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { Traffic } from "../sim/cars.js";
 import { PLACED } from "../sim/scene.js";
+import { spotsIn } from "../sim/shops6.js";
 import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
 
 
@@ -62,6 +63,9 @@ export class ClientSession {
   readonly hoistAt = hoistsIn(PLACED);
   hoists: HoistState[] = this.hoistAt.map((h) => ({ up: h.up0, at: -1e6 }));
   private hoistMoving = false;
+  /** (RB20) the things you can use (instruments, the amp, the lights), and the shops whose lights are off */
+  readonly spotAt = spotsIn(PLACED);
+  readonly dark: boolean[] = PLACED.map(() => false);
   /** what the movement code is told: your gear, and whether your hands are on a trolley */
   private get gearNow(): number { return this.inv.push ? this.inv.gear | PUSHING : this.inv.gear; }
   /** the police, by id (as the staff: where the host last said, and before that) */
@@ -127,6 +131,7 @@ export class ClientSession {
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0 }, this.resolid();
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
+    else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "trolleys") for (const c of m.c as number[][]) {
       const old = this.trolleys.get(c[0]), at = this.now();

@@ -28,6 +28,7 @@ import { PLACED } from "./scene.js";
 import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
+import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -105,13 +106,13 @@ export interface SimPlayer {
   connected: boolean;
   claiming: number;
   /** ticks until the fist lands (0 = no punch on its way), where it was aimed, seconds until the next one */
-  punchT: number; punchYaw: number; punchCd: number; throwCd: number;
+  punchT: number; punchYaw: number; punchCd: number; throwCd: number; /** (RB20) the tick they can next use a spot on */ spotT: number;
   /** punches taken lately, and the seconds left before they're forgotten */
   hits: number; hitT: number;
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -163,6 +164,11 @@ export type SimEvent =
   | { t: "hoist"; n: number; up: boolean; by: number }
   /** (RB19.1) the last wheel came off a car on the floor: it drops onto its brake discs */
   | { t: "sag"; n: number }
+  /** (RB20) the music shop: an instrument was played; the lights were flicked; the big amp was turned up (it goes off on tick `go`) and went off */
+  | { t: "play"; n: number; by: number }
+  | { t: "lights"; shop: number; on: boolean; by: number }
+  | { t: "amp"; n: number; by: number; go: number }
+  | { t: "blast"; n: number; hit: number[] }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
@@ -401,7 +407,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -459,6 +465,7 @@ export class Sim {
     else if (a.k === "use") this.use(p, Number(a.yaw));
     else if (a.k === "push") this.push(p);
     else if (a.k === "hoist") this.pressHoist(p, n);
+    else if (a.k === "spot") this.useSpot(p, n);
     else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
       if (p.jailT <= 0) return;
       const seed = 1 + Math.floor(this.rng() * 1e9);
@@ -708,6 +715,68 @@ export class Sim {
     for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) out.push(t);
     if (this.carsDown) this.hoistAt.forEach((h, k) => { if (hoistY(this.hoists[k], this.tick) < HOIST.low) out.push(...h.discs); });
     return out;
+  }
+
+  // ------------------------------------------------------------------------------------------------- the music shop (RB20)
+  /** every thing you can USE on the map: instruments, the lights switch, the big amp */
+  readonly spotAt: SpotAt[] = spotsIn(PLACED);
+  /** the shops whose lights are off (their staff see less far) */
+  readonly dark: boolean[] = PLACED.map(() => false);
+  spotRev = 1;
+  /** an amp that has been turned up: the tick it goes off on (0 = it isn't about to), who did it, and when it can go again */
+  private amps = new Map<number, { go: number; by: number; again: number }>();
+  private ampsHot = 0;
+  /** E at a spot. */
+  private useSpot(p: SimPlayer, n: number) {
+    const s = this.spotAt[n], m = p.move;
+    if (!s || m.knockT > 0 || p.jailT > 0 || this.tick < p.spotT) return;
+    if (Math.hypot(m.x - s.x, m.z - s.z) > PLAY.reach || Math.abs(m.y - s.y) > 1.2) return;
+    p.spotT = this.tick + Math.round(PLAY.every * SIM_HZ);
+    if (s.kind === "play") this.events.push({ t: "play", n, by: p.slot });
+    else if (s.kind === "lights") { this.dark[s.shop] = !this.dark[s.shop]; this.spotRev++; this.events.push({ t: "lights", shop: s.shop, on: !this.dark[s.shop], by: p.slot }); }
+    else {
+      const a = this.amps.get(n) ?? { go: 0, by: -1, again: 0 };
+      if (a.go || this.tick < a.again) return;
+      a.go = this.tick + Math.round(AMP.warn * SIM_HZ); a.by = p.slot; this.amps.set(n, a); this.ampsHot++;
+      this.events.push({ t: "amp", n, by: p.slot, go: a.go });
+    }
+  }
+  /** can this amp be turned up right now? */
+  ampReady(n: number): boolean { const a = this.amps.get(n); return !a || (!a.go && this.tick >= a.again); }
+  /** The big amp goes off: everybody in front of it, on its floor and in its shop, goes over (but not whoever turned it up). */
+  private ampStep() {
+    if (!this.ampsHot) return;
+    for (const [n, a] of this.amps) {
+      if (!a.go || this.tick < a.go) continue;
+      a.go = 0; a.again = this.tick + Math.round(AMP.again * SIM_HZ); this.ampsHot--;
+      const s = this.spotAt[n], fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), cos = Math.cos(AMP.half);
+      const inWay = (x: number, y: number, z: number) => {
+        const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
+        return Math.abs(y - s.y) < 1.6 && d < AMP.range && (d < 0.9 || (dx * fx + dz * fz) / d >= cos) && this.staff.shopAt(x, z, 0) === s.shop;
+      };
+      const hit: number[] = [];
+      for (const p of this.players.values()) {
+        const m = p.move;
+        if (!p.connected || p.slot === a.by || !inWay(m.x, m.y, m.z) || !this.knock(p, AMP.down)) continue;
+        m.vx = fx * AMP.shove; m.vz = fz * AMP.shove; hit.push(p.slot);
+      }
+      for (const st of this.staff.list) if (st.mode !== StaffMode.Down && inWay(st.x, 0, st.z)) this.staff.floor(this, st, a.by);
+      for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && inWay(c.x, 0, c.z)) this.cops.floor(this, c, a.by, true);
+      this.events.push({ t: "blast", n, hit });
+    }
+  }
+  /** A heavy thing is coming down fast: whoever is under it is flattened. */
+  private crush(it: SimItem, top: number) {
+    const size = LOOT[it.kind].size, reach = Math.min(1.1, Math.max(size[0], size[2]) / 2) + PLAYER.radius, r2 = reach * reach;
+    const under = (x: number, y: number, z: number) => { const dx = x - it.x, dz = z - it.z; return dx * dx + dz * dz <= r2 && it.y > y + 0.3 && it.y < y + 1.7 && top > y; };
+    for (const p of this.players.values()) {
+      const m = p.move;
+      if (!p.connected || !under(m.x, m.y, m.z) || !this.knock(p, CRUSH.down)) continue;
+      this.events.push({ t: "splat", p: p.slot, car: -3 });
+    }
+    for (const st of this.staff.list) if (st.mode !== StaffMode.Down && under(st.x, 0, st.z)) this.staff.floor(this, st, it.by);
+    for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && under(c.x, 0, c.z)) this.cops.floor(this, c, it.by, true);
+    if (MAP === "city" && it.y < 1.7) for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && under(w.x, 0, w.z) && this.crowd.hit(i, this.tick)) this.events.push({ t: "npc", id: i, by: it.by, how: "trap", tick: this.tick, x: w.x, z: w.z }); }
   }
 
   // ------------------------------------------------------------------------------------------------- the hoists (RB19)
@@ -1165,6 +1234,7 @@ export class Sim {
     if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forklift(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
+    this.ampStep();
     this.staff.step(this);
     const tod = timeOfDay(this.tick);
     this.night = MAP === "city" && tod.night;
@@ -1262,6 +1332,8 @@ export class Sim {
       if (what === "peel" || what === "marbles") it.armAt = this.tick + Math.round(TRICK_FX.arm * SIM_HZ);
       return;
     }
+    // (RB20) a heavy thing coming DOWN fast flattens whoever is under it, whoever let go of it
+    if (it.vy < -CRUSH.speed) { const tier = LOOT[it.kind].carry; if (tier === "drag" || tier === "heave") this.crush(it, b.y + r); }
     if (it.by < 0) return;
     const sp = Math.sqrt(it.vx * it.vx + it.vy * it.vy + it.vz * it.vz);
     if (sp < THROW.hitSpeed) { if (it.air > 20) it.by = -1; return; } // too slow to hurt anyone now

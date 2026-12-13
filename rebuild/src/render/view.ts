@@ -241,7 +241,7 @@ export class View {
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
     mapGroup.name = "map";
-    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; mapGroup.add(m); });
+    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; m.userData.loft = yard.lofts[i]; mapGroup.add(m); });
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.roofs = new THREE.Mesh(yard.roof, v.look.material());
     v.roofs.name = "roofs";
@@ -469,7 +469,7 @@ export class View {
     // ---- the map: squares further off than the haze reaches aren't drawn
     if (eye) this.look.haze(this.scene, 1);
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < (m.userData.reach || far); } }
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < (m.userData.reach || far) && (!m.userData.loft || this.roofs.visible); } }
     // ---- the camera
     const want = eye && eye.knocked && pratfallOn ? 1 : 0;
     this.pratfall += (want - this.pratfall) * Math.min(1, dt * (want ? 9 : 5));

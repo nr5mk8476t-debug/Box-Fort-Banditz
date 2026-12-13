@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -21,7 +21,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
@@ -42,6 +42,8 @@ const STYLE: Record<Outfit, Style> = {
   dealer: { body: 0x3a3028, legs: 0x1b1420, skin: 0xd9a07a, shoes: 0x14100c, hat: "flatcap", hatCol: 0x2a2622, teamBody: false, mask: false, shades: true, tash: true, coat: true },
   guard: { body: 0x22305a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "cap", hatCol: 0x1b2040, teamBody: false, mask: false, shades: true },
   // (RB18) RIVET HARDWARE's yard hand: hi-vis from neck to knee, an orange hard hat (the colour IS the outfit: nothing on the chest)
+  // (RB20) BASS & DISORDER's one bored rocker: all in black, shades, a moustache, a mullet (nothing on the chest)
+  rocker: { body: 0x1d1c22, legs: 0x2a3a5a, skin: 0xe9b48a, shoes: 0x14100c, hat: "mullet", hatCol: 0x3a2418, teamBody: false, mask: false, shades: true, tash: true },
   hivis: { body: 0xd4e22a, legs: 0x2a3a5a, skin: 0xd9a07a, shoes: 0x3a2a20, hat: "cap", hatCol: 0xf28a1c, teamBody: false, mask: false, tash: true },
 };
 
@@ -158,6 +160,9 @@ export function beanGeometry(outfit: Outfit, gear = 0): THREE.BufferGeometry {
     p.add(half, trs(0, 1.5, -0.005, -0.12, 0, 0, 0.222, 0.2, 0.215), s.hatCol, B.head, 0.5);
     p.add(cyl, trs(0, 1.515, -0.005, -0.12, 0, 0, 0.228, 0.06, 0.222), s.hatCol, B.head, 0.5, 0.8);
     p.add(ball, trs(0, 1.72, -0.03, 0, 0, 0, 0.06, 0.06, 0.06), 0xf4f1ea, B.head);
+  } else if (s.hat === "mullet") { // short on top, long down the back
+    p.add(half, trs(0, 1.5, -0.01, -0.1, 0, 0, 0.222, 0.17, 0.218), s.hatCol, B.head);
+    p.add(box, trs(0, 1.36, -0.2, 0.12, 0, 0, 0.3, 0.36, 0.09), s.hatCol, B.head, 1, 0.85);
   } else if (s.hat === "flatcap") {
     p.add(ball, trs(0, 1.6, -0.01, 0, 0, 0, 0.215, 0.07, 0.235), s.hatCol, B.head);
     p.add(box, trs(0, 1.575, 0.21, 0.2, 0, 0, 0.3, 0.03, 0.14), s.hatCol, B.head, 1, 0.85);

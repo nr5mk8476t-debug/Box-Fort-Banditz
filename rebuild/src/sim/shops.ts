@@ -12,7 +12,9 @@ export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "r
   // (RB19, the mechanic's) a hoist's post; a stack of tyres; an oil drum; a roller tool chest. All drawn by the dressing.
   | "hoist" | "tyres" | "drum" | "chest" | "tyrerack"
   // (RB19.1) a big thing standing on the floor, drawn by the dressing by its `style` (a compressor, a stack of bumpers...)
-  | "prop";
+  | "prop"
+  // (RB20, the music shop) an instrument standing on the floor, drawn by the dressing by its `style` (sim/shops6.ts INST)
+  | "inst";
 export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean; /** (RB19) it is on the car on this hoist (a wheel): it rides up and down with it */ hoist?: number; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
@@ -36,6 +38,10 @@ export interface ShopPlan {
   /** (RB19) car hoists: where each stands (its middle), whether its car starts up, the car's colour, and which way the car points (1 = nose to the back of the shop) */
   /** (RB19) a roller tool chest you can push out like a trolley: where it starts, and which way its handle end points (a plan direction) */
   chest?: { u: number; v: number; face: [number, number] };
+  /** (RB20) a shed's floor colour, if it isn't bare concrete */
+  ground?: number;
+  /** (RB20) things you can USE with E: play an instrument (`what`), turn the big amp up (it blasts along `face`), flick the lights */
+  spots?: { u: number; v: number; y?: number; kind: "amp" | "lights" | "play"; what?: string; face?: [number, number] }[];
   hoists?: { u: number; v: number; up: boolean; colour: number; face: number }[];
   /** staff-only floor (painted differently) */
   staff: { u: number; v: number; w: number; d: number }[];

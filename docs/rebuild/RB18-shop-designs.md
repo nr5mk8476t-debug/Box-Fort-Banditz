@@ -96,3 +96,7 @@ paint wall, bins and bulk, end-of-aisle displays.
   wall; the paint wall; a notch at the roundabout corner. Pictures: `screenshots/rb19_1/rivet-*.png` (the plan: 18).
 - BALLS UP SPORTS stands directly across the avenue, so BELL DELI and LAST STOP VIDEO moved one block down the same
   avenue instead, across the ring street, mirrored. Ask Blake if he would rather they went somewhere else.
+
+## Update, 2026-12-13 (RB20)
+BASS & DISORDER is built, and not as row 11 above: Blake asked for half the mechanic's size with an open MEZZANINE
+of pianos and big instruments instead of a rehearsal room. See `RB20-music-shop.md`.

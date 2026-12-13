@@ -4,7 +4,8 @@
 import { F, wall, SHOPS, type ShopPlan } from "./shops.js";
 import { NEW_SHOPS } from "./shops3.js";
 import { RIVET } from "./shops4.js";
-import { BOLT } from "./shops5.js"; // (RB19: BOLT FROM THE BLUE is the mechanic's now)
+import { BOLT } from "./shops5.js";
+import { BASS } from "./shops6.js"; // (RB20: BASS & DISORDER is the music shop with the mezzanine now) // (RB19: BOLT FROM THE BLUE is the mechanic's now)
 
 /** a waist-high partition: it blocks your feet, not the keeper's eyes */
 const half = (u: number, v: number, w: number, d: number) => wall(u, v, w, d, 1.2);
@@ -68,34 +69,6 @@ export const ROCKER: ShopPlan = {
   staff: [{ u: 5.2, v: 0, w: 3.6, d: 1.5 }],
 };
 
-export const BASS: ShopPlan = {
-  id: "bass", name: "BASS & DISORDER", tier: "mid", kind: "music and audio", layout: "showroom with side rooms", W: 18, D: 16,
-  doors: [
-    { side: "front", at: 9.0, w: 2.4, kind: "entrance", name: "entrance" },
-    { side: "back", at: 14.0, w: 2.6, kind: "loading", name: "loading exit" },
-  ],
-  fixtures: [
-    // two listening rooms on the left, each with its own doorway
-    wall(0, 3.0, 4.7, 0.2), wall(0, 7.6, 4.5, 0.2), wall(0, 12.4, 4.7, 0.2),
-    wall(4.5, 3.2, 0.2, 1.2), wall(4.5, 6.0, 0.2, 3.4), wall(4.5, 11.0, 0.2, 1.4),
-    F("island", 7.6, 5.0, 3.0, 4.0, 1.0, "INSTRUMENTS"),
-    F("counter", 14.2, 4.0, 0.9, 6.0, 1.0, "AUDIO DESK"),
-    F("shelf", 17.2, 4.0, 0.8, 5.0, 2.0, "AUDIO GEAR"),
-    // the equipment store at the back
-    wall(4.7, 12.8, 5.3, 0.2),
-    F("crate", 1.0, 14.2, 1.6, 1.4, 1.0, "FLIGHT CASES"), F("shelf", 5.4, 15.2, 4.0, 0.8, 2.0, "STORE"),
-  ],
-  loot: [
-    { u: 8.2, v: 5.5, item: "audio_lead", y: 1.05 }, { u: 10.0, v: 8.4, item: "drum_pad", y: 1.05 },
-    { u: 14.6, v: 5.0, item: "mixer", y: 1.05 }, { u: 14.6, v: 9.0, item: "audio_lead", y: 1.05 },
-    { u: 6.2, v: 10.6, item: "amplifier" }, { u: 12.2, v: 11.4, item: "speaker_cabinet" },
-    { u: 0.8, v: 5.2, item: "guitar", optional: true }, { u: 1.4, v: 10.0, item: "amplifier", optional: true },
-    { u: 7.0, v: 15.5, item: "mixer", y: 1.0 },
-  ],
-  centre: { u: 9.0, v: 2.8, item: "stealth_tuba" }, joke: "STEALTH EDITION",
-  keeper: { u: 16.2, v: 7.0, face: [-1, 0], name: "the sound engineer" },
-  staff: [{ u: 15.1, v: 3.0, w: 2.9, d: 8.0 }],
-};
 
 export const BOARD_SILLY: ShopPlan = {
   id: "boardsilly", name: "BOARD SILLY", tier: "mid", kind: "skate and street sports", layout: "diagonal", W: 16, D: 16,

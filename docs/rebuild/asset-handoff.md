@@ -154,3 +154,23 @@ Props the game draws itself for now, wanted as models later: the hoist car WITHO
 hubs 0.94 m out and 1.38 m fore and aft of its middle, 0.36 m up; white panels take a colour), the hoist's carriage
 and arms, the roller tool chest (0.72 x 0.56 m, lid at 1.1 m), a two-post hoist.
 The old shop's `scooter_motor` and `scooter_tyre` are no longer on any shelf.
+
+### 2026-12-13 (RB20): BASS & DISORDER is the music shop with a mezzanine
+Nine new loot ids, each with a stand-in model built in code (`rebuild/src/render/proc.ts`) until the workshop makes
+them (`rebuild/tools/loot-wanted.json`; sizes are width, height, length in metres, facing +Z):
+| id | name | carry | scrap | size |
+|---|---|---|---|---|
+| `grand_piano` | THE BABY GRAND (the centrepiece) | drag | wood 10, metal 5, luxury 3 | 1.5, 1.05, 1.9 |
+| `effects_pedal` | FUZZ PEDAL (ANGRY BEE) | pocket | electronics 2 | 0.12, 0.07, 0.2 |
+| `drumsticks` | DRUMSTICKS (CHEWED) | pocket | wood 1 | 0.06, 0.03, 0.4 |
+| `cymbal` | CRASH CYMBAL | hands | metal 3 | 0.5, 0.06, 0.5 |
+| `snare_drum` | SNARE DRUM | hands | metal 2, wood 1 | 0.4, 0.2, 0.4 |
+| `cello` | CELLO (NO BOW) | heave | wood 6, metal 1 | 0.5, 1.25, 0.3 |
+| `piano_stool` | PIANO STOOL | hands | wood 2, luxury 1 | 0.6, 0.5, 0.35 |
+| `metronome` | METRONOME | pocket | wood 1, metal 1 | 0.12, 0.22, 0.12 |
+| `sheet_music` | SHEET MUSIC (CHOPSTICKS) | pocket | wood 1 | 0.24, 0.02, 0.32 |
+The grand piano's keys are at +Z and its lid is propped open. Still used from the first batch: `guitar`, `amplifier`,
+`speaker_cabinet`, `mixer`, `drum_pad`, `audio_lead`, `stealth_tuba` (now ordinary loot upstairs, not the centrepiece).
+Props the game draws itself for now, wanted as models later: an amp stack (1.7 x 0.9 m, 1.5 to 1.75 m tall), a
+five-piece drum kit (1.7 x 1.5 m), an upright piano (1.5 x 0.65 x 1.25 m), a harp, a double bass on a stand,
+a pair of timpani, a marimba, a keyboard on a stand, a wall-hung guitar.

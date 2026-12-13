@@ -65,7 +65,7 @@ const SHOPS: Record<Tier, [string, string, number, number][]> = {
   // (in district order: NE, NW, SE, SW. The four shops that are BUILT so far are in the south, because a built shop's
   //  door faces north for now: see BUILT below)
   low: [["wheelie", "WHEELIE DODGY CYCLES", 14, 18], ["rocker", "OFF YOUR ROCKER", 18, 16], ["screwloose", "SCREW LOOSE HARDWARE", 16, 14], ["plugpray", "PLUG & PRAY REPAIRS", 12, 16]],
-  mid: [["bass", "BASS & DISORDER", 18, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bolt", "BOLT FROM THE BLUE", 28, 16]],
+  mid: [["bass", "BASS & DISORDER", 14, 16], ["boardsilly", "BOARD SILLY", 16, 16], ["spinsin", "SPIN & SIN LAUNDRETTE", 16, 18], ["bolt", "BOLT FROM THE BLUE", 28, 16]],
   high: [["carat", "CARAT & RUN", 18, 18], ["sofa", "SOFA SO GOOD", 22, 18], ["tickedoff", "TICKED OFF", 14, 18], ["richsounds", "RICH SOUNDS, POOR DECISIONS", 20, 18]],
 };
 /**

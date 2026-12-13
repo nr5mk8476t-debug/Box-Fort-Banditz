@@ -6,6 +6,7 @@
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
+import { musicFixture, bassDress } from "./music.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
@@ -16,7 +17,7 @@ export const IDENTITY: Record<string, Identity> = {
   spinsin: { wall: 0x4fb5a5, trim: 0xf7f2e6, awning: [0xf7f2e6, 0xff8fb5], floor: [0xeef4f5, 0x9fd0dc], tile: 1, upper: 0x3f9a8c, stock: [0xf7f2e6, 0x8fd3ff, 0xff8fb5, 0xffe08a], body: 0xe1e5ea },
   wheelie: { wall: 0xd98a2b, trim: 0x2a2622, awning: [0x2a2622, 0xf2bd2c], floor: [0xcfcac0, 0xb9b3a6], tile: 2, upper: 0xb8741f, stock: [0x34323c, 0xe0452f, 0x2fb6ff, 0xf2bd2c, 0x9aa9b5], body: 0x8a8f98 },
   rocker: { wall: 0x8a5a3c, trim: 0xf1e2b6, awning: [0x7a9a4a, 0xf1e2b6], floor: [0xc9b48f, 0xb8a27c], tile: 2, upper: 0x754a30, stock: [0xb5733a, 0x7a9a4a, 0xc8351f, 0xf1e2b6, 0x5f8fb0], body: 0x9c6a3e },
-  bass: { wall: 0x5a3f8a, trim: 0xffd23c, awning: [0x1b1420, 0xff5a8a], floor: [0x3a3640, 0x2e2a34], tile: 2, upper: 0x4a3374, stock: [0xe0452f, 0xffd23c, 0x1b1420, 0x2fb6ff, 0xf7f2e6], body: 0x2a2622 },
+  bass: { wall: 0x2a2038, trim: 0xffd23c, awning: [0x1b1420, 0xff5a8a], floor: [0x3a3640, 0x2e2a34], tile: 2, upper: 0x4a3374, stock: [0xe0452f, 0xffd23c, 0x1b1420, 0x2fb6ff, 0xf7f2e6], body: 0x2a2622 },
   boardsilly: { wall: 0x2f9e8f, trim: 0xff7a2f, awning: [0xff7a2f, 0xf7f2e6], floor: [0xc9c4ba, 0xa9a59c], tile: 2, upper: 0x26857a, stock: [0xff7a2f, 0x7dff5a, 0xff5a8a, 0x2fb6ff, 0xf2bd2c], body: 0xb5733a },
   // (RB19: the mechanic's: navy and yellow outside; red bins on steel shelving, blue hoists)
   bolt: { wall: 0x1f3a6e, trim: 0xffd23c, awning: [0xffd23c, 0x1f3a6e], floor: [0x9a9da3, 0x9a9da3], tile: 2, upper: 0x1f3a6e, stock: [0xc8261e, 0xc8261e, 0x34323c, 0xf2bd2c, 0x8a8f98, 0xc8261e, 0x1f6fa8], body: 0x4a4f58 },
@@ -42,7 +43,7 @@ const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: 
 let lift = 0;
 function pb(s: PlacedShop, u: number, v: number, w: number, d: number, y0: number, h: number, color: number, o: Partial<Part> = {}) {
   const [x, z] = toWorld(s, u + w / 2, v + d / 2);
-  parts.push(P("box", x, lift + y0 + h / 2, z, w, h, d, color, lift ? { layer: "roof", ...o } : o));
+  parts.push(P("box", x, lift + y0 + h / 2, z, w, h, d, color, lift ? { layer: s.plan.shed ? "loft" : "roof", ...o } : o));
 }
 const shade = (hex: number, k: number) => { const r = Math.min(255, Math.round(((hex >> 16) & 255) * k)), g = Math.min(255, Math.round(((hex >> 8) & 255) * k)), b = Math.min(255, Math.round((hex & 255) * k)); return (r << 16) | (g << 8) | b; };
 
@@ -50,13 +51,14 @@ const shade = (hex: number, k: number) => { const r = Math.min(255, Math.round((
 function toolsFor(s: PlacedShop): Tools {
   return {
     box: (u, v, w, d, y, h, color, o) => pb(s, u, v, w, d, y, h, color, o),
-    round: (u, v, y, dia, len, color, axis = "y", o = {}, six = false) => { const [x, z] = toWorld(s, u, v); parts.push(P(six ? "hex" : "cyl", x, lift + y, z, dia, len, dia, color, { ...(axis === "u" ? { rz: Math.PI / 2 } : axis === "v" ? { rx: Math.PI / 2 } : {}), ...(lift ? { layer: "roof" as const } : {}), ...o })); },
+    round: (u, v, y, dia, len, color, axis = "y", o = {}, six = false) => { const [x, z] = toWorld(s, u, v); parts.push(P(six ? "hex" : "cyl", x, lift + y, z, dia, len, dia, color, { ...(axis === "u" ? { rz: Math.PI / 2 } : axis === "v" ? { rx: Math.PI / 2 } : {}), ...(lift ? { layer: s.plan.shed ? "loft" as const : "roof" as const } : {}), ...o })); },
   };
 }
 function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
   const along = f.w >= f.d, len = along ? f.w : f.d, deep = along ? f.d : f.w;
   const rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k);
   // (RB19.1) in a shed the shelving, dump bins and counters are real furniture with real stock: render/stock.ts
+  if (s.plan.id === "bass" && musicFixture(toolsFor(s), s, f, n)) return;
   if (s.plan.shed && stockFixture(toolsFor(s), s, f, n, id.trim)) return;
   if (s.plan.shed && (f.kind === "bench" || f.kind === "table")) { // a workbench: a steel frame, a thick top, a shelf underneath with boxes on
     for (const [a, b] of [[0.04, 0.04], [f.w - 0.12, 0.04], [0.04, f.d - 0.12], [f.w - 0.12, f.d - 0.12]]) pb(s, f.u + a, f.v + b, 0.08, 0.08, 0, f.h - 0.06, 0x3f4652);
@@ -228,7 +230,7 @@ function dressShop(s: PlacedShop) {
   perimeter(p).forEach((f, n) => { if (f.kind === "fence") dressFixture(s, f, id, n + 100); });
   p.fixtures.forEach((f, n) => { if (f.kind !== "wall" && f.kind !== "step" && !f.unseen) { lift = f.y ?? 0; dressFixture(s, f, id, n); lift = 0; } });
   for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, // (a carpet or a painted line: lifted clear of the tiles)
-    d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(d.y >= WALL_H ? { layer: "roof" as const } : {}) });
+    d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(p.shed && d.y > 3 ? { layer: "loft" as const } : d.y >= WALL_H ? { layer: "roof" as const } : {}) });
   if (p.shed) { dressShed(s, id); return; }
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
@@ -292,6 +294,7 @@ function dressShed(s: PlacedShop, id: Identity) {
   for (const r of floorRects(p)) {
     if (r.yard) continue;
     pb(s, r.u - WALL_T, r.v - WALL_T, r.w + WALL_T * 2, r.d + WALL_T * 2, H, 0.16, 0x4a4f58, R);
+    if (p.id === "bass") continue; // (dark and neon: no skylights or strip lights; its own truss and lamps are in render/music.ts)
     const alongU = r.w >= r.d, len = alongU ? r.w : r.d, wide = alongU ? r.d : r.w;
     for (const k of wide > 9 ? [0.3, 0.7] : [0.5]) { // skylights: pale from below (they glow), a raised box on top
       if (alongU) { pb(s, r.u + 0.8, r.v + wide * k - 0.6, len - 1.6, 1.2, H - 0.03, 0.03, 0xdfeaf2, { ...R, glow: true, noInk: true }); pb(s, r.u + 0.7, r.v + wide * k - 0.7, len - 1.4, 1.4, H + 0.16, 0.22, 0xa9c4d2, R); }
@@ -303,6 +306,7 @@ function dressShed(s: PlacedShop, id: Identity) {
     }
   }
   if (p.id === "bolt") boltDress(s, sign, cyl);
+  if (p.id === "bass") bassDress(toolsFor(s), s, sign, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); });
   if (p.id === "rivet") {
   // ---- the avenue front: the stepped parapet with a dark coping on each step, the sign, the roller door, the window, THE GIANT SPANNER
   const door = p.doors[0], zm = door.at, a0 = -WALL_T, a1 = (p.cuts?.find((c) => c.v === 0 && c.u > 0)?.u ?? p.W) + WALL_T, O = -WALL_T;

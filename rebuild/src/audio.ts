@@ -298,6 +298,19 @@ export const sfx = {
   crash(gain = 1) { noise(0.5, 0.3 * gain, 600, 0, 0.6); blip(90, 0.4, "sine", 0.25 * gain, 40); sweepNoise(0.4, 0.1 * gain, 3000, 400); [1568, 1318, 1568].forEach((f, i) => blip(f, 0.08, "triangle", 0.05 * gain, undefined, 0.5 + i * 0.1)); },
   /** D1: hit by a car: a cartoon crunch, a spring BOING and a slide-whistle up as you fly */
   /** RB9 (Blake: "after you get hit queue a fart noise as well"): a moment after the splat */
+  /** (RB20) the music shop: a go on an instrument; the piano hitting the floor ("crash"); the big amp winding up and going off */
+  riff(what: string, gain = 1) {
+    const g = gain;
+    if (what === "drums") { [0, 0.3].forEach((t) => blip(120, 0.14, "sine", 0.3 * g, 45, t)); [0.15, 0.45].forEach((t) => { noise(0.1, 0.22 * g, 2200, t); blip(190, 0.06, "triangle", 0.1 * g, 150, t); }); [0, 0.075, 0.15, 0.225, 0.3, 0.375, 0.45].forEach((t) => noise(0.03, 0.07 * g, 8000, t)); [0.6, 0.66, 0.72].forEach((t, i) => blip([220, 170, 120][i], 0.1, "sine", 0.22 * g, [180, 130, 80][i], t)); noise(0.7, 0.14 * g, 6000, 0.8); blip(60, 0.2, "sine", 0.3 * g, 40, 0.8); }
+    else if (what === "keys") [262, 330, 392, 523, 392, 330].forEach((f, i) => { blip(f, 0.16, "square", 0.05 * g, undefined, i * 0.1); blip(f * 2, 0.1, "triangle", 0.04 * g, undefined, i * 0.1); });
+    else if (what === "piano") { [[262, 330, 392], [294, 349, 440], [330, 392, 494], [262, 330, 523]].forEach((c, i) => c.forEach((f) => { blip(f, 0.5, "triangle", 0.09 * g, undefined, i * 0.22); blip(f * 2, 0.2, "sine", 0.03 * g, undefined, i * 0.22); })); }
+    else if (what === "harp") for (let i = 0; i < 14; i++) blip(262 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5)), 0.5, "sine", 0.07 * g, undefined, i * 0.05);
+    else if (what === "marimba") [523, 659, 784, 1046, 784, 659, 523].forEach((f, i) => { blip(f, 0.12, "sine", 0.12 * g, undefined, i * 0.09); blip(f * 4, 0.03, "sine", 0.03 * g, undefined, i * 0.09); });
+    else if (what === "crash") { [55, 58, 65, 69, 82, 87, 98, 110, 139, 147, 233, 247, 370, 392].forEach((f, i) => blip(f, 1.6 - i * 0.06, i % 2 ? "triangle" : "sawtooth", 0.07 * g, f * 0.97, i * 0.006)); noise(0.5, 0.4 * g, 500, 0, 0.6); noise(1.2, 0.12 * g, 3000, 0.05); blip(70, 0.5, "sine", 0.35 * g, 35); }
+    else if (what === "whine") { blip(180, 0.7, "sawtooth", 0.06 * g, 2400); blip(60, 0.7, "sine", 0.1 * g, 60); }
+    else if (what === "blast") { [82, 123, 164, 247].forEach((f) => blip(f, 1.1, "sawtooth", 0.14 * g, f * 0.98)); noise(0.9, 0.45 * g, 400, 0, 0.5); blip(2600, 0.9, "sine", 0.04 * g, 3300, 0.25); blip(50, 0.6, "sine", 0.4 * g, 30); }
+    else if (what === "switch") { blip(900, 0.03, "square", 0.08 * g); blip(140, 0.12, "sine", 0.12 * g, 70, 0.03); }
+  },
   fart(gain = 1) { blip(96, 0.42, "sawtooth", 0.17 * gain, 52, 0.6); blip(140, 0.1, "square", 0.07 * gain, 84, 0.6); blip(70, 0.16, "sawtooth", 0.12 * gain, 44, 1.02); },
   splat(gain = 1) { noise(0.3, 0.28 * gain, 500, 0, 0.6); blip(80, 0.3, "sine", 0.25 * gain, 40); blip(300, 0.45, "square", 0.08 * gain, 900, 0.05); blip(500, 0.7, "sine", 0.1 * gain, 1700, 0.15); [1568, 1318, 1568, 1318].forEach((f, i) => blip(f, 0.08, "triangle", 0.05 * gain, undefined, 0.9 + i * 0.1)); },
   respawn() { [392, 523, 659].forEach((f, i) => blip(f, 0.1, "triangle", 0.09, undefined, i * 0.07)); },
