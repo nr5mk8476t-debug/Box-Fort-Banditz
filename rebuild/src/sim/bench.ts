@@ -17,7 +17,7 @@ import { P, signPart, type Part, type Mat } from "./parts.js";
 import type { Pt } from "./city.js";
 
 /** the block is this piece of the map: the first building on the west side of the south avenue, at the corner of the first ring street */
-export const BENCH = { x: -12, z: -55 };
+export const BENCH = { x: -12, z: -86 }; // (RB19.1: the first building on the avenue BEYOND the first ring street; it is built mirrored: see cityscene.ts)
 /** (for measuring what the block costs: `?bench=0` builds the plain building that was there. Solo pictures only.) */
 export const BENCH_ON = !(typeof location !== "undefined" && /[?&]bench=0/.test(location.search));
 const OX = 0x7a2e2a, OX_D = 0x5a211f, PLUM = 0x64395e, PLUM_D = 0x4a2a46, TEAL = 0x2f6b6e, TEAL_D = 0x234f52;

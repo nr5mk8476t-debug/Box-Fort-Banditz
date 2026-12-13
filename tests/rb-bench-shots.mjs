@@ -1,4 +1,4 @@
-// RB17 stage C: the benchmark block (BELL DELI, LAST STOP VIDEO, RIVET HARDWARE) from the player's own eyes, and what
+// RB17 stage C / RB19.1: BELL DELI and LAST STOP VIDEO (the giant tape) from the player's own eyes, and what
 // it costs. Usage: node tests/rb-bench-shots.mjs <dir>   (preview on 4183; NIGHT=1 for night)
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -9,14 +9,15 @@ const browser = await chromium.launch({ executablePath: process.env.PW_CHROME ??
 const errors = [];
 let ok = true;
 const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}`); if (!good) ok = false; };
+// (RB19.1: the pair moved one block down the avenue, across the ring street, and were built mirrored: z' = -144 - z, yaw' = pi - yaw)
+const F = (name, x, z, yaw, pitch) => [name, x, -144 - z, Math.PI - yaw, pitch];
 const VIEWS = [
-  ["1-across-the-road", 6.4, -55, -Math.PI / 2, 0.16],
-  ["2-across-the-road-from-the-corner", 6.5, -71, -Math.PI / 2 + 0.75, 0.2],
-  ["3-along-the-pavement-toward-the-signs", -4.2, -37, Math.PI + 0.12, 0.16],
-  ["4-under-the-giant-tape", -4.4, -50.5, Math.PI + 0.25, 0.55],
-  ["5-into-the-hardware-bay", -3.6, -47.2, -Math.PI / 2 - 0.12, 0.04],
-  ["6-the-deli-corner", -2.5, -70.5, -Math.PI / 2 + 0.7, 0.14],
-  ["7-from-the-ring-street", -22, -71, Math.PI / 2 - 0.9, 0.2],
+  F("1-across-the-road", 6.4, -58, -Math.PI / 2, 0.16),
+  F("2-across-the-road-from-the-corner", 6.5, -71, -Math.PI / 2 + 0.75, 0.2),
+  F("3-along-the-pavement-toward-the-signs", -4.2, -44, Math.PI + 0.12, 0.16),
+  F("4-under-the-giant-tape", -4.4, -50.5, Math.PI + 0.25, 0.55),
+  F("6-the-deli-corner", -2.5, -70.5, -Math.PI / 2 + 0.7, 0.14),
+  F("7-from-the-ring-street", -22, -71, Math.PI / 2 - 0.9, 0.2),
 ];
 const run = async (query, tag) => {
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
@@ -35,10 +36,7 @@ const run = async (query, tag) => {
   }
   // can you step into the hardware bay, and are the shops' walls solid?
   if (tag !== null) {
-    await ev(([s]) => { window.__rb.place(s, -4.5, -47.2); window.__rb.look(-Math.PI / 2, 0); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0, mz: 1 }); }, [slot]); await adv(90);
-    const inBay = await ev(() => window.__rb.me());
-    check(`you can walk in at the hardware store's roller door (x ${inBay.x.toFixed(1)})`, inBay.x < -8.6); // (RB18: it is a real shop now, so you carry on in)
-    await ev(([s]) => { window.__rb.place(s, -4.5, -55); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0, mz: 1 }); }, [slot]); await adv(90);
+    await ev(([s]) => { window.__rb.place(s, -4.5, -89); window.__rb.drive({ yaw: -Math.PI / 2, pitch: 0, mz: 1 }); }, [slot]); await adv(90);
     const atWall = await ev(() => window.__rb.me());
     check(`the video shop's front is solid (x ${atWall.x.toFixed(1)})`, atWall.x > -8.0);
     await ev(() => window.__rb.drive({ mz: 0 }));

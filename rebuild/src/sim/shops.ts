@@ -10,7 +10,9 @@ export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "r
   // (RB18) a chain-link fence (solid, seen through); a tall yard rack of timber; a banded pack of timber on the ground
   | "fence" | "lumber" | "pack"
   // (RB19, the mechanic's) a hoist's post; a stack of tyres; an oil drum; a roller tool chest. All drawn by the dressing.
-  | "hoist" | "tyres" | "drum" | "chest" | "tyrerack";
+  | "hoist" | "tyres" | "drum" | "chest" | "tyrerack"
+  // (RB19.1) a big thing standing on the floor, drawn by the dressing by its `style` (a compressor, a stack of bumpers...)
+  | "prop";
 export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean; /** (RB19) it is on the car on this hoist (a wheel): it rides up and down with it */ hoist?: number; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
@@ -214,8 +216,8 @@ export const inShop = (p: ShopPlan, u: number, v: number): boolean => u > 0 && u
 /** is it in one of the shop's yards (`m`: that much beyond its edge counts too)? */
 export const inYard = (p: ShopPlan, u: number, v: number, m = 0): boolean => (p.yards ?? []).some((c) => within(c, u, v, m));
 export const FENCE_H = 2.6;
-/** a timber pack's colour by its `style`: pine, hardwood, treated pine, round posts, cement bags */
-export const PACK_COLOUR = [0xe3c078, 0x9a5a3c, 0x8fa86a, 0xc9a06a, 0xb9b4a8];
+/** a timber pack's colour by its `style`: pine, hardwood, treated pine, round posts, cement bags, a pallet of boxed stock */
+export const PACK_COLOUR = [0xe3c078, 0x9a5a3c, 0x8fa86a, 0xc9a06a, 0xb9b4a8, 0xc9a274];
 const marks = (p: ShopPlan, along: "u" | "v"): number[] => {
   const len = along === "u" ? p.W : p.D, at = new Set<number>([0, len]);
   for (const r of [...(p.cuts ?? []), ...(p.yards ?? [])]) { at.add(along === "u" ? r.u : r.v); at.add(along === "u" ? r.u + r.w : r.v + r.d); }

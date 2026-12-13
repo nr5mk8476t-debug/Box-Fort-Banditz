@@ -66,7 +66,8 @@ test("its site: it stands clear of its two neighbours and of every other buildin
   }
   assert.equal(bad, 0, "no other building stands on its floor");
   const [u, v] = toPlan(placed, -12, -55);
-  assert.ok(!inShop(RIVET, u, v), "BELL DELI and LAST STOP VIDEO keep their corner");
+  assert.ok(inShop(RIVET, u, v), "RB19.1: the corner BELL DELI and LAST STOP VIDEO stood on is its own now");
+  assert.equal(RIVET.cuts?.length, 1, "one rectangle, but for the corner stepped back from the roundabout");
 });
 
 test("the forklift: it keeps to the yard's lane, clear of the stacks; stand in its way and you are knocked flat; stand aside and you aren't", { skip }, () => {
@@ -99,7 +100,7 @@ test("two keepers, a half each: the yard hand chases a thief in the yard and sto
   assert.equal(t.hand.mode, StaffMode.Chase);
   assert.equal(t.keeper.mode, StaffMode.Post, "the keeper stays at his counter");
   // step through the roller door into the hall: the hand gives up at the line
-  t.put(0, 8, 19);
+  t.put(0, 11, 22);
   t.run(60 * 2);
   assert.notEqual(t.hand.mode, StaffMode.Chase, "he doesn't follow you indoors");
   const [u, v] = toPlan(t.placed, t.hand.x, t.hand.z);

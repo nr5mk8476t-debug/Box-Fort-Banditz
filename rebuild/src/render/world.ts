@@ -91,7 +91,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const cells = new Map<string, [Geo, Geo, Geo]>();
   let main = new Geo(), ground = new Geo(), bold = new Geo();
   const col = new THREE.Color();
-  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
   ALL_PARTS.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
     { const room = p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2 ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
@@ -146,7 +146,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
       g.dispose();
       return;
     }
-    (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "cyl" });
+    (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "cyl" });
   });
   cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't

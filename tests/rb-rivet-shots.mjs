@@ -1,5 +1,6 @@
-// RB18: RIVET HARDWARE (the bay, the hall, the lumber yard, the forklift) from the player's own eyes, from above, and
-// what it costs. Usage: node tests/rb-rivet-shots.mjs <dir>   (preview on 4183; NIGHT=1 for night)
+// RB19.1: RIVET HARDWARE (five aisles of proper shelving, the trade counter, the lumber yard, the forklift) from the player's
+// own eyes and from above, a play check of the hoists, and what it costs.
+// Usage: node tests/rb-rivet-shots.mjs <dir>   (preview on 4183; NIGHT=1 for night)
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -9,22 +10,6 @@ const browser = await chromium.launch({ executablePath: process.env.PW_CHROME ??
 const errors = [];
 let ok = true;
 const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}`); if (!good) ok = false; };
-const W = -Math.PI / 2;
-const VIEWS = [
-  ["01-the-front-on-the-avenue", 5.5, -46.8, W, 0.2],
-  ["02-in-at-the-roller-door", -6.4, -46.75, W, 0.06],
-  ["03-the-bay-into-the-hall", -12.5, -46.2, W - 0.35, 0.08],
-  ["04-down-the-middle-aisle", -24.3, -44.4, Math.PI, 0.1],
-  ["05-the-roof-and-the-signs", -21.0, -46.5, Math.PI - 0.35, 0.5],
-  ["06-the-trade-counter", -20.8, -53.0, -0.6, 0.08],
-  ["07-the-paint-wall-and-the-yard-door", -24.0, -52.0, W - 0.25, 0.06],
-  ["08-out-into-the-yard", -30.0, -56.6, W, 0.1],
-  ["09-the-yard-from-the-gate", -38.6, -63.2, -0.5, 0.12],
-  ["10-the-racks-under-the-tin-roof", -36.5, -60.5, 0.2, 0.22],
-  ["11-the-packs-and-the-saw-bench", -40.0, -58.5, W - 0.5, 0.05],
-  ["12-the-gate-from-the-ring-street", -37.0, -75.5, -0.12, 0.16],
-  ["13-the-ring-street-side", -17.5, -76.5, -0.75, 0.2],
-];
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
 page.on("pageerror", (e) => errors.push(String(e)));
 const open = async (extra = "") => {
@@ -33,50 +18,66 @@ const open = async (extra = "") => {
 };
 const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => window.__rb.advance(x), t);
 await open();
-await adv(30); await ev(() => window.__rb.skip(200));
+await adv(30);
+// where the shop stands: plan (u, v) -> the world
+const site = await ev(() => window.__rb.shopSite("rivet"));
+const P = (u, v) => [site.x0 + u * site.ux + v * site.vx, site.z0 + u * site.uz + v * site.vz];
+const at = (u, v, tu, tv, pitch = 0.1) => { const [x, z] = P(u, v), [tx, tz] = P(tu, tv); return [x, z, Math.atan2(tx - x, tz - z), pitch]; };
+const VIEWS = [
+  ["01-the-front-on-the-avenue", at(9, -12.5, 9.5, 0, 0.2)],
+  ["02-in-at-the-roller-door", at(11, -1.5, 11, 12, 0.08)],
+  ["03-aisle-1-the-tool-wall", at(2.2, 1.6, 2.0, 20, 0.04)],
+  ["04-hammers-saws-and-spanners", at(2.3, 5.2, 0.2, 6.3, 0.02)],
+  ["05-aisle-2-fixings-and-power-tools", at(6.1, 4.6, 6.1, 20, 0.04)],
+  ["06-power-tools-up-close", at(6.3, 8.4, 7.9, 9.3, -0.04)],
+  ["07-bins-of-fixings", at(5.9, 7.2, 4.4, 8.2, -0.08)],
+  ["08-the-main-aisle-and-the-roof", at(11, 3.4, 11, 25, 0.2)],
+  ["09-the-paint-wall", at(19.2, 13.2, 21.7, 14.6, 0.02)],
+  ["10-plumbing-rope-and-chain", at(15.9, 12.7, 14.1, 16.6, 0.0)],
+  ["11-brushes-and-the-garden-aisle", at(15.6, 8.6, 18.5, 7.2, 0.02)],
+  ["12-the-trade-counter", at(11.2, 6.2, 15.9, 1.6, 0.02)],
+  ["13-the-back-wall-and-the-yard-door", at(11, 17.5, 11, 26, 0.06)],
+  ["14-the-yard", at(11, 26.6, 12, 37, 0.14)],
+  ["15-the-racks-under-the-tin-roof", at(14.5, 30.5, 21.2, 34, 0.2)],
+  ["16-the-gate-from-the-ring-street", at(-10.5, 31.5, 0, 30.5, 0.16)],
+  ["17-the-ring-street-side", at(-11, 8, 0, 20, 0.2)],
+];
 const slot = await ev(() => window.__rb.slot()), costs = {};
-for (const [name, x, z, yaw, pitch] of VIEWS) {
-  await ev(([s, x, z, y, p]) => { window.__rb.place(s, x, z); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [slot, x, z, yaw, pitch]);
-  await adv(14);
-  await page.screenshot({ path: join(OUT, `rivet-${name}${TAG}.png`) });
-  const p = await ev(() => window.__rb.perf());
-  costs[name] = { draws: p.draws, triangles: p.triangles };
-}
-// from above: the whole site, then the plan with the roofs off
-for (const [name, cam] of [["14-the-whole-site", [4, 44, -18, -27, 1, -56, 58]], ["15-the-yard-from-above", [-52, 20, -78, -38, 1, -57, 58]]]) {
-  await ev((c) => window.__rb.spectate(c), cam); await adv(6);
+const stand = async (x, z, yaw, pitch) => { await ev(([s, x, z, y, p]) => { window.__rb.place(s, x, z); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [slot, x, z, yaw, pitch]); await adv(30); };
+for (const [name, [x, z, yaw, pitch]] of VIEWS) {
+  await stand(x, z, yaw, pitch);
   await page.screenshot({ path: join(OUT, `rivet-${name}${TAG}.png`) });
   const p = await ev(() => window.__rb.perf()); costs[name] = { draws: p.draws, triangles: p.triangles };
 }
-await ev(() => window.__rb.spectate(null));
 if (!NIGHT) {
-  // ---- can you walk it? in at the roller door, through the hall, out to the yard, out of the gate
-  const go = async (x, z, yaw, ticks) => { await ev(([s, x, z, y]) => { window.__rb.place(s, x, z); window.__rb.look(y, 0); window.__rb.drive({ yaw: y, pitch: 0, mz: 1 }); }, [slot, x, z, yaw]); await adv(ticks); const m = await ev(() => window.__rb.me()); await ev(() => window.__rb.drive({ mz: 0 })); return m; };
-  let m = await go(-5, -46.75, W, 150);
-  check(`in at the roller door and on into the hall (x ${m.x.toFixed(1)})`, m.x < -14);
-  m = await go(-27, -56.6, W, 120);
-  check(`through the hall's roller door into the yard (x ${m.x.toFixed(1)})`, m.x < -32);
-  m = await go(-39.1, -61, Math.PI, 110);
-  check(`out of the yard gate onto the ring street (z ${m.z.toFixed(1)})`, m.z < -66);
-  m = await go(-28.1, -62, Math.PI, 110);
-  check(`out of the trade door onto the ring street (z ${m.z.toFixed(1)})`, m.z < -66);
-  m = await go(-4.5, -55, W, 90);
-  check(`the video shop next door is still solid (x ${m.x.toFixed(1)})`, m.x > -8.0);
-  m = await go(-25, -75, 0, 120);
-  check(`the hall's ring-street wall is solid (z ${m.z.toFixed(1)})`, m.z < -65.0);
-  m = await go(-44, -75, 0, 120);
-  check(`the yard's fence is solid (z ${m.z.toFixed(1)})`, m.z < -65.0);
+  const go = async (u, v, tu, tv, ticks) => { const [x, z, yaw] = at(u, v, tu, tv); await ev(([s, x, z, y]) => { window.__rb.place(s, x, z); window.__rb.look(y, 0); window.__rb.drive({ yaw: y, pitch: 0, mz: 1 }); }, [slot, x, z, yaw]); await adv(ticks); const m = await ev(() => window.__rb.me()); await ev(() => window.__rb.drive({ mz: 0 })); return m; };
+  const uOf = (m) => (m.x - site.x0) * site.ux + (m.z - site.z0) * site.uz, vOf = (m) => (m.x - site.x0) * site.vx + (m.z - site.z0) * site.vz;
+  let m = await go(11, -3, 11, 30, 200);
+  check(`in at the roller door and down the main aisle (${vOf(m).toFixed(1)} m in)`, vOf(m) > 9);
+  m = await go(11, 22, 11, 40, 130);
+  check(`through the back wall's roller door into the yard (${vOf(m).toFixed(1)} m in)`, vOf(m) > 26.5);
+  m = await go(3, 30.5, -9, 30.5, 110);
+  check(`out of the yard gate onto the ring street (${uOf(m).toFixed(1)} m)`, uOf(m) < -1);
+  m = await go(3, 20.4, -9, 20.4, 110);
+  check(`out of the trade door onto the ring street (${uOf(m).toFixed(1)} m)`, uOf(m) < -1);
+  m = await go(-6, 12, 6, 12, 120);
+  check(`the ring-street wall is solid (${uOf(m).toFixed(1)} m)`, uOf(m) < 0);
+  m = await go(-6, 36, 6, 36, 120);
+  check(`the yard's fence is solid (${uOf(m).toFixed(1)} m)`, uOf(m) < 0);
+  m = await go(2.1, 3, 2.1, 6, 40); m = await go(2.1, 8, 9, 8, 90);
+  check(`a run of shelving is solid: you can't walk through aisle 1 into aisle 2 (${uOf(m).toFixed(1)} m)`, uOf(m) < 3.7);
   // ---- the forklift: stand in its lane and wait
-  await ev(([s]) => { window.__rb.place(s, -34.9, -57.0); }, [slot]);
+  { const [x, z] = P(12, 29.2); await ev(([s, x, z]) => { window.__rb.place(s, x, z); }, [slot, x, z]); }
+  const [fx, fz] = P(12, 29.2);
   let hit = false;
-  for (let i = 0; i < 90 && !hit; i++) { await ev(() => window.__rb.skip(15)); const me = await ev(() => window.__rb.me()); hit = !!(me.knocked || me.knockT > 0 || Math.hypot(me.x + 34.9, me.z + 57.0) > 0.6); }
+  for (let i = 0; i < 110 && !hit; i++) { await ev(() => window.__rb.skip(15)); const me = await ev(() => window.__rb.me()); hit = !!(me.knockT > 0 || Math.hypot(me.x - fx, me.z - fz) > 0.6); }
   check("the forklift knocks you flat if you stand in its lane", hit);
-  await adv(4);
-  await page.screenshot({ path: join(OUT, "rivet-16-run-over-by-the-forklift.png") });
-  // ---- the plan, roofs off
+  // ---- from above, roofs off
   await open("&roof=0"); await adv(20);
-  await ev((c) => window.__rb.spectate(c), [-27.8, 52, -54.2, -27.8, 0, -53.6, 50]); await adv(6);
-  await page.screenshot({ path: join(OUT, "rivet-17-the-plan-roofs-off.png") });
+  { const [cx, cz] = P(11, 19.3); await ev((c) => window.__rb.spectate(c), [cx + 0.6 * site.vx, 50, cz + 0.6 * site.vz, cx, 0, cz, 52]); await adv(6); }
+  await page.screenshot({ path: join(OUT, "rivet-18-the-plan-roofs-off.png") });
+  { const [cx, cz] = P(10, 12), [ex, ez] = P(26, -10); await ev((c) => window.__rb.spectate(c), [ex, 17, ez, cx, 0.5, cz, 58]); await adv(6); }
+  await page.screenshot({ path: join(OUT, "rivet-19-the-hall-roofs-off.png") });
 }
 console.log("  view".padEnd(44), "draws", "triangles");
 for (const [name, c] of Object.entries(costs)) console.log("  " + name.padEnd(42), String(c.draws).padEnd(5), String(c.triangles));

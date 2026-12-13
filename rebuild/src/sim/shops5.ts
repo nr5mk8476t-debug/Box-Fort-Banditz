@@ -63,6 +63,8 @@ export const BOLT: ShopPlan = {
     K("tyres", 26.9, 0.5, 0.8, 0.8, 0.7, 1),
     K("drum", 21.5, 11.3, 0.62, 0.62, 0.92, 0), K("drum", 22.2, 11.5, 0.62, 0.62, 0.92, 1), K("drum", 21.8, 12.1, 0.62, 0.62, 0.92, 2),
     K("chest", 14.3, 0.15, 1.5, 0.62, 1.05), K("chest", 22.6, 15.25, 1.6, 0.62, 1.4, 1),
+    // (RB19.1) big things in corners: the compressor, a stack of bumpers, exhausts leaning on the wall
+    K("prop", 8.3, 6.0, 0.7, 1.4, 1.0, 0), K("prop", 21.3, 15.3, 1.2, 0.6, 0.9, 1), K("prop", 27.6, 2.2, 0.4, 1.6, 2.0, 2),
   ],
   loot: [
     // the parts shop

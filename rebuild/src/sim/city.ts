@@ -99,9 +99,9 @@ const STATION_AT = { quarter: 1, id: "police", name: "TRASHINGTON POLICE", w: 24
  * the YARD along the first ring street. It takes the place of four ordinary buildings. The plan: sim/shops4.ts.
  * `x`, `z`: the inside of the plan's front corner (its door faces east); `split`: where its neighbours' lot ends.
  */
-export const RIVET_AT = { id: "rivet", name: "RIVET HARDWARE", x: -8.5, z: -64.6, split: -51.28, strip: { x0: -47.4, x1: -19, z0: -65, z1: -51.3 }, hall: { x0: -31.3, x1: -19, z0: -65, z1: -40 } };
+export const RIVET_AT = { id: "rivet", name: "RIVET HARDWARE", x: -8.5, z: -64.6, rect: { x0: -47.4, x1: -8, z0: -65, z1: -42.4 } }; // (RB19.1, Blake: "take up the whole block that it's already on": one rectangle on the corner of the avenue and the first ring street)
 export const BUILT: ReadonlySet<string> = new Set([...[...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id), STATION_AT.id, RIVET_AT.id]); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
-export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]], [RIVET_AT.id, [26, 12]]]); // (RIVET: the hall-and-yard strip its plot records; the whole plan is checked by the shop tests)
+export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]], [RIVET_AT.id, [34, 17]]]); // (RIVET: the hall-and-yard strip its plot records; the whole plan is checked by the shop tests)
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
   ["museum", "THE DUSTY RELIC"],
@@ -465,14 +465,20 @@ export function buildCity(seed = 350): CityPlan {
   const forts: Fort[] = DISTRICTS.map((q, slot) => ({ slot, x: q.sx * fr * c, z: q.sz * fr * c, r: (CITY.fortsOut - CITY.fortsIn) / 2, gate: { x: q.sx * (CITY.plaza + 1) * c, z: q.sz * (CITY.plaza + 1) * c } }));
   const sr = CITY.plaza - 4;
   const stalls: Stall[] = [{ id: "sell", name: "SELL", x: 0, z: sr }, { id: "buy", name: "BUY", x: sr, z: 0 }, { id: "craft", name: "CRAFT", x: 0, z: -sr }, { id: "scrap", name: "SCRAP", x: -sr, z: 0 }];
-  // ---- RB18: RIVET HARDWARE's site (see RIVET_AT). The four buildings it replaces go; the lot its front stood on
-  //      keeps BELL DELI and LAST STOP VIDEO and gives up its north end.
-  { const R = RIVET_AT, within = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
-    for (let i = plots.length - 1; i >= 0; i--) { const p = plots[i]; if (p.kind !== "shop" && p.kind !== "landmark" && (within(R.strip, p.cx, p.cz) || within(R.hall, p.cx, p.cz))) plots.splice(i, 1); }
-    const lot = plots.find((p) => p.kind !== "shop" && inside(p.poly, -12, -55));
-    if (lot) { lot.poly = clip(lot.poly, 0, -1, -R.split); [lot.cx, lot.cz] = centre(lot.poly); lot.area = areaOf(lot.poly); }
-    const poly: Pt[] = [[R.strip.x0, R.strip.z0], [R.strip.x1, R.strip.z0], [R.strip.x1, R.strip.z1], [R.strip.x0, R.strip.z1]], [cx, cz] = centre(poly);
-    plots.push({ id: R.id, name: R.name, kind: "shop", tier: "low", quarter: "SW", poly, cx, cz, area: areaOf(poly), door: { x: -6.2, z: -46.75 }, floors: 2, faceX: true, cls: "low" }); }
+  // ---- RB18 / RB19.1: RIVET HARDWARE's site (see RIVET_AT): the whole corner. Every ordinary building on it goes; one
+  //      that only overlaps it (the building behind) keeps the part beyond its north wall.
+  { const R = RIVET_AT.rect;
+    for (let i = plots.length - 1; i >= 0; i--) {
+      const p = plots[i];
+      if (p.kind === "shop" || p.kind === "landmark" || p.kind === "station") continue;
+      const xs = p.poly.map((c) => c[0]), zs = p.poly.map((c) => c[1]);
+      if (Math.max(...xs) < R.x0 + 0.5 || Math.min(...xs) > R.x1 - 0.5 || Math.max(...zs) < R.z0 + 0.5 || Math.min(...zs) > R.z1 - 0.5) continue;
+      const rest = clip(p.poly, 0, 1, R.z1);
+      if (rest.length >= 3 && areaOf(rest) > 60) { p.poly = rest; [p.cx, p.cz] = centre(rest); p.area = areaOf(rest); } else plots.splice(i, 1);
+    }
+    // (its corner by the roundabout is cut off, as the block's always was: the pavement curves in there)
+    const poly: Pt[] = [[R.x0, R.z0], [R.x1, R.z0], [R.x1, -45.6], [-19, R.z1], [R.x0, R.z1]], [cx, cz] = centre(poly);
+    plots.push({ id: RIVET_AT.id, name: RIVET_AT.name, kind: "shop", tier: "low", quarter: "SW", poly, cx, cz, area: areaOf(poly), door: { x: -6.2, z: -53.6 }, floors: 2, faceX: true, cls: "low" }); }
   return { plots, forts, stalls, roads, arches, alleys, grounds, bridge, districts: DISTRICTS.map(({ id, name, blurb, sx, sz }) => ({ id, name, blurb, sx, sz })) };
 }
 

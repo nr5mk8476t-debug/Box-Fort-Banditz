@@ -41,6 +41,19 @@ const LOOT: Record<string, () => Kit> = {
   spanner_set: () => { const k = new Kit().box(0.36, 0.025, 0.2, 0, 0.0125, 0, 0xc8261e); for (let i = 0; i < 5; i++) k.box(0.035, 0.02, 0.1 + i * 0.016, -0.13 + i * 0.065, 0.036, 0, 0xc4c8cf); return k; },
   spark_plugs: () => new Kit().box(0.2, 0.1, 0.14, 0, 0.05, 0, 0xf4efe2).box(0.205, 0.04, 0.145, 0, 0.05, 0, 0x1f6fa8).cyl(0.015, 0.05, 0.05, 0.125, 0, 0xc4c8cf),
   impact_wrench: () => new Kit().box(0.09, 0.1, 0.26, 0, 0.19, 0, 0xc8261e).box(0.07, 0.16, 0.08, 0, 0.08, -0.06, 0x22242b).cyl(0.025, 0.07, 0, 0.19, 0.16, 0xc4c8cf, "z").box(0.095, 0.05, 0.1, 0, 0.19, -0.02, 0x22242b),
+  // (RB19.1) RIVET HARDWARE's own
+  paint_tin: () => new Kit().cyl(0.12, 0.24, 0, 0.12, 0, 0xe9e4d8, "y", 1, 10).cyl(0.125, 0.02, 0, 0.245, 0, 0xc4c8cf, "y", 1, 10).box(0.16, 0.14, 0.02, 0, 0.12, 0.115, 0xd9c7a0).box(0.02, 0.02, 0.26, 0, 0.3, 0, 0x8a8f98),
+  cement_bag: () => new Kit().box(0.42, 0.16, 0.62, 0, 0.08, 0, 0xb9b4a8).box(0.43, 0.165, 0.2, 0, 0.08, 0, 0xd0342c).box(0.36, 0.02, 0.5, 0, 0.165, 0, 0xa9a498),
+  timber_plank: () => new Kit().box(0.24, 0.07, 2.4, 0, 0.035, 0, 0xe3c078).box(0.245, 0.072, 0.03, 0, 0.035, 1.19, 0xf0d9a0).box(0.245, 0.072, 0.03, 0, 0.035, -1.19, 0xf0d9a0).box(0.05, 0.072, 0.3, 0.05, 0.036, 0.3, 0xc9955a),
+  fence_post: () => new Kit().cyl(0.065, 1.5, 0, 0.065, 0, 0x8fa86a, "z", 1, 8).cyl(0.045, 0.02, 0, 0.065, 0.75, 0xe9d2a0, "z", 1, 8),
+  wooden_pallet: () => { const k = new Kit(); for (const z of [-0.5, 0, 0.5]) k.box(1.0, 0.09, 0.12, 0, 0.045, z, 0xb5733a); for (const x of [-0.42, -0.2, 0, 0.2, 0.42]) k.box(0.14, 0.03, 1.2, x, 0.105, 0, 0xcfa468); for (const x of [-0.42, 0, 0.42]) k.box(0.14, 0.03, 1.2, x, 0.015, 0, 0xc9955a); return k; },
+  cement_mixer: () => { const k = new Kit(); // a drum on a tilt in a yellow frame, two wheels, a handle, a motor box
+    k.box(0.7, 0.08, 1.0, 0, 0.36, 0, 0xf2bd2c).box(0.08, 0.36, 0.08, -0.3, 0.18, 0.42, 0xf2bd2c).box(0.08, 0.36, 0.08, 0.3, 0.18, 0.42, 0xf2bd2c);
+    k.cyl(0.19, 0.1, -0.38, 0.19, -0.36, 0x1d1c22, "x").cyl(0.19, 0.1, 0.38, 0.19, -0.36, 0x1d1c22, "x");
+    const c = new THREE.CylinderGeometry(0.26, 0.42, 0.62, 10); k.g.add(c, trs(0, 0.86, 0.08, -0.55, 0, 0), { color: C(0xe8792a), flat: true }); c.dispose();
+    const d = new THREE.CylinderGeometry(0.42, 0.3, 0.26, 10); k.g.add(d, trs(0, 0.58, -0.18, -0.55, 0, 0), { color: C(0xc8581f), flat: true }); d.dispose();
+    k.box(0.3, 0.3, 0.26, 0, 0.56, -0.5, 0x34323c).box(0.04, 0.04, 0.5, -0.3, 0.9, -0.66, 0x34323c).box(0.04, 0.04, 0.5, 0.3, 0.9, -0.66, 0x34323c).box(0.64, 0.04, 0.04, 0, 0.9, -0.9, 0x34323c).box(0.04, 0.56, 0.04, -0.3, 0.64, -0.44, 0x34323c).box(0.04, 0.56, 0.04, 0.3, 0.64, -0.44, 0x34323c);
+    return k; },
   number_plate: () => new Kit().box(0.5, 0.12, 0.02, 0, 0.06, 0, 0xf2bd2c).box(0.4, 0.05, 0.024, 0, 0.06, 0, 0x1d1c22),
 };
 /** a stand-in model for a loot id the workshop hasn't made (null: there isn't one, draw the grey box) */

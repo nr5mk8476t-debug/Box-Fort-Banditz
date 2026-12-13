@@ -87,3 +87,12 @@ Questions for Blake after his walk round it:
 3. Should the big banded packs be stealable with a trolley or two people (you said scenery for now)?
 4. The hall's high walls are bare and the neighbours' walls behind the yard are blank: banners, ads, ivy?
 5. Night: floodlights in the yard, or keep it dark for sneaking?
+
+## RIVET HARDWARE, rebuilt bigger (RB19.1, 2026-12-13)
+Blake: "I would prefer the hardware store to just take up the whole block that it's already on". His answers: the
+deli and the video shop move across the avenue; RIVET becomes one big rectangle on the corner; pegboard tool walls, a
+paint wall, bins and bulk, end-of-aisle displays.
+- 22 x 38.6 m: a 540 m2 hall and a 288 m2 yard. Five aisles; the trade counter and the island by the door; a tool
+  wall; the paint wall; a notch at the roundabout corner. Pictures: `screenshots/rb19_1/rivet-*.png` (the plan: 18).
+- BALLS UP SPORTS stands directly across the avenue, so BELL DELI and LAST STOP VIDEO moved one block down the same
+  avenue instead, across the ring street, mirrored. Ask Blake if he would rather they went somewhere else.

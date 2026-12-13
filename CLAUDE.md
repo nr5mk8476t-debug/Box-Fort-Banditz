@@ -315,6 +315,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     carriages, chest and stand-in loot models built in code (`procLoot`). `test/bolt.test.ts` (city only);
     `node tests/rb-bolt-shots.mjs <dir>`; hooks `__rb.shopSite`, `hoists`, `pressHoist`. A long shop (plan wider
     than 24 m) starts at its block's corner and its plot's door is its near end.
+  - **RB19.1 (done): PROPER SHELVING, RIVET takes the whole corner, his calls on the mechanic's.** Blake: "proper
+    shelving, with tools and items on them, I don't want just bland shelves and some random colours". In a `shed`
+    plan the emitter HIDES shelves, racks, crates, benches and counters and `render/stock.ts` (`stockFixture`) draws
+    them: steel shelving stocked by its LABEL (`THEME`: peg, paint, bins, screws, boxed, electric, pipes, coils,
+    garden, bags, trim, ladders, oils, filters, offcuts). Add a label there for a new section; unknown labels get
+    boxed cartons. Stock is `noInk` and leaves a gap round loot. Part shape `hex` = a cheap six-sided cylinder.
+    RIVET is one rectangle now (`RIVET_AT.rect`, 22 x 38.6 m, one `cuts` notch at the roundabout corner); BELL DELI
+    and LAST STOP VIDEO stand across the ring street on the same avenue, built MIRRORED (`cityscene.ts`, `BENCH`).
+    The mechanic's: `HOIST.warn` (the buzzer), a dropped car floors cops and pedestrians too, event `sag`
+    (`Sim.wheelsOn`), `handChases`, fixture kind `prop` (compressor, bumpers, exhausts). WATCH THE BUDGET: RIVET's
+    inside is 76k triangles and the street past it is 695k of 700k.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

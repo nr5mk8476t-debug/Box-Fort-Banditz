@@ -289,8 +289,6 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       if (pl.id === RIVET_AT.id) { // (RB18: its own site, not a strip of a block: see RIVET_AT)
         const s: PlacedShop = { plan: sp, xEast: RIVET_AT.x, zFront: RIVET_AT.z, turn: 3 };
         placed.push(s); emitShop(s, out);
-        // the wedge left between the hall's back corner and the building behind: a lean-to store, so nothing is left over
-        add(prism([[-27.45, -47.75], [-27.45, -42.3], [-31.0, -47.75]].map(([x, z]) => [x, z] as Pt), 0, 4.4, "tin", { solid: true, bold: true, color: 0x4a5560 }));
         continue;
       }
       { const yard = inset(pl.poly, -1.6), back = pl.cz < 0 ? b.z0 + 0.5 : b.z1 - 0.5; // (so the strip round a shop reads as its service yard, not as left-over paving)
@@ -304,7 +302,15 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
       continue;
     }
     // (RB17 stage C) the benchmark block: BELL DELI, LAST STOP VIDEO and RIVET HARDWARE, in the new art direction
-    if (BENCH_ON && pl.kind !== "landmark" && inside(pl.poly, BENCH.x, BENCH.z)) { benchBlock(bounds(pl.poly), add, prism, pools, rng, true); continue; }
+    // (RB19.1: RIVET HARDWARE took their corner, so the pair stand one block down the same avenue, across the ring
+    //  street: the same two buildings MIRRORED, so the deli still has the corner and the tape still hangs over the avenue)
+    if (BENCH_ON && pl.kind !== "landmark" && inside(pl.poly, BENCH.x, BENCH.z)) {
+      const b = bounds(pl.poly), M = b.z0 + b.z1, mine: { x: number; z: number; r: number }[] = [];
+      const flip = (p: Part) => { p.z = M - p.z; if (p.shape === "sign") p.ry = Math.PI - (p.ry ?? 0); else { if (p.ry) p.ry = -p.ry; if (p.rx) p.rx = -p.rx; } if (p.poly) p.poly = (p.poly as Pt[]).map(([x, z]) => [x, M - z] as Pt).reverse(); add(p); };
+      benchBlock(b, flip, prism, mine, rng, true);
+      for (const q of mine) pools.push({ x: q.x, z: M - q.z, r: q.r });
+      continue;
+    }
     const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {

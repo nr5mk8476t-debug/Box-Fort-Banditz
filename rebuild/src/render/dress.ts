@@ -6,6 +6,7 @@
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
+import { stockFixture, pegTools, type Tools } from "./stock.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
 /** Each shop's own colours: the wall and trim you know it by from across the street. */
@@ -45,9 +46,25 @@ function pb(s: PlacedShop, u: number, v: number, w: number, d: number, y0: numbe
 }
 const shade = (hex: number, k: number) => { const r = Math.min(255, Math.round(((hex >> 16) & 255) * k)), g = Math.min(255, Math.round(((hex >> 8) & 255) * k)), b = Math.min(255, Math.round((hex & 255) * k)); return (r << 16) | (g << 8) | b; };
 
+/** what render/stock.ts draws with: boxes and round things in this shop's plan coordinates */
+function toolsFor(s: PlacedShop): Tools {
+  return {
+    box: (u, v, w, d, y, h, color, o) => pb(s, u, v, w, d, y, h, color, o),
+    round: (u, v, y, dia, len, color, axis = "y", o = {}, six = false) => { const [x, z] = toWorld(s, u, v); parts.push(P(six ? "hex" : "cyl", x, lift + y, z, dia, len, dia, color, { ...(axis === "u" ? { rz: Math.PI / 2 } : axis === "v" ? { rx: Math.PI / 2 } : {}), ...(lift ? { layer: "roof" as const } : {}), ...o })); },
+  };
+}
 function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
   const along = f.w >= f.d, len = along ? f.w : f.d, deep = along ? f.d : f.w;
   const rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k);
+  // (RB19.1) in a shed the shelving, dump bins and counters are real furniture with real stock: render/stock.ts
+  if (s.plan.shed && stockFixture(toolsFor(s), s, f, n, id.trim)) return;
+  if (s.plan.shed && (f.kind === "bench" || f.kind === "table")) { // a workbench: a steel frame, a thick top, a shelf underneath with boxes on
+    for (const [a, b] of [[0.04, 0.04], [f.w - 0.12, 0.04], [0.04, f.d - 0.12], [f.w - 0.12, f.d - 0.12]]) pb(s, f.u + a, f.v + b, 0.08, 0.08, 0, f.h - 0.06, 0x3f4652);
+    pb(s, f.u + 0.06, f.v + 0.06, f.w - 0.12, f.d - 0.12, 0.22, 0.04, 0x5a6472, { noInk: true });
+    for (let i = 0, c = Math.floor(len / 0.6); i < c; i++) { if (rnd(i * 3) < 0.3) continue; const a = 0.2 + i * 0.6; if (along) pb(s, f.u + a, f.v + 0.14, 0.4, f.d - 0.3, 0.26, 0.2 + rnd(i) * 0.14, [0xc9a274, 0xd0342c, 0x34323c][i % 3], { noInk: true }); else pb(s, f.u + 0.14, f.v + a, f.w - 0.3, 0.4, 0.26, 0.2 + rnd(i) * 0.14, [0xc9a274, 0xd0342c, 0x34323c][i % 3], { noInk: true }); }
+    pb(s, f.u - 0.04, f.v - 0.04, f.w + 0.08, f.d + 0.08, f.h - 0.07, 0.07, s.plan.id === "bolt" ? 0x6a707a : 0xc9a06a);
+    return;
+  }
   if (f.kind === "tyrerack") { // a tyre rack: steel uprights, two rails a level, tyres standing in a row up top (the ones you can take are below)
     for (let a = 0; a <= len; a += len / 3) { const b = Math.min(len - 0.08, a); if (along) pb(s, f.u + b, f.v + 0.05, 0.08, deep - 0.1, 0, f.h, 0x4a4f58); else pb(s, f.u + 0.05, f.v + b, deep - 0.1, 0.08, 0, f.h, 0x4a4f58); }
     for (const y of [0.45, 1.4]) for (const o of [0.12, deep - 0.18]) { if (along) pb(s, f.u, f.v + o, f.w, 0.06, y, 0.06, 0x4a4f58, { noInk: true }); else pb(s, f.u + o, f.v, 0.06, f.d, y, 0.06, 0x4a4f58, { noInk: true }); }
@@ -69,6 +86,21 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
     parts.push(P("cyl", x, f.h + 0.01, z, f.w - 0.06, 0.02, f.w - 0.06, shade(col, 0.6), { noInk: true }));
     if (f.style === 1) { parts.push(P("cone", x + 0.1, f.h + 0.16, z, 0.3, 0.24, 0.3, 0xf2bd2c, { rx: Math.PI })); }
     else pb(s, f.u + 0.14, f.v + 0.2, 0.3, 0.2, f.h + 0.02, 0.05, 0x34323c, { noInk: true }); // (a rag)
+  } else if (f.kind === "prop") {
+    const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2), ax = along ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 };
+    if (f.style === 1) { // a stack of bumpers, none of them straight
+      for (let i = 0, c = Math.round(f.h / 0.2); i < c; i++) { const col = [0x1d1c22, 0xc4c8cf, 0xc8261e, 0x34323c, 0x1c2f6b][i % 5], o = (rnd(i) - 0.5) * 0.14;
+        if (along) { pb(s, f.u + o, f.v + 0.06, f.w, f.d - 0.2, i * 0.2, 0.17, col); pb(s, f.u + o, f.v + f.d - 0.16, 0.16, 0.16, i * 0.2, 0.17, col, { noInk: true }); pb(s, f.u + o + f.w - 0.16, f.v + f.d - 0.16, 0.16, 0.16, i * 0.2, 0.17, col, { noInk: true }); }
+        else { pb(s, f.u + 0.06, f.v + o, f.w - 0.2, f.d, i * 0.2, 0.17, col); } }
+    } else if (f.style === 2) { // exhaust pipes and a silencer, leaning on the wall
+      for (let i = 0; i < 4; i++) { const a = (along ? f.w : f.d) * (0.14 + i * 0.24), [px, pz] = along ? toWorld(s, f.u + a, f.v + f.d / 2) : toWorld(s, f.u + f.w / 2, f.v + a);
+        parts.push(P("hex", px, f.h * 0.5 - i * 0.06, pz, 0.08 + (i % 2) * 0.03, f.h - i * 0.14, 0.08 + (i % 2) * 0.03, i % 2 ? 0x8a8f98 : 0x6a5a48, { rz: along ? 0 : (f.u > s.plan.W / 2 ? -0.14 : 0.14), rx: along ? 0.14 : 0, noInk: i > 1 })); if (i === 1) parts.push(P("hex", px, f.h * 0.34, pz, 0.2, 0.5, 0.2, 0x8a8f98, { rz: along ? 0 : (f.u > s.plan.W / 2 ? -0.14 : 0.14) })); }
+    } else { // the compressor: a red tank on wheels, its motor and a guard on top, a yellow hose coiled beside it
+      parts.push(P("cyl", x, 0.42, z, 0.5, len - 0.2, 0.5, 0xc8261e, ax)); 
+      for (const e of [-1, 1]) { const [wx, wz] = along ? toWorld(s, f.u + f.w / 2 + e * (len / 2 - 0.3), f.v + f.d / 2) : toWorld(s, f.u + f.w / 2, f.v + f.d / 2 + e * (len / 2 - 0.3)); parts.push(P("cyl", wx, 0.1, wz, 0.2, deep + 0.06, 0.2, 0x1d1c22, along ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 })); }
+      pb(s, f.u + f.w / 2 - 0.2, f.v + f.d / 2 - 0.3, 0.4, 0.42, 0.66, 0.26, 0x34323c); pb(s, f.u + f.w / 2 - 0.16, f.v + f.d / 2 + 0.16, 0.32, 0.3, 0.66, 0.3, 0x4a4f58); pb(s, f.u + f.w / 2 - 0.02, f.v + f.d / 2 - 0.5, 0.04, 0.04, 0.6, 0.4, 0x8a8f98, { noInk: true }); pb(s, f.u + f.w / 2 - 0.06, f.v + f.d / 2 - 0.54, 0.12, 0.12, 0.96, 0.12, 0xf4efe2, { noInk: true });
+      const [hx, hz] = toWorld(s, f.u + f.w + 0.28, f.v + f.d - 0.3); parts.push(P("hex", hx, 0.06, hz, 0.5, 0.1, 0.5, 0xf2bd2c)); parts.push(P("hex", hx, 0.07, hz, 0.24, 0.11, 0.24, 0x8b8e94, { noInk: true }));
+    }
   } else if (f.kind === "chest") { // a roller tool chest: red, a stack of drawers with steel pulls, casters, a black top buried in bits
     const base = 0.14, tall = f.style ? 0.92 : f.h - base;
     pb(s, f.u, f.v, f.w, f.d, base, tall, 0xb3221b, { bold: true });
@@ -158,6 +190,14 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
     });
   } else if (f.kind === "pack") { // banded packs stacked on bearers: the layers, the straps, and what the ends show
     const st = f.style ?? 0, dark = shade(PACK_COLOUR[st], 0.62);
+    if (st === 5) { // a pallet of boxed stock, wrapped: the cartons' seams, a band of tape, a price card
+      pb(s, f.u - 0.04, f.v - 0.04, f.w + 0.08, f.d + 0.08, 0, 0.14, 0xb5733a);
+      for (let y = 0.44; y < f.h - 0.05; y += 0.3) pb(s, f.u - 0.012, f.v - 0.012, f.w + 0.024, f.d + 0.024, y, 0.02, 0x8a6a44, { noInk: true });
+      for (const k of [0.33, 0.66]) { pb(s, f.u + f.w * k - 0.01, f.v - 0.014, 0.02, f.d + 0.028, 0.14, f.h - 0.14, 0x8a6a44, { noInk: true }); pb(s, f.u - 0.014, f.v + f.d * k - 0.01, f.w + 0.028, 0.02, 0.14, f.h - 0.14, 0x8a6a44, { noInk: true }); }
+      pb(s, f.u - 0.016, f.v - 0.016, f.w + 0.032, f.d + 0.032, f.h * 0.55, 0.07, 0xd0342c, { noInk: true });
+      pb(s, f.u + 0.1, f.v + 0.1, f.w - 0.2, f.d - 0.2, f.h, 0.16, 0xc9a274);
+      return;
+    }
     if (st === 4) { // a pallet of cement bags
       pb(s, f.u - 0.04, f.v - 0.04, f.w + 0.08, f.d + 0.08, 0, 0.14, 0xb5733a);
       for (let y = 0.34; y < f.h - 0.05; y += 0.2) { pb(s, f.u - 0.012, f.v - 0.012, f.w + 0.024, f.d + 0.024, y, 0.02, 0x8a857a, { noInk: true }); }
@@ -265,7 +305,7 @@ function dressShed(s: PlacedShop, id: Identity) {
   if (p.id === "bolt") boltDress(s, sign, cyl);
   if (p.id === "rivet") {
   // ---- the avenue front: the stepped parapet with a dark coping on each step, the sign, the roller door, the window, THE GIANT SPANNER
-  const door = p.doors[0], zm = door.at, a0 = 13.4, a1 = p.W + WALL_T, O = -WALL_T;
+  const door = p.doors[0], zm = door.at, a0 = -WALL_T, a1 = (p.cuts?.find((c) => c.v === 0 && c.u > 0)?.u ?? p.W) + WALL_T, O = -WALL_T;
   pb(s, a0 - 0.05, O - 0.2, a1 - a0 + 0.1, 1.4, H, 0.5, TEAL, { ...R, bold: true });
   pb(s, zm - 3.3, O - 0.2, 6.6, 1.4, H + 0.5, 0.75, TEAL, { ...R, bold: true }); pb(s, zm - 1.8, O - 0.2, 3.6, 1.4, H + 1.25, 0.6, TEAL, { ...R, bold: true });
   for (const [y, a, b] of [[H + 0.5, a0 - 0.1, zm - 3.3], [H + 0.5, zm + 3.3, a1 + 0.1], [H + 1.25, zm - 3.4, zm - 1.8], [H + 1.25, zm + 1.8, zm + 3.4], [H + 1.85, zm - 1.9, zm + 1.9]]) pb(s, a, O - 0.28, b - a, 1.53, y, 0.12, TEAL_D, R);
@@ -275,19 +315,23 @@ function dressShed(s: PlacedShop, id: Identity) {
   pb(s, door.at - door.w / 2 - 0.1, O - 0.12, door.w + 0.2, 0.5, 2.95, 0.42, STEEL); // the door, rolled up into its box
   for (let k = 0; k < 3; k++) pb(s, door.at - door.w / 2, O - 0.14, door.w, 0.02, 3.0 + k * 0.11, 0.045, 0x5a5f68, { noInk: true });
   for (const k of [-1, 1]) { const u = door.at + k * (door.w / 2 + 0.07); pb(s, u - 0.07, O - 0.08, 0.14, 0.3, 0, 2.95, 0x5a5f68); for (let i = 0; i < 4; i++) cyl(u + k * 0.3, O - 0.22, 0.13 + i * 0.26, 0.3, 0.26, i % 2 ? INKY : 0xf2bd2c, { noInk: i > 0 }); }
-  { const u0 = a0 + 0.55, u1 = door.at - door.w / 2 - 0.55, y0 = 1.0, y1 = 3.0, [x, z] = toWorld(s, (u0 + u1) / 2, O - 0.05); // the workshop window: small panes in an iron grid
+  for (const [u0, u1] of [[a0 + 1.3, door.at - door.w / 2 - 0.9], [door.at + door.w / 2 + 0.9, a1 - 1.3]]) { // the workshop windows either side: small panes in an iron grid
+    const y0 = 1.0, y1 = 3.0, [x, z] = toWorld(s, (u0 + u1) / 2, O - 0.05), bars = Math.round((u1 - u0) / 0.8);
     parts.push(P("box", x, (y0 + y1) / 2, z, u1 - u0, y1 - y0, 0.1, 0xffffff, { noInk: true, pat: 16, data: [0.37, 0, 0.2] }));
     pb(s, u0 - 0.12, O - 0.14, u1 - u0 + 0.24, 0.14, y1, 0.16, TEAL_D); pb(s, u0 - 0.14, O - 0.3, u1 - u0 + 0.28, 0.3, y0 - 0.14, 0.14, 0x9a9488);
-    for (let k = 0; k <= 3; k++) pb(s, u0 + ((u1 - u0) * k) / 3 - 0.04, O - 0.16, 0.08, 0.08, y0, y1 - y0, 0x2a2e36, { noInk: true });
+    for (let k = 0; k <= bars; k++) pb(s, u0 + ((u1 - u0) * k) / bars - 0.04, O - 0.16, 0.08, 0.08, y0, y1 - y0, 0x2a2e36, { noInk: true });
     for (let k = 1; k < 3; k++) pb(s, u0, O - 0.16, u1 - u0, 0.08, y0 + ((y1 - y0) * k) / 3 - 0.04, 0.08, 0x2a2e36, { noInk: true }); }
-  { const su = p.W - 2.0, sv = O - 1.5, sy = 4.3; // the spanner: on an iron arm over the pavement, above head height
+  // hanging over each aisle as you come in: its number on a blue board
+  [2.1, 6.1, 11.0, 16.2].forEach((u, k) => { pb(s, u - 0.8, 5.0, 1.6, 0.06, 3.45, 0.6, 0x1f4fa8, R); for (const e of [-0.6, 0.6]) pb(s, u + e - 0.01, 5.02, 0.02, 0.02, 4.05, H - 5.15, INKY, { ...R, noInk: true });
+    sign(u, 4.98, 3.75, 1.4, 0.46, 0, "AISLE " + (k + 1), "#1f4fa8", "#f4efe2"); sign(u, 5.08, 3.75, 1.4, 0.46, Math.PI, "AISLE " + (k + 1), "#1f4fa8", "#f4efe2"); });
+  { const su = a1 - 2.4, sv = O - 1.5, sy = 4.3; // the spanner: on an iron arm over the pavement, above head height
     pb(s, su - 0.06, sv - 0.3, 0.12, 1.8, sy + 0.72, 0.12, INKY); for (const o of [-0.55, 0.55]) pb(s, su + o - 0.02, sv - 0.02, 0.04, 0.04, sy + 0.14, 0.58, INKY, { noInk: true });
     pb(s, su - 1.0, sv - 0.07, 2.0, 0.14, sy - 0.14, 0.28, ORANGE, { bold: true });
     for (const k of [-1, 1]) pb(s, su - 1.5, sv - 0.07, 0.65, 0.14, sy + k * 0.3 - 0.13, 0.26, ORANGE, { bold: true });
     pb(s, su - 1.02, sv - 0.07, 0.22, 0.14, sy - 0.4, 0.8, ORANGE, { bold: true });
     cyl(su + 1.22, sv, sy, 0.78, 0.14, ORANGE, { rx: Math.PI / 2, bold: true }); cyl(su + 1.22, sv, sy, 0.36, 0.16, TEAL_D, { rx: Math.PI / 2, noInk: true }); }
   // ---- the end wall by the roundabout: the name painted big on it
-  sign(p.W + WALL_T + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
+  sign(a1 + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
   // ---- the ring-street side: the name again, the trade door under its canopy, and the yard's gantry over the gate
   sign(-WALL_T - 0.03, 15.0, 4.5, 6.4, 1.25, Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
   { const d = p.doors[1]; pb(s, -WALL_T - 1.3, d.at - d.w / 2 - 0.3, 1.3, d.w + 0.6, 2.45, 0.16, ORANGE, { bold: true });
@@ -298,9 +342,9 @@ function dressShed(s: PlacedShop, id: Identity) {
     pb(s, -WALL_T - 0.06, g0 - 0.3, 0.3, g.w + 0.6, 3.5, 0.9, ORANGE, { bold: true });
     sign(-WALL_T - 0.08, g.at, 3.95, 4.0, 0.62, Math.PI / 2, "TIMBER", "#c8581f", "#f4efe2", true);
     // the gate itself, slid open along the inside of the fence
-    pb(s, 0.1, g0 - g.w - 0.1, 0.06, g.w, 0.1, 0.06, DARK); pb(s, 0.1, g0 - g.w - 0.1, 0.06, g.w, FENCE_H - 0.3, 0.06, DARK);
-    for (let k = 0; k <= 8; k++) pb(s, 0.1, g0 - g.w - 0.1 + (g.w - 0.06) * (k / 8), 0.05, 0.05, 0.1, FENCE_H - 0.4, DARK, { noInk: k % 4 > 0 });
-    for (const k of [0, 1]) cyl(0.13, g0 - g.w + 0.3 + k * (g.w - 0.8), 0.1, 0.2, 0.07, INKY, { rz: Math.PI / 2 }); }
+    pb(s, 0.1, g1 + 0.1, 0.06, g.w, 0.1, 0.06, DARK); pb(s, 0.1, g1 + 0.1, 0.06, g.w, FENCE_H - 0.3, 0.06, DARK);
+    for (let k = 0; k <= 8; k++) pb(s, 0.1, g1 + 0.1 + (g.w - 0.06) * (k / 8), 0.05, 0.05, 0.1, FENCE_H - 0.4, DARK, { noInk: k % 4 > 0 });
+    for (const k of [0, 1]) cyl(0.13, g1 + 0.5 + k * (g.w - 0.8), 0.1, 0.2, 0.07, INKY, { rz: Math.PI / 2 }); }
   }
   // ---- the yard: tin roofs on posts over the racks, and a lamp on a pole
   for (const f of p.fixtures) if (f.kind === "lumber") {
@@ -364,7 +408,7 @@ function boltDress(s: PlacedShop, sign: (u: number, v: number, y: number, w: num
   });
   // the back wall over the bench: a pegboard of tools, then a wall of little parts bins
   pb(s, 9.3, p.D - 0.05, 2.6, 0.05, 1.2, 1.3, 0xb89a6a);
-  for (let i = 0; i < 9; i++) pb(s, 9.5 + (i % 5) * 0.48, p.D - 0.075, [0.08, 0.3, 0.1, 0.24, 0.06][i % 5], 0.03, 1.36 + Math.floor(i / 5) * 0.56 + (i % 2) * 0.1, [0.4, 0.12, 0.34, 0.1, 0.44][i % 5], [DARK, RED, STEEL, DARK, 0xf2bd2c][i % 5], { noInk: true });
+  pegTools(toolsFor(s), 9.3, p.D - 0.05, 2.6, 1.3, 2); // (RB19.1: real tools on it)
   for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) pb(s, 12.2 + i * 0.4, p.D - 0.2, 0.34, 0.2, 1.22 + j * 0.3, 0.22, [RED, 0x1f6fa8, 0xf2bd2c, RED, STEEL][(i + j * 2) % 5], { noInk: true });
   pb(s, 12.1, p.D - 0.06, 3.3, 0.06, 1.16, 1.3, 0x4a4f58);
   sign(24.2, p.D - 0.03, 2.55, 4.6, 0.6, 0, "YOU BEND IT, WE MEND IT", "#c8261e", "#f4efe2");
@@ -379,6 +423,33 @@ function boltDress(s: PlacedShop, sign: (u: number, v: number, y: number, w: num
   { const c = p.centre, u = c.u + 1.05, v = c.v - 0.1;
     pb(s, u - 0.07, v - 0.07, 0.14, 0.14, 0, 2.1, 0xf2bd2c); pb(s, u - 0.9, v - 0.75, 1.0, 0.1, 0, 0.1, 0xf2bd2c); pb(s, u - 0.9, v + 0.65, 1.0, 0.1, 0, 0.1, 0xf2bd2c); pb(s, u - 0.05, v - 0.75, 0.1, 1.5, 0, 0.1, 0xf2bd2c);
     pb(s, c.u - 0.1, v - 0.05, u - c.u + 0.1, 0.1, 2.0, 0.12, 0xf2bd2c, { bold: true }); pb(s, c.u - 0.02, v - 0.02, 0.04, 0.04, 1.3, 0.72, INKY, { noInk: true }); pb(s, c.u - 0.06, v - 0.06, 0.12, 0.12, 1.2, 0.12, STEEL); }
+  // ---- (RB19.1) THE WORKING BENCH: a grinder, an open toolbox with its tools out, sockets on a rail, half a gearbox, a rag, a mug, a radio
+  { const y = 0.95, v0 = p.D - 0.72, bx = (u: number, v: number, w: number, d: number, yy: number, h: number, c: number, ink = false) => pb(s, u, v, w, d, yy, h, c, ink ? {} : { noInk: true });
+    bx(10.3, v0, 0.26, 0.2, y, 0.16, 0x1f4fa8, true); for (const e of [-0.19, 0.19]) cyl(10.43 + e, v0 + 0.1, y + 0.12, 0.2, 0.05, 0x8a8f98, { rz: Math.PI / 2 }); bx(10.34, v0 - 0.05, 0.18, 0.05, y, 0.03, INKY);
+    bx(11.1, v0 - 0.02, 0.5, 0.26, y, 0.16, RED, true); bx(11.1, v0 + 0.22, 0.5, 0.05, y + 0.16, 0.24, RED, true); bx(11.14, v0 + 0.02, 0.42, 0.18, y + 0.16, 0.012, INKY);
+    for (let i = 0; i < 5; i++) bx(11.66 + i * 0.13, v0 - 0.12 + (i % 2) * 0.1, 0.035, 0.24 + (i % 3) * 0.05, y, 0.02, i % 2 ? STEEL : 0xc4c8cf);
+    bx(12.5, v0 + 0.3, 0.9, 0.05, y, 0.04, INKY); for (let i = 0; i < 8; i++) cyl(12.58 + i * 0.11, v0 + 0.325, y + 0.07, 0.045 + i * 0.006, 0.07, 0xc4c8cf, { noInk: true });
+    cyl(13.4, v0 + 0.05, y + 0.16, 0.34, 0.3, 0x6a707a, { rz: Math.PI / 2 }); bx(13.52, v0 - 0.08, 0.3, 0.26, y, 0.22, 0x5b6068, true); cyl(13.2, v0 + 0.05, y + 0.16, 0.12, 0.16, 0xc4c8cf, { rz: Math.PI / 2, noInk: true }); cyl(13.9, v0 - 0.1, y + 0.03, 0.14, 0.06, 0x8a8f98, { noInk: true });
+    bx(12.5, v0 - 0.1, 0.34, 0.24, y, 0.025, 0xd9c7a0); bx(14.2, v0 + 0.12, 0.3, 0.14, y, 0.18, 0x2a2c33, true); bx(14.22, v0 + 0.1, 0.12, 0.012, y + 0.05, 0.08, 0x8a8f98); bx(14.46, v0 + 0.18, 0.012, 0.012, y + 0.18, 0.3, STEEL);
+    cyl(14.75, v0 - 0.05, y + 0.055, 0.09, 0.11, 0xf4efe2, { noInk: true }); bx(14.8, v0 - 0.07, 0.04, 0.03, y + 0.03, 0.06, 0xf4efe2); }
+  // ---- on the floor: a trolley jack, axle stands, a creeper board, a drain pan with a puddle in it
+  { const jack = (u: number, v: number) => { pb(s, u, v, 0.3, 0.7, 0.04, 0.14, RED); pb(s, u + 0.06, v + 0.5, 0.18, 0.18, 0.18, 0.05, 0x8a8f98, { noInk: true }); const [x, z] = toWorld(s, u + 0.15, v - 0.3); parts.push(P("box", x, 0.5, z, 0.035, 1.0, 0.035, INKY, { rx: 0.6, noInk: true })); for (const e of [0, 0.26]) { const [wx, wz] = toWorld(s, u + 0.02 + e, v + 0.1); parts.push(P("hex", wx, 0.05, wz, 0.1, 0.05, 0.1, INKY, { rz: Math.PI / 2, noInk: true })); } };
+    const stand = (u: number, v: number) => { const [x, z] = toWorld(s, u, v); parts.push(P("cone", x, 0.17, z, 0.34, 0.34, 0.34, 0xf2bd2c)); parts.push(P("hex", x, 0.4, z, 0.06, 0.2, 0.06, STEEL, { noInk: true })); pb(s, u - 0.07, v - 0.03, 0.14, 0.06, 0.48, 0.03, STEEL, { noInk: true }); };
+    jack(15.6, 9.7); stand(23.2, 9.6); stand(25.9, 9.5); stand(19.5, 3.4);
+    pb(s, 17.9, 10.4, 0.5, 1.05, 0.07, 0.04, INKY); pb(s, 17.94, 11.2, 0.42, 0.22, 0.11, 0.07, RED, { noInk: true }); for (const [du, dv] of [[0.04, 0.1], [0.4, 0.1], [0.04, 0.9], [0.4, 0.9]]) { const [x, z] = toWorld(s, 17.9 + du + 0.03, 10.4 + dv); parts.push(P("hex", x, 0.035, z, 0.07, 0.05, 0.07, 0x4a4f58, { rz: Math.PI / 2, noInk: true })); }
+    cyl(11.9, 5.3, 0.06, 0.6, 0.12, INKY, {}); cyl(11.9, 5.3, 0.125, 0.5, 0.01, 0x3a2a14, { noInk: true }); }
+  // ---- on the walls: a tyre-size chart, the calendar (tractors), number plates nailed up, a clock, fan belts on hooks, first aid, warnings
+  { const R0 = p.W - 0.02, L0 = 8.27; // (the right wall, facing in; the partition's workshop side)
+    pb(s, R0 - 0.02, 5.0, 0.03, 1.5, 1.2, 1.3, 0xf4efe2, { noInk: true }); pb(s, R0 - 0.03, 5.0, 0.03, 1.5, 2.34, 0.16, 0x16284d, { noInk: true }); for (let i = 0; i < 6; i++) { pb(s, R0 - 0.035, 5.12, 0.02, 0.34, 1.32 + i * 0.16, 0.07, INKY, { noInk: true }); pb(s, R0 - 0.035, 5.58, 0.02, 0.8, 1.34 + i * 0.16, 0.03, 0x8a8f98, { noInk: true }); }
+    [[RED, 0xf2bd2c], [0xf4efe2, INKY], [0xf2bd2c, INKY], [0xf4efe2, 0x1f6fa8], [0xf2bd2c, INKY]].forEach(([bg, fg], i) => { pb(s, R0 - 0.02, 7.0 + (i % 3) * 0.62, 0.02, 0.52, 1.5 + Math.floor(i / 3) * 0.2 + (i % 2) * 0.03, 0.13, bg, { noInk: true }); pb(s, R0 - 0.026, 7.07 + (i % 3) * 0.62, 0.02, 0.38, 1.535 + Math.floor(i / 3) * 0.2 + (i % 2) * 0.03, 0.06, fg, { noInk: true }); });
+    for (let i = 0; i < 4; i++) { const [x, z] = toWorld(s, R0 - 0.05, 14.9 + i * 0.22); parts.push(P("hex", x, 2.0 - (i % 2) * 0.12, z, 0.5 + (i % 3) * 0.12, 0.03, 0.2, INKY, { rz: Math.PI / 2, noInk: true })); pb(s, R0 - 0.08, 14.88 + i * 0.22, 0.08, 0.03, 2.28, 0.03, STEEL, { noInk: true }); }
+    // the calendar: this month's tractor
+    pb(s, L0, 5.9, 0.02, 0.6, 1.3, 0.9, 0xf4efe2, { noInk: true }); pb(s, L0 + 0.006, 5.95, 0.02, 0.5, 1.72, 0.42, 0x9bd0e8, { noInk: true }); pb(s, L0 + 0.012, 6.05, 0.02, 0.3, 1.8, 0.14, 0x2f8f4e, { noInk: true }); pb(s, L0 + 0.012, 6.22, 0.02, 0.1, 1.94, 0.1, 0x2f8f4e, { noInk: true });
+    for (const [dv, r] of [[0.1, 0.16], [0.3, 0.1]]) { const [x, z] = toWorld(s, L0 + 0.03, 6.0 + dv); parts.push(P("hex", x, 1.76 + r / 2, z, r, 0.02, r, INKY, { rz: Math.PI / 2, noInk: true })); }
+    for (let i = 0; i < 12; i++) pb(s, L0 + 0.008, 5.96 + (i % 4) * 0.125, 0.02, 0.09, 1.36 + Math.floor(i / 4) * 0.11, 0.07, i === 6 ? RED : 0xd9d2c0, { noInk: true });
+    pb(s, L0, 7.6, 0.14, 0.4, 1.5, 0.36, 0xf4efe2); pb(s, L0 + 0.142, 7.76, 0.01, 0.08, 1.56, 0.24, 0x2f8f4e, { noInk: true }); pb(s, L0 + 0.142, 7.68, 0.01, 0.24, 1.64, 0.08, 0x2f8f4e, { noInk: true }); // first aid
+    { const [x, z] = toWorld(s, L0 + 0.03, 14.6); parts.push(P("cyl", x, 2.5, z, 0.46, 0.04, 0.46, 0xf4efe2, { rz: Math.PI / 2 })); pb(s, L0 + 0.055, 14.59, 0.01, 0.02, 2.5, 0.17, INKY, { noInk: true }); pb(s, L0 + 0.055, 14.6, 0.01, 0.13, 2.49, 0.02, INKY, { noInk: true }); } // the clock: ten to three, always
+    for (const v of [9.4, 10.2]) { const [x, z] = toWorld(s, L0 + 0.02, v); parts.push(P("box", x, 2.0, z, 0.02, 0.4, 0.4, 0xf2bd2c, { rx: Math.PI / 4, noInk: true })); pb(s, L0 + 0.03, v - 0.02, 0.01, 0.04, 1.95, 0.16, INKY, { noInk: true }); pb(s, L0 + 0.03, v - 0.02, 0.01, 0.04, 1.86, 0.04, INKY, { noInk: true }); } }
   // a vice on the bench, a strip of posters in the parts shop
   pb(s, 9.5, p.D - 0.75, 0.3, 0.2, 0.98, 0.2, 0x1f4fa8); pb(s, 9.56, p.D - 0.8, 0.18, 0.34, 1.1, 0.06, STEEL, { noInk: true });
   for (let i = 0; i < 3; i++) pb(s, 1.0 + i * 2.2, 8.55, 1.3, 0.03, 1.5, 0.9, [RED, 0xf2bd2c, 0x1f6fa8][i], { noInk: true });

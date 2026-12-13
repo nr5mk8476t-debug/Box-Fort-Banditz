@@ -2,6 +2,47 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB19.1: proper shelving, a bigger RIVET HARDWARE, and Blake's calls on the mechanic's (2026-12-13)
+
+Blake: "refine the hardware store and mechanics... I would prefer the hardware store to just take up the whole block
+that it's already on, please implement more detail, clutter, please implement proper shelving, with tools and items on
+them, I don't want just bland shelves and some random colours on them." And on the mechanic's: a quick buzzer then the
+drop; a dropped car flattens anyone; the car sags when its fourth wheel goes; the mechanic chases you.
+- **Proper shelving** (`render/stock.ts`). In the hardware store and the mechanic's a shelf is steel shelving now (a
+  plinth, end panels, a spine, boards with price strips, a blue header) and every section is stocked with things you
+  can name, chosen by its sign: hammers, saws, spanners, screwdrivers, pliers, tape measures, levels and mallets hung
+  on pegboard; paint tins with colour swatches and big tubs on top; tilted bins of fixings; boxes of screws; boxed
+  power tools and a row of display drills; cable reels; pipes stood on end and trays of elbows; coils of rope, hose
+  and chain; watering cans, pots, buckets and seed; bags of cement and compost; ladders; timber trim; oil bottles and
+  five-litre cans; filters. The stock leaves a gap round anything you can take. Dump bins with price cards, pallets
+  of boxed stock, counters with a till, a bell and paperwork, and workbenches with a shelf underneath are real too.
+- **RIVET HARDWARE takes the whole corner:** one building 22 x 38.6 m (a 540 m2 hall, 2.4 ordinary shops, and a
+  288 m2 yard). Five straight aisles under numbered banners, a tool wall down one side, the paint wall and the
+  offcuts down the other, the trade counter by the door, the island, the yard door in the back wall. Its corner by
+  the roundabout is stepped back, because the pavement curves in there. Its own loot has stand-in models now.
+- **BELL DELI and LAST STOP VIDEO moved.** He chose "across the avenue", but BALLS UP SPORTS is directly opposite, so
+  they stand one block down the SAME avenue, across the ring street, built mirrored: the deli still has the corner
+  and the giant tape still hangs over the avenue.
+- **The mechanic's, his calls:** a buzzer sounds for 0.45 s before a car starts down; a dropped car flattens cops
+  and pedestrians as well as players and staff; take the last wheel off a car on the floor and it drops onto its
+  brake discs with a clang; the mechanic comes after a thief himself (and the police are still called).
+- **The mechanic's, more of everything:** the parts shelves are stocked (oils, plugs, filters, bins); the bench has a
+  grinder, an open toolbox, spanners laid out, a socket rail, half a gearbox, a rag, a radio and a mug; real tools
+  on the pegboard; on the floor a trolley jack, axle stands, a creeper board and a drain pan; in the corners a
+  compressor, a stack of bumpers and exhausts leaning on the wall; on the walls a tyre chart, number plates, fan
+  belts on hooks, a tractor calendar, a first-aid box, a clock and warning signs.
+- New: `render/stock.ts`, part shape `hex` (a six-sided cylinder), fixture kind `prop`, plan field `handChases`,
+  event `sag`, `HOIST.warn` / `sag`. Changed: `RIVET` (`sim/shops4.ts`), `RIVET_AT.rect`, `BENCH`, the emitter hides a
+  shed's shelves, racks, bins, benches and counters (the dressing draws them).
+- Tests: 261 headless pass (106 yard + 155 city; 1 new). e2e 64/64 and 65/65 at 110 ms. The RIVET, mechanic's,
+  deli-and-video and street picture checks pass.
+- **Cost:** RIVET's inside is 76k triangles (it was about 20k). Its heaviest views are 648k to 666k and the street
+  view past it toward the roundabout is 695k, against a 700k budget: inside the budget but with little room left.
+  The mechanic's heaviest is 645k, and the high view over the roundabout is 696k (it was 658k: the bigger
+  building's roof and trusses). Draws are 50 to 94 (budget 250). Software rendering: relative only.
+- **Known:** the street views round RIVET are close to the triangle budget (most of that view is pedestrians at 6k
+  each); the old `screenshots/rb18/rivet-*` pictures were removed as out of date.
+
 ## RB19: BOLT FROM THE BLUE is the mechanic's (2026-12-11)
 
 Blake sent three garage photos (`docs/rebuild/refs/mechanic/`): "full detail full thought into this... clutter, cool
