@@ -174,3 +174,9 @@ The grand piano's keys are at +Z and its lid is propped open. Still used from th
 Props the game draws itself for now, wanted as models later: an amp stack (1.7 x 0.9 m, 1.5 to 1.75 m tall), a
 five-piece drum kit (1.7 x 1.5 m), an upright piano (1.5 x 0.65 x 1.25 m), a harp, a double bass on a stand,
 a pair of timpani, a marimba, a keyboard on a stand, a wall-hung guitar.
+
+### 2026-12-13 (RB21): the music shop refitted
+No new loot ids. `grand_piano` now carries a yellow DO NOT PUSH PIANO card on its fall board (built in code; a
+workshop model should leave the top of the fall board clear, or model the card). More props the game draws itself
+and would take as models: a combo amp (0.62 x 0.44 x 0.53 m), a round stool, a low two-sided guitar rack
+(1.0 x 3.4 x 1.15 m), a hard guitar case stood on end, a wall-hung acoustic guitar.

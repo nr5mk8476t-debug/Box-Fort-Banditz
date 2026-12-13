@@ -93,12 +93,22 @@ function buildShop(s: PlacedShop, out: Out) {
     const p = s.plan;
     const [cx] = toWorld(s, p.W / 2, p.D / 2);
     // (its top is 13 mm clear of the yard under it and of the tiles over it)
-    for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.shed ? { color: p.ground ?? 0x8b8e94 } : {}) })); }
+    for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : p.boards ? "wood" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.boards ? { hue: p.ground } : p.shed ? { color: p.ground ?? 0x8b8e94 } : {}) })); }
     for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
       const y0 = f.y ?? 0;
+      // (RB21) a front wall with display windows in it: all of it is solid, but only the piers, the wall under each sill
+      //  and the wall over each head are drawn
+      if (f.kind === "wall" && p.windows && f.v === -WALL_T && !y0 && f.h >= WALL_H) {
+        add(P("box", x, f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
+        const piece = (a: number, b: number, lo: number, hi: number) => { if (b - a < 0.02 || hi - lo < 0.02) return; const [px, pz] = toWorld(s, (a + b) / 2, f.v + f.d / 2); add(P("box", px, (lo + hi) / 2, pz, b - a, hi - lo, f.d, mat, { wonk: 0, tag: p.id, ...(p.paint !== undefined ? { color: p.paint } : {}) })); };
+        let a = f.u;
+        for (const w of [...p.windows].sort((m, n) => m.at - n.at)) { const w0 = Math.max(f.u, w.at - w.w / 2), w1 = Math.min(f.u + f.w, w.at + w.w / 2); if (w1 <= w0) continue; piece(a, w0, 0, f.h); piece(w0, w1, 0, w.sill); piece(w0, w1, w.head, f.h); a = w1; }
+        piece(a, f.u + f.w, 0, f.h);
+        continue;
+      }
       // (a cell's bars and the like: solid, drawn by the dressing. RB19.1: in a shed (the hardware store, the mechanic's)
       //  the shelving is too: the dressing builds real steel shelving with real stock on it, not a block)
       const drawn = f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen

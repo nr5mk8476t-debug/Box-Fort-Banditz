@@ -12,7 +12,7 @@ export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
 import { Geo, hash3, trs, withInk } from "./geo.js";
 
 /** Two geometries with the same attributes, as one. */
-function join(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
+export function join(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   for (const name of Object.keys(a.attributes)) {
     const A = a.getAttribute(name), B = b.getAttribute(name), arr = new Float32Array(A.array.length + B.array.length);

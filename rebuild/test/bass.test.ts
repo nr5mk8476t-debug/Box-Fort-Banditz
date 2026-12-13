@@ -101,9 +101,10 @@ test("a thing put down upstairs stays upstairs", { skip }, () => {
 test("THE BIG AMP: a whine, then everyone in front of it goes over (not whoever turned it up, not anyone upstairs); then it needs a rest", { skip }, () => {
   const t = setup(), amp = t.spot("amp");
   const s = BASS.spots!.find((x) => x.kind === "amp")!;
-  t.put(0, s.u, s.v); t.put(1, s.u + 5, s.v + 1.2);
+  const fl = Math.hypot(s.face![0], s.face![1]), fu = s.face![0] / fl, fv = s.face![1] / fl, ahead = (d: number): [number, number] => [s.u + fu * d, s.v + fv * d];
+  t.put(0, s.u, s.v); t.put(1, ...ahead(5));
   // the keeper is brought in front of it too
-  const [kx, kz] = toWorld(t.placed, s.u + 3, s.v + 0.6); t.keeper.x = kx; t.keeper.z = kz;
+  const [kx, kz] = toWorld(t.placed, ...ahead(3)); t.keeper.x = kx; t.keeper.z = kz;
   t.act(0, "spot", amp.i); t.run(2);
   assert.equal(t.of("amp").length, 1);
   assert.equal(t.at(1).knockT, 0, "not yet: the whine first");
@@ -115,7 +116,7 @@ test("THE BIG AMP: a whine, then everyone in front of it goes over (not whoever 
   // again at once: nothing
   t.run(60); t.act(0, "spot", amp.i); t.run(5);
   assert.equal(t.of("amp").length, 1, "it needs a rest");
-  t.run(Math.round(AMP.again * 60)); t.put(0, s.u, s.v); t.put(1, s.u + 5, s.v + 1.2, 0); 
+  t.run(Math.round(AMP.again * 60)); t.put(0, s.u, s.v);
   // B is upstairs this time, and behind the amp's back is safe
   t.put(1, 7, 12, MEZZ.y); t.act(0, "spot", amp.i); t.run(Math.round(AMP.warn * 60) + 4);
   assert.equal(t.of("amp").length, 2);
@@ -129,9 +130,9 @@ test("the lights: off, the keeper misses a theft he'd have seen with them on; in
   const steal = (dark: boolean) => {
     const t = setup(), sw = t.spot("lights"), s = BASS.spots!.find((x) => x.kind === "lights")!;
     if (dark) { t.put(0, s.u, s.v); t.act(0, "spot", sw.i); t.run(50); assert.equal(t.sim.dark[t.shop], true); }
-    // a guitar off the front wall: in the keeper's view, 10 m from him
-    const g = t.sim.items.find((it) => it.kind === kindOf("guitar") && Math.hypot(it.x - toWorld(t.placed, 13.6, 4.2)[0], it.z - toWorld(t.placed, 13.6, 4.2)[1]) < 0.3)!;
-    t.put(0, 12.6, 4.2); t.act(0, "grab", g.id); t.run(60);
+    // a guitar off the guitar wall: in the keeper's view, about 11 m from him
+    const g = t.sim.items.find((it) => it.kind === kindOf("guitar") && Math.hypot(it.x - toWorld(t.placed, 13.45, 3.9)[0], it.z - toWorld(t.placed, 13.45, 3.9)[1]) < 0.3)!;
+    t.put(0, 12.5, 4.4); t.act(0, "grab", g.id); t.run(60);
     assert.equal(t.sim.players.get(0)!.held, g.id);
     return t.of("spotted").length;
   };
@@ -141,4 +142,21 @@ test("the lights: off, the keeper misses a theft he'd have seen with them on; in
   t.put(0, s.u, s.v); t.act(0, "spot", d.i); t.act(0, "spot", d.i); t.run(3);
   assert.equal(t.of("play").length, 1, "one go at a time");
   t.sim.dark[t.shop] = false;
+});
+
+test("RB21 the front: two display windows either side of the door, glass to the eye and a wall to the feet; the big amp faces the room", { skip }, () => {
+  const d = BASS.doors[0], wins = BASS.windows!;
+  assert.equal(wins.length, 2);
+  for (const w of wins) { assert.ok(w.at + w.w / 2 < d.at - d.w / 2 - 0.3 || w.at - w.w / 2 > d.at + d.w / 2 + 0.3, "a window clear of the door"); assert.ok(w.at - w.w / 2 > 0.5 && w.at + w.w / 2 < BASS.W - 0.5, "solid wall at each end"); assert.ok(w.sill >= 0.5 && w.head <= 2.9); }
+  const t = setup();
+  for (const w of wins) { // run at each window from the pavement: you stay outside
+    t.put(0, w.at, -2.5); t.run(120, (s) => (s === 0 ? { mz: 1, yaw: t.yaw(0, 1), sprint: true } : {}));
+    const m = t.at(0), [, z0] = toWorld(t.placed, w.at, -0.3), [, z1] = toWorld(t.placed, w.at, 0.2);
+    assert.ok(Math.abs(m.z - z0) < Math.abs(m.z - z1) + 0.6 && t.sim.staff.shopAt(m.x, m.z, 0) !== t.shop, "the window is solid");
+  }
+  // and in at the door you get past the window displays into the shop
+  t.put(0, d.at, -2.5); t.run(150, (s) => (s === 0 ? { mz: 1, yaw: t.yaw(0, 1) } : {}));
+  assert.equal(t.sim.staff.shopAt(t.at(0).x, t.at(0).z, 0), t.shop, "the door lets you in");
+  // nothing tall stands between the door and the counter (you see the till from the way in)
+  for (const f of BASS.fixtures) if (!f.y && f.kind !== "step" && f.v + f.d > 1 && f.v < 11.5 && f.u < 8.6 && f.u + f.w > 5.4) assert.ok(f.h <= 1.3, `a ${f.kind} ${f.h} m tall is in the way`);
 });

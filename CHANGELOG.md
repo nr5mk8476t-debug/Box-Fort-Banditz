@@ -2,6 +2,36 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB21: BASS & DISORDER refitted as a proper instrument shop (2026-12-13)
+
+Blake, after seeing RB20, with two shopfront photos: it "feels like a nightclub"; he wants "a proper, cluttered
+independent instrument shop" where you can spot a guitar in the window from the footpath. The look is replaced; the
+rules (piano, amp, lights, playing) are RB20's. Everything is in `docs/rebuild/RB21-music-shop-refit.md`.
+- **The front, from his photo:** brick with sash windows above; a dark signboard with fat red letters under a
+  dentil cornice; a red strip of small print; a display window either side of a recessed door in dark red timber,
+  with lettered stall risers; piano keys painted on the pavement; an A-board; a blade sign with a giant yellow
+  guitar through it.
+- **Real windows:** `ShopPlan.windows`. The wall stays solid but you see the stock through it. Each window has a
+  raised display with instruments on stands, price cards and warm light.
+- **Inside:** honey slatwall with hooks and staggered rows of guitars over little amps; a stool, scuffs and a lead;
+  a timber counter with a glass pedal display, a till, and a half-restrung guitar behind it; a low two-sided rack
+  and a second-hand table in the middle; thrones, kick pedals and stick buckets at the kits; DO NOT PUSH PIANO on a
+  card on the piano itself.
+- **Walls, floor, light:** plaster over timber skirting, a picture rail, gig flyers by the stairs; a boarded floor
+  with daylight patches, a worn patch at the till; green enamel lamps on cords and warm panels under the mezzanine.
+  Gone: the neon, the purple, the mirror ball, the stage truss, the giant pink guitar.
+- The big amp moved to the far end of the guitar wall and faces the room.
+- New: `?signs=0` hides every painted sign; `Kit.mark` / `procMarks` (lettering on a model without an outline).
+- Tests: typecheck clean; `npm run rb:test` 106 (yard) + 162 (city) pass, 0 fail; `tests/rb-e2e.mjs` 64/64, and
+  65/65 with `LATENCY=110`; `tests/rb-bass-shots.mjs` ALL OK day and night (13 play checks, one new: you can't
+  walk in through a window); `tests/rb-streets-shots.mjs` ALL OK.
+- Performance (software renderer: relative only): inside the shop 165k to 560k triangles, 39 to 69 draws; the
+  heaviest view (over the rail, out through the front) 684k of 700k (it was 670k). The roundabout from above is
+  698,874 of 700,000 (it was 696,162): the new front costs 2.7k there. That view has almost no room left.
+- Limits: no visible glass (frames and a glint only); three bays a window where the photo has one, because the shop
+  is 14 m wide; the brick is darker than the photo's.
+- Screenshots: `screenshots/rb21/`.
+
 ## RB20: BASS & DISORDER, the music shop with a mezzanine (2026-12-13)
 
 Blake, with four photos (`docs/rebuild/refs/music/`): "make the music shop around half the size of the mechanics shop,

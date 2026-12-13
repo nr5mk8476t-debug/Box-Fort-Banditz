@@ -68,3 +68,8 @@ for error, ask me questions that you need to know."
 3. Should playing an instrument do anything yet (draw the keeper over, annoy pedestrians), or wait for aura tasks?
 4. Is the shop dark enough, or too dark to read from the door?
 5. Which shop next?
+
+## Update, 2026-12-13 (RB21)
+Blake's verdict on this look: it "feels like a nightclub". The dark-and-neon dressing, the mirror ball and the giant
+pink guitar were replaced in RB21 (`RB21-music-shop-refit.md`). The rules above still stand; the big amp now stands
+at the far end of the guitar wall, and DO NOT PUSH PIANO is on the piano.

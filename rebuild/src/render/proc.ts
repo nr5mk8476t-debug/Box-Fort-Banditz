@@ -7,6 +7,9 @@ import { Geo, trs } from "./geo.js";
 const C = (hex: number) => new THREE.Color(hex);
 class Kit {
   g = new Geo();
+  /** small marks that must NOT get the ink outline (lettering): joined on after the outline is made */
+  fine = new Geo(); marks = 0;
+  mark(w: number, h: number, d: number, x: number, y: number, z: number, hex: number) { const b = new THREE.BoxGeometry(w, h, d); this.fine.add(b, trs(x, y, z, 0, 0, 0), { color: C(hex), alpha: 1, flat: true }); b.dispose(); this.marks++; return this; }
   box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number, alpha = 1, rx = 0, ry = 0, rz = 0) { const b = new THREE.BoxGeometry(w, h, d); this.g.add(b, trs(x, y, z, rx, ry, rz), { color: C(hex), alpha, flat: true }); b.dispose(); return this; }
   /** a cylinder: `axis` x lies across, z lengthways, y stands up */
   cyl(r: number, len: number, x: number, y: number, z: number, hex: number, axis: "x" | "y" | "z" = "y", alpha = 1, seg = 12, r2 = r) { const c = new THREE.CylinderGeometry(r2, r, len, seg); this.g.add(c, trs(x, y, z, axis === "z" ? Math.PI / 2 : 0, 0, axis === "x" ? Math.PI / 2 : 0), { color: C(hex), alpha, flat: true }); c.dispose(); return this; }
@@ -54,6 +57,15 @@ const LOOT: Record<string, () => Kit> = {
     for (const [x, z] of [[-0.62, 0.7], [0.62, 0.7], [-0.45, -0.75]]) k.cyl(0.055, 0.56, x, 0.32, z, RED, "y", 1, 8, 0.075).cyl(0.06, 0.05, x, 0.025, z, GOLD, "y", 1, 8);
     k.box(0.06, 0.5, 0.06, -0.1, 0.33, 0.55, DRED).box(0.06, 0.5, 0.06, 0.1, 0.33, 0.55, DRED).box(0.36, 0.06, 0.12, 0, 0.09, 0.57, DRED);
     for (const x of [-0.1, 0, 0.1]) k.box(0.05, 0.02, 0.14, x, 0.07, 0.68, GOLD);
+    // (RB21, Blake: "put the DO NOT PUSH PIANO sign on the piano itself") a yellow card propped on the fall board, lettered by hand
+    { const FONT: Record<string, string[]> = { D: ["110", "101", "101", "101", "110"], O: ["111", "101", "101", "101", "111"], N: ["1001", "1101", "1011", "1001", "1001"], T: ["111", "010", "010", "010", "010"], P: ["111", "101", "111", "100", "100"], U: ["101", "101", "101", "101", "111"], S: ["111", "100", "111", "001", "111"], H: ["101", "101", "111", "101", "101"], I: ["111", "010", "010", "010", "111"], A: ["111", "101", "111", "101", "101"] };
+      const px = 0.017, cz = 0.752, cy = 0.95;
+      k.box(0.86, 0.3, 0.014, 0, cy + 0.15, cz - 0.008, 0xf2bd2c).box(0.9, 0.03, 0.05, 0, cy, cz - 0.01, BL);
+      ["DO NOT PUSH", "PIANO"].forEach((line, li) => { const wide = [...line].reduce((n, ch) => n + (FONT[ch]?.[0].length ?? 2) + 1, -1); let x = -wide * px / 2; const y0 = cy + 0.262 - li * 0.125;
+        for (const ch of line) { const g = FONT[ch]; if (!g) { x += 3 * px; continue; }
+          g.forEach((row, r) => { for (let c = 0; c < row.length; c++) { if (row[c] !== "1") continue; let e = c; while (e < row.length - 1 && row[e + 1] === "1") e++; k.mark((e - c + 1) * px, px, 0.006, x + ((c + e + 1) / 2) * px, y0 - r * px, cz + 0.002, li ? 0xc8261e : BL); c = e; } });
+          x += (g[0].length + 1) * px; } });
+    }
     return k;
   },
   effects_pedal: () => new Kit().box(0.12, 0.05, 0.2, 0, 0.025, 0, 0xf2bd2c).box(0.1, 0.012, 0.07, 0, 0.056, 0.05, 0x1d1c22).cyl(0.016, 0.03, -0.03, 0.065, -0.05, 0x1d1c22, "y", 1, 6).cyl(0.016, 0.03, 0.03, 0.065, -0.05, 0x1d1c22, "y", 1, 6).cyl(0.022, 0.025, 0, 0.062, 0.05, 0xc4c8cf, "y", 1, 6),
@@ -84,6 +96,8 @@ const LOOT: Record<string, () => Kit> = {
 };
 /** a stand-in model for a loot id the workshop hasn't made (null: there isn't one, draw the grey box) */
 export const procLoot = (id: string): THREE.BufferGeometry | null => (LOOT[id] ? LOOT[id]().g.build() : null);
+/** the same thing's fine marks (lettering), which go on WITHOUT an outline; null if it has none */
+export const procMarks = (id: string): THREE.BufferGeometry | null => { const k = LOOT[id]?.(); return k && k.marks ? k.fine.build() : null; };
 
 /**
  * THE CAR ON THE HOIST: low, wide and loud. NO wheels: its wheels are loot, standing at its four corners, so a hub

@@ -337,7 +337,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     inside, hidden with the roofs): use it, not `roof`, for anything on a mezzanine. `render/music.ts` draws the
     instruments, slatwall, counter, front and neon; outfit `rocker`; `sfx.riff(what)`. In `main.ts` a spot within
     0.7 m beats loot for E. `test/bass.test.ts` (city only); `node tests/rb-bass-shots.mjs <dir>`; hooks
-    `__rb.spots()`, `__rb.dark()`. Waiting on Blake: the questions at the end of the RB20 doc, and which shop next.
+    `__rb.spots()`, `__rb.dark()`.
+  - **RB21 (done): the music shop REFITTED: Blake said RB20 "feels like a nightclub".** Read
+    `docs/rebuild/RB21-music-shop-refit.md`. He wants "a proper, cluttered independent instrument shop": NO neon
+    strips, NO purple wash, no mirror ball. The front is copied from his photo (`refs/music/front/`): brick, a dark
+    signboard, a red strip, two display windows and a recessed door in dark red timber. `ShopPlan.windows` = display
+    windows in the FRONT wall (solid, but only piers, sill wall and head wall are drawn: you see in); `boards` = a
+    plank floor; `FRONT` and `INST.windowBed` / `rack` / `secondHand` / `stool` in `shops6.ts`. Inside: plaster,
+    timber skirting, honey slatwall with hooks, warm lamps. `Kit.mark` / `procMarks` in `render/proc.ts` = marks on
+    a loot model with NO outline (the piano's DO NOT PUSH PIANO card). `?signs=0` hides every sign. This is the
+    pattern for the next shops: a front from a photo, real windows dressed from inside, clutter built round how
+    people use the place, fixtures low enough to see the counter from the door. The roundabout from above is
+    698,874 of 700,000 triangles: trim something before adding to any front it can see. Waiting on Blake: the
+    questions at the end of the RB21 doc.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

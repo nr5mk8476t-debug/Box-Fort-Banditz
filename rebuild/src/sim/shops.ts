@@ -40,6 +40,10 @@ export interface ShopPlan {
   chest?: { u: number; v: number; face: [number, number] };
   /** (RB20) a shed's floor colour, if it isn't bare concrete */
   ground?: number;
+  /** (RB21) the floor is timber boards (drawn in `ground`'s colour) */
+  boards?: boolean;
+  /** (RB21) display windows in the FRONT wall: open to the eye (you see the stock from the street), still solid */
+  windows?: { at: number; w: number; sill: number; head: number }[];
   /** (RB20) things you can USE with E: play an instrument (`what`), turn the big amp up (it blasts along `face`), flick the lights */
   spots?: { u: number; v: number; y?: number; kind: "amp" | "lights" | "play"; what?: string; face?: [number, number] }[];
   hoists?: { u: number; v: number; up: boolean; colour: number; face: number }[];

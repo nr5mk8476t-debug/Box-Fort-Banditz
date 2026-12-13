@@ -4,12 +4,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
-import { buildYard, buildPools, buildSky, rz, ryaw, ALL_PARTS } from "./world.js";
+import { buildYard, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./world.js";
 import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
 import { Geo, withInk, trs } from "./geo.js";
-import { procLoot, hoistCar, hoistArms, toolChest } from "./proc.js";
+import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
@@ -243,6 +243,7 @@ export class View {
     mapGroup.name = "map";
     yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; m.userData.loft = yard.lofts[i]; mapGroup.add(m); });
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
+    v.signMesh = signMesh;
     v.roofs = new THREE.Mesh(yard.roof, v.look.material());
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
@@ -376,7 +377,8 @@ export class View {
       v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
       if (!model) { v.loot.push(null); return; }
       v.lootModels++;
-      const mesh = new THREE.InstancedMesh(withInk(model, INK), v.look.material(), PER_KIND);
+      const marks = models[i] ? null : procMarks(k.id), inked = withInk(model, INK);
+      const mesh = new THREE.InstancedMesh(marks ? join(inked, marks) : inked, v.look.material(), PER_KIND);
       mesh.frustumCulled = false; mesh.count = 0; mesh.name = "loot:" + k.id;
       v.loot.push({ mesh, n: 0 });
       v.scene.add(mesh);
@@ -417,6 +419,8 @@ export class View {
     m.renderOrder = 2;
     return m;
   }
+  /** (RB21) every painted sign: hidden with `?signs=0`, to check that a shop reads without its labels */
+  signMesh: THREE.Mesh | null = null;
   get roofsShown() { return this.roofs.visible; }
   set roofsShown(on: boolean) { this.roofs.visible = on; }
   get conesShown() { return this.cones.visible; }

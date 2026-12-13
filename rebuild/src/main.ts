@@ -48,6 +48,7 @@ const arena = yardArena();
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
+if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
 if (q.get("roof") === "0" || /Top$|^map$|^block$/.test(q.get("cam") ?? "")) view.roofsShown = false; // plan views look down into the shops
 addEventListener("resize", () => view.resize());
 
