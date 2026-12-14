@@ -8,6 +8,10 @@ const VERT = /* glsl */ `
 attribute vec4 color;
 attribute float ink;
 varying vec4 vCol; varying vec3 vN; varying vec3 vW; varying vec2 vUv; varying float vInk;
+#ifdef LOOT
+// (RB22.3) a loot thing's rarity: its colour and its halo's width (m), and its rim strength (the fraction) plus its shimmer (the whole number)
+attribute vec4 aRare; attribute float aFx; varying vec4 vRare; varying float vFx;
+#endif
 #include <common>
 #include <skinning_pars_vertex>
 #include <fog_pars_vertex>
@@ -17,6 +21,10 @@ void main() {
   vec3 objectNormal = normal;
   #include <skinnormal_vertex>
   vec3 transformed = position;
+#ifdef LOOT
+  vRare = aRare; vFx = aFx;
+  if (ink > 1.5) transformed += normal * aRare.a; // (the halo's shell: out past the black outline by this instance's width)
+#endif
   #include <skinning_vertex>
 #ifdef USE_INSTANCING
   objectNormal = mat3(instanceMatrix) * objectNormal;
@@ -31,13 +39,19 @@ void main() {
   vW = w.xyz;
   vec4 mvPosition = viewMatrix * w;
   gl_Position = projectionMatrix * mvPosition;
+#ifdef LOOT
+  if (ink > 1.5 && aRare.a < 0.0005) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // (no halo: off the screen)
+#endif
   #include <fog_vertex>
 }`;
 
 const FRAG = /* glsl */ `
 uniform vec3 uSun, uSunCol, uSky, uGnd, uInk, uTeam;
-uniform float uNight;
+uniform float uNight, uTime;
 uniform sampler2D uGrain;
+#ifdef LOOT
+varying vec4 vRare; varying float vFx;
+#endif
 #ifdef SIGN
 uniform sampler2D uSign;
 #endif
@@ -223,6 +237,18 @@ void main() {
   c += base * glow * mix(0.5, 2.6, uNight);
   c += base * lamp * 1.5;
   c = mix(c, uInk * mix(1.0, 0.55, uNight), step(0.5, vInk));
+#ifdef LOOT
+  { // rarity: a rim of its colour where the surface turns away, a slow band of light across the best things, and the halo shell in flat colour
+    float shim = floor(vFx + 0.001), rimK = fract(vFx + 0.001);
+    float pulse = 0.5 + 0.5 * sin(uTime * 3.2 + vW.x * 2.0);
+    if (vInk < 0.5) {
+      float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.0);
+      c += vRare.rgb * rim * rimK * 1.6;
+      float band = smoothstep(0.9, 1.0, sin((vW.x + vW.z) * 4.0 + vW.y * 7.0 - uTime * 2.2));
+      c += mix(vRare.rgb, vec3(1.0), 0.5) * band * 0.4 * shim;
+    } else if (vInk > 1.5) c = vRare.rgb * (1.0 + 0.22 * pulse * shim);
+  }
+#endif
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -232,7 +258,7 @@ export class Look {
   readonly uniforms = {
     uSun: { value: new THREE.Vector3(-0.5, 0.8, 0.45).normalize() }, uSunCol: { value: new THREE.Color() },
     uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uInk: { value: new THREE.Color(0x1b1420) }, // (the original game's outline colour)
-    uNight: { value: 0 }, uGrain: { value: null as THREE.Texture | null }, uSign: { value: null as THREE.Texture | null },
+    uNight: { value: 0 }, uTime: { value: 0 }, uGrain: { value: null as THREE.Texture | null }, uSign: { value: null as THREE.Texture | null },
   };
   private fog = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
   private byTeam = new Map<string, THREE.ShaderMaterial>();
@@ -246,13 +272,13 @@ export class Look {
   }
 
   /** The material for things in this player colour (white = no tint: the yard, loot). */
-  material(team = "#ffffff", sign = false): THREE.ShaderMaterial {
-    const key = team + (sign ? "/sign" : "");
+  material(team = "#ffffff", sign = false, loot = false): THREE.ShaderMaterial {
+    const key = team + (sign ? "/sign" : "") + (loot ? "/loot" : "");
     let m = this.byTeam.get(key);
     if (!m) {
       m = new THREE.ShaderMaterial({
         uniforms: { ...this.uniforms, ...this.fog, uTeam: { value: new THREE.Color(team) } },
-        vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: sign ? { SIGN: 1 } : {},
+        vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: sign ? { SIGN: 1 } : loot ? { LOOT: 1 } : {},
       });
       this.byTeam.set(key, m);
     }

@@ -350,6 +350,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     people use the place, fixtures low enough to see the counter from the door. The roundabout from above is
     698,874 of 700,000 triangles: trim something before adding to any front it can see. Waiting on Blake: the
     questions at the end of the RB21 doc.
+  - **RB22 (in progress): RIVET HARDWARE to the music shop's standard, loot RARITY, a forklift you can steal.** His
+    brief, the schedule, the audit and the open questions: `docs/rebuild/RB22-rivet-overhaul.md` (read it first).
+    The music shop's level of detail is THE STANDARD for every shop now. Done: RB22.1 (a bean beyond 24 m wears a
+    low-detail mesh: `beanGeometry(outfit, gear, far)`; the roundabout view is 583k of 700k; `node tests/rb-cost.mjs`
+    lists a view mesh by mesh) and RB22.3a (`sim/rarity.ts`, `LootKind.rarity`; loot meshes are built with
+    `withInkHalo` and drawn with the `LOOT` shader variant: per-instance `aRare` (colour, halo width) and `aFx`
+    (rim + shimmer); `View.aimed`, `View.rareMode`, `?rare=A|B|C|0`; `node tests/rb-rarity-shots.mjs <dir>`; hook
+    `__rb.putItem`). Known and next (RB22.4): E takes the NEAREST thing, not the one aimed at, with no line-of-sight
+    check; shop items come back on a 45 s timer, not at a restock event. Never raise a budget to fit a feature.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

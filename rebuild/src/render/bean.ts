@@ -79,11 +79,12 @@ const cache = new Map<string, THREE.BufferGeometry>();
  * `gear` (RB15, Blake: "Show gear on your character"): what they've bought at the BUY stall (sim/gear.ts bits) is on
  * them, in the same mesh: a backpack or a sack on the back, a belt, and what's on their feet. Never on the chest.
  */
-export function beanGeometry(outfit: Outfit, gear = 0): THREE.BufferGeometry {
-  const cacheKey = outfit + ":" + gear, hit = cache.get(cacheKey);
+export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.BufferGeometry {
+  const cacheKey = outfit + ":" + gear + (far ? ":far" : ""), hit = cache.get(cacheKey);
   if (hit) return hit;
   const s = STYLE[outfit], p = new Parts(), f = new Parts(); // (f: the face's small parts, which get NO ink outline: at 3 cm it would swamp them)
-  const dot = new THREE.SphereGeometry(1, 8, 5), ball = new THREE.SphereGeometry(1, 14, 10), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  // (RB22.1) `far`: the same bean in a quarter of the triangles, for anyone too far away to tell (the same bones, so it swaps in mid-step)
+  const dot = far ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 8, 5), ball = far ? new THREE.SphereGeometry(1, 8, 5) : new THREE.SphereGeometry(1, 14, 10), cap = far ? new THREE.CapsuleGeometry(1, 1, 2, 6) : new THREE.CapsuleGeometry(1, 1, 4, 10), box = new THREE.BoxGeometry(1, 1, 1), cyl = far ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.CylinderGeometry(1, 1, 1, 14), half = far ? new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   const T = s.teamBody ? 0.5 : 1; // alpha 0.5 = takes the player's colour
   const INKC = 0x1b1420;
   // legs and shoes
@@ -215,6 +216,8 @@ const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0
 
 export class Bean {
   readonly mesh: THREE.SkinnedMesh;
+  /** (RB22.1) is it wearing its far-away (low-detail) mesh? */
+  far = false;
   private bones: THREE.Bone[] = [];
   private phase = Math.random() * 6;
   private t = Math.random() * 10;

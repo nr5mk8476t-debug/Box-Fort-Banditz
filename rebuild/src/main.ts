@@ -48,6 +48,7 @@ const arena = yardArena();
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
+if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
 if (q.get("roof") === "0" || /Top$|^map$|^block$/.test(q.get("cam") ?? "")) view.roofsShown = false; // plan views look down into the shops
 addEventListener("resize", () => view.resize());
@@ -654,6 +655,7 @@ function hud(now: number) {
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
+  view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
   let prompt = "";
   if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
@@ -1099,6 +1101,8 @@ if (TEST || SHOT) {
     botScript: (i: number, script: Partial<RawInput> | null) => { if (bots[i]) bots[i].script = script; },
     botAct: (i: number, what: "punch" | "throw" | "grab", arg?: number) => { const b = bots[i]?.s; if (!b) return; if (what === "punch") b.punch(b.me.yaw); else if (what === "throw") b.throwIt(arg ?? 1, b.me.yaw, 0.1); else b.act("grab", arg); },
     /** a new thing at a player's feet, which they then pick up themselves (slot = you or a dummy) */
+    /** (RB22.3, for pictures) stand one thing of this kind at a spot: an existing item of that kind is moved there */
+    putItem: (kindId: string, x: number, y: number, z: number, yaw = 0) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); const it = sim?.items.find((i) => i.kind === k && i.state === ItemState.World && i.rest && !i.cart && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05); if (!sim || !it) return 0; it.x = x; it.y = y; it.z = z; it.yaw = yaw; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = sim.tick; return it.id; },
     give: (slot: number, kindId: string) => {
       const sim = host?.sim, p = sim?.players.get(slot), who = slot === session?.slot ? session : bots.find((b) => b.s.slot === slot)?.s;
       if (!sim || !p || !who) return 0;

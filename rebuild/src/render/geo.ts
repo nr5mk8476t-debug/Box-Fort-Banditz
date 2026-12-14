@@ -107,6 +107,28 @@ export function withInk(src: THREE.BufferGeometry, width: number): THREE.BufferG
   return out;
 }
 
+/**
+ * (RB22.3) The ink outline PLUS a third shell for a loot thing's RARITY halo: the same inverted hull again, lying on
+ * the black one, whose `normal` is the way out (not a normal) and whose `ink` is 2. The shader pushes it out by each
+ * instance's own halo width, so it shows as a thin coloured line OUTSIDE the black outline, or (width 0) not at all.
+ */
+export function withInkHalo(src: THREE.BufferGeometry, width: number): THREE.BufferGeometry {
+  const srcN = (src.index ? src.index.count : src.getAttribute("position").count), a = withInk(src, width), out = new THREE.BufferGeometry();
+  const count = srcN, P = a.getAttribute("position");
+  for (const name of Object.keys(a.attributes)) {
+    const A = a.getAttribute(name), size = A.itemSize, arr = new Float32Array(count * 3 * size);
+    arr.set(A.array as Float32Array, 0);
+    arr.set((A.array as Float32Array).subarray(count * size, count * 2 * size), count * 2 * size);
+    if (name === "ink") arr.fill(2, count * 2);
+    if (name === "normal") for (let t = 0; t < count; t += 3) [0, 2, 1].forEach((srcK, dstK) => { const i = t + srcK, j = count + t + dstK, o = (count * 2 + t + dstK) * 3;
+      const dx = P.getX(j) - P.getX(i), dy = P.getY(j) - P.getY(i), dz = P.getZ(j) - P.getZ(i), l = Math.hypot(dx, dy, dz) || 1; arr[o] = dx / l; arr[o + 1] = dy / l; arr[o + 2] = dz / l; });
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  a.dispose();
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
 /** A position-seeded random number in 0..1 (the same wonk every load, and the same on every machine). */
 export function hash3(x: number, y: number, z: number, s = 0): number {
   let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(y * 97) | 0, 668265263) ^ Math.imul(Math.round(z * 97) | 0, 2147483647) ^ Math.imul(s + 1, 1274126177);

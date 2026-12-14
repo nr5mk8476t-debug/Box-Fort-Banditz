@@ -25,6 +25,7 @@ export const CARRY: Record<CarryTier, { speed: number; noSprint: boolean; label:
 export const POCKETS = 4;
 type ShopTier = "low" | "mid" | "high";
 
+import { rarityFor, type Rarity } from "./rarity.js";
 export interface LootKind {
   id: string; name: string; carry: CarryTier; cash: number; salvage: Yield;
   /** the workshop's shop id ("screw_loose"...; "street" for things found lying about) */
@@ -33,6 +34,8 @@ export interface LootKind {
   centre: boolean;
   /** the model's real size (m): across, tall, long. It's carried lengthways. */
   size: [number, number, number];
+  /** (RB22.3) how rare it is: 0 common .. 4 legendary (sim/rarity.ts), from what it is worth */
+  rarity: Rarity;
 }
 
 // ---- cash: the one thing the game decides. A first guess for the balance pass, by how it's carried and how posh the
@@ -43,11 +46,11 @@ const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40 }; // (
 function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
   if (CASH[k.id] !== undefined) return CASH[k.id];
   if ((k as { shop?: string }).shop === "dirty_tricks" || (k as { shop?: string }).shop === "police_evidence") return 0; // (bought weapons: not loot, never sold or banked)
-  return Math.round((BASE[k.carry] * POSH[k.shopTier] + 30 * (k.salvage.luxury ?? 0)) / 5) * 5;
+  return Math.round((BASE[k.carry] * (POSH[k.shopTier] ?? 1) + 30 * (k.salvage.luxury ?? 0)) / 5) * 5;
 }
 
 export const LOOT: LootKind[] = (data as { id: string; name: string; carry: CarryTier; salvage: Yield; shop: string; shopTier: ShopTier; centre: boolean; size: number[] }[]).map((d) => ({
-  id: d.id, name: d.name, carry: d.carry, cash: cashFor(d), salvage: d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]],
+  id: d.id, name: d.name, carry: d.carry, cash: cashFor(d), salvage: d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]], rarity: rarityFor(cashFor(d)),
 }));
 export const LOOT_INDEX = new Map(LOOT.map((k, i) => [k.id, i]));
 export const kindOf = (id: string): number => { const i = LOOT_INDEX.get(id); if (i === undefined) throw new Error("no such loot: " + id); return i; };

@@ -2,6 +2,26 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.1 + RB22.3a: performance headroom, an audit, and loot rarity three ways (2026-12-14)
+
+The first two stages of Blake's RB22 brief (Rivet Hardware, rarity, the forklift). The plan, the audit and his
+questions are in `docs/rebuild/RB22-rivet-overhaul.md`.
+- **Headroom:** the roundabout view was 698,874 of 700,000 triangles, and 190k of that was PEOPLE drawn in full
+  detail from 46 m up. A bean more than 24 m away now wears a low-detail mesh on the same bones. That view is
+  567,846 (583,040 with the rarity halo): 117k of room, no budget raised. `node tests/rb-cost.mjs` lists any
+  view's cost mesh by mesh.
+- **Rarity:** `sim/rarity.ts` (five rarities: colour, word, symbol), `LootKind.rarity` (from today's prices for now).
+  Collectibles get a coloured line outside their black outline, a rim and (epic, legendary) a band of light: one
+  shader variant, no new draws, hidden by walls, fading with distance, stronger on the thing you're aiming at.
+  Three styles to compare with `?rare=A|B|C|0`; C is live until Blake picks.
+- Fixed in passing: two street items (RUBBER CHICKEN, CANNED BEANS) had no price (NaN).
+- Tests: typecheck clean; `npm run rb:test` 106 + 162 pass, 0 fail; `tests/rb-e2e.mjs` 64/64 and 65/65 with
+  `LATENCY=110`; `tests/rb-streets-shots.mjs` ALL OK.
+- Performance (software renderer: relative only): roundabout 698,874 to 583,040 triangles, 94 draws both; the ten
+  street views 236k to 478k. Loot meshes cost half as much again (the halo's shell).
+- Not done yet: aim-based pickup, the info card, depletion, the warehouse, the NPCs, the forklift.
+- Screenshots: `screenshots/rb22_1/`.
+
 ## RB21: BASS & DISORDER refitted as a proper instrument shop (2026-12-13)
 
 Blake, after seeing RB20, with two shopfront photos: it "feels like a nightclub"; he wants "a proper, cluttered

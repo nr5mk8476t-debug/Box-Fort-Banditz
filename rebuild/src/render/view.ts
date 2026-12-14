@@ -1,6 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { RARITY } from "../sim/rarity.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
@@ -8,7 +9,7 @@ import { buildYard, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./wo
 import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk, trs } from "./geo.js";
+import { Geo, withInk, withInkHalo, trs } from "./geo.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
@@ -47,6 +48,12 @@ async function loadGeometry(loader: GLTFLoader, url: string): Promise<THREE.Buff
   return geo;
 }
 
+/** (RB22.3) each rarity's look: [the halo's width (m), the rim's strength, the shimmer (0 none, 1 a little, 2 plenty)]; it fades out between these distances (m) */
+const RARE_LOOK: [number, number, number][] = [[0.009, 0.16, 0], [0.013, 0.26, 0], [0.019, 0.4, 0], [0.026, 0.52, 1], [0.036, 0.7, 2]];
+const RARE_FADE: [number, number] = [11, 24];
+const RARE_RGB = RARITY.map((r) => { const c = new THREE.Color(r.colour); return [c.r, c.g, c.b]; });
+/** (RB22.1) beyond BEAN_FAR metres a bean wears its low-detail mesh; it gets the full one back inside BEAN_NEAR */
+const BEAN_FAR = 24, BEAN_NEAR = 21;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -367,8 +374,9 @@ export class View {
     // ---- loot: a model where there is one, a grey box (coloured by what it's mostly made of) where there isn't yet
     const boxGeo = new Geo();
     boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });
-    const box = withInk(boxGeo.build(), 0.03);
-    v.boxes = new THREE.InstancedMesh(box, v.look.material(), MAX_BOXES);
+    const box = withInkHalo(boxGeo.build(), 0.03);
+    box.setAttribute("aRare", new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOXES * 4), 4)); box.setAttribute("aFx", new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOXES), 1));
+    v.boxes = new THREE.InstancedMesh(box, v.look.material("#ffffff", false, true), MAX_BOXES);
     v.boxes.frustumCulled = false; v.boxes.count = 0; v.boxes.name = "loot boxes";
     v.boxes.setColorAt(0, new THREE.Color(1, 1, 1));
     v.scene.add(v.boxes);
@@ -377,8 +385,10 @@ export class View {
       v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
       if (!model) { v.loot.push(null); return; }
       v.lootModels++;
-      const marks = models[i] ? null : procMarks(k.id), inked = withInk(model, INK);
-      const mesh = new THREE.InstancedMesh(marks ? join(inked, marks) : inked, v.look.material(), PER_KIND);
+      const marks = models[i] ? null : procMarks(k.id), inked = withInkHalo(model, INK);
+      const geo = marks ? join(inked, marks) : inked;
+      geo.setAttribute("aRare", new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND * 4), 4)); geo.setAttribute("aFx", new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND), 1));
+      const mesh = new THREE.InstancedMesh(geo, v.look.material("#ffffff", false, true), PER_KIND);
       mesh.frustumCulled = false; mesh.count = 0; mesh.name = "loot:" + k.id;
       v.loot.push({ mesh, n: 0 });
       v.scene.add(mesh);
@@ -421,6 +431,8 @@ export class View {
   }
   /** (RB21) every painted sign: hidden with `?signs=0`, to check that a shop reads without its labels */
   signMesh: THREE.Mesh | null = null;
+  /** (RB22.3) the loot thing you're aiming at (its highlight is stronger); and which highlight is on: "A" an outer line, "B" a rim on the thing, "C" both, "0" none */
+  aimed = 0; rareMode: "A" | "B" | "C" | "0" = "C";
   get roofsShown() { return this.roofs.visible; }
   set roofsShown(on: boolean) { this.roofs.visible = on; }
   get conesShown() { return this.cones.visible; }
@@ -464,6 +476,7 @@ export class View {
    */
   frame(dt: number, eye: Eye | null, players: DrawPlayer[], items: DrawItem[], pratfallOn: boolean, extras: DrawPlayer[] = []) {
     const now = performance.now();
+    this.look.uniforms.uTime.value += dt;
     let nBlob = 0;
     const blob = (x: number, y: number, z: number, r: number) => {
       if (nBlob >= MAX_BLOBS) return;
@@ -519,6 +532,9 @@ export class View {
       if (!show) return;
       c.mesh.position.set(p.x, p.y + this.ground(p.x, p.z), rz(p.z));
       c.mesh.rotation.y = ryaw(p.yaw);
+      { // (RB22.1) far away, the same bean in a quarter of the triangles (swapped back a little nearer, so it never flickers at the line)
+        const cp = this.camera.position, d2 = (cp.x - p.x) ** 2 + (cp.y - p.y) ** 2 + (cp.z - rz(p.z)) ** 2, far = c.far ? d2 > BEAN_NEAR * BEAN_NEAR : d2 > BEAN_FAR * BEAN_FAR;
+        if (far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); } }
       c.update(dt, {
         speed: p.speed, grounded: (p.flags & FLAG.grounded) !== 0, crouching: (p.flags & FLAG.crouching) !== 0, sliding: (p.flags & FLAG.sliding) !== 0,
         knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...p.pose,
@@ -551,6 +567,12 @@ export class View {
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));
+      { // (RB22.3) its rarity's highlight: fading with distance, stronger on the one you're aiming at, none on what's in your hands
+        const g = (l ? l.mesh : this.boxes).geometry, at = l ? l.n : nBox, R = g.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.getAttribute("aFx") as THREE.InstancedBufferAttribute;
+        const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);
+        const aimed = it.id === this.aimed, fade = it.inMyHands || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.7 : 1);
+        const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.008 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade), shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
+        R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
       if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(1, 1, 1)));
       else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0], k.size[1], k.size[2]))); }
     }
