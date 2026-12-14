@@ -2,6 +2,29 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.4: you take what you aim at; shelves stay empty until morning; no duplicates (2026-12-14)
+
+Blake picked highlight C, rarity by KIND, a restock every MORNING, and a forklift that can go anywhere.
+- **Aim:** E takes the thing under your crosshair (of those in reach and in sight); with nothing under it, the
+  nearest thing in front of you. Nothing behind you, and nothing through a wall, a window or a shelf's back
+  (`sightBlocked`, checked by the host too). The highlighted thing is the thing you get.
+- **The loot card:** rarity (symbol, word, colour), "Worth about $", what it scraps into, and what E does (Take, one
+  hand / both hands, POCKETS FULL, HANDS FULL, TROLLEY FULL).
+- **Depletion:** a banked shop thing no longer reappears after 45 s. Its shelf is empty until the next morning,
+  when every emptied shelf is filled (a toast says how many). Street things still turn up after 3 s.
+- **Identity:** every individual thing has a serial; a stash record is of one particular thing.
+- The highlight on the thing you aim at is thinner close up (it was swamping small things).
+- Tests: typecheck clean; `npm run rb:test` 113 (yard) + 169 (city) pass, 0 fail (7 new in
+  `test/ownership.test.ts`, run on both maps, including 220 random grabs, drops, throws, banks and sales with every
+  thing in exactly one place after each); `tests/rb-e2e.mjs` 64/64 and 65/65 with `LATENCY=110`;
+  `tests/rb-loot-shots.mjs` (new, 7 checks) ALL OK; `tests/rb-bass-shots.mjs` and `tests/rb-trolley-shots.mjs` ALL OK.
+- Found and fixed: `tests/rb-trolley-shots.mjs` had been failing since RB19 (it looked at the mechanic's tool chest,
+  which is a trolley too); the game was right, the script was wrong.
+- Performance: no change to draws or triangles. One box test per thing in reach per frame on your own machine, one
+  per grab on the host.
+- Not done yet: WHICH thing a slot gets at restock (with Rivet's new loot list), the warehouse, the NPCs, the forklift.
+- Screenshots: `screenshots/rb22_4/`.
+
 ## RB22.1 + RB22.3a: performance headroom, an audit, and loot rarity three ways (2026-12-14)
 
 The first two stages of Blake's RB22 brief (Rivet Hardware, rarity, the forklift). The plan, the audit and his

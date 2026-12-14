@@ -23,6 +23,8 @@ import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
 import { analyse } from "./sim/shopcheck.js";
 import { HOIST, HOIST_CAR, hoistY, hoistSettled } from "./sim/shops5.js";
 const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
+import { RARITY } from "./sim/rarity.js";
+import { sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
 import { CARRY_AT, trolleySpot, forkliftWorld, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -278,6 +280,12 @@ function readInput(): RawInput {
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
 type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+/** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
+function lootCard(kind: number, action: string): string {
+  const k = LOOT[kind], r = RARITY[k.rarity], mats = MATERIALS.filter((m) => k.salvage[m]).map((m) => `${MATERIAL_NAME[m].replace(/^./, (c) => c.toUpperCase())} &times;${k.salvage[m]}`).join(" &middot; ");
+  return `<div class="lootcard" style="--rare:${r.css}"><div class="lc-name"><span class="lc-sym">${r.symbol}</span>${esc(k.name)}</div><div class="lc-rare">${r.name}</div><div class="lc-row">Worth about <b>$${k.cash}</b></div>${mats ? `<div class="lc-row">${mats}</div>` : ""}<div class="lc-act">${action}</div></div>`;
+}
+const carted = new Set<number>();
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -289,11 +297,23 @@ function target(): Target {
   if (YARD.buyPad && inRing(YARD.buyPad)) return { k: "shop", at: "buy" };
   if (YARD.tricksPad && inRing(YARD.tricksPad)) return { k: "shop", at: "tricks" };
   if (s.pendingGrab || s.me.knockT > 0) return null;
-  let best = 0, bk = 0, bd = GRAB_REACH, full = -1;
+  // (RB22.4, Blake: "prioritise the item the player is deliberately aiming at... avoid accidentally taking an adjacent
+  //  item... prevent picking up items through shelving or walls") Of the things in reach and in sight, the one your
+  //  crosshair is ON wins; with nothing under it, the nearest thing in front of you. `bd` is a score: lower is better.
+  let best = 0, bk = 0, bd = Infinity, full = -1;
+  carted.clear(); for (const t of s.trolleys.values()) for (const id of t.load) carted.add(id);
+  const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
     if (it.state !== ItemState.World || (mine && mine.load.includes(it.id))) continue;
-    const d = Math.hypot(it.x - s.me.x, it.z - s.me.z);
-    if (d >= bd || Math.abs(it.y - s.me.y) > 2.2) continue;
+    const dist = Math.hypot(it.x - s.me.x, it.z - s.me.z);
+    if (dist >= GRAB_REACH || Math.abs(it.y - s.me.y) > 2.2) continue;
+    const K = LOOT[it.kind], ty = reachPoint(it.kind, it.y), vx = it.x - s.me.x, vy = ty - ey, vz = it.z - s.me.z, along = vx * fx + vy * fy + vz * fz;
+    const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2));
+    const aimed = along > 0 && off <= fat + 0.1;
+    if (!aimed && along < 0 && dist > 0.7) continue; // (behind you)
+    const d = aimed ? off - 10 : dist; // (anything under the crosshair beats everything that isn't)
+    if (d >= bd) continue;
+    if (!carted.has(it.id) && sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
     const pocket = LOOT[it.kind].carry === "pocket";
     if (mine && !pocket) { if (cartRoom(mine, it.kind)) { bd = d; best = it.id; bk = it.kind; } else full = it.kind; continue; } // (hands on the trolley: it goes in the basket)
     const small = inv.pockets.filter((k) => LOOT[k].carry === "pocket").length, cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS;
@@ -507,6 +527,8 @@ function onEvent(e: SimEvent) {
     if (e.what === "chicken") view.cue(e.by, "punch");
     if (e.by === me) { if (e.what === "chicken") { feel.punchOut(view.fistSide); pop(e.hit ? "SQUEAK! WALLOP!" : "SQUEAK. (MISSED.)", e.hit ? "#ffcf3a" : "#b9b2a4"); } else pop("HOOOONK!", "#ffcf3a"); }
     else if (e.what === "horn" && g > 0.3) feel.hurt(0.3);
+  } else if (e.t === "stocked") {
+    toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
   } else if (e.t === "restock") {
     if (session!.latest && session!.latest.tick > 600) toast("Morning: RITA's stall has fresh stock.", "#1f6fb5");
   } else if (e.t === "lock") {
@@ -661,14 +683,14 @@ function hud(now: number) {
   if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
-    else if (t?.k === "grab") { const k = LOOT[t.kind]; prompt = key("E", `take ${the(k.name)}`) + `<small>sells for $${k.cash} &middot; salvage: ${yieldText(k.salvage)} &middot; ${CARRY[k.carry].label}</small>`; }
+    else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "Take") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", `have a go on the ${t.what}`);
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
-    else if (t?.k === "full") prompt = LOOT[t.kind].carry === "pocket" ? "Your pockets are full" : `Your hands are full &nbsp; ${key("G", "drop")}`;
+    else if (t?.k === "full") prompt = lootCard(t.kind, LOOT[t.kind].carry === "pocket" ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
     else if (t?.k === "home") prompt = `Get it home to your fort to bank it<small>hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "put it down")}</small>`;
     { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
       if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }

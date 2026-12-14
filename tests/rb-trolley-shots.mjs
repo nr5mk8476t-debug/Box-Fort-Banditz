@@ -19,7 +19,7 @@ const check = (what, good) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}
 const map = await ev(() => window.__rb.map()), slot = await ev(() => window.__rb.slot());
 const pad = map.buyPad, kp = map.buyKeeper, yaw0 = Math.atan2(kp.x - pad.x, kp.z - pad.z);
 const stand = async (x, z, yaw) => { await ev(([s, x, z, y]) => { window.__rb.place(s, x, z); window.__rb.look(y, 0); window.__rb.drive({ yaw: y, pitch: 0 }); }, [slot, x, z, yaw]); await adv(20); };
-const carts = () => ev(() => window.__rb.trolleys());
+const carts = () => ev(() => window.__rb.trolleys().filter((t) => t.id <= 3)); // (not the mechanic's roller tool chest, which is a trolley too since RB19)
 const prompt = async () => (await page.locator("#prompt").textContent()) ?? "";
 const side = async (name, dx = 2.6, dz = -2.2, h = 1.7) => {
   const me = await ev(() => window.__rb.me()), t = (await carts())[0];

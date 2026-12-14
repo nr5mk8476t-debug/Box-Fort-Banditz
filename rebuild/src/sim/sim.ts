@@ -69,6 +69,8 @@ export interface SimItem {
   by: number; air: number;
   homeX: number; homeY: number; homeZ: number;
   respawnT: number;
+  /** (RB22.4) this individual thing's own number; and: it was banked out of a shop, so its place stays empty until the morning's restock */
+  serial: number; sold?: boolean;
   /** still where it was put (on its shelf): no gravity */
   rest: boolean;
   /** (RB15) who last had it in their hands; the tick from which it is a trap underfoot (0 = it isn't one) */
@@ -81,7 +83,7 @@ export interface SimItem {
   moved: number;
 }
 /** A banked thing: no longer in the world, just a line in your stash. */
-export interface Rec { id: number; kind: number }
+export interface Rec { id: number; kind: number; /** (RB22.4) which individual thing it was: no two things in the match share one */ serial: number }
 export interface SimPlayer {
   slot: number; name: string; move: MoveState;
   queue: MoveInput[]; allowance: number;
@@ -150,6 +152,8 @@ export type SimEvent =
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
+  /** (RB22.4) morning: this many emptied shop shelves were filled again */
+  | { t: "stocked"; n: number }
   /** (RB15) the shopping trolley: something was put in one; one went over (punched by whom, or -1 and `car` = run into) */
   | { t: "stow"; by: number; item: number; kind: number; cart: number }
   | { t: "tip"; id: number; by: number; car: boolean; x: number; z: number }
@@ -226,6 +230,34 @@ export function looseStart(arena: ArenaLayout, m: MoveState, kind: number, fromY
   }
   return { x: Math.max(-lim, Math.min(lim, x)), y: y - r, z: Math.max((arena.southZ ?? -lim) + 1, Math.min(lim, z)) };
 }
+/**
+ * (RB22.4, Blake: "prevent picking up items through shelving or walls") Is something solid between an eye and a thing?
+ * A straight line from the eye to just above the thing's base, tested against every solid box EXCEPT the ones the
+ * thing itself stands in (a shelf holds its stock: you reach into it, not through it). The host and each player's
+ * own machine ask the same question, so what is offered is what can be taken.
+ */
+export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean {
+  const dx = tx - ex, dy = ty - ey, dz = tz - ez;
+  for (const b of nearBoxes(arena, (ex + tx) / 2, (ez + tz) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
+    const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, m = 0.08;
+    if (tx > x0 - m && tx < x1 + m && tz > z0 - m && tz < z1 + m && ty > y0 - 0.3 && ty < y1 + 0.3) continue; // (what it stands in or on)
+    if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) continue;
+    let t0 = 0, t1 = 1, hit = true;
+    for (const [o, d, lo, hi] of [[ex, dx, x0, x1], [ey, dy, y0, y1], [ez, dz, z0, z1]]) {
+      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { hit = false; break; } continue; }
+      let a = (lo - o) / d, c = (hi - o) / d;
+      if (a > c) { const t = a; a = c; c = t; }
+      t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+      if (t0 > t1) { hit = false; break; }
+    }
+    if (hit) return true;
+  }
+  return false;
+}
+/** where a player's eye is, for reaching */
+export const eyeOf = (m: MoveState): number => m.y + (m.slideT > 0 ? PLAYER.slideEyeHeight : m.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight);
+/** the point of a thing that a reach is aimed at: a little above its base */
+export const reachPoint = (kind: number, y: number): number => y + Math.min(0.3, LOOT[kind].size[1] / 2);
 /** Everything about a throw the instant it leaves: the host uses this, and so does the thrower's own machine to show it at once. */
 export function throwStart(arena: ArenaLayout, m: MoveState, kind: number, yaw: number, pitch: number, c: number) {
   const tier = LOOT[kind].carry, big = tier === "heave" || tier === "drag";
@@ -395,7 +427,7 @@ export class Sim {
   }
 
   addItem(kind: number, x: number, y: number, z: number): SimItem {
-    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, by: -1, air: 0, homeX: x, homeY: y, homeZ: z, respawnT: 0, rest: true, laidBy: -1, armAt: 0, moved: 0 };
+    const it: SimItem = { id: this.items.length + 1, kind, state: ItemState.World, owner: -1, x, y, z, vx: 0, vy: 0, vz: 0, yaw: 0, spin: 0, by: -1, air: 0, homeX: x, homeY: y, homeZ: z, serial: ++this.serials, respawnT: 0, rest: true, laidBy: -1, armAt: 0, moved: 0 };
     this.items.push(it);
     return it;
   }
@@ -872,6 +904,7 @@ export class Sim {
     if (!it || it.state !== ItemState.World || p.claiming || p.move.knockT > 0 || !this.canTake(p, it)) return;
     const d = this.dist(p, it);
     if (d > GRAB_REACH || Math.abs(p.move.y - it.y) > 2.2) return;
+    if (!it.cart && sightBlocked(this.arena, p.move.x, eyeOf(p.move), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) return; // (not through a wall or a shelf)
     let c = this.contests.find((x) => x.item === itemId);
     if (!c) { c = { item: itemId, closeTick: this.tick + this.grabWindow, claims: [] }; this.contests.push(c); }
     c.claims.push({ slot: p.slot, dist: d });
@@ -1129,8 +1162,12 @@ export class Sim {
     for (const id of ids) {
       const it = this.item(id)!;
       it.state = ItemState.Gone; it.owner = -1; it.moved = this.tick;
-      it.respawnT = LOOT[it.kind].shop === "street" ? RESPAWN_S : RESTOCK_S;
-      p.bank.push({ id: this.nextRec++, kind: it.kind });
+      // (RB22.4, Blake: "its shelf should remain depleted until the appropriate restocking event") a shop's thing is
+      //  gone until the shops restock in the morning; a street thing turns up again in a moment, as before
+      const street = LOOT[it.kind].shop === "street";
+      it.respawnT = street ? RESPAWN_S : Infinity; it.sold = !street;
+      p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial });
+      it.serial = street ? ++this.serials : 0; // (what comes back is another one)
       kinds.push(it.kind);
     }
     // (weapons stay where they were: on you)
@@ -1165,6 +1202,23 @@ export class Sim {
     p.invRev++;
     this.ledger.push({ tick: this.tick, slot: p.slot, rec: r.id, kind: r.kind, cash: 0, salvaged: true });
     this.events.push({ t: "salvage", by: p.slot, kind: r.kind });
+  }
+
+  /** every individual thing ever stocked has its own serial number */
+  serials = 0;
+  private restockAt = 0;
+  /** MORNING: every shop shelf that was emptied (its thing banked) gets fresh stock: a new individual thing in that place. */
+  restockShops(): number {
+    this.restockAt = 0;
+    let n = 0;
+    for (const it of this.items) {
+      if (!it.sold || it.state !== ItemState.Gone) continue;
+      it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
+      it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
+      n++;
+    }
+    if (n) this.events.push({ t: "stocked", n });
+    return n;
   }
 
   // ------------------------------------------------------------------------------------------------- the step
@@ -1231,6 +1285,7 @@ export class Sim {
         this.events.push({ t: "respawn", item: it.id });
       }
     }
+    if (this.restockAt && this.tick >= this.restockAt) this.restockShops();
     if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forklift(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
@@ -1238,7 +1293,8 @@ export class Sim {
     this.staff.step(this);
     const tod = timeOfDay(this.tick);
     this.night = MAP === "city" && tod.night;
-    if (tod.day !== this.stockDay) { this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = TROLLEY.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
+    if (tod.day !== this.stockDay) { if (this.stockDay) this.restockAt = this.tick + 1;
+      this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = TROLLEY.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     this.cops.step(this);
     this.squad.step(this);
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)

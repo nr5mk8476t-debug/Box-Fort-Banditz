@@ -172,3 +172,14 @@ body.picking #prompt, body.picking #charge, body.picking #cross { display: none 
 body.shopping #prompt, body.shopping #cross { display: none !important; }
 
 .shop h2.dirty { color: #2f8f4e; }
+
+/* RB22.4: the loot card (what you're looking at: rarity, worth, scrap, what E does) */
+.lootcard { display: inline-block; min-width: 230px; padding: 8px 14px 9px; text-align: left; background: rgba(27, 20, 32, 0.86); border: 3px solid var(--ink); border-left: 9px solid var(--rare); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); text-shadow: none; font: 800 14px "Nunito", sans-serif; color: #f4efe2; }
+.lootcard .lc-name { font: 400 17px "Bungee", sans-serif; line-height: 1.15; color: #fff; }
+.lootcard .lc-sym { color: var(--rare); margin-right: 7px; }
+.lootcard .lc-rare { color: var(--rare); font: 400 12px "Bungee", sans-serif; letter-spacing: 1px; margin: 1px 0 4px; }
+.lootcard .lc-row { font-size: 13px; opacity: 0.95; }
+.lootcard .lc-row b { color: #ffe27a; }
+.lootcard .lc-act { margin-top: 6px; }
+.lootcard .lc-act i { font-style: normal; font-size: 12px; opacity: 0.8; margin-left: 6px; }
+.lootcard .no { color: #ff8a7a; font: 400 14px "Bungee", sans-serif; margin-right: 8px; }

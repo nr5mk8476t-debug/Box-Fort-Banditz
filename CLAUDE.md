@@ -357,8 +357,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     lists a view mesh by mesh) and RB22.3a (`sim/rarity.ts`, `LootKind.rarity`; loot meshes are built with
     `withInkHalo` and drawn with the `LOOT` shader variant: per-instance `aRare` (colour, halo width) and `aFx`
     (rim + shimmer); `View.aimed`, `View.rareMode`, `?rare=A|B|C|0`; `node tests/rb-rarity-shots.mjs <dir>`; hook
-    `__rb.putItem`). Known and next (RB22.4): E takes the NEAREST thing, not the one aimed at, with no line-of-sight
-    check; shop items come back on a 45 s timer, not at a restock event. Never raise a budget to fit a feature.
+    `__rb.putItem`). Blake's answers: highlight C; rarity belongs to the KIND (slots roll a rarity at restock); shops
+    restock every MORNING; a stolen forklift can go ANYWHERE. RB22.4 (done): `target()` in `main.ts` takes the thing
+    under the crosshair (else the nearest in front); `sightBlocked` / `eyeOf` / `reachPoint` in `sim/sim.ts` (the
+    host's `claim()` checks it too); `lootCard()` and `.lootcard`; a banked shop thing sets `SimItem.sold` and stays
+    gone until `Sim.restockShops()` at the day change (event `stocked`); `SimItem.serial` / `Rec.serial`.
+    `test/ownership.test.ts` (both maps); `node tests/rb-loot-shots.mjs <dir>`. NEXT: RB22.3b + RB22.2 (Rivet's loot
+    list by department, slots re-rolled at restock, then walls, floor, ceiling, personality), RB22.5 (NPC
+    reactions), RB22.6 (the forklift). Never raise a budget to fit a feature.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

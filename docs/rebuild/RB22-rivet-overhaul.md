@@ -11,8 +11,8 @@ this before adding significant additional geometry"). "You have creative freedom
 | Stage | What | State |
 |---|---|---|
 | RB22.1 | Performance headroom and an audit of what exists | DONE |
-| RB22.3a | Rarity: the data, three highlight styles to compare | DONE, waiting on his pick |
-| RB22.4 | Aim-based pickup, the info card, depletion until a restock, ownership tests | next |
+| RB22.3a | Rarity: the data, three highlight styles to compare | DONE: he picked C |
+| RB22.4 | Aim-based pickup, the info card, depletion until a restock, ownership tests | DONE |
 | RB22.3b | Rarity rolled per slot at restock; values re-tuned; the hardware loot list | after his answers |
 | RB22.2 | The warehouse: walls, floor, ceiling, every department, the personality | then |
 | RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | then |
@@ -59,6 +59,34 @@ by mesh): the city 423k, PEOPLE 190k (32 beans at about 5,900 each, drawn in ful
   - **C** (what is live now): the line, widening with rarity (9 mm to 36 mm), plus the rim, plus the band of light
     on epic and legendary.
 - Cost: loot meshes are half as big again (30k to 45k triangles in the roundabout view). Draws unchanged.
+
+## RB22.4: pickup, the card, depletion, ownership
+- **Aim:** of the things in reach AND in sight, the one under your crosshair wins (`target()` in `main.ts`); with
+  nothing under it, the nearest thing in front of you. Nothing behind you is offered. The thing offered wears the
+  stronger highlight and is the thing E asks the host for, so what is lit is what you get.
+- **Not through walls or shelving:** `sightBlocked()` in `sim/sim.ts`, a straight line from your eye to just above
+  the thing's base against every solid box except the ones the thing itself stands in. The HOST checks it in
+  `claim()`; each player's machine asks the same question before offering.
+- **The card** (`lootCard()`, `.lootcard` in `ui.css`): rarity symbol and name, the rarity's word, "Worth about $",
+  what it scraps into, and what E does: Take, one hand / both hands, POCKETS FULL, HANDS FULL, TROLLEY FULL.
+- **Depletion:** a shop thing that is banked no longer comes back after 45 s. Its place stays empty until MORNING,
+  when `Sim.restockShops()` fills every emptied shelf (event `stocked`). Street things still turn up after 3 s.
+- **Identity:** every individual thing has a `serial`; a stash record carries the serial of the thing it was; what
+  restocks is a new thing with a new serial.
+- **Tests** (`test/ownership.test.ts`, 7, run on both maps): hammering E makes no second copy; two players on the
+  same tick, one winner; banked = a record of that very thing and an empty shelf a minute later, restocked next
+  morning as a different thing; a record is sold OR salvaged, once; no reaching through a shop's outside wall, and
+  every thing in every shop CAN be reached from where its plan says you stand; leaving the match puts your loot
+  down once; 220 random grabs, drops, throws, banks and sales by two players with every serial in exactly one place
+  after each. In the browser: `node tests/rb-loot-shots.mjs <dir>` (7 checks).
+- Already true before this stage, now proven by those tests: the host owns every change of hands, and a thing is
+  in one state at a time (world, held, pocket, gone).
+- Not covered yet: forklift cargo (RB22.6), and re-rolling WHICH thing a slot gets at restock (RB22.3b, with
+  Rivet's new loot list).
+
+## His answers (2026-12-14)
+1. Highlight: **C** (line + rim + shimmer). 2. Rarity belongs to the **kind**; slots roll a rarity at restock.
+3. Shops restock **every morning**. 4. A stolen forklift can go **anywhere on the map**.
 
 ## Questions for Blake (asked 2026-12-14)
 1. Which highlight: A, C, or C with changes?
