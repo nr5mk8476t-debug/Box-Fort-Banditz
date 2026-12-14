@@ -42,7 +42,16 @@ export interface LootKind {
 // shop is, plus a premium for luxury scrap (jewellery sells; planks don't). Named exceptions below.
 const BASE: Record<CarryTier, number> = { pocket: 10, hands: 18, heave: 45, drag: 90 };
 const POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
-const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40 }; // (Blake, RB19.2: "lower the wheel price": twelve of them at $70 made the mechanic's the best money in the mid district)
+const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40,
+  // (RB22.3b) RIVET HARDWARE, priced as what they are, not by how they're carried (rarity follows from the price:
+  //  up to $30 common, $80 uncommon, $200 rare, $500 epic, more = legendary)
+  box_of_screws: 10, box_of_hinges: 10, rubber_straps: 10, bag_of_bolts: 15, metal_brackets: 15, claw_hammer: 15, extension_lead: 15,
+  brass_fittings: 20, sprinkler: 20, garden_hose: 20, paint_tin: 20, rope_coil: 20, fence_post: 20, timber_offcuts: 20, box_of_batteries: 25, screwdriver_set: 25, rubber_boots: 25, battery_pack: 30,
+  copper_pipe: 40, metal_chain: 40, toolbox: 45, cable_reel: 45, timber_plank: 45, cement_bag: 45, wooden_pallet: 45, power_drill: 60,
+  leaf_blower: 85, gold_tap: 95, impact_driver: 95, hardwood_board: 110, paint_sprayer: 160,
+  cement_mixer: 240, arc_welder: 260, generator: 320,
+  golden_plunger: 520, golden_spanner: 650,
+}; // (Blake, RB19.2: "lower the wheel price": twelve of them at $70 made the mechanic's the best money in the mid district)
 function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
   if (CASH[k.id] !== undefined) return CASH[k.id];
   if ((k as { shop?: string }).shop === "dirty_tricks" || (k as { shop?: string }).shop === "police_evidence") return 0; // (bought weapons: not loot, never sold or banked)

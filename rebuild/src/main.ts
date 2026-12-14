@@ -11,6 +11,7 @@ import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
 import { toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
+import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
@@ -686,7 +687,7 @@ function hud(now: number) {
     else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "Take") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
-      : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", `have a go on the ${t.what}`);
+      : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
     else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
@@ -744,6 +745,8 @@ function inTheDark(): boolean {
   return false;
 }
 let ampUntil = 0;
+const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
+let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
 const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
@@ -884,6 +887,10 @@ function frame(now: number) {
   view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
   const dim = inTheDark();
+  if (RIVET_AT >= 0 && session?.latest && session.status === "live") { // (RB22.2) the hardware store's PA, for whoever is inside it
+    const n = Math.floor(session.latest.tick / (PA.every * 60));
+    if (n !== paSaid) { const first = paSaid < 0; paSaid = n; const [u, v] = toPlan(PLACED[RIVET_AT], session.me.x, session.me.z); if (!first && inShop(PLACED[RIVET_AT].plan, u, v)) { sfx.riff("pa", 0.8); toast(`PA: "${PA.lines[n % PA.lines.length]}"`, "#e8792a"); } }
+  }
   if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
   dimWas = dim;
   if (CYCLE && session?.latest) {

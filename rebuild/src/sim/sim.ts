@@ -29,6 +29,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
+import { rollKind } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -71,6 +72,8 @@ export interface SimItem {
   respawnT: number;
   /** (RB22.4) this individual thing's own number; and: it was banked out of a shop, so its place stays empty until the morning's restock */
   serial: number; sold?: boolean;
+  /** (RB22.3b) it stands in a department's slot: its kind is rolled at each restock */
+  slot?: { dept: string; shop: string; cls: "low" | "mid" | "high" };
   /** still where it was put (on its shelf): no gravity */
   rest: boolean;
   /** (RB15) who last had it in their hands; the tick from which it is a trap underfoot (0 = it isn't one) */
@@ -404,12 +407,15 @@ export class Sim {
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true) {
     this.arena = arena;
     this.rng = makeRng(seed);
+    this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
     this.cops = new Cops(arena, YARD.half);
     this.squad = new Squad(this.cops);
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     const chestLoad: SimItem[] = [];
     if (stock) for (const l of LOOT_SPAWNS) {
-      const it = this.addItem(l.kind, l.x, l.y, l.z);
+      // (RB22.3b) a department's slot: what stands in it is rolled (and rolled again at every restock)
+      const it = this.addItem(l.dept ? rollKind(l.dept, l.shop, l.cls ?? "low", this.stockRng) : l.kind, l.x, l.y, l.z);
+      if (l.dept) it.slot = { dept: l.dept, shop: l.shop, cls: l.cls ?? "low" };
       if (l.chest) chestLoad.push(it);
       if (l.hoist !== undefined) { // (a wheel on a car on a hoist: it rides with the car)
         const sh = PLACED.findIndex((s) => s.plan.id === l.shop), k = this.hoistAt.findIndex((h) => h.shop === sh && h.n === l.hoist);
@@ -1206,6 +1212,8 @@ export class Sim {
 
   /** every individual thing ever stocked has its own serial number */
   serials = 0;
+  /** the stock's own dice (so what the shelves hold doesn't shift anything else that is random) */
+  private stockRng: () => number = makeRng(0x5e1f);
   private restockAt = 0;
   /** MORNING: every shop shelf that was emptied (its thing banked) gets fresh stock: a new individual thing in that place. */
   restockShops(): number {
@@ -1214,6 +1222,7 @@ export class Sim {
     for (const it of this.items) {
       if (!it.sold || it.state !== ItemState.Gone) continue;
       it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
+      if (it.slot) it.kind = rollKind(it.slot.dept, it.slot.shop, it.slot.cls, this.stockRng); // (fresh stock: not the same thing again)
       it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
       n++;
     }

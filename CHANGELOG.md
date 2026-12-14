@@ -2,6 +2,39 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.3b + RB22.2: Rivet's departments roll their stock; the warehouse is built and lived in (2026-12-14)
+
+- **Twenty-five new things to steal** across Rivet's departments (plumbing, electrical, power tools, hand tools,
+  fixings, paint, garden, rope and chain, the heavy floor stock, timber), each priced as what it is and scrapping
+  into the five materials. Rarity follows from the price: a box of screws is common, a toolbox uncommon, an impact
+  driver rare, a generator epic. THE GOLDEN CEREMONIAL SPANNER (legendary, $650) lies in a trophy cabinet behind
+  the trade counter; THE GOLDEN PLUNGER can turn up on any shelf.
+- **Slots:** 35 of Rivet's shelf spots are department SLOTS. Each rolls a rarity from Blake's table (low shop: 65 /
+  25 / 8 / 1.8 / 0.2) when the match starts and again at each morning's restock, and gets a thing of that rarity
+  from its own department. Measured over 150 simulated matches: 72% common, 23% uncommon, 4% rare, and a hidden
+  legendary in about 1 opening in 19.
+- **The building:** painted block walls with mortar lines and a darker dado, corrugated tin above, steel columns with
+  hazard feet, girts, dented kick plates, conduit and two switchboards, three wall fans, paint chips over PAINT, a
+  giant saw over the tools, posters, a pinboard. Orange frames and hazard-striped posts round the doorways.
+- **The floor:** slabs with expansion joints, slabs of a different grey, mended patches, worn yellow lines, zebra
+  crossings, the forklift's tyre marks, dark strips at the shelves' feet, a pale patch at the counter, mats, sawdust
+  by the timber. The yard has its own: outdoor concrete, drains, oil, a puddle, weeds at the fence.
+- **Overhead:** the tin roof's rusting underside, a duct down the hall with outlets and a branch, a cable tray, lit
+  EXIT signs, floodlights over the yard.
+- **Character:** EMPLOYEE OF THE MONTH (twelve months, one employee), a bell on the counter you can ring with E, a
+  display toilet (DISPLAY ONLY. SERIOUSLY.), BIG HAMMER WEEK with a very big hammer hung over the way in, the
+  staff coffee machine, QUESTIONABLE ITEMS in the bargain bin, the manager's office hung over the back of the hall
+  with a shape at the window, DAYS SINCE LAST FORKLIFT INCIDENT: 0, and a PA announcement every 32 seconds.
+- Tests: typecheck clean; `npm run rb:test` 117 (yard) + 174 (city) pass, 0 fail (5 new in `test/stockroll.test.ts`);
+  `tests/rb-rivet-shots.mjs` ALL OK (24 views and its play check); `tests/rb-streets-shots.mjs` ALL OK;
+  `tests/rb-e2e.mjs` 65/65 with `LATENCY=110`, and at normal speed 64/64 on five runs and ONE run where the
+  two-player grab race gave the duck to the wrong player and the checks after it failed. It did not happen again
+  and I have not found the cause; the grab race is worth watching.
+- Performance (software renderer: relative only): inside Rivet 334k to 619k triangles, 64 to 92 draws (budget 700k,
+  250). The roundabout from above is 583,600 (it was 583,040 before this stage).
+- Not done yet: the NPC reactions (RB22.5), the forklift (RB22.6), the multiplayer pass and the clips (RB22.7).
+- Screenshots: `screenshots/rb22_2/`.
+
 ## RB22.4: you take what you aim at; shelves stay empty until morning; no duplicates (2026-12-14)
 
 Blake picked highlight C, rarity by KIND, a restock every MORNING, and a forklift that can go anywhere.

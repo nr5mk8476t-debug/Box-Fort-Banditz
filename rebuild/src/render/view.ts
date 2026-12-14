@@ -1,6 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { rollable } from "../sim/stockroll.js";
 import { RARITY } from "../sim/rarity.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -229,7 +230,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind)]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind), ...(LOOT_SPAWNS.some((l) => l.dept) ? rollable() : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),

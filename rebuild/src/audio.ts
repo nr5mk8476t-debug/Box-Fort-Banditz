@@ -309,6 +309,8 @@ export const sfx = {
     else if (what === "crash") { [55, 58, 65, 69, 82, 87, 98, 110, 139, 147, 233, 247, 370, 392].forEach((f, i) => blip(f, 1.6 - i * 0.06, i % 2 ? "triangle" : "sawtooth", 0.07 * g, f * 0.97, i * 0.006)); noise(0.5, 0.4 * g, 500, 0, 0.6); noise(1.2, 0.12 * g, 3000, 0.05); blip(70, 0.5, "sine", 0.35 * g, 35); }
     else if (what === "whine") { blip(180, 0.7, "sawtooth", 0.06 * g, 2400); blip(60, 0.7, "sine", 0.1 * g, 60); }
     else if (what === "blast") { [82, 123, 164, 247].forEach((f) => blip(f, 1.1, "sawtooth", 0.14 * g, f * 0.98)); noise(0.9, 0.45 * g, 400, 0, 0.5); blip(2600, 0.9, "sine", 0.04 * g, 3300, 0.25); blip(50, 0.6, "sine", 0.4 * g, 30); }
+    else if (what === "bell") { blip(2093, 0.5, "sine", 0.16 * g); blip(4186, 0.25, "sine", 0.06 * g); blip(3136, 0.35, "triangle", 0.05 * g, undefined, 0.01); }
+    else if (what === "pa") { blip(660, 0.4, "sine", 0.1 * g); blip(523, 0.55, "sine", 0.1 * g, undefined, 0.38); noise(0.2, 0.02 * g, 2500, 0.95); }
     else if (what === "switch") { blip(900, 0.03, "square", 0.08 * g); blip(140, 0.12, "sine", 0.12 * g, 70, 0.03); }
   },
   fart(gain = 1) { blip(96, 0.42, "sawtooth", 0.17 * gain, 52, 0.6); blip(140, 0.1, "square", 0.07 * gain, 84, 0.6); blip(70, 0.16, "sawtooth", 0.12 * gain, 44, 1.02); },

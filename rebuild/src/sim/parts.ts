@@ -48,7 +48,7 @@ export interface Part {
 export interface Pool { x: number; z: number; r: number }
 
 export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean }
-export interface LootSpawn { kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
+export interface LootSpawn { /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
 
 export const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
   ({ shape, x, y, z, w, h, d, mat, ...o });
@@ -152,5 +152,5 @@ function buildShop(s: PlacedShop, out: Out) {
       const [x, z] = toWorld(s, post.u, post.v);
       keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand ? { yard: true } : {}) });
     }
-    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre, ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
+    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre, ...(l.dept ? { dept: l.dept, cls: p.tier } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

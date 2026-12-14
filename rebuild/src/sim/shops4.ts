@@ -9,10 +9,15 @@
 //   THE YARD   beyond the hall, open to the sky, its truck gate on the ring street. A forklift works it (FORKLIFT).
 // Drawn as every plan is: `u` to your right as you walk in from the avenue, `v` into the shop. The W x D rectangle has
 // three pieces cut out of it (`cuts`): the two neighbours, and the buildings behind the hall.
-import { F, wall, toWorld, toYaw, type Decor, type Fixture, type PlacedShop, type ShopPlan } from "./shops.js";
+import { F, wall, toWorld, toYaw, type Decor, type Fixture, type LootSpot, type PlacedShop, type ShopPlan } from "./shops.js";
 
 const D = (u: number, v: number, w: number, d: number, y: number, h: number, color: number, o: Partial<Decor> = {}): Decor => ({ u, v, w, d, y, h, color, ...o });
 const pack = (u: number, v: number, w: number, d: number, h: number, style: number): Fixture => ({ kind: "pack", u, v, w, d, h, style });
+/** (RB22.3b) a shelf SLOT of a department: `item` is only what the layout checks measure with */
+const S = (dept: string, u: number, v: number, item: string): LootSpot => ({ dept, u, v, item, y: 1.0 });
+/** (RB22.2) the styles of RIVET's own `prop` fixtures (drawn by render/rivet.ts), and where the trophy cabinet stands */
+export const PROP = { trophy: 10, toilet: 11, coffee: 12 } as const;
+const TROPHY = { u: 17.0, v: 0.12, w: 1.3, d: 0.6 };
 /** where the hall stops and the yard starts */
 const Y0 = 25.5;
 /** the four runs of double-sided shelving down the hall, each in two halves with the cross aisle between */
@@ -33,7 +38,12 @@ export const RIVET: ShopPlan = {
   ],
   fixtures: [
     // ---- by the way in: the trade counter on your right, the island on your left
-    F("counter", 13.9, 2.0, 4.0, 0.9, 1.0, "TRADE COUNTER"),
+    F("counter", 13.9, 2.0, 3.5, 0.9, 1.0, "TRADE COUNTER"),
+    // (RB22.2) the things people remember: the golden spanner's trophy cabinet behind the counter, a display toilet at
+    //  the end of plumbing, the staff coffee machine by the trade door
+    { kind: "prop", u: TROPHY.u, v: TROPHY.v, w: TROPHY.w, d: TROPHY.d, h: 2.0, style: PROP.trophy },
+    { kind: "prop", u: 13.55, v: 4.55, w: 0.7, d: 0.75, h: 0.85, style: PROP.toilet },
+    { kind: "prop", u: 0, v: 17.5, w: 0.7, d: 1.0, h: 1.8, style: PROP.coffee },
     F("island", 3.6, 2.2, 2.6, 1.4, 0.9, "TOOL OF THE WEEK"),
     // ---- the walls: pegboard and tools down the left, the paint wall and the offcuts down the right
     F("shelf", 0, 1.0, 0.7, 7.6, 2.4, "HAND TOOLS"), F("shelf", 0, 9.6, 0.7, 7.4, 2.4, "MORE TOOLS"), F("shelf", 0, 22.2, 0.7, 2.6, 2.4, "LADDERS"),
@@ -54,28 +64,40 @@ export const RIVET: ShopPlan = {
     pack(4.7, 34.6, 1.2, 1.2, 0.8, 4),
     F("bench", 7.0, 34.8, 2.4, 1.0, 0.9, "CUT TO SIZE (ROUGHLY)"),
   ],
+  // (RB22.3b) every shelf spot is a SLOT of its department: what stands in it is rolled when the match starts and at
+  //  each morning's restock (sim/stockroll.ts). The yard's timber and the big things on the floor are what they are.
   loot: [
-    // the walls
-    { u: 0.35, v: 3.0, item: "toolbox", y: 1.0 }, { u: 0.35, v: 6.6, item: "toolbox", y: 1.0 }, { u: 0.35, v: 12.4, item: "power_drill", y: 1.0 },
-    { u: 21.65, v: 12.4, item: "paint_tin", y: 1.0 }, { u: 21.65, v: 14.6, item: "paint_tin", y: 1.0 }, { u: 21.65, v: 16.6, item: "paint_tin", y: 1.0 },
+    // hand tools, down the left wall
+    ...[3.0, 5.0, 7.2, 11.0, 13.6, 15.8].map((v) => S("hand", 0.35, v, "claw_hammer")),
+    // the aisles: fixings and screws; power tools and electrical; plumbing and rope; garden
+    ...[[3.85, 6.6], [4.35, 8.4], [3.85, 10.2], [3.85, 15.0], [4.35, 16.8], [3.85, 18.6]].map(([u, v]) => S("fixings", u, v, "box_of_screws")),
+    ...[[7.85, 6.6], [8.35, 8.4], [7.85, 10.2]].map(([u, v]) => S("power", u, v, "power_drill")),
+    ...[[7.85, 15.0], [8.35, 16.8], [7.85, 18.6]].map(([u, v]) => S("electrical", u, v, "extension_lead")),
+    ...[[13.65, 6.4], [14.15, 7.8], [13.65, 9.2], [14.15, 10.6]].map(([u, v]) => S("plumbing", u, v, "brass_fittings")),
+    ...[[13.65, 15.0], [14.15, 16.8], [13.65, 18.6]].map(([u, v]) => S("rope", u, v, "rope_coil")),
+    ...[[17.65, 15.0], [18.15, 16.8], [17.65, 18.6]].map(([u, v]) => S("garden", u, v, "garden_hose")),
+    // paint, down the right wall, and by the brushes
+    ...[12.4, 14.6, 16.6].map((v) => S("paint", 21.65, v, "paint_tin")), S("paint", 18.35, 6.0, "paint_tin"),
+    // the TOOL OF THE WEEK, and whatever is in the bargain bin
+    { ...S("power", 4.9, 2.9, "power_drill"), y: 0.95 }, { u: 4.1, v: 4.8, item: "traffic_cone", y: 0.95 },
+    // on the floor at the back of the hall: the heavy stuff
+    { ...S("heavy", 5.5, 20.75, "cement_bag"), y: 0 }, { ...S("heavy", 15.4, 20.75, "cement_bag"), y: 0 }, { u: 9.7, v: 22.6, item: "cement_mixer" },
     { u: 21.5, v: 20.4, item: "timber_offcuts", y: 0.8 }, { u: 21.5, v: 23.0, item: "timber_offcuts", y: 0.8 },
-    // the aisles
-    { u: 3.85, v: 7.0, item: "box_of_hinges", y: 1.0 }, { u: 4.35, v: 15.5, item: "box_of_hinges", y: 1.0 }, { u: 3.85, v: 18.0, item: "box_of_hinges", y: 1.0 },
-    { u: 7.85, v: 6.8, item: "power_drill", y: 1.0 }, { u: 8.35, v: 9.8, item: "power_drill", y: 1.0 }, { u: 7.85, v: 15.2, item: "power_drill", y: 1.0 },
-    { u: 17.65, v: 15.4, item: "garden_hose", y: 1.0 }, { u: 18.15, v: 18.4, item: "garden_hose", y: 1.0 },
-    { u: 4.1, v: 4.8, item: "traffic_cone", y: 0.95 }, { u: 4.9, v: 2.9, item: "power_drill", y: 0.95 },
     // the yard: quick to grab, worth little, heavy
-    { u: 20.9, v: 27.8, item: "timber_plank", y: 0.6 }, { u: 20.9, v: 30.4, item: "timber_plank", y: 0.6 }, { u: 20.9, v: 34.6, item: "timber_plank", y: 0.6 },
-    { u: 5.0, v: 37.6, item: "timber_plank", y: 0.6 }, { u: 14.0, v: 37.6, item: "timber_plank", y: 0.6 },
+    { u: 20.9, v: 27.8, item: "timber_plank", y: 0.6 }, { u: 20.9, v: 30.4, item: "hardwood_board", y: 0.6 }, { u: 20.9, v: 34.6, item: "timber_plank", y: 0.6 },
+    { u: 5.0, v: 37.6, item: "timber_plank", y: 0.6 }, { u: 14.0, v: 37.6, item: "hardwood_board", y: 0.6 },
     { u: 3.0, v: 34.5, item: "fence_post", y: 1.02 }, { u: 3.4, v: 35.3, item: "fence_post", y: 1.02 }, { u: 1.4, v: 34.2, item: "fence_post", y: 1.52 },
     { u: 5.1, v: 35.0, item: "cement_bag", y: 0.82 }, { u: 5.6, v: 35.4, item: "cement_bag", y: 0.82 },
     { u: 8.2, v: 26.6, item: "wooden_pallet" },
     { u: 7.8, v: 35.3, item: "timber_offcuts", y: 0.95 }, { u: 8.8, v: 35.3, item: "timber_offcuts", y: 0.95 },
   ],
-  centre: { u: 11.0, v: 12.6, item: "cement_mixer" }, joke: "MIX IT TILL YOU MAKE IT",
-  keeper: { u: 15.9, v: 1.1, face: [-0.35, 1], name: "the trade counter" },
+  // THE GOLDEN CEREMONIAL SPANNER, in a trophy cabinet behind the trade counter (you have to go round the counter for it)
+  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06 }, joke: "FOR 25 YEARS OF TIGHTENING THINGS",
+  keeper: { u: 15.6, v: 1.1, face: [-0.35, 1], name: "the trade counter" },
   hand: { u: 4.6, v: 28.6, face: [1, 0.35], name: "the yard hand" },
   staff: [{ u: 13.5, v: 0.2, w: 5.0, d: 1.8 }],
+  // things to do with E: ring the bell on the trade counter (as often as you like)
+  spots: [{ u: 15.4, v: 3.35, kind: "play", what: "bell" }],
   decor: [
     // the yard's lane: hazard paint round the forklift's beat, and a few loose planks left about
     D(5.6, 28.3, 12.8, 0.14, 0.02, 0.008, 0xf2bd2c), D(5.6, 33.96, 12.8, 0.14, 0.02, 0.008, 0xf2bd2c),
@@ -89,6 +111,18 @@ export const RIVET: ShopPlan = {
   ],
 };
 
+/** (RB22.2) the store's PA: one of these every so often, to whoever is inside (the same one for everybody: it's picked by the match clock) */
+export const PA = { every: 32, lines: [
+  "CLEAN-UP IN AISLE THREE. AGAIN.",
+  "WOULD THE OWNER OF A SMALL DOG PLEASE COLLECT IT FROM PLUMBING.",
+  "FORKLIFT TRAINING IS CANCELLED. THE FORKLIFT KNOWS WHY.",
+  "STAFF: THE COFFEE MACHINE IS A PRIVILEGE, NOT A RIGHT.",
+  "TODAY ONLY: EVERYTHING IS FULL PRICE.",
+  "A REMINDER THAT THE DISPLAY TOILET IS A DISPLAY.",
+  "SECURITY TO THE TROPHY CABINET. NO REASON.",
+  "IF YOU CAN HEAR A BELL, PLEASE STOP RINGING IT.",
+  "BIG HAMMER WEEK CONTINUES. THE HAMMER REMAINS BIG.",
+] };
 /** THE FORKLIFT: it trundles round the yard's lane on a fixed loop (plan coordinates), worked out from the match clock
  *  like the traffic: nothing is sent. Get in its way and you are knocked flat. */
 export const FORKLIFT = {

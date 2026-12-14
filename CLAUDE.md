@@ -362,9 +362,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     under the crosshair (else the nearest in front); `sightBlocked` / `eyeOf` / `reachPoint` in `sim/sim.ts` (the
     host's `claim()` checks it too); `lootCard()` and `.lootcard`; a banked shop thing sets `SimItem.sold` and stays
     gone until `Sim.restockShops()` at the day change (event `stocked`); `SimItem.serial` / `Rec.serial`.
-    `test/ownership.test.ts` (both maps); `node tests/rb-loot-shots.mjs <dir>`. NEXT: RB22.3b + RB22.2 (Rivet's loot
-    list by department, slots re-rolled at restock, then walls, floor, ceiling, personality), RB22.5 (NPC
-    reactions), RB22.6 (the forklift). Never raise a budget to fit a feature.
+    `test/ownership.test.ts` (both maps); `node tests/rb-loot-shots.mjs <dir>`. RB22.3b (done): `sim/stockroll.ts`
+    (`ODDS`, `DEPTS`, `WILD`, `rollKind`); a `LootSpot` with `dept` is a SLOT rolled at the start and at each
+    restock (`SimItem.slot`); prices per thing in `CASH`, rarity from the price. RB22.2 (done): `render/rivet.ts`
+    (`rivetFixture`, `rivetDress`), `PROP` and `PA` in `shops4.ts`; a material NAME given to its `add` keeps the
+    pattern (block walls = `brick` + `hue`). `test/stockroll.test.ts`; `ONLY=02,18 node tests/rb-rivet-shots.mjs`
+    takes just those views. Watch: the e2e's two-player grab race failed once in six normal-speed runs (not
+    reproduced). NEXT: RB22.5 (NPC reactions), RB22.6 (the forklift), RB22.7. Never raise a budget to fit a feature.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

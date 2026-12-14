@@ -13,8 +13,8 @@ this before adding significant additional geometry"). "You have creative freedom
 | RB22.1 | Performance headroom and an audit of what exists | DONE |
 | RB22.3a | Rarity: the data, three highlight styles to compare | DONE: he picked C |
 | RB22.4 | Aim-based pickup, the info card, depletion until a restock, ownership tests | DONE |
-| RB22.3b | Rarity rolled per slot at restock; values re-tuned; the hardware loot list | after his answers |
-| RB22.2 | The warehouse: walls, floor, ceiling, every department, the personality | then |
+| RB22.3b | Rarity rolled per slot at restock; values re-tuned; the hardware loot list | DONE |
+| RB22.2 | The warehouse: walls, floor, ceiling, every department, the personality | DONE |
 | RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | then |
 | RB22.6 | The forklift: the driver, the theft, driving, carrying | then |
 | RB22.7 | Multiplayer testing, measurements, polish, the twelve pictures and clips | last |
@@ -83,6 +83,24 @@ by mesh): the city 423k, PEOPLE 190k (32 beans at about 5,900 each, drawn in ful
   in one state at a time (world, held, pocket, gone).
 - Not covered yet: forklift cargo (RB22.6), and re-rolling WHICH thing a slot gets at restock (RB22.3b, with
   Rivet's new loot list).
+
+## RB22.3b: what a slot gets
+- `sim/stockroll.ts`: `ODDS` (his table), `DEPTS` (each department's things), `WILD` (a shop's hidden legendary: a
+  legendary roll in ANY of its departments gives it), `rollKind`. A `LootSpot` with `dept` is a slot; the item it
+  names is only what the layout checks measure with. `SimItem.slot`; the stock has its own dice (`stockRng`).
+- Prices are set per thing in `CASH` (`sim/loot.ts`); rarity is `rarityFor(cash)`: up to $30 common, $80 uncommon,
+  $200 rare, $500 epic, more legendary.
+- Rivet's departments: hand (hammer, screwdrivers, toolbox), fixings (screws, hinges, bolts, brackets), power
+  (battery, drill, impact driver), electrical (lead, batteries, cable reel), plumbing (brass fittings, copper pipe,
+  gold tap), rope (straps, rope, chain), garden (hose, sprinkler, boots, leaf blower), paint (tin, sprayer), heavy
+  (cement, welder, generator). Fixed: the yard's timber (planks, premium hardwood, posts), the cement mixer.
+- Other shops still stock what they always did; they get slots as each is overhauled.
+
+## RB22.2: the warehouse
+`render/rivet.ts`: `rivetFixture` (the trophy cabinet, the display toilet, the coffee machine: `PROP` in
+`sim/shops4.ts`) and `rivetDress` (walls, floor, overhead, character). A material's NAME passed to its `add`
+keeps the painted pattern (block = `brick` with a `hue`, `tin`). Inside-and-high things use the `loft` layer. `PA`
+in `shops4.ts` is the announcements; the bell is a `spots` entry (`play`, `bell`).
 
 ## His answers (2026-12-14)
 1. Highlight: **C** (line + rim + shimmer). 2. Rarity belongs to the **kind**; slots roll a rarity at restock.

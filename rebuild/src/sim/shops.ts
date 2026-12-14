@@ -15,7 +15,7 @@ export type FixtureKind = "wall" | "shelf" | "counter" | "bench" | "island" | "r
   | "prop"
   // (RB20, the music shop) an instrument standing on the floor, drawn by the dressing by its `style` (sim/shops6.ts INST)
   | "inst";
-export interface LootSpot { u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean; /** (RB19) it is on the car on this hoist (a wheel): it rides up and down with it */ hoist?: number; /** how high it sits (on a shelf or counter) */ y?: number }
+export interface LootSpot { /** (RB22.3b) a SLOT of this department (sim/stockroll.ts): what stands here is rolled when the match starts and at each restock; `item` is then only what the layout checks measure with */ dept?: string; u: number; v: number; item: string; /** a short dead end is allowed for this one */ optional?: boolean; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean; /** (RB19) it is on the car on this hoist (a wheel): it rides up and down with it */ hoist?: number; /** how high it sits (on a shelf or counter) */ y?: number }
 export interface Post { u: number; v: number; /** which way they face, as a direction in the plan: [du, dv] */ face: [number, number]; name: string }
 export interface ShopPlan {
   id: string; name: string; tier: "low" | "mid" | "high"; kind: string; layout: string;

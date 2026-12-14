@@ -2969,5 +2969,472 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "copper_pipe",
+  "name": "COPPER PIPE",
+  "carry": "hands",
+  "salvage": {
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.12,
+   0.12,
+   1.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "brass_fittings",
+  "name": "BAG OF BRASS FITTINGS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.14,
+   0.16
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "gold_tap",
+  "name": "GOLD-PLATED MIXER TAP",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1,
+   "luxury": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.26,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "golden_plunger",
+  "name": "THE GOLDEN PLUNGER",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 5,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.22,
+   0.62,
+   0.22
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "extension_lead",
+  "name": "EXTENSION LEAD",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.24,
+   0.1,
+   0.24
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "cable_reel",
+  "name": "REEL OF CABLE",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 2,
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.26,
+   0.36,
+   0.36
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "box_of_batteries",
+  "name": "BOX OF BATTERIES",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.18,
+   0.1,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "impact_driver",
+  "name": "IMPACT DRIVER (ANGRY)",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 3,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.1,
+   0.24,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "battery_pack",
+  "name": "BATTERY PACK",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.12,
+   0.08,
+   0.16
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "generator",
+  "name": "PETROL GENERATOR",
+  "carry": "drag",
+  "salvage": {
+   "metal": 6,
+   "electronics": 5,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.6,
+   0.6,
+   0.8
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "arc_welder",
+  "name": "ARC WELDER",
+  "carry": "heave",
+  "salvage": {
+   "electronics": 4,
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.4,
+   0.45,
+   0.6
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "claw_hammer",
+  "name": "CLAW HAMMER",
+  "carry": "pocket",
+  "salvage": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.14,
+   0.04,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "screwdriver_set",
+  "name": "SCREWDRIVER SET (ALL FLAT)",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.05,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "box_of_screws",
+  "name": "BOX OF SCREWS (ASSORTED, SADLY)",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.14,
+   0.08,
+   0.1
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "bag_of_bolts",
+  "name": "BAG OF BOLTS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.16,
+   0.12,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "metal_brackets",
+  "name": "BOX OF BRACKETS",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.1,
+   0.14
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "paint_sprayer",
+  "name": "PAINT SPRAYER (PRO)",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 3,
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.34,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "sprinkler",
+  "name": "LAWN SPRINKLER",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.12,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "rubber_boots",
+  "name": "RUBBER BOOTS",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.38,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "leaf_blower",
+  "name": "LEAF BLOWER",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 2,
+   "rubber": 1,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.24,
+   0.3,
+   0.7
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "metal_chain",
+  "name": "COIL OF CHAIN",
+  "carry": "hands",
+  "salvage": {
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.34,
+   0.16,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "rope_coil",
+  "name": "COIL OF ROPE",
+  "carry": "hands",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.34,
+   0.14,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "rubber_straps",
+  "name": "RATCHET STRAPS",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.16,
+   0.1,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "hardwood_board",
+  "name": "PREMIUM HARDWOOD",
+  "carry": "heave",
+  "salvage": {
+   "wood": 6,
+   "luxury": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.08,
+   2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "golden_spanner",
+  "name": "THE GOLDEN CEREMONIAL SPANNER",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 6,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

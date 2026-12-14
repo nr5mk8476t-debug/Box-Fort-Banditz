@@ -180,3 +180,14 @@ No new loot ids. `grand_piano` now carries a yellow DO NOT PUSH PIANO card on it
 workshop model should leave the top of the fall board clear, or model the card). More props the game draws itself
 and would take as models: a combo amp (0.62 x 0.44 x 0.53 m), a round stool, a low two-sided guitar rack
 (1.0 x 3.4 x 1.15 m), a hard guitar case stood on end, a wall-hung acoustic guitar.
+
+### 2026-12-14 (RB22): RIVET HARDWARE's departments, and RARITY
+Loot now has a RARITY (common, uncommon, rare, epic, legendary) that follows from its price; the game draws it as a
+coloured line outside the black outline. Nothing for the workshop to change in a model.
+Twenty-five new loot ids for RIVET HARDWARE, each with a stand-in built in code (`rebuild/src/render/proc.ts`); sizes
+and scrap are in `rebuild/tools/loot-wanted.json`: `copper_pipe`, `brass_fittings`, `gold_tap`, `golden_plunger`,
+`extension_lead`, `cable_reel`, `box_of_batteries`, `impact_driver`, `battery_pack`, `generator`, `arc_welder`,
+`claw_hammer`, `screwdriver_set`, `box_of_screws`, `bag_of_bolts`, `metal_brackets`, `paint_sprayer`, `sprinkler`,
+`rubber_boots`, `leaf_blower`, `metal_chain`, `rope_coil`, `rubber_straps`, `hardwood_board`, `golden_spanner` (the
+shop's centrepiece, 0.9 m long). Most wanted first: the golden spanner, the golden plunger, the generator, the impact
+driver, the paint sprayer.

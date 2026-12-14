@@ -7,6 +7,7 @@ import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
 import { musicFixture, bassDress } from "./music.js";
+import { rivetFixture, rivetDress } from "./rivet.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
@@ -59,6 +60,7 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
   const rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k);
   // (RB19.1) in a shed the shelving, dump bins and counters are real furniture with real stock: render/stock.ts
   if (s.plan.id === "bass" && musicFixture(toolsFor(s), s, f, n)) return;
+  if (s.plan.id === "rivet" && rivetFixture(toolsFor(s), s, f)) return;
   if (s.plan.shed && stockFixture(toolsFor(s), s, f, n, id.trim)) return;
   if (s.plan.shed && (f.kind === "bench" || f.kind === "table")) { // a workbench: a steel frame, a thick top, a shelf underneath with boxes on
     for (const [a, b] of [[0.04, 0.04], [f.w - 0.12, 0.04], [0.04, f.d - 0.12], [f.w - 0.12, f.d - 0.12]]) pb(s, f.u + a, f.v + b, 0.08, 0.08, 0, f.h - 0.06, 0x3f4652);
@@ -307,6 +309,7 @@ function dressShed(s: PlacedShop, id: Identity) {
   }
   if (p.id === "bolt") boltDress(s, sign, cyl);
   if (p.id === "bass") bassDress(toolsFor(s), s, sign, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); });
+  if (p.id === "rivet") rivetDress(toolsFor(s), s, sign, (shape, u, v, y, w, h, d, mat, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(typeof mat === "string" ? { shape, x, y, z, w, h, d, mat: mat as Part["mat"], wonk: 0, ...o } : P(shape, x, y, z, w, h, d, mat, o)); }); // (a material's NAME keeps its painted pattern: block, tin)
   if (p.id === "rivet") {
   // ---- the avenue front: the stepped parapet with a dark coping on each step, the sign, the roller door, the window, THE GIANT SPANNER
   const door = p.doors[0], zm = door.at, a0 = -WALL_T, a1 = (p.cuts?.find((c) => c.v === 0 && c.u > 0)?.u ?? p.W) + WALL_T, O = -WALL_T;

@@ -41,15 +41,24 @@ const VIEWS = [
   ["15-the-racks-under-the-tin-roof", at(14.5, 30.5, 21.2, 34, 0.2)],
   ["16-the-gate-from-the-ring-street", at(-10.5, 31.5, 0, 30.5, 0.16)],
   ["17-the-ring-street-side", at(-11, 8, 0, 20, 0.2)],
+  ["18-checkout-and-the-golden-spanner", at(15.6, 5.4, 16.3, 0.4, 0.06)],
+  ["19-behind-the-counter", at(18.25, 1.7, 17.5, 0.3, -0.12)],
+  ["20-the-display-toilet", at(15.7, 3.5, 13.9, 4.9, -0.28)],
+  ["21-wall-and-floor-detail", at(16.4, 9.2, 18.6, 3.0, -0.18)],
+  ["22-the-managers-office", at(9.8, 13.6, 3.6, 22, 0.42)],
+  ["23-the-incident-board", at(13.4, 30.6, 15.9, 25.8, 0.14)],
+  ["24-looking-up-ducts-and-fans", at(11, 12.9, 3.5, 8.5, 0.62)],
 ];
 const slot = await ev(() => window.__rb.slot()), costs = {};
 const stand = async (x, z, yaw, pitch) => { await ev(([s, x, z, y, p]) => { window.__rb.place(s, x, z); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [slot, x, z, yaw, pitch]); await adv(30); };
+const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null; // (ONLY=02,18 takes just those views and skips the play check)
 for (const [name, [x, z, yaw, pitch]] of VIEWS) {
+  if (ONLY && !ONLY.includes(name.slice(0, 2))) continue;
   await stand(x, z, yaw, pitch);
   await page.screenshot({ path: join(OUT, `rivet-${name}${TAG}.png`) });
   const p = await ev(() => window.__rb.perf()); costs[name] = { draws: p.draws, triangles: p.triangles };
 }
-if (!NIGHT) {
+if (!NIGHT && !ONLY) {
   const go = async (u, v, tu, tv, ticks) => { const [x, z, yaw] = at(u, v, tu, tv); await ev(([s, x, z, y]) => { window.__rb.place(s, x, z); window.__rb.look(y, 0); window.__rb.drive({ yaw: y, pitch: 0, mz: 1 }); }, [slot, x, z, yaw]); await adv(ticks); const m = await ev(() => window.__rb.me()); await ev(() => window.__rb.drive({ mz: 0 })); return m; };
   const uOf = (m) => (m.x - site.x0) * site.ux + (m.z - site.z0) * site.uz, vOf = (m) => (m.x - site.x0) * site.vx + (m.z - site.z0) * site.vz;
   let m = await go(11, -3, 11, 30, 200);
