@@ -2,6 +2,42 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.6: the forklift you can steal (2026-12-16)
+
+Blake's calls: punch the driver out, then climb on; a bit faster than a walk; one big thing on the forks and smaller
+things on top ("I'm interested to see how you can just make it work, and then we can go from there"); it knocks
+everyone flat.
+
+- **KEV drives it.** The forklift's driver is a real member of Rivet's staff now (he was painted onto the machine).
+  He rides it round the yard's loop as before, and standing in its way still knocks you flat.
+- **Punch him off** (from the side: in front or behind, it runs you over). The forklift stops where it is. You have
+  the four seconds he is on the floor: **R** climbs on. He gets up and comes for whoever hit him; if you are still
+  sitting there he pulls you off.
+- **Driving:** W and S drive, the mouse or A and D steer (the wheel turns only so fast), no sidestep, jump or
+  sprint. About 8 m/s (walk 6.7, sprint 10.8), 6.8 with a big thing on the forks, slower on grass and in reverse.
+  It is 1.44 m wide: it stops further from walls than you do, but every shop's front door (the narrowest is 1.8 m)
+  takes it. It can go anywhere a 1.44 m thing fits.
+- **Cargo:** E on loot from the seat loads it: ONE big thing (two-handed or the kind you drag) on the forks, FOUR
+  hand-sized things on the roof. Drive onto your fort's mat and E banks the lot. R gets you off; anyone can then
+  take it, or load it by hand with R.
+- **It knocks everyone flat** at more than a crawl: rivals (thrown, with the splat), pedestrians, staff and cops on
+  foot. Hits that are seen cost stars as any hit does. A car doesn't move it; a car still knocks YOU off it.
+- **Getting it back:** left where it stopped, KEV climbs back on and it carries on round its loop from where it was.
+  Left anywhere else, it is back in the yard with the morning's restock, and what was on it stays where it was left.
+  While somebody is driving it at the day change it stays stolen.
+- How it is built: off its loop the forklift is a trolley (id `FORK_ID`), so loading, banking and the network are
+  the trolley's; in the seat the movement rules get a `DRIVING` bit, on the host and on your own machine alike.
+  Measured over the wire at 110 ms: 0 prediction corrections in 5 seconds of driving and turning.
+- Tests: `rb:test` 122 (yard) and 194 (city), 0 failures (8 new in `test/fork.test.ts`). e2e 64/64 and, at 110 ms,
+  65/65. `node tests/rb-fork-shots.mjs` ALL OK (10 checks); Rivet's pictures ALL OK.
+- Performance: the yard with KEV and the hand in view 620,972 triangles of 700,000; Rivet's heaviest view 634,963
+  (was 635,717). The forklift is one mesh as before; KEV is one more character near the yard. Software rendering
+  here: relative numbers only.
+- Known, for Blake's play: it has no engine sound, horn or reversing beep yet; the forks don't lift (a big thing
+  just rides on them); it turns on the spot like you do, so "rear-wheel steering" is only the limit on how fast the
+  wheel turns; a thing on the forks can poke through a wall you drive up to; KEV does not follow it out of the yard.
+- Screenshots: `screenshots/rb22_6/`.
+
 ## RB22.5: Rivet's people: punchable staff, a ducking cashier, the manager's handsaw, customers off the street (2026-12-16)
 
 Blake's answers: customers are pedestrians "from the streets who sometimes just path in, browse a bit then exit";

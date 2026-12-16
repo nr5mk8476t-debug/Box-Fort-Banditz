@@ -5,7 +5,7 @@ import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
-import { BIT, GEAR_FX, PUSHING, TROLLEY } from "./gear.js";
+import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
 import { SLIDE } from "./tune.js";
 
 /** Knockdowns have a budget (M1 proposal 6.3): 1.2 s down, then 2.5 s when nothing can knock you down again. */
@@ -31,6 +31,16 @@ function blockedAt(arena: ArenaLayout, x: number, y: number, z: number): boolean
   }
   return false;
 }
+/** would the forklift's body overlap a wall here? */
+function wide(arena: ArenaLayout, x: number, y: number, z: number): boolean {
+  const r = FORK.r, cy = y + 0.9;
+  for (const b of nearBoxes(arena, x, z, r + 0.5)) {
+    if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+    const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
+    if (dx * dx + dz * dz < r * r) return true;
+  }
+  return false;
+}
 /** `solids`: the trolleys in your way (not the one you push). You're eased out of them: the host and your own machine agree, since both know where they stand. */
 export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0, solids: Solid[] = NO_SOLIDS): StepEvent {
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
@@ -39,6 +49,9 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   // PUSHING A TROLLEY (RB15): both hands on the handle, so no jumping, sliding or dodging
   const pushing = (gear & PUSHING) !== 0;
   if (pushing && (inp.jump || inp.crouch || inp.dodge)) inp = { ...inp, jump: false, crouch: false, dodge: false };
+  // DRIVING THE FORKLIFT (RB22.6): it goes where it points (no sidestep, no sprint, no jumping about), slower backwards
+  const driving = (gear & DRIVING) !== 0, x0 = s.x, z0 = s.z;
+  if (driving) inp = { ...inp, mx: 0, mz: inp.mz < 0 ? inp.mz * FORK.reverse : inp.mz, sprint: false, jump: false, crouch: false, dodge: false };
 
   // THE FLOP: sprint + crouch before you're up to slide speed. Short, silly, and it still gets you under things.
   const crouchPressed = inp.crouch && !s.crouchLatch;
@@ -55,8 +68,18 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   const stamina0 = s.stamina, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
   if (skates) s.carryMul = carry0 * (soft(s.x, s.z) ? GEAR_FX.skateSlow : GEAR_FX.skateFast);
   if (pushing) s.carryMul *= soft(s.x, s.z) ? TROLLEY.soft : TROLLEY.speed; // (wheels: fine on tarmac, hopeless on grass)
+  // (the forklift carries the load, not you: its speed is its own whatever is on it or in your pockets)
+  const heavy0 = s.carryHeavy;
+  if (driving) { s.carryMul = FORK.speed * (gear & LADEN ? FORK.laden : 1) * (soft(s.x, s.z) ? FORK.soft : 1); s.carryHeavy = false; }
   stepMovement(s, inp, arena);
-  s.carryMul = carry0;
+  s.carryMul = carry0; s.carryHeavy = heavy0;
+  // ITS WIDTH: where a body fits, a forklift may not. It keeps whichever of this step's two moves still fits.
+  if (driving && wide(arena, s.x, s.y, s.z)) {
+    if (!wide(arena, s.x, s.y, z0)) { s.z = z0; s.vz = 0; }
+    else if (!wide(arena, x0, s.y, s.z)) { s.x = x0; s.vx = 0; }
+    else if (!wide(arena, x0, s.y, z0)) { s.x = x0; s.z = z0; s.vx = s.vz = 0; }
+    // (already somewhere too tight, as when you climb on beside a wall: let it drive out)
+  }
   // A TROLLEY IN THE WAY (Blake: "make it solid"): you can't walk through it, though you can jump it
   if (solids.length && s.y < TROLLEY.over) for (const t of solids) {
     const dx = s.x - t.x, dz = s.z - t.z, d2 = dx * dx + dz * dz, min = PLAYER.radius + (t.r ?? TROLLEY.r);

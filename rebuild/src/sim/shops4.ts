@@ -98,6 +98,8 @@ export const RIVET: ShopPlan = {
   // (RB22.5) DOREEN on the till beside him, and MR. GRIMSHAW the manager under his office at the back of aisle 1
   cashier: { u: 14.35, v: 1.15, face: [0.1, 1], name: "the till" },
   manager: { u: 2.1, v: 21.0, face: [0.12, -1], name: "the manager" },
+  // (RB22.6) KEV drives the forklift: his post is where its loop starts, but he is wherever it is
+  driver: { u: 7, v: 29.2, face: [1, 0], name: "the forklift driver" },
   staff: [{ u: 13.5, v: 0.2, w: 5.0, d: 1.8 }],
   // things to do with E: ring the bell on the trade counter (as often as you like)
   spots: [{ u: 15.4, v: 3.35, kind: "play", what: "bell" }],

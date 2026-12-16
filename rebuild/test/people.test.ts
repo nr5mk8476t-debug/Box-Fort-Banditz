@@ -36,12 +36,13 @@ function setup(seed = 7) {
   return { sim, placed, events, run, P, put, punch, steal, who, mine, of: <T extends SimEvent["t"]>(t: T) => events.filter((e) => e.t === t) as Extract<SimEvent, { t: T }>[] };
 }
 
-test("Rivet has five staff: the shopkeeper and the cashier at the counter, the manager at the back, the yard hand outside", { skip }, () => {
+test("Rivet has five staff: the shopkeeper and the cashier at the counter, the manager at the back, the yard hand and the forklift driver outside", { skip }, () => {
   const t = setup();
-  assert.deepEqual(t.mine.map((s) => s.role).sort(), ["cashier", "hand", "keeper", "manager"]);
-  for (const st of t.mine) { const [u, v] = toPlan(t.placed, st.homeX, st.homeZ); assert.ok(inShop(RIVET, u, v), st.role); assert.equal(inYard(RIVET, u, v), st.role === "hand"); }
+  assert.deepEqual(t.mine.map((s) => s.role).sort(), ["cashier", "driver", "hand", "keeper", "manager"]);
+  for (const st of t.mine) { const [u, v] = toPlan(t.placed, st.homeX, st.homeZ); assert.ok(inShop(RIVET, u, v), st.role); assert.equal(inYard(RIVET, u, v), st.role === "hand" || st.role === "driver"); }
   const nav = new Nav(yardArena(), YARD.half);
   for (const st of t.mine) assert.ok(nav.free(st.homeX, st.homeZ), `${st.role} stands on open floor`);
+  // (RB22.6: and KEV the driver, who is wherever his forklift is)
 });
 
 test("anyone on the staff can be punched at their post; seen by the others it is +1 star, and the shopkeeper gets up and comes for you", { skip }, () => {

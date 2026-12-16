@@ -97,5 +97,35 @@ export const TROLLEY = {
 export const PUSHING = 1 << 20;
 /** (RB19) the mechanic's big roller TOOL CHEST is a trolley too (pushed, loaded, tipped the same way): this is its id, after the pool's */
 export const CHEST_ID = TROLLEY.pool + 1;
+/** (RB22.6) RIVET's FORKLIFT, once its driver is off it, is a trolley too: this is its id. You SIT on it (its place is
+ *  yours), it loads and banks like a trolley, and it is driven, not pushed. */
+export const FORK_ID = CHEST_ID + 1;
+/** given to `stepPlayer` while you're in the seat (host and your own machine): `DRIVING`, and `LADEN` with a big thing on the forks */
+export const DRIVING = 1 << 21, LADEN = 1 << 22;
+export const FORK = {
+  /** its speed as a multiple of your walk (6.67 m/s): about 8 m/s (Blake: "a bit faster than a walk"); with a big
+   *  thing on the forks; on grass and dirt; in reverse */
+  speed: 1.2, laden: 0.85, soft: 0.65, reverse: 0.5,
+  /** how wide it is for fitting past walls (m, radius): it won't go down a shop aisle or through an ordinary door */
+  r: 0.72,
+  /** what a WALKER bumps into: two discs along its length, this far either side of its middle and this big */
+  ends: 0.58, endR: 0.6,
+  /** the wheel: how fast it turns with the mouse, and with A and D (radians a second) */
+  turn: 2.6, steer: 1.9,
+  /** what rides on it: big things (two-handed or dragged) on the forks, hand-sized things on the roof */
+  big: 1, hands: 4,
+  /** how near you must be to climb on or load it; how far up the seat is */
+  reach: 2.4, seatY: 0.46,
+  /** anyone it drives into at this speed or more (m/s) is knocked flat: its half length and width, how long they
+   *  are down, how hard they're thrown */
+  hit: 2.2, halfLen: 1.2, halfW: 0.66, down: 1.6, launch: 5, up: 3.2,
+  /** where things ride, as [across, up, ahead]: the forks, then the four corners of the roof */
+  seats: [[0, 0.5, 1.2], [-0.28, 2.06, 0.26], [0.28, 2.06, 0.26], [-0.28, 2.06, -0.34], [0.28, 2.06, -0.34]] as [number, number, number][],
+};
+/** the forklift as the two discs a walker can't walk into */
+export function forkSolids(t: { x: number; z: number; yaw: number }, out: { x: number; z: number; r?: number }[]) {
+  const sx = Math.sin(t.yaw) * FORK.ends, sz = Math.cos(t.yaw) * FORK.ends;
+  out.push({ x: t.x + sx, z: t.z + sz, r: FORK.endR }, { x: t.x - sx, z: t.z - sz, r: FORK.endR });
+}
 /** how much higher things ride on it than in a trolley's basket (on its lid) */
 export const CHEST_LIFT = 0.62;

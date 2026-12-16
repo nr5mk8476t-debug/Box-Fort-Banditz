@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -48,6 +48,8 @@ const STYLE: Record<Outfit, Style> = {
   //  warehouse coat, bald, a moustache, and the handsaw he never puts down). Nothing on the chest.
   cashier: { body: 0xd4608c, legs: 0x3a3340, skin: 0xeab892, shoes: 0x2a2028, hat: "mullet", hatCol: 0xb9a6d9, teamBody: false, mask: false },
   manager: { body: 0x8a6238, legs: 0x2a2a30, skin: 0xe0a47c, shoes: 0x1c1410, hat: "none", hatCol: 0x000000, teamBody: false, mask: false, tash: true, coat: true, saw: true },
+  // (RB22.6) KEV on the forklift: hi-vis, an orange hard hat's worth of cap
+  driver: { body: 0xd4e22a, legs: 0x34333b, skin: 0xd9a07a, shoes: 0x2a2018, hat: "cap", hatCol: 0xf28a1c, teamBody: false, mask: false },
   hivis: { body: 0xd4e22a, legs: 0x2a3a5a, skin: 0xd9a07a, shoes: 0x3a2a20, hat: "cap", hatCol: 0xf28a1c, teamBody: false, mask: false, tash: true },
 };
 

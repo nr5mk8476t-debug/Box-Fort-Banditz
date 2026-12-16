@@ -21,7 +21,7 @@ import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld, toYaw } from "./shops.js";
 import { timeOfDay } from "./clock.js";
-import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT } from "./gear.js";
+import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
@@ -157,6 +157,8 @@ export type SimEvent =
   | { t: "restock" }
   /** (RB22.4) morning: this many emptied shop shelves were filled again */
   | { t: "stocked"; n: number }
+  /** (RB22.6) the forklift: its driver is off it; somebody has driven it away; it is back at work */
+  | { t: "fork"; how: "off" | "stolen" | "back"; by: number }
   /** (RB22.4b) a shop's prize was lifted from its cabinet: the shop announces it */
   | { t: "prize"; by: number; kind: number; shop: string }
   /** (RB15) the shopping trolley: something was put in one; one went over (punched by whom, or -1 and `car` = run into) */
@@ -182,7 +184,7 @@ export type SimEvent =
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
-export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
+export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; /** (RB22.6) RIVET's forklift with its driver off it; `r`: how wide it is to walk into */ fork?: boolean; r?: number; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
 /** Where a pushed trolley is: ahead of its pusher, pulled back toward them until it's clear of the walls. The host and the pusher's own machine both use this. */
 export function trolleySpot(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
   const sx = Math.sin(yaw), sz = Math.cos(yaw);
@@ -455,6 +457,9 @@ export class Sim {
     { const sh = PLACED.find((s) => s.plan.chest);
       if (sh && this.trolleys.length === TROLLEY.pool) { const c = sh.plan.chest!, [x, z] = toWorld(sh, c.u, c.v), t: Trolley = { id: CHEST_ID, chest: true, state: 1, x, y: 0, z, yaw: toYaw(c.face[0], c.face[1], sh), pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 };
         this.trolleys.push(t); this.cartsOut++; for (const it of chestLoad) this.stow(t, it); } }
+    // (RB22.6) RIVET's forklift: a trolley nobody can see until its driver is knocked off it
+    { const d = this.staff.list.find((st) => st.role === "driver");
+      if (d && RIVET_SHOP && this.trolleys.length === TROLLEY.pool + 1) { this.driver = d; this.forkT = { id: FORK_ID, fork: true, r: FORK.r, state: 0, x: 0, y: 0, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 }; this.trolleys.push(this.forkT); } }
     if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
@@ -680,10 +685,23 @@ export class Sim {
   /** the shopping trolleys (a pool made with the match), and a count that moves when one's state, pusher or load changes */
   readonly trolleys: Trolley[] = [];
   cartRev = 1;
+  /** a player's gear, with what their hands are on: a trolley's handle, or the forklift's wheel (and whether its forks are full) */
+  gearOf(p: SimPlayer): number {
+    if (!p.pushing) return p.gear;
+    const t = this.trolleys[p.pushing - 1];
+    if (!t.fork) return p.gear | PUSHING;
+    return p.gear | DRIVING | (t.load.some((id) => LOOT[this.item(id)!.kind].carry !== "hands") ? LADEN : 0);
+  }
   private cartOf(p: SimPlayer): Trolley | undefined { return p.pushing ? this.trolleys[p.pushing - 1] : undefined; }
   /** Is there room in this trolley for a thing of this kind: one heavy thing, three hand-sized? */
   room(t: Trolley, kind: number): boolean {
     const c = LOOT[kind].carry;
+    if (t.fork) { // (RB22.6) the forklift: one BIG thing (two-handed or dragged) on the forks, four hand-sized on the roof
+      if (t.state !== 1 || c === "pocket") return false;
+      const big = c !== "hands"; let k = 0;
+      for (const id of t.load) if ((LOOT[this.item(id)!.kind].carry !== "hands") === big) k++;
+      return k < (big ? FORK.big : FORK.hands);
+    }
     if (t.state !== 1 || (c !== "hands" && c !== "heave")) return false;
     let n = 0;
     for (const id of t.load) if (LOOT[this.item(id)!.kind].carry === c) n++;
@@ -694,7 +712,7 @@ export class Sim {
     const sx = Math.sin(t.yaw), sz = Math.cos(t.yaw);
     let h = 0;
     for (const id of t.load) {
-      const it = this.item(id)!, s = TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : ++h];
+      const it = this.item(id)!, s = t.fork ? FORK.seats[LOOT[it.kind].carry !== "hands" ? 0 : ++h] : TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : ++h];
       it.x = t.x + sx * s[2] + sz * s[0]; it.z = t.z + sz * s[2] - sx * s[0]; it.y = t.y + s[1] + (t.chest ? CHEST_LIFT : 0); it.yaw = t.yaw; it.moved = this.tick;
     }
   }
@@ -735,11 +753,11 @@ export class Sim {
     if (p.pushing) { this.letGo(p); return; }
     const m = p.move;
     if (m.knockT > 0 || p.jailT > 0 || m.slideT > 0 || m.mantleT > 0 || m.y > TROLLEY.step) return;
-    let best: Trolley | null = null, bd = TROLLEY.reach;
+    let best: Trolley | null = null, bd = Infinity;
     for (const t of this.trolleys) {
       if (t.state !== 1 || t.pusher >= 0 || Math.abs(t.y - m.y) > 1) continue;
       const d = Math.sqrt((t.x - m.x) * (t.x - m.x) + (t.z - m.z) * (t.z - m.z));
-      if (d < bd && !walled(this.arena, m.x, m.z, t.x, t.z, m.y + 1.0)) { bd = d; best = t; }
+      if (d < (t.fork ? FORK.reach : TROLLEY.reach) && d < bd && !walled(this.arena, m.x, m.z, t.x, t.z, m.y + 1.0)) { bd = d; best = t; }
     }
     if (!best) return;
     this.unclaim(p);
@@ -754,6 +772,10 @@ export class Sim {
     }
     p.punchT = 0;
     best.pusher = p.slot; p.pushing = best.id; p.invRev++; this.cartRev++;
+    if (best.fork) { // (RB22.6) up into the seat: you are where it is, facing the way it faces
+      m.x = best.x; m.z = best.z; m.vx = m.vz = 0; best.moved = this.tick;
+      if (this.fork.mode === 1) { this.fork.mode = 2; this.fork.rev++; this.events.push({ t: "fork", how: "stolen", by: p.slot }); }
+    }
     if (best.chest && best.load.length) this.staff.took(this, p.slot, best.load[0]); // (wheeling the shop's tools out: the staff may see it)
   }
   /** RITA's dearest thing: it's wheeled out beside you (and your hands are on it, if they were empty). */
@@ -776,7 +798,7 @@ export class Sim {
   private solidsFor(p: SimPlayer): Solid[] {
     if (!this.cartsOut && !this.carsDown) return Sim.NONE;
     const out = this.solidList; out.length = 0;
-    for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) out.push(t);
+    for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) { if (t.fork) forkSolids(t, out); else out.push(t); }
     if (this.carsDown) this.hoistAt.forEach((h, k) => { if (hoistY(this.hoists[k], this.tick) < HOIST.low) out.push(...h.discs); });
     return out;
   }
@@ -904,7 +926,7 @@ export class Sim {
       // (Blake: a belly slide tips it too) a fast slide into one that's on its wheels
       if (t.state === 1) for (const s of this.players.values()) {
         const m = s.move;
-        if (!s.connected || m.slideT <= 0 || s.pushing === t.id || m.vx * m.vx + m.vz * m.vz < TROLLEY.slideSpeed * TROLLEY.slideSpeed) continue;
+        if (t.fork || !s.connected || m.slideT <= 0 || s.pushing === t.id || m.vx * m.vx + m.vz * m.vz < TROLLEY.slideSpeed * TROLLEY.slideSpeed) continue;
         const dx = t.x - m.x, dz = t.z - m.z;
         if (dx * dx + dz * dz > TROLLEY.slideReach * TROLLEY.slideReach || dx * m.vx + dz * m.vz <= 0) continue;
         this.tip(t, s.slot); m.vx *= 0.5; m.vz *= 0.5;
@@ -916,7 +938,7 @@ export class Sim {
         if (!p || !m || p.pushing !== t.id) { t.pusher = -1; this.cartRev++; continue; }
         // (knocked down, nicked, hands full, gone, or up a step: stairs are no place for a trolley)
         if (!p.connected || m.knockT > 0 || p.jailT > 0 || p.held || m.y > TROLLEY.step) { this.letGo(p); continue; }
-        const o = trolleySpot(this.arena, m.x, m.y, m.z, m.yaw, this.cartAt);
+        const o = t.fork ? ((this.cartAt.x = m.x), (this.cartAt.z = m.z), this.cartAt) : trolleySpot(this.arena, m.x, m.y, m.z, m.yaw, this.cartAt);
         if (Math.abs(o.x - t.x) + Math.abs(o.z - t.z) + Math.abs(m.yaw - t.yaw) > 1e-4) { t.x = o.x; t.z = o.z; t.y = m.y; t.yaw = m.yaw; t.moved = this.tick; this.seat(t); }
       } else if (t.state === 2) {
         if (t.vx || t.vz) { // skidding along on its side
@@ -1109,7 +1131,7 @@ export class Sim {
     // a shopping trolley in the way goes over, and what's in it goes everywhere
     if (!best) {
       let hit: Trolley | null = null, s4 = Infinity;
-      for (const t of this.trolleys) { if (t.state !== 1) continue; const sc = this.inFist(p, t.x, t.y, t.z); if (sc >= 0 && sc < s4) { s4 = sc; hit = t; } }
+      for (const t of this.trolleys) { if (t.state !== 1 || t.fork) continue; const sc = this.inFist(p, t.x, t.y, t.z); if (sc >= 0 && sc < s4) { s4 = sc; hit = t; } }
       if (hit) { this.tip(hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
     }
     // a passer-by in the way of your fist goes down too (the city only: they're not in the yard)
@@ -1248,6 +1270,8 @@ export class Sim {
   /** MORNING: every shop shelf that was emptied (its thing banked) gets fresh stock: a new individual thing in that place. */
   restockShops(): number {
     this.restockAt = 0;
+    // (RB22.6) a forklift left lying about the city is back in the yard by morning (one that's being driven stays stolen)
+    if (this.forkT && this.fork.mode !== 0 && this.forkT.pusher < 0) this.forkBack();
     let n = 0;
     for (const it of this.items) {
       if (!it.sold || it.state !== ItemState.Gone) continue;
@@ -1270,7 +1294,7 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         const inp = p.queue.shift()!;
-        const ev = stepPlayer(p.move, inp, this.arena, p.pushing ? p.gear | PUSHING : p.gear, this.solidsFor(p));
+        const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
           this.spill(p);
@@ -1325,7 +1349,7 @@ export class Sim {
       }
     }
     if (this.restockAt && this.tick >= this.restockAt) this.restockShops();
-    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forklift(); }
+    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forkStep(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
     this.ampStep();
@@ -1341,8 +1365,70 @@ export class Sim {
   }
 
   /** (RB18) RIVET HARDWARE's forklift, on its loop round the lumber yard: in its way = knocked flat, as by a (slow) car. */
-  private forklift() {
-    const at = forkliftWorld(this.tick);
+  /** (RB22.6) THE FORKLIFT. 0 = at work: its driver is on it and it is where the yard's loop says, `lag` ticks behind
+   *  the clock (the time it has spent stopped). 1 = stopped where he was knocked off it. 2 = somebody has driven it off.
+   *  Out of mode 0 it is trolley FORK_ID: loaded, banked and sent to everyone as trolleys are. */
+  readonly fork = { mode: 0 as 0 | 1 | 2, lag: 0, x: 0, z: 0, yaw: 0, since: 0, rev: 0 };
+  private forkT: Trolley | null = null;
+  private driver: StaffState | null = null;
+  /** take whatever is on it off, onto the ground beside it */
+  private forkEmpty(t: Trolley) {
+    t.load.forEach((id, k) => { const it = this.item(id)!, a = t.yaw + 1.6 + k * 1.3; it.cart = 0; it.rest = false; it.y = t.y + 0.3; it.vx = Math.sin(a) * 1.5; it.vz = Math.cos(a) * 1.5; it.vy = 1.5; it.by = -1; it.air = 0; it.moved = this.tick; });
+    t.load = [];
+  }
+  /** back to work: off the map as a trolley, on the loop again from where the loop was when it stopped */
+  private forkBack() {
+    const t = this.forkT!, f = this.fork;
+    const p = this.players.get(t.pusher); if (p) this.letGo(p);
+    this.forkEmpty(t);
+    if (t.state !== 0) this.cartsOut--;
+    t.state = 0; t.pusher = -1; t.moved = this.tick; this.cartRev++;
+    f.lag += this.tick - f.since; f.mode = 0; f.rev++;
+    this.events.push({ t: "fork", how: "back", by: -1 });
+  }
+  private forkStep() {
+    const t = this.forkT, d = this.driver, f = this.fork;
+    if (!t || !d) { this.forklift(this.tick); return; }
+    if (f.mode === 0) {
+      const at = forkliftWorld(this.tick - f.lag)!;
+      if (d.mode === StaffMode.Post) { d.x = at.x; d.z = at.z; d.yaw = at.yaw; this.forklift(this.tick - f.lag); return; }
+      // he is off it (knocked off, or gone after a thief): it stops where it is, and from now on it is a thing in the yard
+      f.mode = 1; f.x = at.x; f.z = at.z; f.yaw = at.yaw; f.since = this.tick; f.rev++;
+      t.state = 1; t.x = at.x; t.z = at.z; t.y = 0; t.yaw = at.yaw; t.pusher = -1; t.load = []; t.tipT = 0; t.vx = t.vz = 0; t.moved = this.tick; this.cartsOut++; this.cartRev++;
+      d.homeX = at.x; d.homeZ = at.z; d.homeYaw = at.yaw;
+      // (he lands beside it, not under it)
+      for (const side of [1, -1]) { const x = at.x + Math.cos(at.yaw) * 1.25 * side, z = at.z - Math.sin(at.yaw) * 1.25 * side; if (clearOf(this.arena, x, 0.9, z, 0.36)) { d.x = x; d.z = z; break; } }
+      this.events.push({ t: "fork", how: "off", by: d.grudge });
+      return;
+    }
+    // out of his hands. He climbs back on when he is at his post (where it stopped) and it is still there with nobody on it
+    const home = t.state === 1 && t.pusher < 0 && Math.abs(t.x - f.x) + Math.abs(t.z - f.z) < 0.8;
+    if (home && d.mode === StaffMode.Post) { this.forkBack(); return; }
+    const p = this.players.get(t.pusher);
+    if (p && t.state === 1) this.forkHits(p, t);
+  }
+  /** (Blake: "it knocks people flat. And everyone, yes.") Driven at more than a crawl, the forklift floors whoever it
+   *  drives into: rivals, pedestrians, staff and cops on foot. A pedestrian or a cop where it's seen is reported as any hit is. */
+  private forkHits(p: SimPlayer, t: Trolley) {
+    const m = p.move, v2 = m.vx * m.vx + m.vz * m.vz;
+    if (v2 < FORK.hit * FORK.hit) return;
+    const v = Math.sqrt(v2), dx0 = m.vx / v, dz0 = m.vz / v, fx = Math.sin(t.yaw), fz = Math.cos(t.yaw);
+    // (in its way = inside its outline, and on the side it is moving toward)
+    const inWay = (x: number, z: number, r: number): boolean => { const dx = x - t.x, dz = z - t.z; if (dx * dx0 + dz * dz0 < 0.15) return false; return Math.abs(dx * fx + dz * fz) < FORK.halfLen + r && Math.abs(dx * fz - dz * fx) < FORK.halfW + r; };
+    for (const o of this.players.values()) {
+      const om = o.move;
+      if (o === p || !o.connected || om.knockT > 0 || om.immuneT > 0 || om.y > 1.4 || o.jailT > 0 || !inWay(om.x, om.z, PLAYER.radius)) continue;
+      if (!this.knock(o, FORK.down)) continue;
+      om.immuneT = FORK.down + CARS.grace;
+      om.vx = dx0 * FORK.launch; om.vz = dz0 * FORK.launch; om.vy = FORK.up; om.grounded = false;
+      this.events.push({ t: "splat", p: o.slot, car: -1 });
+    }
+    for (const st of this.staff.list) if (this.staff.hittable(st) && Math.abs(st.x - t.x) < 3 && Math.abs(st.z - t.z) < 3 && inWay(st.x, st.z, 0.3)) this.hitStaff(p, st);
+    for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && Math.abs(c.x - t.x) < 3 && Math.abs(c.z - t.z) < 3 && inWay(c.x, c.z, 0.3)) this.cops.floor(this, c, p.slot, true);
+    for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && Math.abs(w.x - t.x) < 3 && Math.abs(w.z - t.z) < 3 && inWay(w.x, w.z, 0.3)) this.floor(i, p.slot, "slide"); }
+  }
+  private forklift(tick: number) {
+    const at = forkliftWorld(tick);
     if (!at || !at.moving) return;
     const fx = Math.sin(at.yaw), fz = Math.cos(at.yaw);
     for (const p of this.players.values()) {
@@ -1404,7 +1490,7 @@ export class Sim {
         this.fright(m.x, m.z);
       }
       for (const t of this.trolleys) { // (Blake: "cars send it flying")
-        if (t.state !== 1) continue;
+        if (t.state !== 1 || t.fork) continue; // (a forklift is too heavy for that: the car knocks its driver off instead, as it would anyone)
         const dx = t.x - c.x, dz = t.z - c.z, along = dx * fx + dz * fz, across = dx * fz - dz * fx;
         if (Math.abs(along) > CARS.halfLen + TROLLEY.r || Math.abs(across) > CARS.halfW + TROLLEY.r) continue;
         const side = across >= 0 ? 1 : -1;

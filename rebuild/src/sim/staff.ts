@@ -22,7 +22,7 @@ export type StaffMode = (typeof StaffMode)[keyof typeof StaffMode];
 export interface StaffState {
   id: number; shop: number; guard: boolean;
   /** (RB22.5) what they are: it decides what they do about trouble */
-  role: "keeper" | "guard" | "hand" | "cashier" | "manager";
+  role: "keeper" | "guard" | "hand" | "cashier" | "manager" | "driver";
   /** (RB22.5) after someone whatever they carry (they were hit, or this is the manager), and how long this has gone on (s) */
   angry: boolean; rage: number;
   /** who floored them (a slot, or -1): what they do about it when they get up depends on who they are */

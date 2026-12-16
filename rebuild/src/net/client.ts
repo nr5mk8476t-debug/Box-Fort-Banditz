@@ -5,7 +5,8 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
-import { PUSHING } from "../sim/gear.js";
+import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
+import { LOOT } from "../sim/loot.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
@@ -53,7 +54,8 @@ export class ClientSession {
   /** the trolleys in your way (every one but yours), kept up to date as the host reports them */
   private solids: { x: number; z: number; r?: number }[] = [];
   private resolid() {
-    this.solids = [...this.trolleys.values()].filter((t) => t.state !== 0 && t.id !== this.inv.push);
+    this.solids = [];
+    for (const t of this.trolleys.values()) if (t.state !== 0 && t.id !== this.inv.push) { if (t.id === FORK_ID) forkSolids(t, this.solids); else this.solids.push(t); }
     // (RB19) a car let down off its hoist is in your way too, exactly when the host says it is
     const tick = this.latest?.tick ?? 0;
     this.hoistMoving = false;
@@ -67,7 +69,15 @@ export class ClientSession {
   readonly spotAt = spotsIn(PLACED);
   readonly dark: boolean[] = PLACED.map(() => false);
   /** what the movement code is told: your gear, and whether your hands are on a trolley */
-  private get gearNow(): number { return this.inv.push ? this.inv.gear | PUSHING : this.inv.gear; }
+  private get gearNow(): number {
+    if (!this.inv.push) return this.inv.gear;
+    if (this.inv.push !== FORK_ID) return this.inv.gear | PUSHING;
+    // (RB22.6) in the forklift's seat; slower with a big thing on the forks
+    const load = this.trolleys.get(FORK_ID)?.load ?? [];
+    return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && LOOT[it.kind].carry !== "hands"; }) ? LADEN : 0);
+  }
+  /** (RB22.6) RIVET's forklift, as last heard: 0 at work (where the yard's loop says, `lag` ticks behind the clock), 1 stopped, 2 driven off */
+  fork = { mode: 0, lag: 0, x: 0, z: 0, yaw: 0 };
   /** the police, by id (as the staff: where the host last said, and before that) */
   readonly cops = new Map<number, StaffView & { riot?: boolean; target?: number }>();
   /** the traffic's brakes, as the host last said (main.ts steps it on with the match's clock) */
@@ -133,6 +143,7 @@ export class ClientSession {
     else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
+    else if (m.t === "fork") { const [mode, lag, x, z, yaw] = m.f; this.fork = { mode, lag, x, z, yaw }; if (mode === 0) this.trolleys.delete(FORK_ID); }
     else if (m.t === "trolleys") for (const c of m.c as number[][]) {
       const old = this.trolleys.get(c[0]), at = this.now();
       this.trolleys.set(c[0], { id: c[0], state: c[1], x: c[2], z: c[3], yaw: c[4], pusher: c[5], y: c[6], load: c.slice(7), px: old ? old.x : c[2], pz: old ? old.z : c[3], pyaw: old ? old.yaw : c[4], at });

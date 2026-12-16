@@ -197,12 +197,12 @@ export class View {
   }
   /** RIVET HARDWARE's forklift (RB18): one mesh, moved each frame; hidden when you are far from the yard */
   private fork: THREE.Mesh | null = null;
-  drawForklift(at: { x: number; z: number; yaw: number } | null) {
+  drawForklift(at: { x: number; z: number; yaw: number; y?: number } | null) {
     const m = this.fork;
     if (!m) return;
     const c = this.camera.position;
     m.visible = !!at && Math.hypot(at.x - c.x, rz(at.z) - c.z) < 90;
-    if (at && m.visible) { m.position.set(at.x, 0, rz(at.z)); m.rotation.y = ryaw(at.yaw); }
+    if (at && m.visible) { m.position.set(at.x, this.ground(at.x, at.z) + (at.y ?? 0), rz(at.z)); m.rotation.y = ryaw(at.yaw); }
   }
   private carts!: THREE.InstancedMesh;
   private qRoll = new THREE.Quaternion();
@@ -387,11 +387,11 @@ export class View {
       for (const sx of [-0.34, 0.34]) box(0.1, 2.3, 0.1, sx, 1.25, 0.6, steel); // the mast
       box(0.78, 0.08, 0.08, 0, 2.36, 0.6, steel); box(0.78, 0.3, 0.06, 0, 0.62, 0.66, steel);
       for (const sx of [-0.26, 0.26]) box(0.12, 0.05, 1.0, sx, 0.46, 1.16, steel); // the forks
-      box(0.8, 0.3, 0.95, 0, 0.64, 1.18, wood); box(0.82, 0.02, 0.06, 0, 0.8, 0.95, dark); box(0.82, 0.02, 0.06, 0, 0.8, 1.4, dark); // a pack of planks on them
+      // (RB22.6: the forks are empty and the seat is too: what it carries is real loot, and its driver is one of the staff)
       wheel(-0.52, 0.32, 0.3); wheel(0.52, 0.32, 0.3); wheel(-0.5, -0.72, 0.24); wheel(0.5, -0.72, 0.24);
       box(0.16, 0.1, 0.02, -0.3, 0.6, -1.1, new THREE.Color(0.9, 0.2, 0.15)); box(0.16, 0.1, 0.02, 0.3, 0.6, -1.1, new THREE.Color(0.9, 0.2, 0.15));
-      { const b = new THREE.SphereGeometry(0.3, 10, 7); g.add(b, trs(0, 1.24, -0.3, 0, 0, 0, 1, 1.25, 0.9), { color: hv, flat: true }); g.add(b, trs(0, 1.74, -0.28, 0, 0, 0, 0.72, 0.72, 0.72), { color: skin, flat: true }); g.add(b, trs(0, 1.9, -0.28, 0, 0, 0, 0.78, 0.4, 0.82), { color: new THREE.Color(0.95, 0.54, 0.1), flat: true }); b.dispose(); }
-      box(0.4, 0.04, 0.04, 0, 1.2, 0.12, dark); // the wheel he's holding
+      void hv; void skin; void wood;
+      box(0.05, 0.5, 0.05, 0, 1.0, 0.16, dark); box(0.36, 0.05, 0.05, 0, 1.26, 0.14, dark); // the wheel on its column
       const m = new THREE.Mesh(withInk(g.build(), 0.045), v.look.material());
       m.frustumCulled = false; m.visible = false; m.name = "forklift";
       v.scene.add(m); v.fork = m;

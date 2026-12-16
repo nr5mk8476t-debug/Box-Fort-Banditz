@@ -17,7 +17,7 @@ import { timeOfDay, clockText } from "./sim/clock.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
-import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE, CHEST_ID, CHEST_LIFT } from "./sim/gear.js";
+import { GEAR, BIT, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE, CHEST_ID, CHEST_LIFT, FORK_ID, FORK } from "./sim/gear.js";
 import { pinPos } from "../../shared/src/lockpick.js";
 import { onRoad, ROAD_DROP } from "./sim/city.js";
 import { CAR_COUNT, CARS, beatAt, type CarAt } from "./sim/cars.js";
@@ -343,6 +343,12 @@ function target(): Target {
 /** is there room in this trolley for a thing of this kind (the host decides; this is for the prompt) */
 function cartRoom(t: { load: number[] }, kind: number): boolean {
   const c = LOOT[kind].carry, s = session!;
+  if ((t as { id?: number }).id === FORK_ID) { // (the forklift: one big thing on the forks, four hand-sized on the roof)
+    if (c === "pocket") return false;
+    const big = c !== "hands"; let k = 0;
+    for (const id of t.load) { const it = s.items.find((i) => i.id === id); if (it && (LOOT[it.kind].carry !== "hands") === big) k++; }
+    return k < (big ? FORK.big : FORK.hands);
+  }
   if (c !== "hands" && c !== "heave") return false;
   let n = 0;
   for (const id of t.load) { const it = s.items.find((i) => i.id === id); if (it && LOOT[it.kind].carry === c) n++; }
@@ -353,8 +359,8 @@ function trolleyNear(): { t: { id: number; load: number[] }; how: "letgo" | "sto
   const s = session;
   if (!s || s.status !== "live" || s.slot < 0 || s.me.knockT > 0 || jailLeft() > 0) return null;
   if (s.inv.push) { const t = s.trolleys.get(s.inv.push); return t ? { t, how: "letgo" } : null; }
-  let best = null as null | { id: number; load: number[] }, bd = TROLLEY.reach;
-  for (const t of s.trolleys.values()) { if (t.state !== 1 || t.pusher >= 0) continue; const d = Math.hypot(t.x - s.me.x, t.z - s.me.z); if (d < bd) { bd = d; best = t; } }
+  let best = null as null | { id: number; load: number[] }, bd = Infinity;
+  for (const t of s.trolleys.values()) { if (t.state !== 1 || t.pusher >= 0) continue; const d = Math.hypot(t.x - s.me.x, t.z - s.me.z); if (d < (t.id === FORK_ID ? FORK.reach : TROLLEY.reach) && d < bd) { bd = d; best = t; } }
   if (!best) return null;
   const held = s.inv.held ? s.items.find((i) => i.id === s.inv.held) : undefined;
   return { t: best, how: held ? (cartRoom(best, held.kind) ? "stow" : "nofit") : "push" };
@@ -362,7 +368,7 @@ function trolleyNear(): { t: { id: number; load: number[] }; how: "letgo" | "sto
 function trolleyKey() {
   const n = trolleyNear();
   if (!n) return;
-  if (n.how === "nofit") { sfx.full(); toast("That won't go in: the trolley takes one heavy thing and three hand-sized.", "#c8351f"); return; }
+  if (n.how === "nofit") { sfx.full(); toast(n.t.id === FORK_ID ? "That won't go on: the forks take one big thing, the roof four hand-sized." : "That won't go in: the trolley takes one heavy thing and three hand-sized.", "#c8351f"); return; }
   if (n.how === "stow") sfx.drop(); else sfx.grab();
   session!.act("push");
 }
@@ -546,6 +552,11 @@ function onEvent(e: SimEvent) {
     // (RB22.4b, the review's idea: "a store-wide announcement when stolen") everyone in that shop hears it
     const at = PLACED.find((s) => s.plan.id === e.shop), me = session!.me;
     if (at) { const [u, v] = toPlan(at, me.x, me.z); if (inShop(at.plan, u, v)) { sfx.riff("pa", 0.9); toast(`PA: "ATTENTION. ${LOOT[e.kind].name.replace(/ \(.*/, "")} HAS LEFT ITS CABINET. THIS IS NOT A DRILL. DRILLS ARE IN AISLE TWO."`, "#e8792a"); } }
+  } else if (e.t === "fork") {
+    const g = gainAt({ x: session!.fork.x, y: 0, z: session!.fork.z });
+    if (e.how === "off") { if (e.by === me) toast("KEV is off his forklift. R climbs on: W and S drive, the mouse steers.", "#ffcf3a"); else if (g > 0.05 && e.by >= 0) toast(`${who(e.by)} knocked KEV off his forklift.`, PLAYER_COLORS[e.by]); }
+    else if (e.how === "stolen") { sfx.riff("pa", 0.7); if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast("The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
+    else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
   } else if (e.t === "stocked") {
     toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
   } else if (e.t === "restock") {
@@ -716,9 +727,11 @@ function hud(now: number) {
     if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
   }
   { const n = live && !shopOpen ? trolleyNear() : null; // the trolley's own key, under whatever E would do
-    if (n) { const line = n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
+    if (n) { const fk = n.t.id === FORK_ID;
+      const line = fk ? (n.how === "letgo" ? key("R", "get off the forklift") + ` &nbsp; ${n.t.load.length}/${FORK.big + FORK.hands} on it` : n.how === "push" ? key("R", "drive the forklift") : n.how === "stow" ? key("R", "put it on the forklift") : "That won't go on the forklift")
+      : n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
       : n.how === "push" ? key("R", n.t.id === CHEST_ID ? "push the tool chest" : "push the trolley") : n.how === "stow" ? key("R", n.t.id === CHEST_ID ? "put it on the tool chest" : "put it in the trolley") : "That won't fit in the trolley";
-      prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>` : ""); } }
+      prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? (fk ? `<small>W and S drive &middot; the mouse or A and D steer &middot; ${key("E", "on loot loads it")} &middot; ${key("E", "on your fort's mat banks the lot")}</small>` : `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>`) : ""); } }
   $("prompt").innerHTML = prompt;
   const b = $("banner");
   const msg = ended || (reconnecting ? "Connection lost. Getting your seat back..." : s && s.status === "hello" && mode !== "menu" ? "Joining..." : "");
@@ -742,6 +755,9 @@ const feel = new Feel();
 let chargeShown = -2;
 let lastT = clockNow(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
+/** (RB22.6) which way the forklift's wheel had you pointing last frame (null: you aren't driving) */
+let wheelYaw: number | null = null;
+const forkPose = { x: 0, y: 0, z: 0, yaw: 0, on: false };
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
@@ -805,6 +821,10 @@ function frame(now: number) {
     feel.voicePitch = 0.85 + Math.max(0, s.slot) * 0.12;
     for (const e of s.events.splice(0)) onEvent(e);
     const m = s.me, v = s.view();
+    // (RB22.6) in the forklift's seat the WHEEL steers: it turns only so fast however you fling the mouse, and A and D turn it too
+    const driving = s.inv.push === FORK_ID;
+    if (driving && wheelYaw !== null) { const most = FORK.turn * dt; let d = yaw - wheelYaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; yaw = wheelYaw + Math.max(-most, Math.min(most, d)) + (drive ? 0 : readInput().mx * FORK.steer * dt); }
+    wheelYaw = driving ? yaw : null;
     const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
     // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
     const at = s.renderPos(acc * 60, dt, eyePos);
@@ -849,6 +869,12 @@ function frame(now: number) {
   // shop staff: at their posts unless the host says one is on the move (drawn a twentieth of a second behind, gliding)
   if (session) for (let i = 0; i < staff.length; i++) {
     const d = staff[i], k = KEEPERS[i], sv = session.staff.get(i);
+    if (!sv && k.role === "driver") { // (RB22.6) KEV: in the forklift's seat while it works; standing where it stopped when it's been taken
+      const fk = session.fork, f = fk.mode === 0 ? forkliftWorld((session.latest?.tick ?? 0) - fk.lag) : null;
+      if (f) { d.x = f.x; d.z = f.z; d.yaw = f.yaw; d.y = FORK.seatY; d.flags = G0 | FLAG.crouching; d.pose = undefined; }
+      else { d.x = fk.x; d.z = fk.z; d.yaw = fk.yaw; d.y = 0; d.flags = G0; d.pose = { mood: "angry" }; }
+      d.speed = 0; continue;
+    }
     if (!sv) { d.x = k.x; d.z = k.z; d.y = 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
     const f = Math.min(1, (now - sv.at) / 50), saw = k.role === "manager";
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
@@ -875,7 +901,7 @@ function frame(now: number) {
       while (tr.tick < to) tr.step(tr.tick + 1);
       for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
     view.drawCars(carList);
-    view.drawForklift(forkliftWorld(t)); // (RB18: RIVET HARDWARE's yard)
+    forkPose.on = false; if (session.fork.mode === 0) { const f = forkliftWorld(t - session.fork.lag); if (f) { forkPose.x = f.x; forkPose.z = f.z; forkPose.yaw = f.yaw; forkPose.y = 0; forkPose.on = true; } } // (RB18: RIVET HARDWARE's yard; RB22.6: drawn below, once the trolleys are placed)
     { const s = session; hoistList.length = 0; // (RB19: the mechanic's)
       s.hoistAt.forEach((h, k) => {
         let y = hoistY(s.hoists[k], t);
@@ -933,18 +959,26 @@ function frame(now: number) {
       if (t.state === 0) continue;
       const d = (cartDraw[t.id] ??= { x: t.x, y: 0, z: t.z, yaw: t.yaw, tipped: false });
       const pu = t.pusher >= 0 ? players.find((p) => p.slot === t.pusher) : undefined;
-      if (pu && t.state === 1) { const o = trolleySpot(arena, pu.x, pu.y, pu.z, pu.yaw, d); d.x = o.x; d.z = o.z; d.yaw = pu.yaw; d.y = pu.y; }
-      else { const f = Math.min(1, (now - t.at) / 50); d.x = t.px + (t.x - t.px) * f; d.z = t.pz + (t.z - t.pz) * f; d.yaw = t.yaw; d.y = t.y; }
+      const fk = t.id === FORK_ID;
+      if (pu && t.state === 1 && fk) { // (RB22.6) the forklift is where whoever drives it is, and they sit in it
+        d.x = pu.x; d.z = pu.z; d.yaw = pu.yaw; d.y = pu.y;
+        if (!pu.me) pu.y += FORK.seatY; // (your own eye stays where it is: under the roof, behind the mast)
+        pu.flags |= FLAG.crouching; pu.speed = 0;
+      }
+      else if (pu && t.state === 1) { const o = trolleySpot(arena, pu.x, pu.y, pu.z, pu.yaw, d); d.x = o.x; d.z = o.z; d.yaw = pu.yaw; d.y = pu.y; }
+      else { const f = Math.max(0, Math.min(1, (now - t.at) / 50)); d.x = t.px + (t.x - t.px) * f; d.z = t.pz + (t.z - t.pz) * f; d.yaw = t.yaw; d.y = t.y; }
       d.tipped = t.state === 2; d.chest = t.id === CHEST_ID;
+      if (fk) { forkPose.x = d.x; forkPose.y = d.y; forkPose.z = d.z; forkPose.yaw = d.yaw; forkPose.on = true; } else
       cartList.push(d);
       if (t.load.length && t.state === 1) { // what's in it rides in the basket, wherever that is drawn
         const sx = Math.sin(d.yaw), sz = Math.cos(d.yaw);
         let h = 0;
-        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1] + (d.chest ? CHEST_LIFT : 0); it.yaw = d.yaw; }
+        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = fk ? FORK.seats[LOOT[it.kind].carry !== "hands" ? 0 : Math.min(4, ++h)] : TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1] + (d.chest ? CHEST_LIFT : 0); it.yaw = d.yaw; }
       }
     }
     view.drawTrolleys(cartList);
   }
+  if (session) view.drawForklift(forkPose.on ? forkPose : null);
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
@@ -1172,6 +1206,14 @@ if (TEST || SHOT) {
     use: () => session?.sendAct("use", yaw),
     // the shopping trolley: what this player knows of them; R; put some loot of a carry class down at a spot; tip one over
     trolleys: () => (session ? [...session.trolleys.values()] : []),
+    /** (RB22.6, test hooks) knock KEV off his forklift; put a big thing and `n` hand-sized things from the nearest shelves on it */
+    forkOff: () => { const sim = host?.sim, kev = sim?.staff.list.find((st) => st.role === "driver"); if (!sim || !kev) return false; sim.staff.floor(sim, kev, session?.slot ?? -1); return true; },
+    forkLoad: (n = 2) => { const sim = host?.sim as unknown as { trolleys: { fork?: boolean; x: number; z: number; load: number[] }[]; items: { id: number; kind: number; state: number; cart?: number; x: number; z: number }[]; stow(t: unknown, it: unknown): void; room(t: unknown, kind: number): boolean } | undefined, t = sim?.trolleys.find((x) => x.fork); if (!sim || !t) return 0;
+      const near = sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].cash > 0).sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z));
+      const big = near.find((i) => LOOT[i.kind].carry === "drag" || LOOT[i.kind].carry === "heave"); if (big && sim.room(t, big.kind)) sim.stow(t, big);
+      for (const it of near.filter((i) => LOOT[i.kind].carry === "hands").slice(0, n)) if (sim.room(t, it.kind)) sim.stow(t, it);
+      return t.load.length; },
+    fork: () => (host ? { ...host.sim.fork, driver: host.sim.staff.list.find((s) => s.role === "driver")?.mode ?? -1 } : session ? { ...session.fork } : null),
     trolleyKey: () => trolleyKey(),
     lootAt: (carry: string, x: number, z: number) => { const sim = host?.sim; if (!sim) return 0; const it = sim.items.find((i) => i.state === 0 && i.id > 1 && !i.cart && i.rest && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05 && LOOT[i.kind].carry === carry && LOOT[i.kind].shop !== "dirty_tricks" && LOOT[i.kind].shop !== "police_evidence"); if (!it) return 0; it.x = x; it.z = z; it.y = 0; it.moved = sim.tick; return it.id; },
     tipCart: (id: number) => { const sim = host?.sim as unknown as { trolleys: { id: number }[]; tip: (t: unknown, by: number) => boolean } | undefined; const t = sim?.trolleys.find((x) => x.id === id); return t ? sim!.tip(t, -1) : false; },

@@ -47,7 +47,7 @@ export interface Part {
 }
 export interface Pool { x: number; z: number; r: number }
 
-export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean; /** (RB22.5) */ role?: "cashier" | "manager" }
+export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean; /** (RB22.5) */ role?: "cashier" | "manager" | "driver" }
 export interface LootSpawn { /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
 
 export const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
@@ -147,10 +147,10 @@ function buildShop(s: PlacedShop, out: Out) {
     sign(jx, jy, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
     sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
-    for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager]) {
+    for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver]) {
       if (!post) continue;
       const [x, z] = toWorld(s, post.u, post.v);
-      keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : {}) });
+      keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand || post === p.driver ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : post === p.driver ? { role: "driver" as const } : {}) });
     }
     for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre, ...(l.dept ? { dept: l.dept, cls: p.tier } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

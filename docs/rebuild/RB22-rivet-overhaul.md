@@ -17,7 +17,7 @@ this before adding significant additional geometry"). "You have creative freedom
 | RB22.2 | The warehouse: walls, floor, ceiling, every department, the personality | DONE |
 | RB22.4b | A source review's nine findings, fixed | DONE |
 | RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | DONE |
-| RB22.6 | The forklift: the driver, the theft, driving, carrying | then |
+| RB22.6 | The forklift: the driver, the theft, driving, carrying | DONE (a first version for his play) |
 | RB22.7 | Multiplayer testing, measurements, polish, the twelve pictures and clips | last |
 
 ## RB22.1: what the audit found
@@ -151,6 +151,38 @@ Rules, with their reasons:
 Open for Blake: should customers react to a THEFT they see (gasp, point, tell the shopkeeper)? Should the manager be
 able to follow you out onto the pavement? Is 16 seconds of handsaw the right length? Spread staff roles and browsing
 customers to the other shops as they are redone?
+
+## RB22.6: the forklift (2026-12-16)
+
+His answers: punch the driver off, then climb on; "a bit faster than a walk"; cargo "yes. I'm interested to see how
+you can just make it work, and then we can go from there"; "it knocks people flat. And everyone, yes."; anywhere on
+the map (asked earlier).
+
+The decision that made it small: once its driver is off it, the forklift IS A TROLLEY (`FORK_ID` in `gear.ts`) that
+you sit on instead of push. Loading (E from the seat, R by hand), banking (the trolley's load is banked with you),
+the `trolleys` message and the drawing of what rides on it were all there already.
+
+| State (`Sim.fork.mode`) | Where it is | Who can do what |
+|---|---|---|
+| 0 at work | `forkliftWorld(tick - lag)`: the yard's loop, `lag` ticks behind the clock | KEV rides it; it knocks down players in its way; punch KEV (or have him chase a thief) and it stops |
+| 1 stopped | where it stopped; trolley `FORK_ID` appears there | R climbs on; KEV, back at that spot with it still there, climbs on again (mode 0, `lag` grows by the time lost) |
+| 2 stolen | wherever its driver is, or wherever it was left | anyone may take it; the morning's restock sends an empty-seated one home |
+
+Every number is `FORK` in `gear.ts`: `speed` 1.2 x your walk, `laden` 0.85, `soft` 0.65, `reverse` 0.5, `r` 0.72
+(its body for walls), `ends` / `endR` (the two discs a walker bumps into), `turn` and `steer` (the wheel), `big` 1,
+`hands` 4, `reach` 2.4, `hit` 2.2 m/s (slower than this hurts nobody), `down`, `launch`, `seats`.
+
+Rules, with their reasons:
+- Movement is the PLAYER's movement with a `DRIVING` bit (`rules.ts`), so the host and the driver's own machine run
+  the same code and the driving is predicted like walking. The forklift has no state of its own while driven.
+- It points where you look. The steering "feel" is on the driver's machine only: the yaw it sends may change no
+  faster than `FORK.turn`. (A proper wheelbase would need its own state in the predicted move; not yet.)
+- A punch, a belly slide or a car doesn't tip it (they tip a trolley). The driver is knocked off like anyone.
+- KEV is `role: "driver"`, a yard member of staff: he chases in the yard only. His home is wherever it stopped.
+- A forklift left with a load: the load is put down beside it when it goes home.
+
+Open for Blake after a play: speed and turning; whether the forks should lift; sounds; whether KEV should chase it
+down the street; whether a stolen forklift should raise a star on its own; whether cops should be able to stop it.
 
 ## His answers (2026-12-14)
 1. Highlight: **C** (line + rim + shimmer). 2. Rarity belongs to the **kind**; slots roll a rarity at restock.
