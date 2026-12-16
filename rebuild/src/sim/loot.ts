@@ -51,6 +51,13 @@ const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40,
   leaf_blower: 85, gold_tap: 95, impact_driver: 95, hardwood_board: 110, paint_sprayer: 160,
   cement_mixer: 240, arc_welder: 260, generator: 320,
   golden_plunger: 520, golden_spanner: 650,
+  // (RB22.4b, the review: only 0.1% of slots came out EPIC, because most departments had nothing epic to give, and four
+  //  had nothing rare. Every shelf department now has something at each step up to epic.)
+  drill_bits: 50, roller_kit: 40, hedge_shears: 45,
+  circuit_tester: 110, laser_level: 120, anchor_kit: 100, hand_winch: 120,
+  shower_set: 290, power_station: 330, combo_kit: 300, tool_set: 280, titanium_fasteners: 260, spray_system: 310, chainsaw: 300, chain_hoist: 270,
+  // the trophy cabinet's four spanners (which one is in it is rolled each morning: `TROPHY` in stockroll.ts)
+  silver_spanner: 180, platinum_spanner: 360, diamond_spanner: 1200,
 }; // (Blake, RB19.2: "lower the wheel price": twelve of them at $70 made the mechanic's the best money in the mid district)
 function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
   if (CASH[k.id] !== undefined) return CASH[k.id];

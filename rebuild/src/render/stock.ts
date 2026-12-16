@@ -111,7 +111,7 @@ function level(th: Theme, F: Face, y: number, clear: number, li: number, rnd: (k
   if (th === "coils") {
     if (li < 1) { each(0.44, (a, i) => carton(F, a, y, 0.32, Math.min(clear - 0.05, 0.24), D * 0.7, BRANDS[(i + 4) % BRANDS.length])); return; }
     each(0.38, (a, i) => { const c = [0xc9a86a, GREEN, 0x7d838c, BLUE, YEL, 0xc9a86a, 0x2f2d36][(i + li * 3) % 7], yy = y + 0.19; // coils hung flat to the back: rope, hose, chain
-      F.r(a, D - 0.1, yy, 0.33, 0.11, c, "out"); F.r(a, D - 0.105, yy, 0.14, 0.13, DARK, "out"); F.b(a, D - 0.06, 0.03, 0.05, yy + 0.14, 0.05, STEEL); });
+      F.r(a, D - 0.1, yy, 0.33, 0.11, c, "out", false); F.r(a, D - 0.105, yy, 0.14, 0.13, DARK, "out", false); F.b(a, D - 0.06, 0.03, 0.05, yy + 0.14, 0.05, STEEL); });
     return;
   }
   if (th === "garden") {

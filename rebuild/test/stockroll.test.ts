@@ -6,7 +6,7 @@ import { Sim, ItemState, makeRng } from "../src/sim/sim.ts";
 import { MAP, YARD } from "../src/sim/scene.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { RARITY, rarityFor } from "../src/sim/rarity.ts";
-import { DEPTS, ODDS, WILD, rollKind, rollRarity } from "../src/sim/stockroll.ts";
+import { DEPTS, ODDS, WILD, TABLES, rollKind, rollRarity } from "../src/sim/stockroll.ts";
 import { RIVET } from "../src/sim/shops4.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 
@@ -46,16 +46,17 @@ test("RIVET HARDWARE: ten departments' worth of slots, each stocked from its own
   const slots = RIVET.loot.filter((l) => l.dept);
   assert.ok(slots.length >= 34, `${slots.length} slots`);
   assert.deepEqual([...new Set(slots.map((l) => l.dept))].sort(), ["electrical", "fixings", "garden", "hand", "heavy", "paint", "plumbing", "power", "rope"]);
-  assert.equal(RIVET.centre.item, "golden_spanner");
+  assert.equal(RIVET.centre.dept, "trophy", "the cabinet's spanner is rolled each morning");
   assert.ok(RIVET.loot.some((l) => l.item === "hardwood_board") && RIVET.loot.some((l) => l.item === "timber_plank"), "timber in the yard");
 });
 
 test("in a match: every slot holds one of its department's things; a banked one is re-rolled at the morning restock; how often each rarity turns up", { skip: MAP !== "city" }, () => {
   // across many matches' opening stock
-  const seen = [0, 0, 0, 0, 0]; let slotsPer = 0, withWild = 0;
+  const seen = [0, 0, 0, 0, 0], prizes = new Map<string, number>(); let slotsPer = 0, withWild = 0;
   const N = 150;
   for (let seed = 1; seed <= N; seed++) {
-    const sim = new Sim(seed), slots = sim.items.filter((i) => i.slot);
+    const sim = new Sim(seed), slots = sim.items.filter((i) => i.slot && !TABLES[i.slot.dept]);
+    const prize = sim.items.find((i) => i.slot && TABLES[i.slot.dept])!; prizes.set(LOOT[prize.kind].id, (prizes.get(LOOT[prize.kind].id) ?? 0) + 1);
     slotsPer = slots.length;
     for (const it of slots) { assert.ok([...DEPTS[it.slot!.dept], ...(WILD[it.slot!.shop] ?? [])].includes(LOOT[it.kind].id), `${LOOT[it.kind].id} in ${it.slot!.dept}`); seen[LOOT[it.kind].rarity]++; }
     if (slots.some((i) => LOOT[i.kind].rarity === 4)) withWild++;
@@ -63,7 +64,15 @@ test("in a match: every slot holds one of its department's things; a banked one 
   const total = seen.reduce((a, b) => a + b, 0);
   console.log(`  ${slotsPer} rolled slots a match; over ${N} matches' opening stock: ` + seen.map((c, r) => `${RARITY[r].id} ${((c / total) * 100).toFixed(1)}%`).join(", ") + `; a hidden legendary in ${withWild} of ${N} openings`);
   assert.ok(seen[0] / total > 0.5 && seen[0] / total < 0.85, "mostly common");
-  assert.ok(seen[2] / total > 0.02 && seen[2] / total < 0.15, "a few rare");
+  assert.ok(seen[2] / total > 0.05 && seen[2] / total < 0.12, "rare is about his 8%");
+  // (RB22.4b, the review: epic was 0.1% against his 1.8%, and rarer than legendary)
+  assert.ok(seen[3] / total > 0.009 && seen[3] / total < 0.03, `epic is about his 1.8%: ${((seen[3] / total) * 100).toFixed(2)}%`);
+  assert.ok(seen[4] < seen[3], "legendary is rarer than epic");
+  // the trophy cabinet: silver most mornings, the diamond one hardly ever; worth about $355 on average, not $650 every time
+  const worth = [...prizes].reduce((n, [id, c]) => n + LOOT[kindOf(id)].cash * c, 0) / N;
+  console.log(`  the trophy cabinet over ${N} openings: ` + [...prizes].sort((a, b) => b[1] - a[1]).map(([id, c]) => `${id} ${c}`).join(", ") + `; worth $${worth.toFixed(0)} on average`);
+  assert.ok((prizes.get("silver_spanner") ?? 0) > (prizes.get("golden_spanner") ?? 0), "silver is the usual one");
+  assert.ok(worth > 250 && worth < 460, `$${worth.toFixed(0)}`);
   assert.ok(withWild / N < 0.25, "a hidden legendary is a rare morning, not every match's opening");
   // one match: empty a slot, restock, it is refilled from the same department with a new serial
   const sim = new Sim(4); sim.addPlayer("A");
@@ -84,4 +93,13 @@ test("in a match: every slot holds one of its department's things; a banked one 
   assert.equal(serials.size, 6, "a new thing each morning");
   assert.ok(kinds.size >= 2, "and not always the same kind of thing");
   assert.equal(p.bank.length, 6);
+});
+
+test("every shelf department can give every rarity up to epic, and the cabinet's table adds up", () => {
+  for (const dept of Object.keys(DEPTS)) { if (dept === "heavy") continue;
+    for (const r of [0, 1, 2, 3]) assert.ok(DEPTS[dept].some((id) => LOOT[kindOf(id)].rarity === r), `${dept} has nothing ${RARITY[r].id}`); }
+  assert.equal(TABLES.trophy.reduce((n, t) => n + t[1], 0), 100);
+  const rnd = makeRng(8), got = new Map<string, number>(), n = 40000;
+  for (let i = 0; i < n; i++) { const id = LOOT[rollKind("trophy", "rivet", "low", rnd)].id; got.set(id, (got.get(id) ?? 0) + 1); }
+  for (const [id, pc] of TABLES.trophy) assert.ok(Math.abs((got.get(id) ?? 0) / n * 100 - pc) < 1, `${id}: ${((got.get(id) ?? 0) / n * 100).toFixed(1)}% for ${pc}%`);
 });

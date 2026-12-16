@@ -26,7 +26,26 @@ const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
 const INK = 0.02;
-const MAX_BLOBS = 256, PER_KIND = 12, MAX_BOXES = 160, MAX_STARS = 64;
+const MAX_BLOBS = 256, MAX_STARS = 64;
+/** how many of one kind of loot a mesh starts with room for; it GROWS when a view needs more (RB22.4b: there was a
+ *  fixed 12, and the thirteenth and later were silently not drawn, though they could still be taken) */
+const LOOT_ROOM = 8, BOX_ROOM = 32;
+/** An instanced loot mesh with room for `room` things. Given the one it replaces, it carries over what that one was showing. */
+function lootMesh(geo: THREE.BufferGeometry, mat: THREE.Material, room: number, name: string, old?: THREE.InstancedMesh): THREE.InstancedMesh {
+  const was = old ? { rare: geo.getAttribute("aRare"), fx: geo.getAttribute("aFx") } : null;
+  if (old) geo.dispose(); // (its buffers are sent again, at the new size)
+  const rare = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4), fx = new THREE.InstancedBufferAttribute(new Float32Array(room), 1);
+  if (was) { (rare.array as Float32Array).set(was.rare.array as Float32Array); (fx.array as Float32Array).set(was.fx.array as Float32Array); }
+  geo.setAttribute("aRare", rare); geo.setAttribute("aFx", fx);
+  const mesh = new THREE.InstancedMesh(geo, mat, room);
+  mesh.frustumCulled = false; mesh.count = 0; mesh.name = name;
+  if (old) {
+    (mesh.instanceMatrix.array as Float32Array).set(old.instanceMatrix.array as Float32Array);
+    if (old.instanceColor) { mesh.setColorAt(0, new THREE.Color(1, 1, 1)); (mesh.instanceColor!.array as Float32Array).set(old.instanceColor.array as Float32Array); }
+    old.parent?.add(mesh); old.parent?.remove(old); old.dispose();
+  }
+  return mesh;
+}
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
@@ -103,7 +122,12 @@ export class View {
   private stars!: THREE.InstancedMesh;
   private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; size: number; c: THREE.Color }[] = [];
   /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
+  /** one instanced mesh a kind of loot, made the first time one is DRAWN (null = not made yet, or it has no model and is a box) */
   private loot: ({ mesh: THREE.InstancedMesh; n: number } | null)[] = [];
+  /** each kind's model, waiting to be given its outline and made a mesh (`false` = it has none: a box) */
+  private lootSrc: ((() => THREE.BufferGeometry) | false)[] = [];
+  private lootMat!: THREE.Material;
+  private boxRoom = BOX_ROOM;
   /** every grey-box placeholder, whatever its kind: one draw */
   private boxes!: THREE.InstancedMesh;
   private boxColour: THREE.Color[] = [];
@@ -376,23 +400,18 @@ export class View {
     const boxGeo = new Geo();
     boxGeo.add(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.Matrix4(), { color: new THREE.Color(1, 1, 1), flat: true });
     const box = withInkHalo(boxGeo.build(), 0.03);
-    box.setAttribute("aRare", new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOXES * 4), 4)); box.setAttribute("aFx", new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOXES), 1));
-    v.boxes = new THREE.InstancedMesh(box, v.look.material("#ffffff", false, true), MAX_BOXES);
-    v.boxes.frustumCulled = false; v.boxes.count = 0; v.boxes.name = "loot boxes";
+    v.lootMat = v.look.material("#ffffff", false, true);
+    v.boxes = lootMesh(box, v.lootMat, BOX_ROOM, "loot boxes");
     v.boxes.setColorAt(0, new THREE.Color(1, 1, 1));
     v.scene.add(v.boxes);
     LOOT.forEach((k, i) => {
       const model = models[i] ?? (used.has(i) ? procLoot(k.id) : null); // (RB19: a few things are built in code until the workshop models them)
       v.boxColour.push(new THREE.Color(PLACEHOLDER[mainMaterial(k)]));
-      if (!model) { v.loot.push(null); return; }
+      v.loot.push(null);
+      if (!model) { v.lootSrc.push(false); return; }
       v.lootModels++;
-      const marks = models[i] ? null : procMarks(k.id), inked = withInkHalo(model, INK);
-      const geo = marks ? join(inked, marks) : inked;
-      geo.setAttribute("aRare", new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND * 4), 4)); geo.setAttribute("aFx", new THREE.InstancedBufferAttribute(new Float32Array(PER_KIND), 1));
-      const mesh = new THREE.InstancedMesh(geo, v.look.material("#ffffff", false, true), PER_KIND);
-      mesh.frustumCulled = false; mesh.count = 0; mesh.name = "loot:" + k.id;
-      v.loot.push({ mesh, n: 0 });
-      v.scene.add(mesh);
+      // (RB22.4b: its outline, halo and mesh are made when one is first drawn, not for every kind a shelf MIGHT roll)
+      v.lootSrc.push(() => { const marks = models[i] ? null : procMarks(k.id), inked = withInkHalo(model, INK); return marks ? join(inked, marks) : inked; });
     });
 
     // ---- night pools, and what the shop staff can see (test dressing for the blockout: V hides it)
@@ -553,8 +572,12 @@ export class View {
       // (RB7: things further off than this aren't drawn: a shop's stock can't be seen from across the city)
       // (RB14: from high up too, unless the roofs are off for a plan picture: the roofs hide the stock anyway. That was 220 thousand triangles over the roundabout.)
       if (!it.inMyHands && (this.camera.position.y < 45 || this.roofs.visible) && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
-      const l = this.loot[it.kind], k = LOOT[it.kind];
-      if (l ? l.n >= PER_KIND : nBox >= MAX_BOXES) continue;
+      let l = this.loot[it.kind];
+      const k = LOOT[it.kind], src = this.lootSrc[it.kind];
+      if (!l && src) { l = this.loot[it.kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + k.id), n: 0 }; this.scene.add(l.mesh); }
+      // (never skipped for want of room: the mesh is remade twice the size, which happens a handful of times a match)
+      if (l && l.n >= l.mesh.instanceMatrix.count) l.mesh = lootMesh(l.mesh.geometry, this.lootMat, l.n * 2, l.mesh.name, l.mesh);
+      if (!l && nBox >= this.boxRoom) { this.boxRoom *= 2; this.boxes = lootMesh(this.boxes.geometry, this.lootMat, this.boxRoom, "loot boxes", this.boxes); }
       let x = it.x, y = it.y + this.ground(it.x, it.z), z = it.z, yaw = it.yaw;
       if (it.inMyHands && eye && this.pratfall < 0.5) {
         // in your hands: between the gloves, in front of the camera (it follows where you look, as the old game's did);

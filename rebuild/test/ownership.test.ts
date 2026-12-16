@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Sim, ItemState, sightBlocked, eyeOf, reachPoint, type SimEvent } from "../src/sim/sim.ts";
-import { PLACED, YARD } from "../src/sim/scene.ts";
+import { PLACED, YARD, MAP } from "../src/sim/scene.ts";
 import { toWorld } from "../src/sim/shops.ts";
 import { analyse } from "../src/sim/shopcheck.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
@@ -146,4 +146,88 @@ test("a long mess of grabbing, dropping, throwing and banking by two players: ev
   }
   // nothing was conjured: every thing still about was there at the start, or is one record in a stash
   assert.ok(total() <= start, `${total()} things now, ${start} at the start`);
+});
+
+// ---- RB22.4b: the source review's findings
+import { clearOf } from "../src/sim/sim.ts";
+import { nearBoxes } from "../../shared/src/arena.ts";
+import { encodeSnapshot, decodeSnapshot } from "../src/net/codec.ts";
+import { GRAB_REACH } from "../src/sim/sim.ts";
+
+test("a thing on one side of a double-sided shelf can't be taken from the other aisle, and can from its own", () => {
+  const sim = new Sim(5), p = sim.addPlayer("A")!;
+  let seq = 0, far = 0, near = 0;
+  const run = (n: number) => { for (let i = 0; i < n; i++) { sim.pushInput(p.slot, still(++seq)); sim.step(); } };
+  for (const it of sim.items) {
+    if (it.state !== ItemState.World || it.y >= 1.9 || it.cart) continue;
+    const ty = reachPoint(it.kind, it.y);
+    // the shelf it is IN, and how far it sits from each long face
+    const b = nearBoxes(sim.arena, it.x, it.z, 0.5).find((b) => Math.abs(it.x - b.x) < b.w / 2 && Math.abs(it.z - b.z) < b.d / 2 && ty > b.y - b.h / 2 && ty < b.y + b.h / 2 - 0.02);
+    if (!b) continue;
+    const alongZ = b.d > b.w, half = (alongZ ? b.w : b.d) / 2, off = alongZ ? it.x - b.x : it.z - b.z;
+    if (Math.abs(off) < 0.12 || half * 2 > 1.6) continue; // (in the middle, or not a shelf)
+    const side = Math.sign(off), spot = (s: number): [number, number] => alongZ ? [b.x + s * (half + 0.42), it.z] : [it.x, b.z + s * (half + 0.42)];
+    for (const s of [side, -side]) {
+      const [x, z] = spot(s);
+      if (!clearOf(sim.arena, x, 0.9, z, 0.36) || Math.hypot(x - it.x, z - it.z) >= GRAB_REACH) continue;
+      if (nearBoxes(sim.arena, x, z, 1).some((o) => o !== b && sightBlocked({ ...sim.arena, boxes: [o] } as never, x, 1.55, z, it.x, ty, it.z))) continue; // (something else is in the way: not this test's case)
+      p.move.x = x; p.move.z = z; p.move.y = 0; p.move.vx = p.move.vz = 0;
+      const blocked = sightBlocked(sim.arena, x, eyeOf(p.move), z, it.x, ty, it.z);
+      if (s === side) { near++; assert.ok(!blocked, `${LOOT[it.kind].id} can't be reached from its own aisle`); }
+      else {
+        far++; assert.ok(blocked, `${LOOT[it.kind].id} at ${off.toFixed(2)} m off the middle of a ${(half * 2).toFixed(1)} m shelf can be reached from the far aisle`);
+        sim.action(p.slot, { seq: ++seq, k: "grab", item: it.id } as never); run(30);
+        assert.equal(p.held, 0); assert.equal(p.pockets.length, 0, `${LOOT[it.kind].id} was taken through its shelf`);
+      }
+    }
+  }
+  // (the yard map's four shops happen to have nothing off the middle of a shelf with an aisle behind it: the city has plenty)
+  assert.ok(near > 0 && (far > 0 || MAP !== "city"), `the map has double-sided shelves to try (${near} near, ${far} far)`);
+  if (process.env.COUNTS) console.log(`shelf sides tried: ${near} near, ${far} far`);
+});
+
+test("what's in a trolley gets the same check as anything else: not through a wall", () => {
+  const t = setup();
+  let tried = 0;
+  for (const l of t.rep.loot) {
+    const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = t.sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!;
+    for (const [u, v] of [[-1.0, l.spot.v], [t.placed.plan.W + 1.0, l.spot.v], [l.spot.u, t.placed.plan.D + 1.0]]) {
+      const [px, pz] = toWorld(t.placed, u, v);
+      if (Math.hypot(px - it.x, pz - it.z) > 2.2) continue;
+      tried++;
+      it.cart = 1; // (as if it were riding in trolley 1, parked against the inside of the wall)
+      const m = t.P(0).move; m.x = px; m.z = pz; m.y = 0;
+      t.act(0, "grab", it.id); t.run(40);
+      it.cart = undefined;
+      assert.equal(t.P(0).held, 0, `${l.spot.item} was taken out of a trolley through the wall`);
+      assert.equal(t.P(0).pockets.length, 0);
+    }
+  }
+  assert.ok(tried > 0);
+});
+
+test("a grab is checked again when it is awarded: step behind a wall in those 150 ms and you don't get it", () => {
+  const t = setup(), { l, it } = t.pick("hands");
+  t.put(0, l.stand![0], l.stand![1]); t.act(0, "grab", it.id);
+  // find a spot within the award's reach from which the thing is out of sight
+  const m = t.P(0).move; let hid = false;
+  for (let a = 0; a < 16 && !hid; a++) for (const r of [1.6, 2.0, 2.4]) {
+    const x = it.x + Math.sin(a * Math.PI / 8) * r, z = it.z + Math.cos(a * Math.PI / 8) * r;
+    if (clearOf(t.sim.arena, x, 0.9, z, 0.36) && sightBlocked(t.sim.arena, x, 1.55, z, it.x, reachPoint(it.kind, it.y), it.z)) { m.x = x; m.z = z; hid = true; break; }
+  }
+  assert.ok(hid, "somewhere near it is out of its sight");
+  t.run(40);
+  assert.equal(t.P(0).held, 0, "not awarded from behind the shelf");
+  assert.equal(it.state, ItemState.World);
+  t.put(0, l.stand![0], l.stand![1]); t.act(0, "grab", it.id); t.run(40);
+  assert.equal(t.P(0).held, it.id, "and from in front of it, as before");
+});
+
+test("the snapshot carries a loot kind as two bytes: kind 300 survives the trip", () => {
+  const sim = new Sim(5); sim.addPlayer("A");
+  const it = sim.items.find((i) => i.state === ItemState.World)!, was = it.kind;
+  it.kind = 300;
+  const snap = decodeSnapshot(encodeSnapshot(sim, 0))!;
+  it.kind = was;
+  assert.equal(snap.items.find((i) => i.id === it.id)!.kind, 300);
 });

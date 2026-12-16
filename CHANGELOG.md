@@ -2,6 +2,43 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.4b: the source review's fixes (2026-12-16)
+
+Blake passed on a review of the RB22 code. Every claim in it was checked against the code first: all were true.
+
+- **No stealing through a shelf.** A thing on a shelf could be taken from the aisle behind it, because the sight
+  check ignored the shelf the thing stands in. Now a reach may pass through that shelf only about as far as the thing
+  sits back from its own face (plus 30 cm for reaching in at an angle). Tested on the city: 34 things from their own
+  aisle (all can be taken), 22 from the far aisle (all refused, and the host refuses the grab too).
+- **What's in a trolley gets the same check** as anything else, on the player's machine and on the host.
+- **Every thing is drawn.** The renderer had room for 12 of each kind and silently skipped the rest (they could still
+  be taken). A kind's mesh now grows when a view needs more; the grey stand-in boxes too. Checked in the browser:
+  30 of one thing in view, 30 drawn.
+- **The thing you aim at is the thing you're told about.** With hands or pockets full, aiming at a thing you can't
+  carry used to offer the nearest thing you could. Now it says HANDS FULL about that thing and takes nothing. With
+  nothing under the crosshair it is still the nearest thing you can carry.
+- **A grab is checked again when it is awarded** (150 ms after it is asked for): still in sight, or no award. The
+  extra metre of distance stays: it is there so a grab made on the run still lands.
+- **Rarity now matches Blake's table.** Before: 72.2 / 23.4 / 4.1 / 0.1 / 0.2 % (epic rarer than legendary, because
+  most departments had nothing epic). Fifteen new things so every shelf department has stock at each step up to
+  epic: now 60.8 / 29.9 / 7.4 / 1.7 / 0.2 % over 150 matches (his table: 65 / 25 / 8 / 1.8 / 0.2).
+- **The trophy cabinet is rolled each morning**, not a guaranteed $650: the SILVER spanner 50%, PLATINUM 30%, GOLDEN
+  15%, DIAMOND-ENCRUSTED 5% (worth $334 on average over 150 openings). Lifting it sets off a PA announcement for
+  everyone in the shop.
+- **A loot kind is two bytes on the wire** (there are 203 kinds; one byte held 255). An item costs 22 bytes in a
+  snapshot instead of 21.
+- **A kind's outline and mesh are made the first time one is drawn**, not for every kind a shelf might roll.
+- The rope and hose coils on Rivet's shelves are round.
+- Tests: `rb:test` 122 (yard) and 179 (city), 0 failures (5 new in `ownership.test.ts`, 1 in `stockroll.test.ts`;
+  `gear.test.ts` now stands on the thing's own side of its shelf). e2e 64/64 and, at 110 ms, 65/65. Rivet, loot and
+  street pictures ALL OK.
+- Performance: the roundabout from above is unchanged (583,600 of 700,000 triangles, 94 draws). Rivet's heaviest view
+  623,759 (was 619k: the round coils). Software rendering here: relative numbers only. Load time and memory with the
+  lazy loot meshes were not measured.
+- Not done from the review: downloading models on demand (they are still fetched at load; only code-built stand-ins
+  exist for the rolled kinds today, and those are now built lazily).
+- Screenshots: `screenshots/rb22_4b/`.
+
 ## RB22.3b + RB22.2: Rivet's departments roll their stock; the warehouse is built and lived in (2026-12-14)
 
 - **Twenty-five new things to steal** across Rivet's departments (plumbing, electrical, power tools, hand tools,

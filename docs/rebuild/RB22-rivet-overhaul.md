@@ -102,6 +102,25 @@ by mesh): the city 423k, PEOPLE 190k (32 beans at about 5,900 each, drawn in ful
 keeps the painted pattern (block = `brick` with a `hue`, `tin`). Inside-and-high things use the `loft` layer. `PA`
 in `shops4.ts` is the announcements; the bell is a `spots` entry (`play`, `bell`).
 
+## RB22.4b: the source review (2026-12-16)
+
+Blake pasted a review of the RB22.3b push (it says it was read, not played). Each finding, checked against the code:
+
+| Finding | True? | What changed |
+|---|---|---|
+| Steal through double-sided shelving | Yes: `sightBlocked` skipped the box the thing is in | A reach may run through that box only as far as the thing's distance to its nearest side face + `REACH_IN` (0.3 m). On top of, under or against a box is as before. |
+| Trolley contents skip the check | Yes, on host and client | The bypass is gone. A trolley isn't a wall, so its own load is still reachable. |
+| 12 instances a kind, the rest invisible | Yes (`PER_KIND`, and 160 boxes) | `lootMesh()` in `render/view.ts`: a mesh starts with room for 8 and is remade twice the size when needed. |
+| Full pockets pick a different thing | Yes | `target()` scores what you can and can't carry separately; an AIMED thing you can't carry wins and says so. |
+| The 150 ms contest: an extra metre, no sight recheck | Yes | Sight is rechecked in `settle()`. The metre stays, on purpose (you kept running for 150 ms). |
+| Epic 0.1%, rarer than legendary | Yes (my own measurement) | 15 new kinds; every shelf department has common, uncommon, rare and epic. Measured 60.8 / 29.9 / 7.4 / 1.7 / 0.2 %. |
+| A guaranteed legendary spanner | Yes | `TABLES.trophy` in `stockroll.ts`: silver 50, platinum 30, golden 15, diamond 5. Event `prize`, a PA line in the shop. |
+| Kind is one byte | Yes | Two bytes in `net/codec.ts`. |
+| Every rollable model loaded up front | Partly: downloads yes, and each got its outline and mesh at load | Outline and mesh are made at first draw. Downloads are unchanged. |
+
+Open for Blake: the cabinet's odds and the four spanners' prices ($180, $360, $650, $1,200); whether the PA line
+should also bring the keeper running.
+
 ## His answers (2026-12-14)
 1. Highlight: **C** (line + rim + shimmer). 2. Rarity belongs to the **kind**; slots roll a rarity at restock.
 3. Shops restock **every morning**. 4. A stolen forklift can go **anywhere on the map**.

@@ -16,15 +16,21 @@ export const ODDS: Record<ShopClass, [number, number, number, number, number]> =
 };
 /** what each department can put on a shelf (things small enough to stand on one), or on the floor (`heavy`) */
 export const DEPTS: Record<string, string[]> = {
-  plumbing: ["brass_fittings", "copper_pipe", "gold_tap"],
-  electrical: ["extension_lead", "box_of_batteries", "cable_reel"],
-  power: ["battery_pack", "power_drill", "impact_driver"],
-  hand: ["claw_hammer", "screwdriver_set", "toolbox"],
-  fixings: ["box_of_screws", "box_of_hinges", "bag_of_bolts", "metal_brackets"],
-  paint: ["paint_tin", "paint_sprayer"],
-  garden: ["garden_hose", "sprinkler", "rubber_boots", "leaf_blower"],
-  rope: ["rubber_straps", "rope_coil", "metal_chain"],
+  plumbing: ["brass_fittings", "copper_pipe", "gold_tap", "shower_set"],
+  electrical: ["extension_lead", "box_of_batteries", "cable_reel", "circuit_tester", "power_station"],
+  power: ["battery_pack", "power_drill", "impact_driver", "combo_kit"],
+  hand: ["claw_hammer", "screwdriver_set", "toolbox", "laser_level", "tool_set"],
+  fixings: ["box_of_screws", "box_of_hinges", "bag_of_bolts", "metal_brackets", "drill_bits", "anchor_kit", "titanium_fasteners"],
+  paint: ["paint_tin", "roller_kit", "paint_sprayer", "spray_system"],
+  garden: ["garden_hose", "sprinkler", "rubber_boots", "hedge_shears", "leaf_blower", "chainsaw"],
+  rope: ["rubber_straps", "rope_coil", "metal_chain", "hand_winch", "chain_hoist"],
   heavy: ["cement_bag", "arc_welder", "generator"],
+};
+/** A slot with a table of its OWN: `dept` names it, and the shop's class doesn't come into it. (RB22.4b, the review:
+ *  a guaranteed $650 golden spanner every morning in the cheapest district "becomes the optimal route every game".
+ *  Which spanner is in the cabinet is rolled: [thing, chances in 100].) */
+export const TABLES: Record<string, [string, number][]> = {
+  trophy: [["silver_spanner", 50], ["platinum_spanner", 30], ["golden_spanner", 15], ["diamond_spanner", 5]],
 };
 /** a shop's hidden treasure: a LEGENDARY roll in any of its departments gives one of these ("somebody put it back on the wrong shelf") */
 export const WILD: Record<string, string[]> = { rivet: ["golden_plunger"] };
@@ -44,6 +50,8 @@ function pool(dept: string): number[][] {
 }
 /** Fill one slot: `rnd` is the match's own generator (the same on every run of the same seed). Returns a loot kind. */
 export function rollKind(dept: string, shop: string, cls: ShopClass, rnd: () => number): number {
+  const table = TABLES[dept];
+  if (table) { let at = rnd() * table.reduce((n, t) => n + t[1], 0); for (const [id, w] of table) { if (at < w) return kindOf(id); at -= w; } return kindOf(table[0][0]); }
   const want = rollRarity(cls, rnd()), p = pool(dept), pick = (a: number[]) => a[Math.floor(rnd() * a.length)];
   const wild = WILD[shop];
   if (want === 4 && wild?.length) return kindOf(wild[Math.floor(rnd() * wild.length)]);
@@ -52,4 +60,4 @@ export function rollKind(dept: string, shop: string, cls: ShopClass, rnd: () => 
   throw new Error("an empty department: " + dept);
 }
 /** every kind any department can roll (so their models are loaded) */
-export const rollable = (): number[] => [...Object.values(DEPTS).flat(), ...Object.values(WILD).flat()].map(kindOf);
+export const rollable = (): number[] => [...Object.values(DEPTS).flat(), ...Object.values(WILD).flat(), ...Object.values(TABLES).flat().map((t) => t[0])].map(kindOf);

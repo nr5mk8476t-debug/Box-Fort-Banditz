@@ -29,7 +29,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { rollKind } from "./stockroll.js";
+import { rollKind, TABLES } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -157,6 +157,8 @@ export type SimEvent =
   | { t: "restock" }
   /** (RB22.4) morning: this many emptied shop shelves were filled again */
   | { t: "stocked"; n: number }
+  /** (RB22.4b) a shop's prize was lifted from its cabinet: the shop announces it */
+  | { t: "prize"; by: number; kind: number; shop: string }
   /** (RB15) the shopping trolley: something was put in one; one went over (punched by whom, or -1 and `car` = run into) */
   | { t: "stow"; by: number; item: number; kind: number; cart: number }
   | { t: "tip"; id: number; by: number; car: boolean; x: number; z: number }
@@ -243,8 +245,17 @@ export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: num
   const dx = tx - ex, dy = ty - ey, dz = tz - ez;
   for (const b of nearBoxes(arena, (ex + tx) / 2, (ez + tz) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
     const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, m = 0.08;
-    if (tx > x0 - m && tx < x1 + m && tz > z0 - m && tz < z1 + m && ty > y0 - 0.3 && ty < y1 + 0.3) continue; // (what it stands in or on)
     if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) continue;
+    // What the thing stands IN or ON. On top of it, under it or leaning against it: this box isn't in the way (the
+    // others still are). INSIDE it (a thing on a shelf: the shelf is one solid box) is the case that matters
+    // (RB22.4b, the review: "steal through double-sided shelving"): you may reach in from the thing's OWN face, so
+    // the line may run through the box only about as far as the thing sits back from its nearest face.
+    let deep = -1;
+    if (tx > x0 - m && tx < x1 + m && tz > z0 - m && tz < z1 + m && ty > y0 - 0.3 && ty < y1 + 0.3) {
+      const within = tx > x0 && tx < x1 && tz > z0 && tz < z1 && ty > y0 && ty < y1 - 0.02;
+      if (!within) continue;
+      deep = Math.min(tx - x0, x1 - tx, tz - z0, z1 - tz) + REACH_IN;
+    }
     let t0 = 0, t1 = 1, hit = true;
     for (const [o, d, lo, hi] of [[ex, dx, x0, x1], [ey, dy, y0, y1], [ez, dz, z0, z1]]) {
       if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { hit = false; break; } continue; }
@@ -253,10 +264,14 @@ export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: num
       t0 = Math.max(t0, a); t1 = Math.min(t1, c);
       if (t0 > t1) { hit = false; break; }
     }
-    if (hit) return true;
+    if (!hit) continue;
+    if (deep < 0) return true;
+    if ((t1 - t0) * Math.sqrt(dx * dx + dz * dz) > deep) return true; // (it's on the far side of this shelf)
   }
   return false;
 }
+/** how much further than a thing's own depth on its shelf a reach may pass through that shelf (m): room for reaching in at an angle */
+export const REACH_IN = 0.3;
 /** where a player's eye is, for reaching */
 export const eyeOf = (m: MoveState): number => m.y + (m.slideT > 0 ? PLAYER.slideEyeHeight : m.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight);
 /** the point of a thing that a reach is aimed at: a little above its base */
@@ -910,7 +925,7 @@ export class Sim {
     if (!it || it.state !== ItemState.World || p.claiming || p.move.knockT > 0 || !this.canTake(p, it)) return;
     const d = this.dist(p, it);
     if (d > GRAB_REACH || Math.abs(p.move.y - it.y) > 2.2) return;
-    if (!it.cart && sightBlocked(this.arena, p.move.x, eyeOf(p.move), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) return; // (not through a wall or a shelf)
+    if (sightBlocked(this.arena, p.move.x, eyeOf(p.move), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) return; // (not through a wall or a shelf)
     let c = this.contests.find((x) => x.item === itemId);
     if (!c) { c = { item: itemId, closeTick: this.tick + this.grabWindow, claims: [] }; this.contests.push(c); }
     c.claims.push({ slot: p.slot, dist: d });
@@ -929,7 +944,10 @@ export class Sim {
     for (const cl of c.claims) {
       const p = this.players.get(cl.slot);
       if (p) p.claiming = 0;
-      if (p && p.connected && p.move.knockT <= 0 && this.canTake(p, it) && this.dist(p, it) <= GRAB_REACH + 1) live.push(cl);
+      // (still able, still near: a metre of grace for the 150 ms they kept running; and still in SIGHT: nobody is awarded a
+      //  thing they have since put a wall or a shelf in front of. RB22.4b)
+      if (p && p.connected && p.move.knockT <= 0 && this.canTake(p, it) && this.dist(p, it) <= GRAB_REACH + 1
+        && !sightBlocked(this.arena, p.move.x, eyeOf(p.move), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) live.push(cl);
     }
     if (it.state !== ItemState.World || !live.length) return;
     // the closest hand wins; hands within a centimetre of each other toss the match's seeded coin
@@ -940,6 +958,7 @@ export class Sim {
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     it.laidBy = w.slot; it.armAt = 0;
+    if (it.slot && TABLES[it.slot.dept] && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) this.events.push({ t: "prize", by: w.slot, kind: it.kind, shop: it.slot.shop });
     this.unload(it);
     if (it.gear) { // a bag of confiscated gear: you put it on (it replaces what you had of each sort), and the bag is done with
       for (let i = 0; i < GEAR.length; i++) if (it.gear & (1 << i)) { for (let j = 0; j < GEAR.length; j++) if (GEAR[j].slot === GEAR[i].slot) w.gear &= ~(1 << j); }

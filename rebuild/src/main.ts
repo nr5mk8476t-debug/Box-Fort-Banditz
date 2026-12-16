@@ -286,7 +286,6 @@ function lootCard(kind: number, action: string): string {
   const k = LOOT[kind], r = RARITY[k.rarity], mats = MATERIALS.filter((m) => k.salvage[m]).map((m) => `${MATERIAL_NAME[m].replace(/^./, (c) => c.toUpperCase())} &times;${k.salvage[m]}`).join(" &middot; ");
   return `<div class="lootcard" style="--rare:${r.css}"><div class="lc-name"><span class="lc-sym">${r.symbol}</span>${esc(k.name)}</div><div class="lc-rare">${r.name}</div><div class="lc-row">Worth about <b>$${k.cash}</b></div>${mats ? `<div class="lc-row">${mats}</div>` : ""}<div class="lc-act">${action}</div></div>`;
 }
-const carted = new Set<number>();
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -301,8 +300,14 @@ function target(): Target {
   // (RB22.4, Blake: "prioritise the item the player is deliberately aiming at... avoid accidentally taking an adjacent
   //  item... prevent picking up items through shelving or walls") Of the things in reach and in sight, the one your
   //  crosshair is ON wins; with nothing under it, the nearest thing in front of you. `bd` is a score: lower is better.
-  let best = 0, bk = 0, bd = Infinity, full = -1;
-  carted.clear(); for (const t of s.trolleys.values()) for (const id of t.load) carted.add(id);
+  let best = 0, bk = 0, bd = Infinity, full = -1, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
+  const small = inv.pockets.filter((k) => LOOT[k].carry === "pocket").length, cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS;
+  const can = (kind: number): boolean => {
+    const pocket = LOOT[kind].carry === "pocket";
+    if (mine && !pocket) return cartRoom(mine, kind); // (hands on the trolley: it goes in the basket)
+    const sackFree = (inv.gear & BIT.sack) !== 0 && small === inv.pockets.length && LOOT[kind].carry === "hands";
+    return pocket ? small < cap : !(inv.held > 0 && !sackFree);
+  };
   const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
     if (it.state !== ItemState.World || (mine && mine.load.includes(it.id))) continue;
@@ -313,15 +318,15 @@ function target(): Target {
     const aimed = along > 0 && off <= fat + 0.1;
     if (!aimed && along < 0 && dist > 0.7) continue; // (behind you)
     const d = aimed ? off - 10 : dist; // (anything under the crosshair beats everything that isn't)
-    if (d >= bd) continue;
-    if (!carted.has(it.id) && sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
-    const pocket = LOOT[it.kind].carry === "pocket";
-    if (mine && !pocket) { if (cartRoom(mine, it.kind)) { bd = d; best = it.id; bk = it.kind; } else full = it.kind; continue; } // (hands on the trolley: it goes in the basket)
-    const small = inv.pockets.filter((k) => LOOT[k].carry === "pocket").length, cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS;
-    const sackFree = (inv.gear & BIT.sack) !== 0 && small === inv.pockets.length && LOOT[it.kind].carry === "hands";
-    if (pocket ? small >= cap : inv.held > 0 && !sackFree) { full = it.kind; continue; }
-    bd = d; best = it.id; bk = it.kind;
+    const fits = can(it.kind);
+    if (d >= (fits ? bd : nd)) continue;
+    if (sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
+    if (fits) { bd = d; best = it.id; bk = it.kind; } else { nd = d; full = it.kind; }
   }
+  // (RB22.4b, the review: with full pockets "the game silently picks up the wrong item") If the thing your crosshair is
+  // ON is one you can't carry, you're told so about THAT thing and nothing else is taken, however close the thing
+  // beside it. With nothing under the crosshair it is still the nearest thing you CAN carry.
+  if (best && nd < 0 && nd < bd) best = 0;
   // (RB20) standing right at something to play, switch or turn up: that, before the loot beside it
   const spot = (reach: number): Target => { for (let n = 0; n < s.spotAt.length; n++) { const p = s.spotAt[n]; if (Math.abs(p.y - s.me.y) < 1.2 && Math.hypot(p.x - s.me.x, p.z - s.me.z) < reach) return { k: "spot", n, kind: p.kind, what: p.what }; } return null; };
   const close = s.spotAt.length ? spot(0.7) : null;
@@ -528,6 +533,10 @@ function onEvent(e: SimEvent) {
     if (e.what === "chicken") view.cue(e.by, "punch");
     if (e.by === me) { if (e.what === "chicken") { feel.punchOut(view.fistSide); pop(e.hit ? "SQUEAK! WALLOP!" : "SQUEAK. (MISSED.)", e.hit ? "#ffcf3a" : "#b9b2a4"); } else pop("HOOOONK!", "#ffcf3a"); }
     else if (e.what === "horn" && g > 0.3) feel.hurt(0.3);
+  } else if (e.t === "prize") {
+    // (RB22.4b, the review's idea: "a store-wide announcement when stolen") everyone in that shop hears it
+    const at = PLACED.find((s) => s.plan.id === e.shop), me = session!.me;
+    if (at) { const [u, v] = toPlan(at, me.x, me.z); if (inShop(at.plan, u, v)) { sfx.riff("pa", 0.9); toast(`PA: "ATTENTION. ${LOOT[e.kind].name.replace(/ \(.*/, "")} HAS LEFT ITS CABINET. THIS IS NOT A DRILL. DRILLS ARE IN AISLE TWO."`, "#e8792a"); } }
   } else if (e.t === "stocked") {
     toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
   } else if (e.t === "restock") {
@@ -1155,6 +1164,10 @@ if (TEST || SHOT) {
     lootAt: (carry: string, x: number, z: number) => { const sim = host?.sim; if (!sim) return 0; const it = sim.items.find((i) => i.state === 0 && i.id > 1 && !i.cart && i.rest && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05 && LOOT[i.kind].carry === carry && LOOT[i.kind].shop !== "dirty_tricks" && LOOT[i.kind].shop !== "police_evidence"); if (!it) return 0; it.x = x; it.z = z; it.y = 0; it.moved = sim.tick; return it.id; },
     tipCart: (id: number) => { const sim = host?.sim as unknown as { trolleys: { id: number }[]; tip: (t: unknown, by: number) => boolean } | undefined; const t = sim?.trolleys.find((x) => x.id === id); return t ? sim!.tip(t, -1) : false; },
     /** (RB14) what is being drawn, biggest first: every visible mesh in view, its triangles (x its instances) and a name */
+    /** (RB22.4b, a test hook) make the `n` things on the ground or shelves nearest you all of one kind: more of one thing than a shop ever stocks */
+    allOf: (kindId: string, n: number) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId), me = session?.me; if (!sim || !me || k < 0) return 0;
+      const near = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].cash > 0).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, n);
+      for (const it of near) { it.kind = k; it.moved = sim.tick; } return near.length; },
     meshes: () => {
       const out: { name: string; tris: number; n: number }[] = [], fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
       view.scene.traverseVisible((o) => {

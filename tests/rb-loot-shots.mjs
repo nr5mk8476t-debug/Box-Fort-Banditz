@@ -42,6 +42,12 @@ await aim(12.2, 3.9, 9.0, 3.9, 1.0); c = await card(); check("with your back to 
 await ev(() => window.__rb.act("drop")); await adv(40);
 await aim(5.2, -1.1, 5.2, 0.5, 0.9); c = await card(); check(`from the pavement the guitar in the window is not offered ("${c.slice(0, 20)}")`, !/GUITAR/i.test(c));
 await page.screenshot({ path: join(OUT, "loot-5-not-through-the-window.png") });
+// (RB22.4b) more than twelve of one thing in view: every one is drawn (there was a fixed room for 12, and the rest vanished)
+await aim(7, 3, 7, 12, 1.0);
+const made = await ev(() => window.__rb.allOf("effects_pedal", 30)); await adv(30);
+const drawn = await ev(() => window.__rb.meshes().find((m) => /^loot:effects_pedal/.test(m.name))?.n ?? 0);
+check(`${made} effects pedals near you: ${drawn} drawn`, made === 30 && drawn === 30);
+await page.screenshot({ path: join(OUT, "loot-6-thirty-of-one-thing.png") });
 if (errors.length) { ok = false; console.log("page errors:", errors.slice(0, 4)); }
 await browser.close();
 console.log(ok ? "\nALL OK" : "\nFAILED"); process.exit(ok ? 0 : 1);

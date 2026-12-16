@@ -1,108 +1,1718 @@
 {
-  "_note": "Loot the GAME has put on shelves that the asset workshop has not modelled yet (RB11: four new shops). Same fields as models/loot/loot.json, plus the size the game assumes (m: across, tall, long). An id that appears in loot.json wins and its entry here is ignored. Until a model exists the game draws a box of this size.",
-  "tennis_balls": { "name": "TUBE OF TENNIS BALLS", "tier": "pocket", "scrap": { "rubber": 1 }, "shop": "balls_up", "shopTier": "low", "size": [0.1, 0.24, 0.1] },
-  "football": { "name": "SLIGHTLY FLAT FOOTBALL", "tier": "hands", "scrap": { "rubber": 2 }, "shop": "balls_up", "shopTier": "low", "size": [0.3, 0.28, 0.3] },
-  "cricket_bat": { "name": "CRICKET BAT", "tier": "hands", "scrap": { "wood": 2 }, "shop": "balls_up", "shopTier": "low", "size": [0.12, 0.08, 0.9] },
-  "boxing_gloves": { "name": "BOXING GLOVES", "tier": "hands", "scrap": { "rubber": 2 }, "shop": "balls_up", "shopTier": "low", "size": [0.36, 0.2, 0.3] },
-  "dumbbell": { "name": "DUMBBELL", "tier": "hands", "scrap": { "metal": 3 }, "shop": "balls_up", "shopTier": "low", "size": [0.18, 0.18, 0.42] },
-  "golf_bag": { "name": "BAG OF GOLF CLUBS", "tier": "heave", "scrap": { "metal": 3, "rubber": 1 }, "shop": "balls_up", "shopTier": "low", "size": [0.4, 1.2, 0.4] },
-  "exercise_bike": { "name": "EXERCISE BIKE (NEVER USED)", "tier": "heave", "scrap": { "metal": 5, "rubber": 2, "electronic": 1 }, "shop": "balls_up", "shopTier": "low", "size": [0.55, 1.2, 1.1] },
-  "participation_trophy": { "name": "THE PARTICIPATION TROPHY", "tier": "drag", "scrap": { "metal": 9 }, "shop": "balls_up", "shopTier": "low", "centrepiece": true, "size": [0.9, 1.8, 0.9] },
-
-  "bowling_pin": { "name": "BOWLING PIN", "tier": "pocket", "scrap": { "wood": 1 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.12, 0.38, 0.12] },
-  "bowling_ball": { "name": "BOWLING BALL", "tier": "hands", "scrap": { "rubber": 3 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.26, 0.26, 0.26] },
-  "bowling_shoes": { "name": "RENTAL SHOES (STILL WARM)", "tier": "pocket", "scrap": { "rubber": 1 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.24, 0.12, 0.3] },
-  "prize_tickets": { "name": "ROLL OF PRIZE TICKETS", "tier": "pocket", "scrap": { "wood": 1 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.16, 0.16, 0.08] },
-  "arcade_joystick": { "name": "ARCADE JOYSTICK", "tier": "pocket", "scrap": { "electronic": 1 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.14, 0.2, 0.14] },
-  "claw_teddy": { "name": "CLAW MACHINE TEDDY", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.3, 0.38, 0.26] },
-  "arcade_cabinet": { "name": "ARCADE CABINET", "tier": "drag", "scrap": { "electronic": 6, "wood": 4 }, "shop": "bowl_movement", "shopTier": "mid", "size": [0.7, 1.7, 0.8] },
-  "the_golden_pin": { "name": "THE GOLDEN PIN", "tier": "drag", "scrap": { "metal": 8, "wood": 2 }, "shop": "bowl_movement", "shopTier": "mid", "centrepiece": true, "size": [0.6, 1.6, 0.6] },
-
-  "tattoo_gun": { "name": "TATTOO GUN", "tier": "pocket", "scrap": { "metal": 1, "electronic": 1 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.08, 0.14, 0.2] },
-  "ink_bottles": { "name": "BOX OF INKS", "tier": "pocket", "scrap": { "rubber": 1 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.2, 0.12, 0.14] },
-  "flash_sheet": { "name": "FLASH SHEET (MISSPELT)", "tier": "pocket", "scrap": { "wood": 1 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.3, 0.4, 0.03] },
-  "piercing_tray": { "name": "TRAY OF PIERCINGS", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.3, 0.05, 0.2] },
-  "neon_open_sign": { "name": "NEON 'OPEN' SIGN", "tier": "hands", "scrap": { "electronic": 2, "metal": 1 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.6, 0.3, 0.08] },
-  "practice_arm": { "name": "PRACTICE ARM", "tier": "hands", "scrap": { "rubber": 3 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.14, 0.14, 0.6] },
-  "artists_stool": { "name": "ARTIST'S STOOL", "tier": "hands", "scrap": { "metal": 2, "rubber": 1 }, "shop": "inkompetent", "shopTier": "mid", "size": [0.4, 0.55, 0.4] },
-  "chair_of_regret": { "name": "THE CHAIR OF REGRET", "tier": "drag", "scrap": { "metal": 6, "rubber": 3 }, "shop": "inkompetent", "shopTier": "mid", "centrepiece": true, "size": [0.75, 1.1, 1.7] },
-
-  "coin_purse": { "name": "COIN PURSE", "tier": "pocket", "scrap": { "luxury": 1 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.12, 0.1, 0.06] },
-  "silk_scarf": { "name": "SILK SCARF", "tier": "pocket", "scrap": { "luxury": 1 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.24, 0.06, 0.24] },
-  "clutch_bag": { "name": "CLUTCH BAG", "tier": "pocket", "scrap": { "luxury": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.26, 0.14, 0.06] },
-  "it_bag": { "name": "THE 'IT' BAG", "tier": "hands", "scrap": { "luxury": 2, "metal": 1 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.38, 0.3, 0.16] },
-  "small_dog_bag": { "name": "BAG FOR A VERY SMALL DOG", "tier": "hands", "scrap": { "luxury": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.42, 0.32, 0.22] },
-  "hat_box": { "name": "HAT BOX", "tier": "hands", "scrap": { "wood": 1, "luxury": 1 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.4, 0.28, 0.4] },
-  "monogram_suitcase": { "name": "MONOGRAMMED SUITCASE", "tier": "heave", "scrap": { "luxury": 3, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.5, 0.7, 0.26] },
-  "steamer_trunk": { "name": "STEAMER TRUNK", "tier": "drag", "scrap": { "wood": 5, "luxury": 4, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "size": [0.6, 0.6, 1.0] },
-  "the_overnight_bag": { "name": "THE OVERNIGHT BAG", "tier": "drag", "scrap": { "luxury": 8, "metal": 2 }, "shop": "handbags_at_dawn", "shopTier": "high", "centrepiece": true, "size": [1.1, 1.2, 1.6] },
-
-  "police_hat": { "name": "POLICE HAT", "tier": "pocket", "scrap": { "rubber": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.3, 0.16, 0.32] },
-  "handcuffs": { "name": "HANDCUFFS", "tier": "pocket", "scrap": { "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.04, 0.1] },
-  "megaphone": { "name": "MEGAPHONE", "tier": "hands", "scrap": { "electronic": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.24, 0.26, 0.4] },
-  "box_of_doughnuts": { "name": "BOX OF DOUGHNUTS", "tier": "hands", "scrap": { "wood": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.4, 0.1, 0.3] },
-  "coffee_pot": { "name": "POT OF COLD COFFEE", "tier": "hands", "scrap": { "metal": 1, "electronic": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.2, 0.3, 0.26] },
-  "evidence_box": { "name": "BOX OF EVIDENCE", "tier": "hands", "scrap": { "wood": 1, "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.42, 0.3, 0.34] },
-  "riot_shield": { "name": "RIOT SHIELD", "tier": "heave", "scrap": { "metal": 2, "rubber": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.6, 1.1, 0.12] },
-  "chief_trophy": { "name": "WORLD'S BEST CHIEF TROPHY", "tier": "hands", "scrap": { "metal": 2 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.4, 0.22] },
-  "golden_handcuffs": { "name": "GOLDEN HANDCUFFS", "tier": "pocket", "scrap": { "luxury": 1, "metal": 1 }, "shop": "police_station", "shopTier": "high", "size": [0.22, 0.04, 0.1] },
-  "emergency_doughnut": { "name": "THE EMERGENCY DOUGHNUT", "tier": "heave", "scrap": { "rubber": 6 }, "shop": "police_station", "shopTier": "high", "centrepiece": true, "size": [1.2, 0.45, 1.2] },
-
-  "trick_peel": { "name": "BANANA PEEL", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.3, 0.1, 0.3] },
-  "trick_marbles": { "name": "BAG OF MARBLES", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.22, 0.24, 0.22] },
-  "trick_chicken": { "name": "LOADED RUBBER CHICKEN", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.2, 0.16, 0.6] },
-  "trick_horn": { "name": "AIR HORN", "tier": "hands", "scrap": { "metal": 1 }, "shop": "dirty_tricks", "shopTier": "low", "size": [0.14, 0.3, 0.14] },
-
-  "confiscated_gear": { "name": "BAG OF CONFISCATED GEAR", "tier": "hands", "scrap": { "rubber": 1 }, "shop": "police_evidence", "shopTier": "low", "size": [0.5, 0.4, 0.4] },
-  "timber_plank": { "name": "SUSPICIOUSLY BENDY PLANK", "tier": "heave", "scrap": { "wood": 6 }, "shop": "rivet", "shopTier": "low", "size": [0.24, 0.07, 2.4] },
-  "fence_post": { "name": "ROUND FENCE POST", "tier": "hands", "scrap": { "wood": 3 }, "shop": "rivet", "shopTier": "low", "size": [0.13, 0.13, 1.5] },
-  "cement_bag": { "name": "BAG OF QUICK-ISH CEMENT", "tier": "heave", "scrap": { "metal": 3 }, "shop": "rivet", "shopTier": "low", "size": [0.42, 0.18, 0.62] },
-  "wooden_pallet": { "name": "SLIGHTLY USED PALLET", "tier": "heave", "scrap": { "wood": 5 }, "shop": "rivet", "shopTier": "low", "size": [1.0, 0.15, 1.2] },
-  "paint_tin": { "name": "TIN OF BEIGE-ISH PAINT", "tier": "hands", "scrap": { "metal": 2 }, "shop": "rivet", "shopTier": "low", "size": [0.24, 0.26, 0.24] },
-  "cement_mixer": { "name": "THE MIXER", "tier": "drag", "scrap": { "metal": 8, "rubber": 2 }, "shop": "rivet", "shopTier": "low", "centrepiece": true, "size": [0.8, 1.2, 1.3] },
-  "spark_plugs": { "name": "BOX OF SPARK PLUGS", "tier": "pocket", "scrap": { "metal": 1, "electronics": 1 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.2, 0.1, 0.14] },
-  "motor_oil": { "name": "BOTTLE OF SLIPPY OIL", "tier": "hands", "scrap": { "rubber": 2 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.2, 0.32, 0.12] },
-  "car_battery": { "name": "FLAT-ISH CAR BATTERY", "tier": "hands", "scrap": { "electronics": 3, "metal": 1 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.2, 0.22, 0.3] },
-  "number_plate": { "name": "NUMBER PLATE (N0 1D34)", "tier": "pocket", "scrap": { "metal": 1 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.5, 0.12, 0.03] },
-  "alloy_wheel": { "name": "ALLOY WHEEL (HOT)", "tier": "heave", "scrap": { "metal": 3, "rubber": 3 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.28, 0.72, 0.72] },
-  "car_tyre": { "name": "NEARLY ROUND TYRE", "tier": "hands", "scrap": { "rubber": 4 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.24, 0.66, 0.66] },
-  "spanner_set": { "name": "SPANNER SET (ONE MISSING)", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.36, 0.06, 0.2] },
-  "jerry_can": { "name": "JERRY CAN", "tier": "hands", "scrap": { "metal": 2, "rubber": 1 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.18, 0.46, 0.34] },
-  "car_bonnet": { "name": "SOMEBODY'S BONNET", "tier": "heave", "scrap": { "metal": 6 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [1.3, 0.14, 1.1] },
-  "crated_engine": { "name": "THE ENGINE", "tier": "drag", "scrap": { "metal": 12, "electronics": 3, "wood": 2 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "centrepiece": true, "size": [0.95, 1.1, 1.15] },
-  "impact_wrench": { "name": "RATTLE GUN", "tier": "hands", "scrap": { "metal": 2, "electronics": 1 }, "shop": "bolt_from_the_blue", "shopTier": "mid", "size": [0.1, 0.24, 0.3] },
-  "grand_piano": { "name": "THE BABY GRAND", "tier": "drag", "scrap": { "wood": 10, "metal": 5, "luxury": 3 }, "shop": "bass_and_disorder", "shopTier": "mid", "centrepiece": true, "size": [1.5, 1.05, 1.9] },
-  "effects_pedal": { "name": "FUZZ PEDAL (ANGRY BEE)", "tier": "pocket", "scrap": { "electronics": 2 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.12, 0.07, 0.2] },
-  "drumsticks": { "name": "DRUMSTICKS (CHEWED)", "tier": "pocket", "scrap": { "wood": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.06, 0.03, 0.4] },
-  "cymbal": { "name": "CRASH CYMBAL", "tier": "hands", "scrap": { "metal": 3 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.5, 0.06, 0.5] },
-  "snare_drum": { "name": "SNARE DRUM", "tier": "hands", "scrap": { "metal": 2, "wood": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.4, 0.2, 0.4] },
-  "cello": { "name": "CELLO (NO BOW)", "tier": "heave", "scrap": { "wood": 6, "metal": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.5, 1.25, 0.3] },
-  "piano_stool": { "name": "PIANO STOOL", "tier": "hands", "scrap": { "wood": 2, "luxury": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.6, 0.5, 0.35] },
-  "metronome": { "name": "METRONOME", "tier": "pocket", "scrap": { "wood": 1, "metal": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.12, 0.22, 0.12] },
-  "sheet_music": { "name": "SHEET MUSIC (CHOPSTICKS)", "tier": "pocket", "scrap": { "wood": 1 }, "shop": "bass_and_disorder", "shopTier": "mid", "size": [0.24, 0.02, 0.32] },
-  "copper_pipe": { "name": "COPPER PIPE", "tier": "hands", "scrap": { "metal": 3 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.12, 0.12, 1.2] },
-  "brass_fittings": { "name": "BAG OF BRASS FITTINGS", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.2, 0.14, 0.16] },
-  "gold_tap": { "name": "GOLD-PLATED MIXER TAP", "tier": "pocket", "scrap": { "metal": 1, "luxury": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.2, 0.26, 0.2] },
-  "golden_plunger": { "name": "THE GOLDEN PLUNGER", "tier": "hands", "scrap": { "luxury": 5, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.22, 0.62, 0.22] },
-  "extension_lead": { "name": "EXTENSION LEAD", "tier": "pocket", "scrap": { "electronics": 1, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.24, 0.1, 0.24] },
-  "cable_reel": { "name": "REEL OF CABLE", "tier": "hands", "scrap": { "electronics": 2, "metal": 1, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.26, 0.36, 0.36] },
-  "box_of_batteries": { "name": "BOX OF BATTERIES", "tier": "pocket", "scrap": { "electronics": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.18, 0.1, 0.12] },
-  "impact_driver": { "name": "IMPACT DRIVER (ANGRY)", "tier": "pocket", "scrap": { "electronics": 3, "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.1, 0.24, 0.26] },
-  "battery_pack": { "name": "BATTERY PACK", "tier": "pocket", "scrap": { "electronics": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.12, 0.08, 0.16] },
-  "generator": { "name": "PETROL GENERATOR", "tier": "drag", "scrap": { "metal": 6, "electronics": 5, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.6, 0.6, 0.8] },
-  "arc_welder": { "name": "ARC WELDER", "tier": "heave", "scrap": { "electronics": 4, "metal": 4 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.4, 0.45, 0.6] },
-  "claw_hammer": { "name": "CLAW HAMMER", "tier": "pocket", "scrap": { "wood": 1, "metal": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.14, 0.04, 0.34] },
-  "screwdriver_set": { "name": "SCREWDRIVER SET (ALL FLAT)", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.3, 0.05, 0.2] },
-  "box_of_screws": { "name": "BOX OF SCREWS (ASSORTED, SADLY)", "tier": "pocket", "scrap": { "metal": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.14, 0.08, 0.1] },
-  "bag_of_bolts": { "name": "BAG OF BOLTS", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.16, 0.12, 0.14] },
-  "metal_brackets": { "name": "BOX OF BRACKETS", "tier": "pocket", "scrap": { "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.2, 0.1, 0.14] },
-  "paint_sprayer": { "name": "PAINT SPRAYER (PRO)", "tier": "hands", "scrap": { "electronics": 3, "metal": 1, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.3, 0.34, 0.4] },
-  "sprinkler": { "name": "LAWN SPRINKLER", "tier": "pocket", "scrap": { "metal": 1, "rubber": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.2, 0.12, 0.2] },
-  "rubber_boots": { "name": "RUBBER BOOTS", "tier": "hands", "scrap": { "rubber": 3 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.3, 0.38, 0.3] },
-  "leaf_blower": { "name": "LEAF BLOWER", "tier": "hands", "scrap": { "electronics": 2, "rubber": 1, "metal": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.24, 0.3, 0.7] },
-  "metal_chain": { "name": "COIL OF CHAIN", "tier": "hands", "scrap": { "metal": 4 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.34, 0.16, 0.34] },
-  "rope_coil": { "name": "COIL OF ROPE", "tier": "hands", "scrap": { "rubber": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.34, 0.14, 0.34] },
-  "rubber_straps": { "name": "RATCHET STRAPS", "tier": "pocket", "scrap": { "rubber": 2 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.16, 0.1, 0.2] },
-  "hardwood_board": { "name": "PREMIUM HARDWOOD", "tier": "heave", "scrap": { "wood": 6, "luxury": 1 }, "shop": "rivet_hardware", "shopTier": "low", "size": [0.3, 0.08, 2.0] },
-  "golden_spanner": { "name": "THE GOLDEN CEREMONIAL SPANNER", "tier": "hands", "scrap": { "luxury": 6, "metal": 2 }, "shop": "rivet_hardware", "shopTier": "low", "centrepiece": true, "size": [0.26, 0.08, 0.9] }
+ "_note": "Loot the GAME has put on shelves that the asset workshop has not modelled yet (RB11: four new shops). Same fields as models/loot/loot.json, plus the size the game assumes (m: across, tall, long). An id that appears in loot.json wins and its entry here is ignored. Until a model exists the game draws a box of this size.",
+ "tennis_balls": {
+  "name": "TUBE OF TENNIS BALLS",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.1,
+   0.24,
+   0.1
+  ]
+ },
+ "football": {
+  "name": "SLIGHTLY FLAT FOOTBALL",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.28,
+   0.3
+  ]
+ },
+ "cricket_bat": {
+  "name": "CRICKET BAT",
+  "tier": "hands",
+  "scrap": {
+   "wood": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.12,
+   0.08,
+   0.9
+  ]
+ },
+ "boxing_gloves": {
+  "name": "BOXING GLOVES",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.36,
+   0.2,
+   0.3
+  ]
+ },
+ "dumbbell": {
+  "name": "DUMBBELL",
+  "tier": "hands",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.18,
+   0.18,
+   0.42
+  ]
+ },
+ "golf_bag": {
+  "name": "BAG OF GOLF CLUBS",
+  "tier": "heave",
+  "scrap": {
+   "metal": 3,
+   "rubber": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.4,
+   1.2,
+   0.4
+  ]
+ },
+ "exercise_bike": {
+  "name": "EXERCISE BIKE (NEVER USED)",
+  "tier": "heave",
+  "scrap": {
+   "metal": 5,
+   "rubber": 2,
+   "electronic": 1
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "size": [
+   0.55,
+   1.2,
+   1.1
+  ]
+ },
+ "participation_trophy": {
+  "name": "THE PARTICIPATION TROPHY",
+  "tier": "drag",
+  "scrap": {
+   "metal": 9
+  },
+  "shop": "balls_up",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.9,
+   1.8,
+   0.9
+  ]
+ },
+ "bowling_pin": {
+  "name": "BOWLING PIN",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.12,
+   0.38,
+   0.12
+  ]
+ },
+ "bowling_ball": {
+  "name": "BOWLING BALL",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 3
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.26,
+   0.26,
+   0.26
+  ]
+ },
+ "bowling_shoes": {
+  "name": "RENTAL SHOES (STILL WARM)",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.24,
+   0.12,
+   0.3
+  ]
+ },
+ "prize_tickets": {
+  "name": "ROLL OF PRIZE TICKETS",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.16,
+   0.16,
+   0.08
+  ]
+ },
+ "arcade_joystick": {
+  "name": "ARCADE JOYSTICK",
+  "tier": "pocket",
+  "scrap": {
+   "electronic": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.14,
+   0.2,
+   0.14
+  ]
+ },
+ "claw_teddy": {
+  "name": "CLAW MACHINE TEDDY",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.3,
+   0.38,
+   0.26
+  ]
+ },
+ "arcade_cabinet": {
+  "name": "ARCADE CABINET",
+  "tier": "drag",
+  "scrap": {
+   "electronic": 6,
+   "wood": 4
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "size": [
+   0.7,
+   1.7,
+   0.8
+  ]
+ },
+ "the_golden_pin": {
+  "name": "THE GOLDEN PIN",
+  "tier": "drag",
+  "scrap": {
+   "metal": 8,
+   "wood": 2
+  },
+  "shop": "bowl_movement",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "size": [
+   0.6,
+   1.6,
+   0.6
+  ]
+ },
+ "tattoo_gun": {
+  "name": "TATTOO GUN",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1,
+   "electronic": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.08,
+   0.14,
+   0.2
+  ]
+ },
+ "ink_bottles": {
+  "name": "BOX OF INKS",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.2,
+   0.12,
+   0.14
+  ]
+ },
+ "flash_sheet": {
+  "name": "FLASH SHEET (MISSPELT)",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.3,
+   0.4,
+   0.03
+  ]
+ },
+ "piercing_tray": {
+  "name": "TRAY OF PIERCINGS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.3,
+   0.05,
+   0.2
+  ]
+ },
+ "neon_open_sign": {
+  "name": "NEON 'OPEN' SIGN",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 2,
+   "metal": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.6,
+   0.3,
+   0.08
+  ]
+ },
+ "practice_arm": {
+  "name": "PRACTICE ARM",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 3
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.14,
+   0.14,
+   0.6
+  ]
+ },
+ "artists_stool": {
+  "name": "ARTIST'S STOOL",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "rubber": 1
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "size": [
+   0.4,
+   0.55,
+   0.4
+  ]
+ },
+ "chair_of_regret": {
+  "name": "THE CHAIR OF REGRET",
+  "tier": "drag",
+  "scrap": {
+   "metal": 6,
+   "rubber": 3
+  },
+  "shop": "inkompetent",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "size": [
+   0.75,
+   1.1,
+   1.7
+  ]
+ },
+ "coin_purse": {
+  "name": "COIN PURSE",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.12,
+   0.1,
+   0.06
+  ]
+ },
+ "silk_scarf": {
+  "name": "SILK SCARF",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.24,
+   0.06,
+   0.24
+  ]
+ },
+ "clutch_bag": {
+  "name": "CLUTCH BAG",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.26,
+   0.14,
+   0.06
+  ]
+ },
+ "it_bag": {
+  "name": "THE 'IT' BAG",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 2,
+   "metal": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.38,
+   0.3,
+   0.16
+  ]
+ },
+ "small_dog_bag": {
+  "name": "BAG FOR A VERY SMALL DOG",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.42,
+   0.32,
+   0.22
+  ]
+ },
+ "hat_box": {
+  "name": "HAT BOX",
+  "tier": "hands",
+  "scrap": {
+   "wood": 1,
+   "luxury": 1
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.4,
+   0.28,
+   0.4
+  ]
+ },
+ "monogram_suitcase": {
+  "name": "MONOGRAMMED SUITCASE",
+  "tier": "heave",
+  "scrap": {
+   "luxury": 3,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.5,
+   0.7,
+   0.26
+  ]
+ },
+ "steamer_trunk": {
+  "name": "STEAMER TRUNK",
+  "tier": "drag",
+  "scrap": {
+   "wood": 5,
+   "luxury": 4,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "size": [
+   0.6,
+   0.6,
+   1.0
+  ]
+ },
+ "the_overnight_bag": {
+  "name": "THE OVERNIGHT BAG",
+  "tier": "drag",
+  "scrap": {
+   "luxury": 8,
+   "metal": 2
+  },
+  "shop": "handbags_at_dawn",
+  "shopTier": "high",
+  "centrepiece": true,
+  "size": [
+   1.1,
+   1.2,
+   1.6
+  ]
+ },
+ "police_hat": {
+  "name": "POLICE HAT",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.3,
+   0.16,
+   0.32
+  ]
+ },
+ "handcuffs": {
+  "name": "HANDCUFFS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.22,
+   0.04,
+   0.1
+  ]
+ },
+ "megaphone": {
+  "name": "MEGAPHONE",
+  "tier": "hands",
+  "scrap": {
+   "electronic": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.24,
+   0.26,
+   0.4
+  ]
+ },
+ "box_of_doughnuts": {
+  "name": "BOX OF DOUGHNUTS",
+  "tier": "hands",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.4,
+   0.1,
+   0.3
+  ]
+ },
+ "coffee_pot": {
+  "name": "POT OF COLD COFFEE",
+  "tier": "hands",
+  "scrap": {
+   "metal": 1,
+   "electronic": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.2,
+   0.3,
+   0.26
+  ]
+ },
+ "evidence_box": {
+  "name": "BOX OF EVIDENCE",
+  "tier": "hands",
+  "scrap": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.42,
+   0.3,
+   0.34
+  ]
+ },
+ "riot_shield": {
+  "name": "RIOT SHIELD",
+  "tier": "heave",
+  "scrap": {
+   "metal": 2,
+   "rubber": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.6,
+   1.1,
+   0.12
+  ]
+ },
+ "chief_trophy": {
+  "name": "WORLD'S BEST CHIEF TROPHY",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.22,
+   0.4,
+   0.22
+  ]
+ },
+ "golden_handcuffs": {
+  "name": "GOLDEN HANDCUFFS",
+  "tier": "pocket",
+  "scrap": {
+   "luxury": 1,
+   "metal": 1
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "size": [
+   0.22,
+   0.04,
+   0.1
+  ]
+ },
+ "emergency_doughnut": {
+  "name": "THE EMERGENCY DOUGHNUT",
+  "tier": "heave",
+  "scrap": {
+   "rubber": 6
+  },
+  "shop": "police_station",
+  "shopTier": "high",
+  "centrepiece": true,
+  "size": [
+   1.2,
+   0.45,
+   1.2
+  ]
+ },
+ "trick_peel": {
+  "name": "BANANA PEEL",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.1,
+   0.3
+  ]
+ },
+ "trick_marbles": {
+  "name": "BAG OF MARBLES",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "size": [
+   0.22,
+   0.24,
+   0.22
+  ]
+ },
+ "trick_chicken": {
+  "name": "LOADED RUBBER CHICKEN",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.16,
+   0.6
+  ]
+ },
+ "trick_horn": {
+  "name": "AIR HORN",
+  "tier": "hands",
+  "scrap": {
+   "metal": 1
+  },
+  "shop": "dirty_tricks",
+  "shopTier": "low",
+  "size": [
+   0.14,
+   0.3,
+   0.14
+  ]
+ },
+ "confiscated_gear": {
+  "name": "BAG OF CONFISCATED GEAR",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 1
+  },
+  "shop": "police_evidence",
+  "shopTier": "low",
+  "size": [
+   0.5,
+   0.4,
+   0.4
+  ]
+ },
+ "timber_plank": {
+  "name": "SUSPICIOUSLY BENDY PLANK",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.07,
+   2.4
+  ]
+ },
+ "fence_post": {
+  "name": "ROUND FENCE POST",
+  "tier": "hands",
+  "scrap": {
+   "wood": 3
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "size": [
+   0.13,
+   0.13,
+   1.5
+  ]
+ },
+ "cement_bag": {
+  "name": "BAG OF QUICK-ISH CEMENT",
+  "tier": "heave",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "size": [
+   0.42,
+   0.18,
+   0.62
+  ]
+ },
+ "wooden_pallet": {
+  "name": "SLIGHTLY USED PALLET",
+  "tier": "heave",
+  "scrap": {
+   "wood": 5
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "size": [
+   1.0,
+   0.15,
+   1.2
+  ]
+ },
+ "paint_tin": {
+  "name": "TIN OF BEIGE-ISH PAINT",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.26,
+   0.24
+  ]
+ },
+ "cement_mixer": {
+  "name": "THE MIXER",
+  "tier": "drag",
+  "scrap": {
+   "metal": 8,
+   "rubber": 2
+  },
+  "shop": "rivet",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.8,
+   1.2,
+   1.3
+  ]
+ },
+ "spark_plugs": {
+  "name": "BOX OF SPARK PLUGS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1,
+   "electronics": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.2,
+   0.1,
+   0.14
+  ]
+ },
+ "motor_oil": {
+  "name": "BOTTLE OF SLIPPY OIL",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.2,
+   0.32,
+   0.12
+  ]
+ },
+ "car_battery": {
+  "name": "FLAT-ISH CAR BATTERY",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 3,
+   "metal": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.2,
+   0.22,
+   0.3
+  ]
+ },
+ "number_plate": {
+  "name": "NUMBER PLATE (N0 1D34)",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.5,
+   0.12,
+   0.03
+  ]
+ },
+ "alloy_wheel": {
+  "name": "ALLOY WHEEL (HOT)",
+  "tier": "heave",
+  "scrap": {
+   "metal": 3,
+   "rubber": 3
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.28,
+   0.72,
+   0.72
+  ]
+ },
+ "car_tyre": {
+  "name": "NEARLY ROUND TYRE",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 4
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.24,
+   0.66,
+   0.66
+  ]
+ },
+ "spanner_set": {
+  "name": "SPANNER SET (ONE MISSING)",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.36,
+   0.06,
+   0.2
+  ]
+ },
+ "jerry_can": {
+  "name": "JERRY CAN",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "rubber": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.18,
+   0.46,
+   0.34
+  ]
+ },
+ "car_bonnet": {
+  "name": "SOMEBODY'S BONNET",
+  "tier": "heave",
+  "scrap": {
+   "metal": 6
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   1.3,
+   0.14,
+   1.1
+  ]
+ },
+ "crated_engine": {
+  "name": "THE ENGINE",
+  "tier": "drag",
+  "scrap": {
+   "metal": 12,
+   "electronics": 3,
+   "wood": 2
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "size": [
+   0.95,
+   1.1,
+   1.15
+  ]
+ },
+ "impact_wrench": {
+  "name": "RATTLE GUN",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "electronics": 1
+  },
+  "shop": "bolt_from_the_blue",
+  "shopTier": "mid",
+  "size": [
+   0.1,
+   0.24,
+   0.3
+  ]
+ },
+ "grand_piano": {
+  "name": "THE BABY GRAND",
+  "tier": "drag",
+  "scrap": {
+   "wood": 10,
+   "metal": 5,
+   "luxury": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "centrepiece": true,
+  "size": [
+   1.5,
+   1.05,
+   1.9
+  ]
+ },
+ "effects_pedal": {
+  "name": "FUZZ PEDAL (ANGRY BEE)",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 2
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.12,
+   0.07,
+   0.2
+  ]
+ },
+ "drumsticks": {
+  "name": "DRUMSTICKS (CHEWED)",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.06,
+   0.03,
+   0.4
+  ]
+ },
+ "cymbal": {
+  "name": "CRASH CYMBAL",
+  "tier": "hands",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.5,
+   0.06,
+   0.5
+  ]
+ },
+ "snare_drum": {
+  "name": "SNARE DRUM",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.4,
+   0.2,
+   0.4
+  ]
+ },
+ "cello": {
+  "name": "CELLO (NO BOW)",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.5,
+   1.25,
+   0.3
+  ]
+ },
+ "piano_stool": {
+  "name": "PIANO STOOL",
+  "tier": "hands",
+  "scrap": {
+   "wood": 2,
+   "luxury": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.6,
+   0.5,
+   0.35
+  ]
+ },
+ "metronome": {
+  "name": "METRONOME",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.12,
+   0.22,
+   0.12
+  ]
+ },
+ "sheet_music": {
+  "name": "SHEET MUSIC (CHOPSTICKS)",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1
+  },
+  "shop": "bass_and_disorder",
+  "shopTier": "mid",
+  "size": [
+   0.24,
+   0.02,
+   0.32
+  ]
+ },
+ "copper_pipe": {
+  "name": "COPPER PIPE",
+  "tier": "hands",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.12,
+   0.12,
+   1.2
+  ]
+ },
+ "brass_fittings": {
+  "name": "BAG OF BRASS FITTINGS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.14,
+   0.16
+  ]
+ },
+ "gold_tap": {
+  "name": "GOLD-PLATED MIXER TAP",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1,
+   "luxury": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.26,
+   0.2
+  ]
+ },
+ "golden_plunger": {
+  "name": "THE GOLDEN PLUNGER",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 5,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.22,
+   0.62,
+   0.22
+  ]
+ },
+ "extension_lead": {
+  "name": "EXTENSION LEAD",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.1,
+   0.24
+  ]
+ },
+ "cable_reel": {
+  "name": "REEL OF CABLE",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 2,
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.26,
+   0.36,
+   0.36
+  ]
+ },
+ "box_of_batteries": {
+  "name": "BOX OF BATTERIES",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.18,
+   0.1,
+   0.12
+  ]
+ },
+ "impact_driver": {
+  "name": "IMPACT DRIVER (ANGRY)",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 3,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.1,
+   0.24,
+   0.26
+  ]
+ },
+ "battery_pack": {
+  "name": "BATTERY PACK",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.12,
+   0.08,
+   0.16
+  ]
+ },
+ "generator": {
+  "name": "PETROL GENERATOR",
+  "tier": "drag",
+  "scrap": {
+   "metal": 6,
+   "electronics": 5,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.6,
+   0.6,
+   0.8
+  ]
+ },
+ "arc_welder": {
+  "name": "ARC WELDER",
+  "tier": "heave",
+  "scrap": {
+   "electronics": 4,
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.4,
+   0.45,
+   0.6
+  ]
+ },
+ "claw_hammer": {
+  "name": "CLAW HAMMER",
+  "tier": "pocket",
+  "scrap": {
+   "wood": 1,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.14,
+   0.04,
+   0.34
+  ]
+ },
+ "screwdriver_set": {
+  "name": "SCREWDRIVER SET (ALL FLAT)",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.05,
+   0.2
+  ]
+ },
+ "box_of_screws": {
+  "name": "BOX OF SCREWS (ASSORTED, SADLY)",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.14,
+   0.08,
+   0.1
+  ]
+ },
+ "bag_of_bolts": {
+  "name": "BAG OF BOLTS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.16,
+   0.12,
+   0.14
+  ]
+ },
+ "metal_brackets": {
+  "name": "BOX OF BRACKETS",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.1,
+   0.14
+  ]
+ },
+ "paint_sprayer": {
+  "name": "PAINT SPRAYER (PRO)",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 3,
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.34,
+   0.4
+  ]
+ },
+ "sprinkler": {
+  "name": "LAWN SPRINKLER",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 1,
+   "rubber": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.12,
+   0.2
+  ]
+ },
+ "rubber_boots": {
+  "name": "RUBBER BOOTS",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.38,
+   0.3
+  ]
+ },
+ "leaf_blower": {
+  "name": "LEAF BLOWER",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 2,
+   "rubber": 1,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.3,
+   0.7
+  ]
+ },
+ "metal_chain": {
+  "name": "COIL OF CHAIN",
+  "tier": "hands",
+  "scrap": {
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.34,
+   0.16,
+   0.34
+  ]
+ },
+ "rope_coil": {
+  "name": "COIL OF ROPE",
+  "tier": "hands",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.34,
+   0.14,
+   0.34
+  ]
+ },
+ "rubber_straps": {
+  "name": "RATCHET STRAPS",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.16,
+   0.1,
+   0.2
+  ]
+ },
+ "hardwood_board": {
+  "name": "PREMIUM HARDWOOD",
+  "tier": "heave",
+  "scrap": {
+   "wood": 6,
+   "luxury": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.08,
+   2.0
+  ]
+ },
+ "golden_spanner": {
+  "name": "THE GOLDEN CEREMONIAL SPANNER",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 6,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ]
+ },
+ "shower_set": {
+  "name": "GOLD-PLATED SHOWER SET (DRIPS)",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "luxury": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.52,
+   0.2
+  ]
+ },
+ "circuit_tester": {
+  "name": "CIRCUIT TESTER (BEEPS AT EVERYTHING)",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.1,
+   0.05,
+   0.2
+  ]
+ },
+ "power_station": {
+  "name": "INDUSTRIAL POWER STATION",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 6,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.36,
+   0.3,
+   0.26
+  ]
+ },
+ "combo_kit": {
+  "name": "CORDLESS COMBO KIT (PRO)",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 5,
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.5,
+   0.2,
+   0.36
+  ]
+ },
+ "laser_level": {
+  "name": "LASER LEVEL (ROUGHLY)",
+  "tier": "pocket",
+  "scrap": {
+   "electronics": 2,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.08,
+   0.07,
+   0.4
+  ]
+ },
+ "tool_set": {
+  "name": "MECHANIC'S TOOL SET (247 PIECES, 3 USEFUL)",
+  "tier": "hands",
+  "scrap": {
+   "metal": 8
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.5,
+   0.14,
+   0.34
+  ]
+ },
+ "drill_bits": {
+  "name": "DRILL BIT SET (ONE MISSING)",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.04,
+   0.12
+  ]
+ },
+ "anchor_kit": {
+  "name": "STAINLESS ANCHOR KIT",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.22,
+   0.08,
+   0.16
+  ]
+ },
+ "titanium_fasteners": {
+  "name": "TITANIUM FASTENER COLLECTION",
+  "tier": "pocket",
+  "scrap": {
+   "metal": 4,
+   "luxury": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.26,
+   0.09,
+   0.18
+  ]
+ },
+ "roller_kit": {
+  "name": "PAINT ROLLER KIT",
+  "tier": "pocket",
+  "scrap": {
+   "rubber": 1,
+   "metal": 1,
+   "wood": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.3,
+   0.08,
+   0.2
+  ]
+ },
+ "spray_system": {
+  "name": "PROFESSIONAL SPRAY SYSTEM",
+  "tier": "hands",
+  "scrap": {
+   "electronics": 4,
+   "metal": 3,
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.34,
+   0.44,
+   0.34
+  ]
+ },
+ "hedge_shears": {
+  "name": "HEDGE SHEARS",
+  "tier": "hands",
+  "scrap": {
+   "metal": 2,
+   "wood": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.2,
+   0.04,
+   0.6
+  ]
+ },
+ "chainsaw": {
+  "name": "COMMERCIAL CHAINSAW (BLUNT)",
+  "tier": "hands",
+  "scrap": {
+   "metal": 4,
+   "electronics": 2,
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.26,
+   0.75
+  ]
+ },
+ "hand_winch": {
+  "name": "HAND WINCH",
+  "tier": "hands",
+  "scrap": {
+   "metal": 5
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.24,
+   0.2,
+   0.3
+  ]
+ },
+ "chain_hoist": {
+  "name": "CHAIN BLOCK HOIST",
+  "tier": "hands",
+  "scrap": {
+   "metal": 8
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "size": [
+   0.22,
+   0.36,
+   0.22
+  ]
+ },
+ "silver_spanner": {
+  "name": "THE SILVER SPANNER (10 YEARS OF TIGHTENING)",
+  "tier": "hands",
+  "scrap": {
+   "metal": 4,
+   "luxury": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ]
+ },
+ "platinum_spanner": {
+  "name": "THE PLATINUM SPANNER (20 YEARS OF TIGHTENING)",
+  "tier": "hands",
+  "scrap": {
+   "metal": 3,
+   "luxury": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ]
+ },
+ "diamond_spanner": {
+  "name": "THE DIAMOND-ENCRUSTED SPANNER",
+  "tier": "hands",
+  "scrap": {
+   "luxury": 9,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centrepiece": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ]
+ }
 }

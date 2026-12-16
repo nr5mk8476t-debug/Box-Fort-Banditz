@@ -55,7 +55,7 @@ export function encodeSnapshot(sim: Sim, forSlot: number, full = true): ArrayBuf
   let ni = 0;
   for (const it of sim.items) {
     if (!full && sim.tick - it.moved > ITEM_FRESH) continue;
-    dv.setUint16(o, it.id); dv.setUint8(o + 2, it.kind); dv.setUint8(o + 3, it.state); dv.setInt8(o + 4, it.owner); o += 5;
+    dv.setUint16(o, it.id); dv.setUint16(o + 2, it.kind); dv.setUint8(o + 4, it.state); dv.setInt8(o + 5, it.owner); o += 6; // (RB22.4b: the kind is two bytes: there are over 200 kinds)
     dv.setFloat32(o, it.x); o += 4; dv.setFloat32(o, it.y); o += 4; dv.setFloat32(o, it.z); o += 4;
     dv.setFloat32(o, it.yaw); o += 4;
     ni++;
@@ -91,7 +91,7 @@ export function decodeSnapshot(ab: ArrayBuffer): Snapshot | null {
   }
   const items: SnapItem[] = [];
   for (let i = 0; i < ni; i++) {
-    const id = d.getUint16(o), kind = d.getUint8(o + 2), state = d.getUint8(o + 3), owner = d.getInt8(o + 4); o += 5;
+    const id = d.getUint16(o), kind = d.getUint16(o + 2), state = d.getUint8(o + 4), owner = d.getInt8(o + 5); o += 6;
     items.push({ id, kind, state, owner, x: d.getFloat32(o), y: d.getFloat32(o + 4), z: d.getFloat32(o + 8), yaw: d.getFloat32(o + 12) }); o += 16;
   }
   return { tick, ackSeq, ackAct, own, players, items };

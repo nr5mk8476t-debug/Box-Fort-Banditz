@@ -92,7 +92,7 @@ export const RIVET: ShopPlan = {
     { u: 7.8, v: 35.3, item: "timber_offcuts", y: 0.95 }, { u: 8.8, v: 35.3, item: "timber_offcuts", y: 0.95 },
   ],
   // THE GOLDEN CEREMONIAL SPANNER, in a trophy cabinet behind the trade counter (you have to go round the counter for it)
-  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06 }, joke: "FOR 25 YEARS OF TIGHTENING THINGS",
+  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06, dept: "trophy" }, joke: "FOR 25 YEARS OF TIGHTENING THINGS",
   keeper: { u: 15.6, v: 1.1, face: [-0.35, 1], name: "the trade counter" },
   hand: { u: 4.6, v: 28.6, face: [1, 0.35], name: "the yard hand" },
   staff: [{ u: 13.5, v: 0.2, w: 5.0, d: 1.8 }],

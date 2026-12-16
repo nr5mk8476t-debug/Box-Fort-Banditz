@@ -3436,5 +3436,344 @@
   ],
   "model": false,
   "tris": 0
+ },
+ {
+  "id": "shower_set",
+  "name": "GOLD-PLATED SHOWER SET (DRIPS)",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "luxury": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.52,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "circuit_tester",
+  "name": "CIRCUIT TESTER (BEEPS AT EVERYTHING)",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.1,
+   0.05,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "power_station",
+  "name": "INDUSTRIAL POWER STATION",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 6,
+   "metal": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.36,
+   0.3,
+   0.26
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "combo_kit",
+  "name": "CORDLESS COMBO KIT (PRO)",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 5,
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.5,
+   0.2,
+   0.36
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "laser_level",
+  "name": "LASER LEVEL (ROUGHLY)",
+  "carry": "pocket",
+  "salvage": {
+   "electronics": 2,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.08,
+   0.07,
+   0.4
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "tool_set",
+  "name": "MECHANIC'S TOOL SET (247 PIECES, 3 USEFUL)",
+  "carry": "hands",
+  "salvage": {
+   "metal": 8
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.5,
+   0.14,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "drill_bits",
+  "name": "DRILL BIT SET (ONE MISSING)",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.04,
+   0.12
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "anchor_kit",
+  "name": "STAINLESS ANCHOR KIT",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 4
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.22,
+   0.08,
+   0.16
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "titanium_fasteners",
+  "name": "TITANIUM FASTENER COLLECTION",
+  "carry": "pocket",
+  "salvage": {
+   "metal": 4,
+   "luxury": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.26,
+   0.09,
+   0.18
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "roller_kit",
+  "name": "PAINT ROLLER KIT",
+  "carry": "pocket",
+  "salvage": {
+   "rubber": 1,
+   "metal": 1,
+   "wood": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.3,
+   0.08,
+   0.2
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "spray_system",
+  "name": "PROFESSIONAL SPRAY SYSTEM",
+  "carry": "hands",
+  "salvage": {
+   "electronics": 4,
+   "metal": 3,
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.34,
+   0.44,
+   0.34
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "hedge_shears",
+  "name": "HEDGE SHEARS",
+  "carry": "hands",
+  "salvage": {
+   "metal": 2,
+   "wood": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.2,
+   0.04,
+   0.6
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "chainsaw",
+  "name": "COMMERCIAL CHAINSAW (BLUNT)",
+  "carry": "hands",
+  "salvage": {
+   "metal": 4,
+   "electronics": 2,
+   "rubber": 2
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.24,
+   0.26,
+   0.75
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "hand_winch",
+  "name": "HAND WINCH",
+  "carry": "hands",
+  "salvage": {
+   "metal": 5
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.24,
+   0.2,
+   0.3
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "chain_hoist",
+  "name": "CHAIN BLOCK HOIST",
+  "carry": "hands",
+  "salvage": {
+   "metal": 8
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": false,
+  "size": [
+   0.22,
+   0.36,
+   0.22
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "silver_spanner",
+  "name": "THE SILVER SPANNER (10 YEARS OF TIGHTENING)",
+  "carry": "hands",
+  "salvage": {
+   "metal": 4,
+   "luxury": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "platinum_spanner",
+  "name": "THE PLATINUM SPANNER (20 YEARS OF TIGHTENING)",
+  "carry": "hands",
+  "salvage": {
+   "metal": 3,
+   "luxury": 3
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
+ },
+ {
+  "id": "diamond_spanner",
+  "name": "THE DIAMOND-ENCRUSTED SPANNER",
+  "carry": "hands",
+  "salvage": {
+   "luxury": 9,
+   "metal": 1
+  },
+  "shop": "rivet_hardware",
+  "shopTier": "low",
+  "centre": true,
+  "size": [
+   0.26,
+   0.08,
+   0.9
+  ],
+  "model": false,
+  "tris": 0
  }
 ]

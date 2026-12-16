@@ -1,7 +1,7 @@
 // RB15: the BUY stall's gear. Runs on the city (BFB_MAP=city): the yard has no BUY stall.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Sim, ItemState } from "../src/sim/sim.ts";
+import { Sim, ItemState, sightBlocked, eyeOf, reachPoint, clearOf } from "../src/sim/sim.ts";
 import { yardArena, MAP, YARD } from "../src/sim/scene.ts";
 import { GEAR, BIT, GEAR_FX, gearBit } from "../src/sim/gear.ts";
 import { LOOT, POCKETS } from "../src/sim/loot.ts";
@@ -11,6 +11,14 @@ import { makeMoveState } from "../../shared/src/movement.ts";
 
 const skip = MAP === "city" ? false : "the city map only";
 const arena = MAP === "city" ? yardArena() : undefined;
+/** stand a player where they can reach a thing: on ITS side of whatever shelf it's on (RB22.4b: not through the shelf) */
+const standBy = (sim: Sim, p: { move: { x: number; y: number; z: number } }, it: { x: number; y: number; z: number; kind: number }, r = 0.65) => {
+  for (const k of [1, 1.3, 1.6, 2, 2.4]) for (let a = 0; a < 8; a++) {
+    p.move.x = it.x + Math.sin(a * Math.PI / 4) * r * k; p.move.z = it.z + Math.cos(a * Math.PI / 4) * r * k; p.move.y = 0;
+    if (clearOf(sim.arena, p.move.x, 0.9, p.move.z, 0.36) && !sightBlocked(sim.arena, p.move.x, eyeOf(p.move as never), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) return;
+  }
+  throw new Error("nowhere to reach it from");
+};
 const make = (cash = 0) => {
   const sim = new Sim(11, arena), p = sim.addPlayer("Blake")!;
   let seq = 0;
@@ -63,7 +71,7 @@ test("BACKPACK: six pockets. SWAG SACK: a second hand-sized thing, a little slow
   const { sim, p, act, run } = make();
   const small = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(0, 7);
   const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands").slice(0, 3);
-  const take = (it: (typeof small)[number]) => { p.move.x = it.x; p.move.z = it.z + 0.6; p.move.y = 0; it.y = Math.min(it.y, 1.5); act("grab", it.id); run(0.6); };
+  const take = (it: (typeof small)[number]) => { it.y = Math.min(it.y, 1.5); standBy(sim, p, it); act("grab", it.id); run(0.6); };
   for (const it of small.slice(0, 5)) take(it);
   assert.equal(p.pockets.length, POCKETS, "four without the backpack");
   p.gear = BIT.backpack;
@@ -87,7 +95,7 @@ test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with
     const { sim, p, act, run } = make();
     if (belt) p.gear = BIT.belt;
     const heave = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave")!;
-    p.move.x = heave.x; p.move.z = heave.z + 0.7; act("grab", heave.id); run(0.6);
+    standBy(sim, p, heave, 0.7); act("grab", heave.id); run(0.6);
     assert.equal(p.held, heave.id);
     assert.ok(Math.abs(p.move.carryMul - (belt ? 0.89 : 0.78)) < 1e-9, `carry ${p.move.carryMul}`);
     assert.equal(p.move.carryHeavy, !belt);

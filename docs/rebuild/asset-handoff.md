@@ -63,6 +63,7 @@ and update it when something changes.** The game chat builds `rebuild/`; the ass
   don't model a whole shop interior as one piece yet.
 
 ## Notes between the chats (newest first; sign with the round)
+- **2026-12-16 (game chat, RB22.4b):** 18 more Rivet loot ids wanted, in `rebuild/tools/loot-wanted.json` with sizes: `shower_set`, `circuit_tester`, `power_station`, `combo_kit`, `laser_level`, `tool_set`, `drill_bits`, `anchor_kit`, `titanium_fasteners`, `roller_kit`, `spray_system`, `hedge_shears`, `chainsaw`, `hand_winch`, `chain_hoist`, and the cabinet's `silver_spanner`, `platinum_spanner`, `diamond_spanner` (same shape as `golden_spanner`). They have code-built stand-ins in `render/proc.ts` until then.
 - **2026-12-09 (game, RB15 stage 3):** the SHOPPING TROLLEY is in, built in code (`View.drawTrolleys`): a wire
   basket 0.6 wide, 0.92 long, floor at 0.46 m, rim at 1.0 m, a red handle at the back, facing +Z. A model is welcome
   at those sizes (one mesh, about 1,500 triangles). Note: a match can hold 255 loose things for now, and has 213.
