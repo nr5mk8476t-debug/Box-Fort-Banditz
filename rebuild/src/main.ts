@@ -451,7 +451,16 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "nab") {
     const g = gainAt(whereP(e.p));
     if (g > 0.05) sfx.bonk();
-    if (e.p === me) { feel.hurt(0.4); pop("GOTCHA!", "#ff5a3c"); toast("Knocked out of your hands. Grab it again if you dare.", "#ff5a3c"); }
+    if (e.saw && g > 0.05) sfx.riff("saw", g);
+    if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Knocked out of your hands. Grab it again if you dare.", "#ff5a3c"); }
+  } else if (e.t === "duck") {
+    const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
+    if (g > 0.05) sfx.npcVoice(1.6, g * 0.8, true);
+  } else if (e.t === "outrage") {
+    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
+    if (g > 0.05) { sfx.npcVoice(0.7, g, true); sfx.riff("saw", g * 0.7); }
+    if (e.p === me) { pop("THE MANAGER!", "#ff5a3c"); toast("MR. GRIMSHAW saw that, and he has a handsaw. Get out of his shop.", "#ff5a3c"); }
+    else if (g > 0.05) toast(`${who(e.p)} has upset the manager. He has a handsaw.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "bop") {
     const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
     if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
@@ -554,7 +563,7 @@ function onEvent(e: SimEvent) {
     if (e.p === me) {
       sfx.whistle(0.6);
       pop(e.by === "cop" ? "OI!" : "SOMEBODY SAW THAT!", "#3f8fff");
-      toast(e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit that pedestrian. WANTED." : "Somebody saw you hit that pedestrian and called the police. WANTED.") : "A cop saw you rob them. WANTED.", "#1f6fb5");
+      toast(e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit them. WANTED." : e.by === "staff" ? "The staff saw you hit one of their own and called the police. WANTED." : "Somebody saw you hit them and called the police. WANTED.") : "A cop saw you rob them. WANTED.", "#1f6fb5");
     }
   }
   else if (e.t === "npc") {
@@ -757,7 +766,7 @@ let ampUntil = 0;
 const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
 let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -840,12 +849,15 @@ function frame(now: number) {
   // shop staff: at their posts unless the host says one is on the move (drawn a twentieth of a second behind, gliding)
   if (session) for (let i = 0; i < staff.length; i++) {
     const d = staff[i], k = KEEPERS[i], sv = session.staff.get(i);
-    if (!sv) { d.x = k.x; d.z = k.z; d.yaw = k.yaw; d.speed = 0; d.flags = G0; continue; }
-    const f = Math.min(1, (now - sv.at) / 50);
+    if (!sv) { d.x = k.x; d.z = k.z; d.y = 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
+    const f = Math.min(1, (now - sv.at) / 50), saw = k.role === "manager";
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
-    d.speed = sv.mode === 1 ? STAFF.speed : sv.mode === 2 ? STAFF.walk : 0;
-    d.flags = sv.mode === 3 ? G0 | FLAG.knocked : G0;
-    d.pose = { mood: sv.mode === 1 ? "angry" : "calm" };
+    d.speed = sv.mode === 1 ? (saw ? STAFF.sawSpeed : STAFF.speed) : sv.mode === 2 ? STAFF.walk : 0;
+    // (RB22.5) under the counter: crouched, and sunk so only the top of her hair shows over it
+    d.flags = sv.mode === 3 ? G0 | FLAG.knocked : sv.mode === 4 ? G0 | FLAG.crouching : G0;
+    d.y = sv.mode === 4 ? -0.42 : 0;
+    d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
+    d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
   }
   if (session && wantedAt) { // the MOST WANTED board in the police station's reception
     const rows = session.roster.map((r) => ({ name: r.name, n: session!.wanted[r.slot] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
@@ -1115,7 +1127,7 @@ if (TEST || SHOT) {
     advance: (n = 1) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); frame(vnow); } },
     /** the manual clock, fast: run `n` sixtieths without drawing them (to get to nightfall in a test) */
     skip: (n: number) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); } frame(vnow); },
-    staff: () => (host ? host.sim.staff.list.map((st) => ({ id: st.id, shop: PLACED[st.shop].plan.id, guard: st.guard, mode: st.mode, x: st.x, z: st.z })) : []),
+    staff: () => (host ? host.sim.staff.list.map((st) => ({ id: st.id, shop: PLACED[st.shop].plan.id, guard: st.guard, role: st.role, target: st.target, mode: st.mode, x: st.x, z: st.z })) : []),
     /** stand somewhere in a shop where its staff can see you, facing them, and take the thing in reach there */
     staffTest: (shopId: string) => {
       const sim = host?.sim, placed = PLACED.find((p) => p.plan.id === shopId), me = session ? sim?.players.get(session.slot) : undefined;

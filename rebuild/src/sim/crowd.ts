@@ -3,7 +3,8 @@
 // place and nothing is sent... until one is HIT: the host says who and when (one small event), and from then on that
 // walker's own clock is behind by the time they spent on the floor, the same on every machine.
 import { MAP, PLACED, YARD, yardArena } from "./scene.js";
-import { toWorld } from "./shops.js";
+import { toWorld, inYard } from "./shops.js";
+import { makeGrid, standFor, posOf } from "./shopcheck.js";
 import { onRoad } from "./city.js";
 import { Nav } from "./cops.js";
 import { Walks } from "./walks.js";
@@ -18,6 +19,10 @@ export const CROWD = {
   angry: 5,
   /** (RB13) a fright: anyone this near a knock-down hurries off along the pavement this much faster, for this long */
   scareNear: 9, fleeSpeed: 2, flee: 4,
+  /** (RB22.5, Blake: "npcs from the streets who sometimes just path in, browse a bit then exit") the shops whose
+   *  customers walk round the shelves (the rest still stand inside the door); how many shelves they look at, how long
+   *  at each (s), and how much of all shop visits go to these shops */
+  browse: ["rivet"] as string[], shelves: [2, 4], look: [5, 12], share: 0.3,
   /** (RB13) hit one where another passer-by this near can see, and it's reported: heat +1, at most once every so many seconds */
   witness: 14, heat: 1, heatEvery: 4,
 };
@@ -44,7 +49,7 @@ function days(): Day[] {
   // (RB18, Blake: "avoid pedestrians stopping on roads": nobody starts, ends or pauses at a place that's on the tarmac)
   const live = walks.live.filter((n) => !onRoad(N[n].x, N[n].z));
   // the shops a pedestrian can pop into: a spot outside the door, a spot inside, and the pavement they're reached from
-  const shops: { node: number; out: [number, number]; in: [number, number] }[] = [];
+  const shops: { node: number; out: [number, number]; in: [number, number]; /** (RB22.5) where to stand to look at each shelf, and the shelf */ at?: [number, number, number, number][] }[] = [];
   for (const s of PLACED) {
     if (s.plan.civic) continue;
     const d = s.plan.doors[0], out = toWorld(s, d.at, -1.7) as [number, number];
@@ -52,8 +57,22 @@ function days(): Day[] {
     for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn = q; break; } }
     if (!inn || !nav.free(out[0], out[1])) continue;
     const node = live.slice().sort((a, b) => Math.hypot(N[a].x - out[0], N[a].z - out[1]) - Math.hypot(N[b].x - out[0], N[b].z - out[1])).slice(0, 6).find((n) => nav.clearLine(N[n].x, N[n].z, out[0], out[1]));
-    if (node !== undefined) shops.push({ node, out, in: inn });
+    if (node === undefined) continue;
+    // (RB22.5) a shop people BROWSE: every place the plan says you stand to reach a thing indoors, with the thing it faces
+    let at: [number, number, number, number][] | undefined;
+    if (CROWD.browse.includes(s.plan.id)) {
+      at = [];
+      const g = makeGrid(s.plan);
+      for (const spot of s.plan.loot) {
+        const c = standFor(g, spot); if (c < 0 || (spot.y ?? 0) > 1.9) continue;
+        const stand = posOf(g, c); if (inYard(s.plan, stand[0], stand[1])) continue;
+        const [x, z] = toWorld(s, stand[0], stand[1]), [tx, tz] = toWorld(s, spot.u, spot.v);
+        if (nav.free(x, z) && Math.hypot(x - inn[0], z - inn[1]) > 3) at.push([x, z, tx, tz]);
+      }
+    }
+    shops.push({ node, out, in: inn, ...(at?.length ? { at } : {}) });
   }
+  const browsing = shops.filter((s) => s.at);
   const make = (i: number, side: number, chatty: boolean): Day => {
     let seed = (Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -75,13 +94,30 @@ function days(): Day[] {
       }
       cur = to;
     };
+    /** across a shop floor to a spot, round the shelves (false: no way there) */
+    const stroll = (bx: number, bz: number): boolean => {
+      const way = nav.path(x, z, bx, bz, 60000);
+      if (!way) return false;
+      // (straight lines between the corners that matter: the furthest point of the way still in a clear line, each time)
+      let k = 0;
+      while (k < way.length) { let far = k; for (let j = way.length - 1; j > k; j--) if (nav.clearLine(x, z, way[j][0], way[j][1])) { far = j; break; } walkTo(way[far][0], way[far][1]); k = far + 1; }
+      return true;
+    };
     const errands = 4 + Math.floor(rnd() * 3);
     for (let e = 0; e < errands; e++) {
       const r = rnd();
       if (shops.length && r < 0.34) { // pop into a shop
-        const sh = shops[Math.floor(rnd() * shops.length)];
+        const sh = browsing.length && rnd() < CROWD.share ? browsing[Math.floor(rnd() * browsing.length)] : shops[Math.floor(rnd() * shops.length)];
         along(sh.node); walkTo(sh.out[0], sh.out[1]); walkTo(sh.in[0], sh.in[1]);
-        stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2);
+        if (sh.at) { // in, round a few shelves, a look at each, and out the way they came
+          const n = CROWD.shelves[0] + Math.floor(rnd() * (CROWD.shelves[1] - CROWD.shelves[0] + 1));
+          for (let k = 0; k < n; k++) {
+            const [bx, bz, tx, tz] = sh.at[Math.floor(rnd() * sh.at.length)];
+            if (!stroll(bx, bz)) continue;
+            stop(CROWD.look[0] + rnd() * (CROWD.look[1] - CROWD.look[0]), Doing.Shop, Math.atan2(tx - x, tz - z));
+          }
+          stroll(sh.in[0], sh.in[1]);
+        } else stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2);
         walkTo(sh.out[0], sh.out[1]); walkTo(N[sh.node].x, N[sh.node].z);
       } else {
         let to = cur;

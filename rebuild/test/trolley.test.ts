@@ -7,7 +7,8 @@ import { Sim, ItemState, type SimItem } from "../src/sim/sim.ts";
 import { yardArena, MAP, YARD } from "../src/sim/scene.ts";
 import { SHOP_SIZE, TROLLEY } from "../src/sim/gear.ts";
 import { LOOT } from "../src/sim/loot.ts";
-import { carAt } from "../src/sim/cars.ts";
+import { CAR_COUNT } from "../src/sim/cars.ts";
+import { CROWD_COUNT } from "../src/sim/crowd.ts";
 
 const skip = MAP === "city" ? false : "the city map only";
 const arena = MAP === "city" ? yardArena() : undefined;
@@ -144,8 +145,14 @@ test("a car sends it flying, load and all", { skip }, () => {
   const l1 = loot("hands", OPEN.x + 0.8, OPEN.z);
   act(p, { k: "grab", item: l1.id }); run(0.5);
   act(p, { k: "push" }); run(0.1);
-  // park it where car 0 will be in a second (Blake stays on the plaza)
-  const c = carAt(0, sim.tick + 60, { x: 0, z: 0, yaw: 0, colour: 0 });
+  // park it where a car will be in a second (Blake stays on the plaza): a car that's rolling, with no pedestrian
+  // anywhere near to make it brake first (which car that is depends on the pedestrians' days)
+  const w = { x: 0, z: 0 } as never as { x: number; z: number };
+  const clear = (i: number) => { const q = sim.cars.at(i, sim.tick + 60, { x: 0, z: 0, yaw: 0, colour: 0 }); if (!sim.cars.go[i] || sim.cars.v[i] < 1) return false;
+    for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w as never); if (Math.hypot(w.x - q.x, w.z - q.z) < 25) return false; } return true; };
+  const car = Array.from({ length: CAR_COUNT }, (_, i) => i).find(clear)!;
+  assert.ok(car !== undefined, "a car with a clear road");
+  const c = sim.cars.at(car, sim.tick + 60, { x: 0, z: 0, yaw: 0, colour: 0 });
   t.x = c.x; t.z = c.z; const x0 = t.x, z0 = t.z;
   const ev = run(3);
   assert.ok(ev.some((e) => e.t === "tip" && e.car === true), "run into");

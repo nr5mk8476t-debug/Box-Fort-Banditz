@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -21,7 +21,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
@@ -44,6 +44,10 @@ const STYLE: Record<Outfit, Style> = {
   // (RB18) RIVET HARDWARE's yard hand: hi-vis from neck to knee, an orange hard hat (the colour IS the outfit: nothing on the chest)
   // (RB20) BASS & DISORDER's one bored rocker: all in black, shades, a moustache, a mullet (nothing on the chest)
   rocker: { body: 0x1d1c22, legs: 0x2a3a5a, skin: 0xe9b48a, shoes: 0x14100c, hat: "mullet", hatCol: 0x3a2418, teamBody: false, mask: false, shades: true, tash: true },
+  // (RB22.5) RIVET's till and its manager: DOREEN (a pink cardigan, a lilac rinse) and MR. GRIMSHAW (a brown
+  //  warehouse coat, bald, a moustache, and the handsaw he never puts down). Nothing on the chest.
+  cashier: { body: 0xd4608c, legs: 0x3a3340, skin: 0xeab892, shoes: 0x2a2028, hat: "mullet", hatCol: 0xb9a6d9, teamBody: false, mask: false },
+  manager: { body: 0x8a6238, legs: 0x2a2a30, skin: 0xe0a47c, shoes: 0x1c1410, hat: "none", hatCol: 0x000000, teamBody: false, mask: false, tash: true, coat: true, saw: true },
   hivis: { body: 0xd4e22a, legs: 0x2a3a5a, skin: 0xd9a07a, shoes: 0x3a2a20, hat: "cap", hatCol: 0xf28a1c, teamBody: false, mask: false, tash: true },
 };
 
@@ -120,6 +124,11 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
     const bone = sx > 0 ? B.armL : B.armR;
     p.add(cap, trs(0.345 * sx, 0.86, 0, 0, 0, 0.1 * sx, 0.075, 0.26, 0.075), s.body, bone, T, 0.86);
     p.add(ball, trs(0.37 * sx, 0.6, 0.01, 0, 0, 0, 0.092, 0.1, 0.092), s.teamBody ? 0xf4f1ea : s.skin, bone);
+  }
+  if (s.saw) { // the handsaw, gripped in the right hand, blade forward: it swings with the arm
+    p.add(box, trs(-0.375, 0.585, 0.07, 0, 0, 0, 0.05, 0.13, 0.13), 0xb5733a, B.armR);
+    p.add(box, trs(-0.375, 0.6, 0.45, 0, 0, 0, 0.014, 0.15, 0.64), 0xc9ced6, B.armR);
+    p.add(box, trs(-0.375, 0.675, 0.45, 0, 0, 0, 0.02, 0.022, 0.64), 0x6d737d, B.armR);
   }
   if (s.shield) {
     for (const sx of [1, -1]) p.add(ball, trs(0.33 * sx, 1.02, 0, 0, 0, 0, 0.13, 0.085, 0.13), 0x2c3852, sx > 0 ? B.armL : B.armR); // shoulder pads

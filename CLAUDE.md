@@ -374,7 +374,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     checked too; `settle()` rechecks sight; loot meshes grow (`lootMesh` in `view.ts`) and are made at first draw;
     `TABLES` in `stockroll.ts` = a slot with its own weighted table (the trophy cabinet; event `prize`); a loot kind
     is TWO bytes on the wire (203 kinds). Hook `__rb.allOf(kindId, n)`.
-    NEXT: RB22.5 (NPC reactions), RB22.6 (the forklift), RB22.7. Never raise a budget to fit a feature.
+    RB22.5 (done): Rivet's PEOPLE. `StaffState.role` (keeper, guard, hand, cashier, manager; plan fields `cashier`,
+    `manager`; `KeeperPost.role`), `StaffMode.Duck`, `Staff.trouble` / `punched` / `hittable`, `angry`, `rage`,
+    `grudge`; numbers in `STAFF` (`duck`, `beside`, `sawSpeed`, `sawGiveUp`, `sawDown`, `grudge`, `shove`). ALL staff in
+    every shop can be punched at their posts now (`Sim.hitStaff`: +1 if seen, `seen` event `by: "staff"`). Events
+    `duck`, `outrage`, `nab` with `saw`. Outfits `cashier`, `manager` (`saw`). Pedestrians browse shops listed in
+    `CROWD.browse` (`crowd.ts`). `ShopPlan.jokeY`. `test/people.test.ts` (city only);
+    `node tests/rb-people-shots.mjs <dir>`. Changing the pedestrians' days moves everyone: tests that assume where
+    a pedestrian or a clear road is must look for one.
+    NEXT: RB22.6 (the forklift), RB22.7. Never raise a budget to fit a feature.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

@@ -40,7 +40,7 @@ const rob = async (id, shot) => {
 {
   const { r, mid } = await rob("spinsin", "2-mid");
   check("MID (Spin & Sin): spotted", r.ok, r);
-  check("nobody chases; your heat shows on the HUD", !mid.staff.some((s) => s.mode === 1) && /^HEAT ★/.test(mid.heat), mid);
+  check("nobody chases; your heat shows on the HUD", !mid.staff.some((s) => s.mode === 1) && /^(HEAT|WANTED) ★/.test(mid.heat), mid);
 }
 {
   const { r, mid } = await rob("tickedoff", "3-high");

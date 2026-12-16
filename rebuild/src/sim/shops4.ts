@@ -92,9 +92,12 @@ export const RIVET: ShopPlan = {
     { u: 7.8, v: 35.3, item: "timber_offcuts", y: 0.95 }, { u: 8.8, v: 35.3, item: "timber_offcuts", y: 0.95 },
   ],
   // THE GOLDEN CEREMONIAL SPANNER, in a trophy cabinet behind the trade counter (you have to go round the counter for it)
-  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06, dept: "trophy" }, joke: "FOR 25 YEARS OF TIGHTENING THINGS",
+  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06, dept: "trophy" }, joke: "FOR 25 YEARS OF TIGHTENING THINGS", jokeY: 3.55, // (above the EMPLOYEE OF THE MONTH board, not across it)
   keeper: { u: 15.6, v: 1.1, face: [-0.35, 1], name: "the trade counter" },
   hand: { u: 4.6, v: 28.6, face: [1, 0.35], name: "the yard hand" },
+  // (RB22.5) DOREEN on the till beside him, and MR. GRIMSHAW the manager under his office at the back of aisle 1
+  cashier: { u: 14.35, v: 1.15, face: [0.1, 1], name: "the till" },
+  manager: { u: 2.1, v: 21.0, face: [0.12, -1], name: "the manager" },
   staff: [{ u: 13.5, v: 0.2, w: 5.0, d: 1.8 }],
   // things to do with E: ring the bell on the trade counter (as often as you like)
   spots: [{ u: 15.4, v: 3.35, kind: "play", what: "bell" }],

@@ -17,10 +17,16 @@ import { makeGrid, path, cellOf, posOf, sees, BODY, type Grid } from "./shopchec
 import { STAFF } from "./tune.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
-export const StaffMode = { Post: 0, Chase: 1, Back: 2, Down: 3 } as const;
+export const StaffMode = { Post: 0, Chase: 1, Back: 2, Down: 3, /** (RB22.5) under the counter */ Duck: 4 } as const;
 export type StaffMode = (typeof StaffMode)[keyof typeof StaffMode];
 export interface StaffState {
   id: number; shop: number; guard: boolean;
+  /** (RB22.5) what they are: it decides what they do about trouble */
+  role: "keeper" | "guard" | "hand" | "cashier" | "manager";
+  /** (RB22.5) after someone whatever they carry (they were hit, or this is the manager), and how long this has gone on (s) */
+  angry: boolean; rage: number;
+  /** who floored them (a slot, or -1): what they do about it when they get up depends on who they are */
+  grudge: number;
   /** (RB18) they work the shop's YARD: they watch and chase out there, and the others only indoors */
   yard: boolean;
   homeX: number; homeZ: number; homeYaw: number;
@@ -40,12 +46,16 @@ export interface StaffHost {
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
   nab(slot: number): void;
+  /** (RB22.5) put this player on the floor for a moment (false: they can't be, just now) */
+  shove(slot: number, secs: number): boolean;
   /** (RB20) the shops whose lights are off */
   dark?: boolean[];
 }
 export type StaffEvent =
   | { t: "spotted"; staff: number; p: number; how: "chase" | "call" | "alarm"; shop: string }
-  | { t: "nab"; staff: number; p: number }
+  | { t: "nab"; staff: number; p: number; /** (RB22.5) the manager's handsaw */ saw?: boolean }
+  | { t: "duck"; staff: number }
+  | { t: "outrage"; staff: number; p: number; shop: string }
   | { t: "bop"; by: number; staff: number };
 
 interface Room { s: PlacedShop; grid: Grid | null; x0: number; x1: number; z0: number; z1: number }
@@ -65,7 +75,7 @@ export class Staff {
     this.quiet = placed.map(() => [0, 0, 0, 0]);
     posts.forEach((k, id) => {
       const shop = placed.findIndex((s) => s.plan.id === k.shop);
-      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });
+      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, role: k.role ?? (k.guard ? "guard" : k.yard ? "hand" : "keeper"), angry: false, rage: 0, grudge: -1, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });
     });
   }
   /** which shop's floor a point is on (-1 = none) */
@@ -88,7 +98,7 @@ export class Staff {
   /** (RB18) is that spot on this member of staff's side of the shop? A shop with no yard is all one side. `slack`: how far over the line still counts. */
   private theirs(st: StaffState, x: number, z: number, slack = 0): boolean {
     const r = this.rooms[st.shop], plan = r.s.plan;
-    if (!plan.yards) return true;
+    if (!plan.yards || st.role === "manager") return true; // (the manager goes wherever in his shop you do)
     const [u, v] = toPlan(r.s, x, z);
     return st.yard ? inYard(plan, u, v, slack) : !inYard(plan, u, v, -slack);
   }
@@ -111,7 +121,7 @@ export class Staff {
   private witness(h: StaffHost, slot: number, shop: number) {
     const p = h.players.get(slot)!;
     if (h.tick < this.quiet[shop][slot]) return;
-    const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down);
+    const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down && st.mode !== StaffMode.Duck && st.role !== "cashier");
     if (p.move.y > 2.4) return; // (RB20) up on a mezzanine: out of sight from the shop floor
     const far = h.dark?.[shop] ? DARK.sight : 1; // (and with the lights off they see less far)
     const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(st, p.move.x, p.move.z, far));
@@ -119,16 +129,55 @@ export class Staff {
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
     const plan = this.rooms[shop].s.plan, cls = plan.tier;
     // who goes after them: the guard if there is one, else (a low shop) the keeper
-    const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" ? seen.find((st) => !st.guard) : undefined)
+    const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" ? seen.find((st) => !st.guard && st.role !== "manager") : undefined)
       ?? (plan.handChases ? crew.find((st) => st.yard) : undefined); // (the mechanic: the police are called AND he comes after you)
     if (cls !== "low") { p.heat = Math.min(STAFF.heatMax, p.heat + (cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)); p.invRev++; }
     if (chaser && chaser.mode !== StaffMode.Chase) { chaser.mode = StaffMode.Chase; chaser.target = slot; chaser.t = 0; chaser.repath = 0; chaser.route = []; chaser.moved = h.tick; }
     h.emit({ t: "spotted", staff: (chaser ?? seen[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });
+    this.trouble(h, shop, slot, p.move.x, p.move.z, null);
+  }
+  /** (RB22.5) Trouble in the shop (a theft that was seen, or somebody hit): the cashier gets under the counter, and a
+   *  manager who can SEE the one who did it comes after them with his handsaw (Blake: "If the manager sees you, he will
+   *  chase you with a handsaw"). Returns whether any of the staff saw who did it (`not`: the one it happened to). */
+  trouble(h: StaffHost, shop: number, slot: number, x: number, z: number, not: StaffState | null): boolean {
+    const p = h.players.get(slot); let saw = false;
+    const far = h.dark?.[shop] ? DARK.sight : 1;
+    // (whichever way they face, nobody misses it happening within arm's length of them)
+    const beside = (st: StaffState) => !!p && Math.hypot(st.x - p.move.x, st.z - p.move.z) < STAFF.beside && this.theirs(st, p.move.x, p.move.z);
+    for (const st of this.list) {
+      if (st.shop !== shop || st === not || st.mode === StaffMode.Down) continue;
+      if (st.role === "cashier") {
+        if (st.mode !== StaffMode.Duck && Math.hypot(st.x - x, st.z - z) < STAFF.duckNear) { if (p && (beside(st) || this.canSee(st, p.move.x, p.move.z, far))) saw = true; st.mode = StaffMode.Duck; st.t = STAFF.duck; st.moved = h.tick; h.emit({ t: "duck", staff: st.id }); }
+        continue;
+      }
+      if (st.mode === StaffMode.Duck || !p || p.move.y > 2.4 || !(beside(st) || this.canSee(st, p.move.x, p.move.z, far))) continue;
+      saw = true;
+      if (st.role === "manager" && !(st.mode === StaffMode.Chase && st.target === slot)) this.outrage(h, st, slot);
+    }
+    return saw;
+  }
+  private outrage(h: StaffHost, st: StaffState, slot: number) {
+    st.mode = StaffMode.Chase; st.target = slot; st.t = 0; st.rage = 0; st.angry = true; st.repath = 0; st.route = []; st.moved = h.tick;
+    h.emit({ t: "outrage", staff: st.id, p: slot, shop: this.rooms[st.shop].s.plan.id });
+  }
+  /** can they be punched right now? (not when already down, nor under the counter) */
+  hittable(st: StaffState): boolean { return st.mode !== StaffMode.Down && st.mode !== StaffMode.Duck; }
+  /** (RB22.5) A PUNCH landed on one of them (not a slide, a trap or a dropped car): down they go, the others react,
+   *  and it says whether any of the staff saw who did it. */
+  punched(h: StaffHost, st: StaffState, by: number): boolean {
+    const p = h.players.get(by);
+    this.floor(h, st, by);
+    return p ? this.trouble(h, st.shop, by, st.x, st.z, st) : false;
   }
 
   /** A punch landed on them: down they go. */
   floor(h: StaffHost, st: StaffState, by: number) {
-    st.mode = StaffMode.Down; st.t = STAFF.down; st.target = -1; st.route = []; st.moved = h.tick;
+    // (RB22.5) what they do about it when they get up. One who was only doing their job when you hit them comes after
+    // you; one you floored in the middle of a chase has had enough, EXCEPT the manager, who is never done (until his
+    // rage runs out).
+    st.grudge = st.role === "manager" ? (by >= 0 ? by : st.target) : st.mode === StaffMode.Chase ? -1 : by;
+    if (st.role !== "manager" || st.mode !== StaffMode.Chase) st.rage = 0;
+    st.mode = StaffMode.Down; st.t = STAFF.down; st.target = -1; st.angry = false; st.route = []; st.moved = h.tick;
     h.emit({ t: "bop", by, staff: st.id });
   }
 
@@ -171,22 +220,37 @@ export class Staff {
           if (this.carrying(h, p, st.shop, false)) this.witness(h, p.slot, st.shop);
         }
       } else if (st.mode === StaffMode.Down) {
-        if ((st.t -= SIM_DT) <= 0) { st.mode = StaffMode.Back; st.route = []; st.moved = h.tick; }
+        if ((st.t -= SIM_DT) > 0) continue;
+        st.mode = StaffMode.Back; st.route = []; st.moved = h.tick;
+        // (RB22.5) back on their feet: the shopkeeper, the guard, the yard hand and the manager come after whoever did
+        // it, if they're still about; the cashier gets under the counter; a keeper who doesn't chase calls it in
+        const g = h.players.get(st.grudge), plan = room.s.plan; st.grudge = -1;
+        if (st.role === "cashier") { st.mode = StaffMode.Duck; st.t = STAFF.duck; h.emit({ t: "duck", staff: st.id }); continue; }
+        if (!g || !g.connected || this.shopAt(g.move.x, g.move.z, STAFF.leash) !== st.shop) continue;
+        if (st.role === "manager") { if (st.rage < STAFF.sawGiveUp) { const r = st.rage; this.outrage(h, st, g.slot); st.rage = r; } }
+        else if (st.role === "keeper" && plan.tier !== "low" && !plan.handChases) { g.heat = Math.min(STAFF.heatMax, g.heat + STAFF.heatCall); g.invRev++; h.emit({ t: "spotted", staff: st.id, p: g.slot, how: "call", shop: plan.id }); }
+        else if (this.theirs(st, g.move.x, g.move.z, 1.5)) { st.mode = StaffMode.Chase; st.target = g.slot; st.t = 0; st.angry = true; st.repath = 0; }
+      } else if (st.mode === StaffMode.Duck) {
+        if ((st.t -= SIM_DT) <= 0) { st.mode = StaffMode.Post; st.moved = h.tick; }
       } else if (st.mode === StaffMode.Chase) {
         const p = h.players.get(st.target);
-        st.t += SIM_DT;
+        st.t += SIM_DT; st.rage += SIM_DT;
+        const saw = st.role === "manager";
         const gone = !p || !p.connected || this.shopAt(p.move.x, p.move.z, STAFF.leash) !== st.shop || !this.theirs(st, p.move.x, p.move.z, 1.5);
-        if (gone || st.t > STAFF.giveUp || (st.t > 0.6 && !this.carrying(h, p!, st.shop, true))) { st.mode = StaffMode.Back; st.target = -1; st.route = []; st.moved = h.tick; continue; }
+        // (an ordinary chase ends when you drop their stock; an ANGRY one, when their temper does)
+        const over = (): boolean => saw ? st.rage > STAFF.sawGiveUp : st.angry ? st.t > STAFF.grudge : st.t > STAFF.giveUp || (st.t > 0.6 && !this.carrying(h, p!, st.shop, true));
+        if (gone || over()) { st.mode = StaffMode.Back; st.target = -1; st.angry = false; st.route = []; st.moved = h.tick; continue; }
         const d = Math.hypot(p!.move.x - st.x, p!.move.z - st.z);
         if (d < STAFF.reach && p!.move.knockT <= 0) {
           h.nab(p!.slot);
-          h.emit({ t: "nab", staff: st.id, p: p!.slot });
-          st.mode = StaffMode.Back; st.target = -1; st.route = []; st.t = 0; st.moved = h.tick;
+          if (st.angry) h.shove(p!.slot, saw ? STAFF.sawDown : STAFF.shove); // (and you're on the floor for it)
+          h.emit({ t: "nab", staff: st.id, p: p!.slot, ...(saw ? { saw: true } : {}) });
+          st.mode = StaffMode.Back; st.target = -1; st.angry = false; st.route = []; st.t = 0; st.moved = h.tick;
           this.quiet[st.shop][p!.slot] = h.tick + Math.round(STAFF.calm * 60);
           continue;
         }
         if (--st.repath <= 0 || st.ri >= st.route.length) { st.repath = STAFF.repathEvery; if (!this.plan(st, p!.move.x, p!.move.z)) st.route = [[p!.move.x, p!.move.z]]; }
-        this.follow(h, st, STAFF.speed);
+        this.follow(h, st, saw ? STAFF.sawSpeed : STAFF.speed);
       } else { // on the way back to their post
         if (!st.route.length && !this.plan(st, st.homeX, st.homeZ)) st.route = [[st.homeX, st.homeZ]];
         if (this.follow(h, st, STAFF.walk)) { st.mode = StaffMode.Post; st.x = st.homeX; st.z = st.homeZ; st.yaw = st.homeYaw; st.route = []; st.moved = h.tick; }

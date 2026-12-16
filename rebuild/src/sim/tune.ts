@@ -72,6 +72,13 @@ export const THROW = {
 
 /** Shop staff (RB8): what they notice and how they come after you. */
 export const STAFF = {
+  /** (RB22.5) the cashier stays under the counter this long (s); she ducks for trouble within this far (m) */
+  duck: 7, duckNear: 14, /** trouble this close to one of the staff is noticed whichever way they face (m) */ beside: 2.6,
+  /** (RB22.5) the manager and his handsaw: how fast, how long before he gives up (s, all told), how long you're on
+   *  the floor when he catches you (s). (Staff slow at each corner of their way, so 9.4 is about 7.3 m/s over the
+   *  ground: faster than your walk, 6.67, slower than your sprint, 10.81.) Staff who were punched for nothing come after you for `grudge` seconds, and
+   *  being caught by one puts you down for `shove`. */
+  sawSpeed: 9.4, sawGiveUp: 16, sawDown: 1.6, grudge: 7, shove: 0.9,
   /** how wide and how far they see (radians, metres) */
   fov: (Math.PI * 2) / 3, range: 16,
   /** a look round for someone carrying their stock: every this many ticks */

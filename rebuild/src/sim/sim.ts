@@ -151,7 +151,7 @@ export type SimEvent =
   | { t: "lockr"; p: number; r: "guard" | "solved" }
   /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
   | { t: "scare"; ids: number[]; tick: number }
-  | { t: "seen"; p: number; why: "hit" | "rob"; by: "cop" | "walker" }
+  | { t: "seen"; p: number; why: "hit" | "rob"; by: "cop" | "walker" | "staff" }
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
@@ -355,8 +355,19 @@ export class Sim {
     if (ids.length) this.events.push({ t: "scare", ids, tick: this.tick });
     return ids;
   }
+  /** (RB22.5) A punch on one of a shop's staff: down they go, the shop reacts (staff.ts), the pedestrians nearby take
+   *  fright, and (Blake: "+1 star if seen") it is reported if another member of staff, a pedestrian or a cop saw it. */
+  private hitStaff(p: SimPlayer, st: StaffState) {
+    const x = st.x, z = st.z, staffSaw = this.staff.punched(this, st, p.slot);
+    const near = this.fright(x, z);
+    const walker = near.some((j) => { const o = this.crowd.at(j, this.tick, this.walker); return !walled(this.arena, o.x, o.z, p.move.x, p.move.z, 1.3); });
+    const cop = this.cops.anySees(this, p);
+    if (staffSaw || walker || cop >= 0) this.report(p, CROWD.heat, "hit", cop >= 0 ? "cop" : staffSaw ? "staff" : "walker");
+  }
+  /** (the staff's `shove`) */
+  shove(slot: number, secs: number): boolean { const p = this.players.get(slot); return !!p && this.knock(p, secs); }
   /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
-  private report(p: SimPlayer, heat: number, why: "hit" | "rob", by: "cop" | "walker") {
+  private report(p: SimPlayer, heat: number, why: "hit" | "rob", by: "cop" | "walker" | "staff") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
     p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
     p.heat = Math.min(COPS.heatMax, p.heat + heat); p.invRev++;
@@ -587,7 +598,7 @@ export class Sim {
       const tryIt = (sc: number, f: () => void) => { if (sc >= 0 && sc < best) { best = sc; who = f; } };
       for (const o of this.players.values()) if (o !== p && o.connected && o.move.knockT <= 0) tryIt(this.inFist(p, o.move.x, o.move.y, o.move.z, R), () => { if (this.knock(o, TRICK_FX.chickenDown)) { o.move.vx += Math.sin(p.punchYaw) * 4; o.move.vz += Math.cos(p.punchYaw) * 4; } });
       for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride) tryIt(this.inFist(p, c.x, m.y, c.z, R), () => this.cops.floor(this, c, p.slot));
-      for (const st of this.staff.list) if (st.mode === StaffMode.Chase) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.staff.floor(this, st, p.slot));
+      for (const st of this.staff.list) if (this.staff.hittable(st) && Math.abs(st.x - m.x) < 4 && Math.abs(st.z - m.z) < 4) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.hitStaff(p, st));
       if (MAP === "city") for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 4 || Math.abs(w.z - m.z) > 4) continue; tryIt(this.inFist(p, w.x, m.y, w.z, R), () => this.floor(i, p.slot, "punch")); }
       if (who) { (who as () => void)(); hit = true; }
     } else {
@@ -1087,10 +1098,10 @@ export class Sim {
       const sc = this.inFist(p, o.move.x, o.move.y, o.move.z);
       if (sc >= 0 && sc < score) { score = sc; best = o; }
     }
-    // a member of staff who's after someone can be punched too (nearer than any player in front of you)
+    // (RB22.5, Blake: "every NPC punchable") any member of staff can be punched, at their post or after you (nearer than any player in front of you)
     { let hit: StaffState | null = null, s2 = score;
-      for (const st of this.staff.list) { if (st.mode !== StaffMode.Chase) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
-      if (hit) { this.staff.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
+      for (const st of this.staff.list) { if (!this.staff.hittable(st) || Math.abs(st.x - m.x) > 3 || Math.abs(st.z - m.z) > 3) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
+      if (hit) { this.hitStaff(p, hit); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a cop in the way of your fist sits down (and you're wanted for it)
     { let hit: Cop | null = null, s2 = score;
       for (const c of this.cops.list) { if (c.mode === CopMode.Down || c.mode === CopMode.Ride || Math.abs(c.x - m.x) > 3 || Math.abs(c.z - m.z) > 3) continue; const sc = this.inFist(p, c.x, m.y, c.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = c; } }
@@ -1358,6 +1369,7 @@ export class Sim {
   private car: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** the traffic's brakes (RB18): cars stop for pedestrians */
   readonly cars = new Traffic();
+  private carsSet = false;
   private pedX = new Float32Array(CROWD_COUNT * 2); private pedZ = new Float32Array(CROWD_COUNT * 2);
   private brakes() {
     for (let i = 0; i < CROWD_COUNT; i++) {
@@ -1365,6 +1377,9 @@ export class Sim {
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
     this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad);
+    // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
+    // "moving" only because every car starts at speed, and it drove through them for half a second)
+    if (!this.carsSet) { this.carsSet = true; for (let i = 0; i < CAR_COUNT; i++) if (!this.cars.go[i]) this.cars.v[i] = 0; }
     this.cars.step(this.tick);
   }
   /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */

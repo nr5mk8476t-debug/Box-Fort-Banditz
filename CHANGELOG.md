@@ -2,6 +2,43 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.5: Rivet's people: punchable staff, a ducking cashier, the manager's handsaw, customers off the street (2026-12-16)
+
+Blake's answers: customers are pedestrians "from the streets who sometimes just path in, browse a bit then exit";
+hitting staff is +1 star if seen; "If the manager sees you, he will chase you with a handsaw"; Rivet only first.
+
+- **Customers:** pedestrians who pop into Rivet now walk round its shelves, stop to look at two to four of them (5 to
+  12 seconds each) and walk out the way they came. Measured over a 35 minute match: 2.7 in the shop on average, 8 at
+  most, empty 10% of the time. Still nothing sent over the network: it is part of each pedestrian's day. They can be
+  hit and they take fright, as on the street.
+- **Every member of staff can be punched, in every shop,** at their post or mid-chase (before, only one who was
+  chasing). What they do when they get up depends on who they are:
+  - the SHOPKEEPER (and a guard or a yard hand) comes after whoever hit him for 7 seconds, empty hands or not, and
+    catching you puts you on the floor for a moment. One you floor in the middle of a chase has had enough;
+  - a keeper in a shop that calls the police (mid) calls it in: HEAT +1;
+  - DOREEN the cashier (new, Rivet's till) goes under the counter for 7 seconds, where nobody can reach her. She also
+    ducks for any theft the staff see and any punch within 14 m;
+  - MR. GRIMSHAW the manager (new, at the back of aisle 1, brown warehouse coat, handsaw always in his hand): if he
+    SEES a theft or a punch, or is hit himself, he comes with the saw, faster than you walk and slower than you
+    sprint, anywhere in his shop including the yard. Caught: on the floor for 1.6 s and your loot knocked away.
+    Punch him and he sits down, gets up and comes again (for whoever hit him). His rage lasts 16 seconds in all, or
+    until you leave his shop.
+- **+1 star if seen:** by another member of staff (in their sight, or within 2.6 m of them whichever way they face),
+  a pedestrian or a cop. Out of everyone's sight it costs nothing.
+- Fixed on the way: a car could start the match already driving through a pedestrian (it now starts stopped); staff
+  and cops on the move were invisible in the frame-exact test mode (`?clock=manual`: the wrong clock; normal play
+  was not affected); the joke board over Rivet's counter no longer hangs across EMPLOYEE OF THE MONTH.
+- Tests: `rb:test` 122 (yard) and 186 (city), 0 failures (7 new in `test/people.test.ts`; the trolley and car test
+  now picks a car with a clear road). e2e 64/64 and, at 110 ms, 65/65. `node tests/rb-people-shots.mjs` ALL OK
+  (11 checks); Rivet, streets and staff picture scripts ALL OK (`rb-staff-shots.mjs` had a stale check for the word
+  HEAT on the HUD, which has said WANTED since RB12: fixed).
+- Performance: working out the pedestrians' days at load 117 ms to 168 ms (node, this box). Rivet's heaviest view
+  635,717 triangles of 700,000 (was 623,759: two more staff and the customers); the roundabout from above 578,126
+  (was 583,600). Software rendering here: relative numbers only. Not measured: frame time on a real GPU.
+- Known: staff slow at each corner of their path (it was always so), so their real speed is about three quarters of
+  the number in `tune.ts`. Customers ignore the staff and each other. No reaction yet from customers to a THEFT.
+- Screenshots: `screenshots/rb22_5/`.
+
 ## RB22.4b: the source review's fixes (2026-12-16)
 
 Blake passed on a review of the RB22 code. Every claim in it was checked against the code first: all were true.

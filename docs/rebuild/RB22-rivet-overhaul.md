@@ -15,7 +15,8 @@ this before adding significant additional geometry"). "You have creative freedom
 | RB22.4 | Aim-based pickup, the info card, depletion until a restock, ownership tests | DONE |
 | RB22.3b | Rarity rolled per slot at restock; values re-tuned; the hardware loot list | DONE |
 | RB22.2 | The warehouse: walls, floor, ceiling, every department, the personality | DONE |
-| RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | then |
+| RB22.4b | A source review's nine findings, fixed | DONE |
+| RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | DONE |
 | RB22.6 | The forklift: the driver, the theft, driving, carrying | then |
 | RB22.7 | Multiplayer testing, measurements, polish, the twelve pictures and clips | last |
 
@@ -120,6 +121,36 @@ Blake pasted a review of the RB22.3b push (it says it was read, not played). Eac
 
 Open for Blake: the cabinet's odds and the four spanners' prices ($180, $360, $650, $1,200); whether the PA line
 should also bring the keeper running.
+
+## RB22.5: Rivet's people (2026-12-16)
+
+His answers: (1) customers: "Can we just have npcs from the streets who sometimes just path in, browse a bit then
+exit?" (2) hitting staff: +1 star if seen. (3) the manager: "If the manager sees you, he will chase you with a
+handsaw". (4) Rivet only first.
+
+| Who | Where | Punched | Sees a theft |
+|---|---|---|---|
+| The shopkeeper (keeper) | the trade counter | down 4 s, then after you for `STAFF.grudge` 7 s; caught = floored `shove` 0.9 s | chases, knocks it out of your hands (as before) |
+| DOREEN (cashier) | the till beside him | down, then under the counter | under the counter for `STAFF.duck` 7 s; she reports nothing |
+| MR. GRIMSHAW (manager) | the back of aisle 1, under his office | down, then after whoever hit him | the handsaw: `sawSpeed`, `sawGiveUp` 16 s of rage in all, caught = floored `sawDown` 1.6 s and loot knocked away |
+| The yard hand | the yard | as the shopkeeper, in the yard only | chases in the yard (as before) |
+| Customers (pedestrians) | walk in, browse, leave | floored 3.5 s, glare, the others hurry off | nothing yet |
+
+Rules, with their reasons:
+- A punch on staff is reported (+1) if another member of staff sees you (their sight cone, or within `STAFF.beside`
+  2.6 m whichever way they face: nobody misses it at arm's length), or a pedestrian near enough with a clear line, or
+  a cop. Otherwise it is free.
+- One floored in the MIDDLE of a chase doesn't come again (or a punch would start a loop). The manager is the
+  exception, and his rage is one budget of 16 seconds however often he is floored.
+- The manager goes for whoever hit him LAST.
+- The cashier can't be hit under the counter: that is what ducking is for.
+- In shops that call the police rather than chase (mid), a keeper who is punched calls it in when he gets up.
+- Customers: `CROWD.browse` (shop ids), `shelves`, `look`, `share` in `sim/crowd.ts`. The stops are the places the
+  plan says you stand to reach its loot, indoors only. Ways across the floor are the cops' `Nav.path`.
+
+Open for Blake: should customers react to a THEFT they see (gasp, point, tell the shopkeeper)? Should the manager be
+able to follow you out onto the pavement? Is 16 seconds of handsaw the right length? Spread staff roles and browsing
+customers to the other shops as they are redone?
 
 ## His answers (2026-12-14)
 1. Highlight: **C** (line + rim + shimmer). 2. Rarity belongs to the **kind**; slots roll a rarity at restock.

@@ -26,7 +26,11 @@ export interface ShopPlan {
   loot: LootSpot[];
   /** the centrepiece (also a loot spot) */
   centre: LootSpot; joke: string;
+  /** how high the joke's board hangs (m), where the usual 2.55 would cover something on the wall behind it */
+  jokeY?: number;
   keeper: Post; guard?: Post;
+  /** (RB22.5) someone on the till who DUCKS when there's trouble, and a manager who comes after you with a handsaw */
+  cashier?: Post; manager?: Post;
   /** (RB18) a second keeper who works the YARD: they watch and chase out there, the keeper indoors */
   hand?: Post;
   /** (RB19.1, Blake: "the mechanic should chase you") the hand comes after a thief himself, whatever the shop's class does besides */
