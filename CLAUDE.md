@@ -389,7 +389,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     A `fork` message (`ClientSession.fork`); event `fork` (off / stolen / back). The steering limit is in `main.ts`
     (`wheelYaw`). `test/fork.test.ts` (city only); `node tests/rb-fork-shots.mjs <dir>`; hooks `__rb.fork`,
     `forkOff`, `forkLoad`. The HUD's prompt is redrawn every 250 ms: a picture script must wait 20 frames to read it.
-    NEXT: RB22.7 (multiplayer pass, measurements, clips), then Blake's play. Never raise a budget to fit a feature.
+    RB22.7 (done): a second review's fixes and the measurements. `cartFits` / `cartRoomFor` in `gear.ts` is the ONE
+    rule for what a trolley, the chest or the forklift carries (loading, the prompt, `Sim.check`). `buyTrolley` sells
+    only the pool's trolleys (`Sim.trolleysLeft`). In the seat no worn gear applies (`gear &= DRIVING | LADEN`). The
+    forklift's body for walls is `FORK.discs` (`forkEase`, `forkBlocked` in `rules.ts`). `Sim.stepOff`. A seen theft
+    of the forklift = `report(p, 1, "fork", ...)`, once. Cops on their beats are sent 4 times a second
+    (`COP_BEAT_EVERY`; `StaffView.dur`). Staff routes: `way()` and `gridOf()` in `shopcheck.ts` (don't call `path` or
+    `makeGrid` in a match). `tools/net-report.ts`; `tests/rb-city-net.mjs` (two browsers on the city: needs both
+    servers); `test/wire.test.ts`. A test's own action `seq` must come from its `act()` helper, or later actions
+    are dropped as stale.
+  - **FROM RB23: FORT WARS and the winnable match.** Blake's brief: `docs/rebuild/RB23-brief.md`. THE SCHEDULE IS
+    `docs/rebuild/ROADMAP.md`: keep it up to date. Never raise a budget to fit a feature.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

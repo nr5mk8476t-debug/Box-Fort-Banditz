@@ -18,7 +18,7 @@ this before adding significant additional geometry"). "You have creative freedom
 | RB22.4b | A source review's nine findings, fixed | DONE |
 | RB22.5 | Shopkeeper, cashier, customers, manager: punchable, each with their own reaction | DONE |
 | RB22.6 | The forklift: the driver, the theft, driving, carrying | DONE (a first version for his play) |
-| RB22.7 | Multiplayer testing, measurements, polish, the twelve pictures and clips | last |
+| RB22.7 | The second review, measurements, the two-browser city check | DONE: see the CHANGELOG and `ROADMAP.md` |
 
 ## RB22.1: what the audit found
 **Where the roundabout view's 698,874 triangles went** (`node tests/rb-cost.mjs`, a new tool that lists any view mesh

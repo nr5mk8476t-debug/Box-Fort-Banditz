@@ -11,7 +11,7 @@ const page = await (await browser.newContext({ viewport: { width: 1600, height: 
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 let ok = true; const check = (what, good, got) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}${good || got === undefined ? "" : ": " + JSON.stringify(got)}`); if (!good) ok = false; };
 const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => window.__rb.advance(x), t);
-await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&night=0&name=Blake`);
+await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&night=${process.env.NIGHT ? 1 : 0}&name=Blake`);
 await page.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 });
 await adv(20);
 const site = await ev(() => window.__rb.shopSite("rivet")), P = (u, v) => [site.x0 + u * site.ux + v * site.vx, site.z0 + u * site.uz + v * site.vz];

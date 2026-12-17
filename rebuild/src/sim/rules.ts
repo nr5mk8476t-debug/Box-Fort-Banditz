@@ -31,15 +31,47 @@ function blockedAt(arena: ArenaLayout, x: number, y: number, z: number): boolean
   }
   return false;
 }
-/** would the forklift's body overlap a wall here? */
-function wide(arena: ArenaLayout, x: number, y: number, z: number): boolean {
-  const r = FORK.r, cy = y + 0.9;
-  for (const b of nearBoxes(arena, x, z, r + 0.5)) {
-    if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
-    const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
-    if (dx * dx + dz * dz < r * r) return true;
+/** is any of the forklift's discs in a wall, with its middle here and pointing this way? */
+export function forkBlocked(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, slack = 0): boolean {
+  const r = FORK.r - slack, cy = y + 0.9, sx = Math.sin(yaw), sz = Math.cos(yaw);
+  for (const off of FORK.discs) {
+    const cx = x + sx * off, cz = z + sz * off;
+    for (const b of nearBoxes(arena, cx, cz, r + 0.5)) {
+      if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+      const dx = Math.max(Math.abs(cx - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(cz - b.z) - b.d / 2, 0);
+      if (dx * dx + dz * dz < r * r) return true;
+    }
   }
   return false;
+}
+function forkEase(s: MoveState, arena: ArenaLayout, yaw: number, x0: number, z0: number) {
+  const r = FORK.r, cy = s.y + 0.9, sx = Math.sin(yaw), sz = Math.cos(yaw);
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const off of FORK.discs) {
+      const cx = s.x + sx * off, cz = s.z + sz * off;
+      for (const b of nearBoxes(arena, cx, cz, r + 0.5)) {
+        if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+        const ax = Math.abs(cx - b.x) - b.w / 2, az = Math.abs(cz - b.z) - b.d / 2;
+        let nx = 0, nz = 0, push = 0;
+        if (ax <= 0 && az <= 0) { // the disc's middle is INSIDE the box: out by the nearer face
+          if (ax > az) { nx = cx >= b.x ? 1 : -1; push = r - ax; } else { nz = cz >= b.z ? 1 : -1; push = r - az; }
+        } else {
+          const dx = Math.max(ax, 0) * (cx >= b.x ? 1 : -1), dz = Math.max(az, 0) * (cz >= b.z ? 1 : -1), d = Math.sqrt(dx * dx + dz * dz);
+          if (d >= r) continue;
+          nx = dx / d; nz = dz / d; push = r - d;
+        }
+        push = Math.min(push, 0.35); // (a step at a time: never thrown across the room)
+        if (blockedAt(arena, s.x + nx * push, s.y, s.z + nz * push)) continue;
+        s.x += nx * push; s.z += nz * push; moved = true;
+        const into = s.vx * nx + s.vz * nz;
+        if (into < 0) { s.vx -= nx * into; s.vz -= nz * into; }
+      }
+    }
+    if (!moved) return;
+  }
+  // (still in something after three goes, as in a corner tighter than it is long: this step doesn't happen)
+  if (forkBlocked(arena, s.x, s.y, s.z, yaw, 0.04) && !forkBlocked(arena, x0, s.y, z0, yaw, 0.04)) { s.x = x0; s.z = z0; s.vx = s.vz = 0; }
 }
 /** `solids`: the trolleys in your way (not the one you push). You're eased out of them: the host and your own machine agree, since both know where they stand. */
 export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0, solids: Solid[] = NO_SOLIDS): StepEvent {
@@ -51,7 +83,12 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   if (pushing && (inp.jump || inp.crouch || inp.dodge)) inp = { ...inp, jump: false, crouch: false, dodge: false };
   // DRIVING THE FORKLIFT (RB22.6): it goes where it points (no sidestep, no sprint, no jumping about), slower backwards
   const driving = (gear & DRIVING) !== 0, x0 = s.x, z0 = s.z;
-  if (driving) inp = { ...inp, mx: 0, mz: inp.mz < 0 ? inp.mz * FORK.reverse : inp.mz, sprint: false, jump: false, crouch: false, dodge: false };
+  if (driving) {
+    inp = { ...inp, mx: 0, mz: inp.mz < 0 ? inp.mz * FORK.reverse : inp.mz, sprint: false, jump: false, crouch: false, dodge: false };
+    // (RB22.7, the review: roller skates made it coast 5 m after you let go) What you WEAR is for your own feet.
+    // In the seat none of it applies: not the skates, the shoes, the springs nor the pads. You still have it on.
+    gear &= DRIVING | LADEN;
+  }
 
   // THE FLOP: sprint + crouch before you're up to slide speed. Short, silly, and it still gets you under things.
   const crouchPressed = inp.crouch && !s.crouchLatch;
@@ -73,13 +110,10 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   if (driving) { s.carryMul = FORK.speed * (gear & LADEN ? FORK.laden : 1) * (soft(s.x, s.z) ? FORK.soft : 1); s.carryHeavy = false; }
   stepMovement(s, inp, arena);
   s.carryMul = carry0; s.carryHeavy = heavy0;
-  // ITS WIDTH: where a body fits, a forklift may not. It keeps whichever of this step's two moves still fits.
-  if (driving && wide(arena, s.x, s.y, s.z)) {
-    if (!wide(arena, s.x, s.y, z0)) { s.z = z0; s.vz = 0; }
-    else if (!wide(arena, x0, s.y, s.z)) { s.x = x0; s.vx = 0; }
-    else if (!wide(arena, x0, s.y, z0)) { s.x = x0; s.z = z0; s.vx = s.vz = 0; }
-    // (already somewhere too tight, as when you climb on beside a wall: let it drive out)
-  }
+  // ITS BODY (RB22.7): four discs along its length, turned the way it points. Where one of them is in a wall the
+  // whole machine is eased out of it, so it can't drive its forks or its tail through one, and turning beside a wall
+  // pushes it away from the wall instead of through it. Never eased to where YOU wouldn't fit.
+  if (driving) forkEase(s, arena, inp.yaw, x0, z0);
   // A TROLLEY IN THE WAY (Blake: "make it solid"): you can't walk through it, though you can jump it
   if (solids.length && s.y < TROLLEY.over) for (const t of solids) {
     const dx = s.x - t.x, dz = s.z - t.z, d2 = dx * dx + dz * dz, min = PLAYER.radius + (t.r ?? TROLLEY.r);

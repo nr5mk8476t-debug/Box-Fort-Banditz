@@ -13,6 +13,8 @@ const ALL_CARS = Array.from({ length: CAR_COUNT }, (_, i) => i);
 
 /** send the world every this many ticks (3 = 20 times a second) */
 export const SNAP_EVERY = 3;
+/** a cop walking his beat is sent every this many snapshots (4 times a second) */
+const COP_BEAT_EVERY = 5;
 /** how long a player who lost their connection keeps their seat, place and cash (seconds) */
 export const SEAT_HOLD_S = 120;
 
@@ -66,6 +68,7 @@ export class HostSession {
   private holdTicks: number;
   private cartSent = 0;
   private forkSent = 0;
+  private copBeatSent = 0;
   private hoistSent = 0;
   private spotSent = 1;
   private staffSent = 0;
@@ -196,7 +199,12 @@ export class HostSession {
       // the shopping trolleys: when one changes hands, load or state, while one is moving, and all of them each second
       { const ts = sim.trolleys.filter((t) => t.state !== 0 && (everything || sim.cartRev !== this.cartSent || t.moved > this.staffSent));
         if (ts.length || sim.cartRev !== this.cartSent) { this.cartSent = sim.cartRev; this.all({ t: "trolleys", c: ts.map((t) => [t.id, t.state, r2(t.x), r2(t.z), r2(t.yaw), t.pusher, r2(t.y), ...t.load]) }); } }
-      const cops = sim.cops.list.filter((c) => everything || c.moved > this.staffSent);
+      // (RB22.7: measured, the eight cops walking their beats were 4.6 of the 12.7 kB/s every player is sent, twenty
+      //  times a second for a stroll. A cop ON HIS BEAT is now sent four times a second and glided between; one who
+      //  is after somebody, or doing anything else, is sent every time as before.)
+      const beat = sim.tick % (SNAP_EVERY * COP_BEAT_EVERY) === 0;
+      const cops = sim.cops.list.filter((c) => everything || (c.mode === 0 ? beat && c.moved > this.copBeatSent : c.moved > this.staffSent));
+      if (beat) this.copBeatSent = sim.tick;
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
       // the police cars: on patrol a car's place comes from the clock (told once); off its beat, where it is
       { const pc = sim.squad.cars.filter((c) => everything || c.moved > this.staffSent);

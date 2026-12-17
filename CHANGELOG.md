@@ -2,6 +2,61 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB22.7: the second review's fixes, measurements, a two-browser city check (2026-12-17)
+
+Blake's new brief (`docs/rebuild/RB23-brief.md`; the schedule is `docs/rebuild/ROADMAP.md`) opens with a second
+source review. Each of its findings was checked against the code first. All were real.
+
+- **You could buy KEV's forklift for $300.** With the three shopping trolleys out, the fourth purchase picked the
+  forklift (it waits in the same list). Only the pool's own trolleys can be sold now; the shop's stock each morning is
+  what RITA really has left (0 once all three are out), and nobody is charged for nothing. Tested over six mornings
+  with two players pressing at once: three trolleys, $900, never the forklift or the tool chest.
+- **Roller skates made the forklift coast** (5 m after letting go, against 0.75 m). In the seat nothing you wear
+  applies: skates, shoes, springs, pads. You keep them on for when you get off.
+- **A correctly loaded forklift failed the match's own check** ("trolley 5 is overloaded"). Loading, the prompt and
+  the check now ask ONE rule (`cartFits`): a trolley and the tool chest take 1 heavy + 3 hand-sized; the forklift 1 big
+  (heavy or dragged) + 4. A thing listed twice is caught too.
+- **Its body for walls was one disc in the middle.** It is four discs along its length now (the counterweight, the
+  cab, the mast, the fork tips), turned with it, and eased out of anything they touch. A 3,000-step random drive
+  round Rivet's hall and yard from five places: no disc more than 0.26 m into a wall (pressed in by turning on the
+  spot, then eased out), never stuck.
+- **Nobody is knocked down through a wall** by a driven forklift (a wall check between it and whoever it would hit).
+- **Getting on and off.** As you press R your view swings to the way the forklift points, so it doesn't spin round to
+  face where you were looking. Getting off stands you beside it, on the side with room (then behind, then in front),
+  clear of walls, players, loads and other things on wheels; before, you were left standing inside it.
+- **Stealing it where you're seen is one star** (the shop's staff, a pedestrian or a cop; KEV on the floor doesn't
+  count). Unseen it is free. It counts once a theft: getting off and on, or taking it from the thief, adds nothing.
+  The shop's PA: "ATTENTION CUSTOMERS. WHOEVER HAS TAKEN THE FORKLIFT IS REMINDED THAT WE DO NOT OFFER A VEHICLE
+  RENTAL SERVICE." If MR. GRIMSHAW sees it, he comes with the saw.
+- **Prompts agree with the host:** the R prompt for a trolley, the chest or the forklift now applies the host's own
+  tests (not through a wall, not from a floor up, room by the shared rule).
+- The forklift is heard: a chug that quickens with speed, a beep when it backs up (worked out on each machine).
+
+Measured (four players, 110 ms link, the test harness: `BFB_MAP=city npx tsx tools/net-report.ts` from `rebuild/`):
+
+| | before | after |
+|---|---|---|
+| sent to each player, standing still | 12.7 kB/s | 9.1 kB/s |
+| the same, one driving the forklift | 13.9 kB/s | 10.5 kB/s |
+| host's worst tick, staff chasing in Rivet | 18.5 ms | 2.5 ms |
+| a staff route across Rivet | 4.2 ms | 0.3 ms |
+
+- The eight cops walking their beats were 4.6 kB/s of that, sent twenty times a second: a cop on his beat is sent
+  four times a second now and glided between; one who is after somebody is still sent every time.
+- Staff found their way with the floorplan checker's search (every square, two fresh arrays a call) and made each
+  shop's grid in the middle of the first chase there (12.6 ms in Rivet). They use an A* now (`way`), and every grid is
+  made once when the match is made (about 0.12 s, once).
+- `tests/rb-city-net.mjs`: two real browsers on the CITY (host and a friend over WebRTC). The friend's screen shows
+  the shopkeeper floored, the cashier ducking, the forklift stopped, stolen, driven and loaded, and the friend can
+  take it. 21 of 21 at normal speed and at 110 ms. In a browser each player was sent 12.4 to 13.3 kB/s (budget 30).
+- Tests: `rb:test` 123 (yard) and 202 (city), 0 failures (6 new in `fork.test.ts`, 2 in the new `wire.test.ts`).
+  e2e 64/64 and, at 110 ms, 65/65. Forklift pictures ALL OK by day and by night.
+- Performance: nothing drawn changed. Software rendering on this box: frame rates are not real ones (two city pages
+  ran at 4 to 7 frames a second here).
+- Not done from the review: a smooth animated climb into the seat (the view turns at once; your place is corrected
+  to the seat over a few frames); KEV chasing a stolen forklift down the street.
+- Screenshots: `screenshots/rb22_7/`.
+
 ## RB22.6: the forklift you can steal (2026-12-16)
 
 Blake's calls: punch the driver out, then climb on; a bit faster than a walk; one big thing on the forks and smaller

@@ -106,8 +106,9 @@ export const FORK = {
   /** its speed as a multiple of your walk (6.67 m/s): about 8 m/s (Blake: "a bit faster than a walk"); with a big
    *  thing on the forks; on grass and dirt; in reverse */
   speed: 1.2, laden: 0.85, soft: 0.65, reverse: 0.5,
-  /** how wide it is for fitting past walls (m, radius): it won't go down a shop aisle or through an ordinary door */
-  r: 0.72,
+  /** its body for WALLS: discs of this radius at these places along its length (m ahead of its middle: the
+   *  counterweight, the cab, the mast, the fork tips). 1.16 m wide and 2.5 m long, turned with it. */
+  r: 0.58, discs: [-0.7, 0, 0.7, 1.25],
   /** what a WALKER bumps into: two discs along its length, this far either side of its middle and this big */
   ends: 0.58, endR: 0.6,
   /** the wheel: how fast it turns with the mouse, and with A and D (radians a second) */
@@ -122,6 +123,17 @@ export const FORK = {
   /** where things ride, as [across, up, ahead]: the forks, then the four corners of the roof */
   seats: [[0, 0.5, 1.2], [-0.28, 2.06, 0.26], [0.28, 2.06, 0.26], [-0.28, 2.06, -0.34], [0.28, 2.06, -0.34]] as [number, number, number][],
 };
+/** What a thing with wheels may carry: [big things (two-handed, or the kind you drag), hand-sized things], and
+ *  whether a dragged thing counts as big. ONE rule for loading, for the prompt and for the match's own check. */
+export function cartRoomFor(t: { fork?: boolean }): { big: number; hands: number; drag: boolean } {
+  return t.fork ? { big: FORK.big, hands: FORK.hands, drag: true } : { big: TROLLEY.heave, hands: TROLLEY.hands, drag: false };
+}
+/** does a thing of this carry tier fit, given the tiers already aboard? */
+export function cartFits(t: { fork?: boolean }, aboard: string[], carry: string): boolean {
+  const cap = cartRoomFor(t), big = (c: string) => c === "heave" || (cap.drag && c === "drag");
+  if (carry === "hands") return aboard.filter((c) => c === "hands").length < cap.hands;
+  return big(carry) && aboard.filter(big).length < cap.big;
+}
 /** the forklift as the two discs a walker can't walk into */
 export function forkSolids(t: { x: number; z: number; yaw: number }, out: { x: number; z: number; r?: number }[]) {
   const sx = Math.sin(t.yaw) * FORK.ends, sz = Math.cos(t.yaw) * FORK.ends;

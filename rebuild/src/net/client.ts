@@ -28,7 +28,7 @@ export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
 export interface Inventory { /** the trolley whose handle you have (0 = none) */ push: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
-export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number }
+export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
 export class ClientSession {
   status: "hello" | "live" | "full" | "closed" = "hello";
@@ -150,7 +150,7 @@ export class ClientSession {
       this.resolid();
     }
     else if (m.t === "wanted") this.wanted = m.w;
-    else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at: this.now() }); } }
+    else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id), at = this.now(); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at, dur: old ? Math.max(50, Math.min(300, at - old.at)) : 50 }); } }
     else if (m.t === "cars") this.traffic.hear(m.c as number[][]);
     else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now() }); } }
     else if (m.t === "staff") {

@@ -318,6 +318,9 @@ export const sfx = {
   splat(gain = 1) { noise(0.3, 0.28 * gain, 500, 0, 0.6); blip(80, 0.3, "sine", 0.25 * gain, 40); blip(300, 0.45, "square", 0.08 * gain, 900, 0.05); blip(500, 0.7, "sine", 0.1 * gain, 1700, 0.15); [1568, 1318, 1568, 1318].forEach((f, i) => blip(f, 0.08, "triangle", 0.05 * gain, undefined, 0.9 + i * 0.1)); },
   respawn() { [392, 523, 659].forEach((f, i) => blip(f, 0.1, "triangle", 0.09, undefined, i * 0.07)); },
   honk(gain = 1) { blip(370, 0.35, "square", 0.08 * gain); blip(440, 0.35, "square", 0.06 * gain); },
+  /** (RB22.7) the forklift: its chug (higher the faster it goes), and the beep of it backing up */
+  chug(gain = 1, rate = 1) { noise(0.16, 0.05 * gain, 180 * rate, 0, 0.8); blip(58 * rate, 0.15, "sawtooth", 0.035 * gain, 66 * rate); },
+  beep(gain = 1) { blip(1320, 0.2, "square", 0.045 * gain); },
   engine(gain = 1) { noise(0.38, 0.07 * gain, 220, 0, 0.8); blip(70, 0.35, "sawtooth", 0.03 * gain, 75); },
   bigShot() { [784, 988, 1175, 1568].forEach((f, i) => blip(f, 0.12, "square", 0.08, undefined, i * 0.07)); noise(0.1, 0.06, 5000, 0.3); blip(2093, 0.25, "triangle", 0.08, undefined, 0.35); },
   // ---- Phase 4: police + jail

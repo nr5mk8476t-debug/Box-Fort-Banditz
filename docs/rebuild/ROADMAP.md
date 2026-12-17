@@ -1,0 +1,69 @@
+# Box Fort Banditz: the roadmap from RB22.7
+
+Blake's brief of 2026-12-17 ("RB22.7 onwards: bug fixes, Fort Wars, competitive progression and the complete
+gameplay loop") is summarised in `RB23-brief.md`. He asked me to own the schedule and keep this file up to date.
+Newest state first; each stage gets its own doc when it starts.
+
+**The objective:** "a complete, playable and winnable multiplayer match" that his friends replay after work.
+The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → Defend → Repeat.**
+
+## Where things stand
+
+| Stage | What | State |
+|---|---|---|
+| RB22.7 | The second review's eight findings; wire and host measurements; the two-browser city check | DONE (2026-12-17) |
+| RB23.0 | **A first winnable match** (my addition, see below) | NEXT, after his answers |
+| RB23.1 | Fort architecture: six levels, shown as a comparison sheet BEFORE the detail | then |
+| RB23.2 | Banking by standing in your fort (10 s), physical storage on display | then |
+| RB23.3 | Fort upgrades, secure storage (the safe), upgrade costs from an economy simulation | then |
+| RB24.1 | The round: day 5 min, night 3 min, preparation 2 min; countdown start; warnings | (its clock arrives in RB23.0) |
+| RB24.2 | Night robberies of forts (5 s to lift a thing; the owner can win it back) | then |
+| RB24.3 | Preparation phase, the round summary and its silly awards | then |
+| RB25.1 | Crafting and equipment slots (from what RITA sells now) | then |
+| RB25.2 | Fort traps (a first four) | then |
+| RB26.1 | The citywide WANTED item | then |
+| RB26.2 | Random events (one or two a round) | then |
+| RB26.3 | Aura and bought challenges | then |
+| RB27 | The mayoral campaign and the win | then |
+| RB28 | More city and businesses | last |
+
+## What I would change in his order, and why
+
+1. **A winnable match first (RB23.0), before the fort art.** His own suggestion: "an early, simplified playable match
+   with a temporary victory condition". Everything else (how long a round should be, what things should cost, whether
+   raids are fun) can only be tuned once four people can play a match to an end. RB23.0 is small because most of it
+   exists: the host's clock, banking, selling, salvage, the BUY stall. It needs the three phases on the host's clock
+   (with the countdown start and the 60 / 30 / 10 s warnings), standing-in-your-fort banking, a scoreboard and a
+   temporary way to win. Fort levels then land INTO a game that already ends.
+2. **The round clock moves from RB24.1 to RB23.0**, for the same reason. RB24.1 keeps the polish (the evening
+   transition, music, ready-up).
+3. **Costs come from a simulation, not a table.** His proposed upgrade costs are a starting point. Before RB23.3 I
+   will run the economy tool he asks for (1, 2 and 4 players sharing the SAME shelves, emptied shelves, raids, cash
+   against salvage) and show him what a round really yields.
+4. **Traps before crafting is tempting but waits**: traps need raids (RB24.2) to mean anything, and crafting needs
+   materials to have a second use (RB23.3 is their first).
+
+## Things in the brief that touch what exists (decisions to confirm with him)
+
+- **Banking** today is one press of E on your mat. The brief makes it ten seconds stood in your fort, with a bar, and
+  includes what is on your trolley or forklift. A forklift is 2.5 m long: each fort needs a marked bay it can back
+  into (checked in RB23.2).
+- **The clock** today is day 180 s + night 90 s, and shops restock every morning. The brief's round is 5 + 3 + 2
+  minutes. A 30 to 45 minute match is then three or four rounds: not enough rounds to climb six fort levels and run a
+  campaign unless levels are cheap or the match is longer. This is the first thing the economy simulation must answer.
+- **Staff, cops and heat carry across phases?** In preparation "hostile player interactions" are off; I will also
+  stand the police down and clear stars at the start of preparation unless he says otherwise.
+- **Six fort levels x four plots** must hold the budgets. The roundabout from above is 578k of 700k triangles today,
+  and all four forts are in that view. A level-6 fort gets a triangle allowance (to be set in RB23.1, about 6k each)
+  and one or two draws.
+
+## Standing rules for every stage (his Part 14 and 15)
+
+- Budgets stay 250 draws and 700,000 triangles and are never raised to fit a feature. Every report says what was
+  measured and that this box renders in software.
+- The host decides; every ownership change is checked; nothing is duplicated; joining late and dropping out mid-action
+  are tested.
+- Before a major system: what exists, what is reused, the design, the cost, questions for Blake, how "done" is
+  measured. Commit tested work often. Real screenshots; clips where they can be made (`tests/rb-clips.mjs`).
+- Tools that now exist for this: `rebuild/tools/net-report.ts` (wire bytes by message, host tick time),
+  `tests/rb-city-net.mjs` (two browsers on the city), `tests/rb-cost.mjs` (a view's cost mesh by mesh).

@@ -94,6 +94,56 @@ export function path(g: Grid, a: number, b: number, r: number, avoid?: { u: numb
   return { ok: true, length: dist[b] * CELL, width, cells };
 }
 
+// ---- for the MATCH (RB22.7). `path` above was written for checking a floorplan once: it looks at every square nearer
+// than the goal and makes two arrays the size of the shop each time. Staff chasing somebody ask for a way several
+// times a second: measured in RIVET (85 thousand squares), 4.2 ms a call and 12.6 ms to make the grid the first time.
+const GRIDS = new WeakMap<ShopPlan, Grid>();
+/** a plan's grid, made once however many matches use it */
+export function gridOf(p: ShopPlan): Grid { let g = GRIDS.get(p); if (!g) { g = makeGrid(p); GRIDS.set(p, g); } return g; }
+let wG = new Float32Array(0), wFrom = new Int32Array(0), wStamp = new Uint32Array(0), wDone = new Uint32Array(0), wGen = 0;
+const wHeap: number[] = [], wF: number[] = [];
+/** A way from a to b for a body of radius `r`, found by heading for b (A*). The same squares are open as in `path`
+ *  (with `endSlack`, the last stretch to the goal may be as tight as a body). Returns the squares, or null. */
+export function way(g: Grid, a: number, b: number, r: number, endSlack = 0): number[] | null {
+  const n = g.w * g.h, w = g.w;
+  if (wG.length < n) { wG = new Float32Array(n); wFrom = new Int32Array(n); wStamp = new Uint32Array(n); wDone = new Uint32Array(n); wGen = 0; }
+  const gen = ++wGen, bi = b % w, bj = (b / w) | 0, slack2 = endSlack * endSlack, tight = BODY + 0.04, clear = g.clear;
+  const ok = (k: number): boolean => {
+    if (clear[k] >= r) return true;
+    if (!endSlack || clear[k] < tight) return false;
+    const du = ((k % w) - bi) * CELL, dv = (((k / w) | 0) - bj) * CELL;
+    return du * du + dv * dv <= slack2;
+  };
+  if (!ok(a) || !ok(b)) return null;
+  const h = (k: number) => { const di = Math.abs((k % w) - bi), dj = Math.abs(((k / w) | 0) - bj); return Math.max(di, dj) + 0.4142 * Math.min(di, dj); };
+  const heap = wHeap, f = wF; heap.length = 0; f.length = 0;
+  const push = (k: number, fk: number) => { let c = heap.length; heap.push(k); f.push(fk); while (c > 0) { const p = (c - 1) >> 1; if (f[p] <= f[c]) break; const tk = heap[p], tf = f[p]; heap[p] = heap[c]; f[p] = f[c]; heap[c] = tk; f[c] = tf; c = p; } };
+  const pop = (): number => { const top = heap[0], lk = heap.pop()!, lf = f.pop()!; if (heap.length) { heap[0] = lk; f[0] = lf; let c = 0; for (;;) { const l = c * 2 + 1, rr = l + 1; let m = c; if (l < heap.length && f[l] < f[m]) m = l; if (rr < heap.length && f[rr] < f[m]) m = rr; if (m === c) break; const tk = heap[m], tf = f[m]; heap[m] = heap[c]; f[m] = f[c]; heap[c] = tk; f[c] = tf; c = m; } } return top; };
+  wStamp[a] = gen; wG[a] = 0; wFrom[a] = -1; push(a, h(a));
+  let found = false;
+  while (heap.length) {
+    const k = pop();
+    if (k === b) { found = true; break; }
+    if (wDone[k] === gen) continue;
+    wDone[k] = gen;
+    const i = k % w, j = (k / w) | 0, gk = wG[k];
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= w || nj >= g.h) continue;
+      const q = nj * w + ni;
+      if (wDone[q] === gen || !ok(q)) continue;
+      const ng = gk + (di && dj ? 1.4142 : 1);
+      if (wStamp[q] === gen && ng >= wG[q]) continue;
+      wStamp[q] = gen; wG[q] = ng; wFrom[q] = k; push(q, ng + h(q));
+    }
+  }
+  if (!found) return null;
+  const cells: number[] = [];
+  for (let k = b; k !== -1; k = wFrom[k]) cells.push(k);
+  return cells.reverse();
+}
+
 /** The WIDEST way from a to b: the largest body that can make it, and that route. */
 export function widest(g: Grid, a: number, b: number, endSlack = 0): Route {
   let lo = 0.15, hi = 3, best: Route = path(g, a, b, lo, undefined, endSlack);

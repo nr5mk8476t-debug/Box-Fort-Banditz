@@ -21,7 +21,7 @@ import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld, toYaw } from "./shops.js";
 import { timeOfDay } from "./clock.js";
-import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids } from "./gear.js";
+import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
@@ -151,7 +151,7 @@ export type SimEvent =
   | { t: "lockr"; p: number; r: "guard" | "solved" }
   /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
   | { t: "scare"; ids: number[]; tick: number }
-  | { t: "seen"; p: number; why: "hit" | "rob"; by: "cop" | "walker" | "staff" }
+  | { t: "seen"; p: number; why: "hit" | "rob" | "fork"; by: "cop" | "walker" | "staff" }
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
@@ -369,7 +369,7 @@ export class Sim {
   /** (the staff's `shove`) */
   shove(slot: number, secs: number): boolean { const p = this.players.get(slot); return !!p && this.knock(p, secs); }
   /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
-  private report(p: SimPlayer, heat: number, why: "hit" | "rob", by: "cop" | "walker" | "staff") {
+  private report(p: SimPlayer, heat: number, why: "hit" | "rob" | "fork", by: "cop" | "walker" | "staff") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
     p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
     p.heat = Math.min(COPS.heatMax, p.heat + heat); p.invRev++;
@@ -695,17 +695,8 @@ export class Sim {
   private cartOf(p: SimPlayer): Trolley | undefined { return p.pushing ? this.trolleys[p.pushing - 1] : undefined; }
   /** Is there room in this trolley for a thing of this kind: one heavy thing, three hand-sized? */
   room(t: Trolley, kind: number): boolean {
-    const c = LOOT[kind].carry;
-    if (t.fork) { // (RB22.6) the forklift: one BIG thing (two-handed or dragged) on the forks, four hand-sized on the roof
-      if (t.state !== 1 || c === "pocket") return false;
-      const big = c !== "hands"; let k = 0;
-      for (const id of t.load) if ((LOOT[this.item(id)!.kind].carry !== "hands") === big) k++;
-      return k < (big ? FORK.big : FORK.hands);
-    }
-    if (t.state !== 1 || (c !== "hands" && c !== "heave")) return false;
-    let n = 0;
-    for (const id of t.load) if (LOOT[this.item(id)!.kind].carry === c) n++;
-    return n < (c === "heave" ? TROLLEY.heave : TROLLEY.hands);
+    // (RB22.7: `cartFits` in gear.ts is the ONE rule: loading, the prompt on screen and `check()` all ask it)
+    return t.state === 1 && cartFits(t, t.load.map((id) => LOOT[this.item(id)!.kind].carry), LOOT[kind].carry);
   }
   /** put everything in the basket where it sits */
   private seat(t: Trolley) {
@@ -733,6 +724,24 @@ export class Sim {
     if (!t) return;
     t.pusher = -1; t.moved = this.tick; p.pushing = 0; p.invRev++; this.cartRev++;
   }
+  /** (RB22.7) Off the forklift: you are stood beside it, on whichever side has room for you (then behind it, then in
+   *  front), clear of walls, of other players and of anything else on wheels. With nowhere to stand you stay in the
+   *  seat's place and walk out. Without this you were left standing INSIDE it and shoved out by its own solid. */
+  private stepOff(p: SimPlayer, t: Trolley) {
+    const m = p.move, sx = Math.sin(t.yaw), sz = Math.cos(t.yaw), R = PLAYER.radius + 0.06;
+    const spots: [number, number][] = [[sz * 1.25, -sx * 1.25], [-sz * 1.25, sx * 1.25], [-sx * 2.0, -sz * 2.0], [sx * 2.4, sz * 2.4]];
+    for (const [dx, dz] of spots) {
+      const x = t.x + dx, z = t.z + dz;
+      if (!clearOf(this.arena, x, m.y + 0.9, z, R) || walled(this.arena, t.x, t.z, x, z, m.y + 0.9)) continue;
+      let free = true;
+      for (const o of this.players.values()) if (o !== p && o.connected && Math.hypot(o.move.x - x, o.move.z - z) < PLAYER.radius * 2) free = false;
+      for (const c of this.trolleys) if (c !== t && c.state !== 0 && Math.hypot(c.x - x, c.z - z) < (c.r ?? TROLLEY.r) + R) free = false;
+      for (const id of t.load) { const it = this.item(id)!; if (Math.hypot(it.x - x, it.z - z) < 0.5 && it.y < 1.6) free = false; }
+      if (!free) continue;
+      m.x = x; m.z = z; m.vx = m.vz = 0;
+      return;
+    }
+  }
   /** Over it goes (a punch, a car): its pusher staggers, everything in it spills, and it lies there a while. */
   private tip(t: Trolley, by: number, vx = 0, vz = 0): boolean {
     if (t.state !== 1) return false;
@@ -750,7 +759,7 @@ export class Sim {
   }
   /** R: let go of the handle; or, by a trolley, put what you hold in it; or, hands empty, take its handle. Anyone's trolley: there are no owners. */
   private push(p: SimPlayer) {
-    if (p.pushing) { this.letGo(p); return; }
+    if (p.pushing) { const was = this.cartOf(p); this.letGo(p); if (was?.fork) this.stepOff(p, was); return; }
     const m = p.move;
     if (m.knockT > 0 || p.jailT > 0 || m.slideT > 0 || m.mantleT > 0 || m.y > TROLLEY.step) return;
     let best: Trolley | null = null, bd = Infinity;
@@ -774,7 +783,17 @@ export class Sim {
     best.pusher = p.slot; p.pushing = best.id; p.invRev++; this.cartRev++;
     if (best.fork) { // (RB22.6) up into the seat: you are where it is, facing the way it faces
       m.x = best.x; m.z = best.z; m.vx = m.vz = 0; best.moved = this.tick;
-      if (this.fork.mode === 1) { this.fork.mode = 2; this.fork.rev++; this.events.push({ t: "fork", how: "stolen", by: p.slot }); }
+      if (this.fork.mode === 1) {
+        this.fork.mode = 2; this.fork.rev++; this.events.push({ t: "fork", how: "stolen", by: p.slot });
+        // (RB22.7, Blake: "Stealing the forklift while witnessed generates wanted heat. Stealing it unseen allows the
+        //  player to escape unnoticed.") Seen by the shop's staff (KEV, on the floor, doesn't count), a pedestrian or a
+        //  cop: one star. It happens once a theft: getting off and on again, or taking it from the thief, is free.
+        const staffSaw = this.driver ? this.staff.trouble(this, this.driver.shop, p.slot, best.x, best.z, this.driver) : false;
+        let walker = false;
+        if (MAP === "city") for (let j = 0; j < CROWD_COUNT && !walker; j++) { const o = this.crowd.at(j, this.tick, this.walker); walker = !o.down && Math.hypot(o.x - m.x, o.z - m.z) < CROWD.witness && !walled(this.arena, o.x, o.z, m.x, m.z, 1.3); }
+        const cop = this.cops.anySees(this, p);
+        if (staffSaw || walker || cop >= 0) this.report(p, 1, "fork", cop >= 0 ? "cop" : staffSaw ? "staff" : "walker");
+      }
     }
     if (best.chest && best.load.length) this.staff.took(this, p.slot, best.load[0]); // (wheeling the shop's tools out: the staff may see it)
   }
@@ -782,7 +801,9 @@ export class Sim {
   private buyTrolley(p: SimPlayer) {
     const pad = YARD.buyPad, k = SHOP_SIZE, m = p.move;
     if (!pad || !inRing(m, pad) || p.jailT > 0 || p.pushing || m.knockT > 0 || this.stock[k] <= 0 || p.cash < TROLLEY.price) return;
-    const t = this.trolleys.find((x) => x.state === 0);
+    // (RB22.7, the review: with the three trolleys out, the FOURTH purchase found the forklift, which waits in the same
+    //  list with its state at 0 while KEV drives it, and sold it for $300.) Only the pool's own trolleys are for sale.
+    const t = this.trolleys.find((x) => x.state === 0 && x.id <= TROLLEY.pool && !x.fork && !x.chest);
     if (!t) return;
     p.cash -= TROLLEY.price; p.spent += TROLLEY.price; p.invRev++; this.stock[k]--; this.shopRev++;
     const o = trolleySpot(this.arena, m.x, m.y, m.z, m.yaw);
@@ -791,6 +812,8 @@ export class Sim {
     if (!p.held) { this.unclaim(p); t.pusher = p.slot; p.pushing = t.id; }
     this.events.push({ t: "buy", by: p.slot, gear: k });
   }
+  /** how many shopping trolleys RITA still has to sell (the pool's, not yet in the world) */
+  trolleysLeft(): number { let n = 0; for (const t of this.trolleys) if (t.state === 0 && t.id <= TROLLEY.pool && !t.fork && !t.chest) n++; return n; }
   private cartAt = { x: 0, z: 0 };
   private solidList: Solid[] = [];
   private static NONE: Solid[] = [];
@@ -1357,7 +1380,7 @@ export class Sim {
     const tod = timeOfDay(this.tick);
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { if (this.stockDay) this.restockAt = this.tick + 1;
-      this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = TROLLEY.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
+      this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     this.cops.step(this);
     this.squad.step(this);
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
@@ -1414,7 +1437,8 @@ export class Sim {
     if (v2 < FORK.hit * FORK.hit) return;
     const v = Math.sqrt(v2), dx0 = m.vx / v, dz0 = m.vz / v, fx = Math.sin(t.yaw), fz = Math.cos(t.yaw);
     // (in its way = inside its outline, and on the side it is moving toward)
-    const inWay = (x: number, z: number, r: number): boolean => { const dx = x - t.x, dz = z - t.z; if (dx * dx0 + dz * dz0 < 0.15) return false; return Math.abs(dx * fx + dz * fz) < FORK.halfLen + r && Math.abs(dx * fz - dz * fx) < FORK.halfW + r; };
+    // (RB22.7: and with no wall between them and the machine: its outline reaches a little past a thin wall it is pressed against)
+    const inWay = (x: number, z: number, r: number): boolean => { const dx = x - t.x, dz = z - t.z; if (dx * dx0 + dz * dz0 < 0.15) return false; return Math.abs(dx * fx + dz * fz) < FORK.halfLen + r && Math.abs(dx * fz - dz * fx) < FORK.halfW + r && !walled(this.arena, t.x, t.z, x, z, 0.9); };
     for (const o of this.players.values()) {
       const om = o.move;
       if (o === p || !o.connected || om.knockT > 0 || om.immuneT > 0 || om.y > 1.4 || o.jailT > 0 || !inWay(om.x, om.z, PLAYER.radius)) continue;
@@ -1588,7 +1612,9 @@ export class Sim {
       if (pusher.length > 1 || (pusher.length === 1) !== (t.pusher >= 0) || (pusher.length && pusher[0].slot !== t.pusher)) bad.push(`trolley ${t.id}: pusher ${t.pusher}, but ${pusher.length} player(s) say they push it`);
       if (t.state !== 1 && (t.pusher >= 0 || t.load.length)) bad.push(`trolley ${t.id} isn't on its wheels, yet it is pushed or loaded`);
       const tiers = t.load.map((id) => LOOT[this.item(id)!.kind].carry);
-      if (tiers.filter((c) => c === "heave").length > TROLLEY.heave || tiers.filter((c) => c === "hands").length > TROLLEY.hands || tiers.some((c) => c !== "heave" && c !== "hands")) bad.push(`trolley ${t.id} is overloaded: ${tiers.join(", ")}`);
+      // (each thing aboard must fit with the ones before it, by the same rule that let it on: a trolley's, the tool chest's or the forklift's)
+      if (tiers.some((c, k) => !cartFits(t, tiers.slice(0, k), c))) bad.push(`trolley ${t.id} is overloaded: ${tiers.join(", ")}`);
+      if (new Set(t.load).size !== t.load.length) bad.push(`trolley ${t.id} lists a thing twice: ${t.load.join(", ")}`);
       for (const id of t.load) { const it = this.item(id)!; if (it.state !== ItemState.World || it.cart !== t.id) bad.push(`item ${id} is listed in trolley ${t.id} but isn't riding in it`); }
     }
     for (const it of this.items) if (it.cart && !this.trolleys[it.cart - 1]?.load.includes(it.id)) bad.push(`item ${it.id} says it rides in trolley ${it.cart}, which doesn't have it`);

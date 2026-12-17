@@ -13,7 +13,7 @@
 import { DARK } from "./shops6.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, type PlacedShop } from "./shops.js";
-import { makeGrid, path, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
+import { gridOf, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
 import { STAFF } from "./tune.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
@@ -73,6 +73,9 @@ export class Staff {
       return { s, grid: null, x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
     });
     this.quiet = placed.map(() => [0, 0, 0, 0]);
+    // (RB22.7) every shop's floor grid is made NOW, as the match is made, not in the middle of the first chase there
+    // (RIVET's took 12.6 ms: most of a frame). It is kept by plan, so later matches don't make it again.
+    for (const r of this.rooms) r.grid = gridOf(r.s.plan);
     posts.forEach((k, id) => {
       const shop = placed.findIndex((s) => s.plan.id === k.shop);
       if (shop >= 0) this.list.push({ id, shop, guard: k.guard, role: k.role ?? (k.guard ? "guard" : k.yard ? "hand" : "keeper"), angry: false, rage: 0, grudge: -1, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });
@@ -89,7 +92,7 @@ export class Staff {
   }
   /** this thing belongs to another shop now (the police's evidence shelf) */
   rehome(id: number, shop: number) { this.itemShop.set(id, shop); }
-  private grid(shop: number): Grid { const r = this.rooms[shop]; return (r.grid ??= makeGrid(r.s.plan)); }
+  private grid(shop: number): Grid { const r = this.rooms[shop]; return (r.grid ??= gridOf(r.s.plan)); }
   /** is this player carrying this shop's goods, in their hands (or, with `pockets`, anywhere on them)? */
   private carrying(h: StaffHost, p: { held: number; pockets: number[] }, shop: number, pockets: boolean): boolean {
     if (p.held && this.shopOfItem(h, p.held) === shop) return true;
@@ -192,10 +195,10 @@ export class Staff {
   /** plan a way across the shop floor to a spot (false: there isn't one) */
   private plan(st: StaffState, x: number, z: number): boolean {
     const r = this.rooms[st.shop], g = this.grid(st.shop), [u, v] = toPlan(r.s, st.x, st.z), [tu, tv] = toPlan(r.s, x, z);
-    const way = path(g, cellOf(g, u, v), cellOf(g, tu, tv), BODY * 0.8, undefined, 1.0);
+    const cells = way(g, cellOf(g, u, v), cellOf(g, tu, tv), BODY * 0.8, 1.0);
     st.route = []; st.ri = 0;
-    if (!way.ok) return false;
-    for (let i = 4; i < way.cells.length; i += 4) st.route.push(toWorld(r.s, ...posOf(g, way.cells[i])));
+    if (!cells) return false;
+    for (let i = 4; i < cells.length; i += 4) st.route.push(toWorld(r.s, ...posOf(g, cells[i])));
     st.route.push([x, z]);
     return true;
   }
