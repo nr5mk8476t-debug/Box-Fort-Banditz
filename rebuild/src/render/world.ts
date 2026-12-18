@@ -178,7 +178,7 @@ export function buildPools(extra: { x: number; z: number; r: number }[] = []): T
 }
 
 /** The sky: one dome with the gradient in its vertices, plus cut-out clouds by day, stars and a moon by night. */
-export function buildSky(topC: THREE.Color, hor: THREE.Color, night: boolean): THREE.Mesh {
+export function buildSky(topC: THREE.Color, hor: THREE.Color, night: boolean, dusk = false): THREE.Mesh {
   const g = new THREE.SphereGeometry(380, 24, 12).toNonIndexed();
   const P = g.getAttribute("position"), c = new THREE.Color();
   const pos: number[] = [], colr: number[] = [];
@@ -198,7 +198,8 @@ export function buildSky(topC: THREE.Color, hor: THREE.Color, night: boolean): T
     }
   };
   if (!night) {
-    const cloud = new THREE.Color(0xfbf3dc);
+    const cloud = new THREE.Color(dusk ? 0xffc2a0 : 0xfbf3dc);
+    if (dusk) blob(-1.0, 0.07, 26, 26, new THREE.Color(0xffe08a), 12); // (the low sun)
     for (let i = 0; i < 16; i++) {
       const az = i * 0.4 + hash3(i, 0, 0, 1) * 0.3, el = 0.1 + hash3(i, 1, 0, 2) * 0.34, w = 22 + hash3(i, 2, 0, 3) * 26;
       blob(az, el, w, w * 0.34, cloud); blob(az + 0.07, el + 0.035, w * 0.6, w * 0.3, cloud, 6); blob(az - 0.08, el + 0.015, w * 0.55, w * 0.26, cloud, 6);

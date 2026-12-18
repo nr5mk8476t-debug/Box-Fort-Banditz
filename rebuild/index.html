@@ -5,51 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Box Fort Banditz</title>
 <meta name="description" content="A chaotic 3D multiplayer party game about building a ridiculous cardboard empire in the city of Trashington." />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='18' width='48' height='38' rx='3' fill='%23c9955b' stroke='%231b1420' stroke-width='5'/><path d='M8 18 L20 6 L44 6 L56 18' fill='%23a8743f' stroke='%231b1420' stroke-width='5'/></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23ffc83a' stroke='%231b1420' stroke-width='5'/><path d='M22 19 L20 9 L27 14 L32 7 L37 14 L44 9 L42 19 Z' fill='%23ffc83a' stroke='%231b1420' stroke-width='3' stroke-linejoin='round'/><path d='M14 24 L50 24 L48 52 L16 52 Z' fill='%23c9955b' stroke='%231b1420' stroke-width='4' stroke-linejoin='round'/><rect x='28' y='24' width='8' height='28' fill='%23eedea0'/><path d='M13 30 Q32 26 51 30 L50 40 Q32 37 14 40 Z' fill='%231b1420'/><circle cx='24' cy='35' r='4' fill='white'/><circle cx='40' cy='35' r='4' fill='white'/><path d='M24 45 Q32 50 41 44' fill='none' stroke='%231b1420' stroke-width='3' stroke-linecap='round'/></svg>" /><path d='M8 18 L20 6 L44 6 L56 18' fill='%23a8743f' stroke='%231b1420' stroke-width='5'/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Box Fort Banditz game view"></canvas>
 
-<!-- TITLE -->
+<!-- TITLE (A3: THE SIGNPOST) -->
 <section id="title" class="screen hidden">
-  <div class="title-panel">
-    <h1 class="logo" aria-label="Box Fort Banditz">
-      <span class="logo-line l1">BOX FORT</span>
-      <span class="logo-line l2">BANDITZ</span>
+  <div id="menu-fade" class="menu-fade"></div>
+  <div class="mm">
+    <h1 class="mm-logo" id="mm-logo" aria-label="Box Fort Banditz">
+      <span class="wm-a">BOX FORT</span><span class="wm-b">BANDITZ</span>
+      <i class="tape t1"></i><i class="tape t2"></i>
+      <svg class="mascot" viewBox="0 0 200 210" aria-hidden="true">
+        <g class="crown"><path d="M58 52 L52 14 L76 34 L98 6 L118 34 L144 14 L136 52 Z" fill="#ffc83a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/><circle cx="98" cy="38" r="6" fill="#d8402f" stroke="#1b1420" stroke-width="4"/></g>
+        <path d="M22 78 L4 52 L70 46 L84 72 Z" fill="#e0b27a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M178 78 L198 54 L132 46 L116 72 Z" fill="#e0b27a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M22 76 L178 76 L170 198 L30 198 Z" fill="#c9955b" stroke="#1b1420" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M40 92 v94 M56 90 v98 M144 90 v98 M160 92 v94" stroke="#a8743f" stroke-width="3" opacity=".55"/>
+        <rect x="86" y="76" width="28" height="122" fill="#eedea0" stroke="#1b1420" stroke-width="4"/>
+        <path d="M18 104 Q100 88 182 104 L180 142 Q100 128 20 142 Z" fill="#1b1420"/>
+        <g class="eyes"><ellipse cx="66" cy="121" rx="19" ry="14" fill="#fff"/><ellipse cx="134" cy="121" rx="19" ry="14" fill="#fff"/><circle cx="71" cy="123" r="7" fill="#1b1420"/><circle cx="129" cy="123" r="7" fill="#1b1420"/></g>
+        <path d="M62 164 Q100 190 140 160" fill="none" stroke="#1b1420" stroke-width="8" stroke-linecap="round"/><path d="M132 158 l12 -4" stroke="#1b1420" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <em class="mm-sticker">est. last tuesday</em>
     </h1>
-    <p class="tagline">From one soggy box to the Mayor's office of <b>Trashington</b>.</p>
+    <div class="mm-post" aria-hidden="true"><i></i></div>
+    <nav id="main-menu" class="mm-signs" aria-label="Main menu">
+      <button id="m-play" class="sign sign-play" data-card="card-play"><b>PLAY</b><small>solo, or make a room for four</small><i class="nail n1"></i><i class="nail n2"></i></button>
+      <button id="m-join" class="sign s2" data-card="card-join"><b>JOIN GAME</b><small>got a code from a mate?</small><i class="nail n1"></i></button>
+      <button id="m-custom" class="sign s3" data-card="card-custom"><b>CUSTOMISE</b><i class="staple"></i></button>
+      <button id="btn-how" class="sign s4"><b>HOW TO PLAY</b><i class="nail n2"></i></button>
+      <div class="sign-row">
+        <button id="btn-settings" class="sign sm"><b>SETTINGS</b></button>
+        <button id="m-new" class="sign sm" data-card="card-new"><b>WHAT'S NEW</b></button>
+        <button id="m-credits" class="sign sm" data-card="card-credits"><b>CREDITS</b></button>
+      </div>
+    </nav>
+    <span class="mm-scrawl" aria-hidden="true">&larr; this way<br>&nbsp;&nbsp;&nbsp;to crime</span>
 
-    <label class="field">
-      <span>Your bandit name</span>
-      <input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" />
-    </label>
-
-    <div id="invite" class="card invite hidden">
-      <div class="invite-label">You've been invited to room</div>
-      <div id="invite-code" class="code-big">-----</div>
-      <button id="btn-accept" class="btn btn-go">JOIN THE FORT PARTY</button>
-      <button id="btn-decline" class="btn-link">no thanks, show the main menu</button>
+    <!-- the cards the signs open: scraps of cardboard taped up beside the post -->
+    <div id="card-play" class="mcard hidden" role="dialog" aria-label="Play">
+      <i class="tape t1"></i><i class="tape t2"></i>
+      <h2>PLAY</h2>
+      <label class="field"><span>Your bandit name</span><input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" /></label>
+      <button id="host" class="mbtn mbtn-go">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
+      <button id="solo" class="mbtn">PLAY SOLO<small>the whole city to yourself</small></button>
+      <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
-
-    <div id="main-menu" class="menu">
-      <button id="host" class="btn btn-go btn-big">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
+    <div id="card-join" class="mcard hidden" role="dialog" aria-label="Join game">
+      <i class="tape t1"></i>
+      <h2>JOIN GAME</h2>
+      <p class="small">Type the room code your friend gave you.</p>
       <div class="join-row">
         <input id="joincode" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code" />
-        <button id="join" class="btn btn-small">JOIN</button>
+        <button id="join" class="mbtn mbtn-go">JOIN</button>
       </div>
-      <button id="solo" class="btn">PLAY SOLO</button>
-      <div class="two">
-        <button id="btn-how" class="btn btn-quiet">HOW TO PLAY</button>
-        <button id="btn-settings" class="btn btn-quiet">SETTINGS</button>
-      </div>
+      <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
-    <p id="err" class="status" role="status" aria-live="polite"></p>
+    <div id="invite" class="mcard hidden" role="dialog" aria-label="Invitation">
+      <i class="tape t1"></i><i class="tape t2"></i>
+      <h2>YOU'RE INVITED</h2>
+      <p class="small">to room</p>
+      <div id="invite-code" class="code-big">-----</div>
+      <button id="btn-accept" class="mbtn mbtn-go">JOIN THE FORT PARTY</button>
+      <button id="btn-decline" class="btn-link">no thanks, show the main menu</button>
+    </div>
+    <div id="card-custom" class="mcard hidden" role="dialog" aria-label="Customise">
+      <i class="tape t1"></i>
+      <h2>CUSTOMISE</h2>
+      <p>Hats, masks, gloves and victory dances are still at the cleaners.</p>
+      <p class="small">For now every bandit wears the colour of their fort. Your name is set under PLAY.</p>
+      <span class="stamp">COMING SOON</span>
+      <button class="mclose" data-close aria-label="Close">&times;</button>
+    </div>
+    <div id="card-new" class="mcard mcard-wide hidden" role="dialog" aria-label="What's new">
+      <i class="tape t1"></i><i class="tape t2"></i>
+      <h2>WHAT'S NEW</h2>
+      <ul class="news">
+        <li><b>This menu.</b> The city carries on behind it. Keep an eye on the road.</li>
+        <li><b>Matches can be WON.</b> Six rounds: a day, a night, a minute to get ready. Richest bandit takes it.</li>
+        <li><b>Banking takes ten seconds.</b> Stand in your own fort with the loot. Whatever you still carry at the bell is lost.</li>
+        <li><b>KEV's forklift can be "borrowed".</b> Punch him off it, press R, and take the whole lumber yard home.</li>
+        <li><b>Sounds come from somewhere.</b> Left is left. The siren behind you is behind you.</li>
+      </ul>
+      <button class="mclose" data-close aria-label="Close">&times;</button>
+    </div>
+    <div id="card-credits" class="mcard hidden" role="dialog" aria-label="Credits">
+      <i class="tape t1"></i>
+      <h2>CREDITS</h2>
+      <p><b>Made by</b> Blake Stokes</p>
+      <p><b>Built with</b> Claude, three.js and too much packing tape</p>
+      <p><b>Music and every sound</b> made in code: no samples were harmed</p>
+      <p class="small">TRASHINGTON and everybody in it are made up. Any resemblance to a real forklift driver is KEV's problem.</p>
+      <button class="mclose" data-close aria-label="Close">&times;</button>
+    </div>
+
+    <button id="mm-note" class="mm-note" data-card="card-new" aria-label="What's new: matches can be won">
+      <i class="tape t1"></i>
+      <b>WHAT'S NEW</b>
+      <span>Matches can be WON now. Six rounds, richest bandit takes it.</span>
+      <em class="stamp">HOT</em>
+    </button>
+    <p id="err" class="status mm-status" role="status" aria-live="polite"></p>
   </div>
   <div class="title-footer">
-    <span class="badge">THE REBUILD</span> <span id="build"></span>
+    <span class="badge">TRASHINGTON</span> <span id="build"></span>
     <span id="sound-hint" class="sound-hint">Click anywhere to turn the sound on</span>
     <a id="old-link" href="../">play the old game</a>
   </div>

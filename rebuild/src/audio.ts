@@ -9,6 +9,8 @@ import { settings, onSettingsChange } from "./settings.js";
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let musicBus: GainNode;
+/** A3: the music's own fader (in and out of the menu), after its volume */
+let musicGate: GainNode;
 let sfxBus: GainNode;
 /** A6: seven fixed places between the ears (left .. right); a sound is sent to the nearest, so nothing is made per sound */
 const PANS = 7;
@@ -47,7 +49,8 @@ export function installAudioUnlock(): void {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10;
     comp.ratio.value = 6;
-    musicBus.connect(master);
+    musicGate = ctx.createGain(); musicGate.gain.value = 0;
+    musicBus.connect(musicGate).connect(master);
     sfxBus.connect(master);
     master.connect(comp).connect(ctx.destination);
     // (the meters read what actually reaches the speakers: after the limiter)
@@ -66,6 +69,8 @@ export function installAudioUnlock(): void {
   window.addEventListener("pointerdown", unlock, true);
   window.addEventListener("keydown", unlock, true);
   onSettingsChange(applyVolumes);
+  // (A3) a tab nobody is looking at makes no sound and schedules none: the audio clock stops with it
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else void ctx.resume(); });
 }
 
 export function isAudioUnlocked(): boolean {
@@ -133,7 +138,7 @@ function cut(v: Slot): void {
 /** Is there a place for one more source at the scope's score? Every source asks BEFORE it makes a node. When all the
  *  places are taken, the lowest-scoring sound gives its place up if it scores lower than the newcomer. */
 function room(): boolean {
-  if (!ctx) return false;
+  if (!ctx || scope.gain <= 0.001) return false; // (a silenced scope makes no nodes at all)
   const sc = scope.score;
   playing();
   if (live.size < VOICES.max) { if (live.size >= VOICES.max / 2 && sc < VOICES.quiet) { dropped++; return false; } return true; }
@@ -225,6 +230,11 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
 }
 
 export const sfx = {
+  // A3: the menu is cardboard and paper: a rustle under the pointer, a knock on a press, a knock and two notes to go
+  paper() { noise(0.045, 0.03, 2400 + Math.random() * 900, 0, 0.7); noise(0.03, 0.018, 5200, 0.03, 1); },
+  knock() { blip(190, 0.07, "sine", 0.16, 105); noise(0.03, 0.09, 850, 0, 0.9); },
+  confirm() { blip(190, 0.07, "sine", 0.16, 105); noise(0.03, 0.09, 850, 0, 0.9); blip(523, 0.09, "triangle", 0.09, undefined, 0.05); blip(784, 0.14, "triangle", 0.09, undefined, 0.13); },
+  card() { noise(0.09, 0.08, 320, 0, 0.7); noise(0.05, 0.03, 3000, 0.04, 0.8); },
   uiClick() { blip(660, 0.06, "square", 0.12, 880); noise(0.03, 0.08, 3000); },
   uiHover() { blip(520, 0.03, "triangle", 0.05); },
   uiBack() { blip(500, 0.08, "square", 0.1, 300); },
@@ -610,9 +620,17 @@ function playNoiseAt(t: number, dur: number, vol: number, freq: number) {
   src.stop(t + dur + 0.02);
 }
 
-export function startTitleMusic(): void {
+let wantMusic = false, stopTimer = 0;
+/** Start the title tune, fading in. Asking twice never starts a second copy; asking before the first click waits
+ *  for it, and a `stopMusic` in between cancels the wait. */
+export function startTitleMusic(fade = 0.8): void {
+  wantMusic = true;
   whenAudioUnlocked(() => {
-    if (!ctx || musicTimer !== null) return;
+    if (!ctx || !wantMusic) return;
+    clearTimeout(stopTimer); stopTimer = 0;
+    const t = ctx.currentTime;
+    musicGate.gain.cancelScheduledValues(t); musicGate.gain.setValueAtTime(musicGate.gain.value, t); musicGate.gain.linearRampToValueAtTime(1, t + fade);
+    if (musicTimer !== null) return;
     noiseBuffer();
     musicStep = 0;
     nextNoteTime = ctx.currentTime + 0.1;
@@ -626,11 +644,36 @@ export function startTitleMusic(): void {
   });
 }
 
-export function stopMusic(): void {
-  if (musicTimer !== null) {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
+/** Fade the tune out over `fade` seconds, then stop scheduling it. */
+export function stopMusic(fade = 0.5): void {
+  wantMusic = false;
+  if (musicTimer === null || !ctx) return;
+  const t = ctx.currentTime;
+  musicGate.gain.cancelScheduledValues(t); musicGate.gain.setValueAtTime(musicGate.gain.value, t); musicGate.gain.linearRampToValueAtTime(0, t + fade);
+  clearTimeout(stopTimer);
+  stopTimer = window.setTimeout(() => { stopTimer = 0; if (!wantMusic && musicTimer !== null) { clearInterval(musicTimer); musicTimer = null; } }, fade * 1000 + 60);
+}
+/** is the tune being scheduled, and how many times (it must never be more than once) */
+export function musicState(): { on: boolean; wanted: boolean; step: number; ctx: string; gate: number; t: number } { return { on: musicTimer !== null, wanted: wantMusic, step: musicStep, ctx: ctx?.state ?? "none", gate: ctx ? musicGate.gain.value : 0, t: ctx?.currentTime ?? 0 }; }
+
+/** A3: the city's far-off wash under the menu's music: ONE looping source (counted like any other), low and quiet. */
+let wash: { stop: () => void } | null = null;
+export function cityWash(on: boolean): void {
+  if (!on) { wash?.stop(); wash = null; return; }
+  whenAudioUnlocked(() => {
+    if (!ctx || wash) return;
+    sfxPlaced(0, 1, () => {
+      if (!room()) return;
+      const src = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), t = ctx!.currentTime;
+      src.buffer = noiseBuffer(); src.loop = true;
+      f.type = "lowpass"; f.frequency.value = 380; f.Q.value = 0.4;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 2);
+      const slot = track(src, g);
+      src.connect(f).connect(g).connect(sfxBus);
+      src.start(t);
+      wash = { stop: () => { if (!live.has(slot)) return; const n = ctx!.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.4); src.stop(n + 0.45); slot.end = n + 0.45; } };
+    }, "ambient");
+  });
 }
 
 // ---------------------------------------------------------------------------

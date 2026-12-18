@@ -230,3 +230,114 @@ body.shopping #prompt, body.shopping #cross { display: none !important; }
 .st-mute { background: #d8402f; color: #fff; padding: 4px 10px; border: 3px solid #1b1420; }
 #st-peak.clip { color: #d8402f; }
 #soundtest [hidden] { display: none !important; }
+
+/* ============================================================ A3: THE SIGNPOST main menu
+   Everything is sized in --u (a hundredth of a 16:9 screen's width, held to the height on wide screens), so the menu
+   keeps its shape from 1024 x 576 to ultrawide and the city keeps the rest. */
+#title { display: block; padding: 0; background: none; pointer-events: none; }
+.mm { --u: min(1vw, 1.78vh); --card: #c9955b; --card2: #a8743f; --card3: #e0b27a; --paper: #f3e6c8; --gold: #ffc83a; --red: #d8402f;
+  position: absolute; inset: 0; pointer-events: none; font-family: "Nunito", sans-serif; color: var(--ink); }
+.mm button, .mm input, .mm a, .mcard { pointer-events: auto; }
+.menu-fade { position: absolute; inset: 0; background: #1b1420; opacity: 0; transition: opacity .42s ease; pointer-events: none; }
+.menu-fade.on { opacity: 1; transition-duration: .01s; }
+.mm .tape { position: absolute; width: calc(var(--u) * 5.6); height: calc(var(--u) * 1.8); background: rgba(238, 222, 160, .9); border: calc(var(--u) * .2) solid rgba(27, 20, 32, .78); transform: rotate(-8deg); }
+.mm .stamp { font-family: "Bungee", sans-serif; color: var(--red); border: calc(var(--u) * .3) solid var(--red); padding: 0 calc(var(--u) * .6); transform: rotate(-12deg); display: inline-block; letter-spacing: 1px; font-style: normal; }
+
+/* ---- the logo: THE STACK, with the masked box */
+.mm-logo { position: absolute; left: calc(var(--u) * 4.2); top: calc(var(--u) * 2.2); width: calc(var(--u) * 38); margin: 0; line-height: .86; font-family: "Bungee", Impact, sans-serif; font-weight: 400;
+  transform-origin: 30% 0; animation: logo-drop .75s cubic-bezier(.3, 1.5, .5, 1) both; }
+.mm-logo span { display: block; width: max-content; paint-order: stroke fill; -webkit-text-stroke: calc(var(--u) * 1) var(--ink); text-shadow: calc(var(--u) * .45) calc(var(--u) * .5) 0 var(--ink); }
+.mm-logo .wm-a { font-size: calc(var(--u) * 5.5); color: var(--card3); transform: rotate(-4deg); margin-left: calc(var(--u) * .6); position: relative; z-index: 2; }
+.mm-logo .wm-b { font-size: calc(var(--u) * 8); color: var(--gold); transform: rotate(2.5deg); margin-top: calc(var(--u) * .2); }
+.mm-logo .t1 { left: calc(var(--u) * -1.6); top: calc(var(--u) * 5.2); z-index: 3; }
+.mm-logo .t2 { left: calc(var(--u) * 30); top: calc(var(--u) * 11.4); transform: rotate(11deg); z-index: 3; transform-origin: 0 50%; animation: tape-flap 7s ease-in-out infinite; }
+.mm-logo .mascot { position: absolute; left: calc(var(--u) * 29.6); top: calc(var(--u) * -1.5); width: calc(var(--u) * 7.6); transform: rotate(9deg); z-index: 1; overflow: visible; }
+.mm-logo .mascot .eyes { transform-origin: 100px 121px; animation: blink 5.3s infinite; }
+.mm-logo .mascot .crown { transform-origin: 96px 52px; transform: rotate(-14deg); animation: crown-slip 13s ease-in-out infinite; }
+.mm-sticker { position: absolute; left: calc(var(--u) * 22); top: calc(var(--u) * 13.1); font: 400 calc(var(--u) * 1.15) "Permanent Marker", cursive; color: #fff; transform: rotate(-3deg); white-space: nowrap;
+  text-shadow: 2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); }
+.mm-logo.wobble { animation: logo-wobble .6s ease-out; }
+@keyframes logo-drop { from { transform: translateY(-140%) rotate(-9deg); } to { transform: none; } }
+@keyframes logo-wobble { 0% { transform: rotate(0); } 20% { transform: rotate(-2.6deg) translateY(2px); } 45% { transform: rotate(1.8deg); } 70% { transform: rotate(-.8deg); } 100% { transform: rotate(0); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } }
+@keyframes crown-slip { 0%, 62% { transform: rotate(-14deg); } 70%, 80% { transform: rotate(-31deg) translate(-9px, 9px); } 84% { transform: rotate(-9deg) translate(0, -5px); } 88%, 100% { transform: rotate(-14deg); } }
+@keyframes tape-flap { 0%, 80%, 100% { transform: rotate(11deg); } 86% { transform: rotate(4deg) skewY(-6deg); } 92% { transform: rotate(14deg); } }
+
+/* ---- the post and its signs */
+.mm-post { position: absolute; left: calc(var(--u) * 17.9); top: calc(var(--u) * 15.4); bottom: calc(var(--u) * -1); width: calc(var(--u) * 2.2); transform: rotate(1.2deg); transform-origin: 50% 100%;
+  background: repeating-linear-gradient(180deg, rgba(27, 20, 32, .16) 0 2px, transparent 2px calc(var(--u) * 1.9)), linear-gradient(90deg, #96633a, #7a4d29 60%, #5f3a1e); border: calc(var(--u) * .38) solid var(--ink); }
+.mm-post i { position: absolute; left: 22%; top: calc(var(--u) * 20); width: 46%; height: calc(var(--u) * 2.6); border-radius: 50%; border: calc(var(--u) * .2) solid rgba(27, 20, 32, .55); }
+.mm-signs { position: absolute; left: calc(var(--u) * 4.1); top: calc(var(--u) * 19.6); width: calc(var(--u) * 31); display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .95); }
+.sign { position: relative; display: block; text-align: left; cursor: pointer; color: var(--ink); font-family: "Bungee", Impact, sans-serif; font-size: calc(var(--u) * 1.9); line-height: 1;
+  padding: calc(var(--u) * .7) calc(var(--u) * 1.5) calc(var(--u) * .75); border: calc(var(--u) * .38) solid var(--ink);
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px calc(var(--u) * .56)), linear-gradient(180deg, var(--card3), var(--card) 55%, var(--card2));
+  box-shadow: calc(var(--u) * .5) calc(var(--u) * .56) 0 rgba(27, 20, 32, .85);
+  --tilt: 0deg; transform: rotate(var(--tilt)); transition: transform .11s cubic-bezier(.3, 1.9, .5, 1), box-shadow .11s; }
+.sign b { font-weight: 400; display: block; }
+.sign small { display: block; font: 900 calc(var(--u) * .88) "Nunito", sans-serif; opacity: .82; margin-top: calc(var(--u) * .25); }
+/* the torn, corrugated end of each board */
+.sign::after { content: ""; position: absolute; top: calc(var(--u) * -.38); bottom: calc(var(--u) * -.38); right: calc(var(--u) * -1.05); width: calc(var(--u) * 1.1);
+  background: repeating-linear-gradient(180deg, #8a5c30 0 calc(var(--u) * .16), #c9955b calc(var(--u) * .16) calc(var(--u) * .42)); border: calc(var(--u) * .3) solid var(--ink); border-left: 0;
+  clip-path: polygon(0 0, 55% 0, 100% 9%, 62% 21%, 96% 34%, 58% 47%, 100% 60%, 66% 73%, 94% 86%, 60% 100%, 0 100%); }
+.sign-play { font-size: calc(var(--u) * 4.2); width: calc(var(--u) * 25.6); --tilt: -3deg; margin-left: calc(var(--u) * .6); padding: calc(var(--u) * .8) calc(var(--u) * 1.9) calc(var(--u) * 1);
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .045) 0 2px, transparent 2px calc(var(--u) * .56)), linear-gradient(180deg, #ffd95a, var(--gold) 60%, #e2a21e); }
+.sign-play::after { background: repeating-linear-gradient(180deg, #b77f12 0 calc(var(--u) * .16), #ffc83a calc(var(--u) * .16) calc(var(--u) * .42)); }
+.s2 { --tilt: 2deg; width: calc(var(--u) * 21.8); margin-left: calc(var(--u) * 3.7); }
+.s3 { --tilt: -1.5deg; width: calc(var(--u) * 20.6); margin-left: calc(var(--u) * 1.9); }
+.s4 { --tilt: 1.5deg; width: calc(var(--u) * 22.4); margin-left: calc(var(--u) * 4.3); }
+.sign-row { display: flex; gap: calc(var(--u) * 1.7); margin-left: calc(var(--u) * .6); transform: rotate(-1deg); }
+.sign.sm { font-size: calc(var(--u) * 1.12); padding: calc(var(--u) * .5) calc(var(--u) * .8); white-space: nowrap; }
+.sign.sm:nth-child(2) { --tilt: 1.5deg; } .sign.sm:nth-child(3) { --tilt: -2deg; }
+.sign:hover, .sign:focus-visible { transform: rotate(calc(var(--tilt) + 1.4deg)) scale(1.06); box-shadow: calc(var(--u) * .7) calc(var(--u) * .8) 0 rgba(27, 20, 32, .85); z-index: 2; }
+.sign:active { transform: rotate(var(--tilt)) scale(.95, .9); box-shadow: calc(var(--u) * .15) calc(var(--u) * .18) 0 rgba(27, 20, 32, .85); transition-duration: .04s; }
+.sign:focus-visible, .mbtn:focus-visible, .mm-note:focus-visible, .mclose:focus-visible { outline: calc(var(--u) * .32) solid #fff; outline-offset: calc(var(--u) * .28); }
+.sign.open { filter: brightness(1.08); }
+.sign.open b::after { content: " \25B8"; }
+.nail { position: absolute; top: calc(var(--u) * .45); width: calc(var(--u) * .78); height: calc(var(--u) * .78); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #aaa, #555 60%); border: calc(var(--u) * .18) solid var(--ink); }
+.nail.n1 { left: calc(var(--u) * .5); } .nail.n2 { right: calc(var(--u) * .7); }
+.nail.n2::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1); height: calc(var(--u) * .22); background: #777; border: calc(var(--u) * .1) solid var(--ink); transform: rotate(-38deg); transform-origin: 0 50%; }
+.staple { position: absolute; right: calc(var(--u) * 1.1); top: calc(var(--u) * .5); width: calc(var(--u) * 1.5); height: calc(var(--u) * .34); border-radius: 2px; background: #bbb; border: calc(var(--u) * .12) solid var(--ink); transform: rotate(-12deg); }
+.mm-scrawl { position: absolute; left: calc(var(--u) * 32.4); top: calc(var(--u) * 21); transform: rotate(7deg); color: #fff; font: 400 calc(var(--u) * 1.6) "Permanent Marker", cursive; line-height: 1.15;
+  text-shadow: 2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); }
+
+/* ---- the cards a sign opens */
+.mcard { position: absolute; left: calc(var(--u) * 39.5); top: calc(var(--u) * 17); width: calc(var(--u) * 25); padding: calc(var(--u) * 1.6) calc(var(--u) * 1.6) calc(var(--u) * 1.5); display: flex; flex-direction: column; gap: calc(var(--u) * .8);
+  background: repeating-linear-gradient(0deg, rgba(27, 20, 32, .045) 0 1px, transparent 1px calc(var(--u) * 1.5)), var(--paper); border: calc(var(--u) * .34) solid var(--ink); box-shadow: calc(var(--u) * .5) calc(var(--u) * .56) 0 rgba(27, 20, 32, .85);
+  transform: rotate(1.2deg); transform-origin: 0 0; animation: card-in .22s cubic-bezier(.3, 1.6, .5, 1) both; font-size: calc(var(--u) * 1); font-weight: 800; }
+.mcard-wide { width: calc(var(--u) * 31); }
+.mcard h2 { margin: 0; font: 400 calc(var(--u) * 2.2) "Bungee", sans-serif; }
+.mcard p { margin: 0; line-height: 1.3; } .mcard .small { font-size: calc(var(--u) * .85); opacity: .85; }
+.mcard .t1 { left: 34%; top: calc(var(--u) * -1.1); } .mcard .t2 { right: calc(var(--u) * -1.6); top: calc(var(--u) * 3); transform: rotate(74deg); }
+.mcard .field { color: var(--ink); text-shadow: none; font-size: calc(var(--u) * .9); }
+.mcard input { font: 800 calc(var(--u) * 1.15) "Nunito", sans-serif; padding: calc(var(--u) * .55) calc(var(--u) * .7); border: calc(var(--u) * .25) solid var(--ink); background: #fff; color: var(--ink); min-width: 0; }
+.mcard .join-row input { font-family: "Bungee", monospace; letter-spacing: calc(var(--u) * .3); text-transform: uppercase; }
+.mcard .code-big { font-size: calc(var(--u) * 2.8); }
+.mcard .stamp { align-self: flex-start; font-size: calc(var(--u) * 1.3); }
+.mbtn { position: relative; cursor: pointer; text-align: left; color: var(--ink); font: 400 calc(var(--u) * 1.45) "Bungee", sans-serif; padding: calc(var(--u) * .6) calc(var(--u) * 1); border: calc(var(--u) * .3) solid var(--ink);
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px calc(var(--u) * .56)), linear-gradient(180deg, var(--card3), var(--card)); box-shadow: calc(var(--u) * .3) calc(var(--u) * .36) 0 var(--ink); transition: transform .1s cubic-bezier(.3, 1.9, .5, 1); }
+.mbtn small { display: block; font: 900 calc(var(--u) * .8) "Nunito", sans-serif; opacity: .82; }
+.mbtn-go { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .045) 0 2px, transparent 2px calc(var(--u) * .56)), linear-gradient(180deg, #ffd95a, var(--gold)); }
+.mbtn:hover, .mbtn:focus-visible { transform: rotate(-1deg) scale(1.04); }
+.mbtn:active { transform: scale(.96, .92); transition-duration: .04s; }
+.mclose { position: absolute; right: calc(var(--u) * .5); top: calc(var(--u) * .4); width: calc(var(--u) * 2); height: calc(var(--u) * 2); cursor: pointer; font: 400 calc(var(--u) * 1.3) "Bungee", sans-serif; line-height: 1; color: #fff; background: var(--red); border: calc(var(--u) * .25) solid var(--ink); border-radius: 50%; transform: rotate(8deg); }
+.news { margin: 0; padding-left: calc(var(--u) * 1.2); display: flex; flex-direction: column; gap: calc(var(--u) * .55); line-height: 1.3; }
+@keyframes card-in { from { transform: rotate(-5deg) scale(.86) translateY(calc(var(--u) * -1.5)); opacity: 0; } to { transform: rotate(1.2deg); opacity: 1; } }
+
+/* ---- the note, the status line, the footer */
+.mm-note { position: absolute; right: calc(var(--u) * 3.2); bottom: calc(var(--u) * 3.6); width: calc(var(--u) * 20); padding: calc(var(--u) * 1.3) calc(var(--u) * 1.2) calc(var(--u) * 1.1); text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--paper); border: calc(var(--u) * .3) solid var(--ink); box-shadow: calc(var(--u) * .4) calc(var(--u) * .45) 0 rgba(27, 20, 32, .8); transform: rotate(2.5deg); transition: transform .11s cubic-bezier(.3, 1.9, .5, 1);
+  clip-path: polygon(0 3%, 8% 0, 17% 4%, 29% 1%, 41% 5%, 55% 0, 68% 4%, 81% 1%, 92% 5%, 100% 1%, 100% 97%, 91% 100%, 79% 96%, 66% 100%, 52% 96%, 38% 100%, 25% 96%, 12% 100%, 0 96%); }
+.mm-note b { display: block; font: 400 calc(var(--u) * 1.3) "Bungee", sans-serif; margin-bottom: calc(var(--u) * .3); }
+.mm-note span { display: block; font: 800 calc(var(--u) * .95) "Nunito", sans-serif; line-height: 1.3; padding-right: calc(var(--u) * 3.4); }
+.mm-note .stamp { position: absolute; right: calc(var(--u) * .9); bottom: calc(var(--u) * .8); font-size: calc(var(--u) * .95); }
+.mm-note .t1 { left: 40%; top: calc(var(--u) * -.5); }
+.mm-note:hover, .mm-note:focus-visible { transform: rotate(.8deg) scale(1.05); }
+.mm-status { position: absolute; left: calc(var(--u) * 39.5); top: calc(var(--u) * 12.5); max-width: calc(var(--u) * 30); font-size: calc(var(--u) * .95); }
+.title-footer { left: auto; right: 16px; bottom: 8px; }
+/* phones and narrow windows: the cards go under the signs' column and the note is dropped */
+@media (max-aspect-ratio: 5/4) { .mcard { left: calc(var(--u) * 6); top: calc(var(--u) * 48); } .mm-note, .mm-scrawl { display: none; } .mm { --u: min(2.2vw, 1.2vh); } }
+/* reduced motion: nothing wobbles, drops, blinks or slides */
+body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .mm *, .menu-fade { animation: none !important; transition: none !important; } }
+
+.mm.carded .mm-scrawl { display: none; }

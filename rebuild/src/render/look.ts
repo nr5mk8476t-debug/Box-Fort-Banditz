@@ -295,17 +295,23 @@ export class Look {
     f.near = this.fogBase.near * k; f.far = this.fogBase.far * k;
     this.fog.fogNear.value = f.near; this.fog.fogFar.value = f.far;
   }
-  setTime(scene: THREE.Scene, night: boolean) {
+  /** `dusk` (A3, the menu's sunset): a low orange sun, long warm light, the windows and lamps coming on */
+  setTime(scene: THREE.Scene, night: boolean, dusk = false) {
     const u = this.uniforms;
-    u.uNight.value = night ? 1 : 0;
-    if (night) {
+    u.uNight.value = night ? 1 : dusk ? 0.6 : 0;
+    u.uSun.value.set(-0.5, 0.8, 0.45).normalize();
+    if (dusk) {
+      u.uSun.value.set(-0.78, 0.34, 0.5).normalize();
+      u.uSunCol.value.setRGB(0.78, 0.44, 0.26); u.uSky.value.setRGB(0.42, 0.36, 0.52); u.uGnd.value.setRGB(0.3, 0.22, 0.26);
+      this.sky.top.set("#2f3f86"); this.sky.horizon.set("#ff9d5c");
+    } else if (night) {
       u.uSunCol.value.setRGB(0.2, 0.27, 0.48); u.uSky.value.setRGB(0.1, 0.13, 0.27); u.uGnd.value.setRGB(0.05, 0.05, 0.1);
       this.sky.top.set("#0d1228"); this.sky.horizon.set("#3a2f4a");
     } else {
       u.uSunCol.value.setRGB(0.62, 0.6, 0.55); u.uSky.value.setRGB(0.62, 0.64, 0.7); u.uGnd.value.setRGB(0.5, 0.47, 0.46);
       this.sky.top.set("#4aa8e8"); this.sky.horizon.set("#cfeaf7");
     }
-    const fog = new THREE.Fog(this.sky.horizon.getHex(), night ? 30 : 50, night ? 130 : 170);
+    const fog = new THREE.Fog(dusk ? 0xd98a6a : this.sky.horizon.getHex(), night ? 30 : dusk ? 42 : 50, night ? 130 : dusk ? 150 : 170);
     scene.fog = fog;
     this.fogBase = { near: fog.near, far: fog.far }; this.hazeK = 1;
     scene.background = this.sky.horizon.clone();

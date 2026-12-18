@@ -418,7 +418,17 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `hear(at, fn, weight)`; `gainAt` is pure; sounds outside a `hear` are centred), `loudest()` for sirens,
     `ears`, `previewVolume`, `stopAllSfx`; `soundtest.ts` = the page at `?sounds`; `node tests/rb-sound.mjs <dir>`
     (its own probe on the browser's audio calls). I cannot hear: every
-    sound needs a way for him to judge it. NEXT: A3, the Signpost menu over the live city.
+    sound needs a way for him to judge it.
+  - **A3 (done): THE SIGNPOST main menu.** `index.html` `#title`, the A3 block of `ui.css` (sized in `--u`),
+    `src/menuscene.ts` (`SHOTS`, `GAGS`, `MENU`, `MenuScene`: a gag is a pure function of time, drawn with the
+    match's own renderer; `Stage` helpers; litter goes at a camera cut), `View.setSky("dusk")`, `View.drawCrates`,
+    `audio.ts` `startTitleMusic` / `stopMusic` (fades, one copy), `cityWash`, `sfx.paper` / `knock` / `confirm` /
+    `card`. The old ids are kept (`#name`, `#host`, `#solo`, `#joincode`, `#join`, `#invite`). Links: `?sky=`,
+    `?visit=`. Hooks `__rb.menu.state / hold / play / run / sky`, `__rb.musicState`. Tests:
+    `node tests/rb-mainmenu.mjs <dir>` (both servers), `tests/rb-mainmenu-shots.mjs` (`WHAT=shots|skies|gags`,
+    `ONLY=`), `tests/rb-menu-perf.mjs <label> [visit...]`, `tests/rb-menu-clip.mjs <dir>` (silent mp4). A camera
+    shot must be composed from pictures (subject right of the signs, never inside a building). Blake said NOT to
+    start the six fort levels until he has judged this. NEXT in A: his verdict, then A5 / A4 as he chooses.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

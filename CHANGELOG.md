@@ -2,6 +2,30 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A3 (2026-12-19): THE SIGNPOST main menu over the living city
+
+Blake's picks (menu A, logo 1 with logo 4 as the icon), built. Everything, with the measurements:
+`docs/rebuild/A-presentation-and-audio.md`, "A3". Pictures and a silent clip: `screenshots/a3/`.
+- **The menu:** the stacked logo with the masked box (it blinks, its crown slips, it wobbles when something lands),
+  cardboard signs nailed to a crooked post, cards taped up beside it, a torn WHAT'S NEW note, the build number.
+  PLAY holds the name, CREATE ROOM and PLAY SOLO; JOIN GAME holds the code. Hover, press and keyboard all work;
+  nothing waits for an animation; reduced motion stills it.
+- **Behind it:** the real city from six composed camera moves, in day, a new SUNSET, or night, with its traffic, a
+  patrol car and pedestrians, and one of eight scripted gags every 15 to 30 seconds (the telly chase, the cop and
+  the banana peel, the stolen forklift, the runaway tyre, the box fight, the belly slide, the piano and the
+  policeman, the cardboard tower). No match is simulated.
+- **Sound:** the original title tune, unchanged, now fading in and out and impossible to start twice; a quiet city
+  wash and the gags' own sounds under it; silence in a hidden tab. New paper and cardboard sounds for the signs.
+- **Cost (software rendering, relative only):** 3.7 to 5.2 frames a second against the old menu's 3.5; 41 to 55
+  draws (old 47); 305k to 545k triangles (old 460k); about 30 MB more memory; the same load time.
+- **Tests:** `rb:typecheck` clean; `rb:test` 128 (yard) and 207 (city) pass, 0 fail; `tests/rb-mainmenu.mjs` 63 of 63
+  (signs, cards, keyboard, music, hidden tab, solo three times, create and join a room, invite link, five screen
+  sizes, reduced motion, the gag schedule); `tests/rb-mainmenu-shots.mjs` ALL OK; `tests/rb-sound.mjs` ALL OK;
+  `tests/rb-e2e.mjs` 64 of 64 and 65 of 65 at 110 ms.
+- **Not done or not checked:** CUSTOMISE is a "coming soon" card; no golden toilet model (the cop chases a washing
+  machine drum); the clip has no sound and nobody has HEARD the menu; no real-GPU or low-end measurement; the
+  green pedestrians in one shot are several of the same person standing together.
+
 ## A6.1 (2026-12-19): the audio engine, after Blake's review
 
 All seven findings were real; each is fixed and measured (`docs/rebuild/A-presentation-and-audio.md`, "A6.1").

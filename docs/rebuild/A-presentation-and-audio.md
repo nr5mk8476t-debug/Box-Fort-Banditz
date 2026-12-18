@@ -10,8 +10,8 @@ the questions. Newest state first.
 |---|---|---|
 | A1 | Audit of the menus, the music and the sound code | DONE (below) |
 | A2 | Three menu concepts and four logo directions | DONE: he picked A (THE SIGNPOST) and logos 1 + 4 |
-| A6 | The sound engine: places, voices, loops, a SOUND TEST page | PART 1 DONE (direction, voice limit, the page); loops and wall muffling to come |
-| A3 | The living menu background and THE SIGNPOST menu, built | NEXT |
+| A6 | The sound engine: places, voices, loops, a SOUND TEST page | PART 1 and A6.1 (his review) DONE; moving loops and wall muffling to come |
+| A3 | The living menu background and THE SIGNPOST menu, built | DONE (2026-12-19): needs his eyes and ears |
 | A7 | Footsteps by surface, the belly slide, punches, loot impacts | then |
 | A8 | Traffic, police, forklift and trolley sound | then |
 | A5 | Pause clipboard, loading screens, settings in tabs | then |
@@ -57,8 +57,9 @@ where Blake can play every sound on its own, change its volume and tell me which
 ## A1: the audit (2026-12-18)
 
 **Menus** (`rebuild/index.html`, `src/ui.css`, 366 lines together): one title panel in the old game's style: a
-two-line text logo, a name box, CREATE ROOM, a code box with JOIN, PLAY SOLO, HOW TO PLAY, SETTINGS. The background
-is a flat colour: the 3D city is not shown until a match starts. No lobby (the roster is a HUD card inside the
+two-line text logo, a name box, CREATE ROOM, a code box with JOIN, PLAY SOLO, HOW TO PLAY, SETTINGS. (Corrected
+2026-12-19: I first wrote that the background was a flat colour. It was not: the city was drawn from a camera
+circling high over the roundabout, with no traffic or people in it.) No lobby (the roster is a HUD card inside the
 match), no CUSTOMISE, no WHAT'S NEW, no CREDITS. The page icon is a plain box.
 
 **Pause:** a card titled PAUSED-ISH with five buttons. It never pauses, even solo.
@@ -120,6 +121,79 @@ background needs no new scene). The mock-ups are `docs/rebuild/concepts/menu-con
 2. Logo: **1 (THE STACK) as the wordmark and 4 (THE STICKER) as the icon and badge**, the same masked box in both.
 3. Places the rebuild doesn't have (railway, laundrette, watch shop, the pub, the club): **skip until they exist.**
 4. Order: **the sound engine and the menu first**, the six fort levels after.
+
+## A3 (2026-12-19): THE SIGNPOST, over the living city
+
+**What it is.** `rebuild/index.html` (the `#title` section), `src/ui.css` (the block headed A3), `src/menuscene.ts`,
+and the wiring in `main.ts` (`menu()`, `begin()`).
+
+- **The logo** is THE STACK with the masked box: it drops in, the box blinks, its crown slips and is shoved back
+  about every 13 seconds, a strip of tape lifts, and the whole thing wobbles when something in the background lands.
+  The page icon is THE STICKER. The mascot is one SVG, used wherever the box appears.
+- **The signs:** PLAY (the big yellow one), JOIN GAME, CUSTOMISE, HOW TO PLAY, SETTINGS, WHAT'S NEW, CREDITS, nailed
+  to a crooked post, each with a torn corrugated end. A sign opens a CARD beside the post (taped paper): PLAY has
+  the name box, CREATE ROOM and PLAY SOLO; JOIN GAME has the code box. Everything that worked before still does:
+  the ids (`#name`, `#host`, `#solo`, `#joincode`, `#join`, `#invite`, `#btn-how`, `#btn-settings`) are unchanged.
+- **Feel:** hover grows and tilts a sign with a paper rustle; a press squashes it with a cardboard knock; the two
+  go-buttons add two notes. Nothing waits for an animation. Up and down walk the post, Enter presses, Escape shuts
+  a card and hands the focus back; the focused sign has a white ring.
+- **Sizes:** everything is in `--u` (a hundredth of a 16:9 screen's width, held to the height on wide screens), so
+  the menu keeps its shape from 1024 x 576 to 3440 x 1440 and the city gets the rest.
+- **Reduced motion** (the setting, or the system's): no drop, blink, slip, wobble, tilt or fade, and the camera
+  holds one composed frame. The gags still play: they are the scene, not decoration on the controls.
+
+**The background** is the match's own renderer and city: no second scene. `MenuScene.frame()` each frame:
+
+- **Six camera moves** of 26 seconds (`SHOTS`): the market and the forts, over the box forts, outside RIVET HARDWARE,
+  outside BASS & DISORDER, the east avenue, a rooftop over the skyline. Each was composed from screenshots so its
+  subject sits right of the signs and the camera stays outside every building. A short fade covers each cut.
+- **Three skies:** day, a new sunset (`View.setSky("dusk")`: a low orange sun, pink clouds, lamps and windows
+  coming on) and night. A visit gets the next sky, the next first shot and a different first gag (a counter in the
+  browser's storage); `?sky=` and `?visit=` choose.
+- **The city's own life:** the traffic (`carAt`) and a patrol car (`beatAt`) on the menu's clock, and the nearest
+  pedestrians (`ambient`), exactly as in a match. Nothing is simulated.
+- **Eight gags** (`GAGS`), one every 15 to 30 seconds (the first after 5), never the same twice running, never on
+  the far rooftop shot: the telly chase; the cop and the banana peel; the stolen forklift with KEV after it; the
+  runaway tyre; the box fight and the third bandit; the belly slide into a stack of boxes; the piano and the
+  policeman; the cardboard tower. A gag is a pure function of the seconds since it began: at most four actors, up
+  to eight props, no physics. When it ends its actors are simply no longer drawn; the boxes it leaves lying about
+  go at the next cut. `View.drawCrates` is the new cardboard box (one instanced mesh, sixteen at most).
+- **Sound:** the ORIGINAL title tune, untouched (the pattern, tempo and instruments are the same code), now fading
+  in over 0.8 s and out over 0.5 s (`musicGate`); asking for it twice cannot start a second copy. Under it, one
+  quiet looping wash of the city and each gag's own sounds, placed from the camera at 42% (`MENU.mix`), plus a far
+  horn now and then. A hidden tab suspends the audio clock, so nothing plays or is scheduled.
+- **Leaving:** `begin()` calls `MenuScene.stop()`: the actors, props, forklift and cars are put away, the wash
+  stops, the sky goes back to the match's. Coming back from a match reloads the page, as before.
+
+**Measured (2026-12-19; 1600 x 900; this test box draws in SOFTWARE, so the frame times only compare the two builds
+with each other and say nothing about a real graphics card).** Ten seconds of real time each, sound on.
+
+| Build | View | Load | Frames/s | Frame | 99th | Draws | Meshes | Triangles | Heap | Audio now | Audio started in 10 s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| old menu | circling over the roundabout | 5.4 s | 3.5 | 292 ms | 400 ms | 47 | 88 | 459,994 | 181 MB | 4 to 8 | 126 to 133 |
+| new | the market and the forts | 6.1 s | 4.8 | 210 ms | 283 ms | 51 | 112 | 441,571 | 211 MB | 5 | 121 |
+| new | over the box forts | 5.2 s | 4.2 | 242 ms | 350 ms | 45 | 106 | 422,428 | 211 MB | 2 | 126 |
+| new | outside RIVET HARDWARE | 5.8 s | 5.2 | 194 ms | 217 ms | 52 | 112 | 416,531 | 214 MB | 5 | 120 |
+| new | outside BASS & DISORDER | 4.9 s | 5.0 | 202 ms | 233 ms | 55 | 97 | 381,036 | 211 MB | 6 | 126 |
+| new | the east avenue | 5.5 s | 5.1 | 197 ms | 433 ms | 41 | 111 | 304,931 | 213 MB | 2 | 124 |
+| new | a rooftop over the skyline | 6.7 s | 3.7 | 276 ms | 350 ms | 50 | 103 | 545,133 | 187 MB | 3 | 121 |
+
+What it shows: the new menu draws about 20 more meshes (the cars, the pedestrians, the boxes) and fewer triangles
+than the old high view in five shots of six; it was not slower here in any shot. Memory is up about 30 MB (the
+pedestrians' and actors' meshes and the loot models the gags use). Load time is the same within the run-to-run
+spread (4.9 to 6.7 s against 5.4 s). The audio sources are almost all the title tune's own notes (about 12 a
+second); the menu adds one looping wash. Posed with a gag running, the heaviest view was 545,133 triangles and 55
+draws (budgets: 700,000 and 250). NOT measured: a real GPU, a low-end laptop, memory over a long stay on the menu.
+
+**What is not there.** CUSTOMISE opens a card that says it is coming (A4). The golden toilet has no model, so the
+cop chases a washing machine's drum; a toilet is on the asset list. There is no video WITH sound: the recording is
+silent (the browser here cannot capture audio), so the tune over the scene still needs his ears.
+
+**Tests.** `node tests/rb-mainmenu.mjs <dir>` (both servers): the signs, cards, keyboard, the music's single copy
+(counted by its step rate), a hidden tab, solo three times over with the menu and music checked gone each time, a
+room created from the menu and joined from another browser, an invite link, five screen sizes, reduced motion, and
+150 seconds of the gag schedule on a hand-turned clock. `node tests/rb-mainmenu-shots.mjs <dir>` poses every shot,
+sky and gag and checks each against the budgets. `node tests/rb-menu-perf.mjs <label> [visit...]` measures a build.
 
 ## A6.1 (2026-12-19): his review of A6 part 1, fixed
 

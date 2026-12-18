@@ -204,6 +204,19 @@ export class View {
     m.visible = !!at && Math.hypot(at.x - c.x, rz(at.z) - c.z) < 90;
     if (at && m.visible) { m.position.set(at.x, this.ground(at.x, at.z) + (at.y ?? 0), rz(at.z)); m.rotation.y = ryaw(at.yaw); }
   }
+  private crates!: THREE.InstancedMesh;
+  /** (A3) the menu's cardboard boxes: one draw for up to sixteen. `roll` tumbles one about its own axis. */
+  drawCrates(list: { x: number; y: number; z: number; yaw: number; roll?: number }[]) {
+    const m = this.crates;
+    m.count = 0;
+    for (const t of list) {
+      if (m.count >= 16) break;
+      this.q.setFromAxisAngle(this.up, ryaw(t.yaw));
+      if (t.roll) this.q.multiply(this.qRoll.setFromAxisAngle(this.v3.set(1, 0, 0), t.roll));
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(t.x, this.ground(t.x, t.z) + t.y, rz(t.z)), this.q, this.s3.set(1, 1, 1)));
+    }
+    m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
+  }
   private carts!: THREE.InstancedMesh;
   private qRoll = new THREE.Quaternion();
   /** The shopping trolleys (RB15): one draw for all of them. `tipped` = on its side. */
@@ -370,6 +383,16 @@ export class View {
       m.setColorAt(0, new THREE.Color(1, 1, 1)); for (let i = 1; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.carts = m;
     }
+    // ---- (A3) a plain cardboard box: the main menu's props (the tower, the stack, the forklift's load). Its base is at y = 0.
+    { const card = new THREE.Color(0.79, 0.58, 0.36), flap = new THREE.Color(0.66, 0.46, 0.25), tape = new THREE.Color(0.93, 0.87, 0.63), g = new Geo();
+      const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = card) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };
+      box(0.52, 0.38, 0.52, 0, 0.19, 0); box(0.535, 0.03, 0.535, 0, 0.375, 0, flap);
+      box(0.1, 0.012, 0.545, 0, 0.392, 0, tape); box(0.1, 0.16, 0.012, 0, 0.3, 0.262, tape); box(0.1, 0.16, 0.012, 0, 0.3, -0.262, tape);
+      const m = new THREE.InstancedMesh(withInk(g.build(), 0.02), v.look.material(), 16);
+      m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "cardboard boxes";
+      for (let i = 0; i < 16; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
+      v.scene.add(m); v.crates = m;
+    }
     // ---- the mechanic's roller tool chest (RB19): red, six drawers, a black lid, a push bar at the back. It faces +Z; you push from -Z.
     { const m = new THREE.Mesh(withInk(toolChest(), 0.035), v.look.material()); m.frustumCulled = false; m.visible = false; m.name = "tool chest"; v.scene.add(m); v.chest = m; }
     // ---- the mechanic's cars and hoist carriages (RB19)
@@ -458,14 +481,17 @@ export class View {
   get conesShown() { return this.cones.visible; }
   set conesShown(on: boolean) { this.cones.visible = on; }
 
-  setNight(on: boolean) {
-    this.night = on;
-    this.look.setTime(this.scene, on);
+  dusk = false;
+  /** A3: the menu's three skies. Day and night are what a match uses; dusk is the menu's own. */
+  setSky(sky: "day" | "dusk" | "night") { this.setNight(sky === "night", sky === "dusk"); }
+  setNight(on: boolean, dusk = false) {
+    this.night = on; this.dusk = dusk;
+    this.look.setTime(this.scene, on, dusk);
     this.scene.remove(this.sky);
     this.sky.geometry.dispose();
-    this.sky = buildSky(this.look.sky.top, this.look.sky.horizon, on);
+    this.sky = buildSky(this.look.sky.top, this.look.sky.horizon, on, dusk);
     this.scene.add(this.sky);
-    this.pools.visible = on;
+    this.pools.visible = on || dusk;
     (this.blobs.material as THREE.MeshBasicMaterial).opacity = on ? 0.38 : 0.26;
   }
 

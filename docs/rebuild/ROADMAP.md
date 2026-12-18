@@ -10,7 +10,8 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 ## Where things stand
 
 **A second track runs alongside this one from 2026-12-18:** presentation, menus and audio, stages A1 to A11, in
-`A-presentation-and-audio.md`. A1 (the audit) and A2 (menu and logo concepts) are done; his picks are awaited.
+`A-presentation-and-audio.md`. A6.1 (the audio engine after his review) and A3 (THE SIGNPOST main menu) are done (2026-12-19). He asked that the
+six fort levels (RB23.1) NOT start until he has judged the menu.
 
 | Stage | What | State |
 |---|---|---|

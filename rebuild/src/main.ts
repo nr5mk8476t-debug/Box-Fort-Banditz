@@ -32,8 +32,9 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
+import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
 import { THROW } from "./sim/tune.js";
 import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
@@ -847,6 +848,9 @@ const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
 const sirenCars: { x: number; z: number }[] = [];
+/** (A3) the main menu's background, while the menu is up */
+let menuScene: MenuScene | null = null;
+const menuExtras: DrawPlayer[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 function frame(now: number) {
   if (!MANUAL) requestAnimationFrame(frame);
@@ -897,12 +901,15 @@ function frame(now: number) {
       });
     }
   } else {
-    if (MAP === "city") { const a = now * 0.00004; view.lookFrom(Math.sin(a) * 78, 30 + Math.sin(a * 1.7) * 6, Math.cos(a) * 78, 0, 2, 0, 58); } // the title: a slow circle over the roundabout
+    menuExtras.length = 0;
+    if (menuScene) menuScene.frame(dt, players, items, menuExtras); // (A3) the title: the living city
+    else if (MAP === "city") { const a = now * 0.00004; view.lookFrom(Math.sin(a) * 78, 30 + Math.sin(a * 1.7) * 6, Math.cos(a) * 78, 0, 2, 0, 58); } // waiting to join: a slow circle over the roundabout
     else { const a = now * 0.00005; view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62); }
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra];
+  if (menuScene) for (const e of menuExtras) extras.push(e);
   beamList.length = 0;
   // the police: where the host last said, gliding; how fast they move sets their walk
   if (session) for (const [id, cv] of session.cops) {
@@ -1104,6 +1111,8 @@ function begin(m: typeof mode) {
   mode = m;
   show("title", false); show("loading", false);
   stopMusic();
+  // (A3) the menu's scene is put away: its actors, its props, its sky and its sounds
+  if (menuScene) { menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
   show("hud", m !== "shot");
   $("help").textContent = m === "shot" ? "" : HELP;
   $("lp-title").textContent = (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
@@ -1129,9 +1138,11 @@ function wireUi() {
   onSettingsChange((s) => {
     syncSettingsUI(s);
     overlay = s.showFps;
-    if (view.night !== s.night) view.setNight(s.night);
+    if (!menuScene && view.night !== s.night) view.setNight(s.night);
+    document.body.classList.toggle("reduced", s.reducedMotion);
   });
   syncSettingsUI(settings);
+  document.body.classList.toggle("reduced", settings.reducedMotion);
   document.querySelectorAll<HTMLElement>(".btn").forEach((b) => {
     b.addEventListener("mouseenter", () => sfx.uiHover());
     b.addEventListener("click", () => sfx.uiClick());
@@ -1155,6 +1166,46 @@ function wireUi() {
 function menu() {
   show("title", true);
   startTitleMusic();
+  cityWash(true);
+  // ---- (A3) the living background: a different shot, sky and first gag each visit
+  let visit = 0;
+  try { visit = Number(localStorage.getItem("bfb.rb.visits") ?? 0) || 0; localStorage.setItem("bfb.rb.visits", String(visit + 1)); } catch { /* storage blocked: every visit is the first */ }
+  if (q.has("visit")) visit = Number(q.get("visit")) || 0;
+  if (MAP === "city") {
+    menuScene = new MenuScene(view, walkers, { visit, reduced: () => settings.reducedMotion, sounds: () => !document.hidden && isAudioUnlocked() });
+    const skies: Sky[] = ["day", "dusk", "night"], asked = q.get("sky") as Sky | null;
+    menuScene.setSky(asked && skies.includes(asked) ? asked : skies[visit % 3]);
+    const logo = $("mm-logo"), fade = $("menu-fade");
+    menuScene.onHit = () => { if (settings.reducedMotion) return; logo.classList.remove("wobble"); void logo.offsetWidth; logo.classList.add("wobble"); };
+    menuScene.onCut = (on) => fade.classList.toggle("on", on && !settings.reducedMotion);
+  }
+  // ---- the signs and the cards they open
+  const cards = [...document.querySelectorAll<HTMLElement>(".mcard")], signs = [...document.querySelectorAll<HTMLButtonElement>("#main-menu .sign")];
+  let lastHover = 0;
+  const openCard = (id: string | null, from?: HTMLElement) => {
+    for (const c of cards) show(c.id, c.id === id);
+    $("err").textContent = ""; // (a message about one card must not hang over the next)
+    document.querySelector(".mm")!.classList.toggle("carded", !!id);
+    for (const b of document.querySelectorAll<HTMLElement>("[data-card]")) b.classList.toggle("open", !!id && b.dataset.card === id && b.classList.contains("sign"));
+    if (id) { sfx.card(); ($(id).querySelector("input, .mbtn") as HTMLElement | null)?.focus({ preventScroll: true }); }
+    else from?.focus({ preventScroll: true });
+  };
+  for (const b of document.querySelectorAll<HTMLElement>("[data-card]")) b.addEventListener("click", () => { const id = b.dataset.card!; openCard($(id).classList.contains("hidden") ? id : null, b); });
+  for (const b of document.querySelectorAll<HTMLElement>("[data-close]")) b.addEventListener("click", () => { sfx.uiBack(); const open = document.querySelector<HTMLElement>(".sign.open"); openCard(null, open ?? undefined); });
+  for (const b of document.querySelectorAll<HTMLElement>(".sign, .mbtn, .mm-note")) {
+    b.addEventListener("pointerenter", () => { const n = performance.now(); if (n - lastHover > 70) { lastHover = n; sfx.paper(); } });
+    b.addEventListener("click", () => (b.classList.contains("mbtn-go") ? sfx.confirm() : sfx.knock()));
+  }
+  $("btn-how").addEventListener("click", () => openCard(null)); $("btn-settings").addEventListener("click", () => openCard(null));
+  // (the keyboard: up and down walk the post, Enter presses, Escape shuts a card)
+  $("title").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { const open = document.querySelector<HTMLElement>(".sign.open"); if (cards.some((c) => !c.classList.contains("hidden"))) { sfx.uiBack(); openCard(null, open ?? signs[0]); } return; }
+    const i = signs.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0 || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    const n = signs.length, to = e.key === "ArrowDown" || e.key === "ArrowRight" ? (i + 1) % n : (i + n - 1) % n;
+    signs[to].focus(); sfx.paper();
+  });
   const nameEl = $("name") as HTMLInputElement, status = $("err");
   nameEl.value = settings.playerName;
   const say = (text: string, error = false) => { status.textContent = text; status.classList.toggle("error", error); };
@@ -1178,9 +1229,9 @@ function menu() {
   const invited = (q.get("room") ?? "").trim().toUpperCase();
   if (invited) {
     $("invite-code").textContent = invited;
-    show("invite", true); show("main-menu", false);
+    openCard("invite");
     $("btn-accept").onclick = go(() => join(invited), "join", "Knocking on the fort...");
-    $("btn-decline").onclick = () => { show("invite", false); show("main-menu", true); };
+    $("btn-decline").onclick = () => openCard(null, signs[0]);
   }
 }
 
@@ -1198,6 +1249,8 @@ if (!MANUAL) requestAnimationFrame(frame);
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
   (window as any).__rb = {
+    /** A3: the main menu's scene, held still for pictures and tests */
+    menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
     /** A6.1: a sound with no place (the interface, your own feedback) */
