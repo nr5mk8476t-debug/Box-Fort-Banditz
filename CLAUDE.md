@@ -409,6 +409,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds). `matchHud` in `main.ts`; `#bankbar`, `#matchend`.
     `test/match.test.ts` (both maps; it sets `CLOCK` and puts it back); `node tests/rb-match-shots.mjs <dir>`; hook
     `__rb.match()`. NEXT: RB23.1, the six fort levels (a comparison sheet for Blake before the detail).
+  - **RB23.0.2 (done): NET WORTH and SUDDEN DEATH.** `Sim.scoreOf` = cash + stash + parts (`MATCH.mats`) + 40% of worn
+    gear (`MATCH.gear`). Level at the top: `suddenStart` (`CLOCK.sudden` 90 s, phase `sudden`, the rubber duck back at
+    `duckHome`, no truce), `finish(winner)`; a `sudden` message and event; `over.duck`. A new `Sim` resets
+    `CLOCK.sudden`. His calls: cars may still floor you in the preparation; NEXT IS RB23.1, the six fort levels
+    (a comparison sheet for him before any detail).
   - **RB23.0.1 (done): a review's six match bugs.** At the bell loose shop loot off its shelf is swept (`swept` in the
     `phase` event); each thing banks ten seconds after IT reached the fort (`SimItem.fortAt`, `Sim.fortIds`,
     `bank(p, only)`; `bankAt` is the next one's start, for the bar); `Sim.truce` (not day or night in a match): no

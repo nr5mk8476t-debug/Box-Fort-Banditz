@@ -21,7 +21,7 @@ import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld, toYaw } from "./shops.js";
 import { timeOfDay, frozenAt, CLOCK, type Phase } from "./clock.js";
-import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
+import { GEAR, GEAR_FX, BIT, gearBit, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
 import { PLACED } from "./scene.js";
@@ -164,7 +164,8 @@ export type SimEvent =
   /** (RB23.0) the match moves on: to the day, the night, the preparation or its end. `lost`: how many things each
    *  player was still carrying when scavenging stopped (they are gone); `took`: what each banked this round ($) */
   | { t: "phase"; to: Phase; round: number; lost?: number[]; took?: number[]; /** loose loot swept up at the bell */ swept?: number }
-  | { t: "over"; scores: Score[]; winner: number; tied?: number[] }
+  | { t: "over"; scores: Score[]; winner: number; tied?: number[]; /** settled by THE GOLDEN DUCK */ duck?: boolean }
+  | { t: "sudden"; tied: number[]; secs: number; x: number; z: number }
   /** (RB22.6) the forklift: its driver is off it; somebody has driven it away; it is back at work */
   | { t: "fork"; how: "off" | "stolen" | "back"; by: number }
   /** (RB22.4b) a shop's prize was lifted from its cabinet: the shop announces it */
@@ -193,7 +194,8 @@ export type SimEvent =
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
 /** (RB23.0) how a player stands when the match ends: cash in hand, what their stash would sell for, and both */
-export interface Score { slot: number; name: string; cash: number; stash: number; total: number }
+/** (RB23.0.2) NET WORTH: cash, what the stash would sell for, what the materials are worth, and a share of the gear worn */
+export interface Score { slot: number; name: string; cash: number; stash: number; mats: number; gear: number; total: number }
 export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; /** (RB22.6) RIVET's forklift with its driver off it; `r`: how wide it is to walk into */ fork?: boolean; r?: number; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
 /** Where a pushed trolley is: ahead of its pusher, pulled back toward them until it's clear of the walls. The host and the pusher's own machine both use this. */
 export function trolleySpot(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
@@ -534,7 +536,7 @@ export class Sim {
   private apply(p: SimPlayer, a: Action) {
     const n = Number(a.item) | 0;
     // (RB23.0) the countdown, the preparation and the end: no taking, hitting, throwing or dirty tricks. The market still trades.
-    if (this.matchOn && this.phase !== "day" && this.phase !== "night" && (a.k === "grab" || a.k === "punch" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot")) return;
+    if (this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden" && (a.k === "grab" || a.k === "punch" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot")) return;
     if (a.k === "grab") this.claim(p, n);
     else if (a.k === "drop") this.putDown(p);
     else if (a.k === "bank") { if (!this.matchOn) this.bank(p); } // (in a match it banks itself: ten seconds stood in your fort)
@@ -1331,7 +1333,7 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         let inp = p.queue.shift()!;
-        if (this.matchOn && frozenAt(this.tick)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
+        if (this.matchOn && (frozenAt(this.tick) || this.over)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
         const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
@@ -1406,16 +1408,24 @@ export class Sim {
   /** (RB18) RIVET HARDWARE's forklift, on its loop round the lumber yard: in its way = knocked flat, as by a (slow) car. */
   // ---- THE MATCH (RB23.0): rounds of day, night and preparation; the richest when the last night ends wins
   /** is this a match with rounds (the clock says so when the match is made)? */
-  readonly matchOn = CLOCK.rounds > 0;
+  // (a new match starts with no sudden death on its clock, whatever the last one in this page ended with)
+  readonly matchOn = ((CLOCK.sudden = 0), CLOCK.rounds > 0);
   phase: Phase = this.matchOn ? "ready" : "day";
   /** how the match ended (null until it has) */
   private fortIds = new Set<number>();
   /** (RB23.0.1) no player may floor another outside scavenging (the countdown, the preparation, the end) */
-  get truce(): boolean { return this.matchOn && this.phase !== "day" && this.phase !== "night"; }
+  get truce(): boolean { return this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden"; }
   /** `winner` is a slot, or -1 for a draw (`tied`: the slots level at the top) */
-  over: { scores: Score[]; winner: number; tied?: number[] } | null = null;
+  over: { scores: Score[]; winner: number; tied?: number[]; duck?: boolean } | null = null;
+  /** (RB23.0.2) SUDDEN DEATH is on: who is level, and when each of them got THE GOLDEN DUCK home (0: they haven't) */
+  sudden: { tied: number[]; home: number[] } | null = null;
   /** what a player is worth: the cash they hold and what their stash would fetch at the stall */
-  scoreOf(p: SimPlayer): Score { const stash = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0); return { slot: p.slot, name: p.name, cash: p.cash, stash, total: p.cash + stash }; }
+  scoreOf(p: SimPlayer): Score {
+    const stash = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
+    const mats = Math.round(MATERIALS.reduce((n, m) => n + (p.mats[m] ?? 0) * (MATCH.mats[m] ?? 0), 0));
+    const gear = Math.round(GEAR.reduce((n, g) => n + (p.gear & gearBit(g.id) ? g.price : 0), 0) * MATCH.gear);
+    return { slot: p.slot, name: p.name, cash: p.cash, stash, mats, gear, total: p.cash + stash + mats + gear };
+  }
   private matchStep(phase: Phase, round: number) {
     // BANKING: stood in your own fort with loot on you (or on what you push or drive), each thing goes in by itself
     // ten seconds after IT got there (RB23.0.1: one clock for the lot let a thing grabbed at 9.5 s bank at 10).
@@ -1441,7 +1451,19 @@ export class Sim {
       // (a thing that has left its carrier's fort, or their hands, starts again next time)
       for (const id of this.fortIds) if (!inFort.has(id)) { const it = this.item(id); if (it) it.fortAt = 0; this.fortIds.delete(id); }
     }
+    // SUDDEN DEATH: the first of the level bandits to hold THE GOLDEN DUCK in their own fort for five seconds wins
+    if (phase === "sudden" && this.sudden && !this.over) {
+      const duck = this.items.find((i) => LOOT[i.kind].id === DUCK);
+      for (const slot of this.sudden.tied) {
+        const p = this.players.get(slot), fort = YARD.forts[slot];
+        const has = !!p && !!duck && p.connected && !!fort && inRing(p.move, fort.mat) && p.move.knockT <= 0 && (p.held === duck.id || p.pockets.includes(duck.id));
+        if (!has) { this.sudden.home[slot] = 0; if (p && p.bankAt) { p.bankAt = 0; p.invRev++; } continue; }
+        if (!this.sudden.home[slot]) { this.sudden.home[slot] = this.tick; p!.bankAt = this.tick; p!.invRev++; }
+        else if (this.tick - this.sudden.home[slot] >= MATCH.duck * SIM_HZ) { this.finish(slot); return; }
+      }
+    }
     if (phase === this.phase) return;
+    if (phase === "over" && this.over) { this.phase = phase; return; } // (the duck already settled it)
     const was = this.phase; this.phase = phase;
     if (phase === "prep" || phase === "over") {
       // SCAVENGING IS OVER. (Blake: what you still carry is LOST: "avoid allowing the end-of-round teleport to become a
@@ -1477,16 +1499,40 @@ export class Sim {
       }
       this.events.push({ t: "phase", to: phase, round, lost, took, swept });
       if (phase === "over") {
-        const scores = [...this.players.values()].map((p) => this.scoreOf(p)).sort((a, b) => b.total - a.total || a.slot - b.slot);
-        // (RB23.0.1) level at the top is a DRAW: nobody wins on the order they joined in
-        const tied = scores.filter((x) => x.total === scores[0]?.total).map((x) => x.slot);
-        this.over = { scores, winner: tied.length === 1 ? tied[0] : -1, tied: tied.length > 1 ? tied : undefined };
-        this.events.push({ t: "over", scores, winner: this.over.winner, tied: this.over.tied });
+        if (was === "sudden") { this.finish(-1); return; } // (nobody got the duck home in time: a draw after all)
+        // (RB23.0.1) level at the top is not settled by the order they joined in. (RB23.0.2, Blake: "Golden Duck sudden death".)
+        const scores = this.standings(), tied = scores.filter((x) => x.total === scores[0]?.total).map((x) => x.slot);
+        if (tied.length > 1) { this.suddenStart(tied); return; }
+        this.finish(scores.length ? scores[0].slot : -1);
       }
       return;
     }
     void was;
     this.events.push({ t: "phase", to: phase, round });
+  }
+  private standings(): Score[] { return [...this.players.values()].map((p) => this.scoreOf(p)).sort((a, b) => b.total - a.total || a.slot - b.slot); }
+  /** the match is over: `winner` is a slot, or -1 for a draw */
+  private finish(winner: number) {
+    const scores = this.standings(), top = scores.filter((x) => x.total === scores[0]?.total).map((x) => x.slot), duck = !!this.sudden && winner >= 0;
+    if (duck) { const i = scores.findIndex((x) => x.slot === winner); if (i > 0) scores.unshift(scores.splice(i, 1)[0]); } // (the duck's winner heads the board)
+    CLOCK.sudden = this.sudden ? Math.min(CLOCK.sudden, Math.max(0.001, timeOfDay(this.tick).into)) : CLOCK.sudden; // (the clock says OVER from here)
+    this.over = { scores, winner, tied: winner < 0 && top.length > 1 ? top : undefined, duck: duck || undefined };
+    this.phase = "over";
+    for (const p of this.players.values()) { if (p.bankAt) { p.bankAt = 0; p.invRev++; } }
+    this.events.push({ t: "over", scores, winner, tied: this.over.tied, duck: this.over.duck });
+  }
+  /** SUDDEN DEATH: the level bandits are back at their forts (everyone is: the bell has just gone), THE GOLDEN DUCK is in
+   *  the middle of the market, and for ninety seconds anything goes. */
+  private suddenStart(tied: number[]) {
+    CLOCK.sudden = MATCH.sudden;
+    this.sudden = { tied, home: [0, 0, 0, 0] };
+    this.phase = "sudden";
+    const duck = this.items.find((i) => LOOT[i.kind].id === DUCK);
+    if (duck) {
+      for (const p of this.players.values()) { if (p.held === duck.id) { p.held = 0; this.carry(p); p.invRev++; } if (p.pockets.includes(duck.id)) { p.pockets = p.pockets.filter((id) => id !== duck.id); p.invRev++; } }
+      duck.state = ItemState.World; duck.owner = -1; duck.cart = 0; duck.x = YARD.duckHome.x; duck.z = YARD.duckHome.z; duck.y = duck.homeY; duck.vx = duck.vy = duck.vz = 0; duck.rest = true; duck.respawnT = 0; duck.moved = this.tick; duck.by = -1;
+    }
+    this.events.push({ t: "sudden", tied, secs: MATCH.sudden, x: YARD.duckHome.x, z: YARD.duckHome.z });
   }
   /** a thing its carrier has lost for good: a shop's goes back on its shelf with the morning's restock, a street thing turns up again */
   private forfeit(it: SimItem) {

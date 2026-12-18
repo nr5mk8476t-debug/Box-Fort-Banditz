@@ -456,6 +456,10 @@ function onEvent(e: SimEvent) {
     else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast("PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
   }
   else if (e.t === "over") { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "MATCH OVER", e.winner === me ? "#ffcf3a" : "#fff7dc"); }
+  else if (e.t === "sudden") {
+    sfx.raidAlarm(); pop("SUDDEN DEATH!", "#ffcf3a");
+    toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
+  }
   else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
   else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
@@ -703,15 +707,15 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   if (tod.phase !== "day" && tod.phase !== "night") warned = 99;
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
   // the banking bar
-  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, on = at > 0 && (tod.phase === "day" || tod.phase === "night");
+  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
   bar.classList.toggle("hidden", !on);
-  if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / (MATCH.bank * 60))) * 100}%`;
+  if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * 60))) * 100}%`;
   // the end
   const end = $("matchend");
   if (s.over && end.classList.contains("hidden")) {
     const w = s.over.scores[0], tied = s.over.tied ?? [], draw = s.over.winner < 0 && tied.length > 1;
-    end.innerHTML = `<div class="card"><h2>${draw ? "A DRAW!" : w && w.slot === s.slot ? "YOU WIN!" : w ? `${esc(w.name)} WINS!` : "MATCH OVER"}</h2>${draw ? `<p class="sub">${tied.length === s.over.scores.length ? "Everybody" : tied.map((t) => esc(s.over!.scores.find((r) => r.slot === t)?.name ?? "?")).join(" and ")} finished level. Nobody wins on the order they joined in.</p>` : ""}<p class="sub">Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash in hand plus what the stash would sell for.</p>`
-      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${(draw ? tied.includes(r.slot) : k === 0) ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.total}</td></tr>`).join("")}</table>`
+    end.innerHTML = `<div class="card"><h2>${draw ? "A DRAW!" : w && w.slot === s.slot ? (s.over.duck ? "YOU WIN, BY A DUCK!" : "YOU WIN!") : w ? `${esc(w.name)} WINS${s.over.duck ? ", BY A DUCK" : ""}!` : "MATCH OVER"}</h2>${draw ? `<p class="sub">${tied.length === s.over.scores.length ? "Everybody" : tied.map((t) => esc(s.over!.scores.find((r) => r.slot === t)?.name ?? "?")).join(" and ")} finished level. Nobody wins on the order they joined in.</p>` : ""}<p class="sub">${s.over.duck ? "Level on worth after the last round, so it went to SUDDEN DEATH: first to get THE GOLDEN DUCK home." : `Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash, what the stash would sell for, what the parts are worth, and 40% of the gear you wear.`}</p>`
+      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Parts</th><th>Gear</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${(draw ? tied.includes(r.slot) : s.over!.winner === r.slot || (s.over!.winner < 0 && k === 0)) ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.mats ?? 0}</td><td>$${r.gear ?? 0}</td><td>$${r.total}</td></tr>`).join("")}</table>`
       + `<p class="sub" style="margin-top:14px">ESC for the menu to play again.</p></div>`;
     end.classList.remove("hidden");
     if (document.pointerLockElement) document.exitPointerLock();

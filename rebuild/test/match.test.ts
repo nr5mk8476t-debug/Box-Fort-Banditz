@@ -7,6 +7,7 @@ import { Sim, ItemState, type SimEvent } from "../src/sim/sim.ts";
 import { YARD, PLACED } from "../src/sim/scene.ts";
 import { CLOCK, timeOfDay, clockText, scavengeLeft, frozenAt } from "../src/sim/clock.ts";
 import { MATCH } from "../src/sim/tune.ts";
+import { GEAR, gearBit } from "../src/sim/gear.ts";
 import { LOOT } from "../src/sim/loot.ts";
 import { toWorld } from "../src/sim/shops.ts";
 import { analyse } from "../src/sim/shopcheck.ts";
@@ -217,11 +218,44 @@ test("in the preparation a belly slide floors nobody and a banana peel trips nob
   assert.equal(prep.of("bowl").length, 0);
 }));
 
-test("level at the top is a draw: nobody wins on the order they joined in", () => clocked({ ...SHORT, rounds: 1 }, () => {
-  const t = setup(); t.until("over");
-  assert.equal(t.sim.over!.winner, -1);
-  assert.deepEqual(t.sim.over!.tied, [0, 1]);
+test("level at the top goes to SUDDEN DEATH: the golden duck is in the market, and the first level bandit to hold it in their fort for five seconds wins", () => clocked({ ...SHORT, rounds: 1 }, () => {
+  const t = setup(); t.until("sudden");
+  assert.equal(t.sim.over, null, "not over yet");
+  assert.deepEqual(t.sim.sudden!.tied, [0, 1]);
+  assert.equal(t.of("sudden").length, 1);
+  assert.equal(timeOfDay(t.sim.tick).phase, "sudden"); assert.equal(frozenAt(t.sim.tick), false, "everybody can move");
+  assert.equal(t.sim.truce, false, "and anything goes");
+  const duck = t.sim.items.find((i) => LOOT[i.kind].id === "rubber_duck")!;
+  assert.equal(duck.state, ItemState.World);
+  assert.ok(Math.hypot(duck.x - YARD.duckHome.x, duck.z - YARD.duckHome.z) < 0.01, "the duck is back in the middle");
+  // Bob gets it home
+  duck.state = ItemState.Pocket; duck.owner = 1; t.P(1).pockets.push(duck.id); t.home(1);
+  t.run(Math.round(MATCH.duck * 60 - 30));
+  assert.equal(t.sim.over, null, "four and a half seconds is not five");
+  t.run(40);
+  assert.equal(t.sim.over!.winner, 1); assert.equal(t.sim.over!.duck, true); assert.equal(t.sim.over!.scores[0].slot, 1, "the duck's winner heads the board");
+  assert.equal(timeOfDay(t.sim.tick + 2).phase, "over", "and the clock says so");
+  const m = t.P(0).move, x = m.x; t.input[0] = { mz: 1 }; t.run(30);
+  assert.ok(Math.abs(m.x - x) < 0.01 && t.sim.phase === "over", "nobody moves after the end");
+}));
+
+test("sudden death with nobody getting the duck home is a draw after ninety seconds; a dollar ahead never needs it", () => clocked({ ...SHORT, rounds: 1 }, () => {
+  const t = setup(); t.until("sudden"); t.until("over", 60 * 100);
+  assert.equal(t.sim.over!.winner, -1); assert.deepEqual(t.sim.over!.tied, [0, 1]);
+  assert.ok(Math.abs((t.sim.tick - t.of("sudden").length * 0) / 60 - (1 + 14 + 6 + MATCH.sudden)) < 1.5, "ninety seconds of it");
   const u = setup(); u.until("day"); u.P(1).cash = 5; u.until("over");
-  assert.equal(u.sim.over!.winner, 1, "a dollar ahead wins");
-  assert.equal(u.sim.over!.tied, undefined);
+  assert.equal(u.sim.over!.winner, 1, "a dollar ahead wins outright");
+  assert.equal(u.sim.sudden, null); assert.equal(u.of("sudden").length, 0);
+}));
+
+test("net worth: parts and worn gear count, so salvaging and buying are not mistakes", () => clocked({ ...SHORT, rounds: 1 }, () => {
+  const t = setup(); t.until("day");
+  const p = t.P(0);
+  p.cash = 100; p.mats.wood = 10; p.mats.luxury = 2; p.gear = gearBit("backpack");
+  const sc = t.sim.scoreOf(p), bag = GEAR.find((g) => g.id === "backpack")!.price;
+  assert.equal(sc.mats, 10 * MATCH.mats.wood + 2 * MATCH.mats.luxury);
+  assert.equal(sc.gear, Math.round(bag * MATCH.gear));
+  assert.equal(sc.total, 100 + sc.stash + sc.mats + sc.gear);
+  t.until("over");
+  assert.equal(t.sim.over!.winner, 0, "and it decides the match");
 }));

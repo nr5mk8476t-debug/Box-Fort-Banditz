@@ -29,7 +29,9 @@ export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
   | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
   /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
-  | { t: "over"; scores: Score[]; winner: number; tied?: number[] }
+  | { t: "over"; scores: Score[]; winner: number; tied?: number[]; duck?: boolean }
+  /** (RB23.0.2) SUDDEN DEATH: the clock has this many more seconds, for these level bandits (sent each second while it lasts) */
+  | { t: "sudden"; secs: number; tied: number[] }
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
@@ -85,6 +87,7 @@ export class HostSession {
   constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
+    CLOCK.sudden = 0;
     CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? 60 : 0; CLOCK.start = mt ? mt.start ?? 5 : 0;
     if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
     this.sim = new Sim(opts.seed ?? 1, undefined, opts.stock ?? true);
@@ -211,7 +214,8 @@ export class HostSession {
       //  times a second for a stroll. A cop ON HIS BEAT is now sent four times a second and glided between; one who
       //  is after somebody, or doing anything else, is sent every time as before.)
       const beat = sim.tick % (SNAP_EVERY * COP_BEAT_EVERY) === 0;
-      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner, tied: sim.over.tied });
+      if (everything && sim.sudden) this.all({ t: "sudden", secs: CLOCK.sudden, tied: sim.sudden.tied });
+      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner, tied: sim.over.tied, duck: sim.over.duck });
       const cops = sim.cops.list.filter((c) => everything || (c.mode === 0 ? beat && c.moved > this.copBeatSent : c.moved > this.staffSent));
       if (beat) this.copBeatSent = sim.tick;
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });

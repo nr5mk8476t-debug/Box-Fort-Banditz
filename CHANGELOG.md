@@ -2,6 +2,22 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.0.2 (2026-12-19): net worth, and THE GOLDEN DUCK settles a level finish
+
+Blake's answers after the review: sudden death with the golden duck; net worth now; cars may still hit you in the
+preparation; the six fort levels next.
+- **Net worth.** The score is cash + what the stash would sell for + what your parts are worth (wood $11, metal $15,
+  electronics $13, rubber $10, luxury $38 a unit: about three quarters of what the loot would have sold for) + 40% of
+  the gear you are wearing. Salvaging and buying gear no longer throw a match away. The scoreboard shows each.
+- **Sudden death.** If the richest are level when the last night ends, everyone is back at their forts, THE GOLDEN
+  DUCK is in the middle of the market, and for 90 seconds anything goes: the first LEVEL bandit to hold the duck in
+  their own fort for 5 seconds wins ("WINS, BY A DUCK!"). Nobody manages it: a draw. (`CLOCK.sudden`, phase
+  `sudden`, `Sim.sudden`, `MATCH.sudden` / `duck` / `mats` / `gear` in `tune.ts`.) The duck is the ordinary rubber
+  duck for now: it is not gold yet.
+- Tests: `rb:typecheck` clean; `rb:test` 136 (yard) and 218 (city) pass, 0 fail (three new match tests);
+  `tests/rb-match-shots.mjs` ALL OK; `tests/rb-e2e.mjs` 64 of 64 at normal speed. Not run: the e2e at 110 ms, a
+  sudden death between two real browsers (it is covered in the simulation only).
+
 ## RB23.0.1 (2026-12-19): six bugs from a review of the match, each checked against the code and fixed
 
 All six were real.

@@ -73,7 +73,11 @@ export const THROW = {
 /** Shop staff (RB8): what they notice and how they come after you. */
 /** (RB23.0) THE MATCH. Banking: stand in your own fort with loot for this long (Blake: "Remaining inside for ten seconds
  *  completes banking"). */
-export const MATCH = { bank: 10 };
+export const MATCH = { bank: 10,
+  /** (RB23.0.2) SUDDEN DEATH, when the richest are level: seconds to settle it, and how long THE GOLDEN DUCK must be held in your fort */
+  sudden: 90, duck: 5,
+  /** (RB23.0.2) NET WORTH: what a unit of each material scores (about three quarters of what its loot would have sold for), and the share of your worn gear's price that counts */
+  mats: { wood: 11, metal: 15, electronics: 13, rubber: 10, luxury: 38 } as Record<string, number>, gear: 0.4 };
 export const STAFF = {
   /** (RB22.5) the cashier stays under the counter this long (s); she ducks for trouble within this far (m) */
   duck: 7, duckNear: 14, /** trouble this close to one of the staff is noticed whichever way they face (m) */ beside: 2.6,

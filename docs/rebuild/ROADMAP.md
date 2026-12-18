@@ -17,6 +17,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 |---|---|---|
 | RB22.7 | The second review's eight findings; wire and host measurements; the two-browser city check | DONE (2026-12-17) |
 | RB23.0 | **A first winnable match**: rounds, ten-second banking, loss at the bell, the scoreboard | DONE (2026-12-18): needs his play |
+| RB23.0.1 / .2 | A review's six match bugs; net worth scoring; THE GOLDEN DUCK sudden death | DONE (2026-12-19) |
 | RB23.1 | Fort architecture: six levels, shown as a comparison sheet BEFORE the detail | NEXT |
 | RB23.2 | Banking by standing in your fort (10 s), physical storage on display | then |
 | RB23.3 | Fort upgrades, secure storage (the safe), upgrade costs from an economy simulation | then |

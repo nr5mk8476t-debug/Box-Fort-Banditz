@@ -79,7 +79,9 @@ export class ClientSession {
     return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && LOOT[it.kind].carry !== "hands"; }) ? LADEN : 0);
   }
   /** (RB23.0) how the match ended, once it has */
-  over: { scores: Score[]; winner: number; tied?: number[] } | null = null;
+  over: { scores: Score[]; winner: number; tied?: number[]; duck?: boolean } | null = null;
+  /** (RB23.0.2) sudden death: who is level (null: it isn't on) */
+  sudden: number[] | null = null;
   /** (RB22.6) RIVET's forklift, as last heard: 0 at work (where the yard's loop says, `lag` ticks behind the clock), 1 stopped, 2 driven off */
   fork = { mode: 0, lag: 0, x: 0, z: 0, yaw: 0 };
   /** the police, by id (as the staff: where the host last said, and before that) */
@@ -138,13 +140,15 @@ export class ClientSession {
     try { m = JSON.parse(text); } catch { return; }
     if (m.t === "welcome") {
       this.slot = m.slot; this.token = m.token; this.back = m.back;
+      CLOCK.sudden = 0;
       if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; } // (RB23.0: this match's clock, as its host set it)
       this.seq = m.ackSeq; this.actSeq = m.actSeq; this.pending = []; this.fresh = true; this.grab = null; this.table.clear();
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0 }, this.resolid();
-    else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner, tied: m.tied };
+    else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner, tied: m.tied, duck: m.duck };
+    else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
@@ -243,7 +247,7 @@ export class ClientSession {
   input(raw: RawInput) {
     if (this.status !== "live") return;
     // (RB23.0) the countdown before the first morning, and after the match ends: nobody moves (the host says the same)
-    if (frozenAt(this.latest?.tick ?? 0)) raw = { ...raw, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
+    if (frozenAt(this.latest?.tick ?? 0) || this.over) raw = { ...raw, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
     const wire = encodeInput(quantizeInput({ ...raw, seq: ++this.seq }));
     const inp = sanitizeInput(decodeInput(wire))!; // exactly what the host will step
     this.pending.push(inp);
