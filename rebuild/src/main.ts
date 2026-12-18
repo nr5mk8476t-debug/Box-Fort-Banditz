@@ -1286,6 +1286,7 @@ if (TEST || SHOT) {
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
+    forts: () => YARD.forts,
     sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },

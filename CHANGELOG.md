@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.1 block-out (2026-12-19): the six fort levels, as a comparison sheet
+
+Blake: "show me visual comparisons of the proposed levels before investing heavily in the final details". A first
+block-out of all six, built from parts in code (`rebuild/src/sim/forts.ts`) and photographed on a real plot from one
+camera: `screenshots/rb23_1/fort-levels-sheet.png`, and four different levels seen across the park.
+- CARDBOARD CATASTROPHE, THE HUMBLE DUMP, FORT KNOCKOFF, SUBURBAN STRONGHOLD, CARDBOARD KINGDOM, THE MAYOR'S MANSION:
+  each is bigger than the last and keeps the first cardboard box in the middle; fences join their gateposts;
+  the lookout stands on four posts. The owner's colour is on flags.
+- PREVIEW ONLY: `?fort=1..6` (all four plots) or `?fort=9` (four different). Nothing is solid, nothing is wired to
+  a match, and no level is finished art. Known rough spots: the pitched roofs on levels 4 and 5 are two tilted
+  sheets that do not meet neatly; walls are single slabs with no thickness detail.
+- Cost: four level-6 forts add about 28,000 triangles to the roundabout view (608,112 of the 700,000 budget; today
+  579,944). Draws do not change (they join the city's meshes).
+- Tests: `rb:typecheck` clean; `rb:test` passes on both maps; `tests/rb-fort-shots.mjs` ALL OK. No game rule changed.
+
 ## RB23.0.2 (2026-12-19): net worth, and THE GOLDEN DUCK settles a level finish
 
 Blake's answers after the review: sudden death with the golden duck; net worth now; cars may still hit you in the

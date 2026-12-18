@@ -4,6 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
+import { fortParts } from "./forts.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
 /** what each ordinary building was dealt (for the tests and the report) */
@@ -56,6 +57,8 @@ const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A L
 /** shopfront colours: [fascia board, letters, awning] */
 const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
 
+/** (RB23.1) the fort levels' preview: `?fort=1..6` puts that level on every plot, `?fort=9` four different ones */
+const fortPreview: number = typeof location !== "undefined" ? Number(new URLSearchParams(location.search).get("fort")) || 0 : 0;
 export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Out } {
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
   const add = (...p: Part[]) => { parts.push(...p); };
@@ -152,6 +155,8 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     }
     // (two marker flags in the fort's colour at the front corners of its plot
   });
+  // (RB23.1) the fort levels' preview, for Blake's comparison sheet
+  if (fortPreview) forts.forEach((f, i) => { for (const p of fortParts(fortPreview === 9 ? [2, 4, 5, 6][i] : fortPreview, i, f)) add(p); });
   // the market: four stalls round the plaza, each with its back to an avenue and its counter to the middle
   const STALL: Record<string, [string, string, Mat]> = { sell: ["SELL", "#c8351f", "canvasRed"], buy: ["BUY", "#1f6fb5", "island"], craft: ["CRAFT", "#8a6a12", "gold"], scrap: ["SCRAP", "#3a3640", "metal"] };
   let sellPad = { x: 0, z: 0, r: 2.3 }, buyPad = { x: 0, z: 0, r: 2.3 }, buyKeeper = { x: 0, z: 0, yaw: 0 };
