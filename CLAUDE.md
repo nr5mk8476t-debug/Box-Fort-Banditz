@@ -427,8 +427,8 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `?visit=`. Hooks `__rb.menu.state / hold / play / run / sky`, `__rb.musicState`. Tests:
     `node tests/rb-mainmenu.mjs <dir>` (both servers), `tests/rb-mainmenu-shots.mjs` (`WHAT=shots|skies|gags`,
     `ONLY=`), `tests/rb-menu-perf.mjs <label> [visit...]`, `tests/rb-menu-clip.mjs <dir>` (silent mp4). A camera
-    shot must be composed from pictures (subject right of the signs, never inside a building). Blake said NOT to
-    start the six fort levels until he has judged this. NEXT in A: his verdict, then A5 / A4 as he chooses.
+    shot must be composed from pictures (subject right of the signs, never inside a building). Blake APPROVED the menu
+    (2026-12-19), which lifts his hold on the six fort levels.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

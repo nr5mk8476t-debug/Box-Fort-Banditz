@@ -11,7 +11,7 @@ the questions. Newest state first.
 | A1 | Audit of the menus, the music and the sound code | DONE (below) |
 | A2 | Three menu concepts and four logo directions | DONE: he picked A (THE SIGNPOST) and logos 1 + 4 |
 | A6 | The sound engine: places, voices, loops, a SOUND TEST page | PART 1 and A6.1 (his review) DONE; moving loops and wall muffling to come |
-| A3 | The living menu background and THE SIGNPOST menu, built | DONE (2026-12-19): needs his eyes and ears |
+| A3 | The living menu background and THE SIGNPOST menu, built | DONE and APPROVED by Blake ("Menu approved", 2026-12-19) |
 | A7 | Footsteps by surface, the belly slide, punches, loot impacts | then |
 | A8 | Traffic, police, forklift and trolley sound | then |
 | A5 | Pause clipboard, loading screens, settings in tabs | then |
