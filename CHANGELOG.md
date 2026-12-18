@@ -2,6 +2,26 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.1 block-out, second pass (2026-12-19): ONE fence that upgrades, bigger jumps, a room you walk into
+
+Blake's answers to the first sheet: "Bigger jumps"; walk INSIDE from level 3; his colour on flags and trim; a quick
+build gag when it levels up. And on the fences: "still keep where the paling fences are, but just upgrade the fence.
+You don't have to have two fence types."
+- ONE FENCE. The block-out's own inner yard fence is gone. The scrap fence round each plot stays exactly where it is
+  and is upgraded with the fort: levels 1 and 2 the scrap planks; 3 neat timber palings; 4 tin sheets on steel
+  posts; 5 a tall stockade; 6 gold railings on a stone wall. From level 3 its gateway gets tall posts, a lintel,
+  the fort's name and two leaves standing open.
+- BIGGER JUMPS: 3.6 x 3.2 m (level 2), 7 x 5.5, 10 x 7, 12.5 x 8, 15 x 9 m (the mansion, with its steps and
+  columns, fills the front of the plot).
+- A ROOM from level 3: a 1.8 m doorway (2.6 m on the mansion), a plank floor, stash shelves along the back wall, a
+  workbench, a safe from level 4 (gold at 6). The first cardboard box is still in the middle, now indoors.
+- HIS COLOUR on the door, the roof's edge, the window heads, the fence's cap rail, the gate and the flags.
+- The pitched roofs now meet at a ridge, with stepped gable ends.
+- STILL A PREVIEW (`?fort=1..6`, `?fort=9`): not solid, not in a match, no build gag yet, not final art.
+- Cost: four mansions seen from above the roundabout = 610,448 triangles of 700,000 (today's forts: 579,944).
+  Draws unchanged (92). Software renderer, so relative only.
+- Tests: `rb:typecheck` clean; `rb:test` 136 (yard) and 218 (city) pass; `tests/rb-fort-shots.mjs` ALL OK.
+
 ## RB23.1 block-out (2026-12-19): the six fort levels, as a comparison sheet
 
 Blake: "show me visual comparisons of the proposed levels before investing heavily in the final details". A first

@@ -22,7 +22,7 @@ for (const lv of [0, 1, 2, 3, 4, 5, 6, 9]) {
   const f = await ev(() => window.__rb.forts()[1]), n = Math.hypot(f.x, f.z), fx = -f.x / n, fz = -f.z / n, rx = fz, rz = -fx;
   const cam = async (name, c) => { await ev((c) => window.__rb.spectate(c), c); await ev(() => window.__rb.advance(6)); await page.screenshot({ path: join(OUT, `fort-${lv}-${name}.png`) }); const p = await ev(() => window.__rb.perf()); costs.push({ level: lv, view: name, draws: p.draws, triangles: p.triangles }); };
   if (lv === 9) { await cam("across-the-park", [-34, 12, -40, 4, 1.5, 2, 52]); await cam("from-above", [0.1, 62, 0.1, 0, 0, 0, 58]); }
-  else { await cam("front", [f.x + fx * 15.5 + rx * 7, 5.6, f.z + fz * 15.5 + rz * 7, f.x + fx * 1.5, 1.8, f.z + fz * 1.5, 46]); await cam("side", [f.x + rx * 13 - fx * 3, 6, f.z + rz * 13 - fz * 3, f.x, 1.4, f.z, 50]); if (lv === 6 || lv === 0) await cam("roundabout", [58, 46, -66, 0, 0, 0, 58]); }
+  else { await cam("front", [f.x + fx * 21 + rx * 9, 8.5, f.z + fz * 21 + rz * 9, f.x + fx * 1.0, 2.2, f.z + fz * 1.0, 50]); await cam("side", [f.x + rx * 20 - fx * 2 , 8, f.z + rz * 20 - fz * 2, f.x, 1.8, f.z, 52]); await cam("door", [f.x + fx * 9.6 + rx * 1.2, 1.7, f.z + fz * 9.6 + rz * 1.2, f.x - fx * 1, 1.5, f.z - fz * 1, 70]); if (lv === 6 || lv === 0) await cam("roundabout", [58, 46, -66, 0, 0, 0, 58]); }
   await page.context().close();
 }
 console.table(costs);

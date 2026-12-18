@@ -412,8 +412,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - **RB23.1 (block-out shown, waiting on Blake): the six fort levels.** `sim/forts.ts` (`fortParts(level, slot, f)`:
     parts in the fort's own frame, `u` right, `v` toward the market; `FORT_NAMES`), previewed by `?fort=1..6` or
     `?fort=9` (read in `cityscene.ts`), pictures by `node tests/rb-fort-shots.mjs <dir>` (`ONLY=`), the sheet in
-    `screenshots/rb23_1/`. NOT solid, NOT in a match, NOT final art. Don't detail it until he has answered the
-    questions asked with the sheet.
+    `screenshots/rb23_1/`. NOT solid, NOT in a match, NOT final art. His answers: BIGGER JUMPS (done: up to 15 x 9 m);
+    walk INSIDE from level 3 (a doorway, shelves, a safe); his colour on flags AND trim (`TEAM`); a quick build gag
+    on levelling up (not built). ONE FENCE: the plot's own fence, on its own line, upgraded by level in
+    `cityscene.ts` (never a second fence inside it); `forts.ts` `gate()` hangs the gate in its gateway. Waiting on
+    his verdict on the second sheet before making it solid and wiring it to a match.
   - **RB23.0.2 (done): NET WORTH and SUDDEN DEATH.** `Sim.scoreOf` = cash + stash + parts (`MATCH.mats`) + 40% of worn
     gear (`MATCH.gear`). Level at the top: `suddenStart` (`CLOCK.sudden` 90 s, phase `sudden`, the rubber duck back at
     `duckHome`, no truce), `finish(winner)`; a `sudden` message and event; `over.duck`. A new `Sim` resets

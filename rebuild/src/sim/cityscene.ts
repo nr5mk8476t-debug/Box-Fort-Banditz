@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { fortParts } from "./forts.js";
+import { fortParts, TEAM } from "./forts.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
 /** what each ordinary building was dealt (for the tests and the report) */
@@ -138,20 +138,30 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = f.mat.r; add(P("box", f.mat.x + Math.cos(a) * r, 0.03, f.mat.z + Math.sin(a) * r, 0.8, 0.012, 0.14, k % 2 ? "tape" : "cardboardDark", { ry: -a + Math.PI / 2, flat: true, wonk: 0 })); }
     pools.push({ x: f.x - 0.86, z: f.z - 1.7, r: 2.6 });
     const post = (dx: number, dz: number) => { add(P("cyl", f.x + dx, 0.5, f.z + dz, 0.12, 1.0, 0.12, "woodDark", { solid: true })); add(P("box", f.x + dx, 1.05, f.z + dz, 0.5, 0.3, 0.04, (["flagRed", "island", "gold", "staffFloor"] as Mat[])[i])); };
-    post(5.5, -5); post(-5.5, -5);
+    const lv = fortPreview === 9 ? [2, 4, 5, 6][i] : fortPreview, plain = lv < 3, old = plain ? add : (_p: Part) => {}; // (RB23.1) the fence is upgraded with the fort, on the same line
+    if (plain) { post(5.5, -5); post(-5.5, -5); }
     { // a really trashy little fence round its land (Blake): scrap planks, waist high, no two alike, a gateway to the market
       const mid = Math.atan2(f.z, f.x), half = 29 * R, r0 = CITY.plaza + 3.5, r1 = CITY.kerb - 3.5, at = (a: number, r: number): Pt => [Math.cos(a) * r, Math.sin(a) * r];
       const run = (a: Pt, b: Pt) => {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 0.5) return;
         const ex = (b[0] - a[0]) / len, ez = (b[1] - a[1]) / len, ry = Math.atan2(-ez, ex), nx = -ez * 0.07, nz = ex * 0.07;
         add(prism([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], 0, 0.85, "wood", { solid: true, hidden: true }));
-        add(P("box", (a[0] + b[0]) / 2, 0.5 + (rng() - 0.5) * 0.1, (a[1] + b[1]) / 2, len, 0.09, 0.06, "woodDark", { ry, rz: (rng() - 0.5) * 0.06, wonk: 0 }));
-        for (let t = 0.25; t < len - 0.1; t += 0.56 + rng() * 0.16) { if (rng() < 0.08) continue; const h = 0.7 + rng() * 0.5, roll = rng(); add(P("box", a[0] + ex * t, h / 2, a[1] + ez * t, 0.42 + rng() * 0.12, h, 0.05, roll < 0.5 ? "wood" : roll < 0.75 ? "woodDark" : roll < 0.9 ? "cardboard" : "tin", { ry, rz: (rng() - 0.5) * 0.3, wonk: 0, tint: 0.8 + rng() * 0.35 })); }
+        old(P("box", (a[0] + b[0]) / 2, 0.5 + (rng() - 0.5) * 0.1, (a[1] + b[1]) / 2, len, 0.09, 0.06, "woodDark", { ry, rz: (rng() - 0.5) * 0.06, wonk: 0 }));
+        for (let t = 0.25; t < len - 0.1; t += 0.56 + rng() * 0.16) { if (rng() < 0.08) continue; const h = 0.7 + rng() * 0.5, roll = rng(); old(P("box", a[0] + ex * t, h / 2, a[1] + ez * t, 0.42 + rng() * 0.12, h, 0.05, roll < 0.5 ? "wood" : roll < 0.75 ? "woodDark" : roll < 0.9 ? "cardboard" : "tin", { ry, rz: (rng() - 0.5) * 0.3, wonk: 0, tint: 0.8 + rng() * 0.35 })); }
+        if (plain) return;
+        // the same fence, upgraded: 3 = neat timber palings, 4 = tin sheets on posts, 5 = a tall stockade, 6 = gold railings on a stone wall
+        const h = [0, 0, 0, 1.3, 1.8, 2.2, 2.0][lv], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, n2 = Math.max(1, Math.round(len / 2.2)), team = TEAM[i % 4];
+        const bar = (y: number, hh: number, d: number, mat: Mat, o: Partial<Part> = {}) => add(P("box", mx, y + hh / 2, mz, len, hh, d, mat, { ry, wonk: 0, ...o }));
+        for (let k = 0; k <= n2; k++) add(P("box", a[0] + (ex * len * k) / n2, (h + 0.18) / 2, a[1] + (ez * len * k) / n2, 0.14, h + 0.18, 0.14, lv === 6 ? "gold" : lv === 4 ? "metal" : "woodDark", { ry, wonk: 0 }));
+        if (lv === 3) { bar(0.08, h - 0.08, 0.05, "wood", { tint: 1.05 }); bar(0.3, 0.09, 0.09, "woodDark"); bar(h - 0.3, 0.09, 0.09, "woodDark"); }
+        if (lv === 4) { bar(0.06, h - 0.06, 0.04, "tin", { bold: true }); bar(h, 0.1, 0.12, "flagRed", { color: team }); }
+        if (lv === 5) { bar(0.06, h - 0.06, 0.08, "woodDark", { bold: true }); bar(0.5, 0.12, 0.12, "metal"); bar(h - 0.5, 0.12, 0.12, "metal"); bar(h, 0.12, 0.14, "flagRed", { color: team }); }
+        if (lv === 6) { bar(0, 0.6, 0.3, "stone", { color: 0x8a8394, bold: true }); bar(0.6, 0.08, 0.36, "stone", { color: 0x9a93a4 }); for (let t = 0.3; t < len; t += 0.42) add(P("box", a[0] + ex * t, 0.68 + (h - 0.74) / 2, a[1] + ez * t, 0.05, h - 0.74, 0.05, "gold", { ry, wonk: 0, noInk: true })); bar(h - 0.08, 0.08, 0.1, "gold"); bar(h, 0.08, 0.12, "flagRed", { color: team }); }
       };
       const n = 8;
       for (let k = 0; k < n; k++) { const a0 = mid - half + (2 * half * k) / n, a1 = mid - half + (2 * half * (k + 1)) / n; run(at(a0, r1), at(a1, r1)); if (k !== 3 && k !== 4) run(at(a0, r0), at(a1, r0)); }
       run(at(mid - half, r0), at(mid - half, r1)); run(at(mid + half, r0), at(mid + half, r1));
-      for (const a of [mid - half / 4, mid + half / 4]) { const [gx, gz] = at(a, r0); add(P("cyl", gx, 0.75, gz, 0.16, 1.5, 0.16, "woodDark", { solid: true })); } // the gateposts
+      for (const a of [mid - half / 4, mid + half / 4]) { const [gx, gz] = at(a, r0); add(P("cyl", gx, 0.75, gz, 0.16, 1.5, 0.16, "woodDark", { solid: true, hidden: !plain })); } // the gateposts
     }
     // (two marker flags in the fort's colour at the front corners of its plot
   });
