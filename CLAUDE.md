@@ -411,9 +411,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `__rb.match()`. NEXT: RB23.1, the six fort levels (a comparison sheet for Blake before the detail).
   - **THE A TRACK (from 2026-12-18): presentation, menus and audio**, beside the gameplay roadmap. His brief, the
     audit, the schedule (A1 to A11) and how sound is checked: `docs/rebuild/A-presentation-and-audio.md`. KEEP the
-    original title tune (the pattern at the end of `rebuild/src/audio.ts`). A1 and A2 are done: three menu concepts
-    and four logos are in `screenshots/a2/` (mock-up: `docs/rebuild/concepts/menu-concepts.html`); build nothing of
-    the menu until he picks. I cannot hear: every sound needs a way for him to judge it (the SOUND TEST page, A6).
+    original title tune (the pattern at the end of `rebuild/src/audio.ts`). He picked menu A (THE SIGNPOST) and logos
+    1 + 4 (`screenshots/a2/`, mock-up `docs/rebuild/concepts/menu-concepts.html`); places the rebuild lacks are
+    skipped. A6 part 1 is done: `audio.ts` `aim` / `aimOff` (called by `gainAt` in `main.ts`), `VOICES`, `ears`,
+    `soundList`; `soundtest.ts` = the page at `?sounds`; `node tests/rb-sound.mjs <dir>`. I cannot hear: every
+    sound needs a way for him to judge it. NEXT: A3, the Signpost menu over the live city.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

@@ -198,3 +198,23 @@ body.shopping #prompt, body.shopping #cross { display: none !important; }
 .matchend td:first-child, .matchend th:first-child { text-align: left; }
 .matchend tr.win td { font-size: 19px; }
 .matchend .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 6px; vertical-align: -1px; }
+
+/* A6: the sound test page */
+#soundtest { position: fixed; inset: 0; z-index: 50; overflow: auto; padding: 22px 28px 40px; background: #c9955b repeating-linear-gradient(90deg, rgba(0,0,0,.045) 0 2px, transparent 2px 9px); color: #1b1420; font-family: Nunito, sans-serif; font-weight: 800; }
+#soundtest h1 { font-family: Bungee, Impact, sans-serif; font-size: 34px; margin: 0 0 12px; }
+#soundtest h1 small { font: 800 15px Nunito, sans-serif; margin-left: 12px; }
+#soundtest h2 { flex: 0 0 100%; margin: 10px 0 0; font: 900 13px Nunito, sans-serif; opacity: .6; }
+.st-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; padding: 12px 16px; background: #f3e6c8; border: 5px solid #1b1420; box-shadow: 6px 7px 0 rgba(27,20,32,.8); }
+.st-bar label { display: flex; align-items: center; gap: 8px; }
+.st-bar b { min-width: 74px; }
+.st-bar button, .st-list button { font: 400 15px Bungee, Impact, sans-serif; color: #1b1420; background: #ffc83a; border: 4px solid #1b1420; padding: 7px 12px; cursor: pointer; box-shadow: 3px 4px 0 #1b1420; transition: transform .06s; }
+.st-list { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0; }
+.st-list button { background: #f3e6c8; }
+.st-list button:hover { transform: rotate(-1.5deg) scale(1.05); }
+.st-list button.hit, .st-bar button:active { transform: scale(.92); background: #ffc83a; box-shadow: 1px 1px 0 #1b1420; }
+.st-ears i { display: inline-block; width: 90px; height: 14px; border: 3px solid #1b1420; background: #fff; vertical-align: middle; }
+.st-ears u { display: block; height: 100%; width: 0; background: #d8402f; }
+.st-ears em { font-style: normal; margin-left: 10px; }
+.st-notes { display: block; max-width: 760px; }
+.st-notes textarea { display: block; width: 100%; margin-top: 6px; font: 800 15px Nunito, sans-serif; padding: 8px; border: 4px solid #1b1420; background: #f3e6c8; }
+.st-foot { font-size: 14px; }

@@ -2,6 +2,18 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A6 part 1 (2026-12-18): sounds have a side, and THE SOUND TEST page
+
+Blake picked menu concept A (THE SIGNPOST) and logos 1 + 4, and asked for the sound engine and menu first.
+- Every effect that already faded with distance now also comes from its side (seven fixed stereo places, nothing
+  made per sound). A limit of 64 sounds at once; quiet far-off ones give way first.
+- `/v2/?sounds`: THE SOUND TEST. Every sound on its own button (143 with options), volume, side and distance
+  sliders, the title music, a 60-at-once stress button, ear meters and a notes box.
+- Tests: `rb:typecheck` clean; `node tests/rb-sound.mjs` ALL OK (left 4.7x louder in the left ear, mirrored on the
+  right, equal in front; the limit holds; no errors); `tests/rb-e2e.mjs` 64 of 64 at normal speed. Not run: the
+  unit tests (no simulation code changed), the e2e at 110 ms.
+- Nobody has LISTENED to this yet: the measurements show level and side, not whether it sounds good.
+
 ## A1 + A2 (2026-12-18): the presentation and audio track starts
 
 Blake's new brief ("Presentation, menus & audio overhaul") is summarised in `docs/rebuild/A-presentation-and-audio.md`

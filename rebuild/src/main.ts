@@ -32,7 +32,8 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, aim, aimOff, ears } from "./audio.js";
+import { soundTest } from "./soundtest.js";
 import { THROW } from "./sim/tune.js";
 import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
@@ -439,6 +440,7 @@ function toast(text: string, colour = "#1b1420") {
 }
 const who = (slot: number) => (slot === session?.slot ? "You" : session?.roster.find((r) => r.slot === slot)?.name ?? "Someone");
 function onEvent(e: SimEvent) {
+  aimOff(); // (each event's sounds start in the middle; `gainAt` turns them toward where it happened)
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
@@ -657,6 +659,7 @@ function whereI(id: number): Spot { return session?.items.find((i) => i.id === i
 function gainAt(at: Spot): number {
   const s = session;
   if (!s || !at) return 0;
+  aim(at.x - s.me.x, at.z - s.me.z, yaw); // (A6: the sounds that follow come from its side)
   return Math.max(0, Math.min(1, 1.1 - Math.hypot(at.x - s.me.x, at.z - s.me.z) / 28)) ** 1.4;
 }
 /** a big comic word in the middle of the screen for a moment */
@@ -836,6 +839,7 @@ const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 function frame(now: number) {
   if (!MANUAL) requestAnimationFrame(frame);
+  aimOff();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   const t0 = performance.now();
@@ -1177,12 +1181,15 @@ if (SHOT) {
 } else if (q.has("solo")) void startHosting(false).then(() => begin("solo"));
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
+else if (q.has("sounds")) soundTest();
 else menu();
 if (!MANUAL) requestAnimationFrame(frame);
 
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
   (window as any).__rb = {
+    ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
+    soundAt: (name: string, dx: number, dz: number, ...a: unknown[]) => { aim(dx, dz, 0); try { (sfx as any)[name](...a); } finally { aimOff(); } },
     match: () => (session ? { clock: { ...CLOCK }, tod: timeOfDay(session.latest?.tick ?? 0), over: session.over, bankAt: session.inv.bankAt ?? 0, score: host ? [...host.sim.players.values()].map((p) => host!.sim.scoreOf(p)) : [] } : null),
     get mode() { return mode; }, get code() { return roomCode; }, get ended() { return ended; }, get reconnecting() { return reconnecting; },
     status: () => session?.status ?? "none",

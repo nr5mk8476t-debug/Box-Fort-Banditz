@@ -10,6 +10,10 @@ let ctx: AudioContext | null = null;
 let master: GainNode;
 let musicBus: GainNode;
 let sfxBus: GainNode;
+/** A6: seven fixed places between the ears (left .. right); a sound is sent to the nearest, so nothing is made per sound */
+const PANS = 7;
+let panBus: StereoPannerNode[] = [];
+let earL: AnalyserNode | null = null, earR: AnalyserNode | null = null;
 let unlocked = false;
 const unlockListeners: (() => void)[] = [];
 /** R12.4 (clips with sound): when sounds are rendered offline, each is placed at its game time */
@@ -44,6 +48,11 @@ export function installAudioUnlock(): void {
     musicBus.connect(master);
     sfxBus.connect(master);
     master.connect(comp).connect(ctx.destination);
+    for (let i = 0; i < PANS; i++) { const pn = ctx.createStereoPanner(); pn.pan.value = (i / (PANS - 1)) * 2 - 1; pn.connect(sfxBus); panBus.push(pn); }
+    // (tests and the sound test page read how loud each ear is)
+    const split = ctx.createChannelSplitter(2); master.connect(split);
+    earL = ctx.createAnalyser(); earR = ctx.createAnalyser(); earL.fftSize = earR.fftSize = 2048;
+    split.connect(earL, 0); split.connect(earR, 1);
     master.gain.value = 0;
     applyVolumes();
     unlocked = true;
@@ -78,6 +87,41 @@ export function sfxFrom(dist: number, fn: () => void) {
   spatial = was * Math.pow(Math.max(0, Math.min(1, 1.12 - dist / 16)), 1.4);
   try { if (spatial > 0.01) fn(); } finally { spatial = was; }
 }
+// ---------------------------------------------------------------------------
+// A6: where a sound comes from, and how many may play at once.
+
+/** -1 = hard left, 1 = hard right; set by `aim`, read by every sound made until `aimOff` */
+let pan = 0;
+/** when each playing sound ends (seconds on the audio clock) */
+const voices: number[] = [];
+export const VOICES = { max: 64, /** below this loudness a sound is dropped once half the voices are in use */ quiet: 0.35 };
+let dropped = 0;
+/** the bus the next sound goes to */
+function out(): AudioNode { return pan === 0 || !panBus.length ? sfxBus : panBus[Math.round((pan + 1) / 2 * (PANS - 1))]; }
+/** may a sound of this length start? Counts it if so. Quiet, far-off sounds give way first. */
+function voice1(dur: number): boolean {
+  if (!ctx) return false;
+  const t = ctx.currentTime;
+  for (let i = voices.length - 1; i >= 0; i--) if (voices[i] <= t) { voices[i] = voices[voices.length - 1]; voices.pop(); }
+  if (voices.length >= VOICES.max || (voices.length >= VOICES.max / 2 && spatial < VOICES.quiet)) { dropped++; return false; }
+  voices.push(t + dur + 0.05);
+  return true;
+}
+/** Sounds made from now on come from `dx, dz` metres away from a listener facing `yaw` (the simulation's axes:
+ *  forward is (sin yaw, cos yaw), right is (cos yaw, -sin yaw)). Returns how far to the right it is, -1..1. */
+export function aim(dx: number, dz: number, yaw: number): number {
+  const d = Math.hypot(dx, dz);
+  if (d < 0.6) return (pan = 0);
+  const right = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d;
+  // (close things are never hard to one side: it sounds wrong in headphones)
+  return (pan = Math.max(-1, Math.min(1, right * Math.min(1, d / 5) * 0.9)));
+}
+export function aimOff(): void { pan = 0; }
+/** how loud each ear is right now (root mean square of the last 2048 samples), and how many sounds are playing */
+export function ears(): { l: number; r: number; voices: number; dropped: number } {
+  const rms = (a: AnalyserNode | null) => { if (!a) return 0; const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i]; return Math.sqrt(q / b.length); };
+  return { l: rms(earL), r: rms(earR), voices: voices.length, dropped };
+}
 function env(g: GainNode, t: number, a: number, peak: number, d: number) {
   peak *= spatial;
   if (!(peak > 0.0001)) peak = 0.0001; // (C5c.3: a sound faded right out must never be 0 here: that throws and stops the frame)
@@ -87,7 +131,7 @@ function env(g: GainNode, t: number, a: number, peak: number, d: number) {
 }
 
 function blip(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, when = 0) {
-  if (!ctx) return;
+  if (!ctx || !voice1(when + dur)) return;
   const t = now() + when;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -95,7 +139,7 @@ function blip(freq: number, dur: number, type: OscillatorType, vol: number, slid
   o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   env(g, t, 0.005, vol, dur);
-  o.connect(g).connect(sfxBus);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + dur + 0.05);
 }
@@ -109,6 +153,7 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+  if (!voice1(when + dur)) return null;
   const t = now() + when;
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
@@ -118,7 +163,7 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
   f.Q.value = q;
   const g = ctx.createGain();
   env(g, t, 0.003, vol, dur);
-  src.connect(f).connect(g).connect(sfxBus);
+  src.connect(f).connect(g).connect(out());
   src.start(t, Math.random() * 0.5);
   src.stop(t + dur + 0.05);
   return src;
@@ -365,7 +410,7 @@ export function chargeTone(): () => void {
   o.frequency.linearRampToValueAtTime(660, t + 0.8);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(0.05, t + 0.05);
-  o.connect(g).connect(sfxBus);
+  o.connect(g).connect(out());
   o.start(t);
   return () => {
     if (!ctx) return;
@@ -391,7 +436,7 @@ function sweepNoise(dur: number, vol: number, f0: number, f1: number) {
   f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = ctx.createGain();
   env(g, t, 0.02, vol, dur);
-  src.connect(f).connect(g).connect(sfxBus);
+  src.connect(f).connect(g).connect(out());
   src.start(t, Math.random() * 0.4);
   src.stop(t + dur + 0.05);
 }
@@ -416,7 +461,7 @@ function voice(syllables: number[], pitch: number, vol: number, delay = 0) {
     env(g, t, 0.01, vol, dur);
     o.connect(f1).connect(g);
     o.connect(f2).connect(g);
-    g.connect(sfxBus);
+    g.connect(out());
     o.start(t);
     o.stop(t + dur + 0.05);
     t += dur * 0.9;
@@ -525,4 +570,22 @@ export function stopMusic(): void {
     clearInterval(musicTimer);
     musicTimer = null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.
+
+const ARGS: Record<string, unknown[][]> = {
+  step: [["walk"], ["sprint"], ["sneak"]], land: [[4]], throw: [[0.3], [1]],
+  impact: [["wood", 9], ["metal", 9], ["rubber", 9], ["trash", 9], ["glass", 9], ["cardboard", 9]],
+  npcVoice: [[1, 1, false], [0.7, 1, true], [1.6, 1, true]], pintResult: [["perfect"]], dartSting: [["BULLSEYE"]],
+  smash: [["glass"]], alarm: [["shop"]], riff: [["guitar"], ["piano"], ["keys"], ["drums"], ["harp"], ["marimba"], ["bell"], ["crash"], ["whine"], ["blast"], ["pa"], ["saw"]],
+};
+export function soundList(): { name: string; label: string; play: () => void }[] {
+  const list: { name: string; label: string; play: () => void }[] = [];
+  for (const name of Object.keys(sfx).sort()) {
+    const fn = (sfx as unknown as Record<string, (...a: unknown[]) => void>)[name];
+    for (const a of ARGS[name] ?? [[]]) list.push({ name, label: a.length ? `${name} (${a.join(", ")})` : name, play: () => fn(...a) });
+  }
+  return list;
 }

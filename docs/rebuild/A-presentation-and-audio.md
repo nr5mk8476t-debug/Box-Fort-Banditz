@@ -9,9 +9,9 @@ the questions. Newest state first.
 | Stage | What | State |
 |---|---|---|
 | A1 | Audit of the menus, the music and the sound code | DONE (below) |
-| A2 | Three menu concepts and four logo directions | SHOWN (`screenshots/a2/`): waiting for his picks |
-| A6 | The sound engine: places, voices, loops, a SOUND TEST page | next (everything else in audio stands on it) |
-| A3 | The living menu background and the chosen menu, built | after his pick |
+| A2 | Three menu concepts and four logo directions | DONE: he picked A (THE SIGNPOST) and logos 1 + 4 |
+| A6 | The sound engine: places, voices, loops, a SOUND TEST page | PART 1 DONE (direction, voice limit, the page); loops and wall muffling to come |
+| A3 | The living menu background and THE SIGNPOST menu, built | NEXT |
 | A7 | Footsteps by surface, the belly slide, punches, loot impacts | then |
 | A8 | Traffic, police, forklift and trolley sound | then |
 | A5 | Pause clipboard, loading screens, settings in tabs | then |
@@ -114,6 +114,23 @@ background needs no new scene). The mock-ups are `docs/rebuild/concepts/menu-con
    left is louder in the left ear.
 3. Recordings (WAV files rendered offline) for him to listen to without opening the game.
 
-## Questions asked (answers go here)
+## His answers (2026-12-18)
 
-See the chat of 2026-12-18.
+1. Menu: **A, THE SIGNPOST.**
+2. Logo: **1 (THE STACK) as the wordmark and 4 (THE STICKER) as the icon and badge**, the same masked box in both.
+3. Places the rebuild doesn't have (railway, laundrette, watch shop, the pub, the club): **skip until they exist.**
+4. Order: **the sound engine and the menu first**, the six fort levels after.
+
+## A6 part 1 (2026-12-18): direction, a voice limit, THE SOUND TEST
+
+- `audio.ts`: `aim(dx, dz, yaw)` / `aimOff()` set where the next sounds come from; they are sent to one of seven
+  fixed stereo places (`panBus`), so nothing is created per sound. `gainAt()` in `main.ts` calls `aim`, so every
+  event that already had a distance now has a side. `VOICES` (64 at once; quiet far sounds give way after 32).
+  `ears()` reads how loud each ear is. `soundList()` lists every effect with its options.
+- `soundtest.ts`: the page at **`/v2/?sounds`**: a button for each of the 143 sounds and options, sliders for
+  volume, side and distance, the title music, PLAY 60 AT ONCE, a meter for each ear, a notes box that is kept.
+- `node tests/rb-sound.mjs <dir>` measures it in a browser: a sound on the left is 4.7 times louder in the left
+  ear, the mirror on the right, equal in front; sixty at once stays inside the limit; every sound plays without
+  an error. Hooks `__rb.ears()`, `__rb.soundAt(name, dx, dz, ...)`.
+- Not done yet: sounds that LOOP and move (engines, sirens, the forklift), muffling through walls, separate
+  volume sliders for ambience, UI, voices and vehicles. Other players' footsteps are still silent.
