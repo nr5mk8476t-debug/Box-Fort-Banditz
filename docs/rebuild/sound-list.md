@@ -17,6 +17,14 @@ sounds in the game". There is: the game now plays a RECORDED file in place of an
 Direction, distance, the 64-sound limit and the volume sliders all apply to recordings exactly as before.
 The original title MUSIC is not on this list: it stays as it is.
 
+## What is already recorded (2026-12-19)
+
+108 free clips are in (see `rebuild/src/sfx/SOURCES.md`): every `step.*`, `belly`, `punchPlayer`, `punchHit`, `land`,
+`heavyLand`, `impact.wood / metal / glass / plastic / cardboard / heavy / trash`, `grab`, `pocket`, `drop`, `cash`,
+`cuffs`, `cellDoor`, `paper`, `card`, `knock`. A file of your own with the same name replaces any of them. What the
+free packs could NOT supply is everything with character: voices, farts, the bonk, the knock-down, cars, horns,
+sirens, the forklift, the duck, the toilet, the piano, the stings. Those rows below are the ones still worth making.
+
 ## Batch 1: what you hear every second (do these first: 34 files)
 
 | File | Takes | Length | Ask for |

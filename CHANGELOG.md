@@ -2,6 +2,23 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A7.2 (2026-12-19): 108 free recorded sounds are in
+
+Blake chose "find free sounds". From six of Kenney's asset packs (kenney.nl, Creative Commons Zero: public domain,
+no credit required; each pack's licence file was checked), converted by `rebuild/tools/sfx-import.py` (mono,
+trimmed, one level) into `rebuild/src/sfx/` (0.9 MB), with `SOURCES.md` saying where each came from:
+- **Recorded now (31 sounds, 108 clips):** footsteps on all ten surfaces, the belly landing, punches, impacts for
+  wood, metal, glass, plastic, cardboard, heavy things and tins, landing, grabbing and pocketing, coins, handcuffs, the
+  cell door, and the menu's paper, card and knock.
+- **Still code-made (the packs have nothing for them):** cars and horns, sirens, the forklift, voices, farts, the
+  bonk and knock-down, the rubber squeak, the piano, alarms, and all the music.
+- The output now has a hard limiter and a ceiling no sample can pass, and one recording can start at most four
+  times in an instant: the test found 64 copies of one punch reaching 3.4 times full scale before this.
+- Kenney is named in CREDITS. Tests: `rb:typecheck` clean; `tests/rb-sound.mjs` ALL OK (all 108 load; 100 sounds at
+  once peaks at 0.59 of full scale). Not run for this entry: the unit tests, the e2e, the menu test.
+- I cannot hear them: whether each clip SUITS its job (a "snow" step standing in for gravel, a plate for a heavy
+  thud) needs Blake's ears, on `/v2/?sounds`.
+
 ## A7.1 (2026-12-19): recorded sounds can replace the code-made ones
 
 Blake: "the sounds arnt that great. is there another way we can get proper sounds in the game".

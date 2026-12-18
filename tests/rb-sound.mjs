@@ -80,7 +80,8 @@ for (const [what, name, args] of [["100 throws", "throw", [0.6]], ["100 voices",
   await page.waitForTimeout(150);
   const mid = await probe(), after = await quiet();
   console.log(`  ${what}: ${at.started - before.started} real sources started, most held at once ${mid.maxHeld}, most sounding ${mid.maxSounding}, engine said ${at.engine}, not played ${at.dropped - before.dropped}`);
-  check(`${what}: 64 real sources at once, never more`, mid.maxHeld === 64);
+  // (impacts are recordings now: the same clip starts at most 4 times in an instant, so 100 of them is far fewer than 64)
+  check(`${what}: ${args ? "64 real sources at once, never more" : "never more than 64 at once, and the repeats of one recording are held back"}`, args ? mid.maxHeld === 64 : mid.maxHeld >= 8 && mid.maxHeld < 64);
   check(`${what}: the engine's count is the browser's count`, at.engine === at.held);
   check(`${what}: both counts are back to zero after silence`, after.held === 0 && after.engine === 0);
 }
@@ -106,7 +107,7 @@ await run(() => { window.__rb.soundAt("bonk", -10, 0.01); window.__rb.sound("uiC
 const routes = await run(() => window.__probe.routes.slice());
 console.log("  routes (left bonk, click, right bonk, cash):", routes.join(" "));
 check("a sound to the left, then an interface click: the click is in the middle", routes[0] < 0 && routes[1] < 0 && routes[2] === 0 && routes[3] === 0);
-check("then a sound to the right, then a cash sound in the middle", routes[4] > 0 && routes[5] > 0 && routes.slice(6).every((r) => r === 0) && routes.length === 9);
+check("then a sound to the right, then a cash sound in the middle", routes[4] > 0 && routes[5] > 0 && routes.slice(6).every((r) => r === 0) && routes.length >= 7);
 
 // ---- the ears: sides, and the way you are facing
 const listen = async (ms = 800) => { let l = 0, r = 0; const t = Date.now(); while (Date.now() - t < ms) { const e = await probe(); l = Math.max(l, e.l); r = Math.max(r, e.r); await page.waitForTimeout(40); } return { l, r }; };
@@ -140,26 +141,30 @@ const s0 = await probe();
 await run(async () => { const rb = window.__rb; rb.sound("diveWhoosh"); await new Promise((r) => setTimeout(r, 180)); rb.sound("belly"); for (let i = 0; i < 6; i++) { rb.sound("scrape", "timber", 7); await new Promise((r) => setTimeout(r, 110)); } rb.sound("getUp", 1); });
 const s1 = await probe(), s2 = await quiet();
 console.log(`  a belly slide: ${s1.started - s0.started} sources (whoosh, belly, six scrapes, getting up); most at once ${s1.maxHeld}`);
-check("a whole belly slide is a handful of sources and leaves nothing playing", s1.started - s0.started >= 14 && s1.maxHeld <= 12 && s2.held === 0);
+check("a whole belly slide is a handful of sources and leaves nothing playing", s1.started - s0.started >= 10 && s1.maxHeld <= 12 && s2.held === 0);
 check("memorable loot has its own sound; plain loot falls back to its material", await run(() => { const sfx = window.__rb.sfx; return sfx.thing("crt_tv", 9) && sfx.thing("rubber_duck", 9) && sfx.thing("golden_toilet", 9) && sfx.thing("acoustic_guitar", 9) && sfx.thing("washer_drum", 9) && !sfx.thing("copper_pipe", 9) && !sfx.thing("crt_tv", 0.5); }));
 
-// ---- A7.1: a recorded clip replaces the code-made sound of the same name, and only that one
+// ---- A7.1 / A7.2: recorded clips replace code-made sounds by name
 await quiet();
-check("this build has no recordings yet: every sound is code-made", await run(() => window.__rb.fileState().files === 0 && !window.__rb.fromFile("step", ["walk", "grass"])));
-await run(() => window.__rb.addTestClip("step.grass", 660, 0.15));
+await page.waitForFunction(() => { const f = window.__rb.fileState(); return f.loaded + f.failed >= f.files; }, null, { timeout: 30000 });
+const fs0 = await run(() => window.__rb.fileState());
+console.log(`  recordings in this build: ${fs0.files} files for ${fs0.keys.length} sounds; ${fs0.loaded} loaded, ${fs0.failed} would not decode`);
+check("every recording in the build loads", fs0.files > 100 && fs0.loaded === fs0.files && fs0.failed === 0);
+check("footsteps, punches and impacts are recordings; a siren and a rubber impact are still code-made", await run(() => { const f = window.__rb.fromFile; return f("step", ["walk", "grass"]) && f("step", ["sprint", "timber"]) && f("punchPlayer") && f("impact", ["metal", 9]) && f("belly") && !f("siren") && !f("impact", ["rubber", 9]) && !f("bonk"); }));
 const r0 = await probe(); await run(() => window.__rb.sound("step", "walk", "grass")); const r1 = await probe();
-await quiet(); const r2 = await probe(); await run(() => window.__rb.sound("step", "walk", "tiles")); const r3 = await probe();
-check("with a clip named step.grass, a step on grass is ONE recorded source", r1.started - r0.started === 1 && (await run(() => window.__rb.fromFile("step", ["walk", "grass"]))));
-check("a step on tiles is still the code-made one", r3.started - r2.started === 2 && !(await run(() => window.__rb.fromFile("step", ["walk", "tiles"]))));
-await quiet(); await run(() => window.__rb.addTestClip("step", 330, 0.15));
-check("a clip named plain `step` covers every surface without its own; the exact name still wins", await run(() => window.__rb.fromFile("step", ["walk", "tiles"]) && window.__rb.fromFile("step", ["sprint", "grass"])));
+check("a recorded footstep is ONE source", r1.started - r0.started === 1);
+await quiet(); await run(() => window.__rb.addTestClip("bonk", 660, 0.15));
+const r2 = await probe(); await run(() => window.__rb.sound("bonk")); const r3 = await probe();
+check("a clip added under a name replaces that code-made sound", r3.started - r2.started === 1 && (await run(() => window.__rb.fromFile("bonk"))));
+check("a surface with no clip of its own falls back to a plain `step` clip only if there is one", !(await run(() => window.__rb.fromFile("step", ["walk", "ice"]))) && (await run(() => { window.__rb.addTestClip("step", 330, 0.1); return window.__rb.fromFile("step", ["walk", "ice"]); })));
 await run(() => window.__rb.useRecorded(false));
-const r4 = await probe(); await run(() => window.__rb.sound("step", "walk", "grass")); const r5 = await probe();
+await quiet(); const r4 = await probe(); await run(() => window.__rb.sound("step", "walk", "grass")); const r5 = await probe();
 check("switched to CODE-MADE, the recording is not used", r5.started - r4.started === 2);
 await run(() => window.__rb.useRecorded(true));
-await quiet(); await run(() => { for (let i = 0; i < 100; i++) window.__rb.sound("step", "walk", "grass"); });
-const r6 = await probe(); await quiet();
-check("recorded clips obey the same limit: 100 at once is 64", r6.held === 64 && r6.engine === 64);
+await quiet(); await run(() => { window.__probe.peak = 0; for (let i = 0; i < 100; i++) window.__rb.sound("punchPlayer"); });
+const r6 = await probe(); await page.waitForTimeout(500); const r7 = await probe(); await quiet();
+console.log(`  100 recorded punches at once: ${r6.held} playing, largest output sample ${r7.peak.toFixed(3)}`);
+check("the same recording asked for 100 times in one instant starts 4 times, and the output stays under full scale", r6.held === 4 && r6.engine === 4 && r7.peak < 0.98);
 await page.reload(); await page.waitForSelector("#st-list button"); await page.mouse.click(1500, 880); await page.waitForTimeout(400);
 
 // ---- two police cars: the loudest one's place, whatever the order

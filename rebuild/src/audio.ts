@@ -52,9 +52,17 @@ export function installAudioUnlock(): void {
     musicGate = ctx.createGain(); musicGate.gain.value = 0;
     musicBus.connect(musicGate).connect(master);
     sfxBus.connect(master);
-    master.connect(comp).connect(ctx.destination);
+    // (A7.2) recordings are far louder than the code-made sounds they replace: after the gentle compressor comes a hard
+    // limiter, and after that a soft ceiling no sample can pass, however many sounds pile up
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -6; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.08;
+    const ceiling = ctx.createWaveShaper(), curve = new Float32Array(2049);
+    for (let i = 0; i < curve.length; i++) { const x = (i / 1024 - 1) * 4; curve[i] = 0.94 * Math.tanh(x); }
+    ceiling.curve = curve;
+    const lift = ctx.createGain(); lift.gain.value = 0.25; // (the curve's input runs -4..4: this puts ordinary levels on its straight part)
+    master.connect(comp).connect(limit).connect(lift).connect(ceiling).connect(ctx.destination);
     // (the meters read what actually reaches the speakers: after the limiter)
-    const split = ctx.createChannelSplitter(2); comp.connect(split);
+    const split = ctx.createChannelSplitter(2); ceiling.connect(split);
     earL = ctx.createAnalyser(); earR = ctx.createAnalyser(); earL.fftSize = earR.fftSize = EAR_N;
     split.connect(earL, 0); split.connect(earR, 1);
     for (let i = 0; i < PANS; i++) { const pn = ctx.createStereoPanner(); pn.pan.value = (i / (PANS - 1)) * 2 - 1; pn.connect(sfxBus); panBus.push(pn); }
@@ -528,7 +536,7 @@ export const sfx = {
 // Files go through the same allocator, places and fades as everything else: nothing about the mix changes.
 
 const FILES = import.meta.glob("./sfx/*.{ogg,mp3,wav,m4a,webm}", { query: "?url", import: "default", eager: true }) as Record<string, string>;
-interface Clip { urls: string[]; bufs: AudioBuffer[]; last: number }
+interface Clip { urls: string[]; bufs: AudioBuffer[]; last: number; /** (the same clip many times in one instant is one loud clip, not many: at most CLIP.burst starts every CLIP.window seconds) */ at?: number; n?: number }
 const bank = new Map<string, Clip>();
 for (const [path, url] of Object.entries(FILES)) {
   const key = path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]\d+$/, "").toLowerCase();
@@ -543,8 +551,11 @@ function loadClips(): void {
   }
 }
 /** how loud a recorded clip plays for each sound's arguments (the code-made versions do this inside themselves) */
+/** every recording is saved at one level (its peak 3 dB under full scale); this is where that sits in the mix */
+export const CLIP = { level: 0.3, burst: 4, window: 0.05 };
 const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
-  step: (a) => (a[0] === "sneak" ? 0.4 : a[0] === "sprint" ? 1.15 : 0.85),
+  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55), belly: () => 1.3, punchPlayer: (a) => 1.2 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
+  paper: () => 0.5, grab: () => 0.8, pocket: () => 0.8,
   impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
   scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
   throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => Number(a[0] ?? 1),
@@ -553,18 +564,25 @@ const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
 function clipFor(name: string, a: unknown[]): Clip | null {
   if (!bank.size) return null;
   const words = a.filter((x) => typeof x === "string").map((x) => String(x).toLowerCase()), n = name.toLowerCase();
-  const tries = [words.length ? `${n}.${words.join(".")}` : "", words.length > 1 ? `${n}.${words[words.length - 1]}` : "", words.length > 1 ? `${n}.${words[0]}` : "", name === "thing" ? "" : n];
+  // (a plain name stands in for every variant only where the variants are the same kind of noise: feet and scrapes.
+  //  An impact with no clip for its material keeps its code-made sound: a rubber squeak must not become a thud.)
+  const plain = words.length === 0 || name === "step" || name === "scrape";
+  const tries = [words.length ? `${n}.${words.join(".")}` : "", words.length > 1 ? `${n}.${words[words.length - 1]}` : "", words.length > 1 ? `${n}.${words[0]}` : "", plain ? n : ""];
   for (const k of tries) { const c = k ? bank.get(k) : undefined; if (c && c.bufs.length) return c; }
   return null;
 }
 function playClip(c: Clip, gain: number, rate = 1): void {
-  if (!ctx || !room()) return;
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  if (c.at === undefined || t0 - c.at > CLIP.window) { c.at = t0; c.n = 0; }
+  if ((c.n = (c.n ?? 0) + 1) > CLIP.burst) { dropped++; return; }
+  if (!room()) return;
   let i = Math.floor(Math.random() * c.bufs.length);
   if (c.bufs.length > 1 && i === c.last) i = (i + 1) % c.bufs.length; // (never the same take twice running)
   c.last = i;
   const src = ctx.createBufferSource(), g = ctx.createGain(), t = now(), buf = c.bufs[i];
   src.buffer = buf; src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
-  g.gain.value = Math.max(0, gain) * scope.gain;
+  g.gain.value = Math.max(0, gain) * CLIP.level * scope.gain;
   track(src, g, t + buf.duration / src.playbackRate.value + 0.05);
   src.connect(g).connect(out());
   src.start(t);
