@@ -121,9 +121,41 @@ background needs no new scene). The mock-ups are `docs/rebuild/concepts/menu-con
 3. Places the rebuild doesn't have (railway, laundrette, watch shop, the pub, the club): **skip until they exist.**
 4. Order: **the sound engine and the menu first**, the six fort levels after.
 
+## A6.1 (2026-12-19): his review of A6 part 1, fixed
+
+His seven findings were all real. What changed, in `rebuild/src/audio.ts` unless said:
+
+1. **The voice limit covers every source.** `room()` is asked BEFORE any node is made and `track()` counts the
+   source: `blip`, `noise`, `sweepNoise`, `voice` (each syllable), `chargeTone`. The noise buffer is made by
+   `noiseBuffer()`, which plays nothing (`sweepNoise` used to start a dummy source for it). The title music has its
+   own nodes and is never counted or refused.
+2. **The count is live.** A source is forgotten at its scheduled end (`Slot.end`) or at the browser's `ended` event
+   (a stop or a cut), whichever is first. `ears().voices` returns to 0 on its own.
+3. **Places are scoped.** `sfxAt(dx, dz, yaw, fn, weight)` places only the sounds `fn` makes; `aim` / `aimOff` are
+   gone. `main.ts`: `gainAt()` is pure again and `hear(at, fn, weight)` wraps `sfxAt`. Anything outside a `hear`
+   (the interface, your pockets, notices, purchases, your own feedback) is in the middle at full volume.
+4. **Police sirens:** `loudest()` in `main.ts` returns the car AND its loudness together.
+5. **Priority:** a scope's fade is applied to every sound in it (callers no longer pass `g`) and is its score.
+   Unscoped = 2 (your own). `threat` (police, alarms, horns, tasers, the reversing beeper) adds 0.5; `ambient`
+   halves. When all 64 places are taken a newcomer takes the lowest-scoring sound's place if it scores 0.1 more;
+   once half are taken, anything scoring under 0.2 is not started.
+6. **The sound test page** (`soundtest.ts`): side (degrees) and distance are separate and go through `sfxAt`; a
+   readout says what that means ("heard at 66% loudness, 64% to the left"); REPLAY (R), repeat every N seconds,
+   STOP ALL (Esc), RESET SLIDERS, search, categories, the live count, "not played" with a reset, meters for each
+   ear and the peak, a MUTED notice. Its volume is `previewVolume()`: the saved settings are never written.
+7. **The test** (`tests/rb-sound.mjs`) installs its own probe before the game loads: it wraps `start`, `stop` and
+   `connect` in the browser, so it counts real sources and reads the real output (both channels, every sample,
+   after the limiter). 38 checks: 100 throws, 100 voices, 100 mixed impacts (64 at once, never more, both counts
+   agree, back to zero); 40 charge-and-cancels; a tone left running; a placed sound followed by an interface
+   click; four facings; two sirens in both orders; near against far; the sliders; the output peak with 100 at once
+   at full volume (0.55 to 0.59 of full scale) and with every sound in turn.
+
+The probe found a bug in my own first version of it (noise sources have their own `start`), which is why the
+engine is checked against the browser and not against itself.
+
 ## A6 part 1 (2026-12-18): direction, a voice limit, THE SOUND TEST
 
-- `audio.ts`: `aim(dx, dz, yaw)` / `aimOff()` set where the next sounds come from; they are sent to one of seven
+- (Replaced in A6.1.) `audio.ts`: `aim(dx, dz, yaw)` / `aimOff()` set where the next sounds come from; they are sent to one of seven
   fixed stereo places (`panBus`), so nothing is created per sound. `gainAt()` in `main.ts` calls `aim`, so every
   event that already had a distance now has a side. `VOICES` (64 at once; quiet far sounds give way after 32).
   `ears()` reads how loud each ear is. `soundList()` lists every effect with its options.

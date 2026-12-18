@@ -413,8 +413,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     audit, the schedule (A1 to A11) and how sound is checked: `docs/rebuild/A-presentation-and-audio.md`. KEEP the
     original title tune (the pattern at the end of `rebuild/src/audio.ts`). He picked menu A (THE SIGNPOST) and logos
     1 + 4 (`screenshots/a2/`, mock-up `docs/rebuild/concepts/menu-concepts.html`); places the rebuild lacks are
-    skipped. A6 part 1 is done: `audio.ts` `aim` / `aimOff` (called by `gainAt` in `main.ts`), `VOICES`, `ears`,
-    `soundList`; `soundtest.ts` = the page at `?sounds`; `node tests/rb-sound.mjs <dir>`. I cannot hear: every
+    skipped. A6 and A6.1 are done: in `audio.ts` every source calls `room()` then `track()` (64 at once;
+    never create a source any other way), a place is SCOPED (`sfxAt(dx, dz, yaw, fn, weight)`; in `main.ts`
+    `hear(at, fn, weight)`; `gainAt` is pure; sounds outside a `hear` are centred), `loudest()` for sirens,
+    `ears`, `previewVolume`, `stopAllSfx`; `soundtest.ts` = the page at `?sounds`; `node tests/rb-sound.mjs <dir>`
+    (its own probe on the browser's audio calls). I cannot hear: every
     sound needs a way for him to judge it. NEXT: A3, the Signpost menu over the live city.
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET

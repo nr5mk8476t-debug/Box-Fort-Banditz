@@ -32,7 +32,7 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, aim, aimOff, ears } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { THROW } from "./sim/tune.js";
 import { mainMaterial } from "./sim/loot.js";
@@ -440,7 +440,6 @@ function toast(text: string, colour = "#1b1420") {
 }
 const who = (slot: number) => (slot === session?.slot ? "You" : session?.roster.find((r) => r.slot === slot)?.name ?? "Someone");
 function onEvent(e: SimEvent) {
-  aimOff(); // (each event's sounds start in the middle; `gainAt` turns them toward where it happened)
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
@@ -461,42 +460,41 @@ function onEvent(e: SimEvent) {
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
     const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    if (g > 0.05) { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, g, true); if (e.how === "alarm") sfx.alarm("shop", g); else if (e.how === "call") sfx.whistle(g * 0.7); }
+    hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); }, "threat");
     if (e.p === me) {
       pop(e.how === "chase" ? "OI!" : e.how === "call" ? "SPOTTED!" : "ALARM!", "#ff5a3c");
       toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "call" ? "They saw that and called it in. HEAT +1." : "The alarm's gone off and the guard is coming. HEAT +2.", "#ff5a3c");
     } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "nab") {
-    const g = gainAt(whereP(e.p));
-    if (g > 0.05) sfx.bonk();
-    if (e.saw && g > 0.05) sfx.riff("saw", g);
+    hear(whereP(e.p), () => sfx.bonk());
+    if (e.saw) hear(whereP(e.p), () => sfx.riff("saw"));
     if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Knocked out of your hands. Grab it again if you dare.", "#ff5a3c"); }
   } else if (e.t === "duck") {
-    const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    if (g > 0.05) sfx.npcVoice(1.6, g * 0.8, true);
+    const st = KEEPERS[e.staff];
+    hear(st, () => sfx.npcVoice(1.6, 0.8, true));
   } else if (e.t === "outrage") {
     const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    if (g > 0.05) { sfx.npcVoice(0.7, g, true); sfx.riff("saw", g * 0.7); }
+    hear(st, () => { sfx.npcVoice(0.7, 1, true); sfx.riff("saw", 0.7); }, "threat");
     if (e.p === me) { pop("THE MANAGER!", "#ff5a3c"); toast("MR. GRIMSHAW saw that, and he has a handsaw. Get out of his shop.", "#ff5a3c"); }
     else if (g > 0.05) toast(`${who(e.p)} has upset the manager. He has a handsaw.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "bop") {
-    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); }
+    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff];
+    hear(st, () => { sfx.punchPlayer(); sfx.knockdown(); });
     if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
   }
   else if (e.t === "cop") {
-    const c = session!.cops.get(e.cop), g = c ? gainAt({ x: c.x, y: 0, z: c.z }) : 0, mine = e.p === me;
+    const c = session!.cops.get(e.cop), mine = e.p === me;
     if (e.how === "sent") { if (mine) { sfx.siren(0.8); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
-    else if (e.how === "oi") { if (g > 0.05) sfx.whistle(g); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
-    else if (e.how === "freeze") { if (g > 0.05) sfx.npcVoice(0.75, g, true); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
+    else if (e.how === "oi") { hear(c, () => sfx.whistle(), "threat"); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
+    else if (e.how === "freeze") { hear(c, () => sfx.npcVoice(0.75, 1, true), "threat"); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
     else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
     else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
-    else if (e.how === "aim") { if (g > 0.05) sfx.slapWindup(); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
-    else if (e.how === "clang") { if (g > 0.05) sfx.bonk(); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
-    else if (e.how === "down") { if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); } if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
+    else if (e.how === "aim") { hear(c, () => sfx.slapWindup(), "threat"); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
+    else if (e.how === "clang") { hear(c, () => sfx.bonk()); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
+    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
   } else if (e.t === "zap") {
-    const c = session!.cops.get(e.cop), g = c ? gainAt({ x: c.x, y: 0, z: c.z }) : 0, at = whereP(e.p);
-    if (g > 0.04) sfx.zap(Math.min(1, g * 1.4));
+    const c = session!.cops.get(e.cop), at = whereP(e.p);
+    hear(c, () => sfx.zap(), "threat");
     if (e.hit && at) view.burst(at.x, at.y + 1, at.z, 12, 0xfff27a, 1.3);
     if (e.p === me) { if (e.hit) { feel.hurt(0.7); pop("ZAPPED!", "#fff27a"); toast("Tasered. You're flat on your back for two seconds, and he's coming.", "#c8a51f"); } else { pop("MISSED!", "#5fc35f"); } }
   } else if (e.t === "pcar") {
@@ -512,33 +510,33 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "stow") {
     if (e.by === me) { sfx.drop(); toast(`In the trolley: ${the(LOOT[e.kind].name)}.`, "#ffcf3a"); }
   } else if (e.t === "hoist") {
-    const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
+    const h = session?.hoistAt[e.n];
     // (Blake: "a quick buzzer and then it drops": the buzzer now, the crash when it lands)
-    if (g > 0.05) { if (e.up) sfx.unlock(); else sfx.error(); }
+    hear(h, () => { if (e.up) sfx.unlock(); else sfx.error(); });
     if (!e.up && h) landings.push({ n: e.n, at: (session?.latest?.tick ?? 0) + Math.round((HOIST.warn + HOIST.drop) * 60) });
   } else if (e.t === "play") {
-    const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
-    if (p && g > 0.05) { sfx.riff(p.what, g); view.burst(p.x, p.y + 1.2, p.z, 3, 0xff5ad8, 0.5); }
+    const p = session?.spotAt[e.n];
+    if (p && hear(p, () => sfx.riff(p.what))) view.burst(p.x, p.y + 1.2, p.z, 3, 0xff5ad8, 0.5);
   } else if (e.t === "lights") {
-    const p = session?.spotAt.find((x) => x.shop === e.shop && x.kind === "lights"), g = p ? gainAt(p) : 0;
-    if (g > 0.05) sfx.riff("switch", g);
+    const p = session?.spotAt.find((x) => x.shop === e.shop && x.kind === "lights");
+    hear(p, () => sfx.riff("switch"));
     if (e.by === me) toast(e.on ? "Lights on." : "Lights OFF. The staff can barely see past the end of the counter now.", "#9fb4ff");
   } else if (e.t === "amp") {
-    const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
-    if (g > 0.05) sfx.riff("whine", g);
+    const p = session?.spotAt[e.n];
+    hear(p, () => sfx.riff("whine"), "threat");
     if (e.by === me) toast("You turned it up to 11...", "#ffb347");
   } else if (e.t === "blast") {
     const p = session?.spotAt[e.n], g = p ? gainAt(p) : 0;
     ampUntil = performance.now() + AMP.again * 1000;
-    if (p && g > 0.05) { sfx.riff("blast", g); view.burst(p.x + Math.sin(p.yaw) * 1.5, 1.2, p.z + Math.cos(p.yaw) * 1.5, 14, 0xffe02e, 1.6); if (g > 0.4) feel.hurt(e.hit.includes(me) ? 1 : 0.35); }
+    if (p && hear(p, () => sfx.riff("blast"), "threat")) { view.burst(p.x + Math.sin(p.yaw) * 1.5, 1.2, p.z + Math.cos(p.yaw) * 1.5, 14, 0xffe02e, 1.6); if (g > 0.4) feel.hurt(e.hit.includes(me) ? 1 : 0.35); }
     if (e.hit.includes(me)) { pop("WHAM!", "#ff5ad8"); toast("Flattened by a wall of noise. Somebody turned THE BIG AMP up to 11.", "#ff5ad8"); }
   } else if (e.t === "sag") {
     const h = session?.hoistAt[e.n], g = h ? gainAt({ x: h.x, y: 0, z: h.z }) : 0;
-    if (g > 0.05) { sfx.impact("metal", 9, g); sfx.bonk(); }
+    hear(h, () => { sfx.impact("metal", 9); sfx.bonk(); });
     if (h && g > 0.3) { view.burst(h.x, 0.3, h.z); toast("That was its last wheel. It's sitting on its brake discs now."); }
   } else if (e.t === "tip") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
-    if (g > 0.03) sfx.crash(Math.min(1, g * (e.car ? 1 : 0.7)));
+    hear(e, () => sfx.crash(e.car ? 1 : 0.7));
     view.burst(e.x, 0.9, e.z);
     if (e.by === me) pop("TIPPED IT!", "#5fc35f");
     else if (g > 0.3 && e.car) toast("A car sent the trolley flying.", "#ffcf3a");
@@ -551,12 +549,12 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
     else toast(`${who(e.by)} took the ${names} from the evidence room.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "trap") {
-    if (e.p >= 0) { const g = gainAt(whereP(e.p)); if (g > 0.05) sfx.tumble(); }
+    if (e.p >= 0) hear(whereP(e.p), () => sfx.tumble());
     if (e.p === me) { feel.hurt(0.5); pop(e.what === "peel" ? "WHOOPS!" : "MARBLES!", "#ffe02e"); toast(e.by === me ? `Your own ${e.what === "peel" ? "banana peel" : "marbles"}. Well done.` : `${who(e.by)}'s ${e.what === "peel" ? "banana peel" : "marbles"} got you.`, "#ffe02e"); }
     else if (e.by === me) { pop("GOT 'EM!", "#5fc35f"); toast(e.cop >= 0 ? `A cop went over on your ${e.what === "peel" ? "banana peel" : "marbles"}. You are more wanted for it.` : `${who(e.p)} went over on your ${e.what === "peel" ? "banana peel" : "marbles"}.`, "#5fc35f"); if (e.cop >= 0) sfx.knockdown(); }
   } else if (e.t === "use") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
-    if (g > 0.05) { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(g); } else { sfx.npcVoice(1.9, g, true); if (e.hit) { sfx.punchPlayer(g); sfx.knockdown(); } else sfx.whiff(); } }
+    hear(e, () => { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(); } else { sfx.npcVoice(1.9, 1, true); if (e.hit) { sfx.punchPlayer(); sfx.knockdown(); } else sfx.whiff(); } }, e.what === "horn" ? "threat" : "normal");
     if (e.what === "chicken") view.cue(e.by, "punch");
     if (e.by === me) { if (e.what === "chicken") { feel.punchOut(view.fistSide); pop(e.hit ? "SQUEAK! WALLOP!" : "SQUEAK. (MISSED.)", e.hit ? "#ffcf3a" : "#b9b2a4"); } else pop("HOOOONK!", "#ffcf3a"); }
     else if (e.what === "horn" && g > 0.3) feel.hurt(0.3);
@@ -578,7 +576,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "lock") {
     if (e.p === me) { lockTick = e.tick; lockUi.start(e.seed, Math.max(0, ((session!.latest?.tick ?? e.tick) - e.tick) / 60)); document.body.classList.add("picking"); keys.clear(); }
   } else if (e.t === "lockr") {
-    if (e.p !== me && e.r === "guard") { const g = gainAt(whereP(e.p)); if (g > 0.05) sfx.guard(); }
+    if (e.p !== me && e.r === "guard") hear(whereP(e.p), () => sfx.guard());
   } else if (e.t === "free") {
     if (e.p === me) closeLock();
     if (e.p === me) { sfx.unlock(); toast(e.how === "served" ? "Time served. Off you go, and behave." : "You're out the back. Still wanted: leg it.", "#5fc35f"); }
@@ -593,53 +591,52 @@ function onEvent(e: SimEvent) {
   }
   else if (e.t === "npc") {
     walkers.hit(e.id, e.tick);
-    const g = gainAt({ x: e.x, y: 0, z: e.z });
-    if (g > 0.05) { sfx.punchPlayer(g); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, g, true); view.burst(e.x, 1.2, e.z); }
+    if (hear(e, () => { sfx.punchPlayer(); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, 1, true); })) view.burst(e.x, 1.2, e.z);
     if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
-    if (g > 0.05) { sfx.splat(g); sfx.fart(g); }
+    hear(whereP(e.p), () => { sfx.splat(); sfx.fart(); }, "threat");
     if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
     else if (g > 0.05) toast(e.car === -3 ? `${who(e.p)} was flattened by something falling from a great height.` : e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
-  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); const g = gainAt(whereP(e.by)); if (g > 0.05) sfx.punchWhoosh(); } }
+  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); hear(whereP(e.by), () => sfx.punchWhoosh()); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
-      const at = whereP(e.hit), g = gainAt(at);
-      if (e.blocked) { if (g > 0.05) sfx.blocked(); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
+      const at = whereP(e.hit);
+      if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
       view.cue(e.hit, "hit");
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.ko ? 1.4 : 1);
-      if (g > 0.05) { sfx.punchPlayer(g); if (e.ko) sfx.knockdown(); }
+      hear(at, () => { sfx.punchPlayer(); if (e.ko) sfx.knockdown(); });
       if (e.by === me) { feel.punchLanded(); pop(e.ko ? "KA-POW!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(`You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
-      if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); sfx.impact("cardboard", 8, gainAt(at)); }
+      if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); hear(at, () => sfx.impact("cardboard", 8)); }
       if (e.by === me) feel.punchLanded();
     }
   }
-  else if (e.t === "throw") { if (e.by !== me) { view.cue(e.by, "throw"); if (gainAt(whereP(e.by)) > 0.2) sfx.throw(0.3); } }
+  else if (e.t === "throw") { if (e.by !== me) { view.cue(e.by, "throw"); hear(whereP(e.by), () => sfx.throw(0.3)); } }
   else if (e.t === "hit") {
-    const at = whereP(e.p), g = gainAt(at);
+    const at = whereP(e.p);
     view.cue(e.p, "hit");
     if (at) view.burst(at.x, at.y + 1.1, at.z, 8, 0xffe02e, 1.1);
-    if (g > 0.05) { sfx.bonk(); sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed, g); }
+    hear(at, () => { sfx.bonk(); sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed); });
     if (e.p === me) { feel.hurt(0.45); pop("BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
     else if (e.by === me) { pop("DIRECT HIT!", "#ffcf3a"); }
   }
   else if (e.t === "thud") {
     const at = whereI(e.item), g = gainAt(at);
-    if (g > 0.03) sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed, g);
+    hear(at, () => sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed));
     if (at && e.speed > 6) view.burst(at.x, at.y + 0.1, at.z, 4, 0xffffff, 0.6);
-    if (e.kind === PIANO_KIND && e.speed > 5 && g > 0.03) { sfx.riff("crash", g); if (at) view.burst(at.x, 0.6, at.z, 16, 0xf4efe2, 1.8); }
+    if (e.kind === PIANO_KIND && e.speed > 5 && g > 0.03) { hear(at, () => sfx.riff("crash")); if (at) view.burst(at.x, 0.6, at.z, 16, 0xf4efe2, 1.8); }
   }
-  else if (e.t === "bonk") { if (e.p !== me) { view.cue(e.p, "bonk"); const at = whereP(e.p); if (at) view.burst(at.x, at.y + 0.5, at.z, 8, 0xffe02e, 1); if (gainAt(at) > 0.05) { sfx.bonk(); } } }
+  else if (e.t === "bonk") { if (e.p !== me) { view.cue(e.p, "bonk"); const at = whereP(e.p); if (at) view.burst(at.x, at.y + 0.5, at.z, 8, 0xffe02e, 1); hear(at, () => sfx.bonk()); } }
   else if (e.t === "bowl") {
     const at = whereP(e.p);
     view.cue(e.p, "hit");
     if (at) view.burst(at.x, at.y + 0.4, at.z, 12, 0xff5a3c, 1.4);
-    if (gainAt(at) > 0.05) { sfx.tumble(); sfx.knockdown(); }
+    hear(at, () => { sfx.tumble(); sfx.knockdown(); });
     if (e.by === me) { pop("STRIKE!", "#ffcf3a"); toast(`You bowled ${who(e.p)} over!`, "#ffcf3a"); feel.punchLanded(); }
     if (e.p === me) { feel.hurt(0.8); pop("SPLAT!", "#ff5a3c"); toast(`${who(e.by)} belly-slid into you!`, PLAYER_COLORS[e.by]); }
   }
@@ -659,8 +656,21 @@ function whereI(id: number): Spot { return session?.items.find((i) => i.id === i
 function gainAt(at: Spot): number {
   const s = session;
   if (!s || !at) return 0;
-  aim(at.x - s.me.x, at.z - s.me.z, yaw); // (A6: the sounds that follow come from its side)
-  return Math.max(0, Math.min(1, 1.1 - Math.hypot(at.x - s.me.x, at.z - s.me.z) / 28)) ** 1.4;
+  return loudAt(Math.hypot(at.x - s.me.x, at.z - s.me.z));
+}
+/** Play the sounds `fn` makes FROM `at`: faded by its distance and to its side, for those sounds only. Anything
+ *  played outside a `hear` is in the middle at full volume (your own feedback, the interface). Returns how loud
+ *  it was (0 = out of earshot, `fn` not run). */
+function hear(at: { x: number; z: number } | null | undefined, fn: () => void, weight: Weight = "normal"): number {
+  const s = session;
+  if (!s || !at) return 0;
+  return sfxAt(at.x - s.me.x, at.z - s.me.z, yaw, fn, weight);
+}
+/** of several things making the same noise, the one you hear loudest (its place and its loudness stay together) */
+function loudest<T extends { x: number; z: number }>(list: Iterable<T>): { at: T; g: number } | null {
+  let best: { at: T; g: number } | null = null;
+  for (const at of list) { const g = gainAt({ x: at.x, y: 0, z: at.z }); if (!best || g > best.g) best = { at, g }; }
+  return best;
 }
 /** a big comic word in the middle of the screen for a moment */
 function pop(text: string, colour: string) {
@@ -836,10 +846,10 @@ const wantedAt = (() => { const st = PLACED.find((s) => s.plan === STATION); if 
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
+const sirenCars: { x: number; z: number }[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 function frame(now: number) {
   if (!MANUAL) requestAnimationFrame(frame);
-  aimOff();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   const t0 = performance.now();
@@ -955,23 +965,23 @@ function frame(now: number) {
         hoistList.push({ x: h.x, y, z: h.z, yaw: h.yaw, colour: h.colour });
       });
       view.drawHoists(hoistList);
-      for (let i = landings.length - 1; i >= 0; i--) if (s.latest!.tick >= landings[i].at) { const h = s.hoistAt[landings[i].n], g = gainAt({ x: h.x, y: 0, z: h.z }); if (g > 0.05) { sfx.impact("metal", 14, g); sfx.knockdown(); } if (g > 0.2) view.burst(h.x, 0.4, h.z); landings.splice(i, 1); } }
+      for (let i = landings.length - 1; i >= 0; i--) if (s.latest!.tick >= landings[i].at) { const h = s.hoistAt[landings[i].n], g = gainAt({ x: h.x, y: 0, z: h.z }); hear(h, () => { sfx.impact("metal", 14); sfx.knockdown(); }); if (g > 0.2) view.burst(h.x, 0.4, h.z); landings.splice(i, 1); } }
   }
   // the police cars: on its beat a car's place comes from the clock; off it, from the host (gliding)
   if (session && session.pcars.size) {
     pcarList.length = 0;
     const t = carClock.tick + Math.min(8, (now - carClock.at) * 0.06);
-    let siren = 0;
+    sirenCars.length = 0;
     for (const c of session.pcars.values()) {
       const d = (pcarDraw[c.id] ??= { x: c.x, z: c.z, yaw: c.yaw, lights: false });
       if (c.mode === 0) { const a = beatAt(c.id, c.off + (t / 60) * CARS.speed, pcarAt); d.x = a.x; d.z = a.z; d.yaw = a.yaw; }
       else { const f = Math.max(0, Math.min(1, (now - c.at) / 50)); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 8); }
       d.lights = c.mode === 1 || c.mode === 2;
-      if (c.mode === 1) siren = Math.max(siren, gainAt({ x: d.x, y: 0, z: d.z }));
+      if (c.mode === 1) sirenCars.push(d);
       pcarList.push(d);
     }
     view.drawPolice(pcarList, now);
-    if (siren > 0.04 && now - sirenAt > 900) { sirenAt = now; sfx.siren(Math.min(1, siren * 1.6)); }
+    if (now - sirenAt > 900) { const pick = loudest(sirenCars); if (pick && hear(pick.at, () => sfx.siren(1.5), "threat")) sirenAt = now; }
   }
   view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
@@ -1030,9 +1040,9 @@ function frame(now: number) {
     forkSnd.v += (Math.min(v, 12) - forkSnd.v) * Math.min(1, dt * 8); // (smoothed: positions arrive in steps)
     const g = forkSnd.v > 0.6 ? gainAt({ x: forkPose.x, y: 0, z: forkPose.z }) : 0;
     if (g > 0.05) {
-      if ((forkSnd.chug -= dt) <= 0) { forkSnd.chug = 0.2 - Math.min(0.08, forkSnd.v * 0.01); sfx.chug(g, 0.9 + forkSnd.v * 0.06); }
+      if ((forkSnd.chug -= dt) <= 0) { forkSnd.chug = 0.2 - Math.min(0.08, forkSnd.v * 0.01); hear(forkPose, () => sfx.chug(1, 0.9 + forkSnd.v * 0.06)); }
       const back = vx * Math.sin(forkPose.yaw) + vz * Math.cos(forkPose.yaw) < -0.5;
-      if (back && (forkSnd.beep -= dt) <= 0) { forkSnd.beep = 0.55; sfx.beep(g); }
+      if (back && (forkSnd.beep -= dt) <= 0) { forkSnd.beep = 0.55; hear(forkPose, () => sfx.beep(), "threat"); }
       if (!back) forkSnd.beep = 0;
     }
   }
@@ -1189,7 +1199,14 @@ if (!MANUAL) requestAnimationFrame(frame);
 if (TEST || SHOT) {
   (window as any).__rb = {
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
-    soundAt: (name: string, dx: number, dz: number, ...a: unknown[]) => { aim(dx, dz, 0); try { (sfx as any)[name](...a); } finally { aimOff(); } },
+    soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
+    /** A6.1: a sound with no place (the interface, your own feedback) */
+    sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },
+    /** A6.1: many at once: `far` of them `dist` metres off, the rest your own */
+    burst: (name: string, n: number, far = 0, dist = 24, weight: Weight = "ambient", ...a: unknown[]) => { for (let i = 0; i < n; i++) { if (i < far) sfxAt(dist * Math.cos(i), dist * Math.sin(i), 0, () => (sfx as any)[name](...a), weight); else (sfx as any)[name](...a); } },
+    /** A6.1: which of these sirens is heard, from a listener at the origin facing `yaw0` (the game's own choice) */
+    sirenPick: (cars: { x: number; z: number }[], yaw0 = 0) => { let best: { x: number; z: number } | null = null, g = 0; for (const c of cars) { const l = loudAt(Math.hypot(c.x, c.z)); if (!best || l > g) { best = c; g = l; } } return best ? { x: best.x, z: best.z, g, pan: sideOf(best.x, best.z, yaw0) } : null; },
+    chargeTone: () => chargeTone(), stopAllSfx, sfxPlaced,
     match: () => (session ? { clock: { ...CLOCK }, tod: timeOfDay(session.latest?.tick ?? 0), over: session.over, bankAt: session.inv.bankAt ?? 0, score: host ? [...host.sim.players.values()].map((p) => host!.sim.scoreOf(p)) : [] } : null),
     get mode() { return mode; }, get code() { return roomCode; }, get ended() { return ended; }, get reconnecting() { return reconnecting; },
     status: () => session?.status ?? "none",

@@ -218,3 +218,15 @@ body.shopping #prompt, body.shopping #cross { display: none !important; }
 .st-notes { display: block; max-width: 760px; }
 .st-notes textarea { display: block; width: 100%; margin-top: 6px; font: 800 15px Nunito, sans-serif; padding: 8px; border: 4px solid #1b1420; background: #f3e6c8; }
 .st-foot { font-size: 14px; }
+/* A6.1 */
+.st-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+.st-row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.st-place { font-weight: 900; color: #7a2f2c; }
+.st-check input[type=checkbox] { width: 18px; height: 18px; }
+.st-small { font-size: 12px !important; padding: 4px 8px !important; background: #f3e6c8 !important; }
+.st-small.on { background: #ffc83a !important; }
+.st-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+#st-find { font: 800 15px Nunito, sans-serif; padding: 7px 10px; width: 300px; border: 4px solid #1b1420; background: #fff; }
+.st-mute { background: #d8402f; color: #fff; padding: 4px 10px; border: 3px solid #1b1420; }
+#st-peak.clip { color: #d8402f; }
+#soundtest [hidden] { display: none !important; }

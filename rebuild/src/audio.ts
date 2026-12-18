@@ -14,6 +14,8 @@ let sfxBus: GainNode;
 const PANS = 7;
 let panBus: StereoPannerNode[] = [];
 let earL: AnalyserNode | null = null, earR: AnalyserNode | null = null;
+const EAR_N = 8192, earBuf = new Float32Array(EAR_N);
+let preview: number | null = null;
 let unlocked = false;
 const unlockListeners: (() => void)[] = [];
 /** R12.4 (clips with sound): when sounds are rendered offline, each is placed at its game time */
@@ -24,7 +26,7 @@ const now = () => ctx!.currentTime + tOff;
 function applyVolumes() {
   if (!ctx) return;
   const t = ctx.currentTime;
-  master.gain.setTargetAtTime(settings.muted ? 0 : settings.masterVolume, t, 0.03);
+  master.gain.setTargetAtTime(preview !== null ? preview : settings.muted ? 0 : settings.masterVolume, t, 0.03);
   musicBus.gain.setTargetAtTime(settings.musicVolume * 0.55, t, 0.03);
   sfxBus.gain.setTargetAtTime(settings.sfxVolume, t, 0.03);
 }
@@ -48,11 +50,11 @@ export function installAudioUnlock(): void {
     musicBus.connect(master);
     sfxBus.connect(master);
     master.connect(comp).connect(ctx.destination);
-    for (let i = 0; i < PANS; i++) { const pn = ctx.createStereoPanner(); pn.pan.value = (i / (PANS - 1)) * 2 - 1; pn.connect(sfxBus); panBus.push(pn); }
-    // (tests and the sound test page read how loud each ear is)
-    const split = ctx.createChannelSplitter(2); master.connect(split);
-    earL = ctx.createAnalyser(); earR = ctx.createAnalyser(); earL.fftSize = earR.fftSize = 2048;
+    // (the meters read what actually reaches the speakers: after the limiter)
+    const split = ctx.createChannelSplitter(2); comp.connect(split);
+    earL = ctx.createAnalyser(); earR = ctx.createAnalyser(); earL.fftSize = earR.fftSize = EAR_N;
     split.connect(earL, 0); split.connect(earR, 1);
+    for (let i = 0; i < PANS; i++) { const pn = ctx.createStereoPanner(); pn.pan.value = (i / (PANS - 1)) * 2 - 1; pn.connect(sfxBus); panBus.push(pn); }
     master.gain.value = 0;
     applyVolumes();
     unlocked = true;
@@ -78,52 +80,100 @@ export function whenAudioUnlocked(f: () => void): void {
 // ---------------------------------------------------------------------------
 // Sound effects
 
-/** R12.6: how loud a sound is for where it comes from (1 = right here); see sfxFrom */
-let spatial = 1;
-/** R12.6: play the sounds `fn` makes as if from `dist` metres away (the pub's games: a table across the room is
- *  quieter than the one you're at; past ~16 m, nothing) */
-export function sfxFrom(dist: number, fn: () => void) {
-  const was = spatial;
-  spatial = was * Math.pow(Math.max(0, Math.min(1, 1.12 - dist / 16)), 1.4);
-  try { if (spatial > 0.01) fn(); } finally { spatial = was; }
-}
 // ---------------------------------------------------------------------------
-// A6: where a sound comes from, and how many may play at once.
+// A6.1: where a sound comes from, how loud it is there, and which sounds may play at once.
+//
+// A SCOPE says where the sounds made inside it come from. Nothing outside a scope is ever placed: menu clicks, your
+// own pockets, notices and purchases play in the middle at full volume, whatever was heard just before.
 
-/** -1 = hard left, 1 = hard right; set by `aim`, read by every sound made until `aimOff` */
-let pan = 0;
-/** when each playing sound ends (seconds on the audio clock) */
-const voices: number[] = [];
-export const VOICES = { max: 64, /** below this loudness a sound is dropped once half the voices are in use */ quiet: 0.35 };
-let dropped = 0;
-/** the bus the next sound goes to */
-function out(): AudioNode { return pan === 0 || !panBus.length ? sfxBus : panBus[Math.round((pan + 1) / 2 * (PANS - 1))]; }
-/** may a sound of this length start? Counts it if so. Quiet, far-off sounds give way first. */
-function voice1(dur: number): boolean {
-  if (!ctx) return false;
-  const t = ctx.currentTime;
-  for (let i = voices.length - 1; i >= 0; i--) if (voices[i] <= t) { voices[i] = voices[voices.length - 1]; voices.pop(); }
-  if (voices.length >= VOICES.max || (voices.length >= VOICES.max / 2 && spatial < VOICES.quiet)) { dropped++; return false; }
-  voices.push(t + dur + 0.05);
-  return true;
-}
-/** Sounds made from now on come from `dx, dz` metres away from a listener facing `yaw` (the simulation's axes:
- *  forward is (sin yaw, cos yaw), right is (cos yaw, -sin yaw)). Returns how far to the right it is, -1..1. */
-export function aim(dx: number, dz: number, yaw: number): number {
+interface Scope { /** -1 hard left .. 1 hard right */ pan: number; /** 0..1, multiplies every sound's volume */ gain: number; /** who wins when the voices run out */ score: number }
+/** your own feedback and the interface: the middle, full volume, and never pushed out by anything in the world */
+const LOCAL: Scope = { pan: 0, gain: 1, score: 2 };
+let scope: Scope = LOCAL;
+export const HEAR = { /** metres at which a sound has faded right out */ reach: 28, /** quieter than this is not played */ floor: 0.05 };
+/** how loud something `d` metres away is, 0..1 (the game's one fade curve; the sound test page uses it too) */
+export function loudAt(d: number): number { return Math.max(0, Math.min(1, 1.1 - d / HEAR.reach)) ** 1.4; }
+/** how far to the right, -1..1, something `dx, dz` metres from a listener facing `yaw` is (the simulation's axes:
+ *  forward is (sin yaw, cos yaw), right is (cos yaw, -sin yaw)). Close things are never hard to one side. */
+export function sideOf(dx: number, dz: number, yaw: number): number {
   const d = Math.hypot(dx, dz);
-  if (d < 0.6) return (pan = 0);
-  const right = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d;
-  // (close things are never hard to one side: it sounds wrong in headphones)
-  return (pan = Math.max(-1, Math.min(1, right * Math.min(1, d / 5) * 0.9)));
+  if (d < 0.6) return 0;
+  return Math.max(-1, Math.min(1, ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d) * Math.min(1, d / 5) * 0.9));
 }
-export function aimOff(): void { pan = 0; }
-/** how loud each ear is right now (root mean square of the last 2048 samples), and how many sounds are playing */
-export function ears(): { l: number; r: number; voices: number; dropped: number } {
-  const rms = (a: AnalyserNode | null) => { if (!a) return 0; const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i]; return Math.sqrt(q / b.length); };
-  return { l: rms(earL), r: rms(earR), voices: voices.length, dropped };
+/** threat = the police, alarms, something about to hit you; ambient = the city getting on with its day */
+export type Weight = "threat" | "normal" | "ambient";
+const scoreOf = (gain: number, w: Weight) => (w === "threat" ? gain + 0.5 : w === "ambient" ? gain * 0.5 : gain);
+/** Play the sounds `fn` makes from `dx, dz` metres away from a listener facing `yaw`. Returns how loud that is
+ *  (0 = too far: `fn` was not run). The place applies ONLY inside `fn`. */
+export function sfxAt(dx: number, dz: number, yaw: number, fn: () => void, weight: Weight = "normal"): number {
+  const g = loudAt(Math.hypot(dx, dz));
+  if (g <= HEAR.floor) return 0;
+  sfxPlaced(sideOf(dx, dz, yaw), g, fn, weight);
+  return g;
 }
+/** the same with the side and the loudness given outright (the sound test page; `sfxAt` for the game) */
+export function sfxPlaced(pan: number, gain: number, fn: () => void, weight: Weight = "normal"): void {
+  const was = scope;
+  scope = { pan: Math.max(-1, Math.min(1, pan)), gain: was.gain * gain, score: Math.min(was.score, scoreOf(gain, weight)) };
+  try { fn(); } finally { scope = was; }
+}
+
+/** one playing (or scheduled) source */
+interface Slot { src: AudioScheduledSourceNode; g: GainNode; score: number; /** when it stops, on the audio clock (Infinity = until told) */ end: number }
+const live = new Set<Slot>();
+export const VOICES = { max: 64, /** once half are in use, a sound scoring below this is not started */ quiet: 0.2, /** a newcomer must score this much more than the sound it pushes out */ margin: 0.1 };
+let dropped = 0, stolen = 0;
+/** the bus the next sound goes to */
+function out(): AudioNode { const p = scope.pan; return p === 0 || !panBus.length ? sfxBus : panBus[Math.round((p + 1) / 2 * (PANS - 1))]; }
+/** silence a source now and free its place */
+function cut(v: Slot): void {
+  live.delete(v);
+  try { const t = ctx!.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(0, t); v.src.stop(t); } catch { /* it had already stopped */ }
+}
+/** Is there a place for one more source at the scope's score? Every source asks BEFORE it makes a node. When all the
+ *  places are taken, the lowest-scoring sound gives its place up if it scores lower than the newcomer. */
+function room(): boolean {
+  if (!ctx) return false;
+  const sc = scope.score;
+  playing();
+  if (live.size < VOICES.max) { if (live.size >= VOICES.max / 2 && sc < VOICES.quiet) { dropped++; return false; } return true; }
+  let low: Slot | null = null;
+  for (const v of live) if (!low || v.score < low.score) low = v;
+  if (low && low.score < sc - VOICES.margin) { cut(low); stolen++; dropped++; return true; }
+  dropped++;
+  return false;
+}
+/** how many sources are playing or waiting to: those whose time is up are forgotten here, without waiting for the
+ *  browser's `ended` event (it arrives a moment late, and not at all while the page is busy) */
+function playing(): number {
+  if (!ctx) return 0;
+  const t = ctx.currentTime;
+  for (const v of live) if (v.end <= t) live.delete(v);
+  return live.size;
+}
+/** Count a source until `end` (when it is scheduled to stop). The browser's `ended` event frees it too, which is
+ *  what covers a source stopped early or cut. */
+function track(src: AudioScheduledSourceNode, g: GainNode, end = Infinity): Slot {
+  const v: Slot = { src, g, score: scope.score, end };
+  live.add(v);
+  src.addEventListener("ended", () => { live.delete(v); });
+  return v;
+}
+/** stop every effect now (the sound test page; leaving a match) */
+export function stopAllSfx(): void { for (const v of [...live]) cut(v); }
+/** The real output, read AFTER the limiter: each ear's loudness (root mean square) and the largest sample of the last
+ *  0.17 s (1 = full scale: anything at or above it clips), with how many sources are playing right now. */
+export function ears(): { l: number; r: number; peak: number; voices: number; dropped: number; stolen: number } {
+  let peak = 0;
+  const rms = (a: AnalyserNode | null) => { if (!a) return 0; a.getFloatTimeDomainData(earBuf); let q = 0; for (let i = 0; i < earBuf.length; i++) { const x = earBuf[i]; q += x * x; if (x > peak) peak = x; else if (-x > peak) peak = -x; } return Math.sqrt(q / earBuf.length); };
+  const l = rms(earL), r = rms(earR);
+  return { l, r, peak, voices: playing(), dropped, stolen };
+}
+export function resetDropped(): void { dropped = 0; stolen = 0; }
+/** a volume for this visit only, in place of the saved one (the sound test page); null = the saved settings again */
+export function previewVolume(v: number | null): void { preview = v; applyVolumes(); }
 function env(g: GainNode, t: number, a: number, peak: number, d: number) {
-  peak *= spatial;
+  peak *= scope.gain;
   if (!(peak > 0.0001)) peak = 0.0001; // (C5c.3: a sound faded right out must never be 0 here: that throws and stops the frame)
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + a);
@@ -131,10 +181,11 @@ function env(g: GainNode, t: number, a: number, peak: number, d: number) {
 }
 
 function blip(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, when = 0) {
-  if (!ctx || !voice1(when + dur)) return;
+  if (!ctx || !room()) return;
   const t = now() + when;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
+  track(o, g, t + dur + 0.05);
   o.type = type;
   o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
@@ -146,22 +197,26 @@ function blip(freq: number, dur: number, type: OscillatorType, vol: number, slid
 
 let noiseBuf: AudioBuffer | null = null;
 let sprayHiss: AudioBufferSourceNode | null = null;
-function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): AudioBufferSourceNode | null {
-  if (!ctx) return null;
+/** one second of white noise, made once and shared by every hiss, thump and snare (it plays nothing itself) */
+function noiseBuffer(): AudioBuffer {
   if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    noiseBuf = ctx!.createBuffer(1, ctx!.sampleRate, ctx!.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (!voice1(when + dur)) return null;
+  return noiseBuf;
+}
+function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): AudioBufferSourceNode | null {
+  if (!ctx || !room()) return null;
   const t = now() + when;
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuf;
+  src.buffer = noiseBuffer();
   const f = ctx.createBiquadFilter();
   f.type = "bandpass";
   f.frequency.value = filterFreq;
   f.Q.value = q;
   const g = ctx.createGain();
+  track(src, g, t + dur + 0.05);
   env(g, t, 0.003, vol, dur);
   src.connect(f).connect(g).connect(out());
   src.start(t, Math.random() * 0.5);
@@ -401,10 +456,11 @@ export const sfx = {
 
 /** Rising "wind-up" tone while charging a throw. Returns a function that stops it. */
 export function chargeTone(): () => void {
-  if (!ctx) return () => {};
+  if (!ctx || !room()) return () => {};
   const t = ctx.currentTime;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
+  const slot = track(o, g); // (held until the tone is stopped: the browser's `ended` frees it)
   o.type = "triangle";
   o.frequency.setValueAtTime(220, t);
   o.frequency.linearRampToValueAtTime(660, t + 0.8);
@@ -412,29 +468,32 @@ export function chargeTone(): () => void {
   g.gain.exponentialRampToValueAtTime(0.05, t + 0.05);
   o.connect(g).connect(out());
   o.start(t);
+  let done = false;
   return () => {
-    if (!ctx) return;
+    if (!ctx || done || !live.has(slot)) return; // (stopped twice, or already pushed out: nothing to do)
+    done = true;
     const n = ctx.currentTime;
     g.gain.cancelScheduledValues(n);
     g.gain.setValueAtTime(g.gain.value, n);
     g.gain.exponentialRampToValueAtTime(0.0001, n + 0.05);
     o.stop(n + 0.08);
+    slot.end = n + 0.08;
   };
 }
 
 /** filtered noise whose pitch sweeps from f0 to f1 */
 function sweepNoise(dur: number, vol: number, f0: number, f1: number) {
-  if (!ctx) return;
-  noise(0.001, 0.0001, 1000); // make sure the noise buffer exists
+  if (!ctx || !room()) return;
   const t = now();
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuf!;
+  src.buffer = noiseBuffer();
   const f = ctx.createBiquadFilter();
   f.type = "bandpass";
   f.Q.value = 1.2;
   f.frequency.setValueAtTime(f0, t);
   f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = ctx.createGain();
+  track(src, g, t + dur + 0.05);
   env(g, t, 0.02, vol, dur);
   src.connect(f).connect(g).connect(out());
   src.start(t, Math.random() * 0.4);
@@ -450,6 +509,7 @@ function voice(syllables: number[], pitch: number, vol: number, delay = 0) {
   let t = now() + delay;
   for (const syl of syllables) {
     const dur = 0.09 + Math.random() * 0.05;
+    if (!room()) { t += dur * 0.9; continue; }
     const o = ctx.createOscillator();
     o.type = "sawtooth";
     const f0 = 190 * pitch * syl;
@@ -458,6 +518,7 @@ function voice(syllables: number[], pitch: number, vol: number, delay = 0) {
     const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = 700 + Math.random() * 300; f1.Q.value = 5;
     const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.value = 1300 + Math.random() * 600; f2.Q.value = 6;
     const g = ctx.createGain();
+    track(o, g, t + dur + 0.05);
     env(g, t, 0.01, vol, dur);
     o.connect(f1).connect(g);
     o.connect(f2).connect(g);
@@ -552,7 +613,7 @@ function playNoiseAt(t: number, dur: number, vol: number, freq: number) {
 export function startTitleMusic(): void {
   whenAudioUnlocked(() => {
     if (!ctx || musicTimer !== null) return;
-    if (!noiseBuf) noise(0.001, 0.0001, 1000); // builds the shared noise buffer
+    noiseBuffer();
     musicStep = 0;
     nextNoteTime = ctx.currentTime + 0.1;
     musicTimer = window.setInterval(() => {

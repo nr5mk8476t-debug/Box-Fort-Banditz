@@ -2,6 +2,23 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A6.1 (2026-12-19): the audio engine, after Blake's review
+
+All seven findings were real; each is fixed and measured (`docs/rebuild/A-presentation-and-audio.md`, "A6.1").
+- Every sound source now asks for a place before it is made and is counted until it ends: 64 at once, never more.
+  The count falls back to zero by itself. A sweep no longer starts a hidden extra source.
+- A sound's place applies to that sound only (`sfxAt`, `hear`); interface, inventory, notices and your own feedback
+  stay in the middle. Working out how far something is no longer changes anything.
+- Two police cars: the loudest one's own side is used, whatever order they are processed in.
+- When the places run out, your own sounds and nearby threats take them from distant ones; far background noise
+  can never fill more than half.
+- THE SOUND TEST page: separate side and distance with a readout, replay, repeat, stop all, reset, search,
+  categories, true meters and peak, a preview volume that is not saved.
+- Tests: `rb:typecheck` clean; `rb:test` 128 pass (yard) and 207 pass (city), 0 fail; `tests/rb-sound.mjs` 38 of 38,
+  four runs in a row, counted by a probe on the browser's own audio calls; `tests/rb-e2e.mjs` 64 of 64 and 65 of
+  65 at 110 ms. Largest output sample with 100 sounds at once at full volume: 0.59 of full scale.
+- Still true: nobody has listened to it. The measurements show counts, sides and levels, not whether it sounds good.
+
 ## A6 part 1 (2026-12-18): sounds have a side, and THE SOUND TEST page
 
 Blake picked menu concept A (THE SIGNPOST) and logos 1 + 4, and asked for the sound engine and menu first.
