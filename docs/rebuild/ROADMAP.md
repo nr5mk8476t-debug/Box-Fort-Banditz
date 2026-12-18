@@ -12,8 +12,8 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 | Stage | What | State |
 |---|---|---|
 | RB22.7 | The second review's eight findings; wire and host measurements; the two-browser city check | DONE (2026-12-17) |
-| RB23.0 | **A first winnable match** (my addition, see below) | NEXT, after his answers |
-| RB23.1 | Fort architecture: six levels, shown as a comparison sheet BEFORE the detail | then |
+| RB23.0 | **A first winnable match**: rounds, ten-second banking, loss at the bell, the scoreboard | DONE (2026-12-18): needs his play |
+| RB23.1 | Fort architecture: six levels, shown as a comparison sheet BEFORE the detail | NEXT |
 | RB23.2 | Banking by standing in your fort (10 s), physical storage on display | then |
 | RB23.3 | Fort upgrades, secure storage (the safe), upgrade costs from an economy simulation | then |
 | RB24.1 | The round: day 5 min, night 3 min, preparation 2 min; countdown start; warnings | (its clock arrives in RB23.0) |
@@ -26,6 +26,15 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 | RB26.3 | Aura and bought challenges | then |
 | RB27 | The mayoral campaign and the win | then |
 | RB28 | More city and businesses | last |
+
+## His answers (2026-12-18)
+
+1. Build order: **the winnable match first.**
+2. Until the campaign exists, the winner is **the richest after the last round** (cash + what the stash would sell for).
+3. Round length: "Can we bring it down to **3 minute days and 1 minute 30 nights**" (not the brief's 5 and 3). He did
+   not say how many rounds or how long the preparation is: I set SIX rounds and ONE minute (about 32 minutes), in
+   `ROUNDS` (`main.ts`) and `HostSession`'s `match` option. To confirm with him.
+4. Loot still carried when scavenging stops: **lost.**
 
 ## What I would change in his order, and why
 

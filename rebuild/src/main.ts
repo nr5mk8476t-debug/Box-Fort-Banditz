@@ -13,7 +13,8 @@ import { toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
-import { timeOfDay, clockText } from "./sim/clock.js";
+import { timeOfDay, clockText, scavengeLeft, CLOCK } from "./sim/clock.js";
+import { MATCH } from "./sim/tune.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
@@ -66,6 +67,8 @@ let hostTickMs = 0;
 let hostTick: (() => void) | null = null;
 let reconnecting = false;
 let ended = "";
+/** (RB23.0) how many rounds a match is when people play (Blake: richest after the last round wins) */
+const ROUNDS = 6;
 const name = () => (q.get("name") || settings.playerName || "Bandit").slice(0, 16);
 
 /** A timer that keeps going in a background tab (the host's match mustn't stop when they alt-tab). */
@@ -110,7 +113,11 @@ function botStep(b: Bot) {
 }
 
 function startHosting(online: boolean): Promise<void> {
-  host = new HostSession({ seed: MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S });
+  // (RB23.0) a MATCH: six rounds for people (about 33 minutes); none in the tests unless the link asks (`?rounds=`,
+  // and for a quick look `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds)
+  const rounds = q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
+  const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
+  host = new HostSession({ seed: MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
   const tick = () => { const t0 = performance.now(); h.tick(); for (const b of bots) botStep(b); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
@@ -439,6 +446,13 @@ function onEvent(e: SimEvent) {
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
   else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
+  else if (e.t === "phase") {
+    const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
+    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
+    else if (e.to === "night") { pop("NIGHT FALLS", "#9fb4ff"); toast("Night: a minute and a half left to get it home.", "#9fb4ff"); }
+    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast("PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
+  }
+  else if (e.t === "over") { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : "MATCH OVER", e.winner === me ? "#ffcf3a" : "#fff7dc"); }
   else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
   else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
@@ -655,6 +669,31 @@ function pop(text: string, colour: string) {
 }
 
 let hudT = 0, netT = performance.now(), netIn = 0, netOut = 0, kbIn = 0, kbOut = 0, pingT = 0, jsMs = 0;
+/** (RB23.0) THE MATCH on screen: the countdown, the 60 / 30 / 10 second warnings, the banking bar, the scoreboard */
+let warned = 99, readyShown = 99;
+function matchHud(tod: ReturnType<typeof timeOfDay>) {
+  const s = session!;
+  nightShown = tod.night;
+  if (tod.phase === "ready") { const n = Math.ceil(tod.left); if (n !== readyShown) { readyShown = n; if (n <= 3 && n > 0) { sfx.beep(0.9); pop(String(n), "#fff7dc"); } } }
+  // (Blake: "Provide clear warnings at 60, 30 and 10 seconds remaining")
+  const left = scavengeLeft(tod);
+  if (tod.phase !== "day" && tod.phase !== "night") warned = 99;
+  else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
+  // the banking bar
+  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, on = at > 0 && (tod.phase === "day" || tod.phase === "night");
+  bar.classList.toggle("hidden", !on);
+  if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / (MATCH.bank * 60))) * 100}%`;
+  // the end
+  const end = $("matchend");
+  if (s.over && end.classList.contains("hidden")) {
+    const w = s.over.scores[0];
+    end.innerHTML = `<div class="card"><h2>${w && w.slot === s.slot ? "YOU WIN!" : w ? `${esc(w.name)} WINS!` : "MATCH OVER"}</h2><p class="sub">Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash in hand plus what the stash would sell for.</p>`
+      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${k === 0 ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.total}</td></tr>`).join("")}</table>`
+      + `<p class="sub" style="margin-top:14px">ESC for the menu to play again.</p></div>`;
+    end.classList.remove("hidden");
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+}
 function hud(now: number) {
   if (now - hudT < 250) return;
   hudT = now;
@@ -715,7 +754,7 @@ function hud(now: number) {
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
-    else if (t?.k === "bank") prompt = key("E", "BANK what you're carrying");
+    else if (t?.k === "bank") prompt = CLOCK.rounds ? "" : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
     else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
     else if (t?.k === "full") prompt = lootCard(t.kind, LOOT[t.kind].carry === "pocket" ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
@@ -939,10 +978,11 @@ function frame(now: number) {
   }
   if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
   dimWas = dim;
-  if (CYCLE && session?.latest) {
+  if ((CYCLE || CLOCK.rounds > 0) && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
-    if ((tod.night || dim) !== view.night) view.setNight(tod.night || dim);
-    if (tod.night !== nightShown) {
+    if (CYCLE && (tod.night || dim) !== view.night) view.setNight(tod.night || dim);
+    if (CLOCK.rounds > 0) matchHud(tod);
+    else if (tod.night !== nightShown) {
       const first = nightShown === null; nightShown = tod.night;
       if (clockShown && !first) { pop(tod.night ? "NIGHT FALLS" : "MORNING!", tod.night ? "#9fb4ff" : "#ffcf3a"); toast(tod.night ? `Night ${tod.day}: a minute and a half of dark.` : `Day ${tod.day}: three minutes of daylight.`, tod.night ? "#9fb4ff" : "#ffcf3a"); }
     }
@@ -1143,6 +1183,7 @@ if (!MANUAL) requestAnimationFrame(frame);
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
   (window as any).__rb = {
+    match: () => (session ? { clock: { ...CLOCK }, tod: timeOfDay(session.latest?.tick ?? 0), over: session.over, bankAt: session.inv.bankAt ?? 0, score: host ? [...host.sim.players.values()].map((p) => host!.sim.scoreOf(p)) : [] } : null),
     get mode() { return mode; }, get code() { return roomCode; }, get ended() { return ended; }, get reconnecting() { return reconnecting; },
     status: () => session?.status ?? "none",
     slot: () => session?.slot ?? -1,

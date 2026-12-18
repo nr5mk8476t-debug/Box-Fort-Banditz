@@ -2,6 +2,36 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.0: the first winnable match (2026-12-18)
+
+Blake's answers: a winnable match FIRST; the richest after the last round wins; "3 minute days and 1 minute 30
+nights"; what you still carry when scavenging stops is LOST.
+
+- **A match has rounds.** Six of them when people play (about 32 minutes): a 5 second countdown with everyone held
+  at their forts, then each round is a 3 minute DAY, a 1 minute 30 NIGHT and a 1 minute PREPARATION. The shops
+  restock every morning. The clock on screen reads "ROUND 2/6 · DAY · 1:07".
+- **Banking is ten seconds stood in your own fort** with loot on you (or on the trolley or forklift you have hold of).
+  A bar counts it. Step out, or get knocked down, and the count starts again. E no longer banks in a match.
+- **Warnings at 60, 30 and 10 seconds** before scavenging stops. At the bell everyone is stood back at their fort
+  with empty hands, no stars and out of jail. Whatever you were still carrying is gone: a shop's thing is back on
+  its shelf with the morning. You are told what you banked that round and what you lost.
+- **Preparation:** no taking, hitting, throwing or dirty tricks; the SELL stall, salvage and RITA still trade.
+- **The end:** when the last night ends everyone is held still and the scoreboard shows cash in hand, what each stash
+  would sell for, and the total. The richest wins. Somebody who joins late is told the clock and, afterwards, the result.
+- It is the host's clock: the phase is worked out from the match's tick on every machine, so nothing new is sent but
+  the clock's five numbers when you join, the banking start in your own inventory message, and the result.
+- Tests and the old yard are unchanged (no rounds unless asked). A quick look: add `?rounds=2&day=40&dark=20&prep=12`
+  to a solo link.
+- Tests: `rb:test` 128 (yard) and 207 (city), 0 failures (5 new in `test/match.test.ts`, on both maps). e2e 64/64
+  and, at 110 ms, 65/65. `node tests/rb-match-shots.mjs`: a whole two-round match in the browser, 15 of 15.
+- Performance: nothing new is drawn but one bar and one card. Not measured again.
+- Not done yet, on purpose (see `docs/rebuild/ROADMAP.md`): the round summary's awards, a ready-up, the evening
+  transition and night music, a lobby choice of rounds, raids on forts. Not yet run: a match between two real
+  browsers (the wire is tested in the harness at 110 ms).
+- Open for Blake: six rounds and a one-minute preparation are my numbers; a salvaged thing scores nothing at the end
+  (materials have no cash value yet), so selling beats salvaging until fort upgrades exist.
+- Screenshots: `screenshots/rb23_0/`.
+
 ## RB22.7: the second review's fixes, measurements, a two-browser city check (2026-12-17)
 
 Blake's new brief (`docs/rebuild/RB23-brief.md`; the schedule is `docs/rebuild/ROADMAP.md`) opens with a second

@@ -399,7 +399,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     servers); `test/wire.test.ts`. A test's own action `seq` must come from its `act()` helper, or later actions
     are dropped as stale.
   - **FROM RB23: FORT WARS and the winnable match.** Blake's brief: `docs/rebuild/RB23-brief.md`. THE SCHEDULE IS
-    `docs/rebuild/ROADMAP.md`: keep it up to date. Never raise a budget to fit a feature.
+    `docs/rebuild/ROADMAP.md` (with his answers): keep it up to date. Never raise a budget to fit a feature.
+  - **RB23.0 (done): THE MATCH.** `sim/clock.ts`: `CLOCK` now has `prep`, `start`, `rounds` (0 = the plain clock, as in
+    every old test); `timeOfDay().phase` (ready / day / night / prep / over), `frozenAt`, `scavengeLeft`. The HOST
+    sets the clock before making the match (`HostSession({ match: { rounds, prep?, start?, day?, night? } })`) and
+    sends it in `welcome`; `Sim.matchOn`, `Sim.phase`, `matchStep` (auto-banking: `SimPlayer.bankAt`, `MATCH.bank` 10 s;
+    the bell: `forfeit`), `Sim.over` / `scoreOf`, events `phase` and `over`, an `over` message each second. In a
+    match E does NOT bank. People get `ROUNDS` = 6 (`main.ts`); tests get none unless the link has `?rounds=` (also
+    `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds). `matchHud` in `main.ts`; `#bankbar`, `#matchend`.
+    `test/match.test.ts` (both maps; it sets `CLOCK` and puts it back); `node tests/rb-match-shots.mjs <dir>`; hook
+    `__rb.match()`. NEXT: RB23.1, the six fort levels (a comparison sheet for Blake before the detail).
   - WAITING ON BLAKE: `docs/rebuild/RB18-shop-designs.md`: a design for each of the NINETEEN shops (the three new
     ones become real), each with an annexe or yard of its trade. He approves or changes the list, then build RIVET
     HARDWARE with its lumber yard and BOLT FROM THE BLUE with the mechanic's garage first and show him. His store

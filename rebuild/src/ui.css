@@ -183,3 +183,18 @@ body.shopping #prompt, body.shopping #cross { display: none !important; }
 .lootcard .lc-act { margin-top: 6px; }
 .lootcard .lc-act i { font-style: normal; font-size: 12px; opacity: 0.8; margin-left: 6px; }
 .lootcard .no { color: #ff8a7a; font: 400 14px "Bungee", sans-serif; margin-right: 8px; }
+
+/* (RB23.0) the match: the banking bar, and the scoreboard at the end */
+.bankbar { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; font: 400 18px "Bungee", "Arial Black", sans-serif; color: #fff7dc; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--ink); }
+.bankbar b { display: block; width: 260px; height: 18px; border: 3px solid var(--ink); border-radius: 10px; background: rgba(27, 20, 32, 0.65); overflow: hidden; }
+.bankbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8be36a, #5fc35f); }
+.bankbar em { font: 800 12px "Nunito", sans-serif; font-style: normal; letter-spacing: 0.04em; -webkit-text-stroke: 0; }
+.matchend { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(27, 20, 32, 0.62); pointer-events: auto; }
+.matchend .card { min-width: 420px; max-width: 90vw; padding: 22px 26px; text-align: center; }
+.matchend h2 { margin: 0 0 4px; font: 400 34px "Bungee", sans-serif; }
+.matchend .sub { margin: 0 0 14px; font-weight: 800; }
+.matchend table { width: 100%; border-collapse: collapse; font-weight: 800; }
+.matchend td, .matchend th { padding: 6px 8px; text-align: right; border-bottom: 2px dashed rgba(42, 38, 34, 0.25); }
+.matchend td:first-child, .matchend th:first-child { text-align: left; }
+.matchend tr.win td { font-size: 19px; }
+.matchend .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 6px; vertical-align: -1px; }

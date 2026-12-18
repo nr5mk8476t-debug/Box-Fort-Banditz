@@ -15,12 +15,12 @@ import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveIn
 import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
-import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER } from "./tune.js";
+import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH } from "./tune.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { toWorld, toYaw } from "./shops.js";
-import { timeOfDay } from "./clock.js";
+import { timeOfDay, frozenAt, CLOCK, type Phase } from "./clock.js";
 import { GEAR, GEAR_FX, BIT, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
@@ -106,6 +106,8 @@ export interface SimPlayer {
   gear: number; spent: number;
   /** the shopping trolley whose handle they have (its id; 0 = none) */
   pushing: number;
+  /** (RB23.0) the tick their loot started going into the fort (0 = it isn't), and what they have banked this round ($) */
+  bankAt: number; took: number;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
   connected: boolean;
@@ -157,6 +159,10 @@ export type SimEvent =
   | { t: "restock" }
   /** (RB22.4) morning: this many emptied shop shelves were filled again */
   | { t: "stocked"; n: number }
+  /** (RB23.0) the match moves on: to the day, the night, the preparation or its end. `lost`: how many things each
+   *  player was still carrying when scavenging stopped (they are gone); `took`: what each banked this round ($) */
+  | { t: "phase"; to: Phase; round: number; lost?: number[]; took?: number[] }
+  | { t: "over"; scores: Score[]; winner: number }
   /** (RB22.6) the forklift: its driver is off it; somebody has driven it away; it is back at work */
   | { t: "fork"; how: "off" | "stolen" | "back"; by: number }
   /** (RB22.4b) a shop's prize was lifted from its cabinet: the shop announces it */
@@ -184,6 +190,8 @@ export type SimEvent =
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
+/** (RB23.0) how a player stands when the match ends: cash in hand, what their stash would sell for, and both */
+export interface Score { slot: number; name: string; cash: number; stash: number; total: number }
 export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; /** (RB22.6) RIVET's forklift with its driver off it; `r`: how wide it is to walk into */ fork?: boolean; r?: number; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
 /** Where a pushed trolley is: ahead of its pusher, pulled back toward them until it's clear of the walls. The host and the pusher's own machine both use this. */
 export function trolleySpot(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
@@ -476,7 +484,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -523,9 +531,11 @@ export class Sim {
   }
   private apply(p: SimPlayer, a: Action) {
     const n = Number(a.item) | 0;
+    // (RB23.0) the countdown, the preparation and the end: no taking, hitting, throwing or dirty tricks. The market still trades.
+    if (this.matchOn && this.phase !== "day" && this.phase !== "night" && (a.k === "grab" || a.k === "punch" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot")) return;
     if (a.k === "grab") this.claim(p, n);
     else if (a.k === "drop") this.putDown(p);
-    else if (a.k === "bank") this.bank(p);
+    else if (a.k === "bank") { if (!this.matchOn) this.bank(p); } // (in a match it banks itself: ten seconds stood in your fort)
     else if (a.k === "sell") this.sell(p, n);
     else if (a.k === "salvage") this.salvage(p, n);
     else if (a.k === "punch") this.swing(p, Number(a.yaw));
@@ -1249,7 +1259,7 @@ export class Sim {
       it.respawnT = street ? RESPAWN_S : Infinity; it.sold = !street;
       p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial });
       it.serial = street ? ++this.serials : 0; // (what comes back is another one)
-      kinds.push(it.kind);
+      kinds.push(it.kind); p.took += LOOT[it.kind].cash;
     }
     // (weapons stay where they were: on you)
     if (p.held && this.trickOf(this.item(p.held))) { /* still in your hands */ } else p.held = 0;
@@ -1316,7 +1326,8 @@ export class Sim {
       p.allowance = Math.min(INPUT_ALLOWANCE, p.allowance + 1);
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
-        const inp = p.queue.shift()!;
+        let inp = p.queue.shift()!;
+        if (this.matchOn && frozenAt(this.tick)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
         const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
@@ -1378,6 +1389,7 @@ export class Sim {
     this.ampStep();
     this.staff.step(this);
     const tod = timeOfDay(this.tick);
+    if (this.matchOn) this.matchStep(tod.phase, tod.day);
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { if (this.stockDay) this.restockAt = this.tick + 1;
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
@@ -1388,6 +1400,65 @@ export class Sim {
   }
 
   /** (RB18) RIVET HARDWARE's forklift, on its loop round the lumber yard: in its way = knocked flat, as by a (slow) car. */
+  // ---- THE MATCH (RB23.0): rounds of day, night and preparation; the richest when the last night ends wins
+  /** is this a match with rounds (the clock says so when the match is made)? */
+  readonly matchOn = CLOCK.rounds > 0;
+  phase: Phase = this.matchOn ? "ready" : "day";
+  /** how the match ended (null until it has) */
+  over: { scores: Score[]; winner: number } | null = null;
+  /** what a player is worth: the cash they hold and what their stash would fetch at the stall */
+  scoreOf(p: SimPlayer): Score { const stash = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0); return { slot: p.slot, name: p.name, cash: p.cash, stash, total: p.cash + stash }; }
+  private matchStep(phase: Phase, round: number) {
+    // BANKING: stood in your own fort with loot on you (or on what you push or drive), it goes in by itself after ten
+    // seconds. Step out, or get knocked down, and the count starts again.
+    if (phase === "day" || phase === "night") for (const p of this.players.values()) {
+      const fort = YARD.forts[p.slot], cart = this.cartOf(p);
+      const has = p.connected && !!fort && inRing(p.move, fort.mat) && p.move.knockT <= 0 && p.jailT <= 0
+        && ([p.held, ...p.pockets].some((id) => id > 0 && !this.trickOf(this.item(id))) || (!!cart && cart.load.some((id) => !this.trickOf(this.item(id)))));
+      if (!has) { if (p.bankAt) { p.bankAt = 0; p.invRev++; } continue; }
+      if (!p.bankAt) { p.bankAt = this.tick; p.invRev++; }
+      else if (this.tick - p.bankAt >= MATCH.bank * SIM_HZ) { p.bankAt = 0; this.bank(p); p.invRev++; }
+    }
+    if (phase === this.phase) return;
+    const was = this.phase; this.phase = phase;
+    if (phase === "prep" || phase === "over") {
+      // SCAVENGING IS OVER. (Blake: what you still carry is LOST: "avoid allowing the end-of-round teleport to become a
+      // free loot delivery service".) Everyone is stood back at their own fort with empty hands, no stars, out of jail.
+      const lost = [0, 0, 0, 0], took = [0, 0, 0, 0];
+      for (const p of this.players.values()) {
+        took[p.slot] = p.took; p.took = 0; p.bankAt = 0;
+        if (p.jailT > 0) this.setFree(p.slot, "served");
+        const cart = this.cartOf(p);
+        const ids = [p.held, ...p.pockets, ...(cart ? cart.load : [])].filter((id) => id > 0 && !this.trickOf(this.item(id)));
+        if (cart) { for (const id of [...cart.load]) if (!this.trickOf(this.item(id))) this.unload(this.item(id)!); this.letGo(p); }
+        this.unclaim(p);
+        for (const id of ids) this.forfeit(this.item(id)!);
+        lost[p.slot] = ids.length;
+        if (p.held && !this.trickOf(this.item(p.held))) p.held = 0;
+        p.pockets = p.pockets.filter((id) => !!this.trickOf(this.item(id)));
+        this.carry(p);
+        const sp = this.arena.spawns[p.slot % this.arena.spawns.length], m = p.move;
+        m.x = sp.x; m.z = sp.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
+        p.heat = 0; p.punchT = 0; p.invRev++;
+      }
+      if (this.forkT && this.fork.mode !== 0) this.forkBack();
+      this.events.push({ t: "phase", to: phase, round, lost, took });
+      if (phase === "over") {
+        const scores = [...this.players.values()].map((p) => this.scoreOf(p)).sort((a, b) => b.total - a.total || a.slot - b.slot);
+        this.over = { scores, winner: scores.length ? scores[0].slot : -1 };
+        this.events.push({ t: "over", scores, winner: this.over.winner });
+      }
+      return;
+    }
+    void was;
+    this.events.push({ t: "phase", to: phase, round });
+  }
+  /** a thing its carrier has lost for good: a shop's goes back on its shelf with the morning's restock, a street thing turns up again */
+  private forfeit(it: SimItem) {
+    const street = LOOT[it.kind].shop === "street";
+    it.state = ItemState.Gone; it.owner = -1; it.cart = 0; it.rest = true; it.vx = it.vy = it.vz = 0; it.moved = this.tick;
+    it.respawnT = street ? RESPAWN_S : Infinity; it.sold = !street;
+  }
   /** (RB22.6) THE FORKLIFT. 0 = at work: its driver is on it and it is where the yard's loop says, `lag` ticks behind
    *  the clock (the time it has spent stopped). 1 = stopped where he was knocked off it. 2 = somebody has driven it off.
    *  Out of mode 0 it is trolley FORK_ID: loaded, banked and sent to everyone as trolleys are. */

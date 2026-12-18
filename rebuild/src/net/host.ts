@@ -7,11 +7,13 @@ import type { Material } from "../sim/loot.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
 import { CAR_COUNT } from "../sim/cars.js";
+import { CLOCK } from "../sim/clock.js";
 import { MAP } from "../sim/scene.js";
 const ALL_CARS = Array.from({ length: CAR_COUNT }, (_, i) => i);
 
 
 /** send the world every this many ticks (3 = 20 times a second) */
+import type { Score } from "../sim/sim.js";
 export const SNAP_EVERY = 3;
 /** a cop walking his beat is sent every this many snapshots (4 times a second) */
 const COP_BEAT_EVERY = 5;
@@ -25,13 +27,15 @@ export interface Seat { token: string; slot: number; name: string; link: Link | 
   invSent: number; needFull: boolean }
 export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
-  | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean }
+  | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
+  /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
+  | { t: "over"; scores: Score[]; winner: number }
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number }
+  | { t: "inv"; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
   /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
@@ -78,7 +82,11 @@ export class HostSession {
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
-  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean } = {}) {
+  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
+    // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
+    const mt = opts.match;
+    CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? 60 : 0; CLOCK.start = mt ? mt.start ?? 5 : 0;
+    if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
     this.sim = new Sim(opts.seed ?? 1, undefined, opts.stock ?? true);
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
   }
@@ -132,7 +140,7 @@ export class HostSession {
       this.seats.set(seat.token, seat);
     }
     const p = this.sim.players.get(seat.slot)!;
-    this.send(link, { t: "welcome", slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back });
+    this.send(link, { t: "welcome", slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back, clock: [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] });
     this.roster();
     return seat;
   }
@@ -203,6 +211,7 @@ export class HostSession {
       //  times a second for a stroll. A cop ON HIS BEAT is now sent four times a second and glided between; one who
       //  is after somebody, or doing anything else, is sent every time as before.)
       const beat = sim.tick % (SNAP_EVERY * COP_BEAT_EVERY) === 0;
+      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner });
       const cops = sim.cops.list.filter((c) => everything || (c.mode === 0 ? beat && c.moved > this.copBeatSent : c.moved > this.staffSent));
       if (beat) this.copBeatSent = sim.tick;
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
@@ -217,7 +226,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing });
+          this.send(seat.link, { t: "inv", held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing, bankAt: p.bankAt });
         }
       }
     }
