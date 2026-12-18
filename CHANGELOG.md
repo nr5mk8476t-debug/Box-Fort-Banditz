@@ -2,6 +2,25 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.0.1 (2026-12-19): six bugs from a review of the match, each checked against the code and fixed
+
+All six were real.
+1. **Dropping loot before the bell kept it.** At the bell every shop's thing that is not on its shelf is swept up
+   too: dropped, thrown, or parked in a trolley. It is back on its shelf with the morning's restock.
+2. **One banking clock for everything you carried.** Each thing now banks ten seconds after IT reached your fort;
+   one grabbed at nine seconds waits its own ten. Stepping out restarts them all. (`SimItem.fortAt`.)
+3. **Belly slides floored people in the preparation.** In the countdown, the preparation and after the end, a slide
+   floors nobody and a player's banana peel or marbles trip nobody (`Sim.truce`). Cars still do: they are the city.
+4. **A draw went to whoever joined first.** Level at the top is now A DRAW, shown as one (`over.winner` -1,
+   `over.tied`). The review's sudden-death idea (THE GOLDEN DUCK) is a design question for Blake, not built.
+5. **The forklift's message said "E banks the lot".** In a match it now says to drive into your fort and stay ten
+   seconds. HOW TO PLAY says the same.
+6. **Footsteps from the forklift's seat**, yours and other drivers': gone.
+- Also fixed: the last push broke `test/feel.test.ts` (the recordings table could not load outside a build).
+- Tests: `rb:typecheck` clean; `rb:test` 134 (yard) and 216 (city) pass, 0 fail, with five new match tests;
+  `tests/rb-e2e.mjs` 64 of 64 and 65 of 65 at 110 ms; `tests/rb-match-shots.mjs` ALL OK; `tests/rb-sound.mjs` ALL OK.
+  Not re-run: the menu test.
+
 ## A7.2 (2026-12-19): 108 free recorded sounds are in
 
 Blake chose "find free sounds". From six of Kenney's asset packs (kenney.nl, Creative Commons Zero: public domain,

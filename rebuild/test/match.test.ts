@@ -157,3 +157,71 @@ test("over the wire: a player who joins is told the match's clock, sees the same
   } finally { Object.assign(CLOCK, PLAIN); }
   void PLACED; void toWorld; void analyse;
 });
+
+// ---------------------------------------------------------------- RB23.0.1: the review's six (each reproduced, then fixed)
+test("a thing dropped just before the bell is swept up with everything else unbanked, and is back on its shelf in the morning", () => clocked(SHORT, () => {
+  const t = setup(); t.until("day");
+  const it = t.give(0), home = { x: it.homeX, z: it.homeZ };
+  // dropped in the street, 30 m from its shelf, well before the bell
+  it.state = ItemState.World; it.owner = -1; it.x = it.homeX + 30; it.z = it.homeZ; it.y = 0; it.rest = true; t.P(0).held = 0;
+  const shelf = t.sim.items.find((i) => i !== it && i.state === ItemState.World && LOOT[i.kind].shop !== "street" && i.x === i.homeX && i.z === i.homeZ)!;
+  t.until("prep");
+  assert.equal(it.state, ItemState.Gone, "the dropped thing is gone at the bell");
+  assert.equal(shelf.state, ItemState.World, "a thing still on its shelf is left alone");
+  assert.ok((t.of("phase").find((e) => e.to === "prep")!.swept ?? 0) >= 1);
+  t.until("day"); t.run(5);
+  assert.equal(it.state, ItemState.World);
+  assert.ok(Math.hypot(it.x - home.x, it.z - home.z) < 0.01, "restocked on its own shelf, not where it was dropped");
+}));
+
+test("each thing banks ten seconds after IT reached the fort: one grabbed at nine seconds waits its own ten", () => clocked({ ...SHORT, day: 60 }, () => {
+  const t = setup(); t.until("day");
+  const a = t.give(0); t.home(0);
+  t.run(Math.round(MATCH.bank * 60 - 40));
+  // a second thing arrives in their pocket, nine and a bit seconds in
+  const b = t.sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && LOOT[i.kind].shop !== "street")[0];
+  b.state = ItemState.Pocket; b.owner = 0; t.P(0).pockets.push(b.id);
+  t.run(60);
+  assert.equal(t.P(0).bank.length, 1, "the first is banked on its ten seconds");
+  assert.equal(a.state, ItemState.Gone); assert.equal(b.state, ItemState.Pocket, "the second is still in the pocket");
+  assert.ok(t.P(0).bankAt > 0, "and the bar is counting for it");
+  t.run(Math.round(MATCH.bank * 60 - 80));
+  assert.equal(t.P(0).bank.length, 1, "not yet");
+  t.run(60);
+  assert.equal(t.P(0).bank.length, 2, "ten seconds after it arrived");
+}));
+
+test("a thing carried out of the fort and back starts its ten seconds again", () => clocked({ ...SHORT, day: 60 }, () => {
+  const t = setup(); t.until("day");
+  t.give(0); t.home(0); t.run(Math.round(MATCH.bank * 60 - 30));
+  const m = t.P(0).move; m.x += 20; t.run(3); t.home(0); t.run(60);
+  assert.equal(t.P(0).bank.length, 0);
+  t.run(Math.round(MATCH.bank * 60 - 50));
+  assert.equal(t.P(0).bank.length, 1);
+}));
+
+test("in the preparation a belly slide floors nobody and a banana peel trips nobody; in the day both do", () => clocked({ ...SHORT, prep: 30 }, () => {
+  const bowl = (t: ReturnType<typeof setup>) => {
+    // from Ann's start line, sliding toward the middle of the map, with Bob stood in the way
+    const a = t.P(0).move, b = t.P(1).move, sp = t.sim.arena.spawns[0], d = Math.hypot(sp.x, sp.z) || 1, ux = -sp.x / d, uz = -sp.z / d;
+    a.x = sp.x; a.z = sp.z; a.y = 0; b.x = sp.x + ux * 1.3; b.z = sp.z + uz * 1.3; b.y = 0; b.vx = b.vz = 0; b.knockT = 0; b.immuneT = 0; b.slideT = 0;
+    a.vx = ux * 9; a.vz = uz * 9; a.yaw = Math.atan2(ux, uz); a.slideT = 0.6; a.grounded = true; b.grounded = true;
+    t.run(6);
+    return b.knockT > 0;
+  };
+  const day = setup(); day.until("day");
+  assert.ok(bowl(day), "by day a slide takes their legs out");
+  const prep = setup(); prep.until("prep");
+  assert.equal(prep.sim.truce, true);
+  assert.equal(bowl(prep), false, "in the preparation it does not");
+  assert.equal(prep.of("bowl").length, 0);
+}));
+
+test("level at the top is a draw: nobody wins on the order they joined in", () => clocked({ ...SHORT, rounds: 1 }, () => {
+  const t = setup(); t.until("over");
+  assert.equal(t.sim.over!.winner, -1);
+  assert.deepEqual(t.sim.over!.tied, [0, 1]);
+  const u = setup(); u.until("day"); u.P(1).cash = 5; u.until("over");
+  assert.equal(u.sim.over!.winner, 1, "a dollar ahead wins");
+  assert.equal(u.sim.over!.tied, undefined);
+}));

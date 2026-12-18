@@ -455,7 +455,7 @@ function onEvent(e: SimEvent) {
     else if (e.to === "night") { pop("NIGHT FALLS", "#9fb4ff"); toast("Night: a minute and a half left to get it home.", "#9fb4ff"); }
     else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast("PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
   }
-  else if (e.t === "over") { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : "MATCH OVER", e.winner === me ? "#ffcf3a" : "#fff7dc"); }
+  else if (e.t === "over") { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "MATCH OVER", e.winner === me ? "#ffcf3a" : "#fff7dc"); }
   else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
   else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
@@ -569,7 +569,7 @@ function onEvent(e: SimEvent) {
     if (e.how === "off") { if (e.by === me) toast("KEV is off his forklift. R climbs on: W and S drive, the mouse steers.", "#ffcf3a"); else if (g > 0.05 && e.by >= 0) toast(`${who(e.by)} knocked KEV off his forklift.`, PLAYER_COLORS[e.by]); }
     else if (e.how === "stolen") { sfx.riff("pa", 0.7);
       { const at = PLACED.find((p) => p.plan.id === "rivet"), q = session!.me; if (at) { const [u, v] = toPlan(at, q.x, q.z); if (inShop(at.plan, u, v)) toast('PA: "ATTENTION CUSTOMERS. WHOEVER HAS TAKEN THE FORKLIFT IS REMINDED THAT WE DO NOT OFFER A VEHICLE RENTAL SERVICE."', "#e8792a"); } }
-      if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast("The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
+      if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast(CLOCK.rounds ? "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive into your fort and stay inside for 10 seconds to bank your cargo." : "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
     else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
   } else if (e.t === "stocked") {
     toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
@@ -709,9 +709,9 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   // the end
   const end = $("matchend");
   if (s.over && end.classList.contains("hidden")) {
-    const w = s.over.scores[0];
-    end.innerHTML = `<div class="card"><h2>${w && w.slot === s.slot ? "YOU WIN!" : w ? `${esc(w.name)} WINS!` : "MATCH OVER"}</h2><p class="sub">Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash in hand plus what the stash would sell for.</p>`
-      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${k === 0 ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.total}</td></tr>`).join("")}</table>`
+    const w = s.over.scores[0], tied = s.over.tied ?? [], draw = s.over.winner < 0 && tied.length > 1;
+    end.innerHTML = `<div class="card"><h2>${draw ? "A DRAW!" : w && w.slot === s.slot ? "YOU WIN!" : w ? `${esc(w.name)} WINS!` : "MATCH OVER"}</h2>${draw ? `<p class="sub">${tied.length === s.over.scores.length ? "Everybody" : tied.map((t) => esc(s.over!.scores.find((r) => r.slot === t)?.name ?? "?")).join(" and ")} finished level. Nobody wins on the order they joined in.</p>` : ""}<p class="sub">Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash in hand plus what the stash would sell for.</p>`
+      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${(draw ? tied.includes(r.slot) : k === 0) ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.total}</td></tr>`).join("")}</table>`
       + `<p class="sub" style="margin-top:14px">ESC for the menu to play again.</p></div>`;
     end.classList.remove("hidden");
     if (document.pointerLockElement) document.exitPointerLock();
@@ -896,6 +896,7 @@ function frame(now: number) {
       if (ev === "dive" || ev === "flop") feel.dive(ev === "flop");
       else if (ev === "bonk") { feel.bonk(); view.cue(s.slot, "bonk"); view.burst(s.me.x, s.me.y + 0.5, s.me.z, 9, 0xffe02e, 1.1); pop("BONK!", "#ffcf3a"); }
       feel.surface = surfaceAt(s.me.x, s.me.z, s.me.y);
+      feel.seated = s.inv.push === FORK_ID; // (RB23.0.1: no footsteps from the forklift's seat)
       feel.step(s.me);
       acc -= 1 / 60;
     }
@@ -918,7 +919,8 @@ function frame(now: number) {
       if (p.me) {
         const flags = FLAG.connected | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0) | (knocked ? FLAG.knocked : 0) | (m.mantleT > 0 ? FLAG.mantling : 0);
         players.push({ slot: p.slot, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, speed, flags, held: p.held, me: true, connected: true, gear: session!.gears[p.slot] ?? 0 });
-      } else if (p.flags & FLAG.connected) { footfalls(p.slot, p, p.speed, p.flags, dt); players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true, gear: session!.gears[p.slot] ?? 0 }); }
+      } else if (p.flags & FLAG.connected) { if (session!.trolleys.get(FORK_ID)?.pusher !== p.slot) footfalls(p.slot, p, p.speed, p.flags, dt); // (not from the forklift's seat)
+        players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true, gear: session!.gears[p.slot] ?? 0 }); }
     }
     for (const it of v.items) {
       items.push({

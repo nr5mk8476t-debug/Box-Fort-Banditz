@@ -68,6 +68,8 @@ export class Feel {
   /** A dive or a flop begins: the view pitches forward as you commit to it. A wall bonk: stars. */
   /** (A7) what you are standing on: main.ts sets it each step, from the map */
   surface = "concrete";
+  /** (RB23.0.1) sat in a vehicle: no footsteps, no slide */
+  seated = false;
   private scrapeT = 0; private slides = 0;
   dive(flop: boolean) { sfx.diveWhoosh(); this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
   bonk() { this.lastPose = "stumble"; sfx.bonk(); sfx.tumble(); this.addTrauma(0.75); this.nod.kick(3.2); this.camDip.kick(-1.1); }
@@ -104,7 +106,7 @@ export class Feel {
     this.wasGrounded = s.grounded;
     this.lastVy = s.vy;
     const hs = horizontalSpeed(s);
-    if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked") {
+    if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked" && !this.seated) {
       this.stepDist += hs * SIM_DT;
       const kind = s.crouching ? "sneak" : pose === "sprint" ? "sprint" : "walk";
       if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface); }

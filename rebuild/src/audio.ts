@@ -535,7 +535,10 @@ export const sfx = {
 // word arguments joined by dots; the most exact name wins (step.sprint.grass, then step.grass, then step).
 // Files go through the same allocator, places and fades as everything else: nothing about the mix changes.
 
-const FILES = import.meta.glob("./sfx/*.{ogg,mp3,wav,m4a,webm}", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+// (the build tool turns this call into a table of the files; run outside it, as the unit tests are, there is no such
+//  call and no recordings: the code-made sounds stand)
+let FILES: Record<string, string> = {};
+try { FILES = import.meta.glob("./sfx/*.{ogg,mp3,wav,m4a,webm}", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
 interface Clip { urls: string[]; bufs: AudioBuffer[]; last: number; /** (the same clip many times in one instant is one loud clip, not many: at most CLIP.burst starts every CLIP.window seconds) */ at?: number; n?: number }
 const bank = new Map<string, Clip>();
 for (const [path, url] of Object.entries(FILES)) {

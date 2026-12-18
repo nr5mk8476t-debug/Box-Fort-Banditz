@@ -79,7 +79,7 @@ export class ClientSession {
     return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && LOOT[it.kind].carry !== "hands"; }) ? LADEN : 0);
   }
   /** (RB23.0) how the match ended, once it has */
-  over: { scores: Score[]; winner: number } | null = null;
+  over: { scores: Score[]; winner: number; tied?: number[] } | null = null;
   /** (RB22.6) RIVET's forklift, as last heard: 0 at work (where the yard's loop says, `lag` ticks behind the clock), 1 stopped, 2 driven off */
   fork = { mode: 0, lag: 0, x: 0, z: 0, yaw: 0 };
   /** the police, by id (as the staff: where the host last said, and before that) */
@@ -144,7 +144,7 @@ export class ClientSession {
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0 }, this.resolid();
-    else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner };
+    else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner, tied: m.tied };
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }

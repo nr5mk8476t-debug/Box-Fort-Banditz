@@ -409,6 +409,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds). `matchHud` in `main.ts`; `#bankbar`, `#matchend`.
     `test/match.test.ts` (both maps; it sets `CLOCK` and puts it back); `node tests/rb-match-shots.mjs <dir>`; hook
     `__rb.match()`. NEXT: RB23.1, the six fort levels (a comparison sheet for Blake before the detail).
+  - **RB23.0.1 (done): a review's six match bugs.** At the bell loose shop loot off its shelf is swept (`swept` in the
+    `phase` event); each thing banks ten seconds after IT reached the fort (`SimItem.fortAt`, `Sim.fortIds`,
+    `bank(p, only)`; `bankAt` is the next one's start, for the bar); `Sim.truce` (not day or night in a match): no
+    bowling, no players' traps; a level finish is a draw (`over.winner` -1, `over.tied`). `audio.ts` must stay
+    importable in node (the `import.meta.glob` is in a try). A7.2: 108 CC0 clips from kenney.nl in
+    `rebuild/src/sfx/` via `rebuild/tools/sfx-import.py` (`SOURCES.md`); a limiter and ceiling on the output;
+    `CLIP.level`, `CLIP.burst`. This session's network allows kenney.nl and opengameart.org.
   - **THE A TRACK (from 2026-12-18): presentation, menus and audio**, beside the gameplay roadmap. His brief, the
     audit, the schedule (A1 to A11) and how sound is checked: `docs/rebuild/A-presentation-and-audio.md`. KEEP the
     original title tune (the pattern at the end of `rebuild/src/audio.ts`). He picked menu A (THE SIGNPOST) and logos

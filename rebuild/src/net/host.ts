@@ -29,7 +29,7 @@ export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
   | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
   /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
-  | { t: "over"; scores: Score[]; winner: number }
+  | { t: "over"; scores: Score[]; winner: number; tied?: number[] }
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
@@ -211,7 +211,7 @@ export class HostSession {
       //  times a second for a stroll. A cop ON HIS BEAT is now sent four times a second and glided between; one who
       //  is after somebody, or doing anything else, is sent every time as before.)
       const beat = sim.tick % (SNAP_EVERY * COP_BEAT_EVERY) === 0;
-      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner });
+      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner, tied: sim.over.tied });
       const cops = sim.cops.list.filter((c) => everything || (c.mode === 0 ? beat && c.moved > this.copBeatSent : c.moved > this.staffSent));
       if (beat) this.copBeatSent = sim.tick;
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
