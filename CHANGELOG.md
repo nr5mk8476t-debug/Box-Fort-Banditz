@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A1 + A2 (2026-12-18): the presentation and audio track starts
+
+Blake's new brief ("Presentation, menus & audio overhaul") is summarised in `docs/rebuild/A-presentation-and-audio.md`
+with an audit of today's menus, music and sound code, a schedule (A1 to A11, beside the gameplay roadmap), and how
+sound will be checked given that I cannot hear it. Concepts for him to choose from, drawn over real pictures of the
+city: three main menus (THE SIGNPOST, THE WANTED WALL, THE OPEN BOX) and four logo directions, in `screenshots/a2/`.
+No game code changed; no tests were run for this entry.
+
 ## RB23.0: the first winnable match (2026-12-18)
 
 Blake's answers: a winnable match FIRST; the richest after the last round wins; "3 minute days and 1 minute 30

@@ -9,6 +9,9 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 
 ## Where things stand
 
+**A second track runs alongside this one from 2026-12-18:** presentation, menus and audio, stages A1 to A11, in
+`A-presentation-and-audio.md`. A1 (the audit) and A2 (menu and logo concepts) are done; his picks are awaited.
+
 | Stage | What | State |
 |---|---|---|
 | RB22.7 | The second review's eight findings; wire and host measurements; the two-browser city check | DONE (2026-12-17) |

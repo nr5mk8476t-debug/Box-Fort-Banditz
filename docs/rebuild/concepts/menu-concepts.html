@@ -1,0 +1,213 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1420;--card:#c9955b;--card2:#a8743f;--card3:#e0b27a;--paper:#f3e6c8;--red:#d8402f;--gold:#ffc83a;--teal:#1f7f86;--plum:#5b2a52}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;font-family:Nunito,sans-serif;color:var(--ink)}
+body{background:#222 center/cover no-repeat}
+.bung{font-family:Bungee,Impact,sans-serif}
+.hand{font-family:"Permanent Marker","Comic Sans MS",cursive}
+/* materials */
+.card{background:
+  repeating-linear-gradient(90deg,rgba(0,0,0,.045) 0 2px,transparent 2px 9px),
+  linear-gradient(180deg,var(--card3),var(--card) 55%,var(--card2));
+  border:6px solid var(--ink);box-shadow:8px 9px 0 rgba(27,20,32,.85)}
+.paper{background:var(--paper);border:5px solid var(--ink);box-shadow:6px 7px 0 rgba(27,20,32,.8)}
+.tape{position:absolute;width:92px;height:30px;background:rgba(238,222,160,.86);border:3px solid rgba(27,20,32,.75);transform:rotate(-8deg)}
+.tape.b{transform:rotate(11deg)}
+.stamp{font-family:Bungee;color:var(--red);border:5px solid var(--red);padding:2px 10px;transform:rotate(-12deg);display:inline-block;opacity:.9;letter-spacing:1px}
+.spray{font-family:"Permanent Marker";filter:url(#rough);}
+.torn{clip-path:polygon(0 3%,6% 0,13% 4%,22% 1%,31% 5%,43% 0,52% 4%,63% 1%,74% 5%,86% 1%,94% 4%,100% 0,100% 96%,93% 100%,84% 96%,73% 100%,61% 95%,50% 100%,39% 96%,27% 100%,16% 95%,7% 100%,0 96%)}
+/* the wordmark */
+.wm{line-height:.86;text-align:center;font-family:Bungee;-webkit-text-stroke:0;position:relative}
+.wm span{display:block;paint-order:stroke fill;-webkit-text-stroke:16px var(--ink);text-shadow:7px 8px 0 var(--ink)}
+.wm .a{color:var(--card3);font-size:92px;transform:rotate(-4deg);position:relative;z-index:2}
+.wm .b{color:var(--gold);font-size:128px;transform:rotate(2.5deg);margin-top:4px}
+.sub{font-family:"Permanent Marker";font-size:25px;color:#fff;text-shadow:3px 3px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink)}
+.note{font-family:"Permanent Marker";color:var(--ink);font-size:20px}
+.foot{position:absolute;left:24px;bottom:16px;font:900 15px Nunito;color:#fff;text-shadow:2px 2px 0 var(--ink)}
+.label{position:absolute;right:22px;top:18px;font:900 16px Nunito;background:var(--ink);color:#fff;padding:6px 12px;border-radius:4px}
+.hidden{display:none!important}
+
+/* ---------- A: the signpost ---------- */
+#A .col{position:absolute;left:70px;top:40px;width:470px}
+#A .post{position:absolute;left:286px;top:250px;width:34px;height:700px;background:linear-gradient(90deg,#8b5a33,#6f4424);border:6px solid var(--ink)}
+#A .signs{position:absolute;left:66px;top:318px;width:480px}
+#A .sign{display:block;margin:0 0 16px;padding:10px 22px;font-family:Bungee;font-size:30px;position:relative}
+#A .sign small{display:block;font:900 14px Nunito;opacity:.8}
+#A .sign.play{font-size:66px;padding:12px 30px 16px;background:linear-gradient(180deg,#ffd95a,var(--gold) 60%,#e2a21e);transform:rotate(-3deg);width:410px;margin-left:10px}
+#A .s2{transform:rotate(2deg);width:350px;margin-left:60px}
+#A .s3{transform:rotate(-1.5deg);width:330px;margin-left:30px}
+#A .s4{transform:rotate(1.5deg);width:360px;margin-left:70px}
+#A .row{display:flex;gap:12px;margin-left:24px;transform:rotate(-1deg)}
+#A .row .sign{font-size:19px;padding:8px 14px;flex:0 0 auto}
+#A .nail{position:absolute;top:8px;width:13px;height:13px;border-radius:50%;background:#555;border:3px solid var(--ink)}
+#A .annot{position:absolute;left:500px;top:345px;transform:rotate(7deg);color:#fff;font-size:26px;text-shadow:2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink)}
+#A .new{position:absolute;right:54px;bottom:60px;width:330px;padding:20px 20px 16px;transform:rotate(2.5deg)}
+#A .new h3{margin:0 0 6px;font-family:Bungee;font-size:22px}
+#A .new p{margin:0;font:800 16px/1.3 Nunito}
+
+/* ---------- B: the wanted wall ---------- */
+#B .wall{position:absolute;right:0;top:0;width:560px;height:900px;border-left:8px solid var(--ink);
+  background:repeating-linear-gradient(0deg,transparent 0 42px,rgba(27,20,32,.55) 42px 46px),repeating-linear-gradient(90deg,transparent 0 96px,rgba(27,20,32,.35) 96px 100px),linear-gradient(#6b2d2a,#5a2424)}
+#B .wm{position:absolute;right:36px;top:26px;width:490px}
+#B .wm .a{font-size:74px;color:#fff}
+#B .wm .b{font-size:104px;color:var(--gold)}
+#B .wm span{-webkit-text-stroke:13px var(--ink)}
+#B .drip{position:absolute;right:120px;top:232px;width:10px;height:44px;background:var(--gold);border:3px solid var(--ink);border-top:0;border-radius:0 0 8px 8px}
+#B .poster{position:absolute;padding:18px 22px 20px;font-family:Bungee}
+#B .p1{right:60px;top:292px;width:440px;transform:rotate(-2deg);background:var(--gold)}
+#B .p1 b{font-size:82px;display:block;line-height:.9}
+#B .p1 i{font:900 17px Nunito;display:block;margin-top:6px}
+#B .p2{right:268px;top:478px;width:240px;transform:rotate(3deg);font-size:26px}
+#B .p3{right:44px;top:492px;width:210px;transform:rotate(-4deg);font-size:26px;background:#bfe3df}
+#B .p4{right:250px;top:612px;width:262px;transform:rotate(-2deg);font-size:24px;background:#f2c7b4}
+#B .p5{right:50px;top:628px;width:190px;transform:rotate(4deg);font-size:24px}
+#B .stick{position:absolute;border-radius:50%;border:5px solid var(--ink);font-family:Bungee;display:grid;place-items:center;text-align:center;box-shadow:5px 5px 0 rgba(27,20,32,.8)}
+#B .k1{right:330px;top:756px;width:128px;height:128px;background:var(--teal);color:#fff;font-size:16px;transform:rotate(-10deg)}
+#B .k2{right:176px;top:764px;width:118px;height:118px;background:var(--plum);color:#fff;font-size:17px;transform:rotate(8deg)}
+#B .k3{right:40px;top:770px;width:108px;height:108px;background:var(--card3);font-size:15px;transform:rotate(-5deg)}
+#B .tick{position:absolute;left:0;bottom:0;right:568px;height:54px;background:var(--gold);border-top:6px solid var(--ink);font-family:Bungee;font-size:20px;display:flex;align-items:center;gap:26px;padding-left:20px;white-space:nowrap;overflow:hidden}
+#B .tick em{background:var(--ink);color:var(--gold);padding:4px 10px;font-style:normal}
+#B .tag{position:absolute;left:54px;top:40px;transform:rotate(-5deg);font-size:44px;color:#fff;text-shadow:3px 3px 0 var(--ink),-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink)}
+
+/* ---------- C: the open box ---------- */
+#C .wm{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:760px}
+#C .wm .a{font-size:84px}#C .wm .b{font-size:118px}
+#C .lid{position:absolute;left:-10px;right:-10px;bottom:-10px;height:250px;clip-path:polygon(0 22%,4% 0,96% 0,100% 22%,100% 100%,0 100%)}
+#C .line{position:absolute;left:60px;right:60px;bottom:228px;height:6px;background:var(--ink)}
+#C .tags{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;align-items:flex-end;gap:20px}
+#C .tg{display:block;position:relative;font-family:Bungee;font-size:20px;line-height:1.1;padding:34px 8px 20px;width:176px;text-align:center;clip-path:polygon(22% 0,78% 0,100% 20%,100% 100%,0 100%,0 20%);background:var(--paper);border:0}
+#C .tg::before{content:"";position:absolute;left:50%;top:9px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink)}
+#C .tgw{flex:0 0 auto;filter:drop-shadow(0 0 0 var(--ink)) drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)) drop-shadow(6px 7px 0 rgba(27,20,32,.7))}
+#C .tgw:nth-child(odd){transform:rotate(-3deg)}#C .tgw:nth-child(even){transform:rotate(2.5deg)}
+#C .tgw.play{transform:rotate(-2deg) translateY(-34px)}
+#C .tgw.play .tg{width:320px;font-size:66px;background:var(--gold);padding:40px 10px 24px}
+#C .tgw.play small{display:block;font:900 14px Nunito}
+#C .tg small{display:block;font:900 12px Nunito;opacity:.75}
+#C .scr{position:absolute;left:84px;bottom:170px;transform:rotate(-3deg)}
+#C .scr2{position:absolute;right:84px;bottom:172px;transform:rotate(3deg)}
+
+/* ---------- logos ---------- */
+#L{background:#3b3340;width:1600px;height:900px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0}
+#L .cell{position:relative;display:grid;place-items:center;border:3px solid var(--ink)}
+#L .cell:nth-child(1){background:#2f6f8f}#L .cell:nth-child(2){background:#7a2f2c}#L .cell:nth-child(3){background:#2a2331}#L .cell:nth-child(4){background:#3f7d4a}
+#L .n{position:absolute;left:16px;top:12px;font:900 18px Nunito;color:#fff;background:var(--ink);padding:5px 12px}
+#L .icon{position:absolute;right:18px;bottom:16px;width:96px;height:96px;border-radius:20px;border:5px solid var(--ink);background:var(--gold);display:grid;place-items:center;overflow:hidden}
+#L .icon small{position:absolute;right:112px;bottom:6px;white-space:nowrap}
+#L .cap{position:absolute;right:126px;bottom:22px;font:900 14px Nunito;color:#fff}
+.l1 .wm .a{font-size:86px}.l1 .wm .b{font-size:120px}
+.l2{display:flex;align-items:center;gap:22px}
+.l2 .wm{text-align:left}.l2 .wm .a{font-size:64px;color:#fff}.l2 .wm .b{font-size:92px}
+.l2 .wm span{-webkit-text-stroke:12px var(--ink)}
+.l3 .sheet{padding:30px 44px 26px;transform:rotate(-3deg);position:relative}
+.l3 .st{font-family:Bungee;font-size:78px;line-height:.9;color:var(--ink);letter-spacing:3px;text-align:center;filter:url(#rough);opacity:.92}
+.l3 .st b{color:var(--red);font-size:104px;display:block}
+.l4 .badge{width:330px;height:330px;border-radius:50%;background:var(--gold);border:10px solid var(--ink);box-shadow:9px 10px 0 var(--ink);display:grid;place-items:center;position:relative;transform:rotate(-6deg)}
+.l4 .ring{position:absolute;inset:14px;border-radius:50%;border:5px dashed var(--ink)}
+.l4 .top{position:absolute;top:44px;left:0;right:0;text-align:center;font-family:Bungee;font-size:36px}
+.l4 .bot{position:absolute;bottom:40px;left:0;right:0;text-align:center;font-family:Bungee;font-size:44px;color:var(--red);-webkit-text-stroke:2px var(--ink)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter>
+  <symbol id="box" viewBox="0 0 200 210">
+    <!-- crown -->
+    <g transform="rotate(-14 96 40)"><path d="M58 52 L52 14 L76 34 L98 6 L118 34 L144 14 L136 52 Z" fill="#ffc83a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/><circle cx="98" cy="38" r="6" fill="#d8402f" stroke="#1b1420" stroke-width="4"/></g>
+    <!-- flaps -->
+    <path d="M22 78 L4 52 L70 46 L84 72 Z" fill="#e0b27a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M178 78 L198 54 L132 46 L116 72 Z" fill="#e0b27a" stroke="#1b1420" stroke-width="8" stroke-linejoin="round"/>
+    <!-- body -->
+    <path d="M22 76 L178 76 L170 198 L30 198 Z" fill="#c9955b" stroke="#1b1420" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M92 76 L90 198 M108 76 L110 198" stroke="#1b1420" stroke-width="0"/>
+    <rect x="86" y="76" width="28" height="122" fill="rgba(238,222,160,.9)" stroke="#1b1420" stroke-width="4"/>
+    <!-- mask -->
+    <path d="M18 104 Q100 88 182 104 L180 142 Q100 128 20 142 Z" fill="#1b1420"/>
+    <ellipse cx="66" cy="121" rx="19" ry="14" fill="#fff"/><ellipse cx="134" cy="121" rx="19" ry="14" fill="#fff"/>
+    <circle cx="71" cy="123" r="7" fill="#1b1420"/><circle cx="129" cy="123" r="7" fill="#1b1420"/>
+    <path d="M60 104 L82 110 M140 104 L118 110" stroke="#fff" stroke-width="0"/>
+    <!-- grin -->
+    <path d="M62 164 Q100 190 140 160" fill="none" stroke="#1b1420" stroke-width="8" stroke-linecap="round"/>
+    <path d="M132 158 l12 -4" stroke="#1b1420" stroke-width="7" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- A -->
+<section id="A" class="hidden">
+  <div class="label">CONCEPT A · THE SIGNPOST</div>
+  <div class="post"></div>
+  <div class="col">
+    <div class="wm"><span class="a">BOX FORT</span><span class="b">BANDITZ</span>
+      <svg style="position:absolute;right:-76px;top:-6px;transform:rotate(9deg)" width="132" height="140"><use href="#box"/></svg></div>
+  </div>
+  <div class="signs">
+    <a class="sign play card">PLAY<small>solo, or make a room for 4</small><i class="nail" style="left:14px"></i><i class="nail" style="right:14px"></i></a>
+    <a class="sign s2 card">JOIN GAME<small>got a code from a mate?</small></a>
+    <a class="sign s3 card">CUSTOMISE</a>
+    <a class="sign s4 card">HOW TO PLAY</a>
+    <div class="row"><a class="sign card">SETTINGS</a><a class="sign card">WHAT'S NEW</a><a class="sign card">CREDITS</a></div>
+  </div>
+  <div class="annot hand">← this way<br>&nbsp;&nbsp;to crime</div>
+  <div class="new paper torn"><i class="tape" style="left:118px;top:-14px"></i><h3>WHAT'S NEW</h3><p>Matches can be WON now. Six rounds, richest bandit takes it. Kev's forklift can be "borrowed".</p><span class="stamp" style="position:absolute;right:14px;bottom:8px;font-size:15px">HOT</span></div>
+  <div class="foot">TRASHINGTON · the rebuild · click anywhere for sound</div>
+</section>
+
+<!-- B -->
+<section id="B" class="hidden">
+  <div class="label" style="right:auto;left:22px;top:auto;bottom:70px">CONCEPT B · THE WANTED WALL</div>
+  <div class="tag spray">welcome to<br>TRASHINGTON</div>
+  <div class="wall">
+    <div class="wm"><span class="a">BOX FORT</span><span class="b">BANDITZ</span></div><i class="drip"></i><i class="drip" style="right:330px;top:226px;height:28px"></i>
+    <a class="poster p1 paper torn"><i class="tape" style="left:170px;top:-12px"></i><b>PLAY</b><i>WANTED: up to 4 bandits. Reward: everything.</i></a>
+    <a class="poster p2 paper torn">JOIN GAME</a>
+    <a class="poster p3 paper torn">CUSTOMISE</a>
+    <a class="poster p4 paper torn">HOW TO PLAY</a>
+    <a class="poster p5 paper torn">SETTINGS</a>
+    <a class="stick k1">WHAT'S<br>NEW</a><a class="stick k2">CREDITS</a><a class="stick k3"><svg width="70" height="74"><use href="#box"/></svg></a>
+  </div>
+  <div class="tick"><em>TRASHINGTON TODAY</em> FORKLIFT MISSING, KEV "DEVASTATED" <em>·</em> GOLDEN TOILET STILL AT LARGE <em>·</em> MAYOR DENIES EVERYTHING</div>
+</section>
+
+<!-- C -->
+<section id="C" class="hidden">
+  <div class="label">CONCEPT C · THE OPEN BOX</div>
+  <div class="wm"><span class="a">BOX FORT</span><span class="b">BANDITZ</span>
+    <svg style="position:absolute;left:-150px;top:40px;transform:rotate(-10deg)" width="150" height="158"><use href="#box"/></svg></div>
+  <div class="lid card"></div>
+  <div class="note scr">THIS WAY UP ↑ (probably)</div><div class="note scr2">FRAGILE: contains crime</div>
+  <div class="tags">
+    <div class="tgw"><a class="tg">JOIN GAME</a></div>
+    <div class="tgw"><a class="tg">CUSTOMISE</a></div>
+    <div class="tgw"><a class="tg">HOW TO PLAY</a></div>
+    <div class="tgw play"><a class="tg">PLAY<small>$0.00 · everything must go</small></a></div>
+    <div class="tgw"><a class="tg">SETTINGS</a></div>
+    <div class="tgw"><a class="tg">WHAT'S NEW</a></div>
+    <div class="tgw"><a class="tg">CREDITS</a></div>
+  </div>
+</section>
+
+<!-- logos -->
+<section id="L" class="hidden">
+  <div class="cell l1"><div class="n">1 · THE STACK: chunky letters, the box peeking over, tape</div>
+    <div class="wm"><span class="a">BOX FORT</span><span class="b">BANDITZ</span>
+      <svg style="position:absolute;right:-84px;top:-14px;transform:rotate(10deg)" width="140" height="148"><use href="#box"/></svg>
+      <i class="tape" style="left:-30px;top:64px"></i><i class="tape b" style="right:-24px;bottom:8px"></i></div>
+    <div class="cap">as an icon →</div><div class="icon"><svg width="84" height="88"><use href="#box"/></svg></div></div>
+  <div class="cell"><div class="n">2 · THE MASCOT: the masked box first, the name beside it</div>
+    <div class="l2"><svg width="250" height="262"><use href="#box"/></svg><div class="wm"><span class="a">BOX FORT</span><span class="b">BANDITZ</span></div></div>
+    <div class="cap">as an icon →</div><div class="icon" style="background:#1f7f86"><svg width="84" height="88"><use href="#box"/></svg></div></div>
+  <div class="cell l3"><div class="n">3 · THE STENCIL: sprayed on a flattened box, taped up</div>
+    <div class="sheet card"><i class="tape" style="left:-36px;top:-12px"></i><i class="tape b" style="right:-36px;top:-10px"></i>
+      <div class="st">BOX FORT<b>BANDITZ</b></div><span class="hand" style="position:absolute;right:20px;bottom:-34px;color:#fff;font-size:22px;transform:rotate(-4deg)">est. last tuesday</span>
+      <span class="stamp" style="position:absolute;left:-30px;bottom:-22px;font-size:20px;background:#f3e6c8">STOLEN</span></div>
+    <div class="cap">as an icon →</div><div class="icon card" style="border-radius:20px;box-shadow:none"><span class="bung" style="font-size:30px;line-height:.8;text-align:center;color:#d8402f;filter:url(#rough)">BF<br>BZ</span></div></div>
+  <div class="cell l4"><div class="n">4 · THE STICKER: a round badge, made to be the icon</div>
+    <div class="badge"><i class="ring"></i><div class="top">BOX FORT</div><svg width="150" height="158" style="margin-top:14px"><use href="#box"/></svg><div class="bot">BANDITZ</div></div>
+    <div class="cap">as an icon →</div><div class="icon" style="border-radius:50%"><svg width="76" height="80"><use href="#box"/></svg></div></div>
+</section>
+<script>
+const q=new URLSearchParams(location.search);
+document.getElementById(q.get("v")||"A").classList.remove("hidden");
+if(q.get("bg"))document.body.style.backgroundImage=`url(${q.get("bg")})`;
+</script>
+</body></html>
