@@ -6,14 +6,16 @@ import { RARITY } from "../sim/rarity.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
-import { buildYard, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./world.js";
+import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./world.js";
+import { fortParts, FORT_MAX } from "../sim/forts.js";
+import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
 import { Geo, withInk, withInkHalo, trs } from "./geo.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
-import { YARD, PLACED, LOOT_SPAWNS } from "../sim/scene.js";
+import { YARD, PLACED, LOOT_SPAWNS, MAP } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
 import { LOOT, DUCK, kindOf, mainMaterial, type Material } from "../sim/loot.js";
@@ -277,11 +279,14 @@ export class View {
     const t1 = performance.now();
 
     // ---- the signs: every painted word in the map, on one sheet
-    const specs: SignSpec[] = ALL_PARTS.filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
+    // (RB23.1: and the words on every level of a fort, which are not in the map until the fort is built)
+    const fortWords: Part[] = MAP === "city" && YARD.forts[0] ? Array.from({ length: FORT_MAX }, (_, i) => fortParts(i + 1, 0, YARD.forts[0])).flat() : [];
+    const specs: SignSpec[] = [...ALL_PARTS, ...fortWords].filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
     const signs = paintSigns(specs);
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
     v.look = new Look(grain, signs.texture);
-    const yard = buildYard((p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01]);
+    v.signRect = (p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01];
+    const yard = buildYard(v.signRect);
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
@@ -474,6 +479,22 @@ export class View {
   }
   /** (RB21) every painted sign: hidden with `?signs=0`, to check that a shop reads without its labels */
   signMesh: THREE.Mesh | null = null;
+  private signRect: (p: Part) => [number, number, number, number] = () => [0, 0, 0.01, 0.01];
+  /** (RB23.1) THE FORTS: each one's level as drawn (0 = not yet), its mesh and its signs. A level is built the first time it is seen. */
+  private fortShown: number[] = [];
+  private fortMesh: (THREE.Mesh | null)[] = [];
+  private fortSigns: (THREE.Mesh | null)[] = [];
+  setFort(slot: number, level: number) {
+    const f = YARD.forts[slot];
+    if (!f || !this.signMesh || this.fortShown[slot] === level) return;
+    this.fortShown[slot] = level;
+    for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
+    const built = buildLoose(fortParts(level, slot, f), this.signRect);
+    const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
+    mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
+    this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
+    this.scene.add(mesh, words);
+  }
   /** (RB22.3) the loot thing you're aiming at (its highlight is stronger); and which highlight is on: "A" an outer line, "B" a rim on the thing, "C" both, "0" none */
   aimed = 0; rareMode: "A" | "B" | "C" | "0" = "C";
   get roofsShown() { return this.roofs.visible; }

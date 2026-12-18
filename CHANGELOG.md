@@ -2,6 +2,46 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.1 (2026-12-19): THE FORTS ARE BUILT: six levels you pay for, solid, in the match
+
+Blake: "Build the forts". His answers: PAY CASH at your fort to level up; banking counts ANYWHERE INSIDE YOUR FENCE;
+the gate is ALWAYS OPEN to everyone; everyone STARTS AT LEVEL 1. (Earlier: bigger jumps, a room you walk into from
+level 3, his colour on flags and trim, a quick build gag, ONE fence on the plot's own line.)
+- **Levelling up.** A board stands just inside each gate: FORT LEVEL n, NEXT, the price. Stand at your own and press E.
+  Placeholder prices until the economy simulation (RB23.3): $150, $400, $900, $1,800, $3,500 (`FORT.cost` in
+  `sim/tune.ts`). Two seconds of hammering and flying cardboard boxes, then the level stands. What a fort cost counts
+  in full toward its owner's net worth (a new FORT column on the end card), so building never costs you the match.
+- **Solid.** From level 2 the walls, the furniture, the safe, the porch and the taller fences are real: you walk in
+  through the doorway (1.8 m; 2.6 m on the mansion) and the gate, not through a wall. Whoever or whatever would be
+  left inside a new wall is put in the front yard. The police's map of the city is redrawn round the fort.
+- **How it stays in step.** Every level of every fort is in the map's collision from the start, switched off; a
+  level is one number the host sends (`forts` message). Each player's own machine switches the same boxes, so what
+  you predict is what the host decides.
+- **Angled walls.** A fort faces the middle of the roundabout, so its walls are at 45 degrees to the map. Reaching,
+  line of sight, where a trolley or a dropped thing may go and the forklift's body now test a wall's REAL outline, not
+  the square round it (`clipPoly`, `footSd` in `sim/sim.ts` and `rules.ts`).
+- **Banking**, in a match on the city: anywhere inside your own fence, at every level (`Sim.home`, `inPlot`). The
+  bar now says "stay inside your fence". Outside a match it is still the mat.
+- **The rooms moved** so the first cardboard box (still in the middle of the plot) stands clear of each door.
+- Code: `sim/forts.ts` (`fortBuild` = parts + solids, `fortFrame`, `inPlot`, `PLOT`, `FORT_SIZE`, `FORT_BACK`),
+  `sim/scene.ts` (`setFortLevel`), `sim/sim.ts` (`fortLv`, `fortUp`, `setFort`, `home`, events `fort` / `fortup`),
+  `sim/cops.ts` (`Nav.restamp`), `net` (`forts`), `render/world.ts` (`buildLoose`), `render/view.ts` (`setFort`),
+  `main.ts` (the board, the prompt, the gag; hooks `__rb.fortLv`, `fortAt`, `fortSet`; `?fort=1..6|9` for pictures).
+- **Tests.** `rb:typecheck` clean. `rb:test`: 136 pass (yard), 227 pass (city), 0 fail; nine new in
+  `test/forts.test.ts` (every level reachable through gate and door on all four plots; a wall stops you; paying,
+  the two seconds, net worth unchanged; nobody left in a wall; banking inside the fence only; sight by real outline;
+  host and client agree). Browser: `rb-e2e` 64/64 and 65/65 at 110 ms; `rb-match-shots` ALL OK; `rb-city-net` 21/21;
+  `rb-fort-shots` ALL OK including a play check (prompt, pay, hammering, level 2 stands).
+- **Performance** (software renderer: relative only). The roundabout from above: 583,704 triangles with four level-1
+  forts, 610,728 with four mansions (budget 700,000). Draws 92 to 104 (each fort is now its own mesh, its signs and
+  its board; budget 250). A level's mesh is built the first time it is seen: a short hitch under the flying boxes,
+  not measured on a real GPU.
+- **Not done / known.** Nothing is stored on display yet and the safe does nothing (RB23.2, RB23.3). Prices are
+  guesses. The gate cannot be shut and there are no defences (the night-raid update). A trolley parked exactly where
+  a wall appears is moved to the front yard, but its load is not checked. Two real browsers have not been watched
+  through a level-up (the unit test covers the message and the walls). Cops will walk into an open fort after you.
+  The mansion's board stands on its porch. Still block-out art: plain slabs, no textures, no lights at night.
+
 ## RB23.1 block-out, second pass (2026-12-19): ONE fence that upgrades, bigger jumps, a room you walk into
 
 Blake's answers to the first sheet: "Bigger jumps"; walk INSIDE from level 3; his colour on flags and trim; a quick

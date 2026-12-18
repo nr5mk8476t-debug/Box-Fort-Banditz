@@ -15,7 +15,8 @@
 import type { ArenaLayout, Box } from "../../../shared/src/arena.js";
 import { SHOPS, WALL_T, type PlacedShop } from "./shops.js";
 import { P, emitShop, type Mat, type Part, type Pool, type KeeperPost, type LootSpawn, type MapMeta } from "./parts.js";
-import { polyBox } from "../../../shared/src/arena.js";
+import { polyBox, setBoxOff } from "../../../shared/src/arena.js";
+import { fortBuild, FORT_MAX } from "./forts.js";
 import { buildCityScene } from "./cityscene.js";
 export type { Mat, Part, Pool, KeeperPost, LootSpawn } from "./parts.js";
 
@@ -201,5 +202,22 @@ export function yardArena(): ArenaLayout {
     if (p.shape === "prism" && p.poly) boxes.push(polyBox(p.poly, p.h, "crate", p.y - p.h / 2)); // (an angled building: the shared code's prism)
     else boxes.push({ x: p.x, y: p.y, z: p.z, w: p.w, h: p.h, d: p.d, kind: "crate" });
   }
-  return { halfSize: YARD.east + 0.5, southZ: YARD.south - 0.5, boxes, spawns: YARD.spawns };
+  // (RB23.1) THE FORTS' WALLS AND FENCES, every level of every fort, all in the list from the start: a level is
+  // switched on by `setFortLevel` (the shared code's `off` flag), so the host and each player's own machine hold the
+  // same boxes at the same places in the list and only have to agree on a number.
+  let off = 0;
+  if (MAP === "city") YARD.forts.forEach((f, slot) => {
+    FORT_BOX[slot] = [];
+    for (let lv = 1; lv <= FORT_MAX; lv++) { const from = boxes.length; for (const b of fortBuild(lv, slot, f).solids) { boxes.push({ ...b, off: lv !== 1 }); if (lv !== 1) off++; } FORT_BOX[slot][lv] = [from, boxes.length]; }
+  });
+  const arena: ArenaLayout = { halfSize: YARD.east + 0.5, southZ: YARD.south - 0.5, boxes, spawns: YARD.spawns };
+  if (off) { arena.offCount = off; arena.offGen = 1; }
+  return arena;
+}
+/** where each fort level's boxes are in the arena's list: [slot][level] = [from, to) */
+const FORT_BOX: [number, number][][] = [];
+/** make this fort's solid walls and fence those of `level` (in an arena from `yardArena`) */
+export function setFortLevel(arena: ArenaLayout, slot: number, level: number) {
+  const of = FORT_BOX[slot]; if (!of) return;
+  for (let lv = 1; lv <= FORT_MAX; lv++) { const [a, b] = of[lv]; for (let i = a; i < b; i++) setBoxOff(arena, i, lv !== level); }
 }

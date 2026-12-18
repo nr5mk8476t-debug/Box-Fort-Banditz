@@ -23,6 +23,23 @@ for (const lv of [0, 1, 2, 3, 4, 5, 6, 9]) {
   const cam = async (name, c) => { await ev((c) => window.__rb.spectate(c), c); await ev(() => window.__rb.advance(6)); await page.screenshot({ path: join(OUT, `fort-${lv}-${name}.png`) }); const p = await ev(() => window.__rb.perf()); costs.push({ level: lv, view: name, draws: p.draws, triangles: p.triangles }); };
   if (lv === 9) { await cam("across-the-park", [-34, 12, -40, 4, 1.5, 2, 52]); await cam("from-above", [0.1, 62, 0.1, 0, 0, 0, 58]); }
   else { await cam("front", [f.x + fx * 21 + rx * 9, 8.5, f.z + fz * 21 + rz * 9, f.x + fx * 1.0, 2.2, f.z + fz * 1.0, 50]); await cam("side", [f.x + rx * 20 - fx * 2 , 8, f.z + rz * 20 - fz * 2, f.x, 1.8, f.z, 52]); await cam("door", [f.x + fx * 9.6 + rx * 1.2, 1.7, f.z + fz * 9.6 + rz * 1.2, f.x - fx * 1, 1.5, f.z - fz * 1, 70]); if (lv === 6 || lv === 0) await cam("roundabout", [58, 46, -66, 0, 0, 0, 58]); }
+  if (lv === 0) { // the PLAY check: pay at your own board, two seconds of hammering, and the next level stands
+    const pad = await ev(() => window.__rb.fortAt(0).pad), mine = await ev(() => window.__rb.forts()[0]);
+    await ev(() => window.__rb.cash(0, 1000)); await ev((p) => window.__rb.place(0, p.x, p.z, 0), pad); await ev(() => window.__rb.advance(30));
+    const prompt = await page.evaluate(() => document.querySelector("#prompt")?.textContent ?? "");
+    check(`at the board the prompt offers the next level ("${prompt.slice(0, 60)}")`, /BUILD THE HUMBLE DUMP/.test(prompt));
+    await ev(() => window.__rb.act("fortUp")); await ev(() => window.__rb.advance(50));
+    const n = Math.hypot(mine.x, mine.z), gx = -mine.x / n, gz = -mine.z / n;
+    await ev((c) => window.__rb.spectate(c), [mine.x + gx * 14 + gz * 6, 6, mine.z + gz * 14 - gx * 6, mine.x, 1.6, mine.z, 50]); await ev(() => window.__rb.advance(4));
+    await page.screenshot({ path: join(OUT, "fort-being-built.png") });
+    check("not built until the hammering stops", (await ev(() => window.__rb.fortLv()[0])) === 1);
+    await ev(() => window.__rb.advance(120));
+    check("then it stands at level 2", (await ev(() => window.__rb.fortLv()[0])) === 2);
+    await ev(() => window.__rb.fortSet(0, 4)); await ev(() => window.__rb.advance(20));
+    const inside = await ev(() => { const f = window.__rb.fortAt(0); return f.at(2.2, 2.4); });
+    await ev((p) => window.__rb.place(0, p[0], p[1], 0), inside); await ev(() => window.__rb.spectate(null)); await ev(() => window.__rb.advance(20));
+    await page.screenshot({ path: join(OUT, "fort-4-from-inside.png") });
+  }
   await page.context().close();
 }
 console.table(costs);

@@ -409,14 +409,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds). `matchHud` in `main.ts`; `#bankbar`, `#matchend`.
     `test/match.test.ts` (both maps; it sets `CLOCK` and puts it back); `node tests/rb-match-shots.mjs <dir>`; hook
     `__rb.match()`. NEXT: RB23.1, the six fort levels (a comparison sheet for Blake before the detail).
-  - **RB23.1 (block-out shown, waiting on Blake): the six fort levels.** `sim/forts.ts` (`fortParts(level, slot, f)`:
-    parts in the fort's own frame, `u` right, `v` toward the market; `FORT_NAMES`), previewed by `?fort=1..6` or
-    `?fort=9` (read in `cityscene.ts`), pictures by `node tests/rb-fort-shots.mjs <dir>` (`ONLY=`), the sheet in
-    `screenshots/rb23_1/`. NOT solid, NOT in a match, NOT final art. His answers: BIGGER JUMPS (done: up to 15 x 9 m);
-    walk INSIDE from level 3 (a doorway, shelves, a safe); his colour on flags AND trim (`TEAM`); a quick build gag
-    on levelling up (not built). ONE FENCE: the plot's own fence, on its own line, upgraded by level in
-    `cityscene.ts` (never a second fence inside it); `forts.ts` `gate()` hangs the gate in its gateway. Waiting on
-    his verdict on the second sheet before making it solid and wiring it to a match.
+  - **RB23.1 (done, block-out art): THE SIX FORT LEVELS, built.** His answers: pay CASH at your fort; banking counts
+    anywhere inside your fence; the gate is always open; start at level 1; bigger jumps; a room from level 3; his
+    colour on flags and trim; a quick build gag; ONE fence, the plot's own, upgraded by level (never a second one).
+    `sim/forts.ts`: `fortBuild(level, slot, f)` = { parts, solids } in the fort's frame (`u` right, `v` toward the
+    market; `fortFrame`: `at`, `board`, `pad`, `yard`), `inPlot`, `PLOT`, `FORT_SIZE`, `FORT_BACK`, `TEAM`. Every
+    level's solids are in `yardArena()` from the start, switched off: `setFortLevel(arena, slot, level)` (host AND
+    each client: the `forts` message). `Sim.fortLv`, action `fortUp`, `setFort` (evicts whoever is in a new wall,
+    `cops.refit`), `home(p)`, events `fort` / `fortup`, `Score.fort`; `FORT` in `tune.ts` (placeholder costs).
+    A fort's walls are at 45 degrees: any NEW wall check must use a box's real outline when it has `poly`
+    (`footSd`, `clipPoly`), never just its `w` and `d`. `View.setFort`, `buildLoose`; a fort's sign words must be in
+    the sign sheet at load (`fortWords`). `test/forts.test.ts` (city only); `node tests/rb-fort-shots.mjs <dir>`
+    (pictures and a play check); hooks `__rb.fortLv`, `fortAt`, `fortSet`; `?fort=1..6|9`. NEXT: RB23.2 (the
+    stash on display in the room), RB23.3 (the safe, real costs from the economy simulation).
   - **RB23.0.2 (done): NET WORTH and SUDDEN DEATH.** `Sim.scoreOf` = cash + stash + parts (`MATCH.mats`) + 40% of worn
     gear (`MATCH.gear`). Level at the top: `suddenStart` (`CLOCK.sudden` 90 s, phase `sudden`, the rubber duck back at
     `duckHome`, no truce), `finish(winner)`; a `sudden` message and event; `over.duck`. A new `Sim` resets

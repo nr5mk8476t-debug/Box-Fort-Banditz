@@ -73,6 +73,10 @@ export const THROW = {
 /** Shop staff (RB8): what they notice and how they come after you. */
 /** (RB23.0) THE MATCH. Banking: stand in your own fort with loot for this long (Blake: "Remaining inside for ten seconds
  *  completes banking"). */
+/** (RB23.1) THE FORT'S LEVELS. `cost[n]`: cash to go from level n to n + 1 (PLACEHOLDERS until the economy simulation
+ *  of RB23.3); `build`: seconds of hammering before the new level stands; `worth`: the share of what a fort cost that
+ *  counts toward its owner's net worth. */
+export const FORT = { cost: [0, 150, 400, 900, 1800, 3500], build: 2, worth: 1 };
 export const MATCH = { bank: 10,
   /** (RB23.0.2) SUDDEN DEATH, when the richest are level: seconds to settle it, and how long THE GOLDEN DUCK must be held in your fort */
   sudden: 90, duck: 5,

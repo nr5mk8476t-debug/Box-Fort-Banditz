@@ -1,7 +1,7 @@
 // One step of one player: the shared movement, plus the rebuild's own rules that depend only on you and the map. The
 // host and your own machine both run THIS, so a slip, a dive or a wall bonk is predicted the instant it happens.
 import { stepMovement, groundHeightAt, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
-import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
+import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
@@ -26,6 +26,7 @@ function blockedAt(arena: ArenaLayout, x: number, y: number, z: number): boolean
   const r = PLAYER.radius - 0.02, cy = y + 0.9;
   for (const b of nearBoxes(arena, x, z, r + 0.5)) {
     if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+    if (b.poly) { if (footSd(b, x, z).d < r) return true; continue; } // (RB23.1: its real outline, not the square round it)
     const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
     if (dx * dx + dz * dz < r * r) return true;
   }
@@ -38,6 +39,7 @@ export function forkBlocked(arena: ArenaLayout, x: number, y: number, z: number,
     const cx = x + sx * off, cz = z + sz * off;
     for (const b of nearBoxes(arena, cx, cz, r + 0.5)) {
       if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
+      if (b.poly) { if (footSd(b, cx, cz).d < r) return true; continue; }
       const dx = Math.max(Math.abs(cx - b.x) - b.w / 2, 0), dz = Math.max(Math.abs(cz - b.z) - b.d / 2, 0);
       if (dx * dx + dz * dz < r * r) return true;
     }
@@ -54,7 +56,8 @@ function forkEase(s: MoveState, arena: ArenaLayout, yaw: number, x0: number, z0:
         if (cy < b.y - b.h / 2 || cy > b.y + b.h / 2) continue;
         const ax = Math.abs(cx - b.x) - b.w / 2, az = Math.abs(cz - b.z) - b.d / 2;
         let nx = 0, nz = 0, push = 0;
-        if (ax <= 0 && az <= 0) { // the disc's middle is INSIDE the box: out by the nearer face
+        if (b.poly) { const q = footSd(b, cx, cz); if (q.d >= r) continue; nx = q.nx; nz = q.nz; push = r - q.d; }
+        else if (ax <= 0 && az <= 0) { // the disc's middle is INSIDE the box: out by the nearer face
           if (ax > az) { nx = cx >= b.x ? 1 : -1; push = r - ax; } else { nz = cz >= b.z ? 1 : -1; push = r - az; }
         } else {
           const dx = Math.max(ax, 0) * (cx >= b.x ? 1 : -1), dz = Math.max(az, 0) * (cz >= b.z ? 1 : -1), d = Math.sqrt(dx * dx + dz * dz);

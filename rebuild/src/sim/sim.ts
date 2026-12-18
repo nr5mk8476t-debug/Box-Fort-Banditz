@@ -12,10 +12,11 @@
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
-import { nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
+import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
-import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH } from "./tune.js";
+import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH, FORT } from "./tune.js";
+import { inPlot, fortFrame, FORT_MAX, PLOT } from "./forts.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
@@ -34,7 +35,7 @@ import { rollKind, TABLES } from "./stockroll.js";
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
-import { YARD, LOOT_SPAWNS, yardArena, MAP } from "./scene.js";
+import { YARD, LOOT_SPAWNS, yardArena, MAP, setFortLevel } from "./scene.js";
 import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt } from "./cars.js";
 import { onRoad } from "./city.js";
 import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
@@ -106,6 +107,8 @@ export interface SimPlayer {
   seenT: number;
   /** (RB15) what you've bought at the BUY stall (sim/gear.ts bits), and what you've spent there */
   gear: number; spent: number;
+  /** (RB23.1) what they have paid to build their fort up */
+  fortSpent: number;
   /** the shopping trolley whose handle they have (its id; 0 = none) */
   pushing: number;
   /** (RB23.0) the tick their loot started going into the fort (0 = it isn't), and what they have banked this round ($) */
@@ -121,7 +124,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -182,6 +185,9 @@ export type SimEvent =
   | { t: "splat"; p: number; car: number }
   /** (RB19) a hoist's button was pressed: its car is on its way down (or up) */
   | { t: "hoist"; n: number; up: boolean; by: number }
+  /** (RB23.1) a fort is being built up to level `to` (paid for by `by`); and, `FORT.build` seconds later, it stands */
+  | { t: "fort"; slot: number; to: number; by: number; cost: number }
+  | { t: "fortup"; slot: number; level: number }
   /** (RB19.1) the last wheel came off a car on the floor: it drops onto its brake discs */
   | { t: "sag"; n: number }
   /** (RB20) the music shop: an instrument was played; the lights were flicked; the big amp was turned up (it goes off on tick `go`) and went off */
@@ -195,7 +201,7 @@ export type SimEvent =
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
 /** (RB23.0) how a player stands when the match ends: cash in hand, what their stash would sell for, and both */
 /** (RB23.0.2) NET WORTH: cash, what the stash would sell for, what the materials are worth, and a share of the gear worn */
-export interface Score { slot: number; name: string; cash: number; stash: number; mats: number; gear: number; total: number }
+export interface Score { slot: number; name: string; cash: number; stash: number; mats: number; gear: number; /** (RB23.1) what their fort cost */ fort: number; total: number }
 export interface Trolley { /** (RB19) the mechanic's tool chest: things ride on its lid */ chest?: boolean; /** (RB22.6) RIVET's forklift with its driver off it; `r`: how wide it is to walk into */ fork?: boolean; r?: number; id: number; state: 0 | 1 | 2; x: number; y: number; z: number; yaw: number; pusher: number; tipT: number; vx: number; vz: number; load: number[]; moved: number }
 /** Where a pushed trolley is: ahead of its pusher, pulled back toward them until it's clear of the walls. The host and the pusher's own machine both use this. */
 export function trolleySpot(arena: ArenaLayout, x: number, y: number, z: number, yaw: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
@@ -214,16 +220,32 @@ interface Contest { item: number; closeTick: number; claims: Claim[] }
 export function clearOf(arena: ArenaLayout, x: number, y: number, z: number, r: number): boolean {
   if (y - r < -0.01) return false;
   for (const b of nearBoxes(arena, x, z, r + 0.5)) {
+    if (b.poly) { const q = Math.max(footSd(b, x, z).d, 0), dy = Math.max(Math.abs(y - b.y) - b.h / 2, 0); if (q * q + dy * dy < r * r) return false; continue; } // (RB23.1: its real outline)
     const dx = Math.max(Math.abs(x - b.x) - b.w / 2, 0), dy = Math.max(Math.abs(y - b.y) - b.h / 2, 0), dz = Math.max(Math.abs(z - b.z) - b.d / 2, 0);
     if (dx * dx + dy * dy + dz * dz < r * r) return false;
   }
   return true;
+}
+/** (RB23.1) the part of the line from (ox, oz) along (dx, dz) that is inside an outline (anticlockwise, as `polyBox` makes them): [from, to] as shares of the line, or null */
+const CLIP = [0, 0];
+export function clipPoly(poly: [number, number][], ox: number, oz: number, dx: number, dz: number): number[] | null {
+  let t0 = 0, t1 = 1;
+  for (let i = 0, n = poly.length; i < n; i++) {
+    const a = poly[i], c = poly[i + 1 === n ? 0 : i + 1], nx = c[1] - a[1], nz = -(c[0] - a[0]); // (outward)
+    const num = (ox - a[0]) * nx + (oz - a[1]) * nz, den = dx * nx + dz * nz;
+    if (Math.abs(den) < 1e-12) { if (num > 0) return null; continue; }
+    const t = -num / den;
+    if (den < 0) { if (t > t0) t0 = t; } else if (t < t1) t1 = t;
+    if (t0 > t1) return null;
+  }
+  CLIP[0] = t0; CLIP[1] = t1; return CLIP;
 }
 /** Is there a wall between these two points (at this height)? */
 export function walled(arena: ArenaLayout, x0: number, z0: number, x1: number, z1: number, y: number): boolean {
   const dx = x1 - x0, dz = z1 - z0;
   for (const b of nearBoxes(arena, (x0 + x1) / 2, (z0 + z1) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
     if (y < b.y - b.h / 2 || y > b.y + b.h / 2) continue;
+    if (b.poly) { if (clipPoly(b.poly, x0, z0, dx, dz)) return true; continue; }
     let t0 = 0, t1 = 1;
     const slab = (o: number, d: number, lo: number, hi: number) => {
       if (Math.abs(d) < 1e-9) return o >= lo && o <= hi;
@@ -259,6 +281,15 @@ export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: num
   const dx = tx - ex, dy = ty - ey, dz = tz - ez;
   for (const b of nearBoxes(arena, (ex + tx) / 2, (ez + tz) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
     const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, m = 0.08;
+    if (b.poly) { // (RB23.1) a wall that isn't square to the map: its real outline. (Shelves are plain boxes: the rule below is theirs.)
+      if (ey > y0 && ey < y1 && footSd(b, ex, ez).d < 0) continue;
+      if (ty > y0 - 0.3 && ty < y1 + 0.3 && footSd(b, tx, tz).d < m) continue;
+      const c = clipPoly(b.poly, ex, ez, dx, dz); if (!c) continue;
+      let a0 = c[0], a1 = c[1];
+      if (Math.abs(dy) < 1e-9) { if (ey < y0 || ey > y1) continue; }
+      else { let p = (y0 - ey) / dy, q = (y1 - ey) / dy; if (p > q) { const t = p; p = q; q = t; } a0 = Math.max(a0, p); a1 = Math.min(a1, q); if (a0 > a1) continue; }
+      return true;
+    }
     if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) continue;
     // What the thing stands IN or ON. On top of it, under it or leaning against it: this box isn't in the way (the
     // others still are). INSIDE it (a thing on a shelf: the shelf is one solid box) is the case that matters
@@ -488,7 +519,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -549,6 +580,7 @@ export class Sim {
     else if (a.k === "push") this.push(p);
     else if (a.k === "hoist") this.pressHoist(p, n);
     else if (a.k === "spot") this.useSpot(p, n);
+    else if (a.k === "fortUp") this.fortUp(p);
     else if (a.k === "pickStart") { // E in the cell: a fresh lock every time you start on it
       if (p.jailT <= 0) return;
       const seed = 1 + Math.floor(this.rng() * 1e9);
@@ -1246,8 +1278,7 @@ export class Sim {
   /** At your own fort's mat: everything you carry leaves the world and becomes records in your stash. */
   /** `only`: just these things (a match banks each thing when its own ten seconds are up) */
   private bank(p: SimPlayer, only?: Set<number>) {
-    const fort = YARD.forts[p.slot];
-    if (!fort || !inRing(p.move, fort.mat)) return;
+    if (!this.home(p)) return;
     // (a weapon from DIRTY TRICKS isn't loot: it stays on you)
     // (and whatever is in the trolley you're pushing goes in with it)
     const cart = this.cartOf(p), wheeled = cart ? cart.load.filter((id) => !this.trickOf(this.item(id)) && (!only || only.has(id))) : [];
@@ -1290,8 +1321,7 @@ export class Sim {
   }
   /** At your fort: one record becomes materials. */
   private salvage(p: SimPlayer, recId: number) {
-    const fort = YARD.forts[p.slot];
-    if (!fort || !inRing(p.move, fort.mat)) return;
+    if (!this.home(p)) return;
     const r = this.takeRec(p, recId);
     if (!r) return;
     const y = LOOT[r.kind].salvage;
@@ -1326,6 +1356,7 @@ export class Sim {
   // ------------------------------------------------------------------------------------------------- the step
   step() {
     this.tick++;
+    this.fortStep(); // (RB23.1: a fort that is finished stands before anyone moves)
     this.hoistStep(); // (before anyone moves: a car on its way down catches whoever is under it, THEN it is in the way)
     for (const p of this.players.values()) {
       if (!p.connected) { stepMovement(p.move, NEUTRAL(p.ackSeq, p.move), this.arena); continue; } // settles to a stop
@@ -1424,7 +1455,67 @@ export class Sim {
     const stash = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
     const mats = Math.round(MATERIALS.reduce((n, m) => n + (p.mats[m] ?? 0) * (MATCH.mats[m] ?? 0), 0));
     const gear = Math.round(GEAR.reduce((n, g) => n + (p.gear & gearBit(g.id) ? g.price : 0), 0) * MATCH.gear);
-    return { slot: p.slot, name: p.name, cash: p.cash, stash, mats, gear, total: p.cash + stash + mats + gear };
+    const fort = Math.round(p.fortSpent * FORT.worth);
+    return { slot: p.slot, name: p.name, cash: p.cash, stash, mats, gear, fort, total: p.cash + stash + mats + gear + fort };
+  }
+
+  // ------------------------------------------------------------------------------------------------- the forts' levels (RB23.1)
+  /** each fort's level, 1 to 6 (the map's walls follow it: `setFortLevel`) */
+  readonly fortLv: number[] = YARD.forts.map(() => 1);
+  fortRev = 1;
+  /** forts being built: each becomes `to` at tick `at` */
+  private fortJobs: { slot: number; to: number; at: number }[] = [];
+  /** is this player AT HOME? In a match on the city that is anywhere inside their fence (Blake); otherwise on the mat. */
+  home(p: SimPlayer): boolean {
+    const f = YARD.forts[p.slot];
+    return !!f && (this.matchOn && MAP === "city" ? inPlot(f, p.move.x, p.move.z) : inRing(p.move, f.mat));
+  }
+  /** E at your own UPGRADES board: pay, and the hammering starts */
+  private fortUp(p: SimPlayer) {
+    const f = YARD.forts[p.slot], lv = this.fortLv[p.slot];
+    if (MAP !== "city" || !f || this.over || lv >= FORT_MAX || p.jailT > 0 || p.move.knockT > 0 || this.fortJobs.some((j) => j.slot === p.slot)) return;
+    const cost = FORT.cost[lv];
+    if (!inRing(p.move, fortFrame(f).pad) || p.cash < cost) return;
+    p.cash -= cost; p.fortSpent += cost; p.invRev++;
+    this.fortJobs.push({ slot: p.slot, to: lv + 1, at: this.tick + Math.round(FORT.build * SIM_HZ) });
+    this.events.push({ t: "fort", slot: p.slot, to: lv + 1, by: p.slot, cost });
+  }
+  private fortStep() {
+    for (let i = this.fortJobs.length - 1; i >= 0; i--) { const j = this.fortJobs[i]; if (this.tick >= j.at) { this.fortJobs.splice(i, 1); this.setFort(j.slot, j.to); } }
+  }
+  /** is a body standing here inside something solid (from its shins to its head)? */
+  private stuck(x: number, y: number, z: number, r: number, tall = 1.6): boolean {
+    for (const b of nearBoxes(this.arena, x, z, r + 0.5)) {
+      if (y + tall < b.y - b.h / 2 || y + 0.05 > b.y + b.h / 2) continue;
+      if (footSd(b, x, z).d < r - 0.03) return true;
+    }
+    return false;
+  }
+  /** The fort stands at this level NOW: its walls are solid, the police know the way round it, and nobody and nothing is left inside a wall. */
+  setFort(slot: number, level: number) {
+    const f = YARD.forts[slot];
+    if (MAP !== "city" || !f) return;
+    level = Math.max(1, Math.min(FORT_MAX, level | 0));
+    this.fortLv[slot] = level; this.fortRev++;
+    setFortLevel(this.arena, slot, level);
+    this.cops.refit(f.x - PLOT.r1, f.z - PLOT.r1, f.x + PLOT.r1, f.z + PLOT.r1);
+    const yard = fortFrame(f).yard;
+    let k = 0;
+    const spot = () => { const a = k++ * 2.4, r = k === 1 ? 0 : 0.9; return { x: yard.x + Math.cos(a) * r, z: yard.z + Math.sin(a) * r }; };
+    for (const p of this.players.values()) {
+      const m = p.move;
+      if (p.jailT > 0 || !inPlot(f, m.x, m.z, -1.5) || !this.stuck(m.x, m.y, m.z, PLAYER.radius)) continue;
+      const s = spot(); m.x = s.x; m.z = s.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
+    }
+    for (const it of this.items) {
+      if (it.state !== ItemState.World || it.cart || !inPlot(f, it.x, it.z, -1.5) || !this.stuck(it.x, it.y, it.z, 0.12, 0.3)) continue;
+      const s = spot(); it.x = s.x; it.z = s.z; it.y = 0; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = this.tick;
+    }
+    for (const t of this.trolleys) {
+      if (t.state === 0 || t.pusher >= 0 || !inPlot(f, t.x, t.z, -1.5) || !this.stuck(t.x, t.y, t.z, 0.4, 1)) continue;
+      const s = spot(); t.x = s.x; t.z = s.z; t.moved = this.tick;
+    }
+    this.events.push({ t: "fortup", slot, level });
   }
   private matchStep(phase: Phase, round: number) {
     // BANKING: stood in your own fort with loot on you (or on what you push or drive), each thing goes in by itself
@@ -1434,7 +1525,7 @@ export class Sim {
       const inFort = new Set<number>();
       for (const p of this.players.values()) {
         const fort = YARD.forts[p.slot], cart = this.cartOf(p);
-        const home = p.connected && !!fort && inRing(p.move, fort.mat) && p.move.knockT <= 0 && p.jailT <= 0;
+        const home = p.connected && !!fort && this.home(p) && p.move.knockT <= 0 && p.jailT <= 0;
         const ids = home ? [p.held, ...p.pockets, ...(cart ? cart.load : [])].filter((id) => id > 0 && !this.trickOf(this.item(id))) : [];
         if (!ids.length) { if (p.bankAt) { p.bankAt = 0; p.invRev++; } continue; }
         const ripe = new Set<number>();
@@ -1456,7 +1547,7 @@ export class Sim {
       const duck = this.items.find((i) => LOOT[i.kind].id === DUCK);
       for (const slot of this.sudden.tied) {
         const p = this.players.get(slot), fort = YARD.forts[slot];
-        const has = !!p && !!duck && p.connected && !!fort && inRing(p.move, fort.mat) && p.move.knockT <= 0 && (p.held === duck.id || p.pockets.includes(duck.id));
+        const has = !!p && !!duck && p.connected && !!fort && this.home(p) && p.move.knockT <= 0 && (p.held === duck.id || p.pockets.includes(duck.id));
         if (!has) { this.sudden.home[slot] = 0; if (p && p.bankAt) { p.bankAt = 0; p.invRev++; } continue; }
         if (!this.sudden.home[slot]) { this.sudden.home[slot] = this.tick; p!.bankAt = this.tick; p!.invRev++; }
         else if (this.tick - this.sudden.home[slot] >= MATCH.duck * SIM_HZ) { this.finish(slot); return; }
@@ -1797,6 +1888,6 @@ export class Sim {
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
     const cs = [...this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]), ...this.squad.cars.map((c) => [c.mode, c.target, r(c.x), r(c.z)])];
     const ts = this.trolleys.map((t) => [t.state, t.pusher, r(t.x), r(t.z), t.load.join(".")]);
-    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at])]);
+    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at]), this.fortLv]);
   }
 }

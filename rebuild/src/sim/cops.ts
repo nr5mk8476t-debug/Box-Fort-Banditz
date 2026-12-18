@@ -28,21 +28,36 @@ import { Walks } from "./walks.js";
 export class Nav {
   readonly n: number; readonly cell = 0.5;
   readonly blocked: Uint8Array;
-  private g: Float32Array; private from: Int32Array; private stamp: Uint32Array; private gen = 0;
-  private heap: number[] = []; private f: Float32Array; private done: Uint32Array;
+  private g!: Float32Array; private from!: Int32Array; private stamp!: Uint32Array; private gen = 0;
+  private heap: number[] = []; private f!: Float32Array; private done!: Uint32Array;
   constructor(arena: ArenaLayout, readonly half: number, r = 0.42) {
     const n = (this.n = Math.ceil((half * 2) / this.cell));
     this.blocked = new Uint8Array(n * n);
-    for (const b of arena.boxes) {
-      // (only what stands in a walker's way: taller than a step, and not overhead)
-      if (b.y + b.h / 2 < 0.45 || b.y - b.h / 2 > 1.5) continue;
-      const i0 = Math.max(0, this.ix(b.x - b.w / 2 - r)), i1 = Math.min(n - 1, this.ix(b.x + b.w / 2 + r));
-      const j0 = Math.max(0, this.ix(b.z - b.d / 2 - r)), j1 = Math.min(n - 1, this.ix(b.z + b.d / 2 + r));
+    this.stamp1(arena.boxes, r, false);
+    this.init();
+  }
+  private stamp1(boxes: ArenaLayout["boxes"], r: number, clip: boolean, ci0 = 0, ci1 = 0, cj0 = 0, cj1 = 0) {
+    const n = this.n;
+    for (const b of boxes) {
+      // (only what stands in a walker's way: taller than a step, and not overhead; and not a fort level that isn't built)
+      if (b.off || b.y + b.h / 2 < 0.45 || b.y - b.h / 2 > 1.5) continue;
+      let i0 = Math.max(0, this.ix(b.x - b.w / 2 - r)), i1 = Math.min(n - 1, this.ix(b.x + b.w / 2 + r));
+      let j0 = Math.max(0, this.ix(b.z - b.d / 2 - r)), j1 = Math.min(n - 1, this.ix(b.z + b.d / 2 + r));
+      if (clip) { i0 = Math.max(i0, ci0); i1 = Math.min(i1, ci1); j0 = Math.max(j0, cj0); j1 = Math.min(j1, cj1); }
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         if (this.blocked[j * n + i]) continue;
         if (footSd(b, this.at(i), this.at(j)).d < r) this.blocked[j * n + i] = 1;
       }
     }
+  }
+  /** (RB23.1) a fort changed: work this square of the map out again */
+  restamp(arena: ArenaLayout, x0: number, z0: number, x1: number, z1: number, r = 0.42) {
+    const n = this.n, i0 = Math.max(0, this.ix(x0)), i1 = Math.min(n - 1, this.ix(x1)), j0 = Math.max(0, this.ix(z0)), j1 = Math.min(n - 1, this.ix(z1));
+    for (let j = j0; j <= j1; j++) this.blocked.fill(0, j * n + i0, j * n + i1 + 1);
+    this.stamp1(arena.boxes.filter((b) => b.x + b.w / 2 + r > x0 && b.x - b.w / 2 - r < x1 && b.z + b.d / 2 + r > z0 && b.z - b.d / 2 - r < z1), r, true, i0, i1, j0, j1);
+  }
+  private init() {
+    const n = this.n;
     this.g = new Float32Array(n * n); this.f = new Float32Array(n * n); this.from = new Int32Array(n * n); this.stamp = new Uint32Array(n * n); this.done = new Uint32Array(n * n);
   }
   ix(v: number) { return Math.floor((v + this.half) / this.cell); }
@@ -215,6 +230,8 @@ export class Cops {
     return Math.abs(a) < RIOT.shield;
   }
   private grid(): Nav { return (this.nav ??= new Nav(this.arena, this.half)); }
+  /** (RB23.1) the map changed in this square (a fort was built up) */
+  refit(x0: number, z0: number, x1: number, z1: number) { this.nav?.restamp(this.arena, x0, z0, x1, z1); }
   /** the pavements' map (RB17) */
   walks: Walks | null = null;
   private dice(c: Cop): number { c.seed = (Math.imul(c.seed, 1664525) + 1013904223) >>> 0; return c.seed / 4294967296; }

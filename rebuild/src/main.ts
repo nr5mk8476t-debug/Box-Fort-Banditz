@@ -14,7 +14,8 @@ import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText, scavengeLeft, CLOCK } from "./sim/clock.js";
-import { MATCH } from "./sim/tune.js";
+import { MATCH, FORT } from "./sim/tune.js";
+import { fortFrame, inPlot, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
@@ -290,7 +291,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+type Target = { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 function lootCard(kind: number, action: string): string {
   const k = LOOT[kind], r = RARITY[k.rarity], mats = MATERIALS.filter((m) => k.salvage[m]).map((m) => `${MATERIAL_NAME[m].replace(/^./, (c) => c.toUpperCase())} &times;${k.salvage[m]}`).join(" &middot; ");
@@ -302,7 +303,7 @@ function target(): Target {
   if (!s || s.status !== "live" || s.slot < 0) return null;
   const mine = s.inv.push ? s.trolleys.get(s.inv.push) : undefined;
   const inv = s.inv, carrying = inv.held > 0 || inv.pockets.length > 0 || (!!mine && mine.load.length > 0), fort = YARD.forts[s.slot];
-  if (carrying && fort && inRing(fort.mat)) return { k: "bank" };
+  if (carrying && fort && atHome(s)) return { k: "bank" };
   if (inv.bank.length && inRing(YARD.sellPad)) return { k: "sell", kind: inv.bank[0].kind };
   if (YARD.buyPad && inRing(YARD.buyPad)) return { k: "shop", at: "buy" };
   if (YARD.tricksPad && inRing(YARD.tricksPad)) return { k: "shop", at: "tricks" };
@@ -341,6 +342,8 @@ function target(): Target {
   const spot = (reach: number): Target => { for (let n = 0; n < s.spotAt.length; n++) { const p = s.spotAt[n]; if (Math.abs(p.y - s.me.y) < 1.2 && Math.hypot(p.x - s.me.x, p.z - s.me.z) < reach) return { k: "spot", n, kind: p.kind, what: p.what }; } return null; };
   const close = s.spotAt.length ? spot(0.7) : null;
   if (close) return close;
+  // (RB23.1) at your own UPGRADES board, with nothing nearer to take
+  if (!best && MAP === "city" && fort) { const pad = FORT_AT[s.slot].pad, lv = s.forts[s.slot] ?? 1; if (Math.hypot(pad.x - s.me.x, pad.z - s.me.z) < pad.r) return { k: "fort", lv, cost: FORT.cost[lv] ?? 0 }; }
   if (best) return { k: "grab", item: best, kind: bk };
   // (RB19) a hoist's button, when there's nothing nearer to take
   for (let n = 0; n < s.hoistAt.length; n++) { const h = s.hoistAt[n]; if (Math.hypot(h.bx - s.me.x, h.bz - s.me.z) < HOIST.reach && hoistSettled(s.hoists[n], s.latest?.tick ?? 0)) return { k: "hoist", n, up: s.hoists[n].up }; }
@@ -421,6 +424,7 @@ function interact() {
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "hoist") session!.act("hoist", t.n);
   else if (t?.k === "spot") session!.act("spot", t.n);
+  else if (t?.k === "fort") { if (t.lv < FORT_MAX && session!.inv.cash >= t.cost && !building(session!.slot)) session!.act("fortUp"); else sfx.full(); }
   else if (t?.k === "full") sfx.full();
 }
 /** G at your fort: break the first thing in your stash down into materials. */
@@ -428,11 +432,20 @@ function canSalvage(): number {
   const s = session;
   if (!s || s.status !== "live" || !s.inv.bank.length) return -1;
   const fort = YARD.forts[s.slot];
-  return fort && inRing(fort.mat) ? s.inv.bank[0].kind : -1;
+  return fort && atHome(s) ? s.inv.bank[0].kind : -1;
 }
 function salvage() { if (canSalvage() >= 0) session!.act("salvage"); }
 
 // ------------------------------------------------------------------------------------------------ HUD
+/** (RB23.1) each fort's own places (its UPGRADES board, where you stand to use it), the forts being built right now, and `?fort=1..6` (or 9: four different) for pictures */
+const FORT_AT = YARD.forts.map((f) => fortFrame(f));
+const builds: { slot: number; until: number; next: number; knock: number }[] = [];
+const building = (slot: number) => builds.some((b) => b.slot === slot);
+const flying: { x: number; y: number; z: number; yaw: number; roll: number }[] = [];
+let cratesUp = false;
+/** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
+function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
+let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0;
 function toast(text: string, colour = "#1b1420") {
   const d = document.createElement("div");
   d.className = "toast"; d.textContent = text; d.style.borderLeftColor = colour;
@@ -575,6 +588,15 @@ function onEvent(e: SimEvent) {
       { const at = PLACED.find((p) => p.plan.id === "rivet"), q = session!.me; if (at) { const [u, v] = toPlan(at, q.x, q.z); if (inShop(at.plan, u, v)) toast('PA: "ATTENTION CUSTOMERS. WHOEVER HAS TAKEN THE FORKLIFT IS REMINDED THAT WE DO NOT OFFER A VEHICLE RENTAL SERVICE."', "#e8792a"); } }
       if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast(CLOCK.rounds ? "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive into your fort and stay inside for 10 seconds to bank your cargo." : "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
     else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
+  } else if (e.t === "fort") {
+    // (Blake: "a quick build gag") two seconds of dust and hammering, then the new level stands
+    builds.push({ slot: e.slot, until: clockNow() + FORT.build * 1000, next: 0, knock: 0 });
+    if (e.by === me) toast(`Building ${FORT_NAMES[e.to]}: $${e.cost} well spent.`, "#ffcf3a");
+  } else if (e.t === "fortup") {
+    const f = YARD.forts[e.slot], who = session?.roster.find((r) => r.slot === e.slot)?.name;
+    hear(f, () => sfx.confirm());
+    if (f) for (let k = 0; k < 4; k++) view.burst(f.x + (Math.random() - 0.5) * 6, 1 + Math.random() * 3, f.z + (Math.random() - 0.5) * 6, 9, k % 2 ? 0xffffff : 0xffcf3a, 1.6);
+    if (who && e.level > 1) toast(e.slot === me ? `${FORT_NAMES[e.level]} is yours.` : `${who} built ${FORT_NAMES[e.level]}.`, "#59E66B");
   } else if (e.t === "stocked") {
     toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
   } else if (e.t === "restock") {
@@ -714,8 +736,8 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const end = $("matchend");
   if (s.over && end.classList.contains("hidden")) {
     const w = s.over.scores[0], tied = s.over.tied ?? [], draw = s.over.winner < 0 && tied.length > 1;
-    end.innerHTML = `<div class="card"><h2>${draw ? "A DRAW!" : w && w.slot === s.slot ? (s.over.duck ? "YOU WIN, BY A DUCK!" : "YOU WIN!") : w ? `${esc(w.name)} WINS${s.over.duck ? ", BY A DUCK" : ""}!` : "MATCH OVER"}</h2>${draw ? `<p class="sub">${tied.length === s.over.scores.length ? "Everybody" : tied.map((t) => esc(s.over!.scores.find((r) => r.slot === t)?.name ?? "?")).join(" and ")} finished level. Nobody wins on the order they joined in.</p>` : ""}<p class="sub">${s.over.duck ? "Level on worth after the last round, so it went to SUDDEN DEATH: first to get THE GOLDEN DUCK home." : `Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash, what the stash would sell for, what the parts are worth, and 40% of the gear you wear.`}</p>`
-      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Parts</th><th>Gear</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${(draw ? tied.includes(r.slot) : s.over!.winner === r.slot || (s.over!.winner < 0 && k === 0)) ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.mats ?? 0}</td><td>$${r.gear ?? 0}</td><td>$${r.total}</td></tr>`).join("")}</table>`
+    end.innerHTML = `<div class="card"><h2>${draw ? "A DRAW!" : w && w.slot === s.slot ? (s.over.duck ? "YOU WIN, BY A DUCK!" : "YOU WIN!") : w ? `${esc(w.name)} WINS${s.over.duck ? ", BY A DUCK" : ""}!` : "MATCH OVER"}</h2>${draw ? `<p class="sub">${tied.length === s.over.scores.length ? "Everybody" : tied.map((t) => esc(s.over!.scores.find((r) => r.slot === t)?.name ?? "?")).join(" and ")} finished level. Nobody wins on the order they joined in.</p>` : ""}<p class="sub">${s.over.duck ? "Level on worth after the last round, so it went to SUDDEN DEATH: first to get THE GOLDEN DUCK home." : `Richest bandit after ${CLOCK.rounds} round${CLOCK.rounds === 1 ? "" : "s"}: cash, what the stash would sell for, what the parts are worth, 40% of the gear you wear, and what your fort cost.`}</p>`
+      + `<table><tr><th>Bandit</th><th>Cash</th><th>Stash</th><th>Parts</th><th>Gear</th><th>Fort</th><th>Worth</th></tr>${s.over.scores.map((r, k) => `<tr class="${(draw ? tied.includes(r.slot) : s.over!.winner === r.slot || (s.over!.winner < 0 && k === 0)) ? "win" : ""}"><td><span class="dot" style="background:${PLAYER_COLORS[r.slot]}"></span>${esc(r.name)}${r.slot === s.slot ? " (you)" : ""}</td><td>$${r.cash}</td><td>$${r.stash}</td><td>$${r.mats ?? 0}</td><td>$${r.gear ?? 0}</td><td>$${r.fort ?? 0}</td><td>$${r.total}</td></tr>`).join("")}</table>`
       + `<p class="sub" style="margin-top:14px">ESC for the menu to play again.</p></div>`;
     end.classList.remove("hidden");
     if (document.pointerLockElement) document.exitPointerLock();
@@ -778,6 +800,7 @@ function hud(now: number) {
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "Take") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
+    else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
@@ -976,6 +999,25 @@ function frame(now: number) {
     d.y = sv.mode === 4 ? -0.42 : 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
     d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
+  }
+  if (session && MAP === "city") { // (RB23.1) the forts: each at its level, its UPGRADES board, and the dust of one being built
+    const now = clockNow();
+    YARD.forts.forEach((f, slot) => {
+      const lv = session!.forts[slot] ?? 1, b = FORT_AT[slot].board;
+      view.setFort(slot, lv);
+      view.board(`fort${slot}`, b.x, 1.5, b.z, b.yaw, 1.5, 0.94, `FORT LEVEL ${lv}`, lv < FORT_MAX ? ["NEXT:", FORT_NAMES[lv + 1], `$${FORT.cost[lv]}`] : ["THE TOP.", "NOTHING GRANDER"]);
+    });
+    for (let i = builds.length - 1; i >= 0; i--) {
+      const j = builds[i], f = YARD.forts[j.slot];
+      if (now > j.until || !f) { builds.splice(i, 1); continue; }
+      if (now > j.next) { j.next = now + 45; view.burst(f.x + (Math.random() - 0.5) * 9, 0.3 + Math.random() * 3.6, f.z + (Math.random() - 0.5) * 9, 11, [0xd9b27a, 0xffffff, 0x8a6238, 0xffcf3a][(Math.random() * 4) | 0], 2.4); }
+      if (now > j.knock) { j.knock = now + 190 + Math.random() * 90; hear(f, () => sfx.knock()); }
+      // cardboard boxes thrown up out of the works, a dozen at a time
+      const t = 1 - (j.until - now) / (FORT.build * 1000);
+      for (let k = 0; k < 12 && flying.length < 16; k++) { const a = k * 2.4 + j.slot, u = (t * 1.6 + k * 0.137) % 1, r = 1.5 + (k % 4) * 1.3 + u * 1.5; flying.push({ x: f.x + Math.cos(a) * r, y: 0.3 + Math.sin(Math.PI * u) * (2.6 + (k % 3) * 1.1), z: f.z + Math.sin(a) * r, yaw: a + u * 9, roll: u * 7 + k }); }
+    }
+    if (flying.length || cratesUp) { view.drawCrates(flying); cratesUp = flying.length > 0; flying.length = 0; }
+    if (fortWant && host && host.sim.players.size) { const w = fortWant; fortWant = 0; YARD.forts.forEach((_f, slot) => host!.sim.setFort(slot, w === 9 ? [2, 4, 5, 6][slot] : w)); }
   }
   if (session && wantedAt) { // the MOST WANTED board in the police station's reception
     const rows = session.roster.map((r) => ({ name: r.name, n: session!.wanted[r.slot] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
@@ -1287,6 +1329,10 @@ if (TEST || SHOT) {
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
     forts: () => YARD.forts,
+    /** (RB23.1) each fort's level as this machine has it; its fixed places; and (host) set one outright */
+    fortLv: () => (session ? [...session.forts] : []),
+    fortAt: (slot: number) => FORT_AT[slot],
+    fortSet: (slot: number, lv: number) => host?.sim.setFort(slot, lv),
     sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },
@@ -1316,7 +1362,7 @@ if (TEST || SHOT) {
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
     drive: (d: Partial<RawInput> | null) => { drive = d; if (d && typeof d.yaw === "number") yaw = d.yaw; },
     look: (y: number, p = 0) => { yaw = y; pitch = p; },
-    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist" | "spot", item?: number) => session?.act(k, item),
+    act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist" | "spot" | "fortUp", item?: number) => session?.act(k, item),
     target, interact, canSalvage,
     punch: () => punchNow(),
     /** wind up for `c` (0..1) and throw: from the hands, or (empty hands) the last pocketed thing */
