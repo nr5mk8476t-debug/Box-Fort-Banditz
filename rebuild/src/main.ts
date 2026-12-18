@@ -15,7 +15,7 @@ import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText, scavengeLeft, CLOCK } from "./sim/clock.js";
 import { MATCH, FORT } from "./sim/tune.js";
-import { fortFrame, inPlot, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
+import { fortFrame, inPlot, stashLayout, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
@@ -441,7 +441,9 @@ function salvage() { if (canSalvage() >= 0) session!.act("salvage"); }
 const FORT_AT = YARD.forts.map((f) => fortFrame(f));
 const builds: { slot: number; until: number; next: number; knock: number }[] = [];
 const building = (slot: number) => builds.some((b) => b.slot === slot);
-const flying: { x: number; y: number; z: number; yaw: number; roll: number }[] = [];
+const flying: { x: number; y: number; z: number; yaw: number; roll?: number }[] = [];
+/** (RB23.2) each fort's stash as laid out on its shelves: worked out again only when the stash or the level changes */
+const shelves: { key: string; lay: ReturnType<typeof stashLayout> }[] = [];
 let cratesUp = false;
 /** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
 function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
@@ -1014,8 +1016,17 @@ function frame(now: number) {
       if (now > j.knock) { j.knock = now + 190 + Math.random() * 90; hear(f, () => sfx.knock()); }
       // cardboard boxes thrown up out of the works, a dozen at a time
       const t = 1 - (j.until - now) / (FORT.build * 1000);
-      for (let k = 0; k < 12 && flying.length < 16; k++) { const a = k * 2.4 + j.slot, u = (t * 1.6 + k * 0.137) % 1, r = 1.5 + (k % 4) * 1.3 + u * 1.5; flying.push({ x: f.x + Math.cos(a) * r, y: 0.3 + Math.sin(Math.PI * u) * (2.6 + (k % 3) * 1.1), z: f.z + Math.sin(a) * r, yaw: a + u * 9, roll: u * 7 + k }); }
+      for (let k = 0; k < 12; k++) { const a = k * 2.4 + j.slot, u = (t * 1.6 + k * 0.137) % 1, r = 1.5 + (k % 4) * 1.3 + u * 1.5; flying.push({ x: f.x + Math.cos(a) * r, y: 0.3 + Math.sin(Math.PI * u) * (2.6 + (k % 3) * 1.1), z: f.z + Math.sin(a) * r, yaw: a + u * 9, roll: u * 7 + k }); }
     }
+    // (RB23.2) THE STASH ON DISPLAY: every banked thing as itself on its owner's shelves and floor, the overflow as crates
+    YARD.forts.forEach((f, slot) => {
+      const lv = session!.forts[slot] ?? 1, key = `${lv}:${session!.stashRev}`;
+      let sh = shelves[slot];
+      if (!sh || sh.key !== key) sh = shelves[slot] = { key, lay: stashLayout(lv, slot, f, session!.stash[slot] ?? []) };
+      if (building(slot)) return; // (under the flying boxes while it is rebuilt)
+      sh.lay.shown.forEach((d, i) => items.push({ id: -(slot * 1000 + i + 1), kind: d.kind, x: d.at.x, y: d.at.y, z: d.at.z, yaw: d.at.yaw, hidden: false, inMyHands: false }));
+      for (const c of sh.lay.crates) flying.push(c);
+    });
     if (flying.length || cratesUp) { view.drawCrates(flying); cratesUp = flying.length > 0; flying.length = 0; }
     if (fortWant && host && host.sim.players.size) { const w = fortWant; fortWant = 0; YARD.forts.forEach((_f, slot) => host!.sim.setFort(slot, w === 9 ? [2, 4, 5, 6][slot] : w)); }
   }
@@ -1333,6 +1344,9 @@ if (TEST || SHOT) {
     fortLv: () => (session ? [...session.forts] : []),
     fortAt: (slot: number) => FORT_AT[slot],
     fortSet: (slot: number, lv: number) => host?.sim.setFort(slot, lv),
+    /** (RB23.2) bank these kinds for a player outright (pictures and tests), and how this machine has a fort's stash laid out */
+    stashGive: (slot: number, what: string[] | number) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const real = LOOT.filter((k) => k.cash > 0 && k.shop !== "dirty_tricks"), kindIds = typeof what === "number" ? Array.from({ length: what }, (_, i) => real[(i * 7 + slot * 3) % real.length].id) : what; for (const id of kindIds) { const kind = LOOT.findIndex((k) => k.id === id); if (kind >= 0) p.bank.push({ id: 800000 + p.bank.length + slot * 10000, kind, serial: 0 }); } p.invRev++; sim.stashRev++; return p.bank.length; },
+    stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },

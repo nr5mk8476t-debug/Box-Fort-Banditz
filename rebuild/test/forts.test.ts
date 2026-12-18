@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Sim, ItemState, sightBlocked, clearOf, type SimEvent } from "../src/sim/sim.ts";
 import { MAP, YARD, yardArena, setFortLevel } from "../src/sim/scene.ts";
-import { fortBuild, fortFrame, inPlot, FORT_MAX, FORT_NAMES, PLOT, FORT_SIZE, FORT_BACK } from "../src/sim/forts.ts";
+import { fortBuild, fortFrame, inPlot, stashLayout, shelfSized, FORT_MAX, FORT_NAMES, PLOT, FORT_SIZE, FORT_BACK } from "../src/sim/forts.ts";
 import { FORT, MATCH } from "../src/sim/tune.ts";
 import { Nav } from "../src/sim/cops.ts";
 import { CLOCK } from "../src/sim/clock.ts";
@@ -169,4 +169,50 @@ test("the host says the level and every player's own walls follow", { skip }, ()
   assert.equal(on(mine), on(m.host.sim.arena)); assert.equal(mine.boxes.length, m.host.sim.arena.boxes.length);
   assert.deepEqual(m.problems, []);
   assert.ok(PLOT.r1 > PLOT.r0);
+});
+
+// ---- RB23.2: THE STASH ON DISPLAY (Blake: real models on shelves; overflow into crates; everyone sees it)
+test("a bigger fort shows more: places on shelves and floor grow with every level, and all of them are on the plot", { skip }, () => {
+  for (let slot = 0; slot < 4; slot++) {
+    let last = 0;
+    for (let lv = 1; lv <= FORT_MAX; lv++) {
+      const s = fortBuild(lv, slot, YARD.forts[slot]).slots;
+      assert.ok(s.small.length > last, `level ${lv} has more shelf room than level ${lv - 1} (${s.small.length} against ${last})`);
+      last = s.small.length;
+      assert.ok(s.big.length >= 2 && s.crates.length === 8, `level ${lv}: floor places and a crate stack`);
+      for (const p of [...s.small, ...s.big, ...s.crates]) assert.ok(inPlot(YARD.forts[slot], p.x, p.z, 0.3), `level ${lv}: a place at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is off the plot`);
+      // no two things in the same place
+      const seen = new Set([...s.small, ...s.big, ...s.crates].map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`));
+      assert.equal(seen.size, s.small.length + s.big.length + s.crates.length, `level ${lv}: every place is its own`);
+    }
+  }
+});
+
+test("the dearest things get the room; shelf-sized on shelves, big things on the floor; the rest is crates, and nothing is lost count of", { skip }, () => {
+  const f = YARD.forts[0], small = LOOT.map((_k, i) => i).filter((i) => shelfSized(i) && LOOT[i].cash > 0), big = LOOT.map((_k, i) => i).filter((i) => !shelfSized(i) && LOOT[i].cash > 0);
+  assert.ok(small.length > 20 && big.length > 10, "the loot table has both sorts");
+  const s1 = fortBuild(1, 0, f).slots;
+  // more than level 1 can show
+  const kinds = [...small.slice(0, 10), ...big.slice(0, 5)], lay = stashLayout(1, 0, f, kinds);
+  assert.equal(lay.shown.length + lay.over, kinds.length);
+  assert.equal(lay.shown.filter((d) => shelfSized(d.kind)).length, s1.small.length); assert.equal(lay.shown.filter((d) => !shelfSized(d.kind)).length, s1.big.length);
+  assert.equal(lay.over, 10 - s1.small.length + 5 - s1.big.length); assert.equal(lay.crates.length, Math.min(8, Math.ceil(lay.over / 2)));
+  const shownSmall = lay.shown.filter((d) => shelfSized(d.kind)).map((d) => LOOT[d.kind].cash), hidden = small.slice(0, 10).map((k) => LOOT[k].cash).sort((a, b) => b - a).slice(s1.small.length);
+  assert.ok(Math.min(...shownSmall) >= Math.max(...hidden), "what is hidden in crates is worth no more than what is shown");
+  // the same stash in a mansion: all of it out, no crates
+  const top = stashLayout(6, 0, f, kinds);
+  assert.equal(top.over, 0); assert.equal(top.crates.length, 0); assert.equal(top.shown.length, kinds.length);
+  // the same on every machine, whatever order the records come in
+  assert.deepEqual(stashLayout(3, 0, f, [...kinds].reverse()).shown.map((d) => d.kind), stashLayout(3, 0, f, kinds).shown.map((d) => d.kind));
+  assert.deepEqual(stashLayout(4, 0, f, []), { shown: [], crates: [], over: 0 });
+});
+
+test("everyone is told what is in everyone's fort, when it changes", { skip }, () => {
+  const m = new Match(4); const a = m.join("Ann"), b = m.join("Bob"); m.seconds(1);
+  const sim = m.host.sim, ann = sim.players.get(0)!;
+  assert.deepEqual(b.stash[0] ?? [], []);
+  ann.bank.push({ id: 1, kind: 5, serial: 0 }, { id: 2, kind: 9, serial: 0 }); sim.stashRev++; m.seconds(0.5);
+  assert.deepEqual(b.stash[0], [5, 9]); assert.deepEqual(a.stash[0], [5, 9]); assert.deepEqual(b.stash[1], []);
+  const rev = b.stashRev; m.seconds(2);
+  assert.equal(b.stashRev, rev, "not sent again while nothing changes (but for the five-second repeat)");
 });

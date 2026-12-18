@@ -420,8 +420,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     A fort's walls are at 45 degrees: any NEW wall check must use a box's real outline when it has `poly`
     (`footSd`, `clipPoly`), never just its `w` and `d`. `View.setFort`, `buildLoose`; a fort's sign words must be in
     the sign sheet at load (`fortWords`). `test/forts.test.ts` (city only); `node tests/rb-fort-shots.mjs <dir>`
-    (pictures and a play check); hooks `__rb.fortLv`, `fortAt`, `fortSet`; `?fort=1..6|9`. NEXT: RB23.2 (the
-    stash on display in the room), RB23.3 (the safe, real costs from the economy simulation).
+    (pictures and a play check); hooks `__rb.fortLv`, `fortAt`, `fortSet`; `?fort=1..6|9`. RB23.2 followed.
+  - **RB23.2 (done): THE STASH ON DISPLAY.** His answers: real models on shelves; overflow into crates (never a
+    hard limit); everyone sees it. `forts.ts`: `FortBuild.slots` (`small`, `big`, `crates`), `stashLayout(level, slot,
+    f, kinds)` (dearest first; the same on every machine), `shelfSized`. `Sim.stashRev` goes up when a stash
+    changes; a `stash` message (`ClientSession.stash`, `stashRev`); `main.ts` pushes the laid-out things into the
+    loot draw list (negative ids) and the crates into `view.drawCrates` (64 at most, shared with the build gag).
+    Shelving a stash stands on must be OPEN (a closed block hides it). Hooks `__rb.stashGive(slot, n | ids)`,
+    `stashShown(slot)`. Not measured: four full forts in one view. Watch: `rb-e2e` at 110 ms failed once (14
+    checks) and then passed twice. NEXT: RB23.3 (the safe, real costs from an economy simulation).
   - **RB23.0.2 (done): NET WORTH and SUDDEN DEATH.** `Sim.scoreOf` = cash + stash + parts (`MATCH.mats`) + 40% of worn
     gear (`MATCH.gear`). Level at the top: `suddenStart` (`CLOCK.sudden` 90 s, phase `sudden`, the rubber duck back at
     `duckHome`, no truce), `finish(winner)`; a `sudden` message and event; `over.duck`. A new `Sim` resets

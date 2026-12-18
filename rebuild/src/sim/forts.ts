@@ -13,6 +13,7 @@
 import { P, type Part, type Mat } from "./parts.js";
 import { CITY } from "./city.js";
 import { polyBox, type Box } from "../../../shared/src/arena.js";
+import { LOOT } from "./loot.js";
 
 export const FORT_NAMES = ["", "CARDBOARD CATASTROPHE", "THE HUMBLE DUMP", "FORT KNOCKOFF", "SUBURBAN STRONGHOLD", "CARDBOARD KINGDOM", "THE MAYOR'S MANSION"];
 export const FORT_MAX = 6;
@@ -39,7 +40,28 @@ export function fortFrame(f: { x: number; z: number }) {
 }
 const mulberry = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-export interface FortBuild { parts: Part[]; solids: Box[] }
+/** a place where one banked thing is shown (its BASE) */
+export interface Spot { x: number; y: number; z: number; yaw: number }
+/** (RB23.2) where a fort shows its owner's stash: shelf places for hand-sized things, floor places for big ones, and where the taped crates of the overflow are stacked */
+export interface FortSlots { small: Spot[]; big: Spot[]; crates: Spot[] }
+export interface FortBuild { parts: Part[]; solids: Box[]; slots: FortSlots }
+/** does this kind of thing sit on a shelf (else it stands on the floor)? */
+export const shelfSized = (kind: number): boolean => { const k = LOOT[kind]; return (k.carry === "pocket" || k.carry === "hands") && k.size[0] <= 0.6 && k.size[1] <= 0.5 && k.size[2] <= 0.6; };
+/**
+ * THE STASH ON DISPLAY (Blake: real models on shelves; when there is more than the fort can show, the most valuable
+ * get the room and the rest is taped crates; everyone sees it). `kinds`: what the owner has banked. The same on every
+ * machine: dearest first, then by kind.
+ */
+export function stashLayout(level: number, slot: number, f: { x: number; z: number }, kinds: number[]): { shown: { kind: number; at: Spot }[]; crates: Spot[]; over: number } {
+  const s = fortBuild(level, slot, f).slots, order = [...kinds].sort((a, b) => LOOT[b].cash - LOOT[a].cash || a - b);
+  const shown: { kind: number; at: Spot }[] = []; let ns = 0, nb = 0, over = 0;
+  for (const kind of order) {
+    if (shelfSized(kind) && ns < s.small.length) shown.push({ kind, at: s.small[ns++] });
+    else if (!shelfSized(kind) && nb < s.big.length) shown.push({ kind, at: s.big[nb++] });
+    else over++;
+  }
+  return { shown, crates: s.crates.slice(0, Math.min(s.crates.length, Math.ceil(over / 2))), over };
+}
 const built = new Map<string, FortBuild>();
 /** one fort at one level: what is drawn, and what is solid (the shared movement code's boxes) */
 export function fortBuild(level: number, slot: number, f: { x: number; z: number }): FortBuild {
@@ -51,6 +73,10 @@ export const fortParts = (level: number, slot: number, f: { x: number; z: number
 
 function make(level: number, slot: number, f: { x: number; z: number }): FortBuild {
   const out: Part[] = [], solids: Box[] = [], fr = fortFrame(f), { fx, fz, rx, rz, yaw } = fr, team = TEAM[slot % 4];
+  const slots: FortSlots = { small: [], big: [], crates: [] };
+  const spot = (list: Spot[], u: number, y: number, v: number, turn = 0) => { const [x, z] = at(u, v); list.push({ x, y, z, yaw: yaw + turn }); };
+  /** a stack of taped crates: two by two, two high */
+  const stack = (u: number, v: number) => { for (let k = 0; k < 8; k++) spot(slots.crates, u + (k % 2) * 0.58, k >= 4 ? 0.4 : 0, v + ((k >> 1) % 2) * 0.58, (k * 0.37) % 0.5 - 0.25); };
   let vo = 0; // how far back from the middle of the plot the building's own middle is
   const at = (u: number, v: number): [number, number] => [f.x + rx * u + fx * (v + vo), f.z + rz * u + fz * (v + vo)];
   /** a box: `w` across, `h` high, `d` front to back; `y` is its BASE */
@@ -109,7 +135,9 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     b(-0.6, 0, 1.5, 0.42, 0.3, 0.32, "metal"); // the "safe": a cash tin
     post(0.9, 0, 1.9, 0.04, 1.2, "woodDark"); sign(0.9, 1.25, 1.94, 1.1, 0.5, "KEEP OUT (PLEASE)", "#c9955b", "#1b1420");
     flag(-2.6, 2.2, 2.4);
-    return { parts: out, solids };
+    // the stash: a pile on the dirt beside the box
+    for (let k = 0; k < 6; k++) spot(slots.small, 3.0 + (k % 3) * 0.6, 0, -1.2 + Math.floor(k / 3) * 0.7, k * 0.9); spot(slots.big, 4.4, 0, -3.2, 0.4); spot(slots.big, 2.4, 0, -3.6, -0.3); stack(-4.2, 0.6);
+    return { parts: out, solids, slots };
   }
   // from level 2 there is a FRAME: it grows a lot each level (Blake: "bigger jumps"), until the mansion fills the plot
   const S = FORT_SIZE[L][0], D = FORT_SIZE[L][1], H = [0, 0, 2.2, 2.6, 3.0, 3.2, 3.6][L], hu = S / 2, hv = D / 2;
@@ -134,7 +162,9 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     flag(hu + 0.3, hv + 0.3, 2.8); sign(0, H + 0.35, hv + 0.06, 1.9, 0.5, "THE HUMBLE DUMP", "#8a6238", "#f3e6c8");
     for (const [u, v] of [[-hu, -hv], [hu, -hv], [-hu, hv], [hu, hv]]) hard(u, 0, v, 0.2, H, 0.2, 0);
     hard(0, 0, -hv, S, 1.05, 0.14); hard(-hu, 0, 0, 0.14, 1.05, D); hard(hu - 0.5, 0, -0.3, 0.8, 0.84, 1.8, 0); hard(-hu + 0.35, 0, -0.4, 0.46, 1.5, 1.26, 0);
-    return { parts: out, solids };
+    // the stash: three shelves of three, big things beside the frame
+    for (let k = 0; k < 3; k++) for (const dv of [-0.4, 0, 0.4]) spot(slots.small, -hu + 0.35, 0.34 + k * 0.45, -0.4 + dv, Math.PI / 2); spot(slots.big, hu + 1.3, 0, 0.2); spot(slots.big, hu + 1.5, 0, -1.6, 0.3); spot(slots.big, -hu - 1.4, 0, 0.4, -0.3); stack(-hu - 1.6, -1.8);
+    return { parts: out, solids, slots };
   }
   // ---- levels 3 to 6: a real ROOM you walk into (Blake). Walls on a frame, a wide doorway, the owner's colour on the
   // door, the roof's edge and the gate; the stash and the safe along the walls inside.
@@ -159,8 +189,12 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
   mine(-door / 2 - 0.42, 0.05, hv + 0.42, 0.9, dh - 0.1, 0.06, { ry: yaw + 1.15, bold: true }); // the door, standing open, in the owner's colour
   for (let k = 0, n2 = L - 2; k < n2; k++) for (const s2 of [-1, 1]) { const u = s2 * (door / 2 + 0.9 + k * ((hu - door / 2 - 1.2) / n2) * 1.0 + 0.3); if (Math.abs(u) > hu - 0.7) continue; b(u, 1.15, hv + 0.07, 0.95, 0.95, 0.04, "metal", { color: 0x232a36, noInk: true }); b(u, 1.05, hv + 0.1, 1.15, 0.1, 0.12, trim); mine(u, 2.1, hv + 0.09, 1.15, 0.1, 0.08); } // windows
   // inside: the stash shelves along the back wall, the workbench on the right, the safe in the back corner
-  { const sw = S * 0.55; sb(-hu * 0.25, 0.08, -hv + 0.35, sw, 1.9, 0.5, "woodDark"); for (let k = 0; k < 3; k++) b(-hu * 0.25, 0.5 + k * 0.55, -hv + 0.38, sw + 0.06, 0.05, 0.56, "wood");
-    for (let k = 0; k * 0.8 < sw - 0.6; k++) b(-hu * 0.25 - sw / 2 + 0.5 + k * 0.8, 0.55 + (k % 3) * 0.55, -hv + 0.42, 0.5, 0.36, 0.4, "cardboard", { tint: 0.85 + (k % 4) * 0.08, noInk: true });
+  { const sw = S * 0.55; b(-hu * 0.25, 0.08, -hv + 0.13, sw, 1.9, 0.06, "woodDark"); for (const e of [-1, 1]) b(-hu * 0.25 + e * (sw / 2 - 0.03), 0.08, -hv + 0.38, 0.06, 1.9, 0.5, "woodDark"); hard(-hu * 0.25, 0.08, -hv + 0.35, sw, 1.9, 0.5, 0); // OPEN shelving (a back, two ends, the boards): the stash stands on it for (let k = 0; k < 3; k++) b(-hu * 0.25, 0.5 + k * 0.55, -hv + 0.38, sw + 0.06, 0.05, 0.56, "wood");
+    // THE STASH (RB23.2): four rows of places on the shelves, big things along the left wall and by the door, crates in the front corner
+    { const n = Math.floor((sw - 0.3) / 0.6); for (let row = 0; row < 4; row++) for (let k = 0; k < n; k++) spot(slots.small, -hu * 0.25 - ((n - 1) * 0.6) / 2 + k * 0.6, row < 3 ? 0.555 + row * 0.55 : 1.99, -hv + 0.42); }
+    for (let v = -hv + 1.7; v < hv - 0.9; v += 1.6) spot(slots.big, -hu + 0.95, 0.1, v, Math.PI / 2);
+    for (let u = -hu + 2.4; u < -door / 2 - 1.2; u += 1.7) spot(slots.big, u, 0.1, hv - 0.9, Math.PI);
+    stack(hu - 1.5, hv - 1.5);
     sb(hu - 0.5, 0.08, 0.2, 0.75, 0.8, Math.min(2.4, D * 0.4), "wood"); b(hu - 0.5, 0.88, 0.2, 0.85, 0.06, Math.min(2.5, D * 0.4 + 0.1), "woodDark");
     if (L >= 4) { const k = L === 6 ? 1.3 : L === 5 ? 1.0 : 0.8; sb(hu - 0.2 - k / 2, 0.08, -hv + 0.2 + k / 2, k, k * 1.1, k, "metal", { bold: true, color: L === 6 ? 0xd9a520 : undefined }); ball(hu - 0.2 - k / 2, 0.08 + k * 0.45, -hv + 0.2 + k + 0.02, 0.1, "gold"); } }
   let top = H; // the highest roof, for the flag
@@ -208,5 +242,5 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     for (const s2 of [-1, 1]) { sb(s2 * (hu - 0.9), 0, hv + 3.4, 1.0, 0.5, 1.0, "stone", { color: 0x8a8394 }); ball(s2 * (hu - 0.9), 0.5, hv + 3.4, 0.55, "leafDark"); } // clipped bushes in tubs
   }
   gate(L === 3 ? "woodDark" : L === 6 ? "gold" : "metal", L === 3 ? "wood" : team, [0, 0, 0, 1.3, 1.8, 2.2, 2.0][L]);
-  return { parts: out, solids };
+  return { parts: out, solids, slots };
 }

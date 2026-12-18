@@ -39,6 +39,25 @@ for (const lv of [0, 1, 2, 3, 4, 5, 6, 9]) {
     const inside = await ev(() => { const f = window.__rb.fortAt(0); return f.at(2.2, 2.4); });
     await ev((p) => window.__rb.place(0, p[0], p[1], 0), inside); await ev(() => window.__rb.spectate(null)); await ev(() => window.__rb.advance(20));
     await page.screenshot({ path: join(OUT, "fort-4-from-inside.png") });
+    // (RB23.2) THE STASH ON DISPLAY: 30 banked things at level 4, seen from the doorway; then the same stash at level 1 (most of it in crates)
+    await ev(() => window.__rb.stashGive(0, 30)); await ev(() => window.__rb.advance(40));
+    await ev((p) => window.__rb.place(0, p.x, p.z, 0), pad);
+    const fr = await ev(() => { const f = window.__rb.fortAt(0); return { door: f.at(3.4, 2.6), back: f.at(-2.2, -2.4), yard: f.at(-6, 6.5), mid: f.at(0, 0) }; });
+    await ev((c) => window.__rb.spectate(c), [fr.door[0], 1.75, fr.door[1], fr.back[0], 1.0, fr.back[1], 80]); await ev(() => window.__rb.advance(6));
+    await page.screenshot({ path: join(OUT, "stash-4-shelves.png") });
+    const s4 = await ev(() => window.__rb.stashShown(0));
+    check(`level 4 shows the stash on its shelves and floor (${JSON.stringify(s4)})`, s4 && s4.shown + s4.over === 30 && s4.shown >= 20);
+    await ev(() => window.__rb.fortSet(0, 1)); await ev(() => window.__rb.advance(30));
+    await ev((c) => window.__rb.spectate(c), [fr.yard[0], 4.5, fr.yard[1], fr.mid[0], 0.6, fr.mid[1], 60]); await ev(() => window.__rb.advance(6));
+    await page.screenshot({ path: join(OUT, "stash-1-pile-and-crates.png") });
+    const s1 = await ev(() => window.__rb.stashShown(0));
+    check(`level 1 shows a few and crates the rest (${JSON.stringify(s1)})`, s1 && s1.shown <= 8 && s1.crates > 0 && s1.shown + s1.over === 30);
+    // the worst case for cost: four mansions, each with 60 things banked, seen across the park
+    for (let k = 0; k < 4; k++) { await ev((k) => window.__rb.fortSet(k, 6), k); }
+    await ev(() => window.__rb.stashGive(0, 30));
+    await ev(() => window.__rb.advance(30));
+    await cam("full-mansions-across-the-park", [-34, 12, -40, 4, 1.5, 2, 52]);
+    await cam("full-mansion-close", [mine.x + gx * 13 + gz * 5, 3.2, mine.z + gz * 13 - gx * 5, mine.x, 1.6, mine.z, 60]);
   }
   await page.context().close();
 }

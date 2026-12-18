@@ -53,6 +53,8 @@ const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6,
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 /** how far off (m) a loose or shelved thing is still drawn */
 export const LOOT_REACH = 55;
+/** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
+const CRATES = 64;
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
@@ -212,7 +214,7 @@ export class View {
     const m = this.crates;
     m.count = 0;
     for (const t of list) {
-      if (m.count >= 16) break;
+      if (m.count >= CRATES) break;
       this.q.setFromAxisAngle(this.up, ryaw(t.yaw));
       if (t.roll) this.q.multiply(this.qRoll.setFromAxisAngle(this.v3.set(1, 0, 0), t.roll));
       m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(t.x, this.ground(t.x, t.z) + t.y, rz(t.z)), this.q, this.s3.set(1, 1, 1)));
@@ -393,7 +395,7 @@ export class View {
       const box = (w: number, h: number, d: number, x: number, y: number, z: number, color = card) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, flat: true }); b.dispose(); };
       box(0.52, 0.38, 0.52, 0, 0.19, 0); box(0.535, 0.03, 0.535, 0, 0.375, 0, flap);
       box(0.1, 0.012, 0.545, 0, 0.392, 0, tape); box(0.1, 0.16, 0.012, 0, 0.3, 0.262, tape); box(0.1, 0.16, 0.012, 0, 0.3, -0.262, tape);
-      const m = new THREE.InstancedMesh(withInk(g.build(), 0.02), v.look.material(), 16);
+      const m = new THREE.InstancedMesh(withInk(g.build(), 0.02), v.look.material(), CRATES);
       m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "cardboard boxes";
       for (let i = 0; i < 16; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.crates = m;

@@ -2,6 +2,34 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB23.2 (2026-12-19): THE STASH ON DISPLAY
+
+Blake: "Stash on display". His answers: REAL MODELS on shelves; when there is more than the fort can show, the dearest
+get the room and the rest OVERFLOWS INTO CRATES (nothing is ever refused); EVERYONE sees it.
+- Every banked thing stands in its owner's fort as itself, with its rarity outline: hand-sized things on the shelves,
+  big things (a clock, a piano) on the floor along the wall and by the door. Sell or salvage one and it goes.
+- Room grows with the fort: 6 shelf places and a pile on the dirt at level 1, 9 at level 2, then 24, 36, 44 and 56
+  on the back-wall shelving, plus 2 to 6 floor places. What will not fit is taped cardboard crates in a corner
+  (one crate for every two things, eight at most).
+- The shelving in the rooms is OPEN now (a back, two ends, boards): the first build made it a closed block, which
+  hid everything put on it. Found from the picture, not by a test.
+- Everyone is told what everyone has banked when it changes (a `stash` message, and again every five seconds for
+  whoever joined late). It is drawn by the game's own loot renderer, so a fort more than 55 m away, or seen from
+  high above, shows none.
+- Code: `sim/forts.ts` (`FortSlots`, `stashLayout`, `shelfSized`), `Sim.stashRev`, `net` (`stash`), `main.ts`
+  (`shelves`; hooks `__rb.stashGive`, `stashShown`); the cardboard-box mesh holds 64 (was 16).
+- **Tests.** `rb:typecheck` clean. `rb:test`: 136 (yard) and 230 (city) pass, 0 fail; three new (room grows with
+  level and every place is on the plot; dearest shown first, the same on every machine, nothing lost count of; the
+  message). Browser: `rb-e2e` 64/64; at 110 ms the FIRST run failed 14 checks and the next two passed 65/65 (it ran
+  straight after two other heavy runs; I did not keep that run's log, so the cause is not known: watch it);
+  `rb-city-net` 21/21; `rb-match-shots` ALL OK; `rb-fort-shots` ALL OK with two stash checks.
+- **Performance** (software renderer: relative only). Four mansions across the park with ONE of them holding 30
+  things: 621,685 triangles of 700,000, 99 draws. Not measured: all four forts full at once (a solo test has one
+  player); each full fort could add some 10 to 20 thousand triangles, which would be close to the budget from that
+  one view. The two-browser run: 13.4 and 18.2 KB/s down (budget 30).
+- **Known.** Things on display are not solid (you walk through a piano) and cannot be taken (raids come later).
+  The original cardboard box in the middle of the room hides the shelves from the doorway. The safe still does nothing.
+
 ## RB23.1 (2026-12-19): THE FORTS ARE BUILT: six levels you pay for, solid, in the match
 
 Blake: "Build the forts". His answers: PAY CASH at your fort to level up; banking counts ANYWHERE INSIDE YOUR FENCE;

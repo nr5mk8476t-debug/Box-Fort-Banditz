@@ -1293,7 +1293,7 @@ export class Sim {
       //  gone until the shops restock in the morning; a street thing turns up again in a moment, as before
       const street = LOOT[it.kind].shop === "street";
       it.respawnT = street ? RESPAWN_S : Infinity; it.sold = !street;
-      p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial });
+      p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial }); this.stashRev++;
       it.serial = street ? ++this.serials : 0; // (what comes back is another one)
       kinds.push(it.kind); p.took += LOOT[it.kind].cash;
     }
@@ -1307,6 +1307,7 @@ export class Sim {
   private takeRec(p: SimPlayer, recId: number): Rec | null {
     const i = recId ? p.bank.findIndex((r) => r.id === recId) : 0;
     if (i < 0 || i >= p.bank.length) return null;
+    this.stashRev++;
     return p.bank.splice(i, 1)[0];
   }
   /** At the SELL stall: one record becomes cash. The record is gone, so it can't be paid for (or salvaged) again. */
@@ -1462,6 +1463,8 @@ export class Sim {
   // ------------------------------------------------------------------------------------------------- the forts' levels (RB23.1)
   /** each fort's level, 1 to 6 (the map's walls follow it: `setFortLevel`) */
   readonly fortLv: number[] = YARD.forts.map(() => 1);
+  /** (RB23.2) goes up whenever anyone's stash changes: what is on display in the forts is sent again */
+  stashRev = 1;
   fortRev = 1;
   /** forts being built: each becomes `to` at tick `at` */
   private fortJobs: { slot: number; to: number; at: number }[] = [];
