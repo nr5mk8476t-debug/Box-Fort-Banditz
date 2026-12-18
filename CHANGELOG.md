@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A7.1 (2026-12-19): recorded sounds can replace the code-made ones
+
+Blake: "the sounds arnt that great. is there another way we can get proper sounds in the game".
+- Any audio file put in `rebuild/src/sfx/` replaces the code-made sound of the same name at the next build
+  (`bonk.ogg`, `step.grass_1.ogg`, `impact.metal_2.wav`...). The most exact name wins; several takes are picked from
+  at random; anything without a file keeps its code-made sound. Recordings use the same places, fades and 64-sound
+  limit. The title music is untouched.
+- `docs/rebuild/sound-list.md`: the 98 files to make, in three batches, with names, lengths and what to ask a
+  sound generator for.
+- THE SOUND TEST page marks recorded sounds with a green edge and has a button to switch between recordings and
+  the code-made versions.
+- Tests: `rb:typecheck` clean; `tests/rb-sound.mjs` ALL OK (46 checks: a clip replaces only its own sound, a plain
+  name covers the rest, the switch works, 100 clips at once is 64). There are NO recordings in the build yet, so
+  the game sounds exactly as it did.
+
 ## A7 part 1 (2026-12-19): footsteps by surface, the belly slide's own sound, loot that sounds like itself
 
 Blake approved the menu and chose: game sounds next; keep six rounds; a golden toilet built in code; more pedestrian

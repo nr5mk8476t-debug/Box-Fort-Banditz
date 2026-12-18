@@ -32,7 +32,7 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { surfaceAt } from "./sim/surface.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
@@ -1280,7 +1280,7 @@ if (TEST || SHOT) {
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
-    sfx, surfaceAt,
+    sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },
     /** A6.1: many at once: `far` of them `dist` metres off, the rest your own */

@@ -341,3 +341,4 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 @media (prefers-reduced-motion: reduce) { .mm *, .menu-fade { animation: none !important; transition: none !important; } }
 
 .mm.carded .mm-scrawl { display: none; }
+.st-list button.rec { border-color: #1f7f3a; box-shadow: 3px 4px 0 #1f7f3a; background: #d9f2c8; }

@@ -62,6 +62,7 @@ export function installAudioUnlock(): void {
     applyVolumes();
     unlocked = true;
     void ctx.resume();
+    loadClips();
     unlockListeners.splice(0).forEach((f) => f());
     window.removeEventListener("pointerdown", unlock, true);
     window.removeEventListener("keydown", unlock, true);
@@ -516,6 +517,83 @@ export const sfx = {
     dodgeNpc(gain = 1) { sweepNoise(0.2, 0.08 * gain, 2400, 600); blip(500, 0.1, "triangle", 0.05 * gain, 900, 0.08); },
 };
 
+// ---------------------------------------------------------------------------
+// A7.1: RECORDED SOUNDS. Blake, on the code-made effects: "the sounds arnt that great. is there another way we can
+// get proper sounds in the game". Any audio file dropped in rebuild/src/sfx/ REPLACES the code-made sound of the same
+// name at the next build; a sound with no file keeps its code-made version, so the game is never silent.
+//
+// A file's name is the sound's key, then an optional variant number: `bonk.ogg`, `step.grass_1.ogg`,
+// `step.grass_2.ogg`, `impact.metal_3.wav`, `thing.rubber_duck.mp3`. A key is the function's name in `sfx`, then its
+// word arguments joined by dots; the most exact name wins (step.sprint.grass, then step.grass, then step).
+// Files go through the same allocator, places and fades as everything else: nothing about the mix changes.
+
+const FILES = import.meta.glob("./sfx/*.{ogg,mp3,wav,m4a,webm}", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+interface Clip { urls: string[]; bufs: AudioBuffer[]; last: number }
+const bank = new Map<string, Clip>();
+for (const [path, url] of Object.entries(FILES)) {
+  const key = path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]\d+$/, "").toLowerCase();
+  let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 }));
+  c.urls.push(url);
+}
+let useFiles = true, filesLoaded = 0, filesFailed = 0;
+/** fetch and decode every clip in the background, once the sound is on (a clip plays from the moment it is ready) */
+function loadClips(): void {
+  for (const c of bank.values()) for (const url of c.urls) {
+    fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((buf) => { c.bufs.push(buf); filesLoaded++; }, () => { filesFailed++; });
+  }
+}
+/** how loud a recorded clip plays for each sound's arguments (the code-made versions do this inside themselves) */
+const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
+  step: (a) => (a[0] === "sneak" ? 0.4 : a[0] === "sprint" ? 1.15 : 0.85),
+  impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
+  scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
+  throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => Number(a[0] ?? 1),
+};
+/** the clip for a call, most exact name first; null = none loaded (the code-made sound plays) */
+function clipFor(name: string, a: unknown[]): Clip | null {
+  if (!bank.size) return null;
+  const words = a.filter((x) => typeof x === "string").map((x) => String(x).toLowerCase()), n = name.toLowerCase();
+  const tries = [words.length ? `${n}.${words.join(".")}` : "", words.length > 1 ? `${n}.${words[words.length - 1]}` : "", words.length > 1 ? `${n}.${words[0]}` : "", name === "thing" ? "" : n];
+  for (const k of tries) { const c = k ? bank.get(k) : undefined; if (c && c.bufs.length) return c; }
+  return null;
+}
+function playClip(c: Clip, gain: number, rate = 1): void {
+  if (!ctx || !room()) return;
+  let i = Math.floor(Math.random() * c.bufs.length);
+  if (c.bufs.length > 1 && i === c.last) i = (i + 1) % c.bufs.length; // (never the same take twice running)
+  c.last = i;
+  const src = ctx.createBufferSource(), g = ctx.createGain(), t = now(), buf = c.bufs[i];
+  src.buffer = buf; src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+  g.gain.value = Math.max(0, gain) * scope.gain;
+  track(src, g, t + buf.duration / src.playbackRate.value + 0.05);
+  src.connect(g).connect(out());
+  src.start(t);
+}
+// every sound in `sfx` first looks for a recorded clip
+for (const name of Object.keys(sfx)) {
+  const made = (sfx as unknown as Record<string, (...a: unknown[]) => unknown>)[name];
+  (sfx as unknown as Record<string, (...a: unknown[]) => unknown>)[name] = (...a: unknown[]) => {
+    const c = useFiles ? clipFor(name, a) : null;
+    if (!c) return made(...a);
+    const g = CLIP_GAIN[name]?.(a) ?? (typeof a[0] === "number" && a.length === 1 ? Math.min(1.5, a[0] as number) : 1);
+    if (g > 0.04) playClip(c, g, name === "chug" ? Number(a[1] ?? 1) : 1);
+    return name === "thing" ? true : undefined;
+  };
+}
+/** A7.1, for the sound test page: is this call played from a recording? how many clips are in the build and loaded? */
+export function fromFile(name: string, a: unknown[] = []): boolean { return !!clipFor(name, a); }
+export function fileState(): { keys: string[]; files: number; loaded: number; failed: number; on: boolean } { return { keys: [...bank.keys()].sort(), files: Object.keys(FILES).length, loaded: filesLoaded, failed: filesFailed, on: useFiles }; }
+/** tests: put a clip in the bank as if its file had been in the build (`seconds` of a `hz` tone) */
+export function addTestClip(key: string, hz = 440, seconds = 0.2): void {
+  if (!ctx) return;
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.sin((i / ctx.sampleRate) * hz * Math.PI * 2) * 0.3 * Math.min(1, (d.length - i) / 400);
+  let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 }));
+  c.bufs.push(buf);
+}
+/** play the recordings (true) or the code-made sounds (false): for comparing the two */
+export function useRecorded(on: boolean): void { useFiles = on; }
+
 /** Rising "wind-up" tone while charging a throw. Returns a function that stops it. */
 export function chargeTone(): () => void {
   if (!ctx || !room()) return () => {};
@@ -739,11 +817,10 @@ const ARGS: Record<string, unknown[][]> = {
   npcVoice: [[1, 1, false], [0.7, 1, true], [1.6, 1, true]], pintResult: [["perfect"]], dartSting: [["BULLSEYE"]],
   smash: [["glass"]], alarm: [["shop"]], riff: [["guitar"], ["piano"], ["keys"], ["drums"], ["harp"], ["marimba"], ["bell"], ["crash"], ["whine"], ["blast"], ["pa"], ["saw"]],
 };
-export function soundList(): { name: string; label: string; play: () => void }[] {
-  const list: { name: string; label: string; play: () => void }[] = [];
+export function soundList(): { name: string; label: string; args: unknown[]; play: () => void }[] {
+  const list: { name: string; label: string; args: unknown[]; play: () => void }[] = [];
   for (const name of Object.keys(sfx).sort()) {
-    const fn = (sfx as unknown as Record<string, (...a: unknown[]) => void>)[name];
-    for (const a of ARGS[name] ?? [[]]) list.push({ name, label: a.length ? `${name} (${a.join(", ")})` : name, play: () => fn(...a) });
+    for (const a of ARGS[name] ?? [[]]) list.push({ name, label: a.length ? `${name} (${a.join(", ")})` : name, args: a, play: () => (sfx as unknown as Record<string, (...a: unknown[]) => void>)[name](...a) });
   }
   return list;
 }

@@ -122,6 +122,14 @@ background needs no new scene). The mock-ups are `docs/rebuild/concepts/menu-con
 3. Places the rebuild doesn't have (railway, laundrette, watch shop, the pub, the club): **skip until they exist.**
 4. Order: **the sound engine and the menu first**, the six fort levels after.
 
+## A7 and A7.1 (2026-12-19): game sounds, then recorded sounds
+
+A7 part 1 added footsteps for ten surfaces (`sim/surface.ts`), other players' feet, the belly slide's sequence and
+loot's own impacts, all made in code. Blake's verdict on hearing them: "the sounds arnt that great. is there another
+way we can get proper sounds in the game". So A7.1: a recorded file in `rebuild/src/sfx/` replaces the code-made
+sound of the same name; the list of files to make is `sound-list.md`. From here the audio work is: he supplies
+clips in batches; I wire anything a clip needs (loops, more takes) and stop polishing synthesis.
+
 ## A3 (2026-12-19): THE SIGNPOST, over the living city
 
 **What it is.** `rebuild/index.html` (the `#title` section), `src/ui.css` (the block headed A3), `src/menuscene.ts`,

@@ -2,7 +2,7 @@
 // preview sounds, adjust their volume and compare alternatives". I can't hear, so this is how sounds get judged.
 // A6.1: the side and the distance are separate and use the GAME's own fade and side rules (`sfxAt`); the volume here
 // is for this page only (the saved settings are not touched); replay, repeat, stop, search, categories, true meters.
-import { soundList, sfxAt, sideOf, loudAt, ears, resetDropped, stopAllSfx, previewVolume, isAudioUnlocked, startTitleMusic, stopMusic, VOICES, HEAR } from "./audio.js";
+import { fromFile, fileState, useRecorded, soundList, sfxAt, sideOf, loudAt, ears, resetDropped, stopAllSfx, previewVolume, isAudioUnlocked, startTitleMusic, stopMusic, VOICES, HEAR } from "./audio.js";
 import { settings } from "./settings.js";
 
 const CATS: [string, RegExp][] = [
@@ -41,6 +41,8 @@ export function soundTest(): void {
         <span class="st-ears">L <i><u id="st-l"></u></i> R <i><u id="st-r"></u></i> peak <b id="st-peak">0%</b></span>
         <span id="st-n"></span>
         <button id="st-zero" class="st-small">RESET COUNTS</button>
+        <button id="st-files" class="st-small on"></button>
+        <span id="st-filenote" class="st-place"></span>
         <span id="st-mute" class="st-mute"></span>
       </div>
       <div class="st-row">
@@ -72,6 +74,7 @@ export function soundTest(): void {
   side.oninput = dist.oninput = every.oninput = readout;
 
   // the list, grouped
+  const marks: (() => void)[] = [];
   const list = $("st-list"), all = soundList(), buttons: { b: HTMLButtonElement; label: string; cat: string }[] = [];
   let last: { label: string; play: () => void; b: HTMLButtonElement } | null = null, timer = 0;
   const fire = (x: NonNullable<typeof last>) => {
@@ -88,6 +91,7 @@ export function soundTest(): void {
     for (const s of mine) {
       const b = document.createElement("button");
       b.textContent = s.label; b.dataset.sound = s.label; b.dataset.cat = cat;
+      marks.push(() => b.classList.toggle("rec", fromFile(s.name, s.args)));
       b.onclick = () => { fire({ label: s.label, play: s.play, b }); rearm(); };
       list.appendChild(b); buttons.push({ b, label: s.label.toLowerCase(), cat });
     }
@@ -118,6 +122,10 @@ export function soundTest(): void {
   // (the voice limit: a hundred sounds in one go must neither clip nor all play)
   $("st-storm").onclick = () => { for (let i = 0; i < 100; i++) play(all[(i * 7) % all.length].play); };
   $("st-zero").onclick = resetDropped;
+  // (A7.1) recordings against the code-made sounds: a green edge marks a sound that has a recording
+  let rec = true;
+  $("st-files").onclick = () => { rec = !rec; useRecorded(rec); };
+  setInterval(() => { const f = fileState(); for (const m of marks) m(); $("st-files").textContent = rec ? "PLAYING: RECORDINGS" : "PLAYING: CODE-MADE"; $("st-files").classList.toggle("on", rec); $("st-filenote").textContent = f.files ? `${f.loaded} of ${f.files} recorded clips loaded for ${f.keys.length} sounds${f.failed ? `, ${f.failed} would not decode` : ""} (green edge = recorded)` : "no recorded clips in this build yet: every sound is made in code"; }, 500);
   window.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === "KeyR") $("st-replay").click(); else if (e.code === "Escape") stop();

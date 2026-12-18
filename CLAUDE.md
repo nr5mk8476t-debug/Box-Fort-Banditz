@@ -419,6 +419,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `ears`, `previewVolume`, `stopAllSfx`; `soundtest.ts` = the page at `?sounds`; `node tests/rb-sound.mjs <dir>`
     (its own probe on the browser's audio calls). I cannot hear: every
     sound needs a way for him to judge it.
+  - **A7 / A7.1 (2026-12-19): game sounds, and RECORDED sounds.** Blake found the code-made effects "not that
+    great": a file in `rebuild/src/sfx/` named for a sound's key (`bonk.ogg`, `step.grass_1.ogg`; the key is the
+    `sfx` function's name, then its word arguments joined by dots) replaces it at the next build (`clipFor`,
+    `playClip`, `CLIP_GAIN`, `fileState`, `useRecorded`, `addTestClip` in `audio.ts`). The list he is filling:
+    `docs/rebuild/sound-list.md`. Don't spend more effort polishing code-made effects he will replace. Also done:
+    `sim/surface.ts` (`surfaceAt`: ten surfaces), `feel.surface`, `footfalls()` in `main.ts` (others' feet and
+    slides), `thump()` (loot's own sound, else its material's), `golden_toilet` (WILD at RIVET), sixteen
+    pedestrian looks (`w0`..`w9` in `bean.ts`). His answers: six rounds stay.
   - **A3 (done): THE SIGNPOST main menu.** `index.html` `#title`, the A3 block of `ui.css` (sized in `--u`),
     `src/menuscene.ts` (`SHOTS`, `GAGS`, `MENU`, `MenuScene`: a gag is a pure function of time, drawn with the
     match's own renderer; `Stage` helpers; litter goes at a camera cut), `View.setSky("dusk")`, `View.drawCrates`,
