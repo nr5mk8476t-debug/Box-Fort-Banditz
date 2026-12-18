@@ -50,7 +50,7 @@ const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40,
   copper_pipe: 40, metal_chain: 40, toolbox: 45, cable_reel: 45, timber_plank: 45, cement_bag: 45, wooden_pallet: 45, power_drill: 60,
   leaf_blower: 85, gold_tap: 95, impact_driver: 95, hardwood_board: 110, paint_sprayer: 160,
   cement_mixer: 240, arc_welder: 260, generator: 320,
-  golden_plunger: 520, golden_spanner: 650,
+  golden_plunger: 520, golden_spanner: 650, golden_toilet: 900,
   // (RB22.4b, the review: only 0.1% of slots came out EPIC, because most departments had nothing epic to give, and four
   //  had nothing rare. Every shelf department now has something at each step up to epic.)
   drill_bits: 50, roller_kit: 40, hedge_shears: 45,

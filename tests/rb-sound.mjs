@@ -43,6 +43,10 @@ await page.addInitScript(() => {
       // the real output: both channels, 0.68 s windows read every 50 ms, so no sample is missed
       const sp = this.context.createChannelSplitter(2); connect0.call(this, sp);
       for (let c = 0; c < 2; c++) { const a = this.context.createAnalyser(); a.fftSize = 32768; connect0.call(sp, a, c); P.taps.push(a); }
+      // (the output's spectrum, added up while a test listens: where a sound's weight sits)
+      const spec = this.context.createAnalyser(); spec.fftSize = 2048; spec.smoothingTimeConstant = 0; connect0.call(this, spec);
+      const fb = new Float32Array(1024); P.sum = 0; P.wsum = 0;
+      setInterval(() => { spec.getFloatFrequencyData(fb); const hz = this.context.sampleRate / 2048; for (let i = 2; i < 1024; i++) { if (fb[i] > -160) { const m = Math.pow(10, fb[i] / 10); P.sum += m; P.wsum += m * i * hz; } } }, 20);
       const buf = new Float32Array(32768);
       setInterval(() => { note(); P.taps.forEach((a, c) => { a.getFloatTimeDomainData(buf); let q = 0, n = 4096; for (let i = 0; i < buf.length; i++) { const x = Math.abs(buf[i]); if (x > P.peak) P.peak = x; } for (let i = buf.length - n; i < buf.length; i++) q += buf[i] * buf[i]; P[c ? "r" : "l"] = Math.sqrt(q / n); }); }, 50);
     }
@@ -118,6 +122,26 @@ console.log("  the same sound, 8 m north: facing east", f(turnedR), "| facing we
 check("facing east, a sound to the north is on your left", turnedR.l > turnedR.r * 1.5);
 check("facing west, it is on your right", turnedL.r > turnedL.l * 1.5);
 check("facing away, it is in the middle", Math.abs(behind.l - behind.r) < 0.25 * Math.max(behind.l, behind.r));
+
+// ---- A7: feet. Each surface must sound different: where the weight of ten footfalls sits (the spectrum's centre)
+const centre = {};
+for (const on of ["carpet", "dirt", "timber", "concrete", "asphalt", "metal", "tiles", "grass", "gravel", "cardboard"]) {
+  await quiet(); await run(() => { window.__probe.sum = 0; window.__probe.wsum = 0; });
+  await run(async (on) => { for (let i = 0; i < 10; i++) { window.__rb.sound("step", "walk", on); await new Promise((r) => setTimeout(r, 90)); } }, on);
+  await page.waitForTimeout(200);
+  centre[on] = Math.round(await run(() => window.__probe.wsum / Math.max(1e-9, window.__probe.sum)));
+}
+console.log("  the centre of each surface's footstep, Hz:", Object.entries(centre).map(([k, v]) => `${k} ${v}`).join(", "));
+check("grass, gravel and tarmac are brighter than concrete; tiles are sharper than boards; carpet is duller than tiles", Math.min(centre.grass, centre.gravel, centre.asphalt) > centre.concrete * 2 && centre.tiles > centre.timber * 2 && centre.carpet < centre.tiles);
+// (the centres wander by a few per cent from run to run: the order above is the check; the numbers are for reading)
+// the slide, in order: nothing but its own sources, all counted
+await quiet(); await resetMax();
+const s0 = await probe();
+await run(async () => { const rb = window.__rb; rb.sound("diveWhoosh"); await new Promise((r) => setTimeout(r, 180)); rb.sound("belly"); for (let i = 0; i < 6; i++) { rb.sound("scrape", "timber", 7); await new Promise((r) => setTimeout(r, 110)); } rb.sound("getUp", 1); });
+const s1 = await probe(), s2 = await quiet();
+console.log(`  a belly slide: ${s1.started - s0.started} sources (whoosh, belly, six scrapes, getting up); most at once ${s1.maxHeld}`);
+check("a whole belly slide is a handful of sources and leaves nothing playing", s1.started - s0.started >= 14 && s1.maxHeld <= 12 && s2.held === 0);
+check("memorable loot has its own sound; plain loot falls back to its material", await run(() => { const sfx = window.__rb.sfx; return sfx.thing("crt_tv", 9) && sfx.thing("rubber_duck", 9) && sfx.thing("golden_toilet", 9) && sfx.thing("acoustic_guitar", 9) && sfx.thing("washer_drum", 9) && !sfx.thing("copper_pipe", 9) && !sfx.thing("crt_tv", 0.5); }));
 
 // ---- two police cars: the loudest one's place, whatever the order
 const picks = await run(() => { const near = { x: -6, z: 2 }, far = { x: 20, z: 3 }; return [window.__rb.sirenPick([near, far]), window.__rb.sirenPick([far, near])]; });

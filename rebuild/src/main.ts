@@ -34,6 +34,7 @@ import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
+import { surfaceAt } from "./sim/surface.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
 import { THROW } from "./sim/tune.js";
 import { mainMaterial } from "./sim/loot.js";
@@ -550,12 +551,12 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
     else toast(`${who(e.by)} took the ${names} from the evidence room.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "trap") {
-    if (e.p >= 0) hear(whereP(e.p), () => sfx.tumble());
+    if (e.p >= 0) hear(whereP(e.p), () => { if (e.what === "peel") sfx.slip(); sfx.tumble(); });
     if (e.p === me) { feel.hurt(0.5); pop(e.what === "peel" ? "WHOOPS!" : "MARBLES!", "#ffe02e"); toast(e.by === me ? `Your own ${e.what === "peel" ? "banana peel" : "marbles"}. Well done.` : `${who(e.by)}'s ${e.what === "peel" ? "banana peel" : "marbles"} got you.`, "#ffe02e"); }
     else if (e.by === me) { pop("GOT 'EM!", "#5fc35f"); toast(e.cop >= 0 ? `A cop went over on your ${e.what === "peel" ? "banana peel" : "marbles"}. You are more wanted for it.` : `${who(e.p)} went over on your ${e.what === "peel" ? "banana peel" : "marbles"}.`, "#5fc35f"); if (e.cop >= 0) sfx.knockdown(); }
   } else if (e.t === "use") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
-    hear(e, () => { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(); } else { sfx.npcVoice(1.9, 1, true); if (e.hit) { sfx.punchPlayer(); sfx.knockdown(); } else sfx.whiff(); } }, e.what === "horn" ? "threat" : "normal");
+    hear(e, () => { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(); } else { sfx.squeak(); if (e.hit) { sfx.punchPlayer(); sfx.knockdown(); } else sfx.whiff(); } }, e.what === "horn" ? "threat" : "normal");
     if (e.what === "chicken") view.cue(e.by, "punch");
     if (e.by === me) { if (e.what === "chicken") { feel.punchOut(view.fistSide); pop(e.hit ? "SQUEAK! WALLOP!" : "SQUEAK. (MISSED.)", e.hit ? "#ffcf3a" : "#b9b2a4"); } else pop("HOOOONK!", "#ffcf3a"); }
     else if (e.what === "horn" && g > 0.3) feel.hurt(0.3);
@@ -608,7 +609,7 @@ function onEvent(e: SimEvent) {
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
       view.cue(e.hit, "hit");
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.ko ? 1.4 : 1);
-      hear(at, () => { sfx.punchPlayer(); if (e.ko) sfx.knockdown(); });
+      hear(at, () => { sfx.punchPlayer(); if (e.ko) { sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
       if (e.by === me) { feel.punchLanded(); pop(e.ko ? "KA-POW!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(`You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
@@ -622,13 +623,13 @@ function onEvent(e: SimEvent) {
     const at = whereP(e.p);
     view.cue(e.p, "hit");
     if (at) view.burst(at.x, at.y + 1.1, at.z, 8, 0xffe02e, 1.1);
-    hear(at, () => { sfx.bonk(); sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed); });
+    hear(at, () => { sfx.bonk(); thump(e.kind, e.speed); });
     if (e.p === me) { feel.hurt(0.45); pop("BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
     else if (e.by === me) { pop("DIRECT HIT!", "#ffcf3a"); }
   }
   else if (e.t === "thud") {
     const at = whereI(e.item), g = gainAt(at);
-    hear(at, () => sfx.impact(MAT_SOUND[mainMaterial(LOOT[e.kind])], e.speed));
+    hear(at, () => thump(e.kind, e.speed));
     if (at && e.speed > 6) view.burst(at.x, at.y + 0.1, at.z, 4, 0xffffff, 0.6);
     if (e.kind === PIANO_KIND && e.speed > 5 && g > 0.03) { hear(at, () => sfx.riff("crash")); if (at) view.burst(at.x, 0.6, at.z, 16, 0xf4efe2, 1.8); }
   }
@@ -643,7 +644,15 @@ function onEvent(e: SimEvent) {
   }
 }
 /** what a thing sounds like when it lands, from what it's mostly made of */
-const MAT_SOUND: Record<string, string> = { rubber: "rubber", metal: "metal", wood: "cardboard", electronics: "trash", luxury: "glass" };
+const MAT_SOUND: Record<string, string> = { rubber: "rubber", metal: "metal", wood: "wood", electronics: "plastic", luxury: "luxury" };
+/** (A7) a thing landing: its own sound if it is one of the memorable ones, else its material's; the biggest land heavy */
+function thump(kind: number, speed: number) {
+  const k = LOOT[kind];
+  if (sfx.thing(k.id, speed)) return;
+  if (/cardboard|box|flatpack/.test(k.id)) sfx.impact("cardboard", speed);
+  else if (/glass|vase|mirror|bottle|jar|lamp/.test(k.id)) sfx.impact("glass", speed);
+  else sfx.impact(k.carry === "drag" ? "heavy" : MAT_SOUND[mainMaterial(k)], speed);
+}
 type Spot = { x: number; y: number; z: number } | null;
 /** where a player (or a thing) is right now, as you see it */
 function whereP(slot: number): Spot {
@@ -848,6 +857,22 @@ const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
 { const n = Number(q.get("npcs")) || 0; for (let i = 0; i < n; i++) crowd.push({ slot: i % 4, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, a: i * 2.4, r: 4 + (i % 9) * 1.5, w: (i % 2 ? 1 : -1) * (0.25 + (i % 5) * 0.06) }); }
 
 const sirenCars: { x: number; z: number }[] = [];
+let kos = 0;
+/** (A7) everyone else's feet and bellies: how far each has gone since their last footfall, and their slide's scrape */
+const feet = new Map<number, { d: number; scrape: number; sliding: boolean; down: boolean }>();
+function footfalls(key: number, at: { x: number; y: number; z: number }, speed: number, flags: number, dt: number, weight: Weight = "normal") {
+  let f = feet.get(key);
+  if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
+  const sliding = (flags & FLAG.sliding) !== 0, down = (flags & FLAG.knocked) !== 0, grounded = (flags & FLAG.grounded) !== 0;
+  if (sliding && !f.sliding) hear(at, () => sfx.belly());
+  if (!down && f.down) hear(at, () => sfx.getUp(0.85 + (key % 4) * 0.12));
+  f.sliding = sliding; f.down = down;
+  if (sliding) { if (grounded && (f.scrape -= dt) <= 0) { f.scrape = 0.11; hear(at, () => sfx.scrape(surfaceAt(at.x, at.z, at.y), speed)); } return; }
+  if (!grounded || down || speed < 0.6) return;
+  f.d += speed * dt;
+  const sprint = speed > PLAYER.walkSpeed + 0.4, sneak = (flags & FLAG.crouching) !== 0;
+  if (f.d > (sprint ? 2.5 : sneak ? 1.3 : 1.9)) { f.d = 0; hear(at, () => sfx.step(sprint ? "sprint" : sneak ? "sneak" : "walk", surfaceAt(at.x, at.z, at.y)), weight); }
+}
 /** (A3) the main menu's background, while the menu is up */
 let menuScene: MenuScene | null = null;
 const menuExtras: DrawPlayer[] = [];
@@ -870,6 +895,7 @@ function frame(now: number) {
       const ev = s.lastStep;
       if (ev === "dive" || ev === "flop") feel.dive(ev === "flop");
       else if (ev === "bonk") { feel.bonk(); view.cue(s.slot, "bonk"); view.burst(s.me.x, s.me.y + 0.5, s.me.z, 9, 0xffe02e, 1.1); pop("BONK!", "#ffcf3a"); }
+      feel.surface = surfaceAt(s.me.x, s.me.z, s.me.y);
       feel.step(s.me);
       acc -= 1 / 60;
     }
@@ -892,7 +918,7 @@ function frame(now: number) {
       if (p.me) {
         const flags = FLAG.connected | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0) | (knocked ? FLAG.knocked : 0) | (m.mantleT > 0 ? FLAG.mantling : 0);
         players.push({ slot: p.slot, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, speed, flags, held: p.held, me: true, connected: true, gear: session!.gears[p.slot] ?? 0 });
-      } else if (p.flags & FLAG.connected) players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true, gear: session!.gears[p.slot] ?? 0 });
+      } else if (p.flags & FLAG.connected) { footfalls(p.slot, p, p.speed, p.flags, dt); players.push({ slot: p.slot, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, speed: p.speed, flags: p.flags, held: p.held, me: false, connected: true, gear: session!.gears[p.slot] ?? 0 }); }
     }
     for (const it of v.items) {
       items.push({
@@ -920,6 +946,7 @@ function frame(now: number) {
     d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
     d.speed = now - cv.at > dur + 150 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 || cv.mode === 7 ? 0 : COPS.jog;
     d.flags = cv.mode === 5 ? G0 | FLAG.knocked : G0;
+    if (cv.mode === 2) footfalls(2000 + ck, d, d.speed, d.flags, dt, "threat"); // (A7) a cop running you down: you hear his boots
     d.pose = { mood: (cv.mode >= 1 && cv.mode <= 4) || cv.mode === 7 ? "angry" : "calm" };
     if (cv.mode === 7 && (cv.target ?? -1) >= 0) { const tp = players.find((p) => p.slot === cv.target); if (tp) beamList.push([d.x, 1.05, d.z, tp.x, tp.y + 0.9, tp.z]); } // his taser's aim
     const cam = view.camera.position;
@@ -1253,6 +1280,7 @@ if (TEST || SHOT) {
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
+    sfx, surfaceAt,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },
     /** A6.1: many at once: `far` of them `dist` metres off, the rest your own */

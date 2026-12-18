@@ -100,7 +100,7 @@ class Stage {
   punch(slot: number) { this.view.cue(slot, "punch"); }
 }
 
-const TV = kindOf("crt_tv"), WASHER = kindOf("washer_drum"), TYRE = kindOf("car_tyre"), PIANO = kindOf("grand_piano"), PEEL = kindOf("trick_peel");
+const TV = kindOf("crt_tv"), TOILET = kindOf("golden_toilet"), TYRE = kindOf("car_tyre"), PIANO = kindOf("grand_piano"), PEEL = kindOf("trick_peel");
 const KNOCK = G0 | FLAG.knocked;
 /** A gag: draw the moment `t` seconds in. Returns false once it is over. `hit` = something landed (the logo wobbles). */
 type Gag = (s: Stage, t: number, hit: () => void) => boolean;
@@ -124,7 +124,7 @@ const tvChase: Gag = (s, t, hit) => {
   return dC < s.L + 4 || dTrip + 0.9 + 6 * (t - up) < s.L + 4;
 };
 
-/** 2. A cop chases a bandit with a washing machine's drum. The bandit has thought ahead. */
+/** 2. A cop chases a bandit with THE GOLDEN TOILET. The bandit has thought ahead. */
 const copChase: Gag = (s, t, hit) => {
   const vb = 5.8, vc = 6.2, dPeel = s.L * 0.5, tDrop = (dPeel + 3) / vb, tSlip = (dPeel + 9) / vc, up = tSlip + 1.7;
   s.once("oi", t, 0.2, () => s.sound(0, 0, () => sfx.whistle(), "threat"));
@@ -138,7 +138,7 @@ const copChase: Gag = (s, t, hit) => {
   const dStop = -3 + vb * tSlip, wait = 1.1, dB = t < tSlip ? -3 + vb * t : t < tSlip + wait ? dStop : dStop + 6.4 * (t - tSlip - wait);
   const look = t >= tSlip + 0.15 && t < tSlip + wait;
   s.bandit(1, dB, 0.4, look ? s.yaw(-1) : s.yaw(), { speed: t >= tSlip && t < tSlip + wait ? 0 : vb, held: true });
-  s.carried(2 + 10, WASHER, dB, 0.4, look ? s.yaw(-1) : s.yaw());
+  s.carried(2 + 10, TOILET, dB, 0.4, look ? s.yaw(-1) : s.yaw(), 0.7, 0.55);
   s.once("ha", t, tSlip + 0.4, () => s.sound(dStop, 0.4, () => sfx.npcVoice(1.5, 0.8)));
   return dPeel + 2.2 + 5.4 * (t - up) < s.L + 4;
 };
@@ -269,7 +269,7 @@ const tower: Gag = (s, t, hit) => {
 };
 
 export const GAGS: { name: string; play: Gag }[] = [
-  { name: "the telly chase", play: tvChase }, { name: "the cop and the banana peel", play: copChase }, { name: "the stolen forklift", play: forkRun },
+  { name: "the telly chase", play: tvChase }, { name: "the cop and the golden toilet", play: copChase }, { name: "the stolen forklift", play: forkRun },
   { name: "the runaway tyre", play: tyreRun }, { name: "the box fight", play: boxFight }, { name: "the belly slide", play: slideCrash },
   { name: "the piano and the policeman", play: sneak }, { name: "the cardboard tower", play: tower },
 ];

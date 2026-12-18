@@ -244,11 +244,58 @@ export const sfx = {
   // Phase 0 movement hooks (Phase 1 replaces these with proper footstep sets)
   jump() { blip(300, 0.12, "triangle", 0.1, 520); noise(0.05, 0.05, 1200); },
   land(strength: number) { noise(0.08, Math.min(0.25, 0.08 + strength * 0.02), 400, 0, 0.7); blip(90, 0.08, "sine", 0.15 * Math.min(1, strength / 6)); },
-  step(kind: "walk" | "sprint" | "sneak") {
-    if (kind === "sneak") { noise(0.035, 0.025, 500, 0, 1.2); return; }
-    const sp = kind === "sprint";
-    noise(0.045, sp ? 0.1 : 0.065, (sp ? 900 : 700) * (0.9 + Math.random() * 0.25), 0, 1.4);
-    if (sp) blip(110 + Math.random() * 20, 0.05, "sine", 0.06); // heavier slap
+/** A7: one footfall on a surface. Each surface has its own colour; every step differs a little in pitch and weight. */
+  step(kind: "walk" | "sprint" | "sneak", on: string = "concrete") {
+    const k = kind === "sneak" ? 0.38 : kind === "sprint" ? 1.5 : 1, p = 0.88 + Math.random() * 0.26, w = (0.85 + Math.random() * 0.3) * k;
+    switch (on) {
+      case "asphalt": noise(0.045, 0.06 * w, 1050 * p, 0, 0.8); noise(0.02, 0.022 * w, 3400 * p, 0.012, 1.2); break; // gritty
+      case "grass": noise(0.075, 0.034 * w, 2700 * p, 0, 0.5); noise(0.05, 0.02 * w, 5200, 0.03, 0.7); break; // a soft brush
+      case "dirt": noise(0.06, 0.06 * w, 400 * p, 0, 0.9); noise(0.03, 0.016 * w, 1900, 0.02, 1); break; // a dull pat
+      case "gravel": for (let i = 0; i < 3; i++) noise(0.022, 0.045 * w, (2500 + Math.random() * 2200) * p, i * 0.018, 1.6); noise(0.04, 0.03 * w, 600, 0, 0.8); break; // stones
+      case "timber": blip(150 * p, 0.075, "sine", 0.085 * w, 105 * p); noise(0.03, 0.045 * w, 520 * p, 0, 1.2); break; // hollow
+      case "tiles": noise(0.028, 0.09 * w, 2800 * p, 0, 3); blip(1700 * p, 0.03, "triangle", 0.03 * w); break; // a sharp click
+      case "metal": blip(410 * p, 0.11, "triangle", 0.05 * w); blip(1130 * p, 0.05, "sine", 0.022 * w); noise(0.025, 0.04 * w, 1900, 0, 1.4); break; // a clunk that rings
+      case "carpet": noise(0.06, 0.05 * w, 320 * p, 0, 0.6); break; // muted
+      case "cardboard": noise(0.06, 0.06 * w, 1500 * p, 0, 0.6); noise(0.05, 0.04 * w, 560 * p, 0.022, 0.8); break; // a crunch and a crease
+      default: noise(0.045, 0.062 * w, 720 * p, 0, 1.4); blip(115 * p, 0.045, "sine", 0.03 * w); // concrete: a solid shoe
+    }
+    if (kind === "sprint" && on !== "carpet" && on !== "grass") blip(110 + Math.random() * 20, 0.05, "sine", 0.045); // the heavier slap of a run
+  },
+  // ---- A7: the belly slide, in order: the dive, the belly landing, the scrape (called a few times a second while it lasts), getting up
+  diveWhoosh() { sweepNoise(0.2, 0.11, 600, 2300); },
+  belly() { blip(95, 0.16, "sine", 0.24, 52); noise(0.07, 0.14, 380, 0, 0.7); blip(520, 0.09, "square", 0.035, 760, 0.03); },
+  /** one grain of the slide's scrape; `speed` in m/s */
+  scrape(on: string = "concrete", speed = 6) {
+    const v = Math.max(0.25, Math.min(1, speed / 8)), p = 0.9 + Math.random() * 0.2;
+    switch (on) {
+      case "timber": blip(900 * p, 0.1, "sine", 0.035 * v, 1300 * p); noise(0.1, 0.05 * v, 800, 0, 1); break; // it squeaks
+      case "tiles": blip(1250 * p, 0.09, "sine", 0.03 * v, 1700 * p); noise(0.08, 0.04 * v, 2200, 0, 1.2); break; // a squeal
+      case "grass": noise(0.13, 0.05 * v, 3000 * p, 0, 0.5); break; // a brush
+      case "dirt": case "gravel": noise(0.12, 0.085 * v, 1300 * p, 0, 0.6); noise(0.03, 0.04 * v, 3800, 0.04, 1.6); break; // grit and stones
+      case "metal": blip(330 * p, 0.12, "triangle", 0.035 * v); noise(0.1, 0.06 * v, 2600 * p, 0, 2); break; // a rattle
+      case "carpet": noise(0.13, 0.05 * v, 500 * p, 0, 0.5); break; // a burn
+      case "cardboard": noise(0.12, 0.085 * v, 1100 * p, 0, 0.5); break;
+      default: noise(0.13, 0.085 * v, (on === "asphalt" ? 1700 : 1250) * p, 0, 0.7); // a rough scrape
+    }
+  },
+  getUp(voicePitch = 1) { voice([0.85, 1.15], voicePitch, 0.055); noise(0.07, 0.035, 1300, 0.05, 0.8); },
+  /** the one slide in a dozen that sounds like a rubber duck being sat on */
+  squeakSlide() { for (let i = 0; i < 4; i++) blip(1150 + i * 90, 0.09, "square", 0.045, 1600 + i * 90, i * 0.13); },
+  // ---- A7: slapstick extras
+  boing() { blip(180, 0.42, "sine", 0.14, 520); blip(360, 0.3, "triangle", 0.05, 900, 0.04); },
+  squeak() { blip(1250, 0.1, "square", 0.07, 1750); blip(1500, 0.13, "square", 0.05, 950, 0.1); },
+  slip() { blip(420, 0.3, "sine", 0.1, 1500); noise(0.12, 0.14, 320, 0.3, 0.7); blip(85, 0.14, "sine", 0.16, 50, 0.3); },
+  /** A7: what a particular thing does when it lands. Returns false if it is not one of the memorable ones. */
+  thing(id: string, speed: number): boolean {
+    const v = Math.min(1, speed / 10);
+    if (v < 0.12) return false;
+    if (/guitar|bass_guitar|ukulele|banjo/.test(id)) { [196, 247, 311, 370, 494].forEach((f, i) => blip(f * (0.98 + Math.random() * 0.05), 0.55, "sawtooth", 0.035 * v, f * 0.99, i * 0.012)); noise(0.05, 0.08 * v, 900); return true; } // an accidental chord
+    if (/tv|telly|monitor/.test(id)) { noise(0.3, 0.1 * v, 5200, 0.04, 0.4); blip(15600 / 8, 0.25, "square", 0.012 * v, undefined, 0.04); noise(0.07, 0.12 * v, 500, 0, 0.8); return true; } // a burst of static
+    if (/duck/.test(id)) { blip(1300, 0.09, "square", 0.08 * v + 0.02, 1900); blip(1600, 0.14, "square", 0.06 * v, 900, 0.09); return true; } // squeak squeak
+    if (/tool_?chest|toolbox|box_of_(screws|hinges)/.test(id)) { for (let i = 0; i < 6; i++) blip(1400 + Math.random() * 1800, 0.04, "triangle", 0.03 * v, undefined, i * 0.035 + Math.random() * 0.02); noise(0.1, 0.1 * v, 700, 0, 0.8); return true; } // a rattle of tools
+    if (/toilet|sink|basin/.test(id)) { blip(310, 0.3, "sine", 0.12 * v, 290); blip(820, 0.2, "sine", 0.05 * v, 800, 0.005); noise(0.04, 0.08 * v, 1500); return true; } // a ceramic clunk
+    if (/washer|washing|dryer|fridge|oven/.test(id)) { blip(70, 0.3, "sine", 0.26 * v, 42); noise(0.16, 0.16 * v, 420, 0, 0.7); blip(230, 0.4, "triangle", 0.05 * v, 215, 0.03); return true; } // a heavy mechanical bang
+    return false;
   },
   /** long cardboard-on-pavement scrape */
   slide() { sweepNoise(0.65, 0.16, 1400, 500); blip(260, 0.12, "triangle", 0.07, 160); },
@@ -279,6 +326,11 @@ export const sfx = {
       case "glass": blip(1800, 0.2, "sine", 0.06 * v + 0.02); noise(0.12, 0.1 * v, 4500, 0, 2); break; // tink/crunch
       case "cardboard": noise(0.09, 0.12 * v + 0.03, 350, 0, 0.7); break; // thump
       case "trash": noise(0.12, 0.12 * v + 0.03, 800, 0, 0.5); blip(1600, 0.05, "square", 0.03 * v, undefined, 0.03); break; // jingle-crunch
+      // A7: four more materials
+      case "wood": blip(210 + Math.random() * 40, 0.09, "sine", 0.11 * v + 0.02, 150); noise(0.035, 0.08 * v, 620, 0, 1.3); break; // a hollow knock
+      case "plastic": for (let i = 0; i < 3; i++) noise(0.025, 0.07 * v, 1900 + Math.random() * 1500, i * 0.03, 2); blip(640, 0.04, "triangle", 0.03 * v); break; // a clatter
+      case "heavy": blip(62, 0.34, "sine", 0.28 * v + 0.04, 38); noise(0.2, 0.16 * v, 260, 0, 0.6); blip(190, 0.3, "triangle", 0.04 * v, 180, 0.02); break; // deep, industrial
+      case "luxury": [1568, 2093, 2637].forEach((f, i) => blip(f, 0.3, "sine", 0.035 * v + 0.012, undefined, i * 0.035)); noise(0.03, 0.05 * v, 5200, 0, 2); break; // it sounds expensive
       default: noise(0.07, 0.1 * v + 0.03, 700, 0, 0.9); blip(160, 0.07, "sine", 0.08 * v);
     }
   },
@@ -680,8 +732,10 @@ export function cityWash(on: boolean): void {
 // A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.
 
 const ARGS: Record<string, unknown[][]> = {
-  step: [["walk"], ["sprint"], ["sneak"]], land: [[4]], throw: [[0.3], [1]],
-  impact: [["wood", 9], ["metal", 9], ["rubber", 9], ["trash", 9], ["glass", 9], ["cardboard", 9]],
+  step: [["walk", "concrete"], ["sprint", "concrete"], ["sneak", "concrete"], ["walk", "asphalt"], ["walk", "grass"], ["walk", "dirt"], ["walk", "gravel"], ["walk", "timber"], ["walk", "tiles"], ["walk", "metal"], ["walk", "carpet"], ["walk", "cardboard"]], land: [[4]], throw: [[0.3], [1]],
+  scrape: [["concrete"], ["timber"], ["tiles"], ["grass"], ["gravel"], ["metal"], ["carpet"]],
+  thing: [["acoustic_guitar", 9], ["crt_tv", 9], ["rubber_duck", 9], ["toolbox", 9], ["golden_toilet", 9], ["washer_drum", 9]],
+  impact: [["wood", 9], ["metal", 9], ["rubber", 9], ["plastic", 9], ["glass", 9], ["cardboard", 9], ["heavy", 9], ["luxury", 9], ["trash", 9]],
   npcVoice: [[1, 1, false], [0.7, 1, true], [1.6, 1, true]], pintResult: [["perfect"]], dartSting: [["BULLSEYE"]],
   smash: [["glass"]], alarm: [["shop"]], riff: [["guitar"], ["piano"], ["keys"], ["drums"], ["harp"], ["marimba"], ["bell"], ["crash"], ["whine"], ["blast"], ["pa"], ["saw"]],
 };

@@ -8,7 +8,9 @@ import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver";
+export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker;
+/** (A3) ten more townspeople, so a group on the pavement is never the same person several times */
+export type Walker = "w0" | "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "w8" | "w9";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
 //  the smile, and the round mouth of a gasp)
 const B = { root: 0, body: 1, head: 2, armL: 3, armR: 4, legL: 5, legR: 6, browL: 7, browR: 8, eyes: 9, smile: 10, gasp: 11 } as const;
@@ -23,6 +25,16 @@ const INK = 0.028;
 
 interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
+  w0: { body: 0xc8503c, legs: 0x2c3550, skin: 0xf2c39a, shoes: 0x2a2018, hat: "beanie", hatCol: 0x2a5aa8, teamBody: false, mask: false },
+  w1: { body: 0x3f6fb5, legs: 0x4a3a2a, skin: 0x8d5a3c, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
+  w2: { body: 0x7a3f8a, legs: 0x2a2a30, skin: 0xe9b48a, shoes: 0x14100c, hat: "cap", hatCol: 0xd9a22e, teamBody: false, mask: false, shades: true },
+  w3: { body: 0xd9a22e, legs: 0x34333b, skin: 0xc98a5a, shoes: 0x5a3a24, hat: "mullet", hatCol: 0x1b1420, teamBody: false, mask: false },
+  w4: { body: 0x2a8a8a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0x2a2028, hat: "flatcap", hatCol: 0x3a3028, teamBody: false, mask: false, tash: true },
+  w5: { body: 0x8a2f3a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "none", hatCol: 0, teamBody: false, mask: false, tash: true },
+  w6: { body: 0x55606e, legs: 0x7a5a3a, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "beanie", hatCol: 0xc8503c, teamBody: false, mask: false },
+  w7: { body: 0xe07a2f, legs: 0x2a3a5a, skin: 0x6e4630, shoes: 0xf4f1ea, hat: "cap", hatCol: 0x1f5a45, teamBody: false, mask: false },
+  w8: { body: 0x4a7a3a, legs: 0x3a3340, skin: 0xeab892, shoes: 0x3a2a20, hat: "mullet", hatCol: 0xb5651d, teamBody: false, mask: false, shades: true },
+  w9: { body: 0x9a8ad0, legs: 0x4a3a2a, skin: 0xd9a07a, shoes: 0x2a2018, hat: "tophat", hatCol: 0x3a2a44, teamBody: false, mask: false },
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
   keeper: { body: 0x2f8f4e, legs: 0x4a3a2a, skin: 0xe9b48a, shoes: 0x2a2018, hat: "flatcap", hatCol: 0x7a6a4a, teamBody: false, mask: false, tash: true },

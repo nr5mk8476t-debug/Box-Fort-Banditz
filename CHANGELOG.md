@@ -2,6 +2,25 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A7 part 1 (2026-12-19): footsteps by surface, the belly slide's own sound, loot that sounds like itself
+
+Blake approved the menu and chose: game sounds next; keep six rounds; a golden toilet built in code; more pedestrian
+variety now.
+- **Feet:** ten surfaces (`sim/surface.ts`, from the map's own plan): concrete, tarmac, grass, dirt, gravel, boards,
+  tiles, steel, carpet, cardboard. You now hear OTHER players' feet and slides, and a cop's boots when he is running
+  you down, from their side.
+- **The belly slide:** a dive whoosh, the belly landing, a scrape that depends on the floor for as long as it lasts,
+  a grunt getting up; one slide in twelve squeaks.
+- **Loot:** wood, plastic, heavy and "expensive" impacts added; a guitar, a telly, a rubber duck, a toolbox, a toilet
+  and a washing machine each make their own noise. A banana peel has a slip; the rubber chicken squeaks; one
+  knock-out in eight goes BOING.
+- **THE GOLDEN TOILET** is real loot (a rare find at RIVET HARDWARE, $900, a stand-in model built in code) and is what
+  the cop chases on the menu. **Pedestrians** have sixteen looks, not six.
+- Tests: `rb:typecheck` clean; `rb:test` 129 (yard) and 211 (city) pass, 0 fail; `tests/rb-sound.mjs` ALL OK twice
+  (footsteps measured: grass, gravel and tarmac brighter than concrete, tiles sharper than boards);
+  `tests/rb-e2e.mjs` 64 of 64 at normal speed. Not run: the e2e at 110 ms, the menu test.
+- Blake, on hearing the code-made sounds: "the sounds arnt that great". Next: real audio files (below).
+
 ## A3 (2026-12-19): THE SIGNPOST main menu over the living city
 
 Blake's picks (menu A, logo 1 with logo 4 as the icon), built. Everything, with the measurements:

@@ -33,7 +33,7 @@ export const TABLES: Record<string, [string, number][]> = {
   trophy: [["silver_spanner", 50], ["platinum_spanner", 30], ["golden_spanner", 15], ["diamond_spanner", 5]],
 };
 /** a shop's hidden treasure: a LEGENDARY roll in any of its departments gives one of these ("somebody put it back on the wrong shelf") */
-export const WILD: Record<string, string[]> = { rivet: ["golden_plunger"] };
+export const WILD: Record<string, string[]> = { rivet: ["golden_plunger", "golden_toilet"] };
 
 /** which rarity a roll of 0..1 lands on, for a shop of this class */
 export function rollRarity(cls: ShopClass, r: number): Rarity {

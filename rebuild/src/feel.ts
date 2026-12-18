@@ -66,7 +66,10 @@ export class Feel {
   addTrauma(t: number) { this.trauma = Math.min(1, this.trauma + t); }
 
   /** A dive or a flop begins: the view pitches forward as you commit to it. A wall bonk: stars. */
-  dive(flop: boolean) { this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
+  /** (A7) what you are standing on: main.ts sets it each step, from the map */
+  surface = "concrete";
+  private scrapeT = 0; private slides = 0;
+  dive(flop: boolean) { sfx.diveWhoosh(); this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
   bonk() { this.lastPose = "stumble"; sfx.bonk(); sfx.tumble(); this.addTrauma(0.75); this.nod.kick(3.2); this.camDip.kick(-1.1); }
   /** your punch going out (`side`: which fist), your punch landing, a throw leaving, something hitting YOU */
   punchOut(side: number) { sfx.punchWhoosh(); this.twist.kick(-side * 0.9); this.nod.kick(-0.5); }
@@ -78,7 +81,10 @@ export class Feel {
   step(s: MoveState) {
     const pose = movePose(s), last = this.lastPose;
     if (pose !== last) {
-      if (pose === "slide") { sfx.slide(); this.addTrauma(0.2); this.handDip.kick(-0.4); }
+      // (A7) the slide: the belly lands, then it scrapes for as long as it lasts (below); one in twelve squeaks
+      if (pose === "slide") { sfx.belly(); if (++this.slides % 12 === 7) sfx.squeakSlide(); this.scrapeT = 0; this.addTrauma(0.2); this.handDip.kick(-0.4); }
+      if (this.lastPose === "slide" && pose !== "knocked" && pose !== "stumble") sfx.getUp(this.voicePitch);
+      if (this.lastPose === "knocked") sfx.getUp(this.voicePitch);
       if (pose === "dodge") { sfx.dodge(); this.addTrauma(0.15); }
       if (pose === "mantle") sfx.mantle(this.voicePitch);
       if (pose === "stumble") { sfx.stumble(); this.addTrauma(0.6); }
@@ -101,8 +107,9 @@ export class Feel {
     if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked") {
       this.stepDist += hs * SIM_DT;
       const kind = s.crouching ? "sneak" : pose === "sprint" ? "sprint" : "walk";
-      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind); }
+      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface); }
     }
+    if (pose === "slide" && s.grounded && (this.scrapeT -= SIM_DT) <= 0) { this.scrapeT = 0.11; sfx.scrape(this.surface, hs); }
   }
 
   /** Once a drawn frame. `strafe` is the A/D axis; `thirdPerson` = the pratfall cam has the camera (no lying back). */
