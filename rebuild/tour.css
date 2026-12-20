@@ -1,0 +1,31 @@
+#title .lab-ticket{position:absolute;right:4%;bottom:11%;width:clamp(240px,25vw,400px);padding:16px 12px 15px 0;background:repeating-linear-gradient(0deg,#0000 0 19px,#237e7e26 19px 20px),repeating-linear-gradient(90deg,#0000 0 19px,#237e7e26 19px 20px),#7ae1ce;transform:rotate(-4deg);border:4px solid #20162a;box-shadow:6px 7px #20162a;border-radius:6px;text-align:center;color:#21172a;transition:transform .15s}
+#title .lab-ticket:is(:hover,:focus-visible){transform:rotate(1deg) scale(1.05)}
+#title .lab-ticket svg{width:39%;position:absolute;left:-5%;top:9%;transform:rotate(-10deg);filter:drop-shadow(3px 4px #21172a44)}
+#title .lab-ticket :is(b,span,small,strong){display:block;margin-left:33%;padding:0;line-height:1.15}
+#title .lab-ticket small{font:900 13px Nunito,sans-serif;letter-spacing:2px}
+#title .lab-ticket b{font:clamp(19px,2vw,32px) Bungee,Impact,sans-serif;line-height:1.2}
+#title .lab-ticket span{font:900 clamp(13px,1.12vw,17px) Nunito,sans-serif}
+#title .lab-ticket strong{background:#ffce3c;border:3px solid;border-radius:5px;font:16px Bungee,Impact,sans-serif;margin-top:7px;box-shadow:2px 3px #21172a}
+#title .lab-ticket .t1{width:33%;height:21px;top:-11px;left:21%}
+#title .mm.carded .lab-ticket{display:none}
+#old-link,body.overview #hud{display:none!important}
+#fort-tour{position:fixed;inset:0;z-index:32;pointer-events:none;font:900 16px Nunito,Arial,sans-serif;text-align:center;color:#21172a}
+#fort-tour section,#fort-tour header{position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:6px}
+#fort-tour header{top:15px}
+#fort-tour section{bottom:3%;background:#21172a;border-radius:12px;flex-direction:column;padding:8px;box-shadow:0 5px #10081388;gap:2px}
+#fort-tour strong{font:clamp(15px,2.4vw,23px) Bungee,Impact,sans-serif;line-height:1.15;color:#ffcc35}
+#fort-tour small{color:#fff;font-size:clamp(11px,1.5vw,14px)}
+#fort-tour nav{display:flex;gap:4px;margin-top:5px}
+#fort-tour a,#fort-tour button{font:inherit;color:#21172a;background:white;border:0;border-radius:6px;min-width:clamp(28px,7vw,44px);padding:6px 5px;cursor:pointer;text-decoration:none;flex:1}
+#fort-tour header :is(a,button){padding:6px 12px;border:3px solid;box-shadow:2px 3px #21172a}
+#fort-tour button[aria-pressed=true],#fort-tour :is(a,button):hover{background:#ffcc35;transform:rotate(-4deg)}
+#fort-tour nav button:last-child{background:#7de7bb;padding-inline:13px}
+#fort-tour header{left:14px;transform:none}
+#fort-tour header :is(button,a),#fort-tour nav button:last-child{flex:0 0 auto;min-width:max-content}
+#fort-tour nav button{min-width:clamp(26px,7vw,44px)}
+#fort-tour section{max-width:97vw}
+#fort-tour small{white-space:normal}
+@media(max-width:460px){#fort-tour nav button:last-child{padding-inline:7px}#fort-tour section{font-size:14px}}
+body:not(.overview) #fort-tour :is(header,section){display:none}
+body:not(.overview) #fort-tour:after{content:"V  /  Fort overview";position:absolute;top:9%;left:50%;transform:translateX(-50%);background:#21172a;color:white;padding:6px 12px;border-radius:8px}
+@media(max-height:510px){#fort-tour small{display:none}#fort-tour section{zoom:.8}#fort-tour header{top:4px;zoom:.8}#title .lab-ticket{zoom:.8}}

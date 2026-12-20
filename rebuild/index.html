@@ -3,14 +3,76 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Box Fort Banditz</title>
+<title>Box Fort Banditz · Trashington</title>
+<link rel="stylesheet" href="./tour.css">
+<script>
+const launch=new URL(location.href);
+if(!launch.searchParams.has("map"))launch.searchParams.set("map","city");
+if(launch.searchParams.has("tour")){
+  for(const [k,v] of Object.entries({solo:1,map:"city",bots:0,rounds:0})) launch.searchParams.set(k,v);
+}
+history.replaceState(null,"",launch);
+</script>
 <meta name="description" content="A chaotic 3D multiplayer party game about building a ridiculous cardboard empire in the city of Trashington." />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23ffc83a' stroke='%231b1420' stroke-width='5'/><path d='M22 19 L20 9 L27 14 L32 7 L37 14 L44 9 L42 19 Z' fill='%23ffc83a' stroke='%231b1420' stroke-width='3' stroke-linejoin='round'/><path d='M14 24 L50 24 L48 52 L16 52 Z' fill='%23c9955b' stroke='%231b1420' stroke-width='4' stroke-linejoin='round'/><rect x='28' y='24' width='8' height='28' fill='%23eedea0'/><path d='M13 30 Q32 26 51 30 L50 40 Q32 37 14 40 Z' fill='%231b1420'/><circle cx='24' cy='35' r='4' fill='white'/><circle cx='40' cy='35' r='4' fill='white'/><path d='M24 45 Q32 50 41 44' fill='none' stroke='%231b1420' stroke-width='3' stroke-linecap='round'/></svg>" /><path d='M8 18 L20 6 L44 6 L56 18' fill='%23a8743f' stroke='%231b1420' stroke-width='5'/></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23ffc83a' stroke='%231b1420' stroke-width='5'/><path d='M22 19 L20 9 L27 14 L32 7 L37 14 L44 9 L42 19 Z' fill='%23ffc83a' stroke='%231b1420' stroke-width='3' stroke-linejoin='round'/><path d='M14 24 L50 24 L48 52 L16 52 Z' fill='%23c9955b' stroke='%231b1420' stroke-width='4' stroke-linejoin='round'/><rect x='28' y='24' width='8' height='28' fill='%23eedea0'/><path d='M13 30 Q32 26 51 30 L50 40 Q32 37 14 40 Z' fill='%231b1420'/><circle cx='24' cy='35' r='4' fill='white'/><circle cx='40' cy='35' r='4' fill='white'/><path d='M24 45 Q32 50 41 44' fill='none' stroke='%231b1420' stroke-width='3' stroke-linecap='round'/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
+<style>
+#boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#473051,#19131f 75%);color:#fff5cd;display:grid;place-content:center;text-align:center;font:900 16px system-ui;padding:20px}
+#boot strong,#boot button{background:#ffca39;color:#1c1222;border:4px solid;border-radius:10px;transform:rotate(-2deg);padding:8px 18px;box-shadow:5px 5px #110c16;font:1000 clamp(20px,5vw,34px) "Bungee",system-ui}
+#boot svg{width:min(330px,70vw);margin:auto;max-height:43vh}
+#boot p{max-width:430px;margin:22px auto;min-height:3em}
+#boot button{cursor:pointer;margin:auto;font-size:18px}
+@media(prefers-reduced-motion:no-preference){
+#boot .run{animation:run .23s infinite alternate ease-in-out}
+#boot .stack{animation:wobble .46s infinite alternate ease-in-out;transform-origin:149px 100px}
+#boot .shoe{animation:stride .23s infinite alternate ease-in-out;transform-origin:167px 139px}
+#boot .drop{animation:drop 1.35s infinite linear;transform-origin:110px 73px}
+@keyframes run{to{transform:translateY(-6px)}}@keyframes wobble{from{transform:rotate(-10deg)}to{transform:rotate(7deg)}}
+@keyframes stride{from{transform:rotate(-51deg)}to{transform:rotate(50deg)}}@keyframes drop{70%,100%{transform:translate(-105px,96px) rotate(-300deg);opacity:0}}}
+</style>
+<div id="boot" role="status">
+<svg viewBox="0 0 320 200" fill="#ffc046" stroke="#150f1c" stroke-width="5" stroke-linejoin="round" aria-hidden="true">
+<ellipse cx="168" cy="181" rx="102" ry="7" fill="#150f1c"/>
+<path d="M55 120h51m-77 18h65m-20 17h39" stroke="#ffeac2" stroke-linecap="round"/>
+<g class="run">
+<path class="shoe" fill="#57dbe0" d="M160 137h14v25q15 0 14 14h-28z"/>
+<path class="shoe" style="animation-direction:alternate-reverse" fill="#fc674e" d="M160 137h14v25q15 0 14 14h-28z"/>
+<rect x="115" y="86" width="55" height="59" rx="11" fill="#b37242"/>
+<g class="stack"><path d="M107 50h62v42h-62z" fill="#e59955"/><path d="M132 51h14v20h-14" fill="#fff4be" stroke-width="2"/>
+<rect x="116" y="23" width="50" height="28" rx="6" fill="#ef5480"/><circle cx="130" cy="37" r="7"/><circle cx="153" cy="37" r="7"/><path d="M125 23l-13 -13"/>
+<path class="drop" d="M98 70l13 -9 9 15 -13 8z" fill="#6edccf"/></g>
+<path fill="#fa5743" d="M145 146q-1 -72 47 -70 43 1 22 45l-24 33z"/>
+<path d="M165 98q22 -9 55 0l-4 18-51 1z" fill="#17101d"/>
+<g fill="white" stroke-width="2"><ellipse cx="190" cy="107" rx="6" ry="8"/><ellipse cx="208" cy="107" rx="5" ry="8"/></g>
+<path d="M182 127q12 9 19 -1" fill="none"/><circle cx="151" cy="128" r="14"/><circle cx="225" cy="128" r="13"/></g></svg>
+<strong>PACKING TRASHINGTON…</strong>
+<p>Press E to pick up outlined loot. Clicking is for punching.</p>
+<button hidden onclick="location.reload()">RETRY</button>
+</div>
+<script>
+(()=>{
+ const boot=document.getElementById("boot"), tip=boot.querySelector("p");
+ const tips=[tip.textContent,"A washing machine is technically a ranged weapon.","Sprint and press C to belly slide.","If it fits in a pocket, it's probably a very small fridge."];
+ let n=0;
+ const timer=setInterval(()=>tip.textContent=tips[++n%tips.length],3500);
+ function fail(e){
+   if(e.type==="error" && e.target!==window && e.target.tagName!=="SCRIPT")return;
+   clearInterval(timer);
+   boot.querySelector("strong").textContent="BOX FELL APART!";
+   tip.textContent="Trashington couldn't start. Check your connection and try again.";
+   boot.querySelector("button").hidden=false;
+ }
+ function done(){
+   clearInterval(timer);window.removeEventListener("error",fail,true);window.removeEventListener("unhandledrejection",fail);boot.remove();
+ }
+ window.addEventListener("error",fail,true);window.addEventListener("unhandledrejection",fail);
+ window.addEventListener("banditz-ready",done,{once:true});
+})();
+</script>
 <canvas id="view" tabindex="0" aria-label="Box Fort Banditz game view"></canvas>
 
 <!-- TITLE (A3: THE SIGNPOST) -->
@@ -104,18 +166,29 @@
       <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
 
-    <button id="mm-note" class="mm-note" data-card="card-new" aria-label="What's new: matches can be won">
+    <button id="mm-note" class="mm-note lab-ticket" aria-label="Test Yard, try the six forts">
       <i class="tape t1"></i>
-      <b>WHAT'S NEW</b>
-      <span>Matches can be WON now. Six rounds, richest bandit takes it.</span>
-      <em class="stamp">HOT</em>
+      <svg viewBox="0 0 120 125" aria-hidden="true" stroke="#21172a" stroke-width="5" stroke-linejoin="round">
+        <path fill="#fac337" d="M40 40 32 10 51 24 64 3 73 25 94 14 84 43Z"/>
+        <path fill="#c98750" d="M7 57 63 43 112 53 108 105 58 121 10 105Z"/>
+        <path fill="#efb871" d="M7 57 58 69 112 53 109 70 58 88 8 74Z"/>
+        <path fill="#ffdf97" d="M7 57 23 38 63 43 58 69Z"/>
+        <path fill="#efa960" d="M58 69 63 43 94 34 112 53Z"/>
+        <path fill="#21172a" d="M21 62 85 55 92 78 30 87Z"/>
+        <ellipse fill="white" cx="45" cy="73" rx="7" ry="9" stroke="none"/><ellipse fill="white" cx="71" cy="70" rx="7" ry="9" stroke="none"/>
+        <path fill="none" d="M42 93Q62 112 79 89M88 92l-9-6"/>
+      </svg>
+      <small>BANDIT R&amp;D</small>
+      <b>TEST YARD</b>
+      <span>Fort Frenzy · 6 builds</span>
+      <strong>TRY IT OUT</strong>
     </button>
     <p id="err" class="status mm-status" role="status" aria-live="polite"></p>
   </div>
   <div class="title-footer">
     <span class="badge">TRASHINGTON</span> <span id="build"></span>
     <span id="sound-hint" class="sound-hint">Click anywhere to turn the sound on</span>
-    <a id="old-link" href="../">play the old game</a>
+    <a id="old-link" href="?tour">Test Yard</a>
   </div>
 </section>
 

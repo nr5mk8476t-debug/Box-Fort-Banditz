@@ -45,6 +45,7 @@ import "./ui.css";
 declare const __BFB_BUILD__: string;
 const q = new URLSearchParams(location.search);
 const $ = (id: string) => document.getElementById(id)!;
+const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
 const SHOT = q.has("shot");
 const LAG = TEST ? (Number(q.get("lag")) || 0) / 2 : 0; // each end delays what it sends by half the round trip
@@ -52,7 +53,25 @@ if (q.has("night")) settings.night = q.get("night") !== "0"; // (a link can ask 
 /** the numbers (F3): off unless you ask, as in the old game */
 let overlay = q.has("hud") ? q.get("hud") === "1" : settings.showFps;
 installAudioUnlock();
+import { nearBoxes, footSd } from "../../shared/src/arena.js";
 const arena = yardArena();
+let jumpHint = false;
+// Use the same nearby solids as movement. Ignore floors and walls behind the player.
+function checkClearance(eye: Eye | null) {
+  jumpHint = false;
+  view.proximity = 0;
+  if (!eye) return;
+  const {x, y, z, yaw} = eye, dx = Math.sin(yaw), dz = Math.cos(yaw);
+  for (const b of nearBoxes(arena, x, z, 1.5)) {
+    const top = b.y + b.h / 2 - y;
+    if (top < 0.24 || b.y - b.h / 2 > y + 2.1) continue;
+    const {d, nx, nz} = footSd(b, x, z);
+    if (d > 1.4 || nx * dx + nz * dz > 0.42) continue;
+    if (top < 1.03 && d < 0.68 && nx * dx + nz * dz < -0.7 && keys.has("KeyW")) jumpHint = true;
+    if (top >= 0.65 || eye.pitch < -0.35 || eye.sliding)
+      view.proximity = Math.max(view.proximity, Math.min(1, (1.4 - d) / 0.88));
+  }
+}
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
@@ -128,6 +147,7 @@ function startHosting(online: boolean): Promise<void> {
   hostTick = tick;
   if (!MANUAL) backgroundTimer(1000 / 60, () => {
     const now = performance.now();
+    if (paused && mode === "solo") { last = now; acc = 0; return; }
     acc = Math.min(acc + (now - last), 250); last = now;
     while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
   });
@@ -188,20 +208,34 @@ let drive: Partial<RawInput> | null = null; // tests steer with this instead of 
 const canvas = view.renderer.domElement;
 const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
+let dragLook = false, captureRequest = 0;
+function fallbackLook(request: number) {
+  if (request !== captureRequest || locked() || paused || dragLook || !playing() || ended || spectate || TEST) return;
+  dragLook = true;
+  toast("Hold right click and drag to look. Left click to punch. Esc for menu.", "#ffcf3a");
+}
+document.addEventListener("pointerlockerror", () => fallbackLook(captureRequest));
 function grabMouse() {
+  if (tour && spectate) return;
   if (TEST) return;
-  // (a browser refuses for about a second after ESC: the pause card comes back, so you are never left without the mouse)
-  const refused = () => { if (playing() && !ended) pause(true); };
+  if (locked() || paused) return;
+  canvas.focus({preventScroll:true});
+  const request = ++captureRequest;
+  const refused = () => fallbackLook(request);
+  setTimeout(refused, 650);
   try { (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(refused); } catch { refused(); }
 }
 function pause(on: boolean) {
+  if (on) { ++captureRequest; dragLook = false; }
   paused = on;
+  if (!on) lastT = clockNow();
+  $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
   if (on) { keys.clear(); endCharge(false); }
   $("pause").classList.toggle("hidden", !on);
-  $("pause-note").textContent = mode === "solo" ? "Nobody else is here: take your time." : "The game keeps running for everyone else.";
+  $("pause-note").textContent = mode === "solo" ? "Clock stopped. Even the getaway driver is on break." : "The game keeps running for everyone else.";
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
-canvas.addEventListener("click", () => { if (playing() && !paused) grabMouse(); });
+canvas.addEventListener("click", () => { if (playing() && !paused && !dragLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 // F: the same throw, and with empty hands it throws the last thing you pocketed. G still just puts a thing down.
@@ -227,16 +261,21 @@ function punchNow() {
   return true;
 }
 canvas.addEventListener("mousedown", (e) => {
-  if (e.button !== 0 || !playing() || paused || !locked() || !session) return;
+  if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !dragLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   { const w = heldTrick(); if (w && (w.id === "chicken" || w.id === "horn")) { session.sendAct("use", yaw); return; } } // (a chicken or a horn: the click IS its one use)
   if (session.inv.held) startCharge("mouse"); else punchNow();
 });
 addEventListener("mouseup", (e) => { if (e.button === 0 && chargeBy === "mouse") endCharge(true); });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-document.addEventListener("pointerlockchange", () => { if (locked()) pause(false); else if (playing() && !TEST && !ended) pause(true); });
+document.addEventListener("pointerlockchange", () => {
+  if (locked()) {
+    if (paused || spectate) { document.exitPointerLock(); return; }
+    dragLook = false;
+  } else if (playing() && !TEST && !ended && !spectate && !dragLook) pause(true);
+});
 addEventListener("mousemove", (e) => {
-  if (!locked()) return;
+  if (paused || spectate || (!locked() && !(dragLook && (e.buttons & 2)))) return;
   if (lockUi.open) { lockUi.mouse(e.movementX, e.movementY); return; } // (picking the cell's lock: the mouse moves the pick, not your head)
   // (a browser sometimes reports one huge jump as the mouse is captured: drop it, as the old game does)
   const dx = Math.abs(e.movementX) > 400 ? 0 : e.movementX, dy = Math.abs(e.movementY) > 400 ? 0 : e.movementY;
@@ -278,7 +317,15 @@ addEventListener("keydown", (e) => {
   else if (e.code === "KeyV") { view.conesShown = !view.conesShown; toast(`What the shop staff can see: ${view.conesShown ? "shown" : "hidden"}`); }
 });
 addEventListener("keyup", (e) => { keys.delete(e.code); if (e.code === "KeyF" && chargeBy === "key") endCharge(true); });
-addEventListener("blur", () => { keys.clear(); endCharge(false); });
+function lostFocus() {
+  keys.clear(); endCharge(false);
+  if (!TEST && playing() && !paused && !ended && !spectate && session?.status === "live") {
+    pause(true);
+    if (locked()) document.exitPointerLock();
+  }
+}
+addEventListener("blur", lostFocus);
+document.addEventListener("visibilitychange", () => { if (document.hidden) lostFocus(); });
 addEventListener("pagehide", () => listening?.close()); // (a joiner says nothing: their seat is held, so a reload gets it back)
 
 function readInput(): RawInput {
@@ -327,7 +374,7 @@ function target(): Target {
     const K = LOOT[it.kind], ty = reachPoint(it.kind, it.y), vx = it.x - s.me.x, vy = ty - ey, vz = it.z - s.me.z, along = vx * fx + vy * fy + vz * fz;
     const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2));
     const aimed = along > 0 && off <= fat + 0.1;
-    if (!aimed && along < 0 && dist > 0.7) continue; // (behind you)
+    if (!aimed && (along <= 0 || off > Math.max(fat + 0.16, along * 0.65))) continue; // no stray grabs behind or beside the player
     const d = aimed ? off - 10 : dist; // (anything under the crosshair beats everything that isn't)
     const fits = can(it.kind);
     if (d >= (fits ? bd : nd)) continue;
@@ -418,7 +465,8 @@ const cartDraw: Record<number, { x: number; y: number; z: number; yaw: number; t
 function interact() {
   if (jailLeft() > 0) { if (!lockUi.open) session!.act("pickStart"); return; }
   const t = target();
-  if (t?.k === "grab") session!.act("grab", t.item);
+  if (!t && view.proximity > 0.12) { toast("Aim at outlined loot and press E to pick it up."); return; }
+  if (t?.k === "grab" && !session!.pendingGrab) session!.act("grab", t.item);
   else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell") session!.act("sell");
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
@@ -797,11 +845,15 @@ function hud(now: number) {
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
-  let prompt = "";
+  if (live) {
+    const hint = dragLook ? "RIGHT DRAG look / " + HELP : HELP;
+    if ($("help").textContent !== hint) $("help").textContent = hint;
+  }
+  let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
   if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
-    else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "Take") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
+    else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "PICK UP") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
     else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
@@ -821,7 +873,7 @@ function hud(now: number) {
       : n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
       : n.how === "push" ? key("R", n.t.id === CHEST_ID ? "push the tool chest" : "push the trolley") : n.how === "stow" ? key("R", n.t.id === CHEST_ID ? "put it on the tool chest" : "put it in the trolley") : "That won't fit in the trolley";
       prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? (fk ? `<small>W and S drive &middot; the mouse or A and D steer &middot; ${key("E", "on loot loads it")} &middot; ${key("E", "on your fort's mat banks the lot")}</small>` : `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>`) : ""); } }
-  $("prompt").innerHTML = prompt;
+  if (prompt !== lastPrompt) { $("prompt").innerHTML = prompt; lastPrompt = prompt; }
   const b = $("banner");
   const msg = ended || (reconnecting ? "Connection lost. Getting your seat back..." : s && s.status === "hello" && mode !== "menu" ? "Joining..." : "");
   b.style.display = msg ? "block" : "none"; b.textContent = msg;
@@ -842,6 +894,7 @@ function vitals() {
 // ------------------------------------------------------------------------------------------------ the frame
 const feel = new Feel();
 let chargeShown = -2;
+let lastPrompt = "";
 let lastT = clockNow(), acc = 0;
 const players: DrawPlayer[] = [], items: DrawItem[] = [];
 /** (RB22.6) which way the forklift's wheel had you pointing last frame (null: you aren't driving) */
@@ -851,7 +904,7 @@ const forkSnd = { x: 0, z: 0, v: 0, chug: 0, beep: 0 };
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
 const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
-const CYCLE = MAP === "city" && !q.has("night");
+const CYCLE = !tour && MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
 const walkers = new Crowd();
@@ -910,6 +963,7 @@ function frame(now: number) {
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
+  if (paused && mode === "solo") return;
   const t0 = performance.now();
   if (mode === "shot") { showcase(dt); jsMs += (performance.now() - t0 - jsMs) * 0.1; hud(now); return; }
   const s = session;
@@ -1028,6 +1082,67 @@ function frame(now: number) {
       for (const c of sh.lay.crates) flying.push(c);
     });
     if (flying.length || cratesUp) { view.drawCrates(flying); cratesUp = flying.length > 0; flying.length = 0; }
+    if(tour && host && session && host.sim.players.has(session.slot) && mode==="solo" && !document.getElementById("fort-tour")) {
+      const slot=session.slot, frame=FORT_AT[slot];
+      const panel=document.createElement("div");
+      panel.id="fort-tour";
+      const labs = [
+        ["Pizza rat penthouse","Open plot"],
+        ["Beach bum bungalow","Open plot"],
+        ["Pigeon patrol","Walk-in lodge"],
+        ["Heavy metal muncher","Walk-in factory"],
+        ["Quackingham Palace","Walk-in castle"],
+        ["Mayor of the cardboard jungle","Walk-in city hall"]
+      ];
+      panel.innerHTML='<header><a href="?map=city">Menu</a><button id="sun">Night</button><button id="angle">Side view</button></header><section><small></small><strong></strong><nav>'+labs.map((_,i)=>'<button aria-label="Level '+(i+1)+'">'+(i+1)+'</button>').join('')+'<button>Explore</button></nav></section>';
+      document.body.appendChild(panel);
+      const buttons=panel.querySelectorAll<HTMLButtonElement>("nav button");
+      let level=1, side=false;
+      function overview(){
+        const d=[0,7.6,9,14.5,18,22,27][level];
+        const [cx,cz]=frame.at((side?.76:level===1?.18:level===3?-.52:-.29)*d,side?d*.77:d);
+        const [tx,tz]=frame.at(0,.4);
+        const h=[0,1.05,1.24,2.48,2.65,4.12,5.8][level];
+        spectate=[cx,d*.48,cz,tx,h,tz,Math.max(level>=5?54:49,Math.min(100,72/view.camera.aspect))];
+        if(locked()) document.exitPointerLock();
+        document.body.classList.add("overview");
+      }
+      function show(n:number){
+        const sim=host?.sim, player=sim?.players.get(slot);
+        if(!player || !sim || mode!=="solo")return;
+        level=n;
+        const [x,z]=frame.at(0,6.8);
+        Object.assign(player.move,{x,z,y:0,vx:0,vy:0,vz:0});
+        yaw=frame.yaw+Math.PI; pitch=.08; yawSet=true;
+        if(sim.fortLv[slot]!==n) sim.setFort(slot,n);
+        overview();
+        panel.querySelector("small")!.textContent="LV "+n+"  /  "+labs[n-1][1]+"  /  "+labs[n-1][0];
+        panel.querySelector("strong")!.textContent=FORT_NAMES[n];
+        buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===n-1)));
+        buttons[6].textContent=n<3?"Explore":"Walk in";
+      }
+      function toggle(){
+        if (!spectate) return show(level);
+        spectate=null;
+        document.body.classList.remove("overview");
+        grabMouse();
+      }
+      buttons.forEach((b,i)=>b.onclick=()=>{b.blur();i===6?toggle():show(i+1)});
+      $("sun").onclick=()=>{view.setNight(!view.night);$("sun").textContent=view.night?"Day":"Night"};
+      $("sun").textContent=view.night?"Day":"Night";
+      $("angle").onclick=()=>{side=!side;overview();$("angle").textContent=side?"Front view":"Side view"};
+      window.addEventListener("resize",()=>{if(spectate)overview()});
+      window.addEventListener("keydown",e=>{
+        if(mode!=="solo"||paused||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+        if (/^[1-6]$/.test(e.key))show(Number(e.key));
+        else if (e.code==="KeyV")toggle();
+        else if (!spectate) return;
+        else if (["Tab","Enter","Space"].includes(e.code)){e.stopImmediatePropagation();return;}
+        else if(e.code==="Escape"){location.search="?map=city";return}
+        e.preventDefault();e.stopImmediatePropagation();
+      },true);
+      show(1);
+    }
     if (fortWant && host && host.sim.players.size) { const w = fortWant; fortWant = 0; YARD.forts.forEach((_f, slot) => host!.sim.setFort(slot, w === 9 ? [2, 4, 5, 6][slot] : w)); }
   }
   if (session && wantedAt) { // the MOST WANTED board in the police station's reception
@@ -1140,6 +1255,7 @@ function frame(now: number) {
     }
   }
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
+  checkClearance(eye);
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
@@ -1192,7 +1308,7 @@ function showcase(dt: number) {
 
 // ------------------------------------------------------------------------------------------------ boot
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
-const HELP = "CLICK punch / hold CLICK throw / SHIFT+C belly slide / ESC menu and all the controls";
+const HELP = "E pick up / CLICK punch / hold CLICK throw / SHIFT+C slide / ESC menu";
 function begin(m: typeof mode) {
   mode = m;
   show("title", false); show("loading", false);
@@ -1202,10 +1318,9 @@ function begin(m: typeof mode) {
   show("hud", m !== "shot");
   $("help").textContent = m === "shot" ? "" : HELP;
   $("lp-title").textContent = (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
-  if (m === "shot" || TEST) return;
+  if (m === "shot" || TEST || tour) return;
   sfx.join();
   grabMouse();
-  setTimeout(() => { if (!locked() && playing() && !ended) pause(true); }, 500);
 }
 function closeCards() { show("settings", false); show("how", false); }
 
@@ -1238,7 +1353,9 @@ function wireUi() {
   $("btn-how").onclick = $("btn-pause-how").onclick = open("how");
   $("btn-settings-close").onclick = close("settings");
   $("btn-how-close").onclick = close("how");
-  $("btn-resume").onclick = () => { pause(false); grabMouse(); };
+  const resume = () => { if (paused) { pause(false); grabMouse(); } };
+  $("btn-resume").onclick = resume;
+  $("pause").addEventListener("click", e => { if (e.target === $("pause")) resume(); });
   $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
   const copy = () => {
     const link = `${location.origin}${location.pathname}?room=${roomCode}`;
@@ -1265,6 +1382,7 @@ function menu() {
     menuScene.onHit = () => { if (settings.reducedMotion) return; logo.classList.remove("wobble"); void logo.offsetWidth; logo.classList.add("wobble"); };
     menuScene.onCut = (on) => fade.classList.toggle("on", on && !settings.reducedMotion);
   }
+  $("mm-note").onclick=()=>{ location.search="?tour"; };
   // ---- the signs and the cards they open
   const cards = [...document.querySelectorAll<HTMLElement>(".mcard")], signs = [...document.querySelectorAll<HTMLButtonElement>("#main-menu .sign")];
   let lastHover = 0;
@@ -1331,6 +1449,7 @@ else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => 
 else if (q.has("sounds")) soundTest();
 else menu();
 if (!MANUAL) requestAnimationFrame(frame);
+window.dispatchEvent(new Event("banditz-ready"));
 
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {

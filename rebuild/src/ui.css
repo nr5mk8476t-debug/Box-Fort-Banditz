@@ -342,3 +342,17 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 
 .mm.carded .mm-scrawl { display: none; }
 .st-list button.rec { border-color: #1f7f3a; box-shadow: 3px 4px 0 #1f7f3a; background: #d9f2c8; }
+
+.controls-hint { background: #1b1420e6; color: #fff5ce; padding: 3px 9px; border-radius: 6px; opacity: 1; }
+@media (max-width: 660px) { .controls-hint { white-space: normal; width: 94%; font-size: 11px; bottom: 1px; } }
+.lootcard .lc-act { border-top: 1px solid #fff4; padding-top: 5px; color: #fff5ce; }
+.lootcard .lc-act kbd { color: #19121f; background: #ffda4b; }
+@media (max-height: 680px) and (min-width: 620px) {
+  .prompt:has(.lootcard) { left: auto; right: 2vw; top: 50%; transform: translateY(-50%); max-width: 43vw; }
+  .lootcard { min-width: min(230px, 36vw); padding: 7px 10px; }
+}
+@media (max-width: 619px) {
+  .prompt:has(.lootcard) { width: 94vw; top: auto; bottom: 103px; }
+  .lootcard { padding: 4px 8px; }
+  .lootcard .lc-name, .lootcard .lc-rare, .lootcard .lc-row { display: inline-block; margin-right: 6px; font-size: 12px; }
+}

@@ -120,6 +120,8 @@ export class View {
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
   private hands!: Hands;
+  proximity = 0;
+  private tuck = 0;
   private map = new THREE.Group();
   private meSlot = -1;
   /** impact stars: little bits that fly out of a punch, a bonk or a thrown thing landing (one instanced draw) */
@@ -590,6 +592,12 @@ export class View {
         speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, sliding: !!eye.sliding,
         dip: eye.cam ? eye.cam.hands : 0, k: this.fovK() * 0.8, reduced: !!eye.cam && eye.cam.reduced,
       });
+      // Scale camera-relative depth as well as X/Y to preserve projected glove size.
+      // Collapse quickly on approach, ease back out. No extra render pass or change to hit reach.
+      this.tuck += (this.proximity - this.tuck) * (1 - Math.exp(-dt * (this.proximity > this.tuck ? 30 : 9)));
+      this.hands.mesh.scale.multiplyScalar(1 - 0.68 * this.tuck);
+      this.hands.mesh.position.y = -0.018 * this.tuck;
+      this.hands.mesh.rotation.x = -0.05 * this.tuck;
     }
     // ---- the beans
     const seen = new Set<number>();
