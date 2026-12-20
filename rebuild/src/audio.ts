@@ -1,9 +1,7 @@
-// The old game's sound, carried over as it was (RB4: Blake asked for "the same music"): the bus, the effects and the
-// title tune are client/src/audio.ts's, unchanged; the club, pub and jukebox tunes are left behind until they have a place.
-// All sound is generated in code with the Web Audio API (no audio files, so no licensing issues).
 // Nothing plays until the player interacts with the page: browsers require it, and
 // we never want to blast sound at someone who just opened a link.
 
+import { pickupNotes, enginePitch } from "./mix.js";
 import { settings, onSettingsChange } from "./settings.js";
 
 let ctx: AudioContext | null = null;
@@ -14,7 +12,23 @@ let musicGate: GainNode;
 let sfxBus: GainNode;
 /** A6: seven fixed places between the ears (left .. right); a sound is sent to the nearest, so nothing is made per sound */
 const PANS = 7;
-let panBus: StereoPannerNode[] = [];
+type Lane = "effects" | "voice" | "city" | "score";
+let lanes: Record<Lane,GainNode>;
+let reflection: GainNode;
+let inside = false;
+const routes = new Map<string, AudioNode>();
+let lane: Lane = "effects", occluded = false, behind = false;
+
+function onLane(name:Lane, fn:()=>void) {
+  const old=lane;
+  lane=name;
+  try { fn(); } finally { lane=old; }
+}
+export function setInterior(on:boolean) {
+  if (!ctx || inside===on) return;
+  inside=on;
+  reflection.gain.setTargetAtTime(on ? .14 : 0,ctx.currentTime,.09);
+}
 let earL: AnalyserNode | null = null, earR: AnalyserNode | null = null;
 const EAR_N = 8192, earBuf = new Float32Array(EAR_N);
 let preview: number | null = null;
@@ -30,6 +44,9 @@ function applyVolumes() {
   const t = ctx.currentTime;
   master.gain.setTargetAtTime(preview !== null ? preview : settings.muted ? 0 : settings.masterVolume, t, 0.03);
   musicBus.gain.setTargetAtTime(settings.musicVolume * 0.55, t, 0.03);
+  lanes.city.gain.setTargetAtTime(settings.ambienceVolume,t,.03);
+  lanes.voice.gain.setTargetAtTime(settings.voiceVolume,t,.03);
+  lanes.score.gain.setTargetAtTime(settings.musicVolume,t,.03);
   sfxBus.gain.setTargetAtTime(settings.sfxVolume, t, 0.03);
 }
 
@@ -45,6 +62,13 @@ export function installAudioUnlock(): void {
     master = ctx.createGain();
     musicBus = ctx.createGain();
     sfxBus = ctx.createGain();
+    lanes = {effects:sfxBus,voice:ctx.createGain(),city:ctx.createGain(),score:ctx.createGain()};
+    for (const name of ["voice","city","score"] as const) lanes[name].connect(master);
+    // One short, dark early reflection in shops. No feedback loop.
+    reflection = ctx.createGain(); reflection.gain.value=0;
+    const delay=ctx.createDelay(.1), wall=ctx.createBiquadFilter();
+    delay.delayTime.value=.042; wall.frequency.value=2900;
+    sfxBus.connect(delay).connect(wall).connect(reflection).connect(master);
     // gentle limiter so stacked sounds never clip harshly
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10;
@@ -65,7 +89,6 @@ export function installAudioUnlock(): void {
     const split = ctx.createChannelSplitter(2); ceiling.connect(split);
     earL = ctx.createAnalyser(); earR = ctx.createAnalyser(); earL.fftSize = earR.fftSize = EAR_N;
     split.connect(earL, 0); split.connect(earR, 1);
-    for (let i = 0; i < PANS; i++) { const pn = ctx.createStereoPanner(); pn.pan.value = (i / (PANS - 1)) * 2 - 1; pn.connect(sfxBus); panBus.push(pn); }
     master.gain.value = 0;
     applyVolumes();
     unlocked = true;
@@ -119,17 +142,21 @@ export type Weight = "threat" | "normal" | "ambient";
 const scoreOf = (gain: number, w: Weight) => (w === "threat" ? gain + 0.5 : w === "ambient" ? gain * 0.5 : gain);
 /** Play the sounds `fn` makes from `dx, dz` metres away from a listener facing `yaw`. Returns how loud that is
  *  (0 = too far: `fn` was not run). The place applies ONLY inside `fn`. */
-export function sfxAt(dx: number, dz: number, yaw: number, fn: () => void, weight: Weight = "normal"): number {
+export function sfxAt(dx: number, dz: number, yaw: number, fn: () => void, weight: Weight = "normal", blocked = false): number {
   const g = loudAt(Math.hypot(dx, dz));
   if (g <= HEAR.floor) return 0;
-  sfxPlaced(sideOf(dx, dz, yaw), g, fn, weight);
-  return g;
+  const previous=occluded, lastBehind=behind, volume=g*(blocked ? .46 : 1);
+  occluded=blocked;
+  behind=dx*Math.sin(yaw)+dz*Math.cos(yaw)<-1.5;
+  try { sfxPlaced(sideOf(dx,dz,yaw),volume,fn,weight); }
+  finally { occluded=previous; behind=lastBehind; }
+  return volume;
 }
 /** the same with the side and the loudness given outright (the sound test page; `sfxAt` for the game) */
 export function sfxPlaced(pan: number, gain: number, fn: () => void, weight: Weight = "normal"): void {
   const was = scope;
   scope = { pan: Math.max(-1, Math.min(1, pan)), gain: was.gain * gain, score: Math.min(was.score, scoreOf(gain, weight)) };
-  try { fn(); } finally { scope = was; }
+  try { if (weight==="ambient") onLane("city",fn); else fn(); } finally { scope = was; }
 }
 
 /** one playing (or scheduled) source */
@@ -138,7 +165,23 @@ const live = new Set<Slot>();
 export const VOICES = { max: 64, /** once half are in use, a sound scoring below this is not started */ quiet: 0.2, /** a newcomer must score this much more than the sound it pushes out */ margin: 0.1 };
 let dropped = 0, stolen = 0;
 /** the bus the next sound goes to */
-function out(): AudioNode { const p = scope.pan; return p === 0 || !panBus.length ? sfxBus : panBus[Math.round((p + 1) / 2 * (PANS - 1))]; }
+// Cache at most seven pan positions per lane and acoustic state, never per source.
+function out(target:Lane=lane):AudioNode {
+  if (!scope.pan && !occluded && !behind) return lanes[target];
+  const index=Math.round((scope.pan+1)*.5*(PANS-1));
+  const key=target+index+(occluded?"wall":behind?"rear":"open");
+  const hit=routes.get(key);
+  if (hit) return hit;
+  const pan=ctx!.createStereoPanner();
+  pan.pan.value=.84*(index*2/(PANS-1)-1);
+  pan.connect(lanes[target]);
+  if (occluded || behind) {
+    const f=ctx!.createBiquadFilter();
+    f.type="lowpass"; f.frequency.value=occluded ? 950 : 3500; f.Q.value=.45;
+    f.connect(pan); routes.set(key,f); return f;
+  }
+  routes.set(key,pan); return pan;
+}
 /** silence a source now and free its place */
 function cut(v: Slot): void {
   live.delete(v);
@@ -172,6 +215,39 @@ function track(src: AudioScheduledSourceNode, g: GainNode, end = Infinity): Slot
   live.add(v);
   src.addEventListener("ended", () => { live.delete(v); });
   return v;
+}
+// Follow the nearest moving vehicle. Reuse one oscillator and fade it before a pause.
+let engineWave:PeriodicWave | undefined;
+let motor: {osc:OscillatorNode; pan:StereoPannerNode; slot:Slot; filter:BiquadFilterNode} | undefined;
+export function trafficMotor(pan:number,volume:number,speed:number,approach:number,blocked:boolean) {
+  if (!ctx) return;
+  const t=ctx.currentTime;
+  if (motor && !live.has(motor.slot)) motor=undefined;
+  if (volume<=.01 || settings.ambienceVolume===0 || settings.muted) {
+    if (motor) {
+      motor.slot.g.gain.setTargetAtTime(0,t,.04);
+      motor.osc.stop(t+.24); motor.slot.end=t+.24; motor=undefined;
+    }
+    return;
+  }
+  if (!motor) {
+    const c=ctx;
+    sfxPlaced(0,.5,()=>{
+      if (!room()) return;
+      const osc=c.createOscillator(), g=c.createGain(), pan=c.createStereoPanner(),filter=c.createBiquadFilter();
+      // A low engine fundamental with quieter harmonics audible on small speakers.
+      engineWave ??= c.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.44,.29,.11,.08,.035]));
+      osc.setPeriodicWave(engineWave); osc.frequency.value=enginePitch(speed,approach);
+      g.gain.value=0; filter.frequency.value=360;
+      osc.connect(filter).connect(g).connect(pan).connect(lanes.city);
+      motor={osc,pan,slot:track(osc,g),filter}; osc.start(t);
+    },"ambient");
+  }
+  if (!motor) return;
+  motor.osc.frequency.setTargetAtTime(enginePitch(speed,approach),t,.095);
+  motor.filter.frequency.setTargetAtTime(blocked?135:320+speed*260,t,.09);
+  motor.pan.pan.setTargetAtTime(pan,t,.08);
+  motor.slot.g.gain.setTargetAtTime(volume*(blocked?.016:.044)*(.58+.42*speed),t,.086);
 }
 /** stop every effect now (the sound test page; leaving a match) */
 export function stopAllSfx(): void { for (const v of [...live]) cut(v); }
@@ -239,6 +315,53 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
 }
 
 export const sfx = {
+  bigSwing() { sweepNoise(.24,.14,340,2000); blip(129,.17,"sine",.09,57); },
+  fabric() { noise(.095,.017,1700+Math.random()*650,0,.7); noise(.07,.013,3400,.05); },
+  rattle() { const p=310+Math.random()*65; blip(p,.09,"triangle",.034,p*.7); noise(.065,.033,1800,.035); },
+  pant() { onLane("voice",()=>{ sweepNoise(.26,.048,740,1480); noise(.26,.036,720,.31,.8); }); },
+  haymakerHit() {
+    const p=1+Math.random()*.1;
+    blip(125*p,.25,"sine",.36,39); noise(.058,.23,2300*p);
+    blip(430*p,.115,"triangle",.085,92,.018);
+    noise(.17,.115,245,.065,.65);
+  },
+  koVoice() { voice([1.52,1.04,.63],.82+Math.random()*.28,.085,.08); },
+  lootChime(tier=0) {
+    const notes=pickupNotes[tier] ?? pickupNotes[0];
+    notes.forEach((hz,i)=>blip(hz,i===notes.length-1?.31:.13,"sine",.093,undefined,.028+i*.061));
+    if(tier===4) blip(1976,.48,"sine",.043,undefined,.295);
+  },
+  depositTick(n=3) { blip(n===1?1109:n===2?880:740,.085,"triangle",.079); noise(.028,.039,1750); },
+  packingTape() { sweepNoise(.27,.085,980,4300); noise(.064,.092,790,.245); },
+  hammer() { const p=135+Math.random()*36; noise(.051,.13,1500); blip(p,.15,"triangle",.14,p*.5); },
+  tyreRoll(speed=1) { noise(.36,.043*speed,490+850*speed,0,.58); },
+  brakeHiss() { sweepNoise(.34,.083,3100,480); blip(950,.18,"sine",.023,710); },
+  birds(night=false) {
+    if(night) { for(let i=0;i<4;i++) blip(3770+i*17,.068,"sine",.017,4010,i*.102); }
+    else { const f=1710+Math.random()*400; blip(f,.13,"sine",.036,f*1.6); blip(f*1.45,.155,"sine",.028,f*.95,.18); }
+  },
+  breeze() { sweepNoise(.52,.047,420,1220); noise(.47,.038,820,.34,.6); },
+  shopRadio(step=0) {
+    onLane("score",()=>{
+      const bass=[110,147,165,98][(step>>2)%4];
+      blip(bass,.31,"triangle",.12,bass*.97);
+      blip(bass*[4,6,5,3][step%4],.19,"sine",.081,undefined,.115);
+      noise(.052,.047,3700,.21);
+    });
+  },
+  finalBeat(step=0) {
+    onLane("score",()=>{
+      const note=[110,110,131,147,110,165,147,98][(step>>1)%8];
+      if(step%2===0) {
+        blip(126,.17,"sine",.21,42);
+        blip(note,.26,"triangle",.135,note*.975,.018);
+        if(step%4===2) noise(.115,.081,1580);
+      } else {
+        noise(.06,.043,5700);
+        if(step>=80) blip(note*4,.105,"triangle",.055);
+      }
+    });
+  },
   fenceVault() {
     noise(.12,.085,1600); blip(165,.14,"triangle",.065,410);
     noise(.08,.07,550,.22); blip(96,.09,"sine",.075,54,.24);
@@ -326,7 +449,7 @@ export const sfx = {
   /** gibberish "hup!" grunt while hauling yourself up */
   mantle(voicePitch = 1) { voice([0.9, 1.25], voicePitch, 0.07); noise(0.06, 0.05, 900, 0.1); },
   /** out of breath */
-  winded(voicePitch = 1) { for (let i = 0; i < 3; i++) { noise(0.14, 0.05, 1600 - i * 200, i * 0.22, 0.8); } voice([0.8], voicePitch * 0.9, 0.05, 0.5); },
+  winded(voicePitch = 1) { onLane("voice",()=>{ for (let i = 0; i < 3; i++) { noise(0.14, 0.05, 1600 - i * 200, i * 0.22, 0.8); } voice([0.8], voicePitch * 0.9, 0.05, 0.5); }); },
   /** cartoon "whoa" slide-whistle down after a big fall */
   stumble() { blip(900, 0.5, "sine", 0.09, 260); noise(0.1, 0.12, 300, 0, 0.7); },
   heavyLand() { noise(0.14, 0.22, 250, 0, 0.6); blip(70, 0.14, "sine", 0.25, 40); },
@@ -610,7 +733,11 @@ for (const name of Object.keys(sfx)) {
     const c = useFiles ? clipFor(name, a) : null;
     if (!c) return made(...a);
     const g = CLIP_GAIN[name]?.(a) ?? (typeof a[0] === "number" && a.length === 1 ? Math.min(1.5, a[0] as number) : 1);
-    if (g > 0.04) playClip(c, g, name === "chug" ? Number(a[1] ?? 1) : 1);
+    if (g > .04) {
+      const play=()=>playClip(c,g,name==="chug" ? Number(a[1] ?? 1) : 1);
+      if (["npcVoice","scream","winded","koVoice","pant"].includes(name)) onLane("voice",play);
+      else play();
+    }
     return name === "thing" ? true : undefined;
   };
 }
@@ -696,7 +823,7 @@ function voice(syllables: number[], pitch: number, vol: number, delay = 0) {
     env(g, t, 0.01, vol, dur);
     o.connect(f1).connect(g);
     o.connect(f2).connect(g);
-    g.connect(out());
+    g.connect(out("voice"));
     o.start(t);
     o.stop(t + dur + 0.05);
     t += dur * 0.9;
@@ -833,7 +960,7 @@ export function cityWash(on: boolean): void {
       f.type = "lowpass"; f.frequency.value = 380; f.Q.value = 0.4;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 2);
       const slot = track(src, g);
-      src.connect(f).connect(g).connect(sfxBus);
+      src.connect(f).connect(g).connect(lanes.city);
       src.start(t);
       wash = { stop: () => { if (!live.has(slot)) return; const n = ctx!.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.4); src.stop(n + 0.45); slot.end = n + 0.45; } };
     }, "ambient");
@@ -844,6 +971,7 @@ export function cityWash(on: boolean): void {
 // A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.
 
 const ARGS: Record<string, unknown[][]> = {
+  lootChime:[[0],[1],[2],[3],[4]], birds:[[false],[true]], depositTick:[[3],[2],[1]], finalBeat:[[0],[81]],
   step: [["walk", "concrete"], ["sprint", "concrete"], ["sneak", "concrete"], ["walk", "asphalt"], ["walk", "grass"], ["walk", "dirt"], ["walk", "gravel"], ["walk", "timber"], ["walk", "tiles"], ["walk", "metal"], ["walk", "carpet"], ["walk", "cardboard"]], land: [[4]], throw: [[0.3], [1]],
   scrape: [["concrete"], ["timber"], ["tiles"], ["grass"], ["gravel"], ["metal"], ["carpet"]],
   thing: [["acoustic_guitar", 9], ["crt_tv", 9], ["rubber_duck", 9], ["toolbox", 9], ["golden_toilet", 9], ["washer_drum", 9]],

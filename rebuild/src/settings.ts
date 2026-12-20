@@ -2,9 +2,12 @@
 // Every read/write is wrapped: some browsers block storage, and the game must still work.
 // The first time, they start from what you had set in the old game (its sound, mouse and view settings).
 
+import { bridgeVolume } from "./mix.js";
 export interface Settings {
   masterVolume: number; // 0..1
   musicVolume: number; // 0..1
+  ambienceVolume: number;
+  voiceVolume: number;
   sfxVolume: number; // 0..1
   muted: boolean;
   mouseSensitivity: number; // 0.2..3 (0.5 = default)
@@ -24,7 +27,7 @@ const KEY = "bfb.rb.settings.v1", OLD_KEY = "bfb.settings.v1";
 function defaults(): Settings {
   const prefersReduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
-    masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, muted: false,
+    masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
     showFps: false, night: false, pratfall: true, playerName: "",
@@ -38,6 +41,7 @@ function load(): Settings {
     const take = (raw: string | null) => {
       if (!raw) return false;
       const parsed = JSON.parse(raw) as Partial<Settings> & { cameraRevision?: number };
+      Object.assign(out, bridgeVolume(parsed));
       currentCamera = parsed.cameraRevision === 2;
       for (const k of Object.keys(out) as (keyof Settings)[]) if (typeof parsed[k] === typeof out[k]) (out as any)[k] = parsed[k];
       return true;

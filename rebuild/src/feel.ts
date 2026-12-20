@@ -53,6 +53,8 @@ export class Feel {
   private lastPose: MovePose = "idle";
   private wasGrounded = true;
   private wasWinded = false;
+  private breath = 0;
+  private stride = 0;
   private lastVy = 0;
   private stepDist = 0;
   private slideTip = 0;
@@ -105,6 +107,12 @@ export class Feel {
       this.camDip.kick(-Math.min(1.6, impact * 0.12));
     }
     if (s.winded && !this.wasWinded) sfx.winded(this.voicePitch);
+    this.breath -= SIM_DT;
+    if (s.winded && !this.wasWinded) this.breath=1.1;
+    if ((s.winded || (pose==="sprint" && s.stamina < .32)) && this.breath <= 0) {
+      this.breath = .87 + s.stamina*.6;
+      sfx.pant();
+    }
     this.wasWinded = s.winded;
     this.wasGrounded = s.grounded;
     this.lastVy = s.vy;
@@ -112,7 +120,9 @@ export class Feel {
     if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked" && !this.seated) {
       this.stepDist += hs * SIM_DT;
       const kind = s.crouching ? "sneak" : pose === "sprint" ? "sprint" : "walk";
-      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface); if (s.carryHeavy) sfx.strain(); }
+      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface);
+        if (kind==="sprint") sfx.fabric();
+        if (s.carryHeavy) { if (++this.stride%2) sfx.rattle(); else sfx.strain(); } }
     }
     if (pose === "slide" && s.grounded && (this.scrapeT -= SIM_DT) <= 0) { this.scrapeT = 0.11; sfx.scrape(this.surface, hs); }
   }

@@ -1,11 +1,12 @@
 {
-  "version":"RB23.8",
-  "title":"Bring it home",
+  "version":"RB23.9",
+  "title":"Hear them coming",
   "notes":[
-    ["Find your fort","Pick up loot in a city match. The yellow arrow points straight towards your fort as you turn."],
-    ["Check your haul","See the item count and sale value in your hands, pockets and the cart you’re pushing. Dirty Tricks gear stays out of the total."],
-    ["Beat the bell","The warning turns red when you’ve got 25 seconds left outside. Leave 10 seconds to bank."],
-    ["Watch the next deposit","Stay inside your fence and on your feet. Each item has its own timer. The bar counts down to the next deposit."],
-    ["Check the receipt","Each deposit shows the value added to your stash. Sell at the market to turn it into cash."]
+    ["Listen for rivals","Hear nearby pickups, sprinting and belly slides. Walls soften sounds from the other side."],
+    ["Feel the hit","Charge a haymaker for a deeper swing and impact. Listen for a new knockout reaction."],
+    ["Follow the city","Engines change pitch as cars pass. Music shops play radio riffs. Step inside for a bell and a short echo."],
+    ["Know your loot","Press E to pick up loot. Five different chimes signal its rarity."],
+    ["Beat the bell","Listen for three deposit ticks and a faster beat in the last 30 seconds of scavenging."],
+    ["Set your mix","Open Settings to adjust music, effects, city ambience and voices separately."]
   ]
 }

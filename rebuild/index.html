@@ -286,10 +286,14 @@ history.replaceState(null,"",launch);
   <div class="card settings-card">
     <h2 id="settings-title">SETTINGS</h2>
     <div class="settings-grid">
-      <label>Master volume <input type="range" min="0" max="1" step="0.05" data-setting="masterVolume" /></label>
-      <label>Music volume <input type="range" min="0" max="1" step="0.05" data-setting="musicVolume" /></label>
-      <label>Sound effects volume <input type="range" min="0" max="1" step="0.05" data-setting="sfxVolume" /></label>
+      <div class="sound-mix">
+      <label><span>Master volume <output data-mix="masterVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="masterVolume" /></label>
+      <label><span>Music volume <output data-mix="musicVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="musicVolume" /></label>
+      <label><span>Sound effects volume <output data-mix="sfxVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="sfxVolume" /></label>
+      <label><span>City ambience <output data-mix="ambienceVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="ambienceVolume" /></label>
+      <label><span>Voices &amp; breathing <output data-mix="voiceVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="voiceVolume" /></label>
       <label class="check"><input type="checkbox" data-setting="muted" /> Mute everything</label>
+      </div>
       <label>Mouse sensitivity <span class="val" data-val="mouseSensitivity"></span> <input type="range" min="0.2" max="3" step="0.05" data-setting="mouseSensitivity" /></label>
       <label class="check"><input type="checkbox" data-setting="invertY" /> Invert mouse Y</label>
       <label>Field of view <span class="val" data-val="fov"></span> <input type="range" min="70" max="110" step="1" data-setting="fov" /></label>

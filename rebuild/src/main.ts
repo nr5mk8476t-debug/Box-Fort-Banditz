@@ -9,7 +9,7 @@ import { FLAG } from "./net/codec.js";
 import { yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
-import { toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
+import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
@@ -33,7 +33,8 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
+import { deadlineBeat, depositCue } from "./mix.js";
+import { setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { surfaceAt } from "./sim/surface.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
@@ -260,6 +261,7 @@ function grabMouse() {
 function pause(on: boolean) {
   if (on) { ++captureRequest; resetFreeLook(); }
   paused = on;
+  if (on) trafficMotor(0,0,0,0,false);
   if (!on) lastT = clockNow();
   $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
   if (on) { keys.clear(); endCharge(false); }
@@ -305,6 +307,7 @@ function punchNow(heavy = false) {
   if (!s || !s.punch(yaw, heavy)) return false;
   view.cue(s.slot, "punch", heavy);
   feel.punchOut(view.fistSide);
+  if (heavy) sfx.bigSwing();
   return true;
 }
 canvas.addEventListener("mousedown", (e) => {
@@ -560,7 +563,8 @@ function onEvent(e: SimEvent) {
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
-    if (e.by === me) { if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
+    if (e.by!==me) hear(whereP(e.by),()=>sfx.grab());
+    if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
   else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED $${haul(e.kinds).value} · ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
@@ -692,6 +696,7 @@ function onEvent(e: SimEvent) {
     else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
   } else if (e.t === "fort") {
     // (Blake: "a quick build gag") two seconds of dust and hammering, then the new level stands
+    hear(YARD.forts[e.slot],()=>sfx.packingTape());
     builds.push({ slot: e.slot, until: clockNow() + FORT.build * 1000, next: 0, knock: 0 });
     if (e.by === me) toast(`Building ${FORT_NAMES[e.to]}: $${e.cost} well spent.`, "#ffcf3a");
   } else if (e.t === "fortup") {
@@ -730,14 +735,14 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
     else if (g > 0.05) toast(e.car === -3 ? `${who(e.p)} was flattened by something falling from a great height.` : e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
-  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch", !!e.heavy); hear(whereP(e.by), () => sfx.punchWhoosh()); } }
+  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch", !!e.heavy); hear(whereP(e.by), () => e.heavy ? sfx.bigSwing() : sfx.punchWhoosh(), "threat"); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
       view.cue(e.hit, "hit");
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
-      hear(at, () => { sfx.punchPlayer(); if (e.ko) { sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
+      hear(at, () => { if(e.heavy) sfx.haymakerHit(); else sfx.punchPlayer(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
       if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { if (e.heavy) view.impactCam(); feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
@@ -808,7 +813,10 @@ function gainAt(at: Spot): number {
 function hear(at: { x: number; z: number } | null | undefined, fn: () => void, weight: Weight = "normal"): number {
   const s = session;
   if (!s || !at) return 0;
-  return sfxAt(at.x - s.me.x, at.z - s.me.z, yaw, fn, weight);
+  const dx=at.x-s.me.x, dz=at.z-s.me.z, distance2=dx*dx+dz*dz;
+  if (distance2 > 29*29) return 0;
+  const blocked=distance2>2.25 && walled(arena,s.me.x,s.me.z,at.x,at.z,s.me.y+1.35);
+  return sfxAt(dx,dz,yaw,fn,weight,blocked);
 }
 /** of several things making the same noise, the one you hear loudest (its place and its loudness stay together) */
 function loudest<T extends { x: number; z: number }>(list: Iterable<T>): { at: T; g: number } | null {
@@ -828,6 +836,7 @@ function pop(text: string, colour: string) {
 let hudT = 0, netT = performance.now(), netIn = 0, netOut = 0, kbIn = 0, kbOut = 0, pingT = 0, jsMs = 0;
 /** (RB23.0) THE MATCH on screen: the countdown, the 60 / 30 / 10 second warnings, the banking bar, the scoreboard */
 let warned = 99, readyShown = 99;
+let lastBeat=-1, lastDeposit=0, lastStart=0;
 function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const s = session!;
   nightShown = tod.night;
@@ -838,6 +847,12 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
   // the banking bar
   const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
+  const beat=deadlineBeat(left);
+  if (!paused && beat>=0 && beat!==lastBeat && !s.over) sfx.finalBeat(beat);
+  lastBeat=beat;
+  const cue=on ? depositCue(at,s.latest?.tick ?? at,duck ? MATCH.duck : MATCH.bank,60) : 0;
+  if (!paused && cue && (lastDeposit!==cue || lastStart!==at)) sfx.depositTick(cue);
+  lastDeposit=cue; lastStart=at;
   bar.classList.toggle("hidden", !on);
   if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * 60))) * 100}%`;
   if (on) {
@@ -1048,14 +1063,82 @@ function footfalls(key: number, at: { x: number; y: number; z: number }, speed: 
   let f = feet.get(key);
   if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
   const sliding = (flags & FLAG.sliding) !== 0, down = (flags & FLAG.knocked) !== 0, grounded = (flags & FLAG.grounded) !== 0;
-  if (sliding && !f.sliding) hear(at, () => sfx.belly());
+  if (sliding && !f.sliding) hear(at, () => sfx.belly(),"threat");
   if (!down && f.down) hear(at, () => sfx.getUp(0.85 + (key % 4) * 0.12));
   f.sliding = sliding; f.down = down;
   if (sliding) { if (grounded && (f.scrape -= dt) <= 0) { f.scrape = 0.11; hear(at, () => sfx.scrape(surfaceAt(at.x, at.z, at.y), speed)); } return; }
   if (!grounded || down || speed < 0.6) return;
   f.d += speed * dt;
   const sprint = speed > PLAYER.walkSpeed + 0.4, sneak = (flags & FLAG.crouching) !== 0;
-  if (f.d > (sprint ? 2.5 : sneak ? 1.3 : 1.9)) { f.d = 0; hear(at, () => sfx.step(sprint ? "sprint" : sneak ? "sneak" : "walk", surfaceAt(at.x, at.z, at.y)), weight); }
+  if (f.d > (sprint ? 2.5 : sneak ? 1.3 : 1.9)) { f.d = 0; hear(at, () => sfx.step(sprint ? "sprint" : sneak ? "sneak" : "walk", surfaceAt(at.x, at.z, at.y)), sprint ? "threat" : weight); }
+}
+// The city mix samples positions ten times a second. Never spawn a sound per car per frame.
+const radios=PLACED.filter(s=>["bass","rocker","richsounds"].includes(s.plan.id)).map(shop=>{
+  const d=shop.plan.doors.find(d=>d.kind==="entrance") ?? shop.plan.doors[0];
+  const [x,z]=toWorld(shop,...doorPoints(shop.plan,d).inside);
+  return {x,z,shop};
+});
+let acousticAt=-Infinity, lastShop=-2, bellAt=0, nextBird=0, nextWind=0, nextChat=0, nextHorn=0;
+let lastCar=-1, carSpeed=0, radioStep=-1, roadAt=0;
+function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
+  if (paused || ended || s.status!=="live" || s.over || spectate) {
+    if (lastCar>=0) trafficMotor(0,0,0,0,false);
+    lastCar=-1; setInterior(false); return;
+  }
+  if (!isAudioUnlocked() || now<acousticAt) return;
+  acousticAt=now+100;
+  const {x,z,y}=s.me;
+  const shop=PLACED.findIndex(p=>{
+    const [u,v]=toPlan(p,x,z);
+    return inShop(p.plan,u,v) && !p.plan.yards?.some(r=>u>=r.u && u<=r.u+r.w && v>=r.v && v<=r.v+r.d);
+  });
+  if (shop!==lastShop) {
+    if (shop>=0 && lastShop!==-2 && now>=bellAt) { sfx.shopBell(); bellAt=now+1600; }
+    lastShop=shop;
+  }
+  setInterior(shop>=0);
+  const step=Math.floor((s.latest?.tick ?? 0)/27);
+  if (step!==radioStep && lastBeat<0) {
+    radioStep=step;
+    for(const r of radios) {
+      const d=Math.hypot(r.x-x,r.z-z);
+      if (r.shop===PLACED[shop]) { sfxPlaced(0,.54,()=>sfx.shopRadio(step)); break; }
+      if (d<13) { hear(r,()=>sfxPlaced(sideOf(r.x-x,r.z-z,yaw),.42*(1-d/13),()=>sfx.shopRadio(step)),"ambient"); break; }
+    }
+  }
+  let nearest=-1, d2=24*24;
+  for(let i=0;i<carList.length;i++) {
+    const c=carList[i], d=(c.x-x)**2+(c.z-z)**2;
+    if(d<d2) {nearest=i; d2=d;}
+  }
+  if(nearest>=0) {
+    const c=carList[nearest], v=s.traffic.v[nearest], dx=c.x-x,dz=c.z-z,d=Math.sqrt(d2);
+    const towards=-(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))/Math.max(1,d);
+    trafficMotor(sideOf(dx,dz,yaw),loudAt(d),v,towards,walled(arena,x,z,c.x,c.z,y+1.25));
+    if(d<15 && v>.35 && now>=roadAt) {
+      hear(c,()=>sfx.tyreRoll(v),"ambient"); roadAt=now+185;
+    }
+    if(nearest===lastCar && carSpeed>.74 && v<=.74 && d<16) hear(c,()=>sfx.brakeHiss(),"ambient");
+    if(d<10 && towards>.72 && now>=nextHorn && (v<.55 || d<5)) {
+      hear(c,()=>sfx.honk(.55),"threat"); nextHorn=now+4800;
+    }
+    carSpeed=v;
+  } else if(lastCar>=0) trafficMotor(0,0,0,0,false);
+  lastCar=nearest;
+  if(shop>=0) return;
+  if(now>=nextBird) {
+    nextBird=now+3800+Math.random()*5300;
+    sfxPlaced(Math.random()*1.5-.75,.55,()=>sfx.birds(view.night),"ambient");
+  }
+  if(now>=nextWind) {
+    nextWind=now+2400+Math.random()*4200;
+    sfxPlaced(Math.random()-.5,.53,()=>sfx.breeze(),"ambient");
+  }
+  if(now>=nextChat) {
+    nextChat=now+3200+Math.random()*3900;
+    const p=extras.find(p=>p.key!==undefined && p.key>=1000 && p.key<1100 && !(p.flags&FLAG.knocked) && (p.x-x)**2+(p.z-z)**2<144);
+    if(p) hear(p,()=>sfx.npcVoice(.87+Math.random()*.42,.46),"ambient");
+  }
 }
 /** (A3) the main menu's background, while the menu is up */
 let menuScene: MenuScene | null = null;
@@ -1187,7 +1270,7 @@ function frame(now: number) {
       const j = builds[i], f = YARD.forts[j.slot];
       if (now > j.until || !f) { builds.splice(i, 1); continue; }
       if (now > j.next) { j.next = now + 45; view.burst(f.x + (Math.random() - 0.5) * 9, 0.3 + Math.random() * 3.6, f.z + (Math.random() - 0.5) * 9, 11, [0xd9b27a, 0xffffff, 0x8a6238, 0xffcf3a][(Math.random() * 4) | 0], 2.4); }
-      if (now > j.knock) { j.knock = now + 190 + Math.random() * 90; hear(f, () => sfx.knock()); }
+      if (now > j.knock) { j.knock = now + 190 + Math.random() * 90; hear(f, () => sfx.hammer()); }
       // cardboard boxes thrown up out of the works, a dozen at a time
       const t = 1 - (j.until - now) / (FORT.build * 1000);
       for (let k = 0; k < 12; k++) { const a = k * 2.4 + j.slot, u = (t * 1.6 + k * 0.137) % 1, r = 1.5 + (k % 4) * 1.3 + u * 1.5; flying.push({ x: f.x + Math.cos(a) * r, y: 0.3 + Math.sin(Math.PI * u) * (2.6 + (k % 3) * 1.1), z: f.z + Math.sin(a) * r, yaw: a + u * 9, roll: u * 7 + k }); }
@@ -1332,7 +1415,7 @@ function frame(now: number) {
     if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
     clockShown = true;
   }
-  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); }
+  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); cityAudio(session,now,extras); }
   // the shopping trolleys: yours rides on your own predicted steps, anyone else's on where they're drawn; a parked one glides to where the host said
   if (session && session.trolleys.size) {
     cartList.length = 0;
@@ -1450,6 +1533,9 @@ function syncSettingsUI(s: Settings) {
     const k = el.dataset.setting as keyof Settings;
     if (el.type === "checkbox") el.checked = Boolean(s[k]); else el.value = String(s[k]);
   });
+  document.querySelectorAll<HTMLOutputElement>("[data-mix]").forEach(el=>{
+    el.value=Math.round(Number(s[el.dataset.mix as keyof Settings])*100)+"%";
+  });
   const sensitivity = document.querySelector<HTMLElement>('[data-val="mouseSensitivity"]');
   if (sensitivity) sensitivity.textContent = "(" + s.mouseSensitivity.toFixed(2) + "×)";
   const fv = document.querySelector<HTMLElement>('[data-val="fov"]');
@@ -1458,6 +1544,15 @@ function syncSettingsUI(s: Settings) {
 function wireUi() {
   document.querySelectorAll<HTMLInputElement>("[data-setting]").forEach((el) => el.addEventListener("input", () => {
     updateSettings({ [el.dataset.setting as keyof Settings]: el.type === "checkbox" ? el.checked : Number(el.value) } as Partial<Settings>);
+  }));
+  document.querySelectorAll<HTMLInputElement>(".sound-mix input[type=range]").forEach(el=>el.addEventListener("change",()=>{
+    if (settings.muted || !Number(el.value)) return;
+    switch(el.dataset.setting) {
+      case "voiceVolume": sfx.npcVoice(1); break;
+      case "ambienceVolume": sfxPlaced(0,1,()=>sfx.birds(false),"ambient"); break;
+      case "musicVolume": if (!menuScene) sfx.shopRadio(2); break;
+      default: sfx.lootChime(1);
+    }
   }));
   onSettingsChange((s) => {
     syncSettingsUI(s);
@@ -1589,6 +1684,7 @@ if (TEST || SHOT) {
     /** A3: the main menu's scene, held still for pictures and tests */
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
+    blockedSound: (blocked:boolean) => sfxAt(5,0,0,()=>sfx.shopBell(),"normal",blocked),
     soundAt: (name: string, dx: number, dz: number, yaw0 = 0, ...a: unknown[]) => sfxAt(dx, dz, yaw0, () => (sfx as any)[name](...a)),
     forts: () => YARD.forts,
     /** (RB23.1) each fort's level as this machine has it; its fixed places; and (host) set one outright */

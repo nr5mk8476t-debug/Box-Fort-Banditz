@@ -387,3 +387,15 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 #haul.home b { color:#98ee8c; }
 #haul.urgent { border-color:#ff765a; }
 @media(max-width:760px) { #haul { top:16%; zoom:.82; } }
+
+.sound-mix { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; padding:12px; border:2px solid var(--ink); border-radius:10px; background:#f3d69e; }
+.sound-mix label span { display:flex; justify-content:space-between; gap:4px; font-size:14px; }
+.sound-mix output { font-weight:1000; font-variant-numeric:tabular-nums; color:#742f14; }
+.sound-mix label.check { justify-content:center; }
+@media(max-width:500px) { .sound-mix { grid-template-columns:1fr; } }
+@media(min-width:600px) {
+  #settings .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; align-items:center; }
+  #settings .sound-mix { grid-column:1/-1; }
+  #settings .settings-grid > label { font-size:14px; }
+}
+#btn-settings-close { position:sticky; bottom:0; z-index:1; }
