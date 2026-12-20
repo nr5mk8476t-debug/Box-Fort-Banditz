@@ -62,6 +62,7 @@ export const ItemState = { World: 0, Held: 1, Gone: 2, Pocket: 3 } as const;
 export type ItemState = (typeof ItemState)[keyof typeof ItemState];
 
 export interface SimItem {
+  rebounded?: boolean; // only a hard return may hit the thrower
   id: number; kind: number; state: ItemState;
   /** the carrier's slot, or -1 */
   owner: number;
@@ -142,10 +143,10 @@ export type SimEvent =
   | { t: "slip"; p: number }
   /** a fist is on its way (everyone sees the wind-up), then what it did: who it hit (-1 = nobody), or what it booted */
   | { t: "swing"; by: number }
-  | { t: "punch"; by: number; hit: number; ko: boolean; blocked: boolean; item: number }
+  | { t: "punch"; by: number; hit: number; ko: boolean; strikes?: number; spilled?: number; blocked: boolean; item: number }
   | { t: "throw"; by: number; item: number; kind: number; speed: number }
   /** a thrown thing hit a player; a thing hit the ground or a wall hard enough to hear */
-  | { t: "hit"; item: number; kind: number; p: number; by: number; speed: number }
+  | { t: "hit"; ko?: boolean; item: number; kind: number; p: number; by: number; speed: number }
   | { t: "thud"; item: number; kind: number; speed: number }
   | { t: "bonk"; p: number }
   | { t: "bowl"; by: number; p: number }
@@ -456,6 +457,7 @@ export class Sim {
     p.heat = 0; p.punchT = 0; p.deferred.length = 0; p.queue.length = 0;
     const [cu, cv] = CELL.spots[slot % CELL.spots.length], [x, z] = toWorld(st, cu, cv), m = p.move;
     m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
+    p.hits = p.hitT = 0;
     p.jailT = Math.round(COPS.jail * SIM_HZ); p.lock = null;
     this.cops.callOff(this, slot);
     this.events.push({ t: "bust", p: slot, cop, lost: ids.length });
@@ -475,7 +477,7 @@ export class Sim {
   readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean }[] = [];
 
   /** `stock: false` leaves the shops empty (tests that only want the duck). */
-  constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true) {
+  constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true, private readonly trafficEnabled = true) {
     this.arena = arena;
     this.rng = makeRng(seed);
     this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
@@ -1102,7 +1104,7 @@ export class Sim {
     const o = looseStart(this.arena, p.move, it.kind, fromY, dx, dy, dz, reach);
     it.state = ItemState.World; it.owner = -1; it.rest = false; it.moved = this.tick;
     it.x = o.x; it.y = o.y; it.z = o.z;
-    it.vx = vx; it.vy = vy; it.vz = vz; it.yaw = p.move.yaw; it.spin = 0; it.by = by; it.air = 0;
+    it.vx = vx; it.vy = vy; it.vz = vz; it.yaw = p.move.yaw; it.spin = 0; it.by = by; it.air = 0; it.rebounded = false;
   }
   /** Put down, or spilled: out in front of you (`spread` fans several things out), with a little hop if `pop`. */
   private release(p: SimPlayer, it: SimItem, spread = 0, pop = 0) {
@@ -1149,14 +1151,36 @@ export class Sim {
   }
   emit(e: SimEvent) { this.events.push(e); }
   /** Knock a player over. Nothing can knock them down again until they've been back up for a while. */
-  private knock(p: SimPlayer, time: number) {
+  private knock(p: SimPlayer, time: number, scatter = false) {
     const m = p.move;
     if (m.knockT > 0 || m.immuneT > 0) return false;
     this.unclaim(p);
-    this.spill(p);
+    if (scatter) {
+      // One launch per existing item. World physics handles walls and landing.
+      const ids = p.held ? [p.held, ...p.pockets] : p.pockets;
+      p.held = 0; p.pockets = []; p.bankAt = 0;
+      ids.forEach((id, i) => {
+        const it = this.item(id)!;
+        const angle = m.yaw + 0.43 + i * 2 * Math.PI / ids.length;
+        const x = Math.sin(angle), z = Math.cos(angle), speed = 2.6 + (i % 3) * 0.42;
+        this.loose(p, it, m.y + 0.9, x, 0, z, 0.45, x * speed, 6.6 + (i % 3) * 0.7, z * speed);
+        it.spin = (i % 2 ? -1 : 1) * (8 + i);
+        this.events.push({ t: "drop", item: id, by: p.slot });
+      });
+      this.carry(p);
+    } else this.spill(p);
+    if (p.hits || scatter) p.invRev++;
     m.knockT = time; m.immuneT = time + PUNCH.immune; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
     p.punchT = 0; p.hits = 0; p.hitT = 0;
     return true;
+  }
+
+  private combatHit(p: SimPlayer): boolean {
+    p.hits = p.hitT > 0 ? p.hits + 1 : 1;
+    p.hitT = PUNCH.window;
+    if (p.hits >= PUNCH.count) return this.knock(p, PUNCH.down, true);
+    p.invRev++;
+    return false;
   }
 
   /** Left click with empty hands: the fist is on its way (everyone sees the wind-up) and lands a moment later. */
@@ -1221,7 +1245,7 @@ export class Sim {
       }
       if (bit) {
         const fx = Math.sin(p.punchYaw), fz = Math.cos(p.punchYaw);
-        bit.rest = false; bit.vx = fx * PUNCH.punt; bit.vz = fz * PUNCH.punt; bit.vy = PUNCH.puntUp; bit.spin = (this.rng() * 2 - 1) * 9; bit.by = p.slot; bit.air = 0; bit.moved = this.tick;
+        bit.rest = false; bit.vx = fx * PUNCH.punt; bit.vz = fz * PUNCH.punt; bit.vy = PUNCH.puntUp; bit.spin = (this.rng() * 2 - 1) * 9; bit.by = p.slot; bit.air = 0; bit.rebounded = false; bit.moved = this.tick;
       }
       this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: bit ? bit.id : 0 });
       return;
@@ -1231,25 +1255,14 @@ export class Sim {
     const dx = v.x - m.x, dz = v.z - m.z, l = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
     v.vx += (dx / l) * PUNCH.shove; v.vz += (dz / l) * PUNCH.shove;
     v.stumbleT = Math.max(v.stumbleT, PUNCH.flinch);
-    best.hits = best.hitT > 0 ? best.hits + 1 : 1;
-    best.hitT = PUNCH.window;
-    // off balance (sliding or in the air) or the third hit in a row: over you go
-    const offBalance = v.slideT > 0 || !v.grounded;
-    let ko = false;
-    if (best.hits >= PUNCH.count || offBalance) ko = this.knock(best, PUNCH.down);
-    const robbed = best.held > 0 || best.pockets.length > 0;
-    if (!ko && best.held) { // what was in their hands pops out
-      this.unclaim(best);
-      const it = this.item(best.held)!;
-      best.held = 0; best.invRev++;
-      this.release(best, it, 0, 2.6);
-      it.vx += (dx / l) * 2; it.vz += (dz / l) * 2;
-      this.carry(best);
+    const loot = best.pockets.length + Number(!!best.held);
+    const ko = this.combatHit(best);
+    if (ko) {
+      p.punchCd = PUNCH.afterKo;
+      this.fright(v.x, v.z);
+      if (loot && this.cops.anySees(this, p) >= 0) this.report(p, 1, "rob", "cop");
     }
-    if (ko) { p.punchCd = PUNCH.afterKo; this.fright(v.x, v.z); }
-    // (RB13) knocking the loot out of a rival in front of a cop is a crime like any other
-    if (robbed && (ko || !best.held) && this.cops.anySees(this, p) >= 0) this.report(p, 1, "rob", "cop");
-    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, blocked: false, item: 0 });
+    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, strikes: ko ? PUNCH.count : best.hits, spilled: ko ? loot : 0, blocked: false, item: 0 });
   }
 
   /** Throw what's in your hands (or, hands empty and `pocket` set, the last thing you pocketed). */
@@ -1266,7 +1279,7 @@ export class Sim {
     const yaw = Number.isFinite(a.yaw) ? Number(a.yaw) : m.yaw, pitch = Number.isFinite(a.pitch) ? Number(a.pitch) : 0;
     const t = throwStart(this.arena, m, it.kind, yaw, pitch, Number.isFinite(a.c) ? Number(a.c) : 0);
     it.state = ItemState.World; it.owner = -1; it.rest = false; it.moved = this.tick;
-    it.x = t.x; it.y = t.y; it.z = t.z; it.vx = t.vx; it.vy = t.vy; it.vz = t.vz; it.by = p.slot; it.air = 0;
+    it.x = t.x; it.y = t.y; it.z = t.z; it.vx = t.vx; it.vy = t.vy; it.vz = t.vz; it.by = p.slot; it.air = 0; it.rebounded = false;
     const speed = t.speed;
     it.yaw = yaw; it.spin = (this.rng() * 2 - 1) * (big ? 3 : 9);
     if (THROW.stagger[tier]) m.stumbleT = Math.max(m.stumbleT, THROW.stagger[tier]);
@@ -1380,7 +1393,7 @@ export class Sim {
       while (p.deferred.length && p.deferred[0].until <= this.tick) this.apply(p, p.deferred.shift()!.a);
       if (p.punchCd > 0) p.punchCd -= SIM_DT;
       if (p.throwCd > 0) p.throwCd -= SIM_DT;
-      if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) p.hits = 0;
+      if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) { p.hits = 0; p.invRev++; }
       if (p.punchT > 0 && --p.punchT === 0) this.landPunch(p);
     }
     // BOWLING: a fast belly slide into someone who's standing takes their legs out
@@ -1421,7 +1434,7 @@ export class Sim {
       }
     }
     if (this.restockAt && this.tick >= this.restockAt) this.restockShops();
-    if (MAP === "city") { this.brakes(); this.traffic(); this.skittles(); this.forkStep(); }
+    if (MAP === "city") { this.brakes(); if (this.trafficEnabled) this.traffic(); this.skittles(); this.forkStep(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
     this.ampStep();
@@ -1577,7 +1590,7 @@ export class Sim {
         this.carry(p);
         const sp = this.arena.spawns[p.slot % this.arena.spawns.length], m = p.move;
         m.x = sp.x; m.z = sp.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
-        p.heat = 0; p.punchT = 0; p.invRev++;
+        p.heat = 0; p.punchT = 0; p.hits = p.hitT = 0; p.invRev++;
       }
       if (this.forkT && this.fork.mode !== 0) this.forkBack();
       // (RB23.0.1) AND WHAT WAS LEFT LYING ABOUT: a shop's thing dropped in the street, thrown over a fence or parked in a
@@ -1774,6 +1787,7 @@ export class Sim {
     const r = itemRadius(it.kind), b = this.body;
     b.x = it.x; b.y = it.y + r; b.z = it.z; b.vx = it.vx; b.vy = it.vy; b.vz = it.vz; b.rot = it.yaw; b.spin = it.spin; b.resting = false;
     const res = stepItem(b, r, itemBounce(it.kind), this.arena, SIM_DT);
+    if (it.by >= 0 && res.impact >= THROW.hitSpeed && it.vx * b.vx + it.vz * b.vz < 0) it.rebounded = true;
     it.x = b.x; it.y = b.y - r; it.z = b.z; it.vx = b.vx; it.vy = b.vy; it.vz = b.vz; it.yaw = b.rot; it.spin = b.spin;
     it.moved = this.tick; it.air++;
     if (res.outOfBounds) { // over the fence: it turns up back where it came from
@@ -1794,7 +1808,7 @@ export class Sim {
     if (sp < THROW.hitSpeed) { if (it.air > 20) it.by = -1; return; } // too slow to hurt anyone now
     for (const p of this.players.values()) {
       const m = p.move;
-      if (p.slot === it.by || !p.connected) continue;
+      if ((p.slot === it.by && !it.rebounded) || !p.connected) continue;
       const lo = m.y + 0.3, hi = m.y + (m.knockT > 0 || m.slideT > 0 ? 0.5 : m.crouching ? 0.9 : 1.4);
       const cy = Math.max(lo, Math.min(hi, b.y)), dx = b.x - m.x, dy = b.y - cy, dz = b.z - m.z, reach = r + PLAYER.radius;
       if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
@@ -1802,15 +1816,14 @@ export class Sim {
       const by = it.by, hl = Math.max(0.01, Math.sqrt(it.vx * it.vx + it.vz * it.vz)), nx = it.vx / hl, nz = it.vz / hl;
       it.by = -1;
       it.vx *= -0.25; it.vz *= -0.25; it.vy = Math.max(it.vy, 2);
+      let ko = false;
       if (m.knockT <= 0 && m.immuneT <= 0) {
         const mass = THROW.mass[LOOT[it.kind].carry];
         m.vx += nx * (2 + 6 * mass); m.vz += nz * (2 + 6 * mass);
-        if (mass > 0.3) {
-          m.stumbleT = Math.max(m.stumbleT, 0.3);
-          if (p.held) { const h = this.item(p.held)!; this.unclaim(p); p.held = 0; p.invRev++; this.release(p, h, 0, 2.6); this.carry(p); }
-        }
+        if (mass > 0.3) m.stumbleT = Math.max(m.stumbleT, 0.3);
+        ko = this.combatHit(p);
       }
-      this.events.push({ t: "hit", item: it.id, kind: it.kind, p: p.slot, by, speed: Math.round(sp * 10) / 10 });
+      this.events.push({ t: "hit", item: it.id, kind: it.kind, p: p.slot, by, ko, speed: Math.round(sp * 10) / 10 });
       return;
     }
     // (RB16) a cop in the way: a hand-sized thing or bigger floors him, unless it comes at a riot shield

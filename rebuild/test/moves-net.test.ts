@@ -85,6 +85,7 @@ test("what the other player sees: a punch's wind-up and result, a slide, a knock
     assert.ok(a.punch(yawTo(a.me.x, a.me.z, AT.x, AT.z + 1.3)), `punch ${i + 1} allowed`);
     assert.ok(!a.punch(0), "not twice at once");
     m.seconds(PUNCH.cooldown + 0.15);
+    assert.equal(b.inv.hits, (i + 1) % 3, "defender sees confirmed strike count");
   }
   m.seconds(0.4);
   const got = b.events.filter((e) => e.t === "swing" || e.t === "punch");
@@ -125,4 +126,17 @@ test("two players grab a thrown thing as it lands, on laggy links: one owner, an
   for (const cl of [a, b, c]) assert.equal(cl.view().items.find((i) => i.id === duck(m).id)!.owner, holders[0], "every screen shows the same owner");
   assert.deepEqual(m.problems, []);
   void itemRadius;
+});
+
+test("a slow renderer cannot stretch punch cooldown beyond host game time", () => {
+  const m = new Match(), a = m.join("Ann");
+  m.seconds(0.5);
+  assert.ok(a.punch(0));
+  const hostOnly = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) { m.clock.advance(1000 / 60); m.host.tick(); }
+  };
+  hostOnly(12);
+  assert.equal(a.canPunch(), false);
+  hostOnly(30);
+  assert.ok(a.canPunch(), "ready from snapshots even with no rendered inputs");
 });

@@ -48,7 +48,7 @@ export const KIND = { can: kindOf("canned_beans"), chicken: kindOf("rubber_chick
 
 /** A gym with `n` players standing in a row, and nothing else in it. */
 export class Gym {
-  sim = new Sim(7, gymArena(), false);
+  sim = new Sim(7, gymArena(), false, false); // keep city cars off the isolated test course
   events: SimEvent[] = [];
   private seq: number[] = [];
   private act: number[] = [];

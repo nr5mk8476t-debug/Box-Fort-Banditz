@@ -37,7 +37,7 @@ import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic
 import { soundTest } from "./soundtest.js";
 import { surfaceAt } from "./sim/surface.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
-import { THROW } from "./sim/tune.js";
+import { THROW, PUNCH } from "./sim/tune.js";
 import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
 import "./ui.css";
@@ -121,6 +121,7 @@ const clockNow = () => (MANUAL ? vnow : performance.now());
  */
 interface Bot { s: ClientSession; t: number; home: { x: number; z: number }; goal: { x: number; z: number }; wait: number; script: Partial<RawInput> | null }
 const bots: Bot[] = [];
+let spar = q.has("spar") && q.has("solo") && MAP === "city" && !tour;
 const BOT_NAMES = ["Dummy Dave", "Punchbag Pat", "Wobbly Wes"];
 function botStep(b: Bot) {
   const s = b.s;
@@ -138,12 +139,35 @@ function botStep(b: Bot) {
 function startHosting(online: boolean): Promise<void> {
   // (RB23.0) a MATCH: six rounds for people (about 33 minutes); none in the tests unless the link asks (`?rounds=`,
   // and for a quick look `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds)
-  const rounds = q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
+  const practice = spar && !online;
+  const rounds = practice ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
   host = new HostSession({ seed: MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
-  const tick = () => { const t0 = performance.now(); h.tick(); for (const b of bots) botStep(b); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
+  // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
+  let drillTick = 0;
+  const loadout = ["canned_beans", "power_drill", "rubber_chicken", "toaster"];
+  const setUpDrill = () => {
+    const bot = bots[0], sim = h.sim;
+    const a = sim.players.get(0), b = sim.players.get(1);
+    if (!a || !b || !bot || bot.s.status !== "live" || !session || session.status !== "live") return;
+    if (!drillTick) {
+      Object.assign(a.move, { x: 0, y: 0, z: 16, yaw: Math.PI });
+      Object.assign(b.move, { x: 0, y: 0, z: 14.65, yaw: 0 });
+      bot.script = { yaw: 0 };
+      yaw = Math.PI; pitch = -0.14; yawSet = true;
+    }
+    if (drillTick % 10 === 0 && !b.move.knockT && !b.hits) {
+      const it = sim.addItem(kindOf(loadout[drillTick / 10]), b.move.x, 0, b.move.z + 0.45);
+      it.moved = sim.tick;
+      bot.s.act("grab", it.id);
+    }
+    drillTick++;
+  };
+  const tick = () => { const t0 = performance.now();
+    if (practice && drillTick < loadout.length * 10) setUpDrill();
+    h.tick(); for (const b of bots) botStep(b); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
   hostTick = tick;
   if (!MANUAL) backgroundTimer(1000 / 60, () => {
     const now = performance.now();
@@ -155,7 +179,7 @@ function startHosting(online: boolean): Promise<void> {
   h.accept(theirs);
   attach(mine);
   // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
-  const nBots = online ? 0 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
+  const nBots = online ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
   for (let i = 0; i < nBots; i++) {
     const [a, b] = memoryPair();
     h.accept(b);
@@ -301,6 +325,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
+  if (spar && mode === "solo" && e.code === "Backspace") { e.preventDefault(); location.href = "?map=city&solo&spar"; return; }
   if (lockUi.open) { lockUi.key(e.code); if (e.code === "Space") e.preventDefault(); return; } // (A / D choose a pin, SPACE tries it, S or ESC steps away)
   if (shopOpen && shopAt === "tricks" && /^Digit[1-4]$/.test(e.code)) {
     const i = Number(e.code.slice(5)) - 1, g = TRICKS[i], inv = session!.inv, left = session!.stock[GEAR.length + i] ?? 1;
@@ -697,8 +722,8 @@ function onEvent(e: SimEvent) {
       view.cue(e.hit, "hit");
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.ko ? 1.4 : 1);
       hear(at, () => { sfx.punchPlayer(); if (e.ko) { sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
-      if (e.by === me) { feel.punchLanded(); pop(e.ko ? "KA-POW!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(`You floored ${who(e.hit)}!`, "#ffcf3a"); }
-      if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
+      if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
+      if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
       if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); hear(at, () => sfx.impact("cardboard", 8)); }
@@ -711,8 +736,13 @@ function onEvent(e: SimEvent) {
     view.cue(e.p, "hit");
     if (at) view.burst(at.x, at.y + 1.1, at.z, 8, 0xffe02e, 1.1);
     hear(at, () => { sfx.bonk(); thump(e.kind, e.speed); });
-    if (e.p === me) { feel.hurt(0.45); pop("BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
-    else if (e.by === me) { pop("DIRECT HIT!", "#ffcf3a"); }
+    if (e.ko) hear(at, () => sfx.knockdown());
+    if (e.p === me && e.by === me) {
+      feel.hurt(e.ko ? 0.9 : 0.45);
+      pop(e.ko ? "SELF CHECKOUT!" : "RETURN TO SENDER!", "#ffcf3a");
+      toast("You caught it with your face.");
+    } else if (e.p === me) { feel.hurt(e.ko ? 0.9 : 0.45); pop(e.ko ? "SPLAT!" : "BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
+    else if (e.by === me) { pop(e.ko ? "LIGHTS OUT!" : "DIRECT HIT!", "#ffcf3a"); }
   }
   else if (e.t === "thud") {
     const at = whereI(e.item), g = gainAt(at);
@@ -857,7 +887,7 @@ function hud(now: number) {
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
   if (live) {
-    const hint = freeLook ? "MOUSE look / " + HELP : HELP;
+    const hint = spar && mode === "solo" ? "CLICK punch ×3 / W follow Dave / E grab loot / BACKSPACE retry / ESC menu" : freeLook ? "MOUSE look / " + HELP : HELP;
     if ($("help").textContent !== hint) $("help").textContent = hint;
   }
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
@@ -895,7 +925,22 @@ const the = (n: string) => (/^the /i.test(n) ? n : "the " + n), cap = (t: string
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The stamina bar and the dodge chip: every frame, but the page is only touched when they change. */
 let stamW = -1, stamWinded = false, dodgeReady = true;
+let lastHits = 0, lastFuse = -1;
 function vitals() {
+  const inv = session!.inv, hits = inv.hits ?? 0;
+  if (hits !== lastHits) {
+    lastHits = hits;
+    const meter = $("ko-meter");
+    meter.classList.toggle("hidden", !hits);
+    meter.classList.toggle("danger", hits === PUNCH.count - 1);
+    $("ko-count").textContent = hits === 2 ? "LAST CHANCE" : hits ? "HIT 1 OF 3" : "";
+    meter.querySelector("span")!.textContent = hits === 2 ? "★ ★ ☆" : "★ ☆ ☆";
+  }
+  if (hits) {
+    const fraction = ((inv.recoverAt ?? 0) - (session!.latest?.tick ?? 0)) / (60 * PUNCH.window);
+    const fuse = Math.round(100 * Math.min(1, Math.max(0, fraction)));
+    if (fuse !== lastFuse) { lastFuse = fuse; $("ko-time").style.transform = "scaleX(" + fuse / 100 + ")"; }
+  }
   const m = session!.me, w = Math.round(m.stamina * 100), ready = m.dodgeCd <= 0 && !m.carryHeavy;
   if (w !== stamW) { stamW = w; $("stamina-fill").style.width = w + "%"; }
   if (m.winded !== stamWinded) { stamWinded = m.winded; $("stamina").classList.toggle("winded", m.winded); }
@@ -1333,7 +1378,7 @@ function begin(m: typeof mode) {
   if (menuScene) { menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
   show("hud", m !== "shot");
   $("help").textContent = m === "shot" ? "" : HELP;
-  $("lp-title").textContent = (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
+  $("lp-title").textContent = spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
   if (m === "shot" || TEST || tour) return;
   sfx.join();
   grabMouse();
@@ -1444,6 +1489,8 @@ function menu() {
   };
   const codeEl = $("joincode") as HTMLInputElement;
   $("host").onclick = go(() => startHosting(true), "host", "Folding cardboard...");
+  $("spar").classList.toggle("hidden", MAP !== "city");
+  $("spar").onclick = go(() => { spar = true; return startHosting(false); }, "solo", "Loading Dave's pockets...");
   $("solo").onclick = go(() => startHosting(false), "solo", "Folding cardboard...");
   $("join").onclick = () => { if (codeEl.value.trim().length < 4) { sfx.error(); say("Type the room code your friend gave you.", true); codeEl.focus(); } else void go(() => join(codeEl.value), "join", "Knocking on the fort...")(); };
   codeEl.addEventListener("keydown", (e) => { if (e.key === "Enter") $("join").click(); });

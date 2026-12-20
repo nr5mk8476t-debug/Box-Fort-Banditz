@@ -28,7 +28,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
+export interface Inventory { hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
@@ -122,6 +122,8 @@ export class ClientSession {
   private fade: { id: number; x: number; y: number; z: number; at: number } | null = null;
   private blendK = 1;
   /** seconds until you can punch / throw again (mirrors the host's, so a refused click isn't animated) */
+  private punchReadyTick = Infinity;
+  private throwReadyTick = Infinity;
   punchCd = 0;
   throwCd = 0;
   /** what your last own step did (a dive, a flop, a wall bonk, a slip): for sounds and the camera */
@@ -150,7 +152,7 @@ export class ClientSession {
       this.setStatus("live");
     } else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0 }, this.resolid();
+    else if (m.t === "inv") this.inv = { hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0 }, this.resolid();
     else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner, tied: m.tied, duck: m.duck };
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
@@ -178,6 +180,10 @@ export class ClientSession {
     }
     else if (m.t === "ev") {
       this.events.push(...m.e);
+      for (const e of m.e) if (e.t === "punch" && e.by === this.slot && e.ko) {
+        this.punchCd = PUNCH.afterKo;
+        this.punchReadyTick = (this.latest?.tick ?? 0) + Math.ceil(PUNCH.afterKo * 60) + 3;
+      }
       // the host says our throw hit someone or was caught: its version of events takes over from ours
       for (const e of m.e) if (this.ghost && this.ghost.id && (e.t === "hit" || e.t === "grab") && e.item === this.ghost.id) this.endGhost();
     }
@@ -193,6 +199,10 @@ export class ClientSession {
     if (!s) return;
     const at = this.now();
     this.stats.snaps++;
+    // When rendering stalls, predicted input ticks can fall behind the host.
+    // Expire stale cooldowns against game time, never wall time while paused.
+    if (s.tick >= this.punchReadyTick) this.punchCd = 0;
+    if (s.tick >= this.throwReadyTick) this.throwCd = 0;
     // the host's clock as seen from here: the earliest arrival wins, so late (jittered) answers don't speed things up
     const off = at - s.tick * TICK_MS;
     this.off = this.off === null ? off : Math.min(off, this.off + 0.02);
@@ -291,6 +301,7 @@ export class ClientSession {
   punch(yaw: number): boolean {
     if (!this.canPunch()) return false;
     this.punchCd = PUNCH.cooldown;
+    this.punchReadyTick = (this.latest?.tick ?? 0) + Math.ceil(this.punchCd * 60) + 3;
     this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "punch", y: yaw, at: this.seq }));
     return true;
   }
@@ -308,6 +319,7 @@ export class ClientSession {
     const id = this.inv.held;
     this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "throw", c, y: yaw, p: pitch, at: this.seq, pk: pocket ? 1 : 0 }));
     this.throwCd = THROW.cooldown;
+    this.throwReadyTick = (this.latest?.tick ?? 0) + Math.ceil(this.throwCd * 60) + 3;
     const t = throwStart(this.arena, this.me, kind, yaw, pitch, c), r = itemRadius(kind);
     const b: ItemBody = { x: t.x, y: t.y + r, z: t.z, vx: t.vx, vy: t.vy, vz: t.vz, rot: yaw, spin: 7, resting: false };
     this.ghost = { id, kind, b, px: b.x, py: b.y, pz: b.z, age: 0 };

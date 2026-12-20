@@ -356,3 +356,12 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
   .lootcard { padding: 4px 8px; }
   .lootcard .lc-name, .lootcard .lc-rare, .lootcard .lc-row { display: inline-block; margin-right: 6px; font-size: 12px; }
 }
+
+/* A small warning ticket only while a hit streak is active. */
+#ko-meter { width: 182px; margin-bottom: 8px; padding: 5px 8px; border: 3px solid var(--ink); border-radius: 9px; background: #ffce4c; color: var(--ink); box-shadow: 3px 3px var(--ink); transform: rotate(-2deg); }
+#ko-meter > div:first-child { display:flex; align-items:center; justify-content:space-between; font: 13px "Bungee",sans-serif; }
+#ko-meter span { font: 900 16px system-ui; }
+#ko-meter.danger { background:#bd2921; color:white; }
+#ko-meter .fuse { height: 5px; margin: 3px 0 2px; border-radius: 3px; background:#1b14204d; overflow:hidden; }
+#ko-time { display:block; height:100%; background:currentColor; transform-origin:left; }
+@media(max-width: 960px) { #ko-meter { margin-bottom: 34px; } }

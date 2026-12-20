@@ -116,6 +116,7 @@ history.replaceState(null,"",launch);
       <label class="field"><span>Your bandit name</span><input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" /></label>
       <button id="host" class="mbtn mbtn-go">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
       <button id="solo" class="mbtn">PLAY SOLO<small>the whole city to yourself</small></button>
+      <button id="spar" class="mbtn">YARD SALE!<small>practice a three-hit KO on Dummy Dave</small></button>
       <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
     <div id="card-join" class="mcard hidden" role="dialog" aria-label="Join game">
@@ -215,6 +216,10 @@ history.replaceState(null,"",launch);
   <div id="toasts" aria-live="polite"></div>
   <div id="prompt" class="prompt" aria-live="polite"></div>
   <div id="vitals" class="vitals">
+    <div id="ko-meter" class="hidden" role="status">
+      <div><b id="ko-count"></b><span aria-hidden="true">★ ★ ★</span></div>
+      <div class="fuse"><i id="ko-time"></i></div>
+    </div>
     <div id="stamina" class="vital stamina" aria-label="Stamina">
       <svg class="vicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 4 13.5h6.2L8.8 22.5 20 9.5h-6.4z" fill="#ffd23c" stroke="#1b1420" stroke-width="2" stroke-linejoin="round"/></svg>
       <div class="vbar"><div id="stamina-fill" class="vfill"></div></div>
@@ -272,7 +277,7 @@ history.replaceState(null,"",launch);
       <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">G</span></td><td>put down what you hold</td></tr>
       <tr><td><span class="key">N</span></td><td>day / night</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>
     </table>
-    <p class="small">Three punches floor someone (one, if they're sliding or in the air). A belly slide into someone standing bowls them over. A slide into a wall is a BONK. Mind the banana peels.</p>
+    <p class="small">Three punches or hard object hits spill your entire haul. Stay clear for six seconds to recover. Watch for rebounds! A belly slide into someone standing bowls them over. A slide into a wall is a BONK. Mind the banana peels.</p>
     <button id="btn-how-close" class="btn btn-go">GOT IT</button>
   </div>
 </section>

@@ -190,15 +190,30 @@ test("mashing the button doesn't punch faster; a punch does nothing with your ha
   assert.equal(h.took("swing").length, 0, "hands full: no punch");
 });
 
-test("a punch knocks what they hold out of their hands; the third in a row floors them; then they're safe for a while", () => {
+test("only punch three scatters every carried item, then the player is safe for a while", () => {
   const g = new Gym(2); g.place(1, 0, 1.2, S);
+  const pockets = [KIND.can, KIND.drill, KIND.chicken].map(k => g.give(1, k));
   const toaster = g.give(1, KIND.toaster);
+  const count = g.sim.items.length;
   g.place(0, 0, 0, N); g.place(1, 0, 1.2, S);
   punch(g, 0, N);
-  assert.equal(toaster.state, ItemState.World, "the toaster popped out");
-  assert.equal(g.sim.players.get(1)!.held, 0);
+  assert.equal(toaster.state, ItemState.Held);
+  assert.equal(g.sim.players.get(1)!.held, toaster.id);
   assert.equal(g.move(1).knockT, 0, "one punch isn't a knockdown");
-  for (let i = 0; i < 2; i++) { g.seconds(PUNCH.cooldown); g.place(1, 0, 1.2, S); punch(g, 0, face(g, 0, 1)); }
+  for (let i = 1; i <= 2; i++) {
+    assert.equal(g.sim.players.get(1)!.hits, i);
+    assert.equal(toaster.state, ItemState.Held);
+    assert.ok(pockets.every(it => it.state === ItemState.Pocket));
+    g.seconds(PUNCH.cooldown); g.place(1, 0, 1.2, S); punch(g, 0, face(g, 0, 1));
+  }
+  const all = [...pockets, toaster];
+  assert.equal(g.sim.items.length, count);
+  assert.equal(g.sim.players.get(1)!.pockets.length, 0);
+  assert.equal(g.sim.players.get(1)!.held, 0);
+  assert.ok(all.every(it => it.state === ItemState.World && it.owner === -1 && it.vy > 5 && it.by === -1));
+  assert.equal(new Set(all.map(it => Math.atan2(it.vx, it.vz))).size, all.length);
+  assert.equal(g.took("drop").length, all.length);
+  assert.ok(g.move(1).knockT > 1.9 && g.move(1).knockT <= 2);
   const kos = g.took("punch").filter((e: any) => e.ko);
   assert.equal(kos.length, 1, "the third one");
   assert.ok(g.move(1).knockT > 0);
@@ -209,6 +224,15 @@ test("a punch knocks what they hold out of their hands; the third in a row floor
   const last = g.took("punch").at(-1) as any;
   assert.ok(last.blocked && !last.ko, "blocked: no stun-locking");
   assert.equal(g.move(1).knockT, 0);
+  // Every dropped ID can be claimed again, with no extra stock.
+  g.seconds(3);
+  assert.ok(all.every(it => it.rest));
+  for (const it of all) {
+    const m = g.move(0); m.x = it.x; m.z = it.z - 0.5; m.vx = m.vz = 0;
+    g.do(0, { k: "grab", item: it.id }); g.run(12);
+    assert.equal(it.owner, 0);
+  }
+  assert.equal(g.sim.items.length, count);
   // ...and the punches are forgotten if you stop
   const f = new Gym(2); f.place(0, 0, 0, N); f.place(1, 0, 1.2, S);
   punch(f, 0, N); f.seconds(PUNCH.cooldown); f.place(1, 0, 1.2, S); punch(f, 0, N);
@@ -217,7 +241,7 @@ test("a punch knocks what they hold out of their hands; the third in a row floor
   assert.deepEqual(g.problems, []);
 });
 
-test("punching a moving player: someone belly-sliding past, or in the air, goes down in one", () => {
+test("punching a moving player: sliding and jumping players use the same three-hit rule", () => {
   const g = new Gym(2); g.place(0, 1.0, -8, W); g.place(1, 0, -18, N);
   dive(g, 1, 0.4);
   // throw the punch as they come past
@@ -227,10 +251,10 @@ test("punching a moving player: someone belly-sliding past, or in the air, goes 
     g.run(1);
   }
   g.run(10);
-  assert.ok(done && g.took("punch").some((e: any) => e.hit === 1 && e.ko), "caught mid-slide: knocked down");
+  assert.ok(done && g.took("punch").some((e: any) => e.hit === 1 && !e.ko), "caught mid-slide: one hit");
   const a = new Gym(2); a.place(0, 0, 0, N); a.place(1, 0, 1.2, S);
   a.run(1, { 1: () => ({ jump: true }) }); a.do(0, { k: "punch", yaw: N }); a.run(8);
-  assert.ok(a.took("punch").some((e: any) => e.ko), "caught in the air");
+  assert.ok(a.took("punch").some((e: any) => e.hit === 1 && !e.ko), "caught in the air");
 });
 
 test("a punch with nobody there boots a small loose thing; it can then hit someone", () => {
@@ -335,7 +359,7 @@ test("several loose things thrown into the same corner all settle", () => {
   assert.deepEqual(g.problems, []);
 });
 
-test("a thrown thing hits another player ONCE: a shove (a heavy thing also knocks loot from their hands), then it's harmless", () => {
+test("a thrown thing hits another player ONCE: a shove and one strike, then it's harmless", () => {
   const g = new Gym(3); g.place(0, 0, 0, N); g.place(1, 0, 5, S); g.place(2, 0, 6.2, S);
   const held = g.give(1, KIND.drill); // (a pocket thing: it stays in the pocket)
   const toaster = g.give(0, KIND.toaster);
@@ -345,7 +369,7 @@ test("a thrown thing hits another player ONCE: a shove (a heavy thing also knock
   const hits = g.took("hit") as any[];
   assert.equal(hits.length, 1, "one hit from one throw");
   assert.equal(hits[0].p, 1); assert.equal(hits[0].by, 0);
-  assert.equal(g.move(1).knockT, 0, "a thrown thing never knocks you down");
+  assert.equal(g.move(1).knockT, 0, "one hit is not a knockout");
   assert.ok(g.at(1).z > 5.1, "shoved back");
   assert.equal(held.state, ItemState.Pocket, "pockets are safe");
   assert.ok(toaster.rest);
@@ -430,3 +454,20 @@ import * as await_sim from "../src/sim/sim.ts";
 import { YARD } from "../src/sim/scene.ts";
 const yardForts = YARD.forts;
 void itemRadius;
+
+test("a hard rubber rebound can finish a two-hit combo on its thrower, only once", () => {
+  const g = new Gym(2);
+  for (let i = 0; i < 2; i++) {
+    g.place(0, 0, 0, N); g.place(1, 0, 1.2, S);
+    punch(g, 1, S); g.seconds(PUNCH.cooldown);
+  }
+  g.place(0, 0, GYM.wallZ - 2.2, N);
+  const chicken = g.give(0, KIND.chicken);
+  g.do(0, { k: "throw", c: 1, yaw: N, pitch: 0, pocket: true });
+  g.seconds(1);
+  const hits = g.took("hit");
+  assert.equal(hits.length, 1);
+  assert.ok(hits[0].t === "hit" && hits[0].ko && hits[0].p === 0 && hits[0].by === 0);
+  assert.equal(chicken.by, -1);
+  assert.deepEqual(g.problems, []);
+});

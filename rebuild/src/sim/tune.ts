@@ -33,13 +33,13 @@ export const PUNCH = {
   reach: 1.9,
   cone: 0.9,
   tall: 1.3,
-  /** what a hit does: a shove, a flinch, and whatever was in their hands pops out */
+  /** what a hit does: a shove and a flinch. Carried loot only bursts out on a KO */
   shove: 4.5,
   flinch: 0.25,
-  /** the third hit on the same player inside this many seconds knocks them down; so does any hit while they're sliding or in the air */
+  /** a punch or hard throw refreshes the combo window. Only the third floors them */
   count: 3,
   window: 6,
-  down: 1.2,
+  down: 2,
   immune: 2.5,
   /** after flooring someone your next punch takes longer (no stun-locking) */
   afterKo: 1.2,
