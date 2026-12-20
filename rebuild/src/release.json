@@ -1,13 +1,11 @@
 {
-  "version": "RB23.7",
-  "title": "Crash the park",
-  "notes": [
-    ["Vault a fence", "Hold Shift + W and hit Space with empty hands. Use Space alone to climb a ledge."],
-    ["Make a shortcut", "Smash park hedges and wooden benches with a fast belly slide (Shift + C) or a haymaker."],
-    ["Throw a haymaker", "Hold left click empty-handed until RELEASE! Let go to swing. Tap for a jab."],
-    ["Watch the hit", "Taking a haymaker pulls the camera back briefly. Switch off Pratfall Cam to stay in first person."],
-    ["Haul heavy loot", "Big loads sway and drain stamina as you walk. Stop to recover."],
-    ["Listen for trouble", "Hear timber crack, leaves scatter and your boots skim the fence."],
-    ["City performance", "The game does less work to skip distant loot and scenery."]
+  "version":"RB23.8",
+  "title":"Bring it home",
+  "notes":[
+    ["Find your fort","Pick up loot in a city match. The yellow arrow points straight towards your fort as you turn."],
+    ["Check your haul","See the item count and sale value in your hands, pockets and the cart you’re pushing. Dirty Tricks gear stays out of the total."],
+    ["Beat the bell","The warning turns red when you’ve got 25 seconds left outside. Leave 10 seconds to bank."],
+    ["Watch the next deposit","Stay inside your fence and on your feet. Each item has its own timer. The bar counts down to the next deposit."],
+    ["Check the receipt","Each deposit shows the value added to your stash. Sell at the market to turn it into cash."]
   ]
 }

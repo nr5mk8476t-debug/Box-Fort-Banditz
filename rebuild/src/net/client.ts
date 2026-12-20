@@ -364,6 +364,7 @@ export class ClientSession {
 
   get latest(): Snapshot | null { return this.snaps.length ? this.snaps[this.snaps.length - 1] : null; }
   /** every item, as last heard from the host */
+  itemKind(id:number) { return this.table.get(id)?.cur.kind ?? -1; }
   get items(): SnapItem[] { return [...this.table.values()].map((e) => e.cur).sort((a, b) => a.id - b.id); }
   /** the item we've asked to grab and not heard about yet (shown in hand at once) */
   get pendingGrab(): number { return this.grab ? this.grab.item : 0; }

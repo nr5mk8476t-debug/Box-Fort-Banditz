@@ -42,6 +42,7 @@ import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
 import "./ui.css";
 
+import { haul, homeGuide } from "./haul.js";
 import release from "./release.json";
 const q = new URLSearchParams(location.search);
 const $ = (id: string) => document.getElementById(id)!;
@@ -562,7 +563,7 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
-  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
+  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED $${haul(e.kinds).value} · ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
@@ -839,6 +840,12 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
   bar.classList.toggle("hidden", !on);
   if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * 60))) * 100}%`;
+  if (on) {
+    const remaining = Math.max(0, Math.ceil((duck ? MATCH.duck : MATCH.bank) - ((s.latest?.tick ?? at) - at)/60));
+    const label = bar.querySelector("span")!;
+    const text = (duck ? "HOLD THE DUCK" : "NEXT DEPOSIT") + " · " + remaining + "s";
+    if (label.textContent !== text) label.textContent = text;
+  }
   // the end
   const end = $("matchend");
   if (s.over && end.classList.contains("hidden")) {
@@ -849,6 +856,28 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
     end.classList.remove("hidden");
     if (document.pointerLockElement) document.exitPointerLock();
   }
+}
+// Inventory changes slowly. Only the compass needle needs the current camera yaw.
+let homeBearing = 0;
+function updateHaul(s:ClientSession) {
+  const panel = $("haul"), fort = YARD.forts[s.slot], tick = s.latest?.tick ?? 0;
+  const tod = timeOfDay(tick), inv = s.inv;
+  const enabled = MAP === "city" && CLOCK.rounds > 0 && !spar && !tour && !s.over && fort &&
+    !spectate && (tod.phase === "day" || tod.phase === "night");
+  if (!enabled) { panel.classList.add("hidden"); return; }
+  const kinds = [...inv.pockets];
+  if (inv.held) kinds.push(s.itemKind(inv.held));
+  if (inv.push) for (const id of s.trolleys.get(inv.push)?.load ?? []) kinds.push(s.itemKind(id));
+  const {count,value} = haul(kinds);
+  panel.classList.toggle("hidden", !count);
+  if (!count) return;
+  const at = atHome(s), g = homeGuide(fort.x-s.me.x,fort.z-s.me.z,0,scavengeLeft(tod),inv.bankAt ?? 0,tick);
+  homeBearing = g.angle;
+  panel.classList.toggle("home",at);
+  panel.classList.toggle("urgent",!!g.warning);
+  $("home-label").textContent = at ? "IN YOUR FORT" : "YOUR FORT · " + g.distance + " m";
+  $("haul-value").textContent = "$" + value + " unbanked · " + count + (count===1 ? " item" : " items");
+  $("haul-warning").textContent = g.warning || (at && s.me.knockT>0 ? "Stand up to restart" : "");
 }
 function hud(now: number) {
   if (now - hudT < 250) return;
@@ -884,6 +913,7 @@ function hud(now: number) {
   // what you carry, your stash and your materials
   const live = !!s && s.status === "live" && mode !== "shot";
   if (live) {
+    updateHaul(s!);
     const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined;
     const slot = (id: string, text: string | undefined) => { const el = $(id); el.textContent = text ?? "empty"; el.classList.toggle("filled", !!text); };
     slot("slot-hand", held && LOOT[held.kind].name);
@@ -1346,6 +1376,7 @@ function frame(now: number) {
   }
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   checkClearance(eye);
+  if (!$("haul").classList.contains("hidden")) $("bearing").style.transform = "rotate(" + (homeBearing-yaw) + "rad)";
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
