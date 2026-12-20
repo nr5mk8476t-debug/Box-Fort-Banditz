@@ -239,6 +239,19 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
 }
 
 export const sfx = {
+  fenceVault() {
+    noise(.12,.085,1600); blip(165,.14,"triangle",.065,410);
+    noise(.08,.07,550,.22); blip(96,.09,"sine",.075,54,.24);
+  },
+  breakProp(wood:boolean) {
+    if (wood) {
+      noise(.075,.19,920); blip(195,.105,"triangle",.14,65);
+      for(let i=0;i<3;i++) blip(340-i*73,.075,"triangle",.08,112,.065+i*.062);
+    } else {
+      noise(.18,.135,3600); noise(.22,.105,1700,.065); noise(.09,.065,5400,.2);
+    }
+  },
+  strain() { blip(145,.105,"triangle",.043,89); noise(.065,.035,680,.05); },
   // A3: the menu is cardboard and paper: a rustle under the pointer, a knock on a press, a knock and two notes to go
   paper() { noise(0.045, 0.03, 2400 + Math.random() * 900, 0, 0.7); noise(0.03, 0.018, 5200, 0.03, 1); },
   knock() { blip(190, 0.07, "sine", 0.16, 105); noise(0.03, 0.09, 850, 0, 0.9); },

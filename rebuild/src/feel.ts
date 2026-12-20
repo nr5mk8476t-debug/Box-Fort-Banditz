@@ -88,7 +88,10 @@ export class Feel {
       if (this.lastPose === "slide" && pose !== "knocked" && pose !== "stumble") sfx.getUp(this.voicePitch);
       if (this.lastPose === "knocked") sfx.getUp(this.voicePitch);
       if (pose === "dodge") { sfx.dodge(); this.addTrauma(0.15); }
-      if (pose === "mantle") sfx.mantle(this.voicePitch);
+      if (pose === "mantle") {
+        if (horizontalSpeed(s)>7) { sfx.fenceVault(); this.handDip.kick(-.8); }
+        else sfx.mantle(this.voicePitch);
+      }
       if (pose === "stumble") { sfx.stumble(); this.addTrauma(0.6); }
       if (pose === "knocked") { sfx.knockdown(); this.addTrauma(0.5); }
       if (last === "mantle") { this.handDip.kick(-0.5); this.camDip.kick(-0.6); }
@@ -109,7 +112,7 @@ export class Feel {
     if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked" && !this.seated) {
       this.stepDist += hs * SIM_DT;
       const kind = s.crouching ? "sneak" : pose === "sprint" ? "sprint" : "walk";
-      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface); }
+      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface); if (s.carryHeavy) sfx.strain(); }
     }
     if (pose === "slide" && s.grounded && (this.scrapeT -= SIM_DT) <= 0) { this.scrapeT = 0.11; sfx.scrape(this.surface, hs); }
   }
@@ -135,6 +138,7 @@ export class Feel {
 
     // a slight lean into strafes, more when sliding; a wobble when you stumble
     const rollTarget = (down && !thirdPerson ? (reduced ? 0.2 : 0.55) : 0)
+      + (reduced ? 0 : pose === "mantle" && hs>7 ? .13*Math.sin(s.mantleT*11) : 0)
       + (reduced ? 0 : (pose === "slide" ? 0.05 : 0) - strafe * 0.018 + (pose === "stumble" ? Math.sin(this.time * 18) * 0.05 : 0));
     this.roll += (rollTarget - this.roll) * ease(8);
 

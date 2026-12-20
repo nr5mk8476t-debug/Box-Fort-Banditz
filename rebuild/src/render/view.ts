@@ -111,6 +111,31 @@ export class View {
   night = false;
   /** 0 = first person .. 1 = the pratfall cam (third person) */
   pratfall = 0;
+  cameraBlocked?: (x:number,y:number,z:number,tx:number,ty:number,tz:number)=>boolean;
+  private readonly camStart = new THREE.Vector3();
+  private readonly camRotation = new THREE.Quaternion();
+  private impactTime = 0;
+  impactCam() { this.impactTime = .42; }
+  private readonly propParts = ALL_PARTS.filter(p => p.smash);
+  private propMesh?: THREE.Mesh;
+  private lastProps?: ReadonlySet<number>;
+  private removed = new Set<number>();
+  // One additional draw for the whole green. Rebuild only on a change of state.
+  updateProps(ids:ReadonlySet<number>, onBreak?:(b:Part)=>void) {
+    if (!this.propParts.length || (this.propMesh && ids.size === this.removed.size && (ids === this.lastProps || [...ids].every(id => this.removed.has(id))))) return;
+    this.lastProps = ids;
+    const intact = this.propParts.filter(p => !ids.has(p.smash!));
+    if (this.propMesh) {
+      for (const b of this.propParts) if (b.solid && ids.has(b.smash!) && !this.removed.has(b.smash!)) onBreak?.(b);
+      this.scene.remove(this.propMesh); this.propMesh.geometry.dispose();
+    }
+    this.removed = new Set(ids);
+    const built = buildLoose(intact,this.signRect);
+    built.signs.dispose();
+    this.propMesh = new THREE.Mesh(built.geo,this.look.material());
+    this.propMesh.visible = !!intact.length;
+    this.scene.add(this.propMesh);
+  }
   private look!: Look;
   private sky!: THREE.Mesh;
   private pools!: THREE.Mesh;
@@ -290,7 +315,8 @@ export class View {
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
     v.look = new Look(grain, signs.texture);
     v.signRect = (p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01];
-    const yard = buildYard(v.signRect);
+    const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
+    v.updateProps(new Set());
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
@@ -557,9 +583,10 @@ export class View {
     // ---- the map: squares further off than the haze reaches aren't drawn
     if (eye) this.look.haze(this.scene, 1);
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < (m.userData.reach || far) && (!m.userData.loft || this.roofs.visible); } }
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2 && (!m.userData.loft || this.roofs.visible); } }
     // ---- the camera
-    const want = eye && eye.knocked && pratfallOn ? 1 : 0;
+    this.impactTime = Math.max(0,this.impactTime-dt);
+    const want = eye && pratfallOn && (eye.knocked || (this.impactTime > 0 && !eye.cam?.reduced)) ? 1 : 0;
     this.pratfall += (want - this.pratfall) * Math.min(1, dt * (want ? 9 : 5));
     if (this.pratfall < 0.002) this.pratfall = 0;
     if (eye) {
@@ -575,10 +602,16 @@ export class View {
       this.camera.rotation.set(eye.pitch + (c ? c.dPitch : 0), -eye.yaw - (c ? c.dYaw : 0), c ? c.roll : 0, "YXZ");
       if (this.pratfall > 0) {
         const k = this.pratfall * this.pratfall * (3 - 2 * this.pratfall);
-        const q1 = this.camera.quaternion.clone(), p1 = this.camera.position.clone();
+        const q1 = this.camRotation.copy(this.camera.quaternion), p1 = this.camStart.copy(this.camera.position);
         this.camera.position.set(eye.x - fx * 4.2 + fz * 1.6, eye.y + 3.0, rz(eye.z - fz * 4.2 - fx * 1.6));
         this.camera.lookAt(eye.x - fx * 0.4, eye.y + 0.3, rz(eye.z - fz * 0.4));
-        this.camera.position.lerpVectors(p1, this.camera.position, k);
+        const end = this.camera.position;
+        let travel = k;
+        if (this.cameraBlocked) {
+          while (travel > .02 && this.cameraBlocked(p1.x,p1.y,rz(p1.z),
+              p1.x+(end.x-p1.x)*travel,p1.y+(end.y-p1.y)*travel,rz(p1.z+(end.z-p1.z)*travel))) travel *= .6;
+        }
+        this.camera.position.lerpVectors(p1, end, travel);
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
     }
@@ -628,7 +661,7 @@ export class View {
       if (it.hidden) continue;
       // (RB7: things further off than this aren't drawn: a shop's stock can't be seen from across the city)
       // (RB14: from high up too, unless the roofs are off for a plan picture: the roofs hide the stock anyway. That was 220 thousand triangles over the roundabout.)
-      if (!it.inMyHands && (this.camera.position.y < 45 || this.roofs.visible) && Math.hypot(it.x - this.camera.position.x, rz(it.z) - this.camera.position.z) > LOOT_REACH) continue;
+      if (!it.inMyHands && (this.camera.position.y < 45 || this.roofs.visible) && (it.x-this.camera.position.x)**2 + (rz(it.z)-this.camera.position.z)**2 > LOOT_REACH**2) continue;
       let l = this.loot[it.kind];
       const k = LOOT[it.kind], src = this.lootSrc[it.kind];
       if (!l && src) { l = this.loot[it.kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + k.id), n: 0 }; this.scene.add(l.mesh); }
@@ -641,10 +674,12 @@ export class View {
         // further out the bigger it is, so a washing machine doesn't fill the screen. Winding up a throw: back and up.
         const big = Math.max(k.size[0], k.size[2]), fk = this.fovK(), ch = Math.max(0, eye.charge ?? -1);
         const dist = 0.62 + big * 0.6 - 0.1 * ch, shake = eye.cam && eye.cam.reduced ? 0 : Math.sin(now * 0.05) * 0.012 * ch;
-        this.v3.set(shake, (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012, -dist);
+        const wobble = (k.carry === "heave" || k.carry === "drag") && !eye.cam?.reduced
+          ? Math.min(1,eye.speed/4) * Math.sin(this.bob*.78) : 0;
+        this.v3.set(shake + wobble*.11, (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012, -dist);
         this.camera.updateMatrixWorld();
         this.v3.applyMatrix4(this.camera.matrixWorld);
-        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw;
+        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble*.13;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));

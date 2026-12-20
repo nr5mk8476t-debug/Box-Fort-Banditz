@@ -16,7 +16,7 @@ import type { Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { Traffic } from "../sim/cars.js";
-import { PLACED, YARD, setFortLevel } from "../sim/scene.js";
+import { PLACED, YARD, removeProp, setFortLevel } from "../sim/scene.js";
 import { spotsIn } from "../sim/shops6.js";
 import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
 
@@ -52,6 +52,7 @@ export class ClientSession {
   /** what gear every player wears, by slot */
   gears: number[] = [0, 0, 0, 0];
   /** (RB23.1) each fort's level, as the host has it: this machine's own walls follow (so what you predict is what the host decides) */
+  readonly smashed = new Set<number>();
   forts: number[] = YARD.forts.map(() => 1);
   /** (RB23.2) everyone's stash, by kind (the host's word), and a count that goes up when it changes */
   stash: number[][] = [[], [], [], []]; stashRev = 0;
@@ -158,7 +159,11 @@ export class ClientSession {
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
-    else if (m.t === "forts") { (m.lv as number[]).forEach((lv, slot) => { if (this.forts[slot] !== lv) { this.forts[slot] = lv; setFortLevel(this.arena, slot, lv); } }); }
+    else if (m.t === "forts") {
+      for (const id of m.broken ?? []) if (!this.smashed.has(id)) {
+        this.smashed.add(id); removeProp(this.arena,id);
+      }
+       (m.lv as number[]).forEach((lv, slot) => { if (this.forts[slot] !== lv) { this.forts[slot] = lv; setFortLevel(this.arena, slot, lv); } }); }
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "fork") { const [mode, lag, x, z, yaw] = m.f; this.fork = { mode, lag, x, z, yaw }; if (mode === 0) this.trolleys.delete(FORK_ID); }

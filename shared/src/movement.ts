@@ -291,6 +291,19 @@ export function canStand(s: MoveState, arena: ArenaLayout): boolean {
   return !spaceBlocked(s.x, s.z, s.y + 0.01, PLAYER.height - 0.01, arena.boxes);
 }
 
+function vaultTop(s: MoveState, arena: ArenaLayout): number | null {
+  const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), boxes = arena.boxes;
+  const at = (d: number) => groundHeightAt(s.x + fx*d, s.z + fz*d, boxes, s.y + 1.26);
+  const top = at(.62);
+  if (top - s.y < .49 || at(2.24) > s.y + .18 || at(2.24) < s.y - .45) return null;
+  for (let i = 0; i <= 14; i++) {
+    const d = .16*i, x = s.x + fx*d, z = s.z + fz*d;
+    const bottom = i === 0 || i === 14 ? s.y : top;
+    if (spaceBlocked(x,z,bottom+.01,top-bottom+PLAYER.height+.14,boxes)) return null;
+  }
+  return top + .13;
+}
+
 /**
  * Look for a ledge in front of the player that can be mantled.
  * Returns the ledge top and landing point, or null.
@@ -377,7 +390,9 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
   if (s.mantleT > 0) {
     const step = Math.min(dt, s.mantleT);
     s.x += s.vx * step;
-    s.y += s.vy * step;
+    const vaulting = hyp(s.vx,s.vz) > 7;
+    // Get the feet up early, then carry the body across the fence.
+    s.y = vaulting ? Math.min(s.mantleY,s.y + 3.5*s.vy*step) : s.y + s.vy*step;
     s.z += s.vz * step;
     s.mantleT -= step;
     if (s.mantleT <= 1e-9) {
@@ -387,6 +402,10 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
       s.vz *= 0.25;
       s.vy = 0;
       s.grounded = true;
+      if (vaulting) {
+        // Feet clear the far edge. Let normal gravity settle the landing.
+        s.grounded = false; s.vx *= 3.5; s.vz *= 3.5;
+      }
     }
     regenStamina(s, dt, false);
     return s;
@@ -403,6 +422,20 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
   let dirX = sin * mz + cos * mx;
   let dirZ = cos * mz - sin * mx;
   { const u = tipsyDrift(s); if (u !== 0 && hasInput) { const c = Math.cos(u), sn = Math.sin(u), x = dirX; dirX = x * c - dirZ * sn; dirZ = x * sn + dirZ * c; } } // (R12.1)
+
+  // Sprint vault. Check the whole corridor, including the far-side landing.
+  // Use the existing mantle state so replay and host use identical velocities.
+  if (jumpPressed && input.sprint && mz > .5 && s.grounded && !s.winded && s.stamina >= .08 &&
+      !s.handsFull && !s.carryHeavy && s.stumbleT <= 0 && s.slideT <= 0 && s.dodgeT <= 0) {
+    const top = vaultTop(s, arena);
+    if (top !== null) {
+      s.mantleT = .28; s.mantleY = top;
+      s.vx = sin * 8; s.vz = cos * 8; s.vy = (top - s.y) / s.mantleT;
+      s.grounded = s.crouching = false;
+      s.stamina -= .08; s.staminaDelay = PLAYER.staminaRegenDelay;
+      return s;
+    }
+  }
 
   // ---- 3. start a mantle? (jump pressed facing a ledge) ------------------------
   if (jumpPressed && s.stumbleT <= 0 && s.slideT <= 0 && s.dodgeT <= 0 && !s.handsFull) {
@@ -475,6 +508,7 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
   else if (canSprint) speed = PLAYER.sprintSpeed;
   else speed = PLAYER.walkSpeed;
   if (backwards && !s.crouching) speed *= PLAYER.backwardFactor;
+  if (s.winded && s.carryHeavy && s.strongT <= 0) speed *= .76;
   speed *= s.strongT > 0 ? 1 : s.carryMul; // (R11.4: BEEF JUICE: heavy loot carries like nothing)
   if (s.speedT > 0) speed *= BUFFS.speedMul; // (R11.4: ZOOMIES)
   else if (s.comedownT > 0) speed *= BUFFS.comedownMul;
@@ -517,7 +551,8 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
 
   // ---- 7. stamina -----------------------------------------------------------------
   const actuallySprinting = canSprint && s.grounded && !sliding && hyp(s.vx, s.vz) > PLAYER.walkSpeed + 0.3;
-  regenStamina(s, dt, actuallySprinting);
+  const hauling = s.carryHeavy && s.strongT <= 0 && s.grounded && hasInput && hyp(s.vx,s.vz) > 1.1;
+  regenStamina(s, dt, actuallySprinting || hauling, hauling ? .55 : 1);
 
   // ---- 8. jump (also cancels a slide, keeping its momentum) ------------------------
   if (jumpPressed && s.grounded && !stumbling && !dodging) {
@@ -612,9 +647,9 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
   return s;
 }
 
-function regenStamina(s: MoveState, dt: number, sprinting: boolean) {
+function regenStamina(s: MoveState, dt: number, sprinting: boolean, load = 1) {
   if (sprinting) {
-    s.stamina = Math.max(0, s.stamina - PLAYER.staminaDrain * (s.boostT > 0 ? 0.5 : 1) * dt); // (R11: and half the drain)
+    s.stamina = Math.max(0, s.stamina - PLAYER.staminaDrain * load * (s.boostT > 0 ? 0.5 : 1) * dt); // (R11: and half the drain)
     s.staminaDelay = s.boostT > 0 ? PLAYER.staminaRegenDelay * 0.5 : PLAYER.staminaRegenDelay;
     if (s.stamina <= 0) s.winded = true;
   } else if (s.staminaDelay <= 0) {

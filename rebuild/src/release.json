@@ -1,0 +1,13 @@
+{
+  "version": "RB23.7",
+  "title": "Crash the park",
+  "notes": [
+    ["Vault a fence", "Hold Shift + W and hit Space with empty hands. Use Space alone to climb a ledge."],
+    ["Make a shortcut", "Smash park hedges and wooden benches with a fast belly slide (Shift + C) or a haymaker."],
+    ["Throw a haymaker", "Hold left click empty-handed until RELEASE! Let go to swing. Tap for a jab."],
+    ["Watch the hit", "Taking a haymaker pulls the camera back briefly. Switch off Pratfall Cam to stay in first person."],
+    ["Haul heavy loot", "Big loads sway and drain stamina as you walk. Stop to recover."],
+    ["Listen for trouble", "Hear timber crack, leaves scatter and your boots skim the fence."],
+    ["City performance", "The game does less work to skip distant loot and scenery."]
+  ]
+}

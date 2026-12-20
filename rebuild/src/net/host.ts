@@ -51,7 +51,7 @@ export type HostMsg =
   /** (RB20) the shops whose lights are off */
   | { t: "dark"; s: number[] }
   /** (RB23.1) each fort's level */
-  | { t: "forts"; lv: number[] }
+  | { t: "forts"; lv: number[]; broken?: number[] }
   /** (RB23.2) what each bandit has banked, by kind: it is on display in their fort for everyone to see */
   | { t: "stash"; k: number[][] }
   /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
@@ -210,7 +210,7 @@ export class HostSession {
       if (sim.gearRev !== this.gearSent || everything) { this.gearSent = sim.gearRev; this.all({ t: "gears", g: [0, 1, 2, 3].map((s) => sim.players.get(s)?.gear ?? 0) }); }
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
       if (sim.spotRev !== this.spotSent || (everything && sim.spotRev > 1)) { this.spotSent = sim.spotRev; this.all({ t: "dark", s: sim.dark.map((d, i) => (d ? i : -1)).filter((i) => i >= 0) }); }
-      if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv }); }
+      if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv, broken: [...sim.smashed] }); }
       if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => sim.players.get(s)?.bank.map((r) => r.kind) ?? []) }); }
       if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }
       { const f = sim.fork; // (RB22.6) the forklift: when it changes, and each second once it has ever stopped (for whoever joined late)

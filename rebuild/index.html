@@ -148,13 +148,8 @@ history.replaceState(null,"",launch);
     <div id="card-new" class="mcard mcard-wide hidden" role="dialog" aria-label="What's new">
       <i class="tape t1"></i><i class="tape t2"></i>
       <h2>WHAT'S NEW</h2>
-      <ul class="news">
-        <li><b>This menu.</b> The city carries on behind it. Keep an eye on the road.</li>
-        <li><b>Matches can be WON.</b> Six rounds: a day, a night, a minute to get ready. Richest bandit takes it.</li>
-        <li><b>Banking takes ten seconds.</b> Stand in your own fort with the loot. Whatever you still carry at the bell is lost.</li>
-        <li><b>KEV's forklift can be "borrowed".</b> Punch him off it, press R, and take the whole lumber yard home.</li>
-        <li><b>Sounds come from somewhere.</b> Left is left. The siren behind you is behind you.</li>
-      </ul>
+      <strong id="release"></strong>
+      <ul class="news" id="news"></ul>
       <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
     <div id="card-credits" class="mcard hidden" role="dialog" aria-label="Credits">
@@ -272,7 +267,7 @@ history.replaceState(null,"",launch);
     <table class="keys">
       <tr><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></td><td>move</td><td><span class="key">CLICK</span></td><td>tap to jab / hold for a haymaker</td></tr>
       <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td>hold <span class="key">CLICK</span></td><td>wind up and throw what you hold</td></tr>
-      <tr><td><span class="key">SPACE</span></td><td>jump, and climb ledges</td><td><span class="key">F</span></td><td>throw (from a pocket if your hands are empty)</td></tr>
+      <tr><td><span class="key">SPACE</span></td><td>jump or climb · sprint + Space to vault</td><td><span class="key">F</span></td><td>throw (from a pocket if your hands are empty)</td></tr>
       <tr><td><span class="key">SHIFT</span>+<span class="key">C</span></td><td><b>BELLY SLIDE</b> (C alone: crouch)</td><td><span class="key">E</span></td><td>take / bank / sell</td></tr>
       <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">G</span></td><td>put down what you hold</td></tr>
       <tr><td><span class="key">N</span></td><td>day / night</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>

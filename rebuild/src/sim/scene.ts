@@ -195,10 +195,17 @@ export const KEEPERS: KeeperPost[] = built.keepers;
 export const LOOT_SPAWNS: LootSpawn[] = built.loot;
 
 /** The collision the sim uses: the solid parts as the shared movement code's boxes. */
+export const props = YARD_PARTS.filter(p => p.solid && p.smash);
+const propIndex = new Map<number,number>();
+export function removeProp(arena:ArenaLayout, id:number) {
+  const index = propIndex.get(id);
+  if (index !== undefined) setBoxOff(arena,index,true);
+}
 export function yardArena(): ArenaLayout {
   const boxes: Box[] = [];
   for (const p of YARD_PARTS) {
     if (!p.solid) continue;
+    if (p.smash) propIndex.set(p.smash,boxes.length);
     if (p.shape === "prism" && p.poly) boxes.push(polyBox(p.poly, p.h, "crate", p.y - p.h / 2)); // (an angled building: the shared code's prism)
     else boxes.push({ x: p.x, y: p.y, z: p.z, w: p.w, h: p.h, d: p.d, kind: "crate" });
   }

@@ -42,7 +42,7 @@ import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
 import "./ui.css";
 
-declare const __BFB_BUILD__: string;
+import release from "./release.json";
 const q = new URLSearchParams(location.search);
 const $ = (id: string) => document.getElementById(id)!;
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
@@ -738,7 +738,7 @@ function onEvent(e: SimEvent) {
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
       hear(at, () => { sfx.punchPlayer(); if (e.ko) { sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
       if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
-      if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
+      if (e.hit === me) { if (e.heavy) view.impactCam(); feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
       if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); hear(at, () => sfx.impact("cardboard", 8)); }
@@ -864,7 +864,7 @@ function hud(now: number) {
     const p = view.perf(), mark = (v: number, max: number) => `<span class="${v <= max ? "ok" : "bad"}">${v <= max ? "ok" : "OVER"}</span>`;
     const hostOut = host ? `\nhost   tick ${hostTickMs.toFixed(2)} ms   players ${host.sim.players.size}   items ${host.sim.items.length}` : "";
     $("perf").innerHTML =
-      `<b>BFB rebuild ${__BFB_BUILD__}</b>  ${view.night ? "night" : "day"}  ${innerWidth}x${innerHeight}\n` +
+      `<b>BFB rebuild ${release.version}</b>  ${view.night ? "night" : "day"}  ${innerWidth}x${innerHeight}\n` +
       `frame  p50 ${p.p50.toFixed(1)} ms  p99 ${p.p99.toFixed(1)} ms  (${p.fps.toFixed(0)} fps)  ${mark(p.p99, BUDGET.frameP99Ms)}\n` +
       `js     ${jsMs.toFixed(2)} ms a frame (sim + pose + draw calls)\n` +
       `meshes ${p.meshes} / ${BUDGET.meshes}   draws ${p.draws} / ${BUDGET.draws}  ${mark(Math.max(p.meshes / BUDGET.meshes, p.draws / BUDGET.draws), 1)}\n` +
@@ -1137,6 +1137,14 @@ function frame(now: number) {
     d.y = sv.mode === 4 ? -0.42 : 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
     d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
+  }
+  if (session && MAP === "city") {
+    view.updateProps(session.smashed, b => {
+      const wood = b.mat === "woodDark";
+      if (gainAt(b) <= .01) return;
+      view.burst(b.x,.55,b.z,16,wood?0xdb8743:0x86ce3d,1.65);
+      hear(b,()=>sfx.breakProp(wood));
+    });
   }
   if (session && MAP === "city") { // (RB23.1) the forts: each at its level, its UPGRADES board, and the dust of one being built
     const now = clockNow();
@@ -1447,7 +1455,14 @@ function wireUi() {
   };
   $("btn-copy").onclick = $("btn-pause-copy").onclick = copy;
   whenAudioUnlocked(() => show("sound-hint", false));
-  $("build").textContent = "build " + __BFB_BUILD__;
+  view.cameraBlocked = (x,y,z,tx,ty,tz) => sightBlocked(arena,tx,ty,tz,x,y,z,true);
+  $("build").textContent = "build " + release.version;
+  $("release").textContent = release.version + " / " + release.title;
+  for (const [heading, detail] of release.notes) {
+    const row = document.createElement("li"), label = document.createElement("b");
+    label.textContent = heading + ". ";
+    row.append(label,detail); $("news").append(row);
+  }
 }
 
 function menu() {

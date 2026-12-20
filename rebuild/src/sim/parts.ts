@@ -24,6 +24,7 @@ export interface Part {
   tint?: number;
   /** blocks movement (axis-aligned boxes only) */
   solid?: boolean;
+  smash?: number; // parts sharing one breakable collider
   /** lit from inside at night */
   glow?: boolean;
   /** how wonky this piece may be drawn (0 = straight; default 1) */

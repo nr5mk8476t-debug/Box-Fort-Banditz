@@ -196,17 +196,27 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
   // more growing on the green (Blake: "a bit more vegetation like grass and bushes"): bushes and flower beds in the strips
   // between the forts' land and the paths, and a hedge of them just inside the kerb
-  const bush = (x: number, z: number, sc: number) => { add(P("ball", x, 0.45 * sc, z, 1.5 * sc, 1.0 * sc, 1.4 * sc, "leafDark", { solid: sc > 0.9 })); add(P("ball", x + 0.5 * sc, 0.62 * sc, z + 0.3 * sc, 1.0 * sc, 0.8 * sc, 1.0 * sc, "leaf")); };
+  let propId = 0;
+  const bush = (x: number, z: number, sc: number) => { add(P("ball", x, 0.45 * sc, z, 1.5 * sc, 1.0 * sc, 1.4 * sc, "leafDark", { solid: true, smash: ++propId })); add(P("ball", x + 0.5 * sc, 0.62 * sc, z + 0.3 * sc, 1.0 * sc, 0.8 * sc, 1.0 * sc, "leaf", { smash: propId })); };
   const flowers = (x: number, z: number) => { add(prism(disc(x, z, 0.9, 8), 0.02, 0.05, "soil", { flat: true })); for (let k = 0; k < 6; k++) { const a = k * 1.05 + x, r = 0.25 + (k % 3) * 0.22; add(P("ball", x + Math.cos(a) * r, 0.22, z + Math.sin(a) * r, 0.22, 0.22, 0.22, (["canvasRed", "gold", "canvasWhite", "sofa"] as Mat[])[k % 4], { noInk: true })); add(P("cyl", x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 0.04, 0.2, 0.04, "leafDark", { noInk: true })); } };
   const tuft = (x: number, z: number) => { for (let k = 0; k < 4; k++) add(P("cone", x + (k % 2) * 0.16 - 0.08, 0.2, z + ((k >> 1) * 0.16) - 0.08, 0.14, 0.4 + (k % 3) * 0.08, 0.14, k % 2 ? "leaf" : "leafDark", { noInk: true, rz: (k - 1.5) * 0.12 })); };
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
     const ax = i * Math.PI / 2;
     for (const [off, r, what] of [[10.5, 19, "bush"], [9, 24, "flowers"], [11.5, 28.5, "bush"], [13, 16.4, "tuft"], [8.4, 31.6, "tuft"], [12.4, 22, "tuft"], [10, 26.4, "tuft"]] as const) {
       const a = ax + s * off * R, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (what === "bush") bush(x, z, 0.9 + rng() * 0.4); else if (what === "flowers") flowers(x, z); else tuft(x, z);
+      if (what === "bush") bush(x, z, 0.9 + rng() * 0.4); else if (what === "flowers") flowers(x, z);
+      else if (off === 10) {
+        const smash = ++propId, alongX = i % 2 === 0;
+        const plank = (u:number, y:number, v:number, w:number, h:number, d:number, solid=false) =>
+          add(P("box", x+(alongX?u:v),y,z+(alongX?v:u),alongX?w:d,h,alongX?d:w,"woodDark",{smash,solid,wonk:0}));
+        plank(0,.39,0,1.7,.16,.64);
+        for (const u of [-.66,.66]) plank(u,.21,0,.14,.42,.5);
+        for (const y of [.65,.84]) plank(0,y,.26,1.7,.14,.1);
+        add(P("box",x,.455,z,alongX?1.7:.64,.91,alongX?.64:1.7,"woodDark",{smash,solid:true,hidden:true}));
+      } else tuft(x, z);
     }
   }
-  for (let a = 0; a < 360; a += 12) { const off = Math.min(a % 90, 90 - (a % 90)); if (off < 8) continue; const r = CITY.kerb - 1.5 + (a % 24 ? 0.25 : -0.2), x = Math.cos(a * R) * r, z = Math.sin(a * R) * r; if (a % 36 === 0) flowers(x, z); else add(P("ball", x, 0.4, z, 1.5, 0.95, 1.3, a % 24 ? "leafDark" : "leaf")); }
+  for (let a = 0; a < 360; a += 12) { const off = Math.min(a % 90, 90 - (a % 90)); if (off < 8) continue; const r = CITY.kerb - 1.5 + (a % 24 ? 0.25 : -0.2), x = Math.cos(a * R) * r, z = Math.sin(a * R) * r; if (a % 36 === 0) flowers(x, z); else add(P("ball", x, 0.4, z, 1.5, 0.95, 1.3, a % 24 ? "leafDark" : "leaf", {solid:true,smash:++propId})); }
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
 
   // ---------------------------------------------------------------- every lot: a building, a place, a shop or a landmark

@@ -25,7 +25,7 @@ import { timeOfDay, frozenAt, CLOCK, type Phase } from "./clock.js";
 import { GEAR, GEAR_FX, BIT, gearBit, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
-import { PLACED } from "./scene.js";
+import { PLACED, props, removeProp } from "./scene.js";
 import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
@@ -279,12 +279,12 @@ export function looseStart(arena: ArenaLayout, m: MoveState, kind: number, fromY
  * thing itself stands in (a shelf holds its stock: you reach into it, not through it). The host and each player's
  * own machine ask the same question, so what is offered is what can be taken.
  */
-export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean {
+export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: number, tx: number, ty: number, tz: number, camera = false): boolean {
   const dx = tx - ex, dy = ty - ey, dz = tz - ez;
   for (const b of nearBoxes(arena, (ex + tx) / 2, (ez + tz) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
     const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, m = 0.08;
     if (b.poly) { // (RB23.1) a wall that isn't square to the map: its real outline. (Shelves are plain boxes: the rule below is theirs.)
-      if (ey > y0 && ey < y1 && footSd(b, ex, ez).d < 0) continue;
+      if (ey > y0 && ey < y1 && footSd(b, ex, ez).d < 0) { if (camera) return true; continue; }
       if (ty > y0 - 0.3 && ty < y1 + 0.3 && footSd(b, tx, tz).d < m) continue;
       const c = clipPoly(b.poly, ex, ez, dx, dz); if (!c) continue;
       let a0 = c[0], a1 = c[1];
@@ -292,7 +292,7 @@ export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: num
       else { let p = (y0 - ey) / dy, q = (y1 - ey) / dy; if (p > q) { const t = p; p = q; q = t; } a0 = Math.max(a0, p); a1 = Math.min(a1, q); if (a0 > a1) continue; }
       return true;
     }
-    if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) continue;
+    if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) { if (camera) return true; continue; }
     // What the thing stands IN or ON. On top of it, under it or leaning against it: this box isn't in the way (the
     // others still are). INSIDE it (a thing on a shelf: the shelf is one solid box) is the case that matters
     // (RB22.4b, the review: "steal through double-sided shelving"): you may reach in from the thing's OWN face, so
@@ -1216,9 +1216,27 @@ export class Sim {
     return d + Math.abs(ang) * 1.5;
   }
   /** The fist lands: ONE target at most (the nearest in front), once. */
+  readonly smashed = new Set<number>();
+  private smash(p:SimPlayer, yaw:number, reach:number) {
+    const m = p.move, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    let hit: typeof props[number] | undefined, closest = reach;
+    for (const b of props) {
+      if (this.smashed.has(b.smash!) || m.y > b.h - .1) continue;
+      const x = b.x-m.x, z = b.z-m.z, d = x*fx+z*fz;
+      if (d <= 0 || d > closest || Math.abs(x*fz-z*fx) > .18 + (Math.abs(fz)*b.w+Math.abs(fx)*b.d)/2) continue;
+      const edge = Math.max(0,d - (Math.abs(fx)*b.w+Math.abs(fz)*b.d)/2 - .04);
+      if (walled(this.arena,m.x,m.z,m.x+fx*edge,m.z+fz*edge,.43)) continue;
+      hit=b; closest=d;
+    }
+    if (!hit) return false;
+    this.smashed.add(hit.smash!); removeProp(this.arena,hit.smash!);
+    this.fortRev++;
+    return true;
+  }
   private landPunch(p: SimPlayer) {
     const m = p.move;
     if (m.knockT > 0 || p.held) return;
+    if (p.heavySwing && this.smash(p,p.punchYaw,2.1)) return;
     let best: SimPlayer | null = null, score = Infinity;
     for (const o of this.players.values()) {
       if (o === p || !o.connected || o.move.knockT > 0) continue;
@@ -1392,6 +1410,9 @@ export class Sim {
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         let inp = p.queue.shift()!;
         if (this.matchOn && (frozenAt(this.tick) || this.over)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
+        const body = p.move;
+        if (body.slideT > 0 && body.vx*body.vx + body.vz*body.vz > 100 && !this.truce)
+          this.smash(p,Math.atan2(body.vx,body.vz),1.52);
         const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
@@ -1921,6 +1942,6 @@ export class Sim {
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
     const cs = [...this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]), ...this.squad.cars.map((c) => [c.mode, c.target, r(c.x), r(c.z)])];
     const ts = this.trolleys.map((t) => [t.state, t.pusher, r(t.x), r(t.z), t.load.join(".")]);
-    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at]), this.fortLv]);
+    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at]), this.fortLv, [...this.smashed]]);
   }
 }
