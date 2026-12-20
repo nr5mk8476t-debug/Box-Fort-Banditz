@@ -270,8 +270,14 @@ canvas.addEventListener("click", () => { if (playing() && !paused && !freeLook) 
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 // F: the same throw, and with empty hands it throws the last thing you pocketed. G still just puts a thing down.
-let chargeAt = 0, chargeBy: "mouse" | "key" | "" = "", stopTone: (() => void) | null = null;
-const chargeNow = () => (chargeAt ? Math.min(1, (clockNow() - chargeAt) / 1000 / THROW.chargeTime) : -1);
+let chargeAt = 0, chargeBy: "mouse" | "key" | "fist" | "" = "", stopTone: (() => void) | null = null;
+const chargeNow = () => (chargeAt ? Math.min(1, (clockNow() - chargeAt) / 1000 / (chargeBy === "fist" ? PUNCH.chargeTime : THROW.chargeTime)) : -1);
+function startFist() {
+  if (chargeAt || !session?.canPunch()) return;
+  chargeAt = clockNow() || 0.001;
+  chargeBy = "fist";
+  session.windFist(true);
+}
 function startCharge(by: "mouse" | "key") {
   if (!session || chargeAt || session.throwable(by === "key") < 0) return;
   chargeAt = clockNow(); chargeBy = by;
@@ -281,13 +287,22 @@ function endCharge(release: boolean) {
   if (!chargeAt) return;
   const c = chargeNow(), s = session;
   chargeAt = 0; stopTone?.(); stopTone = null;
+  const by = chargeBy;
+  chargeBy = "";
+  $("charge").style.display = "none";
+  $("charge").classList.remove("fist");
+  chargeShown = -1;
+  if (by === "fist") {
+    if (!release || !s || !punchNow(c >= 1)) s?.windFist(false);
+    return;
+  }
   if (!release || !s) return;
-  if (s.throwIt(c, yaw, pitch, chargeBy === "key")) { view.cue(s.slot, "throw"); feel.threw(c); }
+  if (s.throwIt(c, yaw, pitch, by === "key")) { view.cue(s.slot, "throw"); feel.threw(c); }
 }
-function punchNow() {
+function punchNow(heavy = false) {
   const s = session;
-  if (!s || !s.punch(yaw)) return false;
-  view.cue(s.slot, "punch");
+  if (!s || !s.punch(yaw, heavy)) return false;
+  view.cue(s.slot, "punch", heavy);
   feel.punchOut(view.fistSide);
   return true;
 }
@@ -295,9 +310,9 @@ canvas.addEventListener("mousedown", (e) => {
   if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   { const w = heldTrick(); if (w && (w.id === "chicken" || w.id === "horn")) { session.sendAct("use", yaw); return; } } // (a chicken or a horn: the click IS its one use)
-  if (session.inv.held) startCharge("mouse"); else punchNow();
+  if (session.inv.held) startCharge("mouse"); else startFist();
 });
-addEventListener("mouseup", (e) => { if (e.button === 0 && chargeBy === "mouse") endCharge(true); });
+addEventListener("mouseup", (e) => { if (e.button === 0 && (chargeBy === "mouse" || chargeBy === "fist")) endCharge(true); });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
   if (locked()) {
@@ -714,15 +729,15 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
     else if (g > 0.05) toast(e.car === -3 ? `${who(e.p)} was flattened by something falling from a great height.` : e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
-  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch"); hear(whereP(e.by), () => sfx.punchWhoosh()); } }
+  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch", !!e.heavy); hear(whereP(e.by), () => sfx.punchWhoosh()); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
       view.cue(e.hit, "hit");
-      if (at) view.burst(at.x, at.y + 1.05, at.z, e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.ko ? 1.4 : 1);
+      if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
       hear(at, () => { sfx.punchPlayer(); if (e.ko) { sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
-      if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
+      if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
@@ -756,6 +771,7 @@ function onEvent(e: SimEvent) {
     view.cue(e.p, "hit");
     if (at) view.burst(at.x, at.y + 0.4, at.z, 12, 0xff5a3c, 1.4);
     hear(at, () => { sfx.tumble(); sfx.knockdown(); });
+    if (e.both && (e.by === me || e.p === me)) { pop("DOUBLE SPLAT!", "#ff5a3c"); feel.hurt(0.7); return; }
     if (e.by === me) { pop("STRIKE!", "#ffcf3a"); toast(`You bowled ${who(e.p)} over!`, "#ffcf3a"); feel.punchLanded(); }
     if (e.p === me) { feel.hurt(0.8); pop("SPLAT!", "#ff5a3c"); toast(`${who(e.by)} belly-slid into you!`, PLAYER_COLORS[e.by]); }
   }
@@ -887,7 +903,7 @@ function hud(now: number) {
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
   if (live) {
-    const hint = spar && mode === "solo" ? "CLICK punch ×3 / W follow Dave / E grab loot / BACKSPACE retry / ESC menu" : freeLook ? "MOUSE look / " + HELP : HELP;
+    const hint = spar && mode === "solo" ? "TAP jab / HOLD haymaker / W follow Dave / BACKSPACE retry / ESC menu" : freeLook ? "MOUSE look / " + HELP : HELP;
     if ($("help").textContent !== hint) $("help").textContent = hint;
   }
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
@@ -1044,7 +1060,7 @@ function frame(now: number) {
       feel.step(s.me);
       acc -= 1 / 60;
     }
-    if (chargeAt && s.throwable(chargeBy === "key") < 0) endCharge(false); // (it was knocked out of your hands mid wind-up)
+    if (chargeAt && (chargeBy === "fist" ? !s.canPunch() || lockUi.open || !!ended : s.throwable(chargeBy === "key") < 0)) endCharge(false); // (it was knocked out of your hands mid wind-up)
     feel.voicePitch = 0.85 + Math.max(0, s.slot) * 0.12;
     for (const e of s.events.splice(0)) onEvent(e);
     const m = s.me, v = s.view();
@@ -1055,7 +1071,12 @@ function frame(now: number) {
     const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
     // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
     const at = s.renderPos(acc * 60, dt, eyePos);
-    const charge = chargeNow();
+    const rawCharge = chargeNow();
+    const charge = chargeBy === "fist" && rawCharge < 0.2 ? -1 : rawCharge;
+    if (chargeBy === "fist" && charge >= 0 && chargeShown < 0) {
+      $("charge").classList.add("fist");
+      stopTone = chargeTone();
+    }
     eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge };
     vitals();
     if (charge !== chargeShown) { chargeShown = charge; $("charge").style.display = charge >= 0 ? "block" : "none"; ($("charge").firstElementChild as HTMLElement).style.width = `${Math.max(0, charge) * 100}%`; $("charge").classList.toggle("full", charge >= 1); }

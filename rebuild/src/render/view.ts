@@ -684,9 +684,9 @@ export class View {
   }
 
   /** A one-off move for a player's bean (and, if it's you, your gloves): a punch, a throw, taking a hit, a wall bonk. */
-  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk") {
-    this.chars.get(slot)?.cue(what);
-    if (slot === this.meSlot && what !== "hit") this.hands.cue(what);
+  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
+    this.chars.get(slot)?.cue(what, heavy);
+    if (slot === this.meSlot && what !== "hit") this.hands.cue(what, heavy);
   }
   /** which of your fists is punching (-1 left, 1 right) */
   get fistSide() { return this.hands.side; }

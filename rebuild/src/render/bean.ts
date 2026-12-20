@@ -246,13 +246,14 @@ export class Bean {
   private t = Math.random() * 10;
   private down = 0; private belly = 0; private carry = 0; private air = 0; private squat = 0;
   /** one-off moves (seconds since each began; a big number = not happening): set by `cue` */
+  private heavy = false;
   private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
 
   /** Start a one-off move: a punch (fists alternate), a throw, taking a hit, a bonk off a wall. */
-  cue(what: "punch" | "throw" | "hit" | "bonk") {
-    if (what === "punch") { this.punchT = 0; this.fist = -this.fist; }
+  cue(what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
+    if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = -this.fist; }
     else if (what === "throw") this.throwT = 0;
     else if (what === "hit") this.hitT = 0;
     else this.bonkT = 0;
@@ -344,15 +345,15 @@ export class Bean {
     if (this.upT < 0.3) { const u = Math.sin((this.upT / 0.3) * Math.PI); b[B.body].scale.y *= 1 + u * 0.12; b[B.body].position.y += u * 0.06; }
 
     // ---- A PUNCH: the fist pulls back (0.1 s: everyone can see it coming), snaps out with the whole bean behind it, and comes home
-    if (this.punchT < 0.5 && this.down < 0.3) {
-      const p = this.punchT, arm = this.fist > 0 ? B.armL : B.armR, other = this.fist > 0 ? B.armR : B.armL, sg = this.fist;
+    if (this.punchT < (this.heavy ? 0.64 : 0.5) && this.down < 0.3) {
+      const p = this.heavy ? (this.punchT < 0.24 ? this.punchT / 2.4 : this.punchT - 0.14) : this.punchT, arm = this.fist > 0 ? B.armL : B.armR, other = this.fist > 0 ? B.armR : B.armL, sg = this.fist;
       const wind = p < 0.1 ? p / 0.1 : 0, out = p < 0.1 ? 0 : p < 0.16 ? (p - 0.1) / 0.06 : Math.max(0, 1 - (p - 0.16) / 0.3);
       const o = out * out * (3 - 2 * out);
       b[arm].rotation.x = 0.9 * wind - 1.65 * o;
       b[arm].rotation.z = sg * (0.25 * wind - 0.2 * o);
-      b[arm].scale.y = 1 + 0.45 * o; // the arm stretches into it
+      b[arm].scale.y = 1 + (this.heavy ? 0.85 : 0.45) * o; // the arm stretches into it
       b[other].rotation.x = -0.5 * o + 0.3 * wind;
-      b[B.body].rotation.y = sg * (0.35 * wind - 0.55 * o);
+      b[B.body].rotation.y = sg * (this.heavy ? 1.55 : 1) * (0.35 * wind - 0.55 * o);
       b[B.body].rotation.x += -0.12 * wind + 0.3 * o;
       b[B.body].position.z = -0.06 * wind + 0.16 * o;
       b[B.head].rotation.y = -sg * (0.3 * wind - 0.4 * o);

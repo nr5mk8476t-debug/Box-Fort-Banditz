@@ -298,11 +298,14 @@ export class ClientSession {
     return this.status === "live" && this.punchCd <= 0 && !this.inv.held && !this.inv.push && m.knockT <= 0 && m.stumbleT <= 0 && m.slideT <= 0 && m.mantleT <= 0;
   }
   /** Throw a punch where you're looking. Returns false if you can't right now. The host decides what it hit. */
-  punch(yaw: number): boolean {
+  windFist(on: boolean) {
+    if (this.status === "live") this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "wind", c: on ? 1 : 0 }));
+  }
+  punch(yaw: number, heavy = false): boolean {
     if (!this.canPunch()) return false;
-    this.punchCd = PUNCH.cooldown;
+    this.punchCd = heavy ? PUNCH.haymakerCooldown : PUNCH.cooldown;
     this.punchReadyTick = (this.latest?.tick ?? 0) + Math.ceil(this.punchCd * 60) + 3;
-    this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "punch", y: yaw, at: this.seq }));
+    this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "punch", y: yaw, c: heavy ? 1 : 0, at: this.seq }));
     return true;
   }
   /** What a throw would be right now: the kind of thing, or -1 (nothing to throw, or you can't). */

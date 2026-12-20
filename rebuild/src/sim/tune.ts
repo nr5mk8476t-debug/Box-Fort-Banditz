@@ -19,7 +19,8 @@ export const SLIDE = {
   /** a slide carries on down a kerb or step this high instead of ending in mid-air */
   kerbSnap: 0.45,
   /** bowling: a slide this fast into someone standing knocks them over (they then can't be knocked down for a while) */
-  bowlSpeed: 6,
+  bowlSpeed: 5,
+  tumbleSpeed: 10.5,
   bowlReach: 0.9,
   bowlDown: 1.0,
   bowlKeep: 0.55,
@@ -28,6 +29,10 @@ export const SLIDE = {
 export const PUNCH = {
   /** seconds from the click to the fist landing (the wind-up everyone can see), and before the next punch */
   windup: 0.1,
+  chargeTime: 0.65,
+  haymakerWindup: 0.24,
+  haymakerCooldown: 0.9,
+  haymakerShove: 9.5,
   cooldown: 0.5,
   /** how far a fist reaches (feet to feet) and how wide (radians either side of where you look) */
   reach: 1.9,

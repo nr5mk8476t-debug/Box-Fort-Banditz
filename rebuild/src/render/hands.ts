@@ -60,6 +60,7 @@ export class Hands {
   readonly mesh: THREE.SkinnedMesh;
   private bones: THREE.Bone[] = [];
   private up = 0; private slide = 0; private wind = 0;
+  private heavy = false;
   private punchT = 9; private throwT = 9; private bonkT = 9; private fist = R;
   private t = 0;
 
@@ -73,8 +74,8 @@ export class Hands {
   }
 
   /** A punch (the fists take turns), a throw, a bonk off a wall. */
-  cue(what: "punch" | "throw" | "bonk") {
-    if (what === "punch") { this.punchT = 0; this.fist = this.fist === R ? L : R; }
+  cue(what: "punch" | "throw" | "bonk", heavy = false) {
+    if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = this.fist === R ? L : R; }
     else if (what === "throw") this.throwT = 0;
     else this.bonkT = 0;
   }
@@ -99,7 +100,7 @@ export class Hands {
       x -= sx * 0.03 * this.up; y += 0.045 * this.up; z -= 0.03 * this.up; ax += 0.12 * this.up; az -= sx * 0.15 * this.up;
       // winding up a throw: back and up, shaking more the longer you hold it
       const shake = s.reduced ? 0 : Math.sin(this.t * 47 + i) * 0.006 * this.wind;
-      const lead = this.up > 0.5 || i === R ? 1 : 0.25; // (a pocket thing is thrown with the right hand)
+      const lead = this.up > 0.5 || i !== this.fist ? 1 : 0.25; // (a pocket thing is thrown with the right hand)
       x += sx * 0.03 * this.wind * lead + shake; y += 0.1 * this.wind * lead + shake; z += 0.11 * this.wind * lead; ax -= 0.45 * this.wind * lead;
       // letting go: a snap forward, then home
       if (this.throwT < 0.4) {
@@ -110,13 +111,18 @@ export class Hands {
       const sl = this.slide;
       x += (-sx * 0.085 + (s.reduced ? 0 : Math.sin(this.t * 19 + i * 2) * 0.006)) * sl; y += (0.035 + (s.reduced ? 0 : Math.sin(this.t * 23 + i) * 0.006)) * sl; z -= 0.2 * sl;
       ax += 0.5 * sl; az += sx * 0.35 * sl;
+      b.scale.setScalar(1);
       // a punch: the fist pulls back for a tenth of a second, snaps to the middle of the view, hangs, comes home
-      if (this.punchT < 0.5 && i === this.fist) {
-        const p = this.punchT, wind = p < 0.1 ? Math.sin((p / 0.1) * Math.PI * 0.5) : 0;
+      if (this.punchT < (this.heavy ? 0.64 : 0.5) && i === this.fist) {
+        const p = this.heavy ? (this.punchT < 0.24 ? this.punchT / 2.4 : this.punchT - 0.14) : this.punchT, wind = p < 0.1 ? Math.sin((p / 0.1) * Math.PI * 0.5) : 0;
         const o = p < 0.1 ? 0 : p < 0.15 ? (p - 0.1) / 0.05 : p < 0.2 ? 1 : Math.max(0, 1 - (p - 0.2) / 0.28), e = o * o * (3 - 2 * o);
         x += sx * 0.035 * wind - sx * 0.2 * e; y += -0.02 * wind + 0.15 * e; z += 0.1 * wind - 0.42 * e;
+        if (this.heavy) {
+          b.scale.setScalar(1 + 0.48 * e);
+          x += sx * 0.075 * wind; y += 0.08 * e; az -= sx * 0.55 * wind;
+        }
         ax += -0.25 * wind + 0.15 * e; ay += sx * 0.25 * e; az += sx * 0.5 * e;
-      } else if (this.punchT < 0.5) { x += sx * 0.02; z += 0.04 * Math.max(0, 1 - this.punchT / 0.3); } // the other one guards
+      } else if (this.punchT < (this.heavy ? 0.64 : 0.5)) { x += sx * 0.02; z += 0.04 * Math.max(0, 1 - this.punchT / 0.3); } // the other one guards
       // bonk: hands thrown up
       if (this.bonkT < 0.5) { const q = Math.sin((this.bonkT / 0.5) * Math.PI); x += sx * 0.1 * q; y += 0.16 * q; z += 0.08 * q; az -= sx * 0.6 * q; }
       b.position.set(x, y, z);

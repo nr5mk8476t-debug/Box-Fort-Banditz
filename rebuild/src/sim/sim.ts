@@ -119,13 +119,14 @@ export interface SimPlayer {
   connected: boolean;
   claiming: number;
   /** ticks until the fist lands (0 = no punch on its way), where it was aimed, seconds until the next one */
+  windAt?: number; heavySwing?: boolean;
   punchT: number; punchYaw: number; punchCd: number; throwCd: number; /** (RB20) the tick they can next use a spot on */ spotT: number;
   /** punches taken lately, and the seconds left before they're forgotten */
   hits: number; hitT: number;
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp";
+export type ActionKind = "grab" | "drop" | "bank" | "sell" | "salvage" | "wind" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (0 or missing = the first in the stash).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -142,14 +143,14 @@ export type SimEvent =
   | { t: "respawn"; item: number }
   | { t: "slip"; p: number }
   /** a fist is on its way (everyone sees the wind-up), then what it did: who it hit (-1 = nobody), or what it booted */
-  | { t: "swing"; by: number }
-  | { t: "punch"; by: number; hit: number; ko: boolean; strikes?: number; spilled?: number; blocked: boolean; item: number }
+  | { t: "swing"; by: number; heavy?: boolean }
+  | { t: "punch"; by: number; hit: number; ko: boolean; heavy?: boolean; strikes?: number; spilled?: number; blocked: boolean; item: number }
   | { t: "throw"; by: number; item: number; kind: number; speed: number }
   /** a thrown thing hit a player; a thing hit the ground or a wall hard enough to hear */
   | { t: "hit"; ko?: boolean; item: number; kind: number; p: number; by: number; speed: number }
   | { t: "thud"; item: number; kind: number; speed: number }
   | { t: "bonk"; p: number }
-  | { t: "bowl"; by: number; p: number }
+  | { t: "bowl"; both?: boolean; by: number; p: number }
   /** shop staff: they saw you, they knocked it out of your hands, you punched one */
   | StaffEvent
   /** the police (RB12): a cop's doings, a bust (how many things went to the evidence room), a release */
@@ -530,7 +531,7 @@ export class Sim {
     const p = this.players.get(slot);
     if (!p || p.connected === on) return;
     p.connected = on;
-    p.queue.length = 0; p.deferred.length = 0; p.punchT = 0;
+    p.queue.length = 0; p.deferred.length = 0; p.punchT = 0; p.windAt = undefined;
     if (!on) { this.putDownAll(p); this.unclaim(p); this.cops.callOff(this, slot); }
   }
   removePlayer(slot: number) {
@@ -569,13 +570,17 @@ export class Sim {
   private apply(p: SimPlayer, a: Action) {
     const n = Number(a.item) | 0;
     // (RB23.0) the countdown, the preparation and the end: no taking, hitting, throwing or dirty tricks. The market still trades.
-    if (this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden" && (a.k === "grab" || a.k === "punch" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot")) return;
+    if (this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden" && (a.k === "grab" || a.k === "wind" || a.k === "punch" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot")) return;
     if (a.k === "grab") this.claim(p, n);
     else if (a.k === "drop") this.putDown(p);
     else if (a.k === "bank") { if (!this.matchOn) this.bank(p); } // (in a match it banks itself: ten seconds stood in your fort)
     else if (a.k === "sell") this.sell(p, n);
     else if (a.k === "salvage") this.salvage(p, n);
-    else if (a.k === "punch") this.swing(p, Number(a.yaw));
+    else if (a.k === "wind") {
+      // Never trust a client duration. The host measures the hold in simulation ticks.
+      p.windAt = a.c === 1 && this.freeFist(p) ? this.tick : undefined;
+    }
+    else if (a.k === "punch") this.swing(p, Number(a.yaw), a.c === 1);
     else if (a.k === "throw") this.throwIt(p, a);
     else if (a.k === "buy") this.buy(p, n);
     else if (a.k === "use") this.use(p, Number(a.yaw));
@@ -1184,13 +1189,20 @@ export class Sim {
   }
 
   /** Left click with empty hands: the fist is on its way (everyone sees the wind-up) and lands a moment later. */
-  private swing(p: SimPlayer, yaw: number) {
+  private freeFist(p: SimPlayer): boolean {
     const m = p.move;
-    if (p.punchCd > 0 || p.punchT > 0 || p.held || p.pushing || m.knockT > 0 || m.stumbleT > 0 || m.slideT > 0 || m.mantleT > 0) return;
-    p.punchCd = PUNCH.cooldown;
-    p.punchT = Math.max(1, Math.round(PUNCH.windup * SIM_HZ));
+    return !p.held && !p.pushing && !p.jailT && p.punchCd <= 0 && !p.punchT && m.knockT <= 0 && m.stumbleT <= 0 && m.slideT <= 0 && m.mantleT <= 0;
+  }
+  private swing(p: SimPlayer, yaw: number, charged: boolean) {
+    const m = p.move, start = p.windAt;
+    p.windAt = undefined;
+    if (!this.freeFist(p)) return;
+    const heavy = charged && start !== undefined && this.tick - start >= Math.round(PUNCH.chargeTime * SIM_HZ);
+    p.heavySwing = heavy;
+    p.punchCd = heavy ? PUNCH.haymakerCooldown : PUNCH.cooldown;
+    p.punchT = Math.max(1, Math.round((heavy ? PUNCH.haymakerWindup : PUNCH.windup) * SIM_HZ));
     p.punchYaw = Number.isFinite(yaw) ? yaw : m.yaw;
-    this.events.push({ t: "swing", by: p.slot });
+    this.events.push({ t: "swing", by: p.slot, heavy });
   }
   /** Is (x, y, z) in front of this player's fist: in reach, inside the cone, about the same height, no wall between? */
   private inFist(p: SimPlayer, x: number, y: number, z: number, reach = 1): number {
@@ -1245,7 +1257,7 @@ export class Sim {
       }
       if (bit) {
         const fx = Math.sin(p.punchYaw), fz = Math.cos(p.punchYaw);
-        bit.rest = false; bit.vx = fx * PUNCH.punt; bit.vz = fz * PUNCH.punt; bit.vy = PUNCH.puntUp; bit.spin = (this.rng() * 2 - 1) * 9; bit.by = p.slot; bit.air = 0; bit.rebounded = false; bit.moved = this.tick;
+        bit.rest = false; const punt = PUNCH.punt * (p.heavySwing ? 1.7 : 1); bit.vx = fx * punt; bit.vz = fz * punt; bit.vy = PUNCH.puntUp * (p.heavySwing ? 1.5 : 1); bit.spin = (this.rng() * 2 - 1) * 9; bit.by = p.slot; bit.air = 0; bit.rebounded = false; bit.moved = this.tick;
       }
       this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: bit ? bit.id : 0 });
       return;
@@ -1253,7 +1265,8 @@ export class Sim {
     const v = best.move;
     if (v.immuneT > 0) { this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko: false, blocked: true, item: 0 }); return; }
     const dx = v.x - m.x, dz = v.z - m.z, l = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-    v.vx += (dx / l) * PUNCH.shove; v.vz += (dz / l) * PUNCH.shove;
+    const force = p.heavySwing ? PUNCH.haymakerShove : PUNCH.shove;
+    v.vx += (dx / l) * force; v.vz += (dz / l) * force;
     v.stumbleT = Math.max(v.stumbleT, PUNCH.flinch);
     const loot = best.pockets.length + Number(!!best.held);
     const ko = this.combatHit(best);
@@ -1262,7 +1275,7 @@ export class Sim {
       this.fright(v.x, v.z);
       if (loot && this.cops.anySees(this, p) >= 0) this.report(p, 1, "rob", "cop");
     }
-    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, strikes: ko ? PUNCH.count : best.hits, spilled: ko ? loot : 0, blocked: false, item: 0 });
+    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, heavy: p.heavySwing, strikes: ko ? PUNCH.count : best.hits, spilled: ko ? loot : 0, blocked: false, item: 0 });
   }
 
   /** Throw what's in your hands (or, hands empty and `pocket` set, the last thing you pocketed). */
@@ -1391,6 +1404,7 @@ export class Sim {
         while (p.deferred.length && p.deferred[0].a.at! <= p.ackSeq) this.apply(p, p.deferred.shift()!.a);
       }
       while (p.deferred.length && p.deferred[0].until <= this.tick) this.apply(p, p.deferred.shift()!.a);
+      if (p.windAt !== undefined && (this.truce || !this.freeFist(p))) p.windAt = undefined;
       if (p.punchCd > 0) p.punchCd -= SIM_DT;
       if (p.throwCd > 0) p.throwCd -= SIM_DT;
       if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) { p.hits = 0; p.invRev++; }
@@ -1405,10 +1419,13 @@ export class Sim {
         if (b === a || !b.connected || v.knockT > 0 || v.immuneT > 0 || v.slideT > 0 || Math.abs(v.y - m.y) > 1) continue;
         const dx = v.x - m.x, dz = v.z - m.z, d = Math.sqrt(dx * dx + dz * dz);
         if (d > SLIDE.bowlReach + (a.gear & BIT.pads ? GEAR_FX.bowlReach : 0) || dx * m.vx + dz * m.vz <= 0) continue;
+        if (sightBlocked(this.arena, m.x, m.y + 0.42, m.z, v.x, v.y + 0.42, v.z)) continue;
         if (!this.knock(b, SLIDE.bowlDown)) continue;
+        const both = sp >= SLIDE.tumbleSpeed && this.knock(a, 0.8);
         v.vx = m.vx * 0.5; v.vz = m.vz * 0.5;
         m.vx *= SLIDE.bowlKeep; m.vz *= SLIDE.bowlKeep;
-        this.events.push({ t: "bowl", by: a.slot, p: b.slot });
+        this.events.push({ t: "bowl", by: a.slot, p: b.slot, both });
+        break;
       }
     }
     if (this.contests.length) {

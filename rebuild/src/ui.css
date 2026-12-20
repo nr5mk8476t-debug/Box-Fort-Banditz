@@ -365,3 +365,8 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 #ko-meter .fuse { height: 5px; margin: 3px 0 2px; border-radius: 3px; background:#1b14204d; overflow:hidden; }
 #ko-time { display:block; height:100%; background:currentColor; transform-origin:left; }
 @media(max-width: 960px) { #ko-meter { margin-bottom: 34px; } }
+
+.charge.fist { overflow:visible; background:#1b1420; }
+.charge.fist i { border-radius:6px; }
+.charge.fist:before { content:"WIND UP"; position:absolute; bottom:13px; left:50%; transform:translateX(-50%) rotate(-3deg); color:#ffdf48; background:#201529; font:13px "Bungee", sans-serif; padding:1px 8px; border-radius:4px; white-space:nowrap; }
+.charge.fist.full:before { content:"RELEASE!"; color:#201529; background:#ffdf48; }
