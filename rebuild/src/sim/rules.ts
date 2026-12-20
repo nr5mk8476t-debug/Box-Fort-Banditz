@@ -6,6 +6,7 @@ import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
 import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
+import { surfaceAt, type Surface } from "./surface.js";
 import { SLIDE } from "./tune.js";
 
 /** Knockdowns have a budget (M1 proposal 6.3): 1.2 s down, then 2.5 s when nothing can knock you down again. */
@@ -76,8 +77,18 @@ function forkEase(s: MoveState, arena: ArenaLayout, yaw: number, x0: number, z0:
   // (still in something after three goes, as in a corner tighter than it is long: this step doesn't happen)
   if (forkBlocked(arena, s.x, s.y, s.z, yaw, 0.04) && !forkBlocked(arena, x0, s.y, z0, yaw, 0.04)) { s.x = x0; s.z = z0; s.vx = s.vz = 0; }
 }
+export function bellyDrag(surface: Surface): number {
+  switch (surface) {
+    case "carpet": case "grass": return 14;
+    case "gravel": case "dirt": return 11;
+    case "tiles": return 5;
+    default: return 9;
+  }
+}
+
 /** `solids`: the trolleys in your way (not the one you push). You're eased out of them: the host and your own machine agree, since both know where they stand. */
 export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0, solids: Solid[] = NO_SOLIDS): StepEvent {
+  const startHeight = s.y;
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
   const sp0 = Math.sqrt(s.vx * s.vx + s.vz * s.vz), dx0 = sp0 > 1e-6 ? s.vx / sp0 : Math.sin(inp.yaw), dz0 = sp0 > 1e-6 ? s.vz / sp0 : Math.cos(inp.yaw);
   let ev: StepEvent = "";
@@ -111,7 +122,9 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   // (the forklift carries the load, not you: its speed is its own whatever is on it or in your pockets)
   const heavy0 = s.carryHeavy;
   if (driving) { s.carryMul = FORK.speed * (gear & LADEN ? FORK.laden : 1) * (soft(s.x, s.z) ? FORK.soft : 1); s.carryHeavy = false; }
-  stepMovement(s, inp, arena);
+  // Only query floor materials during a slide. Prediction and host use the same plan.
+  const drag = s.slideT > 0 ? bellyDrag(surfaceAt(s.x, s.z, s.y)) : undefined;
+  stepMovement(s, inp, arena, SIM_DT, drag);
   s.carryMul = carry0; s.carryHeavy = heavy0;
   // ITS BODY (RB22.7): four discs along its length, turned the way it points. Where one of them is in a wall the
   // whole machine is eased out of it, so it can't drive its forks or its tail through one, and turning beside a wall
@@ -160,6 +173,16 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
     }
   }
 
+  // Descending shallow steps converts the drop to speed. Preserve any speed
+  // earned by knee pads, but never add more above the downhill limit.
+  const drop = startHeight - s.y;
+  if (wasSliding && wasGrounded && s.grounded && s.slideT > 0 && drop > 0 && drop <= SLIDE.kerbSnap) {
+    const speed = Math.hypot(s.vx, s.vz);
+    if (speed > 0.1 && speed < SLIDE.maxSpeed) {
+      const gain = Math.min(SLIDE.maxSpeed, Math.sqrt(speed * speed + 2 * PLAYER.gravity * drop)) / speed;
+      s.vx *= gain; s.vz *= gain;
+    }
+  }
   if (!s.grounded || s.knockT > 0 || s.immuneT > 0 || s.y > 0.3) return ev;
   for (const p of YARD.peels) {
     const dx = s.x - p.x, dz = s.z - p.z;

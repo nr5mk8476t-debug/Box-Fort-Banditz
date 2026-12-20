@@ -208,11 +208,18 @@ let drive: Partial<RawInput> | null = null; // tests steer with this instead of 
 const canvas = view.renderer.domElement;
 const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
-let dragLook = false, captureRequest = 0;
+let freeLook = false, captureRequest = 0, edgeTurn = 0, edgePitch = 0;
+function resetFreeLook() {
+  freeLook = false;
+  edgeTurn = edgePitch = 0;
+  canvas.style.cursor = "";
+}
+canvas.addEventListener("mouseleave", () => { edgeTurn = edgePitch = 0; });
 function fallbackLook(request: number) {
-  if (request !== captureRequest || locked() || paused || dragLook || !playing() || ended || spectate || TEST) return;
-  dragLook = true;
-  toast("Hold right click and drag to look. Left click to punch. Esc for menu.", "#ffcf3a");
+  if (request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
+  freeLook = true;
+  canvas.style.cursor = "none";
+  toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
 }
 document.addEventListener("pointerlockerror", () => fallbackLook(captureRequest));
 function grabMouse() {
@@ -226,7 +233,7 @@ function grabMouse() {
   try { (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(refused); } catch { refused(); }
 }
 function pause(on: boolean) {
-  if (on) { ++captureRequest; dragLook = false; }
+  if (on) { ++captureRequest; resetFreeLook(); }
   paused = on;
   if (!on) lastT = clockNow();
   $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
@@ -235,7 +242,7 @@ function pause(on: boolean) {
   $("pause-note").textContent = mode === "solo" ? "Clock stopped. Even the getaway driver is on break." : "The game keeps running for everyone else.";
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
-canvas.addEventListener("click", () => { if (playing() && !paused && !dragLook) grabMouse(); });
+canvas.addEventListener("click", () => { if (playing() && !paused && !freeLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 // F: the same throw, and with empty hands it throws the last thing you pocketed. G still just puts a thing down.
@@ -261,7 +268,7 @@ function punchNow() {
   return true;
 }
 canvas.addEventListener("mousedown", (e) => {
-  if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !dragLook) || !session) return;
+  if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   { const w = heldTrick(); if (w && (w.id === "chicken" || w.id === "horn")) { session.sendAct("use", yaw); return; } } // (a chicken or a horn: the click IS its one use)
   if (session.inv.held) startCharge("mouse"); else punchNow();
@@ -271,11 +278,15 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
   if (locked()) {
     if (paused || spectate) { document.exitPointerLock(); return; }
-    dragLook = false;
-  } else if (playing() && !TEST && !ended && !spectate && !dragLook) pause(true);
+    resetFreeLook();
+  } else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
 });
 addEventListener("mousemove", (e) => {
-  if (paused || spectate || (!locked() && !(dragLook && (e.buttons & 2)))) return;
+  if (!playing() || ended || paused || spectate || (!locked() && !freeLook)) return;
+  // Some embedded browsers deny pointer lock. Use ordinary mouse motion, with
+  // continued turning at the screen boundary where motion stops.
+  edgeTurn = freeLook && !lockUi.open ? (e.clientX <= 2 ? -1 : e.clientX >= innerWidth - 3 ? 1 : 0) : 0;
+  edgePitch = freeLook && !lockUi.open ? (e.clientY <= 2 ? -1 : e.clientY >= innerHeight - 3 ? 1 : 0) : 0;
   if (lockUi.open) { lockUi.mouse(e.movementX, e.movementY); return; } // (picking the cell's lock: the mouse moves the pick, not your head)
   // (a browser sometimes reports one huge jump as the mouse is captured: drop it, as the old game does)
   const dx = Math.abs(e.movementX) > 400 ? 0 : e.movementX, dy = Math.abs(e.movementY) > 400 ? 0 : e.movementY;
@@ -846,7 +857,7 @@ function hud(now: number) {
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
   if (live) {
-    const hint = dragLook ? "RIGHT DRAG look / " + HELP : HELP;
+    const hint = freeLook ? "MOUSE look / " + HELP : HELP;
     if ($("help").textContent !== hint) $("help").textContent = hint;
   }
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
@@ -972,6 +983,11 @@ function frame(now: number) {
   const eyePos = { x: 0, y: 0, z: 0 };
   if (s && s.status === "live") {
     if (!yawSet && s.latest?.own) { yaw = s.latest.own.yaw; yawSet = true; }
+    if ((edgeTurn || edgePitch) && freeLook && !paused && !ended && !spectate && !lockUi.open) {
+      const turn = dt * 4 * settings.mouseSensitivity, limit = Math.PI / 2 - 0.05;
+      yaw += edgeTurn * turn;
+      pitch = Math.max(-limit, Math.min(limit, pitch - edgePitch * turn * (settings.invertY ? -1 : 1)));
+    }
     acc = Math.min(acc + dt, 0.25);
     while (acc >= 1 / 60) {
       s.input(readInput());
@@ -1329,6 +1345,8 @@ function syncSettingsUI(s: Settings) {
     const k = el.dataset.setting as keyof Settings;
     if (el.type === "checkbox") el.checked = Boolean(s[k]); else el.value = String(s[k]);
   });
+  const sensitivity = document.querySelector<HTMLElement>('[data-val="mouseSensitivity"]');
+  if (sensitivity) sensitivity.textContent = "(" + s.mouseSensitivity.toFixed(2) + "×)";
   const fv = document.querySelector<HTMLElement>('[data-val="fov"]');
   if (fv) fv.textContent = `(${s.fov}°)`;
 }

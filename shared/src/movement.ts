@@ -326,7 +326,7 @@ export function findMantle(s: MoveState, arena: ArenaLayout): { top: number; x: 
  * Advance one fixed simulation step. Mutates and returns `s`.
  * Deterministic: same state + same input + same arena => same result.
  */
-export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLayout, dt = SIM_DT): MoveState {
+export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLayout, dt = SIM_DT, surfaceDrag?: number): MoveState {
   // only the boxes near us (big city); 4 m covers a step's movement, climbing reach and landing spot
   const arena = localArena(fullArena, s.x, s.z, 4);
   s.yaw = input.yaw;
@@ -488,11 +488,16 @@ export function stepMovement(s: MoveState, input: MoveInput, fullArena: ArenaLay
   if (sliding) {
     // Friction along the slide, a little steering
     const sp = hyp(s.vx, s.vz);
-    const ns = Math.max(0, sp - PLAYER.slideFriction * dt);
+    const ns = Math.max(0, sp - (surfaceDrag ?? PLAYER.slideFriction) * dt);
     if (sp > 1e-6) { s.vx *= ns / sp; s.vz *= ns / sp; }
     if (hasInput) {
       s.vx += dirX * PLAYER.slideSteer * dt;
       s.vz += dirZ * PLAYER.slideSteer * dt;
+      // Rebuild slides can steer and brake, but holding forward isn't a motor.
+      if (surfaceDrag !== undefined) {
+        const steered = hyp(s.vx, s.vz);
+        if (steered > ns) { s.vx *= ns / steered; s.vz *= ns / steered; }
+      }
     }
   } else if (!dodging) {
     let accel = s.grounded ? (hasInput ? PLAYER.groundAccel : PLAYER.groundDecel) : PLAYER.airAccel;

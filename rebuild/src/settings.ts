@@ -7,7 +7,7 @@ export interface Settings {
   musicVolume: number; // 0..1
   sfxVolume: number; // 0..1
   muted: boolean;
-  mouseSensitivity: number; // 0.2..3 (1 = default)
+  mouseSensitivity: number; // 0.2..3 (0.5 = default)
   invertY: boolean;
   fov: number; // horizontal degrees, as in the old game
   reducedMotion: boolean;
@@ -25,8 +25,8 @@ function defaults(): Settings {
   const prefersReduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, muted: false,
-    mouseSensitivity: 1, invertY: false, fov: 90,
-    reducedMotion: prefersReduced, screenShake: prefersReduced ? 0 : 1,
+    mouseSensitivity: 0.5, invertY: false, fov: 110,
+    reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
     showFps: false, night: false, pratfall: true, playerName: "",
   };
 }
@@ -34,9 +34,11 @@ function defaults(): Settings {
 function load(): Settings {
   const out = defaults();
   try {
+    let currentCamera = false;
     const take = (raw: string | null) => {
       if (!raw) return false;
-      const parsed = JSON.parse(raw) as Partial<Settings>;
+      const parsed = JSON.parse(raw) as Partial<Settings> & { cameraRevision?: number };
+      currentCamera = parsed.cameraRevision === 2;
       for (const k of Object.keys(out) as (keyof Settings)[]) if (typeof parsed[k] === typeof out[k]) (out as any)[k] = parsed[k];
       return true;
     };
@@ -49,6 +51,13 @@ function load(): Settings {
       if (localStorage.getItem("rb.night") === "1") out.night = true;
       if (localStorage.getItem("rb.pratfall") === "0") out.pratfall = false;
     }
+    // Apply the new camera preset once, even to existing saves. Keep volume,
+    // name and other preferences intact, and respect every subsequent edit.
+    if (!currentCamera) {
+      const { fov, mouseSensitivity, reducedMotion } = defaults();
+      Object.assign(out, { fov, mouseSensitivity, reducedMotion });
+      localStorage.setItem(KEY, JSON.stringify({ ...out, cameraRevision: 2 }));
+    }
   } catch { /* storage blocked or garbled: the defaults */ }
   return out;
 }
@@ -59,7 +68,7 @@ export const settings: Settings = load();
 
 export function updateSettings(patch: Partial<Settings>): void {
   Object.assign(settings, patch);
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* storage blocked: settings still apply for this visit */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...settings, cameraRevision: 2 })); } catch { /* storage blocked: settings still apply for this visit */ }
   listeners.forEach((l) => l(settings));
 }
 
