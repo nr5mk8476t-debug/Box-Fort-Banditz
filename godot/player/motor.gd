@@ -4,6 +4,8 @@ const T = preload("res://player/reference.tres")
 var stamina := 1.0
 var cooldown := 0.0
 var exhausted := false
+var slide := 0.0
+var rest := 0.0
 var ack := 0
 
 # Called once per authority tick. The future prediction adapter uses the same rules.
@@ -12,6 +14,21 @@ func advance(body: CharacterBody3D, cmd: Command, dt: float) -> bool:
 		return false
 	ack = cmd.sequence
 	var v := Vector2(body.velocity.x, body.velocity.z)
+	rest = maxf(0,rest-dt)
+	if cmd.slide and cmd.sprint and body.is_on_floor() and rest<=0 and stamina>=0.1 and v.length()>8.05:
+		slide = 0.85
+		rest = 1.25
+		stamina -= 0.1
+		cooldown = T.delay
+		v = v.normalized()*minf(13.5,v.length()*1.18)
+	if slide>0:
+		slide = maxf(0,slide-dt)
+		var steer := cmd.axis.rotated(-cmd.yaw)
+		v = v.normalized().lerp(steer,dt*1.45).normalized()*maxf(0,v.length()-6.5*dt)
+		body.velocity = Vector3(v.x,maxf(-T.terminal,body.velocity.y-T.gravity*dt),v.y)
+		body.move_and_slide()
+		if body.is_on_wall(): slide = 0
+		return true
 	var fast := cmd.sprint and cmd.axis.y < 0 and not exhausted
 	var speed: float = T.sprint if fast else T.walk
 	if cmd.axis.y > 0:

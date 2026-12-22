@@ -1,6 +1,7 @@
 extends CharacterBody3D
 const Command = preload("res://network/command.gd")
 var motor = preload("res://player/motor.gd").new()
+var slide_queued := false
 var playing := false
 var jump_queued := false
 @onready var eyes: Camera3D = $Eyes
@@ -19,6 +20,8 @@ func _physics_process(dt):
 		return
 	var axis := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	var cmd := Command.new(motor.ack+1,axis,rotation.y,Input.is_key_pressed(KEY_SHIFT),jump_queued)
+	var cmd := Command.new(motor.ack+1,axis,rotation.y,Input.is_key_pressed(KEY_SHIFT),jump_queued,slide_queued)
+	slide_queued = false
 	jump_queued = false
 	motor.advance(self,cmd,dt)
+	eyes.position.y = move_toward(eyes.position.y,0.75 if motor.slide>0 else 1.55,dt*7.5)

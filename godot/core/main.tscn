@@ -4,13 +4,13 @@
 [ext_resource type="PackedScene" path="res://world/yard.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="3"]
 
-[node name="G1" type="Node"]
+[node name="G2" type="Node"]
 script = ExtResource("1")
 
 [node name="Yard" parent="." instance=ExtResource("2")]
 
 [node name="Player" parent="." instance=ExtResource("3")]
-position = Vector3(0,0.02,4.5)
+position = Vector3(-4.2,0.02,7.95)
 
 [node name="TitleCamera" type="Camera3D" parent="."]
 position = Vector3(-0.85,1.2,3.76)

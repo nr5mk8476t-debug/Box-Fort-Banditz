@@ -5,10 +5,12 @@ var axis: Vector2
 var yaw: float
 var sprint: bool
 var jump: bool
+var slide: bool
 
-func _init(seq: int, direction: Vector2, heading: float, fast: bool, hop: bool):
+func _init(seq: int, direction: Vector2, heading: float, fast: bool, hop: bool, dive=false):
 	sequence = seq
 	axis = direction.limit_length()
 	yaw = heading
 	sprint = fast
 	jump = hop
+	slide = dive

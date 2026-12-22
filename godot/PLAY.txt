@@ -1,23 +1,24 @@
-BOX FORT BANDITZ    /    G1    /    TRASHINGTON TEST YARD
-Private offline Windows x64 prototype. No installation, account or Godot editor required.
+BOX FORT BANDITZ   /   GODOT G2    /    SCREW LOOSE HARDWARE
+Windows x64   /   Offline single-player prototype
 
-1. Right-click the ZIP in File Explorer and select Extract All.
-2. Open the extracted folder. Leave Banditz-G1.exe and Banditz-G1.pck together.
-3. Double-click Banditz-G1.exe. Choose ENTER YARD.
-4. WASD moves. Mouse looks. Hold Shift while moving forward to sprint.
-   Space jumps. The yellow meter below FPS shows stamina.
-5. Esc pauses and releases the mouse. Choose RESUME or QUIT.
+Extract the whole ZIP and run Banditz-G2.exe. Keep Banditz-G2.pck beside it.
+Select START RUN. No installation or sign-in needed.
 
-Try jumping onto a single box, sprinting down a painted lane and turning
-toward the Pizza fort. Check the mask, outline and whether aiming feels right.
-For comparison record GPU, resolution, FPS at spawn and while turning, and any hitches.
-The bandit is a static reference model. Some fort decorations have no collider.
-This build has no online lobby, combat, sound or full city.
+Grab three priced items, one at a time. Bring each to the red van outside.
+Press E close to the van to stash it. The third deposit locks the time and payout.
+A good first route is the toolbox from FIXINGS and the two drills on the tool counter.
+Aim for the $90 ladder if you're after the biggest payout.
 
-This prototype is unsigned. Windows may flag an unfamiliar publisher.
-Verify the ZIP against the supplied SHA-256 before running. Do not disable protection.
-For a launch issue, open the extracted folder, type cmd in its address bar,
-press Enter and run the following command to produce a log in your user folder.
-Banditz-G1.exe --verbose --log-file "%USERPROFILE%\Banditz-G1.log"
+WASD move    Mouse look    Shift + W sprint    Space jump
+C or Ctrl while sprinting forward at speed starts a belly slide.
+E grabs an outlined item or stashes it at the van.
+Left click punches when empty-handed, or throws your loot.
+Q drops your item. M toggles audio. Esc pauses or resumes.
+R resets the whole run, including the timer and all nine pickups.
 
-Engine and font attribution are included in the adjacent text files.
+This is an unsigned test build. Don't disable Windows security features.
+For startup diagnostics open the extracted folder, type cmd in the Explorer
+address bar, press Enter, then run
+Banditz-G2.exe --verbose --log-file "%USERPROFILE%\Banditz-G2.log"
+
+This build includes Godot 4.8 and Bungee. See the bundled licence files.

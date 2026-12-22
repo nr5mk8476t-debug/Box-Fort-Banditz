@@ -37,6 +37,9 @@ func _ready():
 	mat.shader = PAINT
 	mat.set_shader_parameter("use_vertex",true)
 	bandit.material_override = mat
+	build_world()
+
+func build_world():
 	collider(Vector3(0,0.85,0.55),Vector3(0.8,1.7,0.62))
 	prop(Vector3(0,-0.12,0),Vector3(25,0.24,24),"86818b",true,0)
 	for x in [-12,12]:
