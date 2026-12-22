@@ -1,0 +1,23 @@
+BOX FORT BANDITZ    /    G1    /    TRASHINGTON TEST YARD
+Private offline Windows x64 prototype. No installation, account or Godot editor required.
+
+1. Right-click the ZIP in File Explorer and select Extract All.
+2. Open the extracted folder. Leave Banditz-G1.exe and Banditz-G1.pck together.
+3. Double-click Banditz-G1.exe. Choose ENTER YARD.
+4. WASD moves. Mouse looks. Hold Shift while moving forward to sprint.
+   Space jumps. The yellow meter below FPS shows stamina.
+5. Esc pauses and releases the mouse. Choose RESUME or QUIT.
+
+Try jumping onto a single box, sprinting down a painted lane and turning
+toward the Pizza fort. Check the mask, outline and whether aiming feels right.
+For comparison record GPU, resolution, FPS at spawn and while turning, and any hitches.
+The bandit is a static reference model. Some fort decorations have no collider.
+This build has no online lobby, combat, sound or full city.
+
+This prototype is unsigned. Windows may flag an unfamiliar publisher.
+Verify the ZIP against the supplied SHA-256 before running. Do not disable protection.
+For a launch issue, open the extracted folder, type cmd in its address bar,
+press Enter and run the following command to produce a log in your user folder.
+Banditz-G1.exe --verbose --log-file "%USERPROFILE%\Banditz-G1.log"
+
+Engine and font attribution are included in the adjacent text files.

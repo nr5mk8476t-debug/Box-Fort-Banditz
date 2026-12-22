@@ -1,0 +1,43 @@
+name: G1 Windows prototype
+on:
+  push:
+    branches: ['godot/g1-foundation']
+    paths: ['godot/**', '.github/workflows/godot-g1.yml']
+permissions:
+  contents: read
+jobs:
+  windows-export:
+    if: vars.BANDITZ_G1_BUILDS == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified Godot and x64 templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fLsS --retry 3 "$url/Godot_v4.8-stable_linux.x86_64.zip" -o engine.zip
+          curl -fLsS --retry 3 "$url/Godot_v4.8-stable_export_templates.tpz" -o templates.tpz
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  engine.zip' | sha512sum -c -
+          echo '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  templates.tpz' | sha512sum -c -
+          unzip -q engine.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir"
+          unzip -jo templates.tpz 'templates/windows_*x86_64*' 'templates/version.txt' -d "$dir"
+      - name: Test and export
+        working-directory: godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Banditz-G1-Windows-x64
+          path: godot/build/
+          retention-days: 7
+          if-no-files-found: error
