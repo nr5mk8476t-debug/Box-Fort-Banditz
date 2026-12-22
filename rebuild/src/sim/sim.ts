@@ -1399,7 +1399,9 @@ export class Sim {
   }
 
   // ------------------------------------------------------------------------------------------------- the step
+  profile?: {physics:number;npc:number};
   step() {
+    const tProfile=this.profile?performance.now():0;
     this.tick++;
     this.fortStep(); // (RB23.1: a fort that is finished stands before anyone moves)
     this.hoistStep(); // (before anyone moves: a car on its way down catches whoever is under it, THEN it is in the way)
@@ -1476,14 +1478,18 @@ export class Sim {
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
     this.ampStep();
+    const tStaff=this.profile?performance.now():0;
     this.staff.step(this);
+    if(this.profile){this.profile.physics+=tStaff-tProfile;this.profile.npc+=performance.now()-tStaff}
     const tod = timeOfDay(this.tick);
     if (this.matchOn) this.matchStep(tod.phase, tod.day);
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { if (this.stockDay) this.restockAt = this.tick + 1;
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
+    const tPolice=this.profile?performance.now():0;
     this.cops.step(this);
     this.squad.step(this);
+    if(this.profile)this.profile.npc+=performance.now()-tPolice
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
   }

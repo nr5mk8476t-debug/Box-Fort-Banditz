@@ -1,0 +1,29 @@
+#stress{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;color:#271b26;background:#1f192cba;font:900 15px/1.35 Nunito,sans-serif;pointer-events:auto;overflow:auto;padding:16px;box-sizing:border-box}
+#stress *{box-sizing:border-box}
+#stress .sheet,#stress aside{background:repeating-linear-gradient(90deg,#fff1c900 0 5px,#63361808 5px 7px),#efc78f;border:5px solid #26192a;box-shadow:6px 8px #1c1326;border-radius:12px;position:relative;padding:22px;width:min(840px,95vw)}
+#stress .sheet:before{content:'';position:absolute;width:110px;height:26px;left:44%;top:-15px;transform:rotate(-4deg);background:#fff2bca8}
+#stress .intro{text-align:center;max-width:510px;transform:rotate(-1deg)}
+#stress svg{display:block;height:clamp(80px,21vh,175px);margin:auto}
+#stress h2,#stress button,#stress b{font:normal clamp(16px,2.1vw,29px)/1.25 Bungee,sans-serif;margin:8px 0}
+#stress small{display:inline-block;font:normal 14px 'Permanent Marker',cursive}
+#stress p{margin:9px 0}
+#stress button{background:#ffd537;border:3px solid #25182c;padding:9px 13px;box-shadow:2px 3px #25182c;font-size:14px;border-radius:7px;color:#26192a;cursor:pointer}
+#stress button:hover,#stress button:focus-visible{background:white;transform:rotate(-2deg)}
+#stress button.plain{background:#fff2d3}
+#stress.live{background:none;pointer-events:none;place-items:start}
+#stress aside{pointer-events:auto;width:min(385px,94vw);padding:10px 14px;border-width:3px}
+#stress aside b{display:block;font:900 14px Nunito,sans-serif;margin:4px 0}
+#stress progress{width:100%;accent-color:#067755;height:12px;display:block}
+#stress #cancel241{float:right;margin:0;font-size:12px;padding:4px 8px}
+#stress #time241{display:inline-block;margin-top:6px}
+#stress .numbers{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#stress .numbers div,#stress table{background:#ffefcd;border-radius:6px;padding:6px;text-align:center}
+#stress .numbers b{display:block;font-size:clamp(13px,1.6vw,22px);margin:2px}
+#stress table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-spacing:0}
+#stress td,#stress th{border-bottom:1px dashed #89532255;padding:4px}
+#stress tr>:first-child{text-align:left}
+#stress .green,#stress .orange,#stress .red,#stress .grey{background:#09654f;color:white;padding:3px 9px;border-radius:3px}
+#stress .orange{background:#a74b00}#stress .red{background:#ab2435}#stress .grey{background:#585461}
+#stress .actions{display:flex;gap:9px;flex-wrap:wrap}
+#stress textarea{width:100%;height:95px}
+@media(max-width:680px){#stress .numbers{grid-template-columns:repeat(3,1fr)}#stress .sheet{padding:12px;font-size:12px}#stress table{font-size:10px}#stress td,#stress th{padding:2px}#stress button{font-size:11px;padding:6px}}

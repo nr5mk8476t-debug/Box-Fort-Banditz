@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="./tour.css">
 <script>
 const launch=new URL(location.href);
+if(launch.searchParams.get("benchmark")==="1")launch.search="?map=city&benchmark=1";
 if(!launch.searchParams.has("map"))launch.searchParams.set("map","city");
 if(launch.searchParams.has("tour")){
   for(const [k,v] of Object.entries({solo:1,map:"city",bots:0,rounds:0})) launch.searchParams.set(k,v);
@@ -116,6 +117,7 @@ history.replaceState(null,"",launch);
       <label class="field"><span>Your bandit name</span><input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" /></label>
       <button id="host" class="mbtn mbtn-go">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
       <button id="solo" class="mbtn">PLAY SOLO<small>the whole city to yourself</small></button>
+      <button id="stress-test" class="mbtn" onclick="location.assign('?map=city&amp;benchmark=1')">PERFORMANCE TEST<small>Developer tools · 2 minutes · local only</small></button>
       <button id="spar" class="mbtn">YARD SALE!<small>practice a three-hit KO on Dummy Dave</small></button>
       <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>

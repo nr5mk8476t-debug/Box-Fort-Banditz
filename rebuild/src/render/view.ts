@@ -272,6 +272,7 @@ export class View {
     m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true;
   }
 
+  failedModels = 0;
   private lootModels = 0;
   private blobs!: THREE.InstancedMesh;
   private frames: number[] = [];
@@ -302,7 +303,7 @@ export class View {
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
-      ...wanted.map((u) => (u ? loadGeometry(loader, u).catch(() => null) : Promise.resolve(null))),
+      ...wanted.map((u) => (u ? loadGeometry(loader, u).catch(() => {v.failedModels++;return null}) : Promise.resolve(null))),
     ]);
     v.loadMs = performance.now() - t0;
     const t1 = performance.now();

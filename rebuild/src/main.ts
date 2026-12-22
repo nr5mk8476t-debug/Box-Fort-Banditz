@@ -45,7 +45,13 @@ import "./ui.css";
 
 import { haul, homeGuide } from "./haul.js";
 import release from "./release.json";
+import { benchmark,seed } from './benchmark.js'
+import { route } from './route.js'
 const q = new URLSearchParams(location.search);
+const testing=q.get('benchmark')==='1'
+let bench:ReturnType<typeof benchmark>|undefined, runRoute:ReturnType<typeof route>|undefined
+let movedIntoSlide=false
+let stopHost:(()=>void)|undefined
 const $ = (id: string) => document.getElementById(id)!;
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
@@ -142,9 +148,9 @@ function startHosting(online: boolean): Promise<void> {
   // (RB23.0) a MATCH: six rounds for people (about 33 minutes); none in the tests unless the link asks (`?rounds=`,
   // and for a quick look `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds)
   const practice = spar && !online;
-  const rounds = practice ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
+  const rounds = testing || practice ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
-  host = new HostSession({ seed: MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
+  host = new HostSession({ seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
   // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
@@ -169,9 +175,9 @@ function startHosting(online: boolean): Promise<void> {
   };
   const tick = () => { const t0 = performance.now();
     if (practice && drillTick < loadout.length * 10) setUpDrill();
-    h.tick(); for (const b of bots) botStep(b); hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
+    h.tick(); for (const b of bots) botStep(b); if(bench){bench.timings.host+=performance.now()-t0;bench.timings.ticks++} hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
   hostTick = tick;
-  if (!MANUAL) backgroundTimer(1000 / 60, () => {
+  if (!MANUAL) stopHost=backgroundTimer(1000 / 60, () => {
     const now = performance.now();
     if (paused && mode === "solo") { last = now; acc = 0; return; }
     acc = Math.min(acc + (now - last), 250); last = now;
@@ -181,7 +187,7 @@ function startHosting(online: boolean): Promise<void> {
   h.accept(theirs);
   attach(mine);
   // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
-  const nBots = online ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
+  const nBots = testing ? 3 : online ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
   for (let i = 0; i < nBots; i++) {
     const [a, b] = memoryPair();
     h.accept(b);
@@ -338,6 +344,7 @@ addEventListener("mousemove", (e) => {
   pitch = Math.max(-lim, Math.min(lim, pitch - dy * k * (settings.invertY ? -1 : 1)));
 });
 addEventListener("keydown", (e) => {
+  if(testing)return
   if ((e.target as HTMLElement)?.tagName === "INPUT") return;
   if (e.code === "F3" || e.code === "Tab") e.preventDefault();
   if (e.repeat) return;
@@ -374,7 +381,7 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { keys.delete(e.code); if (e.code === "KeyF" && chargeBy === "key") endCharge(true); });
 function lostFocus() {
   keys.clear(); endCharge(false);
-  if (!TEST && playing() && !paused && !ended && !spectate && session?.status === "live") {
+  if (!testing && !TEST && playing() && !paused && !ended && !spectate && session?.status === "live") {
     pause(true);
     if (locked()) document.exitPointerLock();
   }
@@ -560,6 +567,8 @@ function toast(text: string, colour = "#1b1420") {
 }
 const who = (slot: number) => (slot === session?.slot ? "You" : session?.roster.find((r) => r.slot === slot)?.name ?? "Someone");
 function onEvent(e: SimEvent) {
+  bench?.event(e.t)
+  if(bench&&e.t==='punch'&&e.ko)bench.event('knockout')
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
@@ -1145,6 +1154,17 @@ let menuScene: MenuScene | null = null;
 const menuExtras: DrawPlayer[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 function frame(now: number) {
+  const benchStart=bench?performance.now():0
+  if(bench){
+    if(bench.done)return
+    const t=bench.before(now,session?.status==='live'&&bots.every(b=>b.s.status==='live'))
+    if(bench.done)return
+    if(t!=null){
+      runRoute??=route(host!,session!,bots)
+      const state=runRoute(t)
+      drive=state.input;yaw=state.yaw;pitch=state.pitch;spectate=state.camera;yawSet=true
+    }
+  }
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -1166,6 +1186,7 @@ function frame(now: number) {
     while (acc >= 1 / 60) {
       s.input(readInput());
       const ev = s.lastStep;
+      if(bench&&movedIntoSlide!==!!s.me.slideT){movedIntoSlide=!!s.me.slideT;if(movedIntoSlide)bench.event('slide')}
       if (ev === "dive" || ev === "flop") feel.dive(ev === "flop");
       else if (ev === "bonk") { feel.bonk(); view.cue(s.slot, "bonk"); view.burst(s.me.x, s.me.y + 0.5, s.me.z, 9, 0xffe02e, 1.1); pop("BONK!", "#ffcf3a"); }
       feel.surface = surfaceAt(s.me.x, s.me.z, s.me.y);
@@ -1460,7 +1481,9 @@ function frame(now: number) {
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   checkClearance(eye);
   if (!$("haul").classList.contains("hidden")) $("bearing").style.transform = "rotate(" + (homeBearing-yaw) + "rad)";
+  bench?.beginDraw()
   view.frame(dt, eye, players, items, settings.pratfall, extras);
+  bench?.after(benchStart)
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
   hud(now);
 }
@@ -1522,6 +1545,7 @@ function begin(m: typeof mode) {
   show("hud", m !== "shot");
   $("help").textContent = m === "shot" ? "" : HELP;
   $("lp-title").textContent = spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
+  if(testing){show("hud",false);return}
   if (m === "shot" || TEST || tour) return;
   sfx.join();
   grabMouse();
@@ -1667,7 +1691,19 @@ function menu() {
 }
 
 wireUi();
-if (SHOT) {
+if(testing){
+  show('title',false);show('loading',false)
+  bench=benchmark(view,loadMs,()=>{
+    void startHosting(false)
+    host!.sim.profile=bench!.timings
+    begin('solo')
+    requestAnimationFrame(frame)
+  },()=>{
+    stopHost?.();stopMusic();stopAllSfx();cityWash(false);trafficMotor(0,0,0,0,false)
+    hostTick=null;host=null;session=null;bots.length=0;runRoute=undefined
+    drive=null;spectate=null;mode='menu';show('hud',false)
+  },isAudioUnlocked)
+}else if (SHOT) {
   begin("shot");
   if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The original look: beans, thick outlines, flat colour. Shop dressing is built in code from the measured plans; the loot and the box forts are the asset workshop&#39;s models.</small>`; }
 } else if (q.has("solo")) void startHosting(false).then(() => begin("solo"));
@@ -1675,7 +1711,7 @@ else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) =>
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
 else if (q.has("sounds")) soundTest();
 else menu();
-if (!MANUAL) requestAnimationFrame(frame);
+if (!testing && !MANUAL) requestAnimationFrame(frame);
 window.dispatchEvent(new Event("banditz-ready"));
 
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
