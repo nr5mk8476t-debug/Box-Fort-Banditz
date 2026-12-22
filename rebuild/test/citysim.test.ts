@@ -17,8 +17,11 @@ test("the city map: 350 m, four forts and a SELL pad in the middle, four working
   assert.equal(YARD.forts.length, 4);
   for (const f of YARD.forts) assert.ok(Math.hypot(f.x, f.z) < 33, "a fort is on the roundabout");
   assert.ok(Math.hypot(YARD.sellPad.x, YARD.sellPad.z) < 12, "the SELL pad is on the market plaza");
-  assert.equal(PLACED.length, 18, "all seventeen shops are open, and the police station");
-  for (const sx of [1, -1]) for (const sz of [1, -1]) assert.equal(PLACED.filter((s) => { const [x, z] = [s.xEast, s.zFront]; return s.plan.id !== "police" && s.plan.id !== "rivet" && Math.sign(x) === sx && Math.sign(z) === sz; }).length, 4, "four in every quarter (and RIVET HARDWARE, a fifth in the south-west)");
+  const shops = ["bass","bearly","bowl","rivet"];
+  assert.deepEqual(PLACED.map(s=>s.plan.id).sort(), [...shops,"police"].sort());
+  assert.deepEqual(buildCity().plots.filter(p=>p.kind==="shop").map(p=>p.id).sort(), shops);
+  assert.deepEqual([...new Set(LOOT_SPAWNS.filter(p=>p.shop!=="police").map(p=>p.shop))].sort(), shops);
+  assert.ok(PLACED.some(s=>s.plan.id==="bearly" && s.xEast>0 && s.zFront<0));
   assert.ok(LOOT_SPAWNS.length >= 100, `${LOOT_SPAWNS.length} things on shelves`);
   const arena = yardArena();
   assert.ok(arena.boxes.length > 300 && arena.boxes.some((b) => b.poly), `${arena.boxes.length} solid things, some on angled outlines`);
@@ -34,12 +37,12 @@ test("nothing solid stands in a street, on the roundabout's road or in a doorway
   for (let a = 0; a < 360; a += 5) assert.ok(!hit(Math.cos(a) * 39.5, Math.sin(a) * 39.5), "the roundabout's road is clear");
 });
 
-test("a run with the real movement code: from your fort, round the roundabout, down the avenue and in through Screw Loose's front door", { skip }, () => {
+test("a run with the real movement code: from your fort, round the roundabout, down the avenue and in through Bearly Legal's front door", { skip }, () => {
   const sim = new Sim(4, undefined, true);
   sim.addPlayer("A"); sim.addPlayer("B"); sim.addPlayer("C");
   const p = sim.players.get(2)!, m = p.move; // (the south-east fort)
-  const shop = PLACED.find((s) => s.plan.id === "screwloose")!, door = shop.plan.doors.find((d) => d.kind === "entrance")!;
-  const doorX = shop.xEast - door.at, way: [number, number][] = [[11, -11], [9, -2], [33, -1.5], [47, -5], [doorX, -5.5], [doorX, shop.zFront - 3]]; // (out of the fort by its gateway, along the path, over the crossing)
+  const shop = PLACED.find((s) => s.plan.id === "bearly")!, door = shop.plan.doors.find((d) => d.kind === "entrance")!;
+  const doorX = shop.xEast - door.at, way: [number, number][] = [[11, -11], [9, -2], [39,-2], [36,-15], [28,-28], [15,-36], [3,-40], [3,-72], [doorX,-72], [doorX, shop.zFront - 3]]; // (follow the roundabout to the south avenue, then east along the first ring to the toy store)
   let seq = 0, leg = 0, ticks = 0;
   while (leg < way.length && ticks < 60 * 40) {
     const [tx, tz] = way[leg];
@@ -49,7 +52,7 @@ test("a run with the real movement code: from your fort, round the roundabout, d
     assert.deepEqual(sim.check(), []);
   }
   assert.equal(leg, way.length, `got to leg ${leg} of ${way.length} (at ${m.x.toFixed(1)}, ${m.z.toFixed(1)})`);
-  assert.ok(ticks / 60 < 20, `fort to inside the shop in ${(ticks / 60).toFixed(1)} s`);
+  assert.ok(ticks / 60 < 25, `fort to inside the shop in ${(ticks / 60).toFixed(1)} s`);
   assert.ok(m.z < shop.zFront - 1, "inside the shop");
   // something on a shelf is in reach of somewhere you can stand
   const near = sim.items.filter((i) => i.state === ItemState.World && Math.hypot(i.x - m.x, i.z - m.z) < 12);

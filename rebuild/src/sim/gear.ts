@@ -8,7 +8,7 @@
 export interface GearKind { id: string; name: string; slot: "carry" | "move"; price: number; stock: number; blurb: string }
 export const GEAR: GearKind[] = [
   { id: "backpack", name: "BACKPACK", slot: "carry", price: 180, stock: 2, blurb: "Two more pockets: six, not four." },
-  { id: "sack", name: "SWAG SACK", slot: "carry", price: 150, stock: 2, blurb: "A second hand-sized thing over your shoulder. A little slower with it full." },
+  { id: "sack", name: "SWAG SACK", slot: "carry", price: 150, stock: 2, blurb: "A fifth pocket for smaller loot. A little slower with it full." },
   { id: "belt", name: "LIFTING BELT", slot: "carry", price: 260, stock: 2, blurb: "Heavy loot slows you half as much, and you can sprint with a heave." },
   { id: "shoes", name: "RUNNING SHOES", slot: "move", price: 200, stock: 2, blurb: "Sprint for longer before you're puffed." },
   { id: "springs", name: "SPRING BOOTS", slot: "move", price: 280, stock: 2, blurb: "Jump nearly twice as high: fences, dumpsters, low roofs." },

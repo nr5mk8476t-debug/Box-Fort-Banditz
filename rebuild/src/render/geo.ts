@@ -66,7 +66,7 @@ export class Geo {
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 4));
-    g.setAttribute("ink", new THREE.Float32BufferAttribute(new Float32Array(this.pos.length / 3), 1));
+    g.setAttribute("ink", new THREE.BufferAttribute(new Float32Array(this.pos.length / 3), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }

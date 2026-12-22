@@ -1,0 +1,43 @@
+#lootbox[hidden]{display:none}#lootbox{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#100e22a8;color:#2b1c20;pointer-events:auto;cursor:default;font:800 clamp(13px,1.05vw,17px)/1.22 Nunito,Arial,sans-serif;text-align:left;letter-spacing:normal;text-transform:none}
+#lootbox *{box-sizing:border-box}
+#lootbox article{position:relative;width:min(1180px,95vw);height:min(790px,93vh);display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:14px 18px 18px;border:5px solid #241923;border-radius:15px;box-shadow:inset 0 0 0 5px #f5c578,0 12px 0 #61352a,0 17px 0 #271a25;background:repeating-linear-gradient(92deg,#0000 0 5px,#55280009 6px 7px),#cb8b4f}
+#lootbox article:before,#lootbox article:after{content:"";position:absolute;width:104px;height:28px;transform:rotate(-12deg);top:-12px;left:8%;background:#f9df9abf;border-inline:2px dashed #94664177;pointer-events:none}
+#lootbox article:after{left:80%;transform:rotate(8deg)}
+#lootbox header,#lootbox .tools,#lootbox footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#lootbox header strong{font:clamp(18px,2.4vw,34px)/1.2 Bungee,Impact,sans-serif;color:#fff3cf;-webkit-text-stroke:1px #231624;text-shadow:2px 3px #241923;transform:rotate(-2deg)}
+#lootbox header span{font:1.05em Bungee,Impact,sans-serif;background:#26323c;color:#9df8bf;padding:6px 12px;border-radius:6px}
+#lootbox .tray{min-height:0;display:grid;grid-template-columns:24% 1fr 30%;gap:10px}
+#lootbox aside,#lootbox main,#lootbox footer{position:static;min-width:0;overflow:auto;background:#ebb978;border:3px solid #42252a;box-shadow:inset 3px 5px #ad6d3b;border-radius:8px;padding:12px}
+#lootbox main{display:flex;flex-direction:column;gap:8px;background:#b67340}
+#lootbox h3{margin:0 0 7px;padding:6px 9px;background:#ffe7a5;font:1.05em Bungee,Impact,sans-serif;box-shadow:1px 2px #673934;transform:rotate(-1deg);color:#362024}
+#lootbox small{display:block;font:900 .84em/1.2 Nunito,Arial,sans-serif;opacity:1;margin:4px 0}
+#lootbox button,#lootbox select{cursor:pointer;width:auto;min-width:0;min-height:30px;border:2px solid #2f2026;box-shadow:0 2px #2f2026;background:#fff0c8;color:#30202b;border-radius:6px;font:900 .98em/1.15 Nunito,Arial,sans-serif;letter-spacing:normal;padding:6px 9px;text-shadow:none;margin:0;transform:none;white-space:normal}
+#lootbox button:hover:not(:disabled),#lootbox select:hover{background:#ffe155}
+#lootbox button:disabled{opacity:.6;cursor:default}
+#lootbox .bins{overflow:auto;min-height:0;padding:2px 4px 8px}
+#lootbox .bin{display:flex;align-items:center;gap:7px;padding:6px;margin-bottom:7px;border:2px solid #42252a;border-left:9px solid var(--grade);background:#f2cc90;border-radius:7px}
+#lootbox .focus{background:#fff3cc;outline:2px solid #ffdc47}
+#lootbox .view{flex:1;text-align:left;background:none;border:none;box-shadow:none}
+#lootbox .thumb,#lootbox .piece{font:24px "Segoe UI Emoji",sans-serif;vertical-align:middle;margin-right:6px}
+#lootbox .piece{font-size:clamp(32px,6vh,64px);text-align:center;float:right;transform:rotate(8deg)}
+#lootbox .pocket-bin,#lootbox .hand{padding:5px;background:#ffdba3;border:2px dashed #925734;border-radius:6px;margin-bottom:4px;min-height:32px}
+#lootbox em{margin-right:6px}
+#lootbox .receipt{background:repeating-linear-gradient(#ffefc9 0 22px,#f2deb4 23px);box-shadow:3px 4px #704332}
+#lootbox .receipt .tools{clear:both}
+#lootbox .wide{display:block;width:100%;margin:9px 0}
+#lootbox .go{background:#70e3a9;font-size:1.14em}
+#lootbox .danger{background:#ff896b}
+#lootbox .total{margin:12px 0 6px;border-top:2px dashed #784032;padding-top:9px}
+#lootbox .total b{font:1.04em Bungee,Impact,sans-serif}
+#lootbox footer{background:#ffe5ac;box-shadow:none;padding:9px}
+#lootbox footer div{flex:1;text-transform:capitalize}
+#lootbox footer span{font-size:1.38em}
+#lootbox footer small{text-transform:none}
+#lootbox .empty{padding:18px 10px;background:#ffda9d;border:2px dashed #6b4426;text-align:center}
+#lootbox .stamp{position:absolute;bottom:18%;right:8%;max-width:60%;padding:12px;border:5px double #18573d;background:#e5ffd2;color:#18573d;transform:rotate(-7deg);font:1.25em Bungee,Impact,sans-serif;animation:boxStamp .22s;pointer-events:none}
+#lootbox .stamp:before{content:"🪙";position:absolute;animation:boxCoin .7s forwards}
+@keyframes boxStamp{from{scale:1.75;opacity:0}}
+@keyframes boxCoin{to{translate:-20px -85px;rotate:360deg;opacity:0}}
+@media(max-width:1050px),(max-height:700px){#lootbox article{width:98vw;padding:10px;gap:6px}#lootbox aside,#lootbox main{padding:7px}#lootbox button,#lootbox select{padding:4px}#lootbox .thumb{font-size:17px}#lootbox footer small{font-size:10px}#lootbox h3{font-size:13px}#lootbox .tools{flex-wrap:wrap}}
+
+#lootbox .consume{max-height:64px;overflow:auto;font-size:.9em;margin:4px 0}#lootbox .pocket-bin{color:#382629}

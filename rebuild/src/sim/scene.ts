@@ -184,6 +184,7 @@ export const MAP: "yard" | "city" = (() => {
   return g.process?.env?.BFB_MAP === "city" ? "city" : "yard";
 })();
 const city = MAP === "city" ? buildCityScene() : null;
+export const CITY_PLAN = city?.plan;
 const built = city ? city.out : build();
 /** the map's fixed places (the name is the yard's: it was the only map) */
 export const YARD: MapMeta = city ? city.meta : YARD_MAP;

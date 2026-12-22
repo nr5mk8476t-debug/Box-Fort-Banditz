@@ -56,7 +56,7 @@ const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A L
 /** shopfront colours: [fascia board, letters, awning] */
 const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
 
-export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Out } {
+export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: MapMeta; placed: PlacedShop[]; out: Out } {
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
   const add = (...p: Part[]) => { parts.push(...p); };
   const sign = (...a: Parameters<typeof signPart>) => add(signPart(...a));
@@ -86,22 +86,37 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
         add(P("box", sx * (hi - 0.04), -0.08, sz * m2, 0.08, 0.16, l2, "kerb", { noInk: true, wonk: 0 }), P("box", sx * m2, -0.08, sz * (hi - 0.04), l2, 0.16, 0.08, "kerb", { noInk: true, wonk: 0 })); }
     } }
   // the two avenues and the two ring streets: sunk tarmac, a kerb stone along each edge, a broken white line down the middle
-  /** is this spot on some OTHER street's tarmac (a junction), or on the roundabout? No kerb is laid across those. */
-  const junction = (x: number, z: number, alongX: boolean) => Math.hypot(x, z) < CITY.roadOut + 0.6 || LINES.some((c) => Math.abs((alongX ? x : z) - c) < (c === 0 ? AV : ST) / 2 + 0.5);
   const road = (ax: number, az: number, bx: number, bz: number, w: number) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 29)), alongX = Math.abs(bx - ax) > Math.abs(bz - az);
     for (let i = 0; i < n; i++) {
       const k = (i + 0.5) / n, x = ax + (bx - ax) * k, z = az + (bz - az) * k, l = len / n;
       add(P("box", x, RD - 0.05, z, alongX ? l : w, 0.1, alongX ? w : l, "road", { flat: true, wonk: 0 }));
-      for (let j = 0; j < Math.floor(l / 6); j++) { const o = (j + 0.5) * 6 - l / 2; add(P("box", x + (alongX ? o : 0), RD + 0.006, z + (alongX ? 0 : o), alongX ? 2.4 : 0.16, 0.01, alongX ? 0.16 : 2.4, "gold", { flat: true, wonk: 0, tint: 1.05 })); } // (yellow, as the old game's were)
+      for (let j = 0; j < Math.floor(l / 6); j++) { const o = (j + 0.5) * 6 - l / 2;
+        // Break lane paint at the junction and leave room for each crossing.
+        if (LINES.some(c => Math.abs((alongX ? x : z) + o - c) < 8)) continue;
+        add(P("box", x + (alongX ? o : 0), RD + 0.006, z + (alongX ? 0 : o), alongX ? 2.4 : 0.16, 0.01, alongX ? 0.16 : 2.4, "gold", { flat: true, wonk: 0, tint: 1.05 })); } // (yellow, as the old game's were)
     }
-    // the kerb: a stone edge standing from the tarmac up to the pavement, left out across junctions
-    const m = Math.max(1, Math.round(len / 4)), kl = len / m;
-    for (let i = 0; i < m; i++) for (const side of [1, -1]) {
-      const k = (i + 0.5) / m, x = ax + (bx - ax) * k + (alongX ? 0 : side * (w / 2 + 0.13)), z = az + (bz - az) * k + (alongX ? side * (w / 2 + 0.13) : 0);
-      if (junction(alongX ? ax + (bx - ax) * k : x, alongX ? z : az + (bz - az) * k, alongX)) continue;
-      add(P("box", x, (RD + 0.02) / 2, z, alongX ? kl : 0.28, 0.02 - RD, alongX ? 0.28 : kl, "kerb", { wonk: 0 }));
+    // Split both edges exactly at intersecting road boundaries. Sampling
+    // a kerb's midpoint used to leave ends poking out across the junction.
+    const start=alongX?ax:az, end=alongX?bx:bz;
+    const lo=Math.min(start,end), hi=Math.max(start,end);
+    const strip=(from:number,to:number)=>{
+      if(to-from<.01) return;
+      const pieces=Math.ceil((to-from)/4), length=(to-from)/pieces;
+      for(let i=0;i<pieces;i++) for(const side of [-1,1]){
+        const centre=from+(i+.5)*length, offset=side*(w/2+.14);
+        const x=alongX?centre:ax+offset, z=alongX?az+offset:centre;
+        add(P("box",x,(RD+.02)/2,z,alongX?length:.28,.02-RD,alongX?.28:length,"kerb",{wonk:0}));
+      }
+    };
+    let cursor=lo;
+    for(const crossing of [...LINES].sort((a,b)=>a-b)){
+      const half=(crossing===0?AV:ST)/2;
+      if(crossing+half<=lo || crossing-half>=hi) continue;
+      strip(cursor,crossing-half);
+      cursor=crossing+half;
     }
+    strip(cursor,hi);
   };
   // (v6: nothing crosses the outer band: the avenues and the first ring street stop at the outer ring street)
   for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * OUT, AV); road(s * CITY.roadOut, 0, s * OUT, 0, AV); }
@@ -734,5 +749,5 @@ export function buildCityScene(): { meta: MapMeta; placed: PlacedShop[]; out: Ou
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };
   void R;
-  return { meta, placed, out };
+  return { plan, meta, placed, out };
 }

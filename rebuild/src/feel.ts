@@ -76,8 +76,8 @@ export class Feel {
   dive(flop: boolean) { sfx.diveWhoosh(); this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
   bonk() { this.lastPose = "stumble"; sfx.bonk(); sfx.tumble(); this.addTrauma(0.75); this.nod.kick(3.2); this.camDip.kick(-1.1); }
   /** your punch going out (`side`: which fist), your punch landing, a throw leaving, something hitting YOU */
-  punchOut(side: number) { sfx.punchWhoosh(); this.twist.kick(-side * 0.9); this.nod.kick(-0.5); }
-  punchLanded() { this.addTrauma(0.22); }
+  punchOut(side: number, heavy = false) { if (heavy) sfx.bigSwing(); else sfx.punchWhoosh(); this.twist.kick(-side * 0.9); this.nod.kick(-0.5); }
+  punchLanded(heavy = false) { this.addTrauma(heavy ? 0.31 : 0.22); }
   threw(strength: number) { sfx.throw(strength); this.nod.kick(-0.9 - strength); this.handDip.kick(-0.3); }
   hurt(amount: number) { this.addTrauma(Math.min(0.8, amount)); this.camDip.kick(-0.7 * amount); this.twist.kick((this.time % 1 < 0.5 ? 1 : -1) * 2 * amount); }
 

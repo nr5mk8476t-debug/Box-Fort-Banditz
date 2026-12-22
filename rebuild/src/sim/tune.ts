@@ -29,8 +29,8 @@ export const SLIDE = {
 export const PUNCH = {
   /** seconds from the click to the fist landing (the wind-up everyone can see), and before the next punch */
   windup: 0.1,
-  chargeTime: 0.65,
-  haymakerWindup: 0.24,
+  chargeTime: 0.5,
+  haymakerWindup: 4 / 60, // release to contact, shared with both glove animations
   haymakerCooldown: 0.9,
   haymakerShove: 9.5,
   cooldown: 0.5,
@@ -70,7 +70,7 @@ export const THROW = {
   /** a thrown thing only counts as a hit while it's going at least this fast */
   hitSpeed: 5,
   /** how bouncy things are, by what they're mostly made of */
-  bounce: { rubber: 0.62, metal: 0.36, wood: 0.3, electronics: 0.2, luxury: 0.26 } as Record<string, number>,
+  bounce: { rubber: 0.62, metal: 0.36, wood: 0.3, electronics: 0.2, luxury: 0.26, fabric: .18 } as Record<string, number>,
   /** time between throws */
   cooldown: 0.25,
 };
@@ -86,7 +86,7 @@ export const MATCH = { bank: 10,
   /** (RB23.0.2) SUDDEN DEATH, when the richest are level: seconds to settle it, and how long THE GOLDEN DUCK must be held in your fort */
   sudden: 90, duck: 5,
   /** (RB23.0.2) NET WORTH: what a unit of each material scores (about three quarters of what its loot would have sold for), and the share of your worn gear's price that counts */
-  mats: { wood: 11, metal: 15, electronics: 13, rubber: 10, luxury: 38 } as Record<string, number>, gear: 0.4 };
+  mats: { wood: 11, metal: 15, electronics: 13, rubber: 10, luxury: 38, fabric: 12 } as Record<string, number>, gear: 0.4 };
 export const STAFF = {
   /** (RB22.5) the cashier stays under the counter this long (s); she ducks for trouble within this far (m) */
   duck: 7, duckNear: 14, /** trouble this close to one of the staff is noticed whichever way they face (m) */ beside: 2.6,

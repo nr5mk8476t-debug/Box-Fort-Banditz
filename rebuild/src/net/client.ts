@@ -46,7 +46,7 @@ export class ClientSession {
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
-  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0, push: 0 };
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0, fabric: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0, push: 0 };
   /** the BUY stall's stock today, by GEAR's order */
   stock: number[] = [];
   /** what gear every player wears, by slot */
@@ -338,6 +338,9 @@ export class ClientSession {
   }
 
   /** Ask the host for something. Each ask has its own number, so the host can never apply it twice. */
+  trade(k:"sell"|"salvage",ids:number[],confirm:boolean) {
+    if(this.status==="live")this.sendRaw(JSON.stringify({t:"a",s:++this.actSeq,k,ids,confirm}));
+  }
   act(k: ActionKind, item?: number): number {
     if (this.status !== "live") return 0;
     const seq = ++this.actSeq;

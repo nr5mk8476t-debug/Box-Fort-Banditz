@@ -115,13 +115,15 @@ test("the richest when the last night ends wins: cash in hand plus what the stas
   const t = setup(); t.until("day");
   const a = t.give(0), b = t.give(1, 1); t.home(0); t.home(1);
   t.until("night"); t.until("prep");
+  // Capture values before the next morning rerolls the shelf slots.
+  const annValue = LOOT[a.kind].cash, bobValue = LOOT[b.kind].cash;
   // Bob sells; Ann keeps hers in the stash: both count
   { const m = t.P(1).move; m.x = YARD.sellPad.x; m.z = YARD.sellPad.z; } t.run(2); t.act(1, "sell", t.P(1).bank[0].id); t.run(3);
   t.P(0).cash += 7; t.sim.ledger.push({ tick: 0, slot: 0, rec: 9999, kind: 0, cash: 7, salvaged: false });
   t.until("day"); t.until("night"); t.until("over");
   assert.ok(t.sim.over);
-  const s = t.sim.over!.scores, va = LOOT[a.kind].cash + 7, vb = LOOT[b.kind].cash;
-  assert.deepEqual(s.map((r) => [r.name, r.cash, r.stash, r.total]).sort(), [["Ann", 7, LOOT[a.kind].cash, va], ["Bob", vb, 0, vb]].sort());
+  const s = t.sim.over!.scores, va = annValue + 7, vb = bobValue;
+  assert.deepEqual(s.map((r) => [r.name, r.cash, r.stash, r.total]).sort(), [["Ann", 7, annValue, va], ["Bob", vb, 0, vb]].sort());
   assert.equal(t.sim.over!.winner, va >= vb ? 0 : 1);
   assert.ok(s[0].total >= s[1].total, "ranked");
   assert.equal(t.of("over").length, 1);

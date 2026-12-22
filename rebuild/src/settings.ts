@@ -15,6 +15,7 @@ export interface Settings {
   fov: number; // horizontal degrees, as in the old game
   reducedMotion: boolean;
   screenShake: number; // 0..1
+  graphics: number;
   showFps: boolean;
   night: boolean;
   /** the pratfall cam: the camera pops out to watch you fall over (Blake, RB0: on, with a toggle) */
@@ -30,7 +31,7 @@ function defaults(): Settings {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
-    showFps: false, night: false, pratfall: true, playerName: "",
+    graphics: 2, showFps: false, night: false, pratfall: true, playerName: "",
   };
 }
 
@@ -63,6 +64,7 @@ function load(): Settings {
       localStorage.setItem(KEY, JSON.stringify({ ...out, cameraRevision: 2 }));
     }
   } catch { /* storage blocked or garbled: the defaults */ }
+  if (![0,1,2].includes(out.graphics)) out.graphics = 2;
   return out;
 }
 

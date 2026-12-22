@@ -434,7 +434,8 @@ test("thrown loot can still be banked, sold and salvaged exactly once (no duplic
   const fort = yardForts[0]; at(fort.mat.x, fort.mat.z);
   sim.action(0, { seq: ++act, k: "bank" }); sim.action(0, { seq: ++act, k: "throw", c: 1, yaw: 0, pitch: 0 }); run(5);
   assert.equal(p.bank.length, 1); assert.equal(duck.state, ItemState.Gone, "banked: it's a record now, not a thing to throw");
-  sim.action(0, { seq: ++act, k: "salvage" }); sim.action(0, { seq: ++act, k: "salvage" }); run(5);
+  const bankedId=p.bank[0].id;
+  sim.action(0, { seq: ++act, k: "salvage", item: bankedId }); sim.action(0, { seq: ++act, k: "salvage", item: bankedId }); run(5);
   assert.equal(sim.ledger.length, 1, "salvaged once");
 });
 

@@ -1,3 +1,4 @@
+import { redAhead } from "./signals.js";
 // TRAFFIC (RB9 stage 3, Blake: "start getting just some cars going around the roads, just a basic pathing"; a hit is "a
 // cartoon splat: you're thrown, drop what you carry, and get up after a second or two... and after you get hit queue a
 // fart noise as well").
@@ -45,6 +46,9 @@ function loop(corners: [number, number][], cars: number, phase: number, round = 
 function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [number, number][] {
   const out: [number, number][] = [];
   for (let a = from; a <= to + 1e-6; a += 7.5) out.push([Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
+  // End exactly on the exit lane even when the sweep isn't a multiple of 7.5 degrees.
+  const last=out[out.length-1], end=to*Math.PI/180;
+  if(Math.hypot(last[0]-r*Math.cos(end),last[1]-r*Math.sin(end))>.001) out.push([r*Math.cos(end),r*Math.sin(end)]);
   return out;
 }
 {
@@ -108,7 +112,17 @@ export class Traffic {
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
   decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean) {
     for (let i = 0; i < CAR_COUNT; i++) {
-      let go = 1;
+      const here = this.at(i,tick,TMP_CAR);
+      let go = redAhead(here.x,here.z,here.yaw,tick) ? 0 : 1;
+      // Routes overlap on the ring and roundabout. Queue behind a slower
+      // vehicle even when it came from a different avenue.
+      const fx0=Math.sin(here.yaw),fz0=Math.cos(here.yaw);
+      for(let j=0;go && j<CAR_COUNT;j++){
+        if(i===j || FLEET[i].route===FLEET[j].route) continue;
+        const other=this.at(j,tick,OTHER),dx=other.x-here.x,dz=other.z-here.z;
+        const ahead=dx*fx0+dz*fz0;
+        if(ahead>.1 && ahead<6.8 && Math.abs(dx*fz0-dz*fx0)<1.85 && Math.cos(other.yaw-here.yaw)>.75) go=0;
+      }
       // (RB18: looked at twice: where the car is, and where it will be in under half a second, pointing the way it will
       //  point then. Round a corner its nose swings across people the straight-ahead look never saw.)
       for (const later of [0, 24]) { if (!go) break;
@@ -131,6 +145,7 @@ export class Traffic {
   /** (a player's machine) the host's word on some cars */
   hear(list: number[][]) { for (const [i, go, behind, v] of list) if (i >= 0 && i < CAR_COUNT) { this.go[i] = go ? 1 : 0; this.behind[i] = behind; this.v[i] = v; } }
 }
+const OTHER: CarAt = { x:0,z:0,yaw:0,colour:0 };
 const TMP_CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
 // ---- THE POLICE CARS' BEATS (RB16): each patrols one loop like the traffic does, so on patrol it costs nothing to send.
 const BEATS: Route[] = [];

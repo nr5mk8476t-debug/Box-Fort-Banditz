@@ -4,11 +4,13 @@
 // draw. Animation is posed in code from what the bean is doing.
 // Content rule: nothing flat on the chest (no vests, panels, badges, aprons, ties, buttons). An outfit is the body's
 // colour, the hat and what's on the face.
+import { extension } from "./haymaker.js";
+import { SLING } from "../sim/claw.js";
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker;
+export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker;
 /** (A3) ten more townspeople, so a group on the pavement is never the same person several times */
 export type Walker = "w0" | "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "w8" | "w9";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
@@ -37,6 +39,7 @@ const STYLE: Record<Outfit, Style> = {
   w9: { body: 0x9a8ad0, legs: 0x4a3a2a, skin: 0xd9a07a, shoes: 0x2a2018, hat: "tophat", hatCol: 0x3a2a44, teamBody: false, mask: false },
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
+  bear: {body:0xc54035,legs:0x683e28,skin:0x9c5c31,shoes:0x492d20,hat:"none",hatCol:0,teamBody:false,mask:false},
   keeper: { body: 0x2f8f4e, legs: 0x4a3a2a, skin: 0xe9b48a, shoes: 0x2a2018, hat: "flatcap", hatCol: 0x7a6a4a, teamBody: false, mask: false, tash: true },
   repair: { body: 0xd9822b, legs: 0x3a4a6a, skin: 0xc98a5a, shoes: 0x2a2018, hat: "cap", hatCol: 0x2a5aa8, teamBody: false, mask: false },
   attendant: { body: 0xe86a9a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
@@ -120,6 +123,11 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   }
   if (gear) {
     const strap = 0x3a2a20;
+    if (gear & SLING) {
+      p.add(box,trs(0,.94,.24,0,0,-.62,.104,.68,.075),0x2dbab5,B.body);
+      p.add(box,trs(-.16,.76,.27,0,0,-.2,.32,.22,.135),0xc83e51,B.body);
+      p.add(box,trs(-.16,.8,.34,0,0,-.2,.22,.052,.02),0xffbe39,B.body);
+    }
     if (gear & BIT.backpack) { p.add(box, trs(0, 0.95, -0.3, 0.08, 0, 0, 0.36, 0.44, 0.2), 0x2f8f4e, B.body); p.add(box, trs(0, 1.12, -0.42, 0.08, 0, 0, 0.26, 0.14, 0.06), 0x256f3e, B.body); }
     if (gear & BIT.sack) { p.add(ball, trs(-0.1, 0.92, -0.33, 0, 0, 0.2, 0.24, 0.3, 0.2), 0xc9a86a, B.body); p.add(cyl, trs(-0.02, 1.2, -0.3, 0.5, 0, 0.3, 0.035, 0.16, 0.035), strap, B.body); }
     if (gear & BIT.belt) p.add(cyl, trs(0, 0.64, 0, 0, 0, 0, 0.292, 0.12, 0.262), 0x8a5a3c, B.body);
@@ -154,6 +162,15 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   }
   // the head: a ball, dot eyes
   p.add(ball, trs(0, 1.43, 0, 0, 0, 0, 0.21, 0.205, 0.2), s.skin, B.head);
+  if (outfit==="bear") {
+    for(const side of [-1,1]) {
+      p.add(ball,trs(.17*side,1.59,0,0,0,0,.09,.09,.07),s.skin,B.head);
+      p.add(ball,trs(.17*side,1.59,.05,0,0,0,.05,.05,.03),0xffb677,B.head);
+      p.add(box,trs(.085*side,1.51,.196,0,0,.38*side,.11,.028,.026),INKC,B.head);
+    }
+    p.add(ball,trs(0,1.37,.2,0,0,0,.12,.078,.07),0xffce84,B.head);
+    p.add(ball,trs(0,1.4,.26,0,0,0,.05,.035,.025),INKC,B.head);
+  }
   if (s.mask) p.add(ball, trs(0, 1.455, 0.035, 0, 0, 0, 0.214, 0.062, 0.185), INKC, B.head); // the bandit mask, right round
   if (s.mask) {
     for (const sx of [1, -1]) { p.add(ball, trs(0.078 * sx, 1.457, 0.183, 0, 0, 0, 0.046, 0.05, 0.03), 0xffffff, B.head); p.add(ball, trs(0.078 * sx, 1.455, 0.2, 0, 0, 0, 0.026, 0.032, 0.022), INKC, B.head); }
@@ -247,6 +264,7 @@ export class Bean {
   private down = 0; private belly = 0; private carry = 0; private air = 0; private squat = 0;
   /** one-off moves (seconds since each began; a big number = not happening): set by `cue` */
   private heavy = false;
+  private heavyHit = false;
   private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
@@ -255,7 +273,7 @@ export class Bean {
   cue(what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
     if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = -this.fist; }
     else if (what === "throw") this.throwT = 0;
-    else if (what === "hit") this.hitT = 0;
+    else if (what === "hit") { this.hitT = 0; this.heavyHit = heavy; }
     else this.bonkT = 0;
   }
 
@@ -345,10 +363,10 @@ export class Bean {
     if (this.upT < 0.3) { const u = Math.sin((this.upT / 0.3) * Math.PI); b[B.body].scale.y *= 1 + u * 0.12; b[B.body].position.y += u * 0.06; }
 
     // ---- A PUNCH: the fist pulls back (0.1 s: everyone can see it coming), snaps out with the whole bean behind it, and comes home
-    if (this.punchT < (this.heavy ? 0.64 : 0.5) && this.down < 0.3) {
-      const p = this.heavy ? (this.punchT < 0.24 ? this.punchT / 2.4 : this.punchT - 0.14) : this.punchT, arm = this.fist > 0 ? B.armL : B.armR, other = this.fist > 0 ? B.armR : B.armL, sg = this.fist;
-      const wind = p < 0.1 ? p / 0.1 : 0, out = p < 0.1 ? 0 : p < 0.16 ? (p - 0.1) / 0.06 : Math.max(0, 1 - (p - 0.16) / 0.3);
-      const o = out * out * (3 - 2 * out);
+    if (this.punchT < (0.5) && this.down < 0.3) {
+      const p = this.punchT, arm = this.fist > 0 ? B.armL : B.armR, other = this.fist > 0 ? B.armR : B.armL, sg = this.fist;
+      const wind = !this.heavy && p < 0.1 ? p / 0.1 : 0, out = p < 0.1 ? 0 : p < 0.16 ? (p - 0.1) / 0.06 : Math.max(0, 1 - (p - 0.16) / 0.3);
+      const o = this.heavy ? extension(p) : out * out * (3 - 2 * out);
       b[arm].rotation.x = 0.9 * wind - 1.65 * o;
       b[arm].rotation.z = sg * (0.25 * wind - 0.2 * o);
       b[arm].scale.y = 1 + (this.heavy ? 0.85 : 0.45) * o; // the arm stretches into it
@@ -372,6 +390,13 @@ export class Bean {
       const h = Math.sin((this.hitT / 0.4) * Math.PI), w = Math.sin(this.hitT * 40) * (1 - this.hitT / 0.4);
       b[B.body].scale.set(1 + h * 0.3, 1 - h * 0.28, 1 + h * 0.3);
       b[B.body].rotation.x -= h * 0.45;
+      if (this.heavyHit) {
+        // Accordion squash on impact, then a little double take.
+        const squash = Math.sin(this.hitT * 36) * Math.exp(-this.hitT * 10);
+        b[B.body].scale.y -= 0.39 * squash;
+        b[B.head].scale.set(1 + 0.28 * squash, 1 - 0.32 * squash, 1 + 0.16 * squash);
+        b[B.head].rotation.y += 0.62 * w;
+      }
       b[B.head].rotation.z += w * 0.5;
       b[B.head].rotation.x -= h * 0.4;
       for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.z = sgn * (1.3 * h + 0.12); b[arm].rotation.x = -0.3 * h; }

@@ -2,6 +2,8 @@
 // hand, so each can move on its own (a punch is one fist; a slide is both reaching out) and it is still one draw.
 // They ride on the camera. Everything is placed for a 76 degree (vertical) view and scaled to sit in the same place
 // on screen at any other view angle or screen shape (`k`).
+import { PUNCH } from "../sim/tune.js";
+import { extension } from "./haymaker.js";
 import * as THREE from "three";
 import { trs, withInk } from "./geo.js";
 
@@ -75,7 +77,7 @@ export class Hands {
 
   /** A punch (the fists take turns), a throw, a bonk off a wall. */
   cue(what: "punch" | "throw" | "bonk", heavy = false) {
-    if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = this.fist === R ? L : R; }
+    if (what === "punch") { this.heavy = heavy; if (heavy) this.wind = 0; this.punchT = 0; this.fist = this.fist === R ? L : R; }
     else if (what === "throw") this.throwT = 0;
     else this.bonkT = 0;
   }
@@ -104,7 +106,7 @@ export class Hands {
       x += sx * 0.03 * this.wind * lead + shake; y += 0.1 * this.wind * lead + shake; z += 0.11 * this.wind * lead; ax -= 0.45 * this.wind * lead;
       // letting go: a snap forward, then home
       if (this.throwT < 0.4) {
-        const p = this.throwT, o = p < 0.07 ? p / 0.07 : Math.max(0, 1 - (p - 0.07) / 0.33), e = o * o * (3 - 2 * o);
+        const p = this.throwT, o = p < 0.07 ? p / 0.07 : Math.max(0, 1 - (p - 0.07) / 0.33), e = this.heavy ? extension(p) : o * o * (3 - 2 * o);
         y += 0.02 * e * lead; z -= 0.3 * e * lead; x -= sx * 0.07 * e * lead; ax += 0.55 * e * lead;
       }
       // the belly slide: both arms out in front, low, like a diver; a wobble as the floor goes by
@@ -113,16 +115,18 @@ export class Hands {
       ax += 0.5 * sl; az += sx * 0.35 * sl;
       b.scale.setScalar(1);
       // a punch: the fist pulls back for a tenth of a second, snaps to the middle of the view, hangs, comes home
-      if (this.punchT < (this.heavy ? 0.64 : 0.5) && i === this.fist) {
-        const p = this.heavy ? (this.punchT < 0.24 ? this.punchT / 2.4 : this.punchT - 0.14) : this.punchT, wind = p < 0.1 ? Math.sin((p / 0.1) * Math.PI * 0.5) : 0;
+      if (this.punchT < (0.5) && i === this.fist) {
+        const p = this.punchT, wind = !this.heavy && p < 0.1 ? Math.sin((p / 0.1) * Math.PI * 0.5) : 0;
         const o = p < 0.1 ? 0 : p < 0.15 ? (p - 0.1) / 0.05 : p < 0.2 ? 1 : Math.max(0, 1 - (p - 0.2) / 0.28), e = o * o * (3 - 2 * o);
         x += sx * 0.035 * wind - sx * 0.2 * e; y += -0.02 * wind + 0.15 * e; z += 0.1 * wind - 0.42 * e;
         if (this.heavy) {
           b.scale.setScalar(1 + 0.48 * e);
-          x += sx * 0.075 * wind; y += 0.08 * e; az -= sx * 0.55 * wind;
+          const cocked = Math.max(0, 1 - p / PUNCH.haymakerWindup) ** 2;
+          x += sx * 0.03 * cocked; y += 0.1 * cocked + 0.08 * e;
+          z += 0.11 * cocked; ax -= 0.45 * cocked;
         }
         ax += -0.25 * wind + 0.15 * e; ay += sx * 0.25 * e; az += sx * 0.5 * e;
-      } else if (this.punchT < (this.heavy ? 0.64 : 0.5)) { x += sx * 0.02; z += 0.04 * Math.max(0, 1 - this.punchT / 0.3); } // the other one guards
+      } else if (this.punchT < (0.5)) { x += sx * 0.02; z += 0.04 * Math.max(0, 1 - this.punchT / 0.3); } // the other one guards
       // bonk: hands thrown up
       if (this.bonkT < 0.5) { const q = Math.sin((this.bonkT / 0.5) * Math.PI); x += sx * 0.1 * q; y += 0.16 * q; z += 0.08 * q; az -= sx * 0.6 * q; }
       b.position.set(x, y, z);

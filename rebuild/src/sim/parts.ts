@@ -82,7 +82,11 @@ export function emitShop(placed: PlacedShop, out: Out) {
   const s = unturned(placed), mine = makeOut();
   buildShop(s, mine);
   const q = ((placed.turn ?? 0) * Math.PI) / 2;
-  for (const p of mine.parts) out.parts.push(swingPart(placed, p));
+  const offset=out.parts.length;
+  for (const p of mine.parts) {
+    if(p.smash) p.smash+=offset;
+    out.parts.push(swingPart(placed,p));
+  }
   for (const p of mine.pools) { [p.x, p.z] = swing(placed, p.x, p.z); out.pools.push(p); }
   for (const k of mine.keepers) { [k.x, k.z] = swing(placed, k.x, k.z); k.yaw -= q; out.keepers.push(k); }
   for (const l of mine.loot) { [l.x, l.z] = swing(placed, l.x, l.z); out.loot.push(l); }
@@ -112,11 +116,11 @@ function buildShop(s: PlacedShop, out: Out) {
       }
       // (a cell's bars and the like: solid, drawn by the dressing. RB19.1: in a shed (the hardware store, the mechanic's)
       //  the shelving is too: the dressing builds real steel shelving with real stock on it, not a block)
-      const drawn = f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen
+      const drawn = (p.id==="bowl" && f.kind!=="wall") || f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen
         || (!!p.shed && (f.kind === "shelf" || f.kind === "rack" || f.kind === "case" || f.kind === "crate" || f.kind === "bench" || f.kind === "counter"));
       if (drawn) add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
-      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? { color: p.paint } : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
-      if (f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
+      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? { color: p.paint } : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
+      if (p.id!=="bowl" && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         const bd = p.shed && tall ? p.sign?.board ?? "#f4efe2" : "#f4efe2", ik = p.shed && tall ? p.sign?.ink ?? "#3a3640" : "#3a3640", sh = p.shed && tall ? 0.46 : 0.32;
         if (alongU) { sign(x, y + (sh - 0.32) / 2, z + off, len, sh, 0, f.label, bd, ik); sign(x, y + (sh - 0.32) / 2, z - off, len, sh, Math.PI, f.label, bd, ik); }
@@ -130,7 +134,18 @@ function buildShop(s: PlacedShop, out: Out) {
       const [x, z] = toWorld(s, u, v);
       if (inYard(p, d.side === "left" ? 0.1 : d.side === "right" ? p.W - 0.1 : d.at, along ? (d.side === "front" ? 0.1 : p.D - 0.1) : d.at)) continue; // (a yard's gate: no lintel, the dressing hangs its sign)
       add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, WALLMAT[p.tier], { wonk: 0, tag: p.id, ...(p.paint !== undefined ? { color: p.paint } : {}) }));
-      if (d.kind !== "entrance") {
+      if (d.side === "back" && !p.civic && p.id !== "police") {
+        // One collider and one replicated break ID per grate, including both visible faces.
+        const smash=10000+out.parts.length; // remapped when this shop joins the map
+        add(P("box",x,1.15,z,d.w,2.3,WALL_T,"metal",{solid:true,smash,wonk:0,color:0x233645}));
+        for(const side of [-1,1]) {
+          const face=z+side*(WALL_T/2+.032);
+          for(let j=0;j<9;j++) add(P("box",x,.19+j*.24,face,d.w-.15,.127,.076,"metal",
+            {smash,wonk:0,color:j===4?0xff9d20:0x8096a0}));
+          for(const edge of [-1,1]) add(P("box",x+edge*(d.w/2-.06),1.15,face,.105,2.3,.09,"metal",{smash,wonk:0,color:0xffab22}));
+          sign(x,2.72,z+side*(WALL_T/2+.03),Math.min(d.w,2.3),.43,side<0?Math.PI:0,"SMASH VENT","#142836","#ffcb44");
+        }
+      } else if (d.kind !== "entrance") {
         const word = d.kind === "loading" || d.kind === "roller" ? "LOADING" : d.kind === "staff" ? "STAFF ONLY" : "SIDE DOOR";
         const o = WALL_T / 2 + 0.03;
         if (d.side === "back") sign(x, 2.75, z - o, 1.5, 0.4, Math.PI, word, "#3a3640", "#f4efe2");
@@ -139,19 +154,21 @@ function buildShop(s: PlacedShop, out: Out) {
       }
     }
     const tierInk = p.tier === "low" ? "#c8351f" : p.tier === "mid" ? "#1f6fb5" : "#8a6a12";
-    if (!p.shed) sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, p.sign?.board ?? "#f4efe2", p.sign?.ink ?? tierInk, { glow: true });
-    if (!p.shed) add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
+    if (!p.shed && p.id!=="bowl") sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, p.sign?.board ?? "#f4efe2", p.sign?.ink ?? tierInk, { glow: true });
+    if (!p.shed && p.id!=="bowl") add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it
     const [jx, jz] = toWorld(s, p.centre.u, p.centre.v);
     const jy = p.jokeY ?? ((p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55); // (RB20: a centrepiece upstairs has its board upstairs)
-    sign(jx, jy, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
-    sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
+    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
+    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
     for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver]) {
       if (!post) continue;
       const [x, z] = toWorld(s, post.u, post.v);
       keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand || post === p.driver ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : post === p.driver ? { role: "driver" as const } : {}) });
     }
-    for (const l of [...p.loot, p.centre]) { const [x, z] = toWorld(s, l.u, l.v); loot.push({ kind: kindOf(l.item), x, y: l.y ?? 0, z, shop: p.id, centre: l === p.centre, ...(l.dept ? { dept: l.dept, cls: p.tier } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
+    for (const l of [...p.loot, p.centre]) { // The plan measures the reachable prize chute. Stock begins in the cabinet.
+      const cabinet=l.item==="king_cub";
+      const [x,z]=cabinet?toWorld(s,11,12):toWorld(s,l.u,l.v); loot.push({ kind: kindOf(l.item), x, y: cabinet?1:l.y ?? 0, z, shop: p.id, centre: l === p.centre, cls:p.tier, ...(l.dept ? { dept: l.dept } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

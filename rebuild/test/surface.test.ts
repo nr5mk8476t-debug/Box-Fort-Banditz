@@ -22,14 +22,14 @@ test("streets: tarmac on the road, paving beside it", { skip: !city }, () => {
   assert.equal(surfaceAt(60, 6.5), "concrete");
   assert.equal(surfaceAt(CITY.kerb + 4, 1), "asphalt", "the roundabout's road");
 });
-test("shops: boards in the music shop, a warehouse floor and a gravel yard at RIVET, tiles and carpet elsewhere", { skip: !city }, () => {
+test("shops: boards in the music shop, a warehouse floor and a gravel yard at RIVET, timber at bowling and concrete at the toy shop", { skip: !city }, () => {
   assert.equal(inShop("bass", 7, 4), "timber");
   assert.equal(inShop("bass", 7, 13, 3.4), "timber", "its mezzanine");
   assert.equal(inShop("rivet", 4, 4), "concrete");
   const rivet = PLACED.find((p) => p.plan.id === "rivet")!, yard = rivet.plan.yards![0];
   assert.equal(inShop("rivet", yard.u + yard.w / 2, yard.v + yard.d / 2), "gravel");
-  assert.equal(inShop("sofa", 3, 3), "carpet");
-  assert.equal(inShop("plugpray", 3, 3), "tiles");
+  assert.equal(inShop("bowl", 3, 3), "timber");
+  assert.equal(inShop("bearly", 3, 3), "concrete");
   assert.equal(inShop("police", 3, 3, 3.5), "timber", "the station's upper floor");
 });
 test("every surface has a name the sound code knows", () => {

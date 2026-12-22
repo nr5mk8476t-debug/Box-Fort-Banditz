@@ -1,11 +1,13 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { bowlArt } from "./bowlArt.js";
 import { rollable } from "../sim/stockroll.js";
 import { RARITY } from "../sim/rarity.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
+import { buildClaw } from "./claw.js";
 import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./world.js";
 import { fortParts, FORT_MAX } from "../sim/forts.js";
 import type { Part } from "../sim/parts.js";
@@ -15,6 +17,7 @@ import { Hands } from "./hands.js";
 import { Geo, withInk, withInkHalo, trs } from "./geo.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
+import { specials } from "../sim/stockroll.js";
 import { YARD, PLACED, LOOT_SPAWNS, MAP } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
@@ -48,7 +51,7 @@ function lootMesh(geo: THREE.BufferGeometry, mat: THREE.Material, room: number, 
   }
   return mesh;
 }
-const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c };
+const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c, fabric: 0xf57394 };
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 /** how far off (m) a loose or shelved thing is still drawn */
@@ -80,6 +83,7 @@ const RARE_RGB = RARITY.map((r) => { const c = new THREE.Color(r.colour); return
 const BEAN_FAR = 24, BEAN_NEAR = 21;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
+  claw?: ReturnType<typeof buildClaw>;
   readonly scene = new THREE.Scene();
   /** (RB13) boards whose words change during a match (the police station's MOST WANTED): a painted card each */
   private boards = new Map<string, { mesh: THREE.Mesh; ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; text: string }>();
@@ -141,6 +145,7 @@ export class View {
   private pools!: THREE.Mesh;
   private cones!: THREE.Mesh;
   /** the shops' roofs and upper floors (hidden for the top-down plan pictures) */
+  private bowling?: THREE.Mesh;
   private roofs!: THREE.Mesh;
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
@@ -160,6 +165,9 @@ export class View {
   private lootMat!: THREE.Material;
   private boxRoom = BOX_ROOM;
   /** every grey-box placeholder, whatever its kind: one draw */
+  private readonly clip = new THREE.Frustum();
+  private readonly projectionView = new THREE.Matrix4();
+  private readonly itemBounds = new THREE.Sphere();
   private boxes!: THREE.InstancedMesh;
   private boxColour: THREE.Color[] = [];
   /** how far below the map's level the ground is drawn at a spot (the city's roads sit lower than its pavements); your own eye follows it smoothly */
@@ -299,7 +307,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind), ...(LOOT_SPAWNS.some((l) => l.dept) ? rollable() : [])]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), ...specials, ...LOOT_SPAWNS.map((l) => l.kind), ...(LOOT_SPAWNS.some((l) => l.dept) ? rollable() : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
@@ -329,7 +337,15 @@ export class View {
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
     farMesh.name = "skyline";
+    const arcade=PLACED.find(s=>s.plan.id==="bearly");
+    if(arcade) v.claw=buildClaw(v.scene,arcade,v.look.material());
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
+    const alley=PLACED.find(s=>s.plan.id==="bowl");
+    if(alley) {
+      await document.fonts.load("32px Bungee").catch(()=>[]);
+      v.bowling=bowlArt(alley); v.scene.add(v.bowling);
+      v.textureBytes+=Math.round(2048*1024*4*4/3);
+    }
 
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
@@ -547,6 +563,11 @@ export class View {
     (this.blobs.material as THREE.MeshBasicMaterial).opacity = on ? 0.38 : 0.26;
   }
 
+  applyGraphics(level: number) {
+    const ratio = level === 0 ? Math.min(devicePixelRatio * .65, .8)
+      : level === 1 ? Math.min(devicePixelRatio * .8, 1) : Math.min(devicePixelRatio, 2);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
+  }
   resize() {
     const w = innerWidth, h = innerHeight;
     this.renderer.setSize(w, h, false);
@@ -583,8 +604,6 @@ export class View {
     };
     // ---- the map: squares further off than the haze reaches aren't drawn
     if (eye) this.look.haze(this.scene, 1);
-    { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2 && (!m.userData.loft || this.roofs.visible); } }
     // ---- the camera
     this.impactTime = Math.max(0,this.impactTime-dt);
     const want = eye && pratfallOn && (eye.knocked || (this.impactTime > 0 && !eye.cam?.reduced)) ? 1 : 0;
@@ -615,6 +634,17 @@ export class View {
         this.camera.position.lerpVectors(p1, end, travel);
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
+    }
+    // Static map chunks are built in world coordinates. Use this frame's final
+    // view (including the pratfall camera) for cuts, sharp turns and FOV changes.
+    this.camera.updateMatrixWorld();
+    this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2 && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.loft || this.roofs.visible); } }
+    if(this.bowling){
+      const g=this.bowling.geometry;
+      if(!g.boundingSphere)g.computeBoundingSphere();
+      this.bowling.visible=g.boundingSphere!.center.distanceToSquared(this.camera.position)<110*110;
     }
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
     const meP = players.find((p) => p.me);
@@ -678,12 +708,28 @@ export class View {
         const wobble = (k.carry === "heave" || k.carry === "drag") && !eye.cam?.reduced
           ? Math.min(1,eye.speed/4) * Math.sin(this.bob*.78) : 0;
         this.v3.set(shake + wobble*.11, (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012, -dist);
-        this.camera.updateMatrixWorld();
         this.v3.applyMatrix4(this.camera.matrixWorld);
         x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble*.13;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));
+      // Individual instances bypass Three's whole-mesh culling. Test the actual
+      // rotated model, including off-centre models, before writing instance data.
+      // Leave ground shadows independent. Held loot always follows the camera.
+      if (!it.inMyHands) {
+        const g = (l ? l.mesh : this.boxes).geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const bounds = this.itemBounds.copy(g.boundingSphere!);
+        if (!l) {
+          this.s3.set(k.size[0], k.size[1], k.size[2]);
+          bounds.center.multiply(this.s3);
+          bounds.radius *= Math.max(...k.size);
+        }
+        bounds.center.applyQuaternion(this.q).add(this.v3);
+        // Shader expansion at maximum aim boost, scaled with placeholder boxes.
+        bounds.radius += (RARE_LOOK[k.rarity][0] * 1.35 + 0.004) * (l ? 1 : Math.max(...k.size));
+        if (!this.clip.intersectsSphere(bounds)) continue;
+      }
       { // (RB22.3) its rarity's highlight: fading with distance, stronger on the one you're aiming at, none on what's in your hands
         const g = (l ? l.mesh : this.boxes).geometry, at = l ? l.n : nBox, R = g.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.getAttribute("aFx") as THREE.InstancedBufferAttribute;
         const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);

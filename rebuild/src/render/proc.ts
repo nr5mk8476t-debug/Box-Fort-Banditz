@@ -23,7 +23,73 @@ function wheel(k: Kit, r: number, w: number, alloy: boolean, a = 1) {
   for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2; for (const s of [-1, 1]) k.box(0.02, r * 0.5, r * 0.16, s * (w / 2 + 0.012), r + Math.cos(t) * r * 0.36, Math.sin(t) * r * 0.36, 0x8a8f98, a, t); }
   for (const s of [-1, 1]) k.cyl(r * 0.16, 0.03, s * (w / 2 + 0.014), r, 0, 0xf2bd2c, "x", a, 8);
 }
+function tenpin(h:number,body:number) {
+  const k=new Kit(),r=h*.16;
+  const profile=[.7,.98,1,.85,.47,.43,.44,.46,.47,.68,.6,.34,.06];
+  for(let i=0;i<12;i++)k.cyl(r*profile[i],h/12,0,(i+.5)*h/12,0,i===5||i===7?0xc9254a:body,"y",h>1?0:1,10,r*profile[i+1]);
+  return k;
+}
+function plush(scale:number,king=false) {
+  const kit=new Kit(), fur=king?0xffaf32:0xe58163,cream=0xffe1a6;
+  const piece=(w:number,h:number,d:number,x:number,y:number,z:number,c:number)=>kit.box(w*scale,h*scale,d*scale,x*scale,y*scale,z*scale,c);
+  piece(.31,.24,.24,0,.155,0,fur);piece(.38,.24,.3,0,.36,0,fur);
+  piece(.19,.14,.04,0,.15,.12,cream);piece(.17,.09,.06,0,.32,.16,cream);
+  piece(.06,.04,.035,0,.35,.195,DARK);
+  for(const side of [-1,1]){
+    piece(.1,.11,.1,.147*side,.48,0,fur);piece(.038,.05,.025,.1*side,.394,.152,DARK);
+    piece(.09,.15,.18,.19*side,.18,0,fur);piece(.13,.09,.18,.1*side,.05,.075,cream);
+    piece(.095,.055,.05,.04*side,.25,.14,0xe12449);
+  }
+  if(king)for(let i=-1;i<=1;i++) piece(.06,.12,.12,.065*i,.52,0,0xffec52);
+  return kit;
+}
+function goose(gold:boolean){
+  const k=new Kit(),body=gold?0xffbf0b:0xfff6de,feet=0xff7418;
+  k.box(.44,.29,.35,0,.25,0,body).box(.14,.38,.14,0,.5,.085,body)
+    .box(.28,.19,.23,0,.7,.08,body).box(.2,.065,.13,0,.66,.24,feet);
+  for(const s of [-1,1]){
+    k.box(.125,.06,.23,s*.11,.032,.07,feet).box(.09,.18,.27,s*.232,.28,0,0xff9f13)
+      .box(.085,.064,.04,s*.066,.74,.202,DARK);
+  }
+  if(gold)k.box(.22,.16,.045,0,.24,.19,0x252440).box(.04,.05,.03,0,.26,.22,0xffcc20);
+  else k.box(.23,.04,.2,0,.802,.08,0xe52f42).box(.06,.05,.06,0,.84,.08,0x408dff);
+  return k;
+}
 const LOOT: Record<string, () => Kit> = {
+  tax_goose:()=>goose(true),sir_honks:()=>goose(false),
+  squeak_bean:()=>new Kit().box(.2,.24,.16,0,.12,0,0xff7291).box(.08,.1,.02,0,.09,.085,DARK)
+    .box(.025,.04,.02,-.06,.19,.085,DARK).box(.025,.04,.02,.06,.19,.085,DARK),
+  turbo_toast:()=>{
+    const k=new Kit().box(.29,.22,.15,0,.17,0,0xb96123).box(.24,.18,.02,0,.17,.08,0xffdf84).box(.09,.075,.02,.02,.19,.095,0xfff452);
+    for(const s of [-1,1])for(const t of [-1,1])k.cyl(.064,.074,.129*s,.065,.109*t,DARK,"z");
+    return k;
+  },
+  disco_frog:()=>{
+    const k=new Kit().box(.31,.24,.24,0,.17,0,0x7ac537).box(.4,.15,.28,0,.32,0,0x8bed54).box(.2,.03,.02,0,.3,.15,0x9e1848);
+    for(const s of [-1,1]) k.box(.115,.13,.12,s*.125,.42,.073,0xfffee8).box(.085,.07,.03,s*.125,.42,.143,0xc039db).box(.15,.07,.29,s*.15,.04,.02,0x408935);
+    return k;
+  },
+  panic_button:()=>new Kit().box(.18,.056,.18,0,.03,0,DARK).cyl(.07,.058,0,.086,0,0xff3030),
+  spy_bug:()=>new Kit().box(.18,.09,.16,0,.06,0,0xe21d43).box(.02,.095,.16,0,.065,0,DARK).box(.16,.05,.04,0,.08,.08,DARK),
+  mystery_egg:()=>new Kit().cyl(.08,.12,0,.06,0,0x38e9d8,"y",1,9,.055).cyl(.026,.09,0,.165,0,0xff78b9,"y",1,9,.08),
+  tiny_trophy:()=>new Kit().box(.15,.05,.15,0,.025,0,DARK).cyl(.026,.09,0,.09,0,0xffbf20).cyl(.094,.11,0,.18,0,0xffd13a,"y",1,9,.035),
+  windup_buddy:()=>{
+    const k=new Kit().box(.34,.28,.25,0,.26,0,0x347ba9).box(.44,.27,.31,0,.51,0,0x54b6cd).box(.23,.11,.04,0,.28,.14,0xfcc138);
+    for(const a of [-1,1]) k.box(.09,.22,.15,.22*a,.27,0,0xb92437).box(.13,.13,.21,.1*a,.07,0,DARK).box(.08,.075,.045,.1*a,.53,.16,0xffec8a);
+    return k.box(.04,.12,.04,0,.68,0,DARK).box(.09,.07,.09,0,.75,0,0xf53332);
+  },
+  cuddle_cub:()=>plush(1), king_cub:()=>plush(2.5,true),
+  bowling_pin:()=>tenpin(.38,0xfff8df),
+  the_golden_pin:()=>tenpin(1.6,0xffc424),
+  bowling_ball:()=>{
+    const k=new Kit(),b=new THREE.SphereGeometry(.13,14,10);
+    k.g.add(b,trs(0,.13,0),{color:C(0x36b9fa),alpha:1});b.dispose();
+    for(const [x,y] of [[-.039,.16],[.037,.16],[0,.099]])k.cyl(.015,.016,x,y,.12,0x151126,"z");
+    return k;
+  },
+  arcade_cabinet:()=>new Kit().box(.69,1.68,.73,0,.84,0,0x622674).box(.6,.46,.04,0,1.13,.38,0x132432)
+    .box(.66,.11,.18,0,.83,.34,0xff3b93).box(.64,.15,.06,0,1.55,.37,0xffc333,0)
+    .box(.28,.1,.012,0,1.16,.406,0x45e9ef,0).cyl(.037,.15,-.16,.956,.37,0xf34735),
   alloy_wheel: () => { const k = new Kit(); wheel(k, 0.36, 0.28, true); return k; },
   car_tyre: () => { const k = new Kit(); wheel(k, 0.33, 0.24, false); return k; },
   crated_engine: () => { // an engine block strapped to a pallet: the block, the heads, a manifold, a pulley, the straps

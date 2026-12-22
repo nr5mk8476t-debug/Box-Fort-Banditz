@@ -1,12 +1,15 @@
 // Walk a planned route with the REAL movement code, in the real map's collision (the plan says it fits; this checks
 // the game agrees), and time it.
 import { stepMovement, makeMoveState } from "../../shared/src/movement.js";
-import { PLACED, yardArena } from "../src/sim/scene.ts";
+import { PLACED, yardArena, props, removeProp } from "../src/sim/scene.ts";
 import { toWorld, type ShopPlan } from "../src/sim/shops.ts";
 import { posOf, type Grid } from "../src/sim/shopcheck.ts";
 import { CARRY, type CarryTier } from "../src/sim/loot.ts";
 
 const arena = yardArena();
+// Route clearance measures extraction after the grate has been broken.
+// The closed grate and the actual punch are exercised separately in retail.test.ts.
+for(const p of props) if(p.smash!>=10000) removeProp(arena,p.smash!);
 /** Returns the seconds taken, or -1 if the walker got stuck. `sprint` is ignored for loads that forbid it. */
 export function walkRoute(plan: ShopPlan, g: Grid, cells: number[], tier: CarryTier | null, sprint = false): number {
   const placed = PLACED.find((s) => s.plan.id === plan.id)!;

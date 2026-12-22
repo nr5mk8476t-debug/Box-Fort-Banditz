@@ -132,7 +132,7 @@ export class Staff {
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
     const plan = this.rooms[shop].s.plan, cls = plan.tier;
     // who goes after them: the guard if there is one, else (a low shop) the keeper
-    const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" ? seen.find((st) => !st.guard && st.role !== "manager") : undefined)
+    const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" || plan.id==="bearly" ? seen.find((st) => !st.guard && st.role !== "manager") : undefined)
       ?? (plan.handChases ? crew.find((st) => st.yard) : undefined); // (the mechanic: the police are called AND he comes after you)
     if (cls !== "low") { p.heat = Math.min(STAFF.heatMax, p.heat + (cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)); p.invRev++; }
     if (chaser && chaser.mode !== StaffMode.Chase) { chaser.mode = StaffMode.Chase; chaser.target = slot; chaser.t = 0; chaser.repath = 0; chaser.route = []; chaser.moved = h.tick; }
@@ -253,7 +253,7 @@ export class Staff {
           continue;
         }
         if (--st.repath <= 0 || st.ri >= st.route.length) { st.repath = STAFF.repathEvery; if (!this.plan(st, p!.move.x, p!.move.z)) st.route = [[p!.move.x, p!.move.z]]; }
-        this.follow(h, st, saw ? STAFF.sawSpeed : STAFF.speed);
+        this.follow(h, st, saw ? STAFF.sawSpeed : this.rooms[st.shop].s.plan.id==="bearly" ? STAFF.speed*1.35 : STAFF.speed);
       } else { // on the way back to their post
         if (!st.route.length && !this.plan(st, st.homeX, st.homeZ)) st.route = [[st.homeX, st.homeZ]];
         if (this.follow(h, st, STAFF.walk)) { st.mode = StaffMode.Post; st.x = st.homeX; st.z = st.homeZ; st.yaw = st.homeYaw; st.route = []; st.moved = h.tick; }

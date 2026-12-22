@@ -1405,6 +1405,7 @@
   "name": "PRESENTATION BOX",
   "carry": "pocket",
   "salvage": {
+   "fabric": 1,
    "wood": 2,
    "luxury": 2
   },
@@ -3794,5 +3795,17 @@
   ],
   "model": false,
   "tris": 0
- }
+ },
+{"id":"cuddle_cub","name":"Cuddle Cub","carry":"hands","salvage":{"fabric":2},"shop":"bearly","shopTier":"mid","centre":false,"size":[0.48,0.56,0.4]},
+{"id":"king_cub","name":"King Cub","carry":"heave","salvage":{"fabric":6},"shop":"bearly","shopTier":"mid","centre":true,"size":[1.2,1.4,1]},
+{"id":"windup_buddy","name":"Wind-Up Buddy","carry":"hands","salvage":{"electronics":2,"metal":1},"shop":"bearly","shopTier":"mid","centre":false,"size":[0.52,0.72,0.4]},
+{"id":"squeak_bean","name":"Screaming Bean","carry":"pocket","size":[0.22,0.26,0.18],"salvage":{"rubber":1},"shop":"bearly","shopTier":"mid","centre":false},
+{"id":"turbo_toast","name":"Turbo Toast Racer","carry":"hands","size":[0.44,0.32,0.36],"salvage":{"metal":1,"rubber":1},"shop":"bearly","shopTier":"mid","centre":false},
+{"id":"disco_frog","name":"Disco Frog","carry":"hands","size":[0.46,0.5,0.36],"salvage":{"electronics":2},"shop":"bearly","shopTier":"mid","centre":false},
+{"id":"sir_honks","name":"Sir Honks-a-Lot","carry":"heave","size":[0.63,0.84,0.52],"salvage":{"rubber":4},"shop":"bearly","shopTier":"mid","centre":false},
+{"id":"tax_goose","name":"The Golden Tax Evader","carry":"heave","size":[0.56,0.82,0.45],"salvage":{"luxury":12},"shop":"collectibles","shopTier":"mid","centre":false},
+{"id":"tiny_trophy","name":"World's Tiniest Trophy","carry":"pocket","size":[0.21,0.24,0.16],"salvage":{"luxury":3},"shop":"collectibles","shopTier":"mid","centre":false},
+{"id":"panic_button","name":"Emergency Panic Button","carry":"pocket","size":[0.18,0.12,0.18],"salvage":{"metal":1},"shop":"collectibles","shopTier":"mid","centre":false},
+{"id":"spy_bug","name":"Undercover Ladybug","carry":"pocket","size":[0.19,0.13,0.18],"salvage":{"electronics":2},"shop":"collectibles","shopTier":"mid","centre":false},
+{"id":"mystery_egg","name":"Suspicious Egg","carry":"pocket","size":[0.16,0.21,0.16],"salvage":{"rubber":2},"shop":"collectibles","shopTier":"mid","centre":false}
 ]

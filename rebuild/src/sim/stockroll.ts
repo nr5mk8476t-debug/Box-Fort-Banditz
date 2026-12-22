@@ -5,14 +5,15 @@
 // morning's restock, each such slot rolls a rarity (the shop's class sets the odds: his table) and gets a thing of that
 // rarity from its department. A department with nothing that rare gives the next rarity down (then up).
 import { LOOT, kindOf } from "./loot.js";
+import type { LootSpawn } from "./parts.js";
 import type { Rarity } from "./rarity.js";
 
 export type ShopClass = "low" | "mid" | "high";
 /** the chance (%) of each rarity, common .. legendary, by the shop's class: Blake's starting table */
 export const ODDS: Record<ShopClass, [number, number, number, number, number]> = {
-  low: [65, 25, 8, 1.8, 0.2],
-  mid: [35, 40, 20, 4.5, 0.5],
-  high: [10, 25, 40, 22, 3],
+  low: [65.19, 25, 8, 1.8, 0.01],
+  mid: [35.96, 39, 20, 5, 0.04],
+  high: [10, 25, 40, 24.9, 0.1],
 };
 /** what each department can put on a shelf (things small enough to stand on one), or on the floor (`heavy`) */
 export const DEPTS: Record<string, string[]> = {
@@ -30,7 +31,7 @@ export const DEPTS: Record<string, string[]> = {
  *  a guaranteed $650 golden spanner every morning in the cheapest district "becomes the optimal route every game".
  *  Which spanner is in the cabinet is rolled: [thing, chances in 100].) */
 export const TABLES: Record<string, [string, number][]> = {
-  trophy: [["silver_spanner", 50], ["platinum_spanner", 30], ["golden_spanner", 15], ["diamond_spanner", 5]],
+  trophy: [["silver_spanner", 55], ["platinum_spanner", 44.99], ["golden_spanner", 0.008], ["diamond_spanner", 0.002]],
 };
 /** a shop's hidden treasure: a LEGENDARY roll in any of its departments gives one of these ("somebody put it back on the wrong shelf") */
 export const WILD: Record<string, string[]> = { rivet: ["golden_plunger", "golden_toilet"] };
@@ -61,3 +62,42 @@ export function rollKind(dept: string, shop: string, cls: ShopClass, rnd: () => 
 }
 /** every kind any department can roll (so their models are loaded) */
 export const rollable = (): number[] => [...Object.values(DEPTS).flat(), ...Object.values(WILD).flat(), ...Object.values(TABLES).flat().map((t) => t[0])].map(kindOf);
+
+
+const extras=["panic_button","mystery_egg","spy_bug","tiny_trophy","tax_goose"];
+const toys=["squeak_bean","turbo_toast","cuddle_cub","windup_buddy","disco_frog","sir_honks"];
+export const specials=[...extras,...toys].map(kindOf);
+export function flexible(s:LootSpawn) {
+  return !s.centre && !s.chest && s.hoist===undefined && s.shop!=="police" && !!s.cls
+    && (!!s.dept || ["hands","pocket"].includes(LOOT[s.kind].carry));
+}
+// Shuffle which display pads are stocked without moving furniture, mechanisms or prizes.
+export function vacancies(spawns:LootSpawn[],random:()=>number){
+  const shops=new Map<string,LootSpawn[]>(), empty=new Set<LootSpawn>();
+  for(const s of spawns) if(flexible(s)){
+    if(!shops.has(s.shop)) shops.set(s.shop,[]);
+    shops.get(s.shop)!.push(s);
+  }
+  for(const slots of shops.values()){
+    const n=slots.length>=4 ? Math.max(1,Math.floor(slots.length/6)) : 0;
+    for(let i=0;i<n;i++) empty.add(slots.splice(Math.floor(random()*slots.length),1)[0]);
+  }
+  return empty;
+}
+const choices=new WeakMap<LootSpawn,number[][]>();
+export function retailRoll(s:LootSpawn,all:LootSpawn[],random:()=>number){
+  let tiers=choices.get(s);
+  if(!tiers){
+    tiers=[[],[],[],[],[kindOf("tax_goose")]];
+    const bear=s.shop==="bearly", size=LOOT[s.kind].size;
+    const pool=bear?toys.map(kindOf):all.filter(l=>l.shop===s.shop && !l.dept && flexible(l)).map(l=>l.kind);
+    for(const k of new Set(pool)){
+      const d=LOOT[k];
+      if(d.rarity<4 && (bear||d.size.every((v,i)=>v<=size[i]+.09))) tiers[d.rarity].push(k);
+    }
+    for(let i=0;i<4;i++) if(!tiers[i].length) tiers[i].push(kindOf(extras[i]));
+    choices.set(s,tiers);
+  }
+  const a=tiers[rollRarity(s.cls!,random())];
+  return a[Math.floor(random()*a.length)];
+}

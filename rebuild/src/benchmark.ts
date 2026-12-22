@@ -102,7 +102,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   if(query)gl.endQuery(ext.TIME_ELAPSED_EXT)
   if(epoch){
    const info=renderer.info
-   pending={ms:0,heap:heap(),calls:info.render.calls,triangles:info.render.triangles,geometry:info.memory.geometries,textures:info.memory.textures,
+   pending={ms:0,heap:rows[n].length%60===0?heap():null,calls:info.render.calls,triangles:info.render.triangles,geometry:info.memory.geometries,textures:info.memory.textures,
     programs:info.programs?.length??null,meshes:rows[n].length%60===0?view.perf().meshes:null,submit:now-drawAt,cpu:now-cpuStart,gpu:null,...timings}
    if(query)waiting.push({q:query,row:pending})
    query=null
@@ -129,7 +129,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   const worst=stages.filter(s=>s.stats).sort((a,b)=>a.stats!.fps-b.stats!.fps)[0]
   const spike=stages.find(s=>s.stats?.worstMs===overall?.worstMs)
   const {fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume}=settings
-  const config={dayCycle:true,resolution:JSON.parse(initial||JSON.stringify(flags())),scale:renderer.getPixelRatio(),fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume,audio:audio(),antialias:gl.getContextAttributes()?.antialias,software}
+  const config={graphics:["Performance","Balanced","High"][settings.graphics],dayCycle:true,resolution:JSON.parse(initial||JSON.stringify(flags())),scale:renderer.getPixelRatio(),fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume,audio:audio(),antialias:gl.getContextAttributes()?.antialias,software}
   const report={scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB24.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
    browser:navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/)?.[0]??null,os:navigator.userAgent.match(/Windows|Android|Mac OS|Linux|iPhone/)?.[0]??null,
    frameLimit:'Browser display sync possible. No explicit game cap. Refresh rate unknown.',targetFps:target,
@@ -139,7 +139,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
     slowResources:performance.getEntriesByType('resource').filter(e=>e.duration>250).map(e=>Math.round(e.duration))},
    gpuTimerAvailable:!!ext,disjoint,notes:['Resolution = viewport width, height, buffer width, height, DPR. Scale = buffer / CSS.','FPS = frames / elapsed seconds. Lows invert mean slowest ceil(1% or 0.1%) intervals, min 100 or 1000 samples. Intervals follow the frame that opened them.',
    'CPU times overlap. Host includes bots. Physics includes movement and item processing. NPC timing covers staff and police. Submission includes view updates. GPU samples asynchronous, null if unavailable.',
-   'Visible mesh traversal sampled every 60 frames before frustum rejection. Resource counts are not VRAM. Heap is browser-reported JS, no forced GC. Post-stop includes results and city.',
+   'Visible mesh traversal sampled every 60 frames before frustum rejection. Resource counts are not VRAM. Heap sampled every 60 frames, browser-reported JS, no forced GC. Post-stop includes results and city.',
    'Ball throws use loot physics. No scored lanes or rack knockdown in this build. Forklift runs its existing patrol. Audio CPU unavailable. Local only.']}
   const obs:string[]=[]
   if(overall){

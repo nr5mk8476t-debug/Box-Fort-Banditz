@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {homeGuide,haul} from "../src/haul.ts";
+import {homeGuide,haul,depositHint} from "../src/haul.ts";
 import {LOOT} from "../src/sim/loot.ts";
 import {TRICKS} from "../src/sim/gear.ts";
 import {MATCH} from "../src/sim/tune.ts";
@@ -26,4 +26,18 @@ test("count duplicate loot but ignore missing stock and Dirty Tricks",()=>{
   const dirty=TRICKS.map(t=>LOOT.findIndex(l=>l.id===t.loot));
   const k=LOOT.findIndex((l,i)=>l.cash>0 && !dirty.includes(i));
   assert.deepEqual(haul([k,k,...dirty,-1]),{count:2,value:2*LOOT[k].cash});
+});
+
+test("long routes and bulky loads trigger earlier warnings without predicting failure",()=>{
+  assert.equal(homeGuide(80,0,0,32,0,0).warning,"");
+  assert.equal(homeGuide(80,0,0,32,0,0,.5).warning,"Head home now");
+  assert.equal(homeGuide(180,0,0,32,0,0).warning,"Head home now");
+  assert.equal(homeGuide(3,0,0,18,0,0,1,true).warning,"");
+});
+test("an interrupted deposit gives a useful action unless time is up",()=>{
+  assert.match(depositHint(false,false,true,"Head home now"),/Timer reset/);
+  assert.equal(depositHint(true,true,false,""),"Stand up to restart");
+  const late=homeGuide(0,0,0,MATCH.bank,0,0).warning;
+  assert.match(depositHint(true,true,false,late),/Too late/);
+  assert.equal(depositHint(true,false,true,""),"");
 });

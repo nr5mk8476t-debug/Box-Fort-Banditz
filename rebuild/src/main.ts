@@ -1,3 +1,7 @@
+import {createBox} from "./box.js";
+import "@fontsource/bungee/latin-400.css";
+import "@fontsource/permanent-marker/latin-400.css";
+import "@fontsource/nunito/latin-900.css";
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
 import * as THREE from "three";
 import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js";
@@ -28,9 +32,10 @@ import { HOIST, HOIST_CAR, hoistY, hoistSettled } from "./sim/shops5.js";
 const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
 import { RARITY } from "./sim/rarity.js";
 import { sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
+import { craneHome, SLING, COST } from "./sim/claw.js";
 import { CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
-import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
-import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
+import { fitsPocket, autoPocket, LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
+import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
@@ -43,7 +48,9 @@ import { mainMaterial } from "./sim/loot.js";
 import { Feel } from "./feel.js";
 import "./ui.css";
 
-import { haul, homeGuide } from "./haul.js";
+import { installSignals } from "./render/signals.js";
+import { cityMap } from "./citymap.js";
+import { depositHint, haul, homeGuide } from "./haul.js";
 import release from "./release.json";
 import { benchmark,seed } from './benchmark.js'
 import { route } from './route.js'
@@ -86,7 +93,8 @@ view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // 
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
 if (q.get("roof") === "0" || /Top$|^map$|^block$/.test(q.get("cam") ?? "")) view.roofsShown = false; // plan views look down into the shops
-addEventListener("resize", () => view.resize());
+view.applyGraphics(settings.graphics);
+addEventListener("resize", () => { view.applyGraphics(settings.graphics); view.resize(); });
 
 // ------------------------------------------------------------------------------------------------ the match
 let host: HostSession | null = null;
@@ -155,6 +163,8 @@ function startHosting(online: boolean): Promise<void> {
   let last = performance.now(), acc = 0;
   // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
   let drillTick = 0;
+  const preview=!online && !practice && (q.has("bowl")||q.has("bearly")) && q.has("solo") && !rounds && PLACED.find(s=>s.plan.id===(q.has("bearly")?"bearly":"bowl"));
+  let arrived=false;
   const loadout = ["canned_beans", "power_drill", "rubber_chicken", "toaster"];
   const setUpDrill = () => {
     const bot = bots[0], sim = h.sim;
@@ -174,6 +184,15 @@ function startHosting(online: boolean): Promise<void> {
     drillTick++;
   };
   const tick = () => { const t0 = performance.now();
+    if(preview && !arrived && session?.status==="live"){
+      const player=h.sim.players.get(session.slot);
+      if(player){
+        const [x,z]=toWorld(preview,preview.plan.W/2,-13);
+        yaw=toYaw(0,1,preview);pitch=.18;yawSet=true;
+        Object.assign(player.move,{x,z,yaw,pitch});Object.assign(session.me,{x,z,yaw,pitch});
+        arrived=true;
+      }
+    }
     if (practice && drillTick < loadout.length * 10) setUpDrill();
     h.tick(); for (const b of bots) botStep(b); if(bench){bench.timings.host+=performance.now()-t0;bench.timings.ticks++} hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
   hostTick = tick;
@@ -248,13 +267,25 @@ function resetFreeLook() {
 }
 canvas.addEventListener("mouseleave", () => { edgeTurn = edgePitch = 0; });
 function fallbackLook(request: number) {
-  if (request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
+  if (box.open || request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
   freeLook = true;
   canvas.style.cursor = "none";
   toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
 }
 document.addEventListener("pointerlockerror", () => fallbackLook(captureRequest));
+const box=createBox(()=>{box.hide();keys.clear();if(playing()&&!paused&&!ended)grabMouse()});
+function showBox(){
+ if(!session||session.status!=="live"||session.slot<0||session.over||paused||ended||spectate||operating()||lockUi.open)return;
+ keys.clear();endCharge(false);++captureRequest;resetFreeLook();openShop(false);
+ box.show();hudT=-Infinity;if(locked())document.exitPointerLock();
+}
+addEventListener("keydown",e=>{
+ if(!box.open)return;
+ e.stopImmediatePropagation();
+ if(e.code==="Tab"||e.code==="Escape"){e.preventDefault();if(!e.repeat){box.hide();keys.clear();grabMouse()}}
+},true);
 function grabMouse() {
+  if(box.open)return;
   if (tour && spectate) return;
   if (TEST) return;
   if (locked() || paused) return;
@@ -265,7 +296,7 @@ function grabMouse() {
   try { (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(refused); } catch { refused(); }
 }
 function pause(on: boolean) {
-  if (on) { ++captureRequest; resetFreeLook(); }
+  if (on) { box.hide(); ++captureRequest; resetFreeLook(); }
   paused = on;
   if (on) trafficMotor(0,0,0,0,false);
   if (!on) lastT = clockNow();
@@ -278,7 +309,6 @@ function pause(on: boolean) {
 canvas.addEventListener("click", () => { if (playing() && !paused && !freeLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
-// F: the same throw, and with empty hands it throws the last thing you pocketed. G still just puts a thing down.
 let chargeAt = 0, chargeBy: "mouse" | "key" | "fist" | "" = "", stopTone: (() => void) | null = null;
 const chargeNow = () => (chargeAt ? Math.min(1, (clockNow() - chargeAt) / 1000 / (chargeBy === "fist" ? PUNCH.chargeTime : THROW.chargeTime)) : -1);
 function startFist() {
@@ -312,11 +342,11 @@ function punchNow(heavy = false) {
   const s = session;
   if (!s || !s.punch(yaw, heavy)) return false;
   view.cue(s.slot, "punch", heavy);
-  feel.punchOut(view.fistSide);
-  if (heavy) sfx.bigSwing();
+  feel.punchOut(view.fistSide, heavy);
   return true;
 }
 canvas.addEventListener("mousedown", (e) => {
+  if(operating())return;
   if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   { const w = heldTrick(); if (w && (w.id === "chicken" || w.id === "horn")) { session.sendAct("use", yaw); return; } } // (a chicken or a horn: the click IS its one use)
@@ -325,10 +355,11 @@ canvas.addEventListener("mousedown", (e) => {
 addEventListener("mouseup", (e) => { if (e.button === 0 && (chargeBy === "mouse" || chargeBy === "fist")) endCharge(true); });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
+  if(box.open){if(locked())document.exitPointerLock();return}
   if (locked()) {
     if (paused || spectate) { document.exitPointerLock(); return; }
     resetFreeLook();
-  } else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
+  } else if(operating()){releaseClaw();fallbackLook(captureRequest)} else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
 });
 addEventListener("mousemove", (e) => {
   if (!playing() || ended || paused || spectate || (!locked() && !freeLook)) return;
@@ -349,8 +380,14 @@ addEventListener("keydown", (e) => {
   if (e.code === "F3" || e.code === "Tab") e.preventDefault();
   if (e.repeat) return;
   if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
+  if(operating() && !paused){
+    if(e.code==="Escape"||e.code==="KeyE"){releaseClaw();return}
+    if(e.code==="Space"){e.preventDefault();if(!crane.phase)session?.act("crane",9);return}
+    keys.add(e.code);return;
+  }
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
+  if(e.code==="Tab"){showBox();return}
   if (spar && mode === "solo" && e.code === "Backspace") { e.preventDefault(); location.href = "?map=city&solo&spar"; return; }
   if (lockUi.open) { lockUi.key(e.code); if (e.code === "Space") e.preventDefault(); return; } // (A / D choose a pin, SPACE tries it, S or ESC steps away)
   if (shopOpen && shopAt === "tricks" && /^Digit[1-4]$/.test(e.code)) {
@@ -368,9 +405,19 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (shopOpen && shopAt === "buy" && /^Digit[1-7]$/.test(e.code)) { const n = Number(e.code.slice(5)), g = GEAR[n - 1], inv = session!.inv; if (inv.gear & (1 << (n - 1))) sfx.full(); else if ((session!.stock[n - 1] ?? 1) <= 0 || inv.cash < g.price) { sfx.error(); toast(inv.cash < g.price ? `Not enough cash for the ${g.name}: $${g.price}.` : `The ${g.name} is sold out till morning.`, "#c8351f"); } else session!.act("buy", n); return; }
+  if (!shopOpen && session && (e.code === "KeyB" || /^Digit[1-6]$/.test(e.code))) {
+    const inv = session.inv, slot = e.code === "KeyB" ? 0 : Number(e.code.slice(5));
+    const cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS + (inv.gear & BIT.sack ? 1 : 0);
+    if (inv.push) toast("Let go of the handle first", "#ffcf3a");
+    else if (inv.held && !fitsPocket(session.items.find(i=>i.id===inv.held)?.kind ?? kindOf(DUCK))) toast("Too big for pockets. Throw or drop it first.", "#ffcf3a");
+    else if (!slot && !inv.held) toast("Use a pocket number to equip loot", "#ffcf3a");
+    else if (!slot && inv.pockets.length >= cap) toast("Pockets full · press a number to swap", "#ffcf3a");
+    else if (slot > inv.pockets.length) toast("No loot in that slot", "#ffcf3a");
+    else if (!chargeBy) session.act("pocket",slot);
+    return;
+  }
   keys.add(e.code);
   if (e.code === "KeyE") interact();
-  else if (e.code === "KeyF") startCharge("key");
   else if (e.code === "KeyX") salvage();
   else if (e.code === "KeyR") trolleyKey();
   else if (e.code === "KeyG") { if (session?.inv.held) sfx.drop(); session?.act("drop"); }
@@ -378,8 +425,9 @@ addEventListener("keydown", (e) => {
   else if (e.code === "KeyP") { updateSettings({ pratfall: !settings.pratfall }); toast(`Pratfall cam ${settings.pratfall ? "ON" : "OFF"}`); }
   else if (e.code === "KeyV") { view.conesShown = !view.conesShown; toast(`What the shop staff can see: ${view.conesShown ? "shown" : "hidden"}`); }
 });
-addEventListener("keyup", (e) => { keys.delete(e.code); if (e.code === "KeyF" && chargeBy === "key") endCharge(true); });
+addEventListener("keyup", (e) => { keys.delete(e.code); });
 function lostFocus() {
+  releaseClaw();
   keys.clear(); endCharge(false);
   if (!testing && !TEST && playing() && !paused && !ended && !spectate && session?.status === "live") {
     pause(true);
@@ -390,7 +438,19 @@ addEventListener("blur", lostFocus);
 document.addEventListener("visibilitychange", () => { if (document.hidden) lostFocus(); });
 addEventListener("pagehide", () => listening?.close()); // (a joiner says nothing: their seat is held, so a reload gets it back)
 
+const crane=craneHome();
+let craneLast=0,craneDir=-1,craneLeave=false;
+function operating(){return crane.owner>=0 && session?.slot===crane.owner && !craneLeave}
+function releaseClaw(){
+  if(operating()){session?.act("crane",10);craneLeave=true;keys.clear();pitch=0}
+}
 function readInput(): RawInput {
+  if(operating()){
+    const dir=4+Number(keys.has("KeyD"))-Number(keys.has("KeyA"))+3*(Number(keys.has("KeyW"))-Number(keys.has("KeyS")));
+    const now=performance.now();
+    if(!crane.phase&&(dir!==craneDir||now-craneLast>130)){session?.act("crane",dir);craneDir=dir;craneLast=now}
+    return {mx:0,mz:0,yaw,pitch,sprint:false,jump:false,crouch:false,dodge:false};
+  }
   if (drive) return { mx: 0, mz: 0, yaw, pitch, sprint: false, jump: false, crouch: false, dodge: false, ...drive };
   const k = (...c: string[]) => !paused && c.some((x) => keys.has(x));
   return {
@@ -421,12 +481,11 @@ function target(): Target {
   //  item... prevent picking up items through shelving or walls") Of the things in reach and in sight, the one your
   //  crosshair is ON wins; with nothing under it, the nearest thing in front of you. `bd` is a score: lower is better.
   let best = 0, bk = 0, bd = Infinity, full = -1, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
-  const small = inv.pockets.filter((k) => LOOT[k].carry === "pocket").length, cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS;
+  const cap = inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS + (inv.gear & BIT.sack ? 1 : 0);
   const can = (kind: number): boolean => {
-    const pocket = LOOT[kind].carry === "pocket";
+    const pocket = autoPocket(kind);
     if (mine && !pocket) return cartRoom(mine, kind); // (hands on the trolley: it goes in the basket)
-    const sackFree = (inv.gear & BIT.sack) !== 0 && small === inv.pockets.length && LOOT[kind].carry === "hands";
-    return pocket ? small < cap : !(inv.held > 0 && !sackFree);
+    return (!mine && !inv.held) || (fitsPocket(kind) && inv.pockets.length < cap);
   };
   const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
@@ -530,21 +589,21 @@ function interact() {
   if (!t && view.proximity > 0.12) { toast("Aim at outlined loot and press E to pick it up."); return; }
   if (t?.k === "grab" && !session!.pendingGrab) session!.act("grab", t.item);
   else if (t?.k === "bank") session!.act("bank");
-  else if (t?.k === "sell") session!.act("sell");
+  else if (t?.k === "sell") showBox();
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "hoist") session!.act("hoist", t.n);
   else if (t?.k === "spot") session!.act("spot", t.n);
   else if (t?.k === "fort") { if (t.lv < FORT_MAX && session!.inv.cash >= t.cost && !building(session!.slot)) session!.act("fortUp"); else sfx.full(); }
   else if (t?.k === "full") sfx.full();
 }
-/** G at your fort: break the first thing in your stash down into materials. */
+/** X at your fort: review the stash before scrapping. */
 function canSalvage(): number {
   const s = session;
   if (!s || s.status !== "live" || !s.inv.bank.length) return -1;
   const fort = YARD.forts[s.slot];
   return fort && atHome(s) ? s.inv.bank[0].kind : -1;
 }
-function salvage() { if (canSalvage() >= 0) session!.act("salvage"); }
+function salvage() { if (canSalvage() >= 0) showBox(); }
 
 // ------------------------------------------------------------------------------------------------ HUD
 /** (RB23.1) each fort's own places (its UPGRADES board, where you stand to use it), the forts being built right now, and `?fort=1..6` (or 9: four different) for pictures */
@@ -570,10 +629,33 @@ function onEvent(e: SimEvent) {
   bench?.event(e.t)
   if(bench&&e.t==='punch'&&e.ko)bench.event('knockout')
   const me = session!.slot;
+  if(e.t==="crane"){
+    const was=crane.owner,prev=crane.phase;
+    Object.assign(crane,e);
+    if(e.owner===me && was!==me){
+      craneLeave=false;craneDir=-1;keys.clear();endCharge(false);yaw=Math.PI;pitch=-1.04;sfx.shopBell()
+    }
+    if(operating()&&prev!==e.phase)sfx.beep(.58);
+    if(was===me && e.owner<0){
+      keys.clear();pitch=0;craneLeave=false;
+      if(e.message){toast(e.message);if(e.message.startsWith("Prize"))sfx.lootChime(3);else sfx.beep(.7)}
+    }
+    return;
+  }
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
+    if(LOOT[e.kind].id==="the_golden_pin"){
+      const at=whereP(e.by);
+      if(e.by===me || gainAt(at)>.12) {
+        hear(at,()=>sfx.riff("pa",.85),"threat");
+        toast("ATTENTION BOWLERS! Someone has stolen our only good pin!", "#ffcf3a");
+      }
+    }
     if (e.by!==me) hear(whereP(e.by),()=>sfx.grab());
-    if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
+    if(LOOT[e.kind].rarity===4){
+      sfx.lootChime(4);
+      toast((e.by===me?"GET HOME! ":who(e.by)+" grabbed ")+n+" • $"+LOOT[e.kind].cash,"#ffd438");
+    } else if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (autoPocket(e.kind)) sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
   else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED $${haul(e.kinds).value} · ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
@@ -588,8 +670,13 @@ function onEvent(e: SimEvent) {
     sfx.raidAlarm(); pop("SUDDEN DEATH!", "#ffcf3a");
     toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
   }
-  else if (e.t === "sold") { if (e.by === me) { sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
-  else if (e.t === "salvage" && e.by === me) { sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
+  else if(e.t==="trade"&&e.by===me){
+    const msg=e.cash?"+$"+e.cash:"+"+yieldText(e.parts);
+    if(e.cash)sfx.cash();else sfx.smash("pallet");
+    box.receipt(msg);toast(msg,"#59E66B");
+  }
+  else if (e.t === "sold") { if (e.by === me) { box.receipt("+$"+e.cash);sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +$${e.cash}`, "#5fc35f"); } }
+  else if (e.t === "salvage" && e.by === me) { box.receipt("+"+yieldText(LOOT[e.kind].salvage));sfx.smash("pallet"); toast(`SALVAGED: ${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff"); }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
@@ -650,6 +737,10 @@ function onEvent(e: SimEvent) {
     if (!e.up && h) landings.push({ n: e.n, at: (session?.latest?.tick ?? 0) + Math.round((HOIST.warn + HOIST.drop) * 60) });
   } else if (e.t === "play") {
     const p = session?.spotAt[e.n];
+    if(p?.what==="sling"){
+      if(e.by===me){sfx.lootChime(2); toast("Padded sling fitted! Heavy loot slows you less.");}
+      return;
+    }
     if (p && hear(p, () => sfx.riff(p.what))) view.burst(p.x, p.y + 1.2, p.z, 3, 0xff5ad8, 0.5);
   } else if (e.t === "lights") {
     const p = session?.spotAt.find((x) => x.shop === e.shop && x.kind === "lights");
@@ -749,10 +840,10 @@ function onEvent(e: SimEvent) {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
-      view.cue(e.hit, "hit");
+      view.cue(e.hit, "hit", !!e.heavy);
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
       hear(at, () => { if(e.heavy) sfx.haymakerHit(); else sfx.punchPlayer(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
-      if (e.by === me) { feel.punchLanded(); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
+      if (e.by === me) { feel.punchLanded(!!e.heavy); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { if (e.heavy) view.impactCam(); feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
@@ -792,7 +883,7 @@ function onEvent(e: SimEvent) {
   }
 }
 /** what a thing sounds like when it lands, from what it's mostly made of */
-const MAT_SOUND: Record<string, string> = { rubber: "rubber", metal: "metal", wood: "wood", electronics: "plastic", luxury: "luxury" };
+const MAT_SOUND: Record<string, string> = { rubber: "rubber", metal: "metal", wood: "wood", electronics: "plastic", luxury: "luxury", fabric: "rubber" };
 /** (A7) a thing landing: its own sound if it is one of the memorable ones, else its material's; the biggest land heavy */
 function thump(kind: number, speed: number) {
   const k = LOOT[kind];
@@ -859,13 +950,13 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const beat=deadlineBeat(left);
   if (!paused && beat>=0 && beat!==lastBeat && !s.over) sfx.finalBeat(beat);
   lastBeat=beat;
-  const cue=on ? depositCue(at,s.latest?.tick ?? at,duck ? MATCH.duck : MATCH.bank,60) : 0;
+  const cue=on ? depositCue(at,s.latest?.tick ?? at,duck ? MATCH.duck : MATCH.bank,SIM_HZ) : 0;
   if (!paused && cue && (lastDeposit!==cue || lastStart!==at)) sfx.depositTick(cue);
   lastDeposit=cue; lastStart=at;
   bar.classList.toggle("hidden", !on);
-  if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * 60))) * 100}%`;
+  if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * SIM_HZ))) * 100}%`;
   if (on) {
-    const remaining = Math.max(0, Math.ceil((duck ? MATCH.duck : MATCH.bank) - ((s.latest?.tick ?? at) - at)/60));
+    const remaining = Math.max(0, Math.ceil((duck ? MATCH.duck : MATCH.bank) - ((s.latest?.tick ?? at) - at)/SIM_HZ));
     const label = bar.querySelector("span")!;
     const text = (duck ? "HOLD THE DUCK" : "NEXT DEPOSIT") + " · " + remaining + "s";
     if (label.textContent !== text) label.textContent = text;
@@ -883,25 +974,33 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
 }
 // Inventory changes slowly. Only the compass needle needs the current camera yaw.
 let homeBearing = 0;
-function updateHaul(s:ClientSession) {
+let bankingSession: ClientSession | undefined;
+let resetUntil = 0;
+function updateHaul(s:ClientSession, speedScale:number) {
   const panel = $("haul"), fort = YARD.forts[s.slot], tick = s.latest?.tick ?? 0;
   const tod = timeOfDay(tick), inv = s.inv;
   const enabled = MAP === "city" && CLOCK.rounds > 0 && !spar && !tour && !s.over && fort &&
     !spectate && (tod.phase === "day" || tod.phase === "night");
-  if (!enabled) { panel.classList.add("hidden"); return; }
+  if (!enabled) { bankingSession = undefined; resetUntil = 0; panel.classList.add("hidden"); return; }
   const kinds = [...inv.pockets];
   if (inv.held) kinds.push(s.itemKind(inv.held));
   if (inv.push) for (const id of s.trolleys.get(inv.push)?.load ?? []) kinds.push(s.itemKind(id));
   const {count,value} = haul(kinds);
-  panel.classList.toggle("hidden", !count);
-  if (!count) return;
-  const at = atHome(s), g = homeGuide(fort.x-s.me.x,fort.z-s.me.z,0,scavengeLeft(tod),inv.bankAt ?? 0,tick);
+  const at = atHome(s);
+  if (!count || at) resetUntil = 0;
+  else if (bankingSession === s && !inv.bankAt) resetUntil = tick + 3 * SIM_HZ;
+  bankingSession = count && inv.bankAt ? s : undefined;
+  const visible = count > 0 || keys.has("KeyH");
+  panel.classList.toggle("hidden", !visible);
+  if (!visible) return;
+  const g = homeGuide(fort.x-s.me.x,fort.z-s.me.z,0,scavengeLeft(tod),inv.bankAt ?? 0,tick,speedScale,at);
   homeBearing = g.angle;
+  const hint = count ? depositHint(at, s.me.knockT > 0, tick < resetUntil, g.warning) : "";
   panel.classList.toggle("home",at);
-  panel.classList.toggle("urgent",!!g.warning);
+  panel.classList.toggle("urgent",!!hint);
   $("home-label").textContent = at ? "IN YOUR FORT" : "YOUR FORT · " + g.distance + " m";
-  $("haul-value").textContent = "$" + value + " unbanked · " + count + (count===1 ? " item" : " items");
-  $("haul-warning").textContent = g.warning || (at && s.me.knockT>0 ? "Stand up to restart" : "");
+  $("haul-value").textContent = !count ? (at ? "Home sweet home" : "Follow the arrow") : "$" + value + " unbanked · " + count + (count===1 ? " item" : " items");
+  $("haul-warning").textContent = hint;
 }
 function hud(now: number) {
   if (now - hudT < 250) return;
@@ -936,47 +1035,56 @@ function hud(now: number) {
 
   // what you carry, your stash and your materials
   const live = !!s && s.status === "live" && mode !== "shot";
+  if(!live&&box.open)box.hide();
   if (live) {
-    updateHaul(s!);
     const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined;
     const slot = (id: string, text: string | undefined) => { const el = $(id); el.textContent = text ?? "empty"; el.classList.toggle("filled", !!text); };
     slot("slot-hand", held && LOOT[held.kind].name);
-    { const small = inv.pockets.filter((k) => LOOT[k].carry === "pocket"), big = inv.pockets.find((k) => LOOT[k].carry !== "pocket"), pack = (inv.gear & BIT.backpack) !== 0;
+    { const small = inv.pockets, big = small[POCKETS], pack = (inv.gear & BIT.backpack) !== 0;
       for (let i = 0; i < GEAR_FX.pockets; i++) slot("slot-" + i, small[i] !== undefined ? LOOT[small[i]].name : undefined);
       $("wrap-4").classList.toggle("hidden", !pack); $("wrap-5").classList.toggle("hidden", !pack);
       $("wrap-sack").classList.toggle("hidden", !(inv.gear & BIT.sack)); slot("slot-sack", big !== undefined ? LOOT[big].name : undefined); }
     const tier = held ? CARRY[LOOT[held.kind].carry] : null;
+    updateHaul(s!, tier?.speed ?? 1);
     $("weight").innerHTML = tier && tier.speed < 1 ? `<b>HEAVY LOAD</b> ${Math.round((1 - tier.speed) * 100)}% slower${tier.noSprint ? ", too heavy to sprint" : ""}` : "";
+    if(box.open){
+      const belt=!!(inv.gear&BIT.belt);
+      let speed=(tier?(belt?1-(1-tier.speed)*(1-GEAR_FX.beltEase):tier.speed):1)*((inv.gear&BIT.sack)&&inv.pockets.length>POCKETS?GEAR_FX.sackSlow:1);
+      if(tier&&!belt&&(inv.gear&SLING))speed+=(1-speed)*.35;
+      const heavy=tier?.noSprint&&!(belt&&held&&LOOT[held.kind].carry==="heave");
+      if(s!.over||ended||paused)box.hide();
+      else box.update(s!,inRing(YARD.sellPad)?"sell":atHome(s!)?"salvage":"inspect",
+       inv.gear&BIT.backpack?GEAR_FX.pockets:POCKETS+Number(!!(inv.gear&BIT.sack)),
+       speed<1?Math.round((1-speed)*100)+"% slower"+(heavy?" · No sprint":""):"Full speed");
+    }
     const stashCash = inv.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
     $("stash").innerHTML =
-      `<b>STASH</b> ${inv.bank.length ? `${inv.bank.length} banked, worth $${stashCash}<br>next out: ${LOOT[inv.bank[0].kind].name}` : "nothing banked yet"}<br>` +
+      `<b>STASH</b> ${inv.bank.length ? `${inv.bank.length} banked, worth $${stashCash}<br>Tab · Inspect` : "nothing banked yet"}<br>` +
       `<b>PARTS</b> ${MATERIALS.map((m) => `${inv.mats[m]} ${MATERIAL_NAME[m]}`).join(" &middot; ")}`;
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else drawShop(); }
-  if (live) {
-    const hint = spar && mode === "solo" ? "TAP jab / HOLD haymaker / W follow Dave / BACKSPACE retry / ESC menu" : freeLook ? "MOUSE look / " + HELP : HELP;
-    if ($("help").textContent !== hint) $("help").textContent = hint;
-  }
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
   if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
-    else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "PICK UP") + (LOOT[t.kind].carry === "pocket" ? "" : `<i>${LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
+    else if (t?.k === "grab") prompt = lootCard(t.kind, key("E", "PICK UP") + ((autoPocket(t.kind) && s!.inv.pockets.length < (s!.inv.gear & BIT.backpack ? GEAR_FX.pockets : POCKETS + (s!.inv.gear & BIT.sack ? 1 : 0))) || (s!.inv.held && !s!.inv.push) ? "<i>goes into a pocket</i>" : `<i>${autoPocket(t.kind) ? "full pockets: hold in hand" : LOOT[t.kind].carry === "hands" ? "one hand" : LOOT[t.kind].carry === "heave" ? "both hands: slower, no sprint" : "both hands: a slow drag"}</i>`));
     else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
-    else if (t?.k === "spot") prompt = t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
+    else if (t?.k === "spot") prompt = t.what==="claw" ? (crane.owner>=0?"CLAW IN USE":key("E","OPERATE THE BIG SQUEEZE")+"<small>WASD to steer · Space to drop · Esc to leave</small>")
+      : t.what==="sling" ? (s!.inv.gear & SLING ? "PADDED SLING EQUIPPED" : key("E","Sew padded sling") + `<small>${s!.inv.mats.fabric}/${COST} fabric · salvage cubs at your fort with X</small>`)
+      : t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
     else if (t?.k === "bank") prompt = CLOCK.rounds ? "" : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
-    else if (t?.k === "sell") prompt = key("E", `SELL ${the(LOOT[t.kind].name)} for $${LOOT[t.kind].cash}`);
+    else if (t?.k === "sell") prompt = key("E","Choose items to sell");
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
-    else if (t?.k === "full") prompt = lootCard(t.kind, LOOT[t.kind].carry === "pocket" ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
-    else if (t?.k === "home") prompt = `Get it home to your fort to bank it<small>hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "put it down")}</small>`;
+    else if (t?.k === "full") prompt = lootCard(t.kind, autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
+    else if (t?.k === "home") prompt = "";
     { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
       if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }
-    if (sv >= 0) prompt += `${prompt ? "<br>" : ""}${key("X", `SALVAGE ${the(LOOT[sv].name)}`)}<small>gives ${yieldText(LOOT[sv].salvage)} (or take it to the SELL stall for $${LOOT[sv].cash})</small>`;
+    if(sv>=0)prompt+=(prompt?"<br>":"")+key("X","Choose items to scrap");
   }
   { const n = live && !shopOpen ? trolleyNear() : null; // the trolley's own key, under whatever E would do
     if (n) { const fk = n.t.id === FORK_ID;
@@ -984,6 +1092,14 @@ function hud(now: number) {
       : n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
       : n.how === "push" ? key("R", n.t.id === CHEST_ID ? "push the tool chest" : "push the trolley") : n.how === "stow" ? key("R", n.t.id === CHEST_ID ? "put it on the tool chest" : "put it in the trolley") : "That won't fit in the trolley";
       prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? (fk ? `<small>W and S drive &middot; the mouse or A and D steer &middot; ${key("E", "on loot loads it")} &middot; ${key("E", "on your fort's mat banks the lot")}</small>` : `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>`) : ""); } }
+  if(operating())prompt="";
+  const meter=document.getElementById("crane-meter")!;
+  meter.hidden=!operating();
+  if(!meter.hidden){
+    const status=crane.phase?["","LOWERING","GRABBING","LIFTING","DELIVERING"][crane.phase]:"GRIP "+Math.round(crane.grip*100)+"%";
+    meter.querySelector("b")!.textContent=status;
+    meter.style.setProperty("--grip",crane.grip*100+"%");
+  }
   if (prompt !== lastPrompt) { $("prompt").innerHTML = prompt; lastPrompt = prompt; }
   const b = $("banner");
   const msg = ended || (reconnecting ? "Connection lost. Getting your seat back..." : s && s.status === "hello" && mode !== "menu" ? "Joining..." : "");
@@ -1051,7 +1167,7 @@ let ampUntil = 0;
 const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
 let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -1153,6 +1269,8 @@ function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
 let menuScene: MenuScene | null = null;
 const menuExtras: DrawPlayer[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
+const drawMap = cityMap();
+const updateSignals = MAP === "city" ? installSignals(view.scene) : undefined;
 function frame(now: number) {
   const benchStart=bench?performance.now():0
   if(bench){
@@ -1165,6 +1283,8 @@ function frame(now: number) {
       drive=state.input;yaw=state.yaw;pitch=state.pitch;spectate=state.camera;yawSet=true
     }
   }
+  updateSignals?.(session?.latest?.tick ?? 0);
+  if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,keys.has("KeyM"));
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -1224,7 +1344,7 @@ function frame(now: number) {
     for (const it of v.items) {
       items.push({
         id: it.id, kind: it.kind, x: it.x, y: it.y, z: it.z, yaw: it.yaw, hidden: it.state === ItemState.Gone || it.state === ItemState.Pocket,
-        inMyHands: (it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World && LOOT[it.kind].carry !== "pocket"),
+        inMyHands: (it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World && !autoPocket(it.kind)),
       });
     }
   } else {
@@ -1276,7 +1396,7 @@ function frame(now: number) {
     view.updateProps(session.smashed, b => {
       const wood = b.mat === "woodDark";
       if (gainAt(b) <= .01) return;
-      view.burst(b.x,.55,b.z,16,wood?0xdb8743:0x86ce3d,1.65);
+      view.burst(b.x,.55,b.z,16,b.mat==="metal"?0xe5ae52:wood?0xdb8743:0x86ce3d,1.65);
       hear(b,()=>sfx.breakProp(wood));
     });
   }
@@ -1482,6 +1602,11 @@ function frame(now: number) {
   checkClearance(eye);
   if (!$("haul").classList.contains("hidden")) $("bearing").style.transform = "rotate(" + (homeBearing-yaw) + "rad)";
   bench?.beginDraw()
+  if(operating()&&eye&&session){
+    const panel=session.spotAt.find(s=>s.what==="claw");
+    if(panel){eye.x=panel.x;eye.z=panel.z-3.96;eye.y=panel.y+2.4;eye.pitch=pitch;eye.yaw=yaw}
+  }
+  view.claw?.frame(session?.latest?.tick??0,view.camera,crane,session?.slot??-1);
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   bench?.after(benchStart)
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
@@ -1535,7 +1660,6 @@ function showcase(dt: number) {
 
 // ------------------------------------------------------------------------------------------------ boot
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
-const HELP = "E pick up / CLICK punch / hold CLICK throw / SHIFT+C slide / ESC menu";
 function begin(m: typeof mode) {
   mode = m;
   show("title", false); show("loading", false);
@@ -1543,7 +1667,6 @@ function begin(m: typeof mode) {
   // (A3) the menu's scene is put away: its actors, its props, its sky and its sounds
   if (menuScene) { menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
   show("hud", m !== "shot");
-  $("help").textContent = m === "shot" ? "" : HELP;
   $("lp-title").textContent = spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
   if(testing){show("hud",false);return}
   if (m === "shot" || TEST || tour) return;
@@ -1580,6 +1703,7 @@ function wireUi() {
   }));
   onSettingsChange((s) => {
     syncSettingsUI(s);
+    view.applyGraphics(s.graphics);
     overlay = s.showFps;
     if (!menuScene && view.night !== s.night) view.setNight(s.night);
     document.body.classList.toggle("reduced", s.reducedMotion);
@@ -1746,6 +1870,7 @@ if (TEST || SHOT) {
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
     /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */
     /** (RB20) the things you can use, and the shops whose lights are off */
+    crane:()=>({...crane}),
     spots: () => (session?.spotAt ?? []).map((p, n) => ({ n, shop: PLACED[p.shop].plan.id, kind: p.kind, what: p.what, x: p.x, y: p.y, z: p.z })),
     dark: () => (session?.dark ?? []).map((d, i) => (d ? PLACED[i].plan.id : "")).filter(Boolean),
     hoists: () => (session ? session.hoistAt.map((h, k) => ({ shop: PLACED[h.shop].plan.id, n: h.n, up: session!.hoists[k].up, y: hoistY(session!.hoists[k], session!.latest?.tick ?? 0) })) : []),

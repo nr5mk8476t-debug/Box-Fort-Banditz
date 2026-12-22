@@ -1,3 +1,4 @@
+import { crossingWait, cycle } from "./signals.js";
 // THE PASSERS-BY (RB6; hittable from RB10, Blake: "I also want NPCs to be able to be hit"). They stroll the pavements
 // round each block. Where each one is comes from the match's tick, so every player sees the same person in the same
 // place and nothing is sent... until one is HIT: the host says who and when (one small event), and from then on that
@@ -89,7 +90,10 @@ function days(): Day[] {
         const a = N[path[k - 1]], b = N[path[k]], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = ((b.z - a.z) / l) * side, nz = (-(b.x - a.x) / l) * side;
         const off = nav.clearLine(a.x + nx, a.z + nz, b.x + nx, b.z + nz) && nav.clearLine(x, z, a.x + nx, a.z + nz);
         walkTo(a.x + (off ? nx : 0), a.z + (off ? nz : 0));
-        walkTo(b.x + (off ? nx : 0), b.z + (off ? nz : 0));
+        const endX=b.x+(off?nx:0),endZ=b.z+(off?nz:0);
+        const wait=crossingWait(x,z,endX,endZ,t,Math.hypot(endX-x,endZ-z)/v);
+        if(wait && !onRoad(x,z)) stop(wait,Doing.Stand,Math.atan2(endX-x,endZ-z));
+        walkTo(endX,endZ);
         if (k < path.length - 1 && rnd() < 0.32 && !onRoad(x, z) && !onRoad(x + 1.1, z) && !onRoad(x - 1.1, z) && !onRoad(x, z + 1.1) && !onRoad(x, z - 1.1)) stop(3 + rnd() * 9, chatty ? Doing.Chat : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
       }
       cur = to;
@@ -128,7 +132,10 @@ function days(): Day[] {
     }
     along(home); walkTo(N[home].x, N[home].z);
     if (!segs.length) stop(5, Doing.Stand);
-    return { segs, total: t, v, look: i };
+    // Leave the route's own duration intact. A walker rests at home between
+    // errands until the same signal phase, so repeat journeys stay in sync.
+    stop(1 + rnd()*4,Doing.Stand);
+    return { segs, total: Math.ceil(t/cycle)*cycle, v, look: i };
   };
   for (let i = 0; i < CROWD_COUNT; i++) {
     const pair = i < PAIRS * 2;
@@ -170,7 +177,7 @@ export class Crowd {
     const run = this.fleeAt[i] >= 0 ? Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1) : 0, flee = this.fleeing(i, tick);
     out.mood = flee ? 1 : this.downUntil[i] > 0 && tick < this.downUntil[i] + CROWD.angry * 60 ? 2 : 0;
     // (everyone starts somewhere different in their day; the two of a pair start at the same point of theirs)
-    let s = (w.total * (((i < PAIRS * 2 ? i >> 1 : i) * 0.37) % 1) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
+    let s = (cycle * Math.floor(w.total / cycle * (((i < PAIRS * 2 ? i >> 1 : i) * 0.37) % 1)) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
     // (which stretch of their day: a binary search of its times)
     let lo = 0, hi = w.segs.length - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (w.segs[m].t0 <= s) lo = m; else hi = m - 1; }

@@ -100,8 +100,10 @@ const STATION_AT = { quarter: 1, id: "police", name: "TRASHINGTON POLICE", w: 24
  * `x`, `z`: the inside of the plan's front corner (its door faces east); `split`: where its neighbours' lot ends.
  */
 export const RIVET_AT = { id: "rivet", name: "RIVET HARDWARE", x: -8.5, z: -64.6, rect: { x0: -47.4, x1: -8, z0: -65, z1: -42.4 } }; // (RB19.1, Blake: "take up the whole block that it's already on": one rectangle on the corner of the avenue and the first ring street)
-export const BUILT: ReadonlySet<string> = new Set([...[...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id), STATION_AT.id, RIVET_AT.id]); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
-export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]], [RIVET_AT.id, [34, 17]]]); // (RIVET: the hall-and-yard strip its plot records; the whole plan is checked by the shop tests)
+const RESERVED: ReadonlySet<string> = new Set([...[...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id), "bearly", STATION_AT.id, RIVET_AT.id]); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
+// Keep reserved footprints stable so changing the roster never rerolls the streets.
+export const BUILT: ReadonlySet<string> = new Set(["bass", "bowl", "bearly", RIVET_AT.id, STATION_AT.id]);
+export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([["bearly",[22,20]], ...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]], [RIVET_AT.id, [34, 17]]]); // (RIVET: the hall-and-yard strip its plot records; the whole plan is checked by the shop tests)
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [
   ["museum", "THE DUSTY RELIC"],
@@ -247,7 +249,7 @@ export function buildCity(seed = 350): CityPlan {
     const mid2 = (v: number) => v > RING[0] && v < RING[1];
     const inBand = (tier: Tier, p: Pt[]) => { const [cu, cv] = centre(p); return tier === "low" ? cu < RING[0] && cv < RING[0] : tier === "mid" ? mid2(cu) && mid2(cv) : (cv > RING[1] && (qi === 2 ? cu > M : cu < M)); };
     const shopLot = new Map<Tier, Pt[]>();
-    let extraLot: Pt[] = [], stationLot: Pt[] = [];
+    let bearLot: Pt[] = [], extraLot: Pt[] = [], stationLot: Pt[] = [];
     /** Once the streets are in (the blocks exist) and before the alleys: each shop takes a piece of its block big enough for its floor and a yard. */
     const reserve = () => {
       // the inner block wraps round the roundabout: it becomes three pieces fanned round it, each cut straight
@@ -262,7 +264,7 @@ export function buildCity(seed = 350): CityPlan {
         lots.splice(k, 1, ...fan); }
       const angle = (p: Pt[]) => { const [cu, cv] = centre(p); return Math.atan2(cv, cu) / R; };
       for (const tier of ["low", "mid", "high"] as Tier[]) {
-        const [id, name, w, d] = SHOPS[tier][qi], built = BUILT.has(id);
+        const [id, name, w, d] = SHOPS[tier][qi], built = RESERVED.has(id);
         // (the low shop: a built one sits beside the avenue, the others in the middle piece of the fan)
         const k = lots.findIndex((p) => inBand(tier, p) && (tier !== "low" || (built ? angle(p) < 30 : angle(p) > 30 && angle(p) < 60)));
         if (k < 0) throw new Error(`${q.name}: no block for ${name}`);
@@ -285,6 +287,7 @@ export function buildCity(seed = 350): CityPlan {
         lots.splice(k, 1, ...rest.filter((p) => p.length >= 3 && areaOf(p) > 60));
       }
       const extras: { tier: Tier; name: string; w: number; d: number; where: "ring" | "avenue" | "fan" | "band" | "station"; into: (p: Pt[]) => void }[] = [{ tier: EXTRA[qi][0], name: EXTRA[qi][2], w: EXTRA[qi][3], d: EXTRA[qi][4], where: EXTRA[qi][5], into: (p) => { extraLot = p; } }];
+      if (qi === 2) extras.push({tier:"mid",name:"BEARLY LEGAL",w:22,d:20,where:"ring",into:p=>{bearLot=p;}});
       if (qi === STATION_AT.quarter) extras.push({ tier: "mid", name: STATION_AT.name, w: STATION_AT.w, d: STATION_AT.d, where: "station", into: (p) => { stationLot = p; } });
       for (const { tier, name, w, d, where, into } of extras) { // RB11: this quarter's extra shop (see EXTRA): a strip on the side of its block that faces the middle
         const k = lots.findIndex((p) => { const [cu, cv] = centre(p); return where === "ring" || where === "station" ? cu < RING[0] && mid2(cv) : where === "avenue" ? mid2(cu) && cv < RING[0] : where === "band" ? cu > RING[1] && cv < RING[0] : cu < RING[0] && cv < RING[0] && angle(p) > 60; });
@@ -372,7 +375,7 @@ export function buildCity(seed = 350): CityPlan {
         const ox = m[0] - cu, oz = m[1] - cv, ol = Math.hypot(ox, oz) || 1, out: Pt = [m[0] + (ox / ol) * 1.8, m[1] + (oz / ol) * 1.8], dh = Math.hypot(out[0], out[1]);
         if (dh < dd) { dd = dh; door = out; }
       }
-      if (BUILT.has(id)) { const us = p.map((c) => c[0]), vs = p.map((c) => c[1]); door = [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
+      if (RESERVED.has(id)) { const us = p.map((c) => c[0]), vs = p.map((c) => c[1]); door = [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
         if (SHOP_FLOOR[id][0] > 24) door[0] = Math.min(...us) + 5; } // (RB19: a long shop's way in is at its near end: the mechanic's parts door, not the middle of its three bays)
       add(p, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
     };
@@ -381,6 +384,10 @@ export function buildCity(seed = 350): CityPlan {
       const door: Pt = faceX ? [Math.min(...us) - 1.8, (Math.min(...vs) + Math.max(...vs)) / 2] : [(Math.min(...us) + Math.max(...us)) / 2, Math.min(...vs) - 1.8];
       add(extraLot, id, name, "shop", door, tier === "high" ? 3 : 2, tier);
       if (faceX) plots[plots.length - 1].faceX = true; }
+    if (bearLot.length) {
+      const us=bearLot.map(p=>p[0]),vs=bearLot.map(p=>p[1]);
+      add(bearLot,"bearly","BEARLY LEGAL","shop",[(Math.min(...us)+Math.max(...us))/2,Math.min(...vs)-1.8],2,"mid");
+    }
     if (stationLot.length) { const us = stationLot.map((c) => c[0]), vs = stationLot.map((c) => c[1]);
       add(stationLot, STATION_AT.id, STATION_AT.name, "station", [Math.min(...us) - 1.8, (Math.min(...vs) + Math.max(...vs)) / 2], 2);
       plots[plots.length - 1].faceX = true; }
@@ -479,6 +486,12 @@ export function buildCity(seed = 350): CityPlan {
     // (its corner by the roundabout is cut off, as the block's always was: the pavement curves in there)
     const poly: Pt[] = [[R.x0, R.z0], [R.x1, R.z0], [R.x1, -45.6], [-19, R.z1], [R.x0, R.z1]], [cx, cz] = centre(poly);
     plots.push({ id: RIVET_AT.id, name: RIVET_AT.name, kind: "shop", tier: "low", quarter: "SW", poly, cx, cz, area: areaOf(poly), door: { x: -6.2, z: -53.6 }, floors: 2, faceX: true, cls: "low" }); }
+  // Retired stores use the same solid residential facades as neighbouring blocks.
+  for (const [index, plot] of plots.entries()) {
+    if (plot.kind !== "shop" || BUILT.has(plot.id)) continue;
+    const { tier, faceX, ...block } = plot;
+    plots[index] = { ...block, id: "housing-" + index, name: "", kind: tier === "low" ? "terrace" : "flats" };
+  }
   return { plots, forts, stalls, roads, arches, alleys, grounds, bridge, districts: DISTRICTS.map(({ id, name, blurb, sx, sz }) => ({ id, name, blurb, sx, sz })) };
 }
 

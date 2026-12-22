@@ -6,6 +6,7 @@
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
+import { bowlDress } from "./bowl.js";
 import { musicFixture, bassDress } from "./music.js";
 import { rivetFixture, rivetDress } from "./rivet.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
@@ -18,6 +19,7 @@ export const IDENTITY: Record<string, Identity> = {
   spinsin: { wall: 0x4fb5a5, trim: 0xf7f2e6, awning: [0xf7f2e6, 0xff8fb5], floor: [0xeef4f5, 0x9fd0dc], tile: 1, upper: 0x3f9a8c, stock: [0xf7f2e6, 0x8fd3ff, 0xff8fb5, 0xffe08a], body: 0xe1e5ea },
   wheelie: { wall: 0xd98a2b, trim: 0x2a2622, awning: [0x2a2622, 0xf2bd2c], floor: [0xcfcac0, 0xb9b3a6], tile: 2, upper: 0xb8741f, stock: [0x34323c, 0xe0452f, 0x2fb6ff, 0xf2bd2c, 0x9aa9b5], body: 0x8a8f98 },
   rocker: { wall: 0x8a5a3c, trim: 0xf1e2b6, awning: [0x7a9a4a, 0xf1e2b6], floor: [0xc9b48f, 0xb8a27c], tile: 2, upper: 0x754a30, stock: [0xb5733a, 0x7a9a4a, 0xc8351f, 0xf1e2b6, 0x5f8fb0], body: 0x9c6a3e },
+  bearly: {wall:0x187176,trim:0xf04742,awning:[0xffaa35,0x219789],floor:[0x24747c,0x29696e],tile:2,upper:0x145154,stock:[0xfba032,0xed3761,0x40ddd2],body:0x165365},
   bass: { wall: 0x8f6a45, trim: 0xffd23c, awning: [0x1b1420, 0xff5a8a], floor: [0x3a3640, 0x2e2a34], tile: 2, upper: 0x4a3374, stock: [0xe0452f, 0xffd23c, 0x1b1420, 0x2fb6ff, 0xf7f2e6], body: 0x2a2622 },
   boardsilly: { wall: 0x2f9e8f, trim: 0xff7a2f, awning: [0xff7a2f, 0xf7f2e6], floor: [0xc9c4ba, 0xa9a59c], tile: 2, upper: 0x26857a, stock: [0xff7a2f, 0x7dff5a, 0xff5a8a, 0x2fb6ff, 0xf2bd2c], body: 0xb5733a },
   // (RB19: the mechanic's: navy and yellow outside; red bins on steel shelving, blue hoists)
@@ -222,6 +224,8 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
 }
 
 function dressShop(s: PlacedShop) {
+  if(s.plan.id==="bearly") return;
+  if (s.plan.id==="bowl") return bowlDress(s,parts);
   const p = s.plan, id = IDENTITY[p.id];
   // ---- the floor: tiles in two tones (a carpet for the posh shop is the same thing, bigger)
   const T = id.tile;

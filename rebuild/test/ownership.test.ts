@@ -7,7 +7,7 @@ import { Sim, ItemState, sightBlocked, eyeOf, reachPoint, type SimEvent } from "
 import { PLACED, YARD, MAP } from "../src/sim/scene.ts";
 import { toWorld } from "../src/sim/shops.ts";
 import { analyse } from "../src/sim/shopcheck.ts";
-import { LOOT, kindOf } from "../src/sim/loot.ts";
+import { autoPocket, LOOT, kindOf } from "../src/sim/loot.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 
 const still = (seq: number, o: object = {}) => ({ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...o });
@@ -21,7 +21,7 @@ function setup(shopId = "screwloose") {
   const put = (slot: number, u: number, v: number) => { const m = P(slot).move, [x, z] = toWorld(placed, u, v); m.x = x; m.z = z; m.y = 0; m.vx = m.vz = 0; m.knockT = 0; };
   const act = (slot: number, k: string, item?: number, o: object = {}) => sim.action(slot, { seq: ++seq, k, item, ...o } as never);
   /** a thing of this carry tier on its shelf, and where the plan says you stand to take it */
-  const pick = (carry: string, n = 0) => { const l = rep.loot.filter((x) => LOOT[kindOf(x.spot.item)].carry === carry && x.stand)[n], [x, z] = toWorld(placed, l.spot.u, l.spot.v);
+  const pick = (carry: string, n = 0) => { const l = rep.loot.filter((x) => (autoPocket(kindOf(x.spot.item)) ? "pocket" : LOOT[kindOf(x.spot.item)].carry) === carry && x.stand)[n], [x, z] = toWorld(placed, l.spot.u, l.spot.v);
     return { l, it: sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)! }; };
   const home = (slot: number) => { const f = YARD.forts[slot].mat, m = P(slot).move; m.x = f.x; m.z = f.z; m.y = 0; m.vx = m.vz = 0; };
   /** every individual thing's serial, wherever it is: on a shelf or the ground, in hands, in pockets, in a bank */

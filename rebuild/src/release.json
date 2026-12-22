@@ -1,14 +1,22 @@
 {
-  "version": "RB24.5",
-  "title": "The Trashington Stress Test (RB23.9 branch)",
+  "version": "RB26.0",
+  "title": "Box of Tricks",
   "notes": [
     [
-      "Performance test",
-      "Play → Performance Test → Start Test. Watch six city scenes with three local bots. Esc cancels."
+      "What’s in the box?",
+      "Press Tab to check pockets, hands, stash and six materials. Tab or Esc closes it. The clock keeps ticking."
     ],
     [
-      "Keep the receipt",
-      "Copy results or download JSON. Runs stay on this device. No match or saved loot required."
+      "Pick your haul",
+      "Use + for a group or inspect a ticket to choose one copy. Star favourites to require confirmation."
+    ],
+    [
+      "Cash or parts",
+      "Press E at SELL or X at home. Review the haul, then sell or scrap. Legendary items need a second click."
+    ],
+    [
+      "Heavy hitters",
+      "Big instruments and arcade machines pay more. Salvage plush toys for Fabric to sew a sling at Bearly Legal."
     ]
   ]
 }

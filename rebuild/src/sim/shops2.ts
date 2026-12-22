@@ -195,4 +195,19 @@ export const RICH_SOUNDS: ShopPlan = {
 
 /** the second batch, and every shop (the third batch, RB11, is shops3.ts) */
 export const MORE_SHOPS: ShopPlan[] = [WHEELIE, ROCKER, BASS, BOARD_SILLY, BOLT, CARAT, SOFA, RICH_SOUNDS];
-export const ALL_SHOPS: ShopPlan[] = [...SHOPS, ...MORE_SHOPS, ...NEW_SHOPS, RIVET];
+import {toyFixtures, DECK} from "./toy.js";
+export const BEARLY: ShopPlan = {
+  id:"bearly", name:"BEARLY LEGAL", tier:"mid", kind:"toy store", layout:"two floors and a claw arcade", W:22,D:20,
+  shed:8.8, paint:0xa54638,ground:0x457987,sign:{board:"#152940",ink:"#ffb342"},
+  windows:[{at:5,w:8,sill:.55,head:3.1},{at:17,w:8,sill:.55,head:3.1}],
+  doors:[{side:"front",at:11,w:3.6,kind:"entrance",name:"entrance"},
+    {side:"back",at:4,w:3,kind:"roller",name:"returns"}],
+  fixtures: toyFixtures,
+  loot:[...[2.7,3.6,4.35].map(u=>({u,v:5.4,y:DECK+1,item:"cuddle_cub"})), ...[17.5,18.5,19.5].map(u=>({u,v:16.95,y:DECK+1,item:"windup_buddy"})),...[1.5,2.5,3.5].map(u=>({u,v:4.5,y:.6,item:"cuddle_cub"})),
+    ...[17.5,18.5,19.5].map(u=>({u,v:16.5,y:.6,item:"cuddle_cub"})),
+    ...[8.5,9.5,10.5,11.5,12.5].map(u=>({u,v:18.9,y:.65,item:"cuddle_cub"}))],
+  centre:{u:8,v:7.6,item:"king_cub"},joke:"NO REFUNDS. NO HUGS.",jokeY:5.7,
+  keeper:{u:14,v:7.7,face:[-1,-.4],name:"Grizzly Gus"},staff:[{u:16,v:1,w:4,d:2}],
+  spots:[{u:11,v:3.72,y:DECK,kind:"play",what:"claw"},{u:19.7,v:4.7,kind:"play",what:"sling"}],
+};
+export const ALL_SHOPS: ShopPlan[] = [...SHOPS, ...MORE_SHOPS, ...NEW_SHOPS, RIVET, BEARLY];

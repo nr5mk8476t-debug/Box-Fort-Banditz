@@ -45,9 +45,9 @@ export const BALLS_UP: ShopPlan = {
 };
 
 // ---- BOWL MOVEMENT (mid): an arcade at the front, six lanes you can walk (and slide) down, a bar and prizes on the right
-const LANE0 = 1, LANE_W = 2, LANES = 6, FOUL = 10.2, PINS = 19.2;
+const PINS = 19.2;
 export const BOWL: ShopPlan = {
-  id: "bowl", name: "BOWL MOVEMENT", tier: "mid", kind: "bowling alley and arcade", layout: "arcade, lanes and bar", W: 24, D: 22,
+  id: "bowl", paint: 0x4e2867, windows: [5.5,18.5].map(at=>({at,w:9.2,sill:.52,head:2.56})), name: "BOWL MOVEMENT", tier: "mid", kind: "bowling alley and arcade", layout: "arcade, lanes and bar", W: 24, D: 22,
   doors: [
     { side: "front", at: 12.0, w: 2.6, kind: "entrance", name: "entrance" },
     { side: "back", at: 18.6, w: 2.4, kind: "loading", name: "fire exit by the prize counter" },
@@ -82,25 +82,6 @@ export const BOWL: ShopPlan = {
   centre: { u: 7.0, v: 18.2, item: "the_golden_pin" }, joke: "THE GOLDEN PIN",
   keeper: { u: 18.4, v: 1.6, face: [-0.5, 1], name: "the lane attendant" },
   staff: [{ u: 15.4, v: 0, w: 8.6, d: 3.0 }, { u: 0, v: 20.2, w: 13.5, d: 1.8 }],
-  decor: [
-    // each lane: pale boards, a dark gutter either side, the foul line, arrows, and ten pins' worth of white at the end
-    ...Array.from({ length: LANES }, (_, i) => { const u = LANE0 + i * LANE_W; return [
-      D(u + 0.22, FOUL - 1.4, LANE_W - 0.44, 20 - FOUL + 1.4, 0.02, 0.014, i % 2 ? 0xe8c486 : 0xdfb872),
-      D(u, FOUL, 0.2, 20 - FOUL, 0.02, 0.01, 0x2a2622), D(u + LANE_W - 0.2, FOUL, 0.2, 20 - FOUL, 0.02, 0.01, 0x2a2622),
-      D(u + 0.22, FOUL, LANE_W - 0.44, 0.08, 0.036, 0.006, 0xe0452f),
-      ...[0, 1, 2].map((k) => D(u + 0.55 + k * 0.38, FOUL + 3.2 + Math.abs(k - 1) * -0.4, 0.14, 0.4, 0.036, 0.006, 0x8a5a3c)),
-      ...[[0, 0], [-0.18, 0.26], [0.18, 0.26], [-0.36, 0.52], [0, 0.52], [0.36, 0.52]].map(([du, dv]) => D(u + LANE_W / 2 + du - 0.05, PINS + 0.25 + dv, 0.1, 0.1, 0.03, 0.36, 0xf7f2e6, { ink: true })),
-    ]; }).flat(),
-    // neon: along the back wall over the pins, round the arcade, and the bar
-    D(0.4, 19.9, 12.8, 0.06, 2.3, 0.14, 0xff4fd8, { glow: true }), D(0.4, 19.9, 12.8, 0.06, 2.6, 0.08, 0x3fe0ff, { glow: true }),
-    D(0.05, 1.4, 0.06, 5.0, 2.5, 0.12, 0x3fe0ff, { glow: true }), D(13.6, 21.9, 10.0, 0.06, 2.4, 0.12, 0xff4fd8, { glow: true }),
-    D(23.9, 8.2, 0.06, 5.0, 2.5, 0.12, 0xffe14d, { glow: true }),
-    // the scoreboards over the lanes
-    ...[2.0, 6.0, 10.0].map((u) => D(u - 0.9, 9.4, 1.8, 0.1, 2.35, 0.6, 0x1b1420, { ink: true })),
-    ...[2.0, 6.0, 10.0].map((u, i) => D(u - 0.75, 9.36, 1.5, 0.04, 2.45, 0.4, [0x7dff5a, 0xffe14d, 0xff4fd8][i], { glow: true })),
-    // the arcade's carpet: stars and squiggles, as every bowling alley's is
-    ...Array.from({ length: 14 }, (_, i) => D(1.6 + ((i * 3.7) % 12.4), 0.5 + ((i * 2.3) % 6.2), 0.5, 0.5, 0.021, 0.006, [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a][i % 4])),
-  ],
 };
 
 // ---- INKOMPETENT TATTOOS (mid): a small parlour: bookings at the front, two booths, the back room

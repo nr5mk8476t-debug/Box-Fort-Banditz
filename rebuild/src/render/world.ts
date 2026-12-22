@@ -40,14 +40,14 @@ const PAINT: Record<Mat, number> = {
   stone: 0x4d4a58, clapboard: 0x4f6f6c, tiles: 0x3f6f72, whitewash: 0x8f4a38,
   brick: 0x9a4a34, brickDark: 0x7a342c, render: 0x6a4458, concrete: 0xb9b4ac, tin: 0x8fa3b3, roof: 0x4a4352, tarmac: 0x77747f, soil: 0x8a6240, sand: 0xe8cf8a, courtRed: 0xd9714a, kerb: 0xe4ddcf, window: 0x2c3a52, door: 0x5a3a2a,
 };
-const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 3;
+const WONK = 0, LEAN = 0, VARY = 0.03, CELL = 4;
 /** which painted surface each material gets (look.ts `painted`): the original game's wall and ground textures */
 const PATTERN: Partial<Record<Mat, number>> = {
   brick: 1, brickDark: 1, wallLow: 1, whitewash: 2, wallMid: 2, concrete: 3, tiles: 4, tin: 5, clapboard: 6, stone: 7, wallHigh: 7, render: 8,
   grass: 9, paving: 10, kerb: 0, road: 11, tarmac: 11, roof: 12, dirt: 13, soil: 13, wood: 14, woodDark: 14, cardboard: 0,
 };
 /** the map is cut into squares this size (m): each is its own mesh, so the ones behind you or out of sight aren't drawn */
-export const CHUNK = 58;
+export const CHUNK = 32;
 /** the ink's width on the world (m): thick, as in the original */
 const INK_BOLD = 0.11;
 const INK = 0.052; // (RB10, Blake: "emphasize more with the black outlining": half as thick again)
@@ -91,6 +91,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const cells = new Map<string, [Geo, Geo, Geo]>();
   let main = new Geo(), ground = new Geo(), bold = new Geo();
   const col = new THREE.Color();
+  const cube=new THREE.BoxGeometry().toNonIndexed(), scale=new THREE.Vector3();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
   parts.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
@@ -136,24 +137,31 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
       return;
     }
     if (p.shape === "box") {
-      const g = new THREE.BoxGeometry(p.w, p.h, p.d);
+      // Scale one expanded cube instead of building and expanding thousands of boxes.
+      const g = WONK ? new THREE.BoxGeometry(p.w,p.h,p.d) : cube;
+      if (g===cube) m.scale(scale.set(p.w,p.h,p.d));
       const amp = WONK * wonkK, ax = Math.min(amp, p.w * 0.16), ay = Math.min(amp, p.h * 0.16), az = Math.min(amp, p.d * 0.16);
       const warp = amp > 0 && !flat ? (v: THREE.Vector3) => {
         const c = (v.x > 0 ? 1 : 0) + (v.y > 0 ? 2 : 0) + (v.z > 0 ? 4 : 0);
         v.x += (h(10 + c) - 0.5) * 2 * ax; v.y += (h(20 + c) - 0.5) * 2 * ay; v.z += (h(30 + c) - 0.5) * 2 * az;
       } : undefined;
       (flat ? ground : geo).add(g, m, { ...base, flat: true, warp });
-      g.dispose();
+      if(g!==cube) g.dispose();
       return;
     }
     (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "cyl" });
   });
-  cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
+  cube.dispose(); hex.dispose(); cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
   // (RB17: and the big shapes get a HEAVY one: about twice as thick)
-  const chunks = [...cells.values()].map(([m, g, b]) => { const thin = join(withInk(m.build(), INK), g.build()), heavy = b.build(); return heavy.getAttribute("position").count ? join(thin, withInk(heavy, INK_BOLD)) : thin; });
-  const reach = [...cells.keys()].map((k) => (k.startsWith("shop") || k.startsWith("loft") ? INSIDE_REACH : 0));
-  const lofts = [...cells.keys()].map((k) => k.startsWith("loft"));
+  const keys=[...cells.keys()];
+  const chunks = keys.map(key => {
+    const [m,g,b]=cells.get(key)!;
+    // Drop the growable JS buffers as each chunk becomes typed vertex data.
+    cells.delete(key);
+    const thin = join(withInk(m.build(), INK), g.build()), heavy = b.build(); return heavy.getAttribute("position").count ? join(thin, withInk(heavy, INK_BOLD)) : thin; });
+  const reach = keys.map((k) => (k.startsWith("shop") || k.startsWith("loft") ? INSIDE_REACH : 0));
+  const lofts = keys.map((k) => k.startsWith("loft"));
   return { chunks, reach, lofts, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
 }
 

@@ -16,9 +16,6 @@ history.replaceState(null,"",launch);
 </script>
 <meta name="description" content="A chaotic 3D multiplayer party game about building a ridiculous cardboard empire in the city of Trashington." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='29' fill='%23ffc83a' stroke='%231b1420' stroke-width='5'/><path d='M22 19 L20 9 L27 14 L32 7 L37 14 L44 9 L42 19 Z' fill='%23ffc83a' stroke='%231b1420' stroke-width='3' stroke-linejoin='round'/><path d='M14 24 L50 24 L48 52 L16 52 Z' fill='%23c9955b' stroke='%231b1420' stroke-width='4' stroke-linejoin='round'/><rect x='28' y='24' width='8' height='28' fill='%23eedea0'/><path d='M13 30 Q32 26 51 30 L50 40 Q32 37 14 40 Z' fill='%231b1420'/><circle cx='24' cy='35' r='4' fill='white'/><circle cx='40' cy='35' r='4' fill='white'/><path d='M24 45 Q32 50 41 44' fill='none' stroke='%231b1420' stroke-width='3' stroke-linecap='round'/></svg>" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
 <style>
@@ -238,9 +235,8 @@ history.replaceState(null,"",launch);
     <div class="slot-wrap"><span class="slot-label">4</span><div id="slot-3" class="slot">empty</div></div>
     <div class="slot-wrap hidden" id="wrap-4"><span class="slot-label">5</span><div id="slot-4" class="slot">empty</div></div>
     <div class="slot-wrap hidden" id="wrap-5"><span class="slot-label">6</span><div id="slot-5" class="slot">empty</div></div>
-    <div class="slot-wrap hidden" id="wrap-sack"><span class="slot-label">SACK</span><div id="slot-sack" class="slot hand">empty</div></div>
+    <div class="slot-wrap hidden" id="wrap-sack"><span class="slot-label">5 · SACK</span><div id="slot-sack" class="slot hand">empty</div></div>
   </div>
-  <div id="help" class="controls-hint"></div>
 </section>
 <div id="perf"></div>
 <div id="banner"></div>
@@ -268,15 +264,19 @@ history.replaceState(null,"",launch);
       <li><b>Rob the shops.</b> Anything with a thick outline on a shelf can be taken. Small things go in your pockets; big things fill your hands and slow you down.</li>
       <li><b>Get it home.</b> Stand in your own fort for 10 seconds and what you carry is BANKED: each thing ten seconds after it got there. It isn't yours until it's banked, and whatever is not banked when the bell goes is lost, wherever you left it.</li>
       <li><b>Build your fort up.</b> At the board just inside your gate, pay cash for the next level: six in all, from a cardboard box to THE MAYOR'S MANSION. What your fort cost still counts toward your worth.</li>
-      <li><b>Cash or parts.</b> Take banked loot to the SELL stall for cash, or SALVAGE it at your fort for materials. Not both.</li>
+      <li><b>Tab opens your loot box.</b> E at SELL or X at home lets you select banked items. Take banked loot to the SELL stall for cash, or SALVAGE it at your fort for materials. Not both.</li>
     </ol>
     <table class="keys">
       <tr><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></td><td>move</td><td><span class="key">CLICK</span></td><td>tap to jab / hold for a haymaker</td></tr>
-      <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td>hold <span class="key">CLICK</span></td><td>wind up and throw what you hold</td></tr>
-      <tr><td><span class="key">SPACE</span></td><td>jump or climb · sprint + Space to vault</td><td><span class="key">F</span></td><td>throw (from a pocket if your hands are empty)</td></tr>
+      <tr><td><span class="key">SHIFT</span></td><td>sprint (watch your stamina)</td><td><span class="key">LMB</span></td><td>hold left click to aim, release to throw</td></tr>
+      <tr><td><span class="key">SPACE</span></td><td>jump or climb · sprint + Space to vault</td><td><span class="key">1–6</span></td><td>equip or swap pocket loot</td></tr>
       <tr><td><span class="key">SHIFT</span>+<span class="key">C</span></td><td><b>BELLY SLIDE</b> (C alone: crouch)</td><td><span class="key">E</span></td><td>take / bank / sell</td></tr>
-      <tr><td><span class="key">Q</span></td><td>dodge</td><td><span class="key">G</span></td><td>put down what you hold</td></tr>
-      <tr><td><span class="key">N</span></td><td>day / night</td><td><span class="key">X</span></td><td>salvage at your fort</td></tr>
+      <tr><td><span class="key">Q</span></td><td>dodge · hold <span class="key">H</span> for home</td><td><span class="key">G</span></td><td>put down what you hold</td></tr>
+      <tr><td><span class="key">N</span></td><td>day / night</td><td><span class="key">X</span></td><td>choose scrap at home · Tab inventory</td></tr>
+      <tr><td>B</td><td>stash smaller held loot</td><td>M</td><td>hold for city map</td></tr>
+      <tr><td>R</td><td>trolley / forklift / load cargo</td><td>ESC</td><td>pause or resume</td></tr>
+      <tr><td>P / V</td><td>pratfall camera / staff vision</td><td>F3</td><td>performance stats</td></tr>
+      <tr><td>MOUSE</td><td>look and aim</td><td>BACKSPACE</td><td>retry sparring</td></tr>
     </table>
     <p class="small">Three punches or hard object hits spill your entire haul. Stay clear for six seconds to recover. Watch for rebounds! Release a full haymaker for extra shove. It still counts as one hit. Fast belly slides send both bandits tumbling. A slide into a wall is a BONK. Mind the banana peels.</p>
     <button id="btn-how-close" class="btn btn-go">GOT IT</button>
@@ -298,6 +298,7 @@ history.replaceState(null,"",launch);
       </div>
       <label>Mouse sensitivity <span class="val" data-val="mouseSensitivity"></span> <input type="range" min="0.2" max="3" step="0.05" data-setting="mouseSensitivity" /></label>
       <label class="check"><input type="checkbox" data-setting="invertY" /> Invert mouse Y</label>
+      <label>Graphics preset <select data-setting="graphics" id="quality"><option value="2">High · Native (up to 2×)</option><option value="1">Balanced · 80% (up to 1×)</option><option value="0">Performance · 65% (up to 0.8×)</option></select></label>
       <label>Field of view <span class="val" data-val="fov"></span> <input type="range" min="70" max="110" step="1" data-setting="fov" /></label>
       <label>Screen shake <input type="range" min="0" max="1" step="0.1" data-setting="screenShake" /></label>
       <label class="check"><input type="checkbox" data-setting="reducedMotion" /> Reduced motion (no head bob / camera sway)</label>
@@ -310,5 +311,6 @@ history.replaceState(null,"",launch);
 </section>
 
 <script type="module" src="/src/main.ts"></script>
+<div id="crane-meter" hidden><b>GRIP</b><i></i>WASD • AIM &nbsp; SPACE • DROP &nbsp; E / ESC • LEAVE</div>
 </body>
 </html>

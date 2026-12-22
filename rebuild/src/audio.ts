@@ -315,7 +315,7 @@ function noise(dur: number, vol: number, filterFreq: number, when = 0, q = 1): A
 }
 
 export const sfx = {
-  bigSwing() { sweepNoise(.24,.14,340,2000); blip(129,.17,"sine",.09,57); },
+  bigSwing() { sweepNoise(.078,.16,420,2500); blip(155,.075,"sine",.09,62); },
   fabric() { noise(.095,.017,1700+Math.random()*650,0,.7); noise(.07,.013,3400,.05); },
   rattle() { const p=310+Math.random()*65; blip(p,.09,"triangle",.034,p*.7); noise(.065,.033,1800,.035); },
   pant() { onLane("voice",()=>{ sweepNoise(.26,.048,740,1480); noise(.26,.036,720,.31,.8); }); },
@@ -324,6 +324,9 @@ export const sfx = {
     blip(125*p,.25,"sine",.36,39); noise(.058,.23,2300*p);
     blip(430*p,.115,"triangle",.085,92,.018);
     noise(.17,.115,245,.065,.65);
+    // A rubbery two-note recoil behind the initial thud.
+    blip(210*p,.065,"triangle",.069,540*p,.073);
+    blip(540*p,.115,"triangle",.05,135*p,.133);
   },
   koVoice() { voice([1.52,1.04,.63],.82+Math.random()*.28,.085,.08); },
   lootChime(tier=0) {

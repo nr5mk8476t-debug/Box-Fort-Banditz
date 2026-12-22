@@ -13,7 +13,7 @@ try {
  page.on('websocket',()=>errors.push('Unexpected live connection'))
  await page.goto(origin+'?map=city')
  await page.click('#m-new')
- assert.match(await page.innerText('#release'),/RB24.5/)
+ assert.match(await page.innerText('#release'),/RB26.0/)
  assert.equal(await page.locator('#news').evaluate(el=>el.scrollHeight<=el.clientHeight||getComputedStyle(el).overflowY!=='hidden'),true)
  await page.keyboard.press('Escape')
  await page.click('#btn-settings')

@@ -111,8 +111,9 @@ test("two keepers, a half each: the yard hand chases a thief in the yard and sto
 
 test("more than 255 things in a match still cross the wire: item ids and what you hold are two bytes", { skip }, () => {
   const sim = new Sim(3); sim.addPlayer("A");
-  assert.ok(sim.items.length > 230, `${sim.items.length} things in the city`);
   const last = sim.items[sim.items.length - 1];
+  // Exercise the packet boundary independently of the current store count.
+  while (sim.items.length < 256) sim.items.push({ ...last, id: sim.items.length });
   const big = { ...last, id: 300 }; sim.items.push(big); sim.players.get(0)!.held = 300;
   const snap = decodeSnapshot(encodeSnapshot(sim, 0, true))!;
   assert.equal(snap.items.length, sim.items.length);
