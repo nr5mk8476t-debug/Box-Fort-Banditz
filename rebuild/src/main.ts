@@ -18,6 +18,7 @@ import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText, scavengeLeft, CLOCK } from "./sim/clock.js";
+import { hourOf } from "./render/sky.js";
 import { MATCH, FORT } from "./sim/tune.js";
 import { fortFrame, inPlot, stashLayout, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
 import { STAFF, COPS } from "./sim/tune.js";
@@ -93,7 +94,11 @@ view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // 
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
 if (q.get("roof") === "0" || /Top$|^map$|^block$/.test(q.get("cam") ?? "")) view.roofsShown = false; // plan views look down into the shops
+if (q.has("sun")) settings.sunlight = q.get("sun") !== "0"; // (?sun=0: the flat look as it was, to compare)
+view.setSunlit(settings.sunlight);
 view.applyGraphics(settings.graphics);
+/** (RB26.1) ?hour=18.3 holds the sky at that hour (pictures) */
+const HOUR = q.has("hour") ? Number(q.get("hour")) : null;
 addEventListener("resize", () => { view.applyGraphics(settings.graphics); view.resize(); });
 
 // ------------------------------------------------------------------------------------------------ the match
@@ -377,7 +382,8 @@ addEventListener("mousemove", (e) => {
 addEventListener("keydown", (e) => {
   if(testing)return
   if ((e.target as HTMLElement)?.tagName === "INPUT") return;
-  if (e.code === "F3" || e.code === "Tab") e.preventDefault();
+  if (e.code === "F3" || e.code === "F4" || e.code === "Tab") e.preventDefault();
+  if (e.code === "F4" && !e.repeat && !e.altKey) { updateSettings({ sunlight: !settings.sunlight }); toast(settings.sunlight ? "NEW LIGHTING" : "OLD LIGHTING", "#ffcf3a"); return; }
   if (e.repeat) return;
   if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
   if(operating() && !paused){
@@ -1542,11 +1548,13 @@ function frame(now: number) {
     const n = Math.floor(session.latest.tick / (PA.every * 60));
     if (n !== paSaid) { const first = paSaid < 0; paSaid = n; const [u, v] = toPlan(PLACED[RIVET_AT], session.me.x, session.me.z); if (!first && inShop(PLACED[RIVET_AT].plan, u, v)) { sfx.riff("pa", 0.8); toast(`PA: "${PA.lines[n % PA.lines.length]}"`, "#e8792a"); } }
   }
+  view.lightsOff = dim;
+  if (HOUR !== null) view.setHour(HOUR); else if (CYCLE && session?.latest && !dim) view.setHour(hourOf(timeOfDay(session.latest.tick)), dt);
   if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
   dimWas = dim;
   if ((CYCLE || CLOCK.rounds > 0) && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
-    if (CYCLE && (tod.night || dim) !== view.night) view.setNight(tod.night || dim);
+    if (CYCLE && (tod.night || dim) !== view.night) { if (view.sunlit) view.night = tod.night || dim; else view.setNight(tod.night || dim); }
     if (CLOCK.rounds > 0) matchHud(tod);
     else if (tod.night !== nightShown) {
       const first = nightShown === null; nightShown = tod.night;
@@ -1703,6 +1711,7 @@ function wireUi() {
   }));
   onSettingsChange((s) => {
     syncSettingsUI(s);
+    view.setSunlit(s.sunlight);
     view.applyGraphics(s.graphics);
     overlay = s.showFps;
     if (!menuScene && view.night !== s.night) view.setNight(s.night);
@@ -1867,6 +1876,9 @@ if (TEST || SHOT) {
     status: () => session?.status ?? "none",
     slot: () => session?.slot ?? -1,
     /** (RB19) where a shop stands: its plan's corner in the world, and which way its u and v run */
+    /** (RB26.1) the light as it is now, and what the city's shadow last cost to redraw; and change settings as the menu does */
+    light: () => ({ on: view.sunlit, hour: view.hourNow.hour, night: view.hourNow.night, city: { ...view.sun.cost } }),
+    setting: (patch: Partial<Settings>) => updateSettings(patch),
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
     /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */
     /** (RB20) the things you can use, and the shops whose lights are off */

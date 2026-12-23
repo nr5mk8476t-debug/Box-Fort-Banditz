@@ -66,7 +66,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   // ROADS are sunk 14 cm into it, so the pavements are raised with a kerb face, as the original game's were. The ground
   // is laid in pieces that leave the roads out: the blocks with their pavements, quarter by quarter.
   const AV = ROADW.avenue, ST = ROADW.street, RD = -ROAD_DROP, OUT = 126 + ST / 2, LINES = [0, 72, -72, 126, -126];
-  { const cols: [number, number][] = [[AV / 2, 72 - ST / 2], [72 + ST / 2, 126 - ST / 2], [OUT, H]], gaps: [number, number][] = [[0, AV / 2], [72 - ST / 2, 72 + ST / 2]];
+  { const cols: [number, number][] = [[AV / 2, 72 - ST / 2], [72 + ST / 2, 126 - ST / 2], [OUT, H]], gaps: [number, number][] = [[0, AV / 2], [72 - ST / 2, 72 + ST / 2], [126 - ST / 2, OUT]]; // (RB26.1: the last one: past the outer ring street's corners there was no ground at all, and you saw the sky)
     const slab = (sx: number, sz: number, u: [number, number], v: [number, number]) => { for (let a = u[0]; a < u[1] - 0.01; a += TILE) for (let b = v[0]; b < v[1] - 0.01; b += TILE) { const w = Math.min(TILE, u[1] - a), d = Math.min(TILE, v[1] - b); add(P("box", sx * (a + w / 2), -0.05, sz * (b + d / 2), w, 0.1, d, "paving", { flat: true, wonk: 0 }));
         // (its edge down to the tarmac: where no kerb stone stands, at the corners of junctions, this is the kerb's face)
         const x = sx * (a + w / 2), z = sz * (b + d / 2);

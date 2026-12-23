@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@colyseus/sdk": "^0.18.4",
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

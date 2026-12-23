@@ -16,6 +16,8 @@ export interface Settings {
   reducedMotion: boolean;
   screenShake: number; // 0..1
   graphics: number;
+  /** (RB26.1) the new lighting: sun, shadows, sky, lamps (off = the flat look as it was) */
+  sunlight: boolean;
   showFps: boolean;
   night: boolean;
   /** the pratfall cam: the camera pops out to watch you fall over (Blake, RB0: on, with a toggle) */
@@ -31,7 +33,7 @@ function defaults(): Settings {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
-    graphics: 2, showFps: false, night: false, pratfall: true, playerName: "",
+    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "",
   };
 }
 

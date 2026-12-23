@@ -12,6 +12,9 @@ import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS 
 import { fortParts, FORT_MAX } from "../sim/forts.js";
 import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
+import { Hour, buildDome } from "./sky.js";
+import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
+import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
 import { Geo, withInk, withInkHalo, trs } from "./geo.js";
@@ -65,7 +68,9 @@ export interface Eye { x: number; y: number; z: number; yaw: number; pitch: numb
   sprint?: boolean; sliding?: boolean; charge?: number }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
-export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number }
+export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
+  /** (RB26.1) drawn on top of the above for the moving shadows each frame; and the last redraw of the city's own (not every frame) */
+  shadowDraws: number; shadowTriangles: number; cityShadow: { cityDraws: number; cityTriangles: number; cityTimes: number } }
 
 async function loadGeometry(loader: GLTFLoader, url: string): Promise<THREE.BufferGeometry> {
   const gltf = await loader.loadAsync(url);
@@ -136,7 +141,7 @@ export class View {
     this.removed = new Set(ids);
     const built = buildLoose(intact,this.signRect);
     built.signs.dispose();
-    this.propMesh = new THREE.Mesh(built.geo,this.look.material());
+    this.propMesh = new THREE.Mesh(built.geo,this.look.material()); this.propMesh.layers.enable(CAST_CITY); this.sun.changed();
     this.propMesh.visible = !!intact.length;
     this.scene.add(this.propMesh);
   }
@@ -197,6 +202,7 @@ export class View {
     for (const car of list) {
       const m = this.police[car.lights ? flash : 0];
       if (!m || m.count >= 4) continue;
+      if (car.lights) this.flashes.push({ x: car.x, y: 2.6, z: rz(car.z), r: 15, c: flash === 1 ? [2.2, 0.25, 0.25] : [0.25, 0.5, 2.4] }); // (RB26.1: they light the street)
       m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
     }
     for (const m of this.police) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
@@ -322,7 +328,7 @@ export class View {
     const specs: SignSpec[] = [...ALL_PARTS, ...fortWords].filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
     const signs = paintSigns(specs);
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
-    v.look = new Look(grain, signs.texture);
+    v.look = new Look(grain, signs.texture, v.sun); v.sun.setLevel(v.quality);
     v.signRect = (p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01];
     const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
@@ -340,6 +346,7 @@ export class View {
     const arcade=PLACED.find(s=>s.plan.id==="bearly");
     if(arcade) v.claw=buildClaw(v.scene,arcade,v.look.material());
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
+    for (const m of [...mapGroup.children, v.roofs]) m.layers.enable(CAST_CITY);
     const alley=PLACED.find(s=>s.plan.id==="bowl");
     if(alley) {
       await document.fonts.load("32px Bungee").catch(()=>[]);
@@ -350,7 +357,7 @@ export class View {
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
     YARD.forts.forEach((f, i) => forts.setMatrixAt(i, v.m4.makeTranslation(f.x, 0, rz(f.z))));
-    forts.frustumCulled = false;
+    forts.frustumCulled = false; forts.layers.enable(CAST_CITY);
     v.scene.add(forts);
 
     // ---- your hands: one mesh riding on the camera (sleeves in your colour: the material is set when you're seated)
@@ -499,6 +506,10 @@ export class View {
     v.blobs.renderOrder = 1;
     v.scene.add(v.blobs);
     v.sky = new THREE.Mesh();
+    v.dome = buildDome(v.look.uniforms); v.scene.add(v.dome);
+    // (RB26.1) what moves casts its shadow every frame: the vehicles, the trolleys, the crates
+    for (const m of [...v.cars, ...v.police, v.carts, v.crates, v.chest, v.hoistCars, v.hoistLifts, v.fork]) m?.layers.enable(CAST_MOVING);
+    v.lamps = YARD_POOLS.map((p) => ({ x: p.x, y: 3.1, z: rz(p.z), r: 3.5 + p.r * 1.7 }));
     v.setNight(night);
     v.resize();
     v.buildMs = performance.now() - t1;
@@ -537,8 +548,10 @@ export class View {
     this.fortShown[slot] = level;
     for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     const built = buildLoose(fortParts(level, slot, f), this.signRect);
+    this.sun.paintIndoors(this.fortShown); this.sun.changed();
     const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
     mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
+    mesh.layers.enable(CAST_CITY);
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
   }
@@ -552,7 +565,52 @@ export class View {
   dusk = false;
   /** A3: the menu's three skies. Day and night are what a match uses; dusk is the menu's own. */
   setSky(sky: "day" | "dusk" | "night") { this.setNight(sky === "night", sky === "dusk"); }
+  // ---- (RB26.1) THE LIGHT: the sun's shadows, the hour of the day, the street lamps. `sunlit` false = the flat look as it was.
+  readonly sun = new SunShadows(); readonly hourNow = new Hour();
+  sunlit = true; private quality = 2; private dome!: THREE.Mesh; private lamps: { x: number; y: number; z: number; r: number }[] = [];
+  /** lights that flash or move, put in by whoever draws them this frame (the police cars): drawn coordinates */
+  readonly flashes: { x: number; y: number; z: number; r: number; c: [number, number, number] }[] = [];
+  /** a shop with its lights off (your own view goes dark with it) */
+  lightsOff = false;
+  setSunlit(on: boolean) { if (on === this.sunlit) return; this.sunlit = on; this.look.uniforms.uLit.value = on ? 1 : 0; this.setNight(this.night, this.dusk); if (on) { this.sun.setLevel(this.quality); this.sun.changed(); } }
+  /** the hour the sky shows (0 to 24), eased toward so nothing snaps */
+  setHour(hour: number, dt = 0) {
+    if (!this.sunlit) return;
+    let gap = ((hour - this.hourNow.hour + 36) % 24) - 12;
+    if (dt > 0 && Math.abs(gap) > 0.05) gap *= Math.min(1, dt * 1.6);
+    this.hourNow.set(this.hourNow.hour + gap); this.look.setHour(this.scene, this.hourNow);
+    const n = this.hourNow.night, m = this.pools.material as THREE.MeshBasicMaterial;
+    this.pools.visible = n > 0.15; m.color.setScalar(0.32 * Math.min(1, n * 1.2));
+    (this.blobs.material as THREE.MeshBasicMaterial).opacity = 0.2 + 0.12 * n;
+  }
+  /** the eight lights that matter most from here: the flashing ones, then the nearest lamps, each fading as another takes its place */
+  private light() {
+    const L = this.look.uniforms.uLamp.value, C = this.look.uniforms.uLampCol.value, n = this.hourNow.night, cp = this.camera.position; let k = 0;
+    for (const f of this.flashes) if (k < 3) { L[k].set(f.x, f.y, f.z, f.r); C[k++].set(...f.c); }
+    this.flashes.length = 0;
+    const room = 8 - k, near: [number, number][] = [];
+    if (n > 0.12) for (let i = 0; i < this.lamps.length; i++) { const p = this.lamps[i], d = Math.hypot(p.x - cp.x, p.z - cp.z); if (d < 60 && (near.length <= room || d < near[near.length - 1][0])) { let at = near.length; while (at > 0 && near[at - 1][0] > d) at--; near.splice(at, 0, [d, i]); if (near.length > room + 1) near.pop(); } }
+    const edge = near.length > room ? near[room][0] : 60;
+    for (let j = 0; j < room; j++, k++) { const e = near[j]; if (!e) { L[k].w = 0; continue; } const p = this.lamps[e[1]], w = Math.min(1, (edge - e[0]) / 5) * Math.min(1, n * 1.15); L[k].set(p.x, p.y, p.z, p.r); C[k].set(1.0 * w, 0.62 * w, 0.29 * w); }
+  }
+  private readonly cast: THREE.Object3D[] = [];
+  private shadows(dt: number) {
+    const list = this.cast; list.length = 0;
+    for (const m of this.map.children) list.push(m);
+    list.push(this.roofs);
+    for (const m of this.fortMesh) if (m) list.push(m);
+    if (this.propMesh?.visible) list.push(this.propMesh);
+    // (a shop's inside only shades itself, by its own windows: from further off nothing of it reaches the street)
+    const c = this.camera.position;
+    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !o.userData.reach || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55));
+  }
   setNight(on: boolean, dusk = false) {
+    if (this.sunlit) {
+      this.night = on; this.dusk = dusk; this.sky.visible = false; this.dome.visible = true;
+      this.hourNow.set(on ? 23 : dusk ? 18.6 : 11.2); this.setHour(this.hourNow.hour);
+      return;
+    }
+    this.dome.visible = false; (this.pools.material as THREE.MeshBasicMaterial).color.setScalar(1);
     this.night = on; this.dusk = dusk;
     this.look.setTime(this.scene, on, dusk);
     this.scene.remove(this.sky);
@@ -564,6 +622,7 @@ export class View {
   }
 
   applyGraphics(level: number) {
+    this.quality = level; if (this.look) this.sun.setLevel(level);
     const ratio = level === 0 ? Math.min(devicePixelRatio * .65, .8)
       : level === 1 ? Math.min(devicePixelRatio * .8, 1) : Math.min(devicePixelRatio, 2);
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
@@ -583,6 +642,7 @@ export class View {
     if (!c) {
       this.gearOf.set(key, gear);
       c = new Bean(beanGeometry(outfit, gear), this.look.material(team));
+      c.mesh.layers.enable(CAST_MOVING);
       this.chars.set(key, c);
       this.scene.add(c.mesh);
     }
@@ -669,13 +729,16 @@ export class View {
       const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0);
       seen.add(key);
       const show = !p.me || this.pratfall > 0.03 || !eye;
-      c.mesh.visible = show;
-      if (!show) return;
+      // (RB26.1) your own body isn't in your view, but its shadow is on the ground in front of you
+      const ghost = !show && this.sunlit && this.sun.uniforms.uShadowOn.value > 0;
+      if (show) c.mesh.layers.enable(0); else c.mesh.layers.disable(0);
+      c.mesh.visible = show || ghost;
+      if (!show && !ghost) return;
       c.mesh.position.set(p.x, p.y + this.ground(p.x, p.z), rz(p.z));
       c.mesh.rotation.y = ryaw(p.yaw);
       { // (RB22.1) far away, the same bean in a quarter of the triangles (swapped back a little nearer, so it never flickers at the line)
         const cp = this.camera.position, d2 = (cp.x - p.x) ** 2 + (cp.y - p.y) ** 2 + (cp.z - rz(p.z)) ** 2, far = c.far ? d2 > BEAN_NEAR * BEAN_NEAR : d2 > BEAN_FAR * BEAN_FAR;
-        if (far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); } }
+        if (!ghost && far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); } }
       c.update(dt, {
         speed: p.speed, grounded: (p.flags & FLAG.grounded) !== 0, crouching: (p.flags & FLAG.crouching) !== 0, sliding: (p.flags & FLAG.sliding) !== 0,
         knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...p.pose,
@@ -760,6 +823,11 @@ export class View {
     this.blobs.count = nBlob;
     this.blobs.instanceMatrix.needsUpdate = true;
     this.sky.position.copy(this.camera.position);
+    this.sun.ready(this.renderer);
+    if (this.sunlit) {
+      this.look.uniforms.uIndoor.value = this.lightsOff ? 0 : 1 - 0.18 * this.hourNow.night;
+      this.light(); this.shadows(dt);
+    }
     this.renderer.render(this.scene, this.camera);
     this.frames.push(now);
     if (this.frames.length > 400) this.frames.shift();
@@ -808,6 +876,7 @@ export class View {
       fps: d.length ? 1000 / (d.reduce((a, b) => a + b, 0) / d.length) : 0, p50: q(0.5), p99: q(0.99),
       draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: this.textureBytes / 1048576,
+      shadowDraws: this.sunlit ? this.sun.cost.draws : 0, shadowTriangles: this.sunlit ? this.sun.cost.triangles : 0, cityShadow: { ...this.sun.cost },
       yardTris: this.yardTris, charTris, assetLoadMs: this.loadMs, buildMs: this.buildMs, lootModels: this.lootModels,
     };
   }

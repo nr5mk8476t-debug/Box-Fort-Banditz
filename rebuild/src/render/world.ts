@@ -95,7 +95,7 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
   parts.forEach((p: Part, idx: number) => {
     if (p.hidden) return;
-    { const loft = p.layer === "loft", room = !loft && (p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2) ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
+    { const loft = p.layer === "loft", room = !loft && (p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2) ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && !(p.flat && (p.x - p.w / 2 < r.x0 - 0.6 || p.x + p.w / 2 > r.x1 + 0.6 || p.z - p.d / 2 < r.z0 - 0.6 || p.z + p.d / 2 > r.z1 + 0.6))); // (RB26.1: a whole block's pavement whose middle happens to be in the shop is NOT the shop's: it vanished with the inside, and you saw the sky through the ground)
       const key = room >= 0 ? `${loft ? "loft" : "shop"}${room}` : `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo(), new Geo()])); main = c[0]; ground = c[1]; bold = c[2]; }
     // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
     const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : p.bold ? bold : main;

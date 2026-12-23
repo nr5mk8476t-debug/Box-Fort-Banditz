@@ -1,22 +1,22 @@
 {
-  "version": "RB26.0",
-  "title": "Box of Tricks",
+  "version": "RB26.1",
+  "title": "Golden Hour",
   "notes": [
     [
-      "What’s in the box?",
-      "Press Tab to check pockets, hands, stash and six materials. Tab or Esc closes it. The clock keeps ticking."
+      "The sun is out",
+      "Buildings, trees, cars and bandits cast real shadows. The sun rises, crosses the city and sets with the match clock."
     ],
     [
-      "Pick your haul",
-      "Use + for a group or inspect a ticket to choose one copy. Star favourites to require confirmation."
+      "A proper sky",
+      "Fat cartoon clouds, orange sunsets, stars and a moon. The haze over the city takes the sky's colour."
     ],
     [
-      "Cash or parts",
-      "Press E at SELL or X at home. Review the haul, then sell or scrap. Legendary items need a second click."
+      "Lights at night",
+      "Street lamps light up walls, pavements and people. Police cars flash red and blue. Shops stay lit inside."
     ],
     [
-      "Heavy hitters",
-      "Big instruments and arcade machines pay more. Salvage plush toys for Fabric to sew a sling at Bearly Legal."
+      "Old or new? Press F4",
+      "F4 flips between the new lighting and the old look while you play. It is also in Settings, next to the graphics preset."
     ]
   ]
 }
