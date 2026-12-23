@@ -2091,8 +2091,8 @@ if (TEST || SHOT) {
         const m = o as THREE.Mesh & { count?: number; isInstancedMesh?: boolean };
         if (!m.isMesh || !m.geometry) return;
         if (m.frustumCulled && !m.isInstancedMesh) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!fr.intersectsObject(m)) return; }
-        const g = m.geometry, base = (g.index ? g.index.count : g.getAttribute("position").count) / 3, n = m.isInstancedMesh ? m.count ?? 0 : 1;
-        if (n) out.push({ name: m.name || ((m as unknown as { isSkinnedMesh?: boolean }).isSkinnedMesh ? "bean" : (m.parent?.name || m.parent?.parent?.name || "?")), tris: Math.round(base * n), n });
+        const g = m.geometry, base = Math.min(g.drawRange.count, g.index ? g.index.count : g.getAttribute("position").count) / 3, n = m.isInstancedMesh ? m.count ?? 0 : 1;
+        if (n) out.push({ name: m.name || ((m as unknown as { isSkinnedMesh?: boolean }).isSkinnedMesh ? "bean" : (m.parent?.name || m.parent?.parent?.name || `? at ${Math.round(m.geometry.boundingSphere?.center.x ?? 0)}, ${Math.round(-(m.geometry.boundingSphere?.center.z ?? 0))}`)), tris: Math.round(base * n), n });
       });
       return out.sort((a, b) => b.tris - a.tris);
     },

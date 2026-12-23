@@ -14,5 +14,5 @@ await cam("plan", [0, 82, 0, 0, 0, 0, 56]); await cam("concept", [0, 19, -31, 0,
 await eyes("fort-gate", -16.5, 13.6, P * 0.78, 0.16); await eyes("approach", 0, -23, 0, 0.14); await eyes("approach-far", 0, -34, 0, 0.1);
 await eyes("sell", 0, 9.4, P, 0.0); await eyes("scrap", 9.4, 0, -P / 2, 0.0); await eyes("build", 0, -9.4, 0, 0.0); await eyes("gear", -9.4, 0, P / 2, 0.0);
 await eyes("podium", 9.6, -9.6, -P / 4, 0.02); await eyes("newsstand", -8.6, -8.6, P / 4, 0.02); await eyes("notices", -8.6, 8.6, P * 0.75, 0.02); await eyes("staffdoor", 8.6, 8.6, -P * 0.75, 0.02);
-await cam("clock", [7, 7, 15, 0, 9.4, 0, 52]); await eyes("east-lawn", 28, 1.2, -P / 2, 0.08); await eyes("street", 6, -46, -0.05, 0.1); await cam("forts", [-33, 11, -22, 6, 3, 6, 70]);
+await cam("clock", [7, 7, 15, 0, 9.4, 0, 52]); await eyes("east-lawn", 28, 1.2, -P / 2, 0.08); await eyes("street", 6, -46, -0.05, 0.1); await eyes("street-far", 5.6, -62, -0.08, 0.06); await cam("far", [38, 30, -62, 0, 4, 0, 50]); await cam("forts", [-33, 11, -22, 6, 3, 6, 70]);
 console.table(costs); writeFileSync(join(OUT, `costs${TAG}.json`), JSON.stringify(costs, null, 1)); console.log(bad.length ? "ERRORS\n" + [...new Set(bad)].slice(0, 6).join("\n") : "no errors"); await b.close();

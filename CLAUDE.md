@@ -508,6 +508,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   `rb-memory.mjs`, `rb-stress.mjs`, `rb-soak.mjs` (half an hour); `BFB_MAP=city BFB_SQUARE=1 npx tsx tools/host-bench.ts`. `?stream=0` = everything
   always loaded. Cloudflare builds every branch: `https://<branch, / as ->.box-fort-banditz.pages.dev/v2/` (no merge to `main` needed).
 
+- **RB28 (done, on `claude/rb28-clock-tower`, NOT merged to `main`): CENTRAL SQUARE 2.0, THE CLOCK TOWER.** Read `docs/rebuild/RB28-clock-tower.md`
+  first. Blake's picture (`docs/rebuild/refs/square/central-square-2.jpg`) is the primary reference. One tower with FOUR counters replaced the eight stalls.
+  - The square is ON by default in a browser (`?square=0` = the old roundabout). In node it is on only with `BFB_SQUARE=1`, so the older tests still test
+    the roundabout; several take `BFB_SQUARE=1` too (test spots that assumed an empty middle moved).
+  - `sim/square.ts` = every measurement (`SQ`, `MERCHANTS`, `padOf`, `atCounter`, `PROPS`, `PODIUM`). `render/tower.ts` + `towerart.ts` = the building and its
+    one painted sheet; `View.raiseTower` puts it up (again, after a lost graphics card). `src/tnn.ts` = the screens and the newsroom's rules (`DESK`);
+    `src/merchants.ts` = what the four of them do and say; `render/pigeons.ts`. All of that is each player's own screen: nothing is sent.
+  - Selling only at PENNY's, scrapping at STEVE's or your fort, `fortUp` only at DAVE's (`YARD.buildPad`), gear only at BARRY's. STEVE also sews the padded
+    sling (action `spot`). Traps don't go off at a counter. `counterAt()` in `main.ts` decides which one E means.
+  - `test/square.test.ts`, `test/counters.test.ts`; `node tests/rb-square-play.mjs <dir>` (`PART=stash|shops|card|clock`, run them side by side),
+    `rb-square-shots.mjs`, `rb-square-bench.mjs` (twelve situations; `PART=1|6`), `rb-square-walk.mjs` (a silent clip). THE BUDGET: leaving the biggest
+    fort is 648k of 700k triangles. A flower or knob is a `bud` (20 triangles), not a ball.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

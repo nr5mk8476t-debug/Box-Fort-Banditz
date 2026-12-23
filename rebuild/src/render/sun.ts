@@ -109,7 +109,7 @@ export class SunShadows {
   private static V = new THREE.Vector3(); private static R = new THREE.Vector3(); private static DOWN = new THREE.Vector3(0, 1, 0); private static NO = new THREE.Matrix4();
 
   /** Before the frame is drawn. `cityThings`: what may cast the city's shadow (their own `visible` is about the view, not the sun). */
-  update(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Vector3, dir: THREE.Vector3, dt: number, cityThings: THREE.Object3D[], shown: (o: THREE.Object3D) => boolean) {
+  update(r: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Vector3, dir: THREE.Vector3, dt: number, cityThings: THREE.Object3D[], shown: (o: THREE.Object3D) => boolean, whole?: (on: boolean) => void) {
     const L = SUN_LEVELS[this.level], c = this.cost; c.draws = c.triangles = 0;
     if (!L?.on) return;
     this.since += dt;
@@ -120,7 +120,7 @@ export class SunShadows {
     const draw = (to: THREE.WebGLRenderTarget, layer: number, mat: THREE.Material) => { scene.overrideMaterial = mat; this.cam.layers.set(layer); r.setRenderTarget(to); r.clear(); r.render(scene, this.cam); };
     if (again) {
       const nearer = far > SLACK * (reach / REACH) || reach !== this.reach; if (nearer) this.at.set(eye.x, 0, eye.z);
-      const was = cityThings.map((o) => o.visible); cityThings.forEach((o) => { o.visible = shown(o); });
+      const was = cityThings.map((o) => o.visible); cityThings.forEach((o) => { o.visible = shown(o); }); whole?.(true); // (RB28: the kept shadow needs what is behind you too)
       this.aim(dir, this.at.x, 0, this.at.z, reach, L.city, this.uniforms.uCityM.value);
       draw(this.city, CAST_CITY, this.depth);
       c.cityDraws = r.info.render.calls; c.cityTriangles = r.info.render.triangles; c.cityTimes++;
@@ -129,7 +129,7 @@ export class SunShadows {
         this.uniforms.uCityAt.value.set(this.at.x, this.at.z, reach, 1 / L.city);
         const old = r.getClearColor(new THREE.Color()), oa = r.getClearAlpha(); r.setClearColor(0x000000, 1); draw(this.heights, CAST_CITY, this.high); r.setClearColor(old, oa);
       }
-      cityThings.forEach((o, i) => { o.visible = was[i]; });
+      cityThings.forEach((o, i) => { o.visible = was[i]; }); whole?.(false);
       this.dir.copy(dir); this.reach = reach; this.since = 0; this.stale = false;
     }
     this.aim(dir, eye.x, 0, eye.z, eye.y > 30 ? 90 : NEAR_REACH, L.moving, this.uniforms.uMoveM.value);

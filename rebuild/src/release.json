@@ -1,22 +1,22 @@
 {
-  "version": "RB27.1",
-  "title": "Room to grow (shops load as you go)",
+  "version": "RB28.0",
+  "title": "The clock tower",
   "notes": [
     [
-      "Shops load as you come near",
-      "Their insides are built just before you can see them and put away once you're well clear. Your loot, the staff and the lights stay as you left them."
+      "Trashington Central Square",
+      "A smaller, busier square with one clock tower in the middle. Four counters: PENNY buys your loot, STEVE scraps it and sews a padded sling, DAVE builds your fort, BARRY sells bags and boots."
     ],
     [
-      "Less than half the memory",
-      "The browser was keeping a second copy of the whole city. It doesn't any more, and nothing looks different."
+      "The clock tells you the round",
+      "The big hand goes round once a round, the little one once a match. The screens count down the last ten seconds, and the bell rings when things change."
     ],
     [
-      "A longer stress test",
-      "It now ends with a bandit in each of four shops and records every shop loading and unloading. Copy the result and send it over."
+      "TNN is on the air",
+      "Trashington News Network reports what the bandits get up to: forts, jailbreaks, stolen forklifts, who is in the lead."
     ],
     [
-      "Central Square is still a rough layout",
-      "It is plain shapes at true size. Press L to step the forts through their levels."
+      "You pay for your fort at the tower",
+      "Dodgy Dave takes the cash at his counter and the building goes up at your plot."
     ]
   ]
 }

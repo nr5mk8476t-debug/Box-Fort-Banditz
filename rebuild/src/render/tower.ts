@@ -6,7 +6,7 @@
 // from where it can be seen (the building itself hides the others); everything painted is on one sheet; the clock's
 // eight hands are two instanced draws; the lamps, trees, benches, bins and beds are one instanced draw a kind.
 import * as THREE from "three";
-import { Geo, join2, seal, withInk } from "./geo.js";
+import { Geo, farAway, join2, seal, withInk } from "./geo.js";
 import { TOWER as T, MERCHANTS, PROPS, SQ, CORNER, type PropKind } from "../sim/square.js";
 import { towerArt, type Rect, type TowerArt } from "./towerart.js";
 import type { Look } from "./look.js";
@@ -30,7 +30,7 @@ class Build {
   }
   /** a box by its middle; a cylinder, a tapered one, a ball: the same */
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, o: O = {}) { this.shape(cube, [x, y, z], [w, h, d], col, o); }
-  rod(x: number, y: number, z: number, r: number, h: number, col: number, o: O = {}) { this.shape(r < 0.09 ? rod6 : rod, [x, y, z], [r * 2, h, r * 2], col, o); }
+  rod(x: number, y: number, z: number, r: number, h: number, col: number, o: O = {}) { this.shape(r < 0.13 ? rod6 : rod, [x, y, z], [r * 2, h, r * 2], col, o); }
   cone(x: number, y: number, z: number, r: number, h: number, col: number, o: O = {}) { this.shape(cone, [x, y, z], [r * 2, h, r * 2], col, o); }
   ball(x: number, y: number, z: number, r: number, col: number, o: O = {}, sy = 1) { this.shape(r < 0.13 ? bud : orb, [x, y, z], [r * 2, r * 2 * sy, r * 2], col, o); }
   /** a square bar from one point to another */
@@ -46,7 +46,7 @@ class Build {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); this.shape(g, [0, 0, 0], [1, 1, 1], col, o); g.dispose();
   }
   /** a ring (or part of one) standing up, facing out */
-  ring(x: number, y: number, z: number, r: number, t: number, col: number, o: O = {}, arc = Math.PI * 2, seg = 24, spin = 0) { const g = new THREE.TorusGeometry(r, t, 5, seg, arc); this.shape(g, [x, y, z], [1, 1, 1], col, { ...o, rz: (o.rz ?? 0) + spin }); g.dispose(); }
+  ring(x: number, y: number, z: number, r: number, t: number, col: number, o: O = {}, arc = Math.PI * 2, seg = r < 0.3 ? 12 : 24, spin = 0) { const g = new THREE.TorusGeometry(r, t, r < 0.3 ? 4 : 5, seg, arc); this.shape(g, [x, y, z], [1, 1, 1], col, { ...o, rz: (o.rz ?? 0) + spin }); g.dispose(); }
   /** an outline cut out of plate, `t` thick, standing up and facing out */
   plate(s: THREE.Shape, z: number, t: number, col: number, o: O = {}, seg = 9) { const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: seg }); this.shape(g, [0, 0, z], [1, 1, 1], col, o); g.dispose(); }
   /** something off the painted sheet */
@@ -58,7 +58,8 @@ class Build {
   /** [the solid mesh, the painted one] */
   done(ink = 0.03, heavy = 0.06): [THREE.BufferGeometry | null, THREE.BufferGeometry | null] {
     let g: THREE.BufferGeometry | null = null; const more = (b: THREE.BufferGeometry) => { g = g ? join2(g, b) : b; };
-    if (this.thin.triangles) more(withInk(this.thin.build(), ink)); if (this.flat.triangles) more(this.flat.build()); if (this.bold.triangles) more(withInk(this.bold.build(), heavy));
+    // (the thin outline goes last, so it can be left off from far away: `farAway`)
+    if (this.flat.triangles) more(this.flat.build()); if (this.bold.triangles) more(withInk(this.bold.build(), heavy)); if (this.thin.triangles) more(withInk(this.thin.build(), ink)); if (g) (g as THREE.BufferGeometry).userData.body = (g as THREE.BufferGeometry).getAttribute("position").count - this.thin.triangles * 3;
     return [g, this.art.triangles ? this.art.build() : null];
   }
 }
@@ -218,11 +219,12 @@ export class Tower {
   /** what throws a shadow that moves with the sun, for the city's own shadow map */
   readonly cast: THREE.Object3D[] = [];
   readonly art: TowerArt; triangles = 0;
+  private park: { im: THREE.InstancedMesh; all: Float32Array; at: THREE.Sphere[]; n: number; /** not worth drawing from another street */ small: boolean }[] = []; private solid: THREE.Mesh[] = []; private off = false; private way = false;
   private sides: { mesh: THREE.Object3D[]; n: THREE.Vector3 }[] = []; private hands: THREE.InstancedMesh[] = []; private shown = -1;
   private readonly m = new THREE.Matrix4(); private readonly basis: THREE.Matrix4[];
   constructor(look: Look, screen: THREE.Texture) {
     const art = (this.art = towerArt()), paint = look.material(), sheet = look.sheet(art.texture); this.root.name = "tower";
-    const add = (b: Build, name: string, to: THREE.Object3D[] | null) => { const [g, a] = b.done(); for (const [geo, mat] of [[g, paint], [a, sheet]] as const) if (geo) { this.triangles += geo.getAttribute("position").count / 3; const mesh = new THREE.Mesh(seal(geo), mat); mesh.name = name; this.root.add(mesh); to?.push(mesh); if (mat === paint) this.cast.push(mesh); } };
+    const add = (b: Build, name: string, to: THREE.Object3D[] | null) => { const [g, a] = b.done(); for (const [geo, mat] of [[g, paint], [a, sheet]] as const) if (geo) { this.triangles += geo.getAttribute("position").count / 3; const mesh = new THREE.Mesh(seal(geo), mat); mesh.name = name; this.root.add(mesh); to?.push(mesh); if (mat === paint) { this.cast.push(mesh); this.solid.push(mesh); } } };
     { const b = new Build(art.at); frame(b); this.bunting(b); this.ground(b); add(b, "the clock tower", null); }
     MERCHANTS.forEach((mc, i) => { const b = new Build(art.at), mesh: THREE.Object3D[] = []; shopSide(b, i); add(b, "counter " + mc.word, mesh); this.sides.push({ mesh, n: new THREE.Vector3(mc.n[0], 0, -mc.n[1]) }); });
     CUTS.forEach((n, i) => { const b = new Build(art.at), mesh: THREE.Object3D[] = []; corner(b, i); add(b, "corner " + i, mesh); this.sides.push({ mesh, n: new THREE.Vector3(n[0], 0, -n[1]) }); });
@@ -234,7 +236,7 @@ export class Tower {
       const h = new THREE.InstancedMesh(b.done()[0]!, paint, 4); h.frustumCulled = false; h.name = "clock hand"; this.hands.push(h); this.root.add(h); }
     this.time(0, 0);
     // the park's furniture
-    for (const kind of ["lamp", "tree", "bench", "bin", "bush", "bed", "planter"] as const) { const list = PROPS.filter((p) => p.kind === kind), geo = furniture(kind, art.at), im = new THREE.InstancedMesh(seal(geo), paint, list.length), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); list.forEach((p, i) => im.setMatrixAt(i, this.m.compose(new THREE.Vector3(p.x, 0, -p.z), q.setFromAxisAngle(up, Math.PI - p.yaw), new THREE.Vector3(p.s, p.s, p.s)))); im.name = "park " + kind; im.computeBoundingSphere(); this.triangles += (geo.getAttribute("position").count / 3) * list.length; this.root.add(im); this.cast.push(im); }
+    for (const kind of ["lamp", "tree", "bench", "bin", "bush", "bed", "planter"] as const) { const list = PROPS.filter((p) => p.kind === kind), geo = furniture(kind, art.at), im = new THREE.InstancedMesh(seal(geo), paint, list.length), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); list.forEach((p, i) => im.setMatrixAt(i, this.m.compose(new THREE.Vector3(p.x, 0, -p.z), q.setFromAxisAngle(up, Math.PI - p.yaw), new THREE.Vector3(p.s, p.s, p.s)))); im.name = "park " + kind; im.computeBoundingSphere(); im.frustumCulled = false; { const all = (im.instanceMatrix.array as Float32Array).slice(), r = kind === "tree" ? 8 : kind === "lamp" || kind === "planter" ? 5 : 3; this.park.push({ im, all, at: list.map((p) => new THREE.Sphere(new THREE.Vector3(p.x, 1.5, -p.z), r * Math.max(1, p.s))), n: -1, small: kind === "bed" || kind === "bin" || kind === "bush" || kind === "bench" }); } this.triangles += (geo.getAttribute("position").count / 3) * list.length; this.root.add(im); this.cast.push(im); this.solid.push(im); }
   }
   /** strings of flags from the eaves out to the lamps at the four corners of the paving */
   private bunting(b: Build) {
@@ -249,14 +251,18 @@ export class Tower {
     for (const [x, z, a] of [[10.6, -9.9, 0.4], [-20.2, 2.6, 1.2], [3.9, -14.4, 2.2]]) { b.box(x, 0.03, -z, 0.7, 0.02, 0.5, CARD, { ry: a, plain: true }); b.box(x + 0.3, 0.05, -z + 0.2, 0.3, 0.02, 0.34, 0xb98a50, { ry: a + 0.5, rz: 0.12, plain: true }); }
     void SQ;
   }
+  /** every tree and lamp, wherever you're looking: for the city's shadow, which is drawn once and kept */
+  everything() { for (const p of this.park) { (p.im.instanceMatrix.array as Float32Array).set(p.all); p.im.count = p.at.length; p.im.visible = true; p.im.instanceMatrix.needsUpdate = true; p.n = -1; } }
   /** `round`: how far through the round (0..1); `match`: how far through the match */
   time(round: number, match: number) {
     const key = Math.round(round * 7200) * 10000 + Math.round(match * 2000); if (key === this.shown) return; this.shown = key; this.art.dial();
     this.hands.forEach((h, k) => { this.basis.forEach((q, i) => h.setMatrixAt(i, this.m.makeRotationZ(-(k ? match : round) * Math.PI * 2).setPosition(0, T.dial, T.clock + (k ? 0.2 : 0.27)).premultiply(q))); h.instanceMatrix.needsUpdate = true; });
   }
   /** only the sides you could see from here: the building hides the rest of itself */
-  update(cam: THREE.Vector3) {
+  update(cam: THREE.Vector3, view: THREE.Frustum) {
     const far = cam.x * cam.x + cam.z * cam.z > 130 * 130 && cam.y < 45; this.root.visible = !far; if (far) return;
+    { const out = Math.max(Math.abs(cam.x) - SQ.park[0], Math.abs(cam.z) - SQ.park[1], cam.y - 20), off = out > 28; this.way = out > 45; if (off !== this.off) { this.off = off; for (const m of this.solid) farAway(m.geometry, off); } } // (the thin outlines are under a pixel from here)
+    for (const p of this.park) { if (this.way && p.small) { p.im.visible = false; p.n = -1; continue; } let n = 0, key = 0; p.at.forEach((s, i) => { if (view.intersectsSphere(s)) { n++; key = key * 31 + i + 1; key %= 1e9; } }); if (key === p.n) continue; p.n = key; const to = p.im.instanceMatrix.array as Float32Array; let k = 0; p.at.forEach((s, i) => { if (view.intersectsSphere(s)) to.set(p.all.subarray(i * 16, i * 16 + 16), 16 * k++); }); p.im.count = n; p.im.visible = n > 0; p.im.instanceMatrix.needsUpdate = true; }
     for (const s of this.sides) { const on = cam.x * s.n.x + cam.z * s.n.z > 4.6; for (const m of s.mesh) m.visible = on; }
   }
 }

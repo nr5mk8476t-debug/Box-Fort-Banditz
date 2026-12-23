@@ -19,9 +19,9 @@ import { Tower } from "./tower.js";
 import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
-import { Bean, beanGeometry, remakeBeans, type Outfit, type Pose } from "./bean.js";
+import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk, withInkHalo, trs, seal } from "./geo.js";
+import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway } from "./geo.js";
 import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
@@ -93,7 +93,7 @@ const RARE_LOOK: [number, number, number][] = [[0.009, 0.16, 0], [0.013, 0.26, 0
 const RARE_FADE: [number, number] = [11, 24];
 const RARE_RGB = RARITY.map((r) => { const c = new THREE.Color(r.colour); return [c.r, c.g, c.b]; });
 /** (RB22.1) beyond BEAN_FAR metres a bean wears its low-detail mesh; it gets the full one back inside BEAN_NEAR */
-const BEAN_FAR = 24, BEAN_NEAR = 21;
+const BEAN_FAR = 24, BEAN_NEAR = 21, /** (RB28) and from here on, no outline */ BEAN_SPECK = 60;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   claw?: ReturnType<typeof buildClaw>;
@@ -203,6 +203,13 @@ export class View {
     for (const m of this.cars) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
+  /** (RB28) only the cars you could see, or whose shadow you could: called once the frame's camera is settled */
+  private readonly ball = new THREE.Sphere(new THREE.Vector3(), 9);
+  private cullCars() {
+    for (const m of this.cars) { let k = 0; const a = m.instanceMatrix.array as Float32Array, col = m.instanceColor?.array as Float32Array | undefined;
+      for (let i = 0; i < m.count; i++) { this.ball.center.set(a[i * 16 + 12], 1, a[i * 16 + 14]); if (!this.clip.intersectsSphere(this.ball)) continue; if (k !== i) { a.copyWithin(k * 16, i * 16, i * 16 + 16); col?.copyWithin(k * 3, i * 3, i * 3 + 3); } k++; }
+      m.count = k; m.visible = k > 0; }
+  }
   /** the police cars (RB16): the same car three times over: lights off, the red lit, the blue lit */
   private police: THREE.InstancedMesh[] = [];
   /** `lights`: 0 off, 1 flashing. One draw for each state in view. */
@@ -595,7 +602,7 @@ export class View {
     const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
     mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
     mesh.layers.enable(CAST_CITY);
-    seal(built.geo); seal(built.signs);
+    inkLast(built.geo); seal(built.geo); seal(built.signs); // (RB28: from 70 m its outline is under a pixel, and is left off)
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
   }
@@ -665,12 +672,12 @@ export class View {
   private shadows(dt: number) {
     const list = this.cast; list.length = 0;
     for (const m of this.map.children) list.push(m);
-    list.push(this.roofs); if (this.tower?.root.visible) for (const m of this.tower.cast) if (m.visible) list.push(m);
+    list.push(this.roofs); if (this.tower?.root.visible) for (const m of this.tower.cast) if (m.visible || (m as THREE.InstancedMesh).isInstancedMesh) list.push(m);
     for (const m of this.fortMesh) if (m) list.push(m);
     if (this.propMesh?.visible) list.push(this.propMesh);
     // (a shop's inside only shades itself, by its own windows: from further off nothing of it reaches the street)
     const c = this.camera.position;
-    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !(o.userData.reach || o.userData.inside) || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55));
+    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !(o.userData.reach || o.userData.inside) || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55), (on) => { if (on) this.tower?.everything(); else this.tower?.update(c, this.clip); });
   }
   setNight(on: boolean, dusk = false) {
     if (this.sunlit) {
@@ -768,7 +775,7 @@ export class View {
     this.camera.updateMatrixWorld();
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
+      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c, this.clip); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > 70 * 70); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
       for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;
@@ -807,7 +814,8 @@ export class View {
       c.mesh.rotation.y = ryaw(p.yaw);
       { // (RB22.1) far away, the same bean in a quarter of the triangles (swapped back a little nearer, so it never flickers at the line)
         const cp = this.camera.position, d2 = (cp.x - p.x) ** 2 + (cp.y - p.y) ** 2 + (cp.z - rz(p.z)) ** 2, far = c.far ? d2 > BEAN_NEAR * BEAN_NEAR : d2 > BEAN_FAR * BEAN_FAR;
-        if (!ghost && far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); } }
+        if (!ghost && far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); }
+        if (!ghost && far) { const speck = d2 > BEAN_SPECK * BEAN_SPECK, g = speck ? beanSpeck(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0) : beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, true); if (c.mesh.geometry !== g) c.mesh.geometry = g; } }
       c.update(dt, {
         speed: p.speed, grounded: (p.flags & FLAG.grounded) !== 0, crouching: (p.flags & FLAG.crouching) !== 0, sliding: (p.flags & FLAG.sliding) !== 0,
         knocked: (p.flags & FLAG.knocked) !== 0, mantling: (p.flags & FLAG.mantling) !== 0, carrying: p.held > 0, pitch: p.me ? 0 : p.pitch, ...p.pose,

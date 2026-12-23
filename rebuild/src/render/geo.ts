@@ -12,6 +12,16 @@ export function join2(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.B
   for (const name of Object.keys(a.attributes)) { const A = a.getAttribute(name), B = b.getAttribute(name), arr = new Float32Array(A.array.length + B.array.length); arr.set(A.array as Float32Array, 0); arr.set(B.array as Float32Array, A.array.length); out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize)); }
   a.dispose(); b.dispose(); out.computeBoundingSphere(); out.computeBoundingBox(); return out;
 }
+/** (RB28) Put a loose mesh's thin outline at the end of it, so that far away (where the line is thinner than a pixel) it can be left off: see `farAway`. */
+export function inkLast(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ink = g.getAttribute("ink"), n = g.getAttribute("position").count, order: number[] = []; if (!ink || g.index) return g;
+  for (const last of [false, true]) for (let t = 0; t < n; t += 3) if (ink.getX(t) > 0.5 === last) order.push(t);
+  for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute, k = A.itemSize, from = A.array, to = from.slice(); order.forEach((t, i) => { for (let j = 0; j < 3 * k; j++) to[i * 3 * k + j] = from[t * k + j]; }); A.array.set(to); }
+  { let b = 0; for (let i = 0; i < n; i++) if (ink.getX(i) < 0.5) b++; g.userData.body = b; }
+  return g;
+}
+/** leave the outline off a mesh made with `inkLast`, or put it back */
+export const farAway = (g: THREE.BufferGeometry, far: boolean) => { if (g.userData.body) g.setDrawRange(0, far ? g.userData.body : Infinity); };
 export interface AddOpts {
   color: THREE.Color;
   /** 1 = painted, 0.5 = takes the player's colour, 0 = glows at night */

@@ -7,7 +7,7 @@
 import { extension } from "./haymaker.js";
 import { SLING } from "../sim/claw.js";
 import * as THREE from "three";
-import { trs, withInk, seal } from "./geo.js";
+import { trs, withInk, seal, inkLast } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
 export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker | "penny" | "steve" | "dave" | "barry";
@@ -265,8 +265,15 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   out.computeBoundingSphere(); out.computeBoundingBox();
   out.userData.triangles = out.getAttribute("position").count / 3;
   makers.set(cacheKey, () => { cache.delete(cacheKey); return beanGeometry(outfit, gear, far); });
-  cache.set(cacheKey, seal(out));
+  cache.set(cacheKey, seal(far ? inkLast(out) : out));
   return out;
+}
+/** (RB28) further off still, where its outline is under half a pixel: the far bean's own numbers, drawn without the outline */
+export function beanSpeck(outfit: Outfit, gear = 0): THREE.BufferGeometry {
+  const key = outfit + ":" + gear + ":speck", hit = cache.get(key); if (hit) return hit;
+  const from = beanGeometry(outfit, gear, true), g = new THREE.BufferGeometry(); for (const k of Object.keys(from.attributes)) g.setAttribute(k, from.getAttribute(k));
+  g.boundingSphere = from.boundingSphere; g.boundingBox = from.boundingBox; g.userData.triangles = from.userData.body / 3; g.setDrawRange(0, from.userData.body);
+  makers.set(key, () => { cache.delete(key); return beanSpeck(outfit, gear); }); cache.set(key, g); return g;
 }
 const makers = new Map<string, () => THREE.BufferGeometry>();
 /** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
