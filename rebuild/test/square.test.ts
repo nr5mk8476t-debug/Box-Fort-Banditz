@@ -1,8 +1,8 @@
-// RB27.0: TRASHINGTON CENTRAL SQUARE, the grey-box. The plan is checked before anything is decorated: all four forts at
-// their biggest, every merchant and way out reachable, nobody luckier than anybody else. Run: BFB_MAP=city BFB_SQUARE=1
+// RB28: TRASHINGTON CENTRAL SQUARE 2.0. All four forts at their biggest, every merchant and way out reachable, nobody
+// luckier than anybody else, and how long every walk takes. Run: BFB_MAP=city BFB_SQUARE=1
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SQUARE, SQ, SQ_OUT, MERCHANTS, padOf, plotBox } from "../src/sim/square.ts";
+import { SQUARE, SQ, SQ_OUT, MERCHANTS, PODIUM, TOWER, padOf, plotBox } from "../src/sim/square.ts";
 import { YARD, YARD_PARTS, yardArena, setFortLevel, PLACED } from "../src/sim/scene.ts";
 import { fortBuild, fortFrame, inPlot } from "../src/sim/forts.ts";
 import { buildCity, onRoad } from "../src/sim/city.ts";
@@ -29,20 +29,22 @@ test("four of the biggest forts fit: all of each stands inside its own plot, cle
     for (const q of YARD_PARTS) if (q.solid && !q.hidden && Math.abs(q.x) < SQ.park[0] && Math.abs(q.z) < SQ.park[1]) assert.ok(!inPlot(f, q.x, q.z, 0) || q.mat === "cardboard", `a ${q.mat} ${q.shape} stands on plot ${s} at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
   }
 });
-test("four mansions: from inside every fort you can walk to every merchant and out of every way in, and it is fair", { skip }, () => {
-  const rows: number[][] = [], outs: number[][] = [];
-  const exits: [number, number][] = [[0, SQ_OUT[1] + 6], [0, -SQ_OUT[1] - 6], [SQ_OUT[0] + 6, 0], [-SQ_OUT[0] - 6, 0]].map(([x, z]) => (nav.free(x, z) ? [x, z] : [x + 0.5, z + 0.5]) as [number, number]);
-  for (let s = 0; s < 4; s++) { const fr = fortFrame(YARD.forts[s]), [hx, hz] = fr.at(1.5, 1.2); assert.ok(nav.free(hx, hz), `inside fort ${s}'s door`);
-    rows.push(MERCHANTS.map((m) => { const p = padOf(m); assert.ok(nav.free(p.x, p.z), m.name); return len(hx, hz, nav.path(hx, hz, p.x, p.z)); })); outs.push(exits.map(([x, z]) => len(hx, hz, nav.path(hx, hz, x, z)))); }
-  const sec = (d: number) => (d / RUN).toFixed(1).padStart(5);
-  console.log("seconds at a run, from inside each fort:\n" + MERCHANTS.map((m, k) => m.name.padEnd(20) + rows.map((r) => sec(r[k])).join(" ")).join("\n") + "\n" + ["north way out", "south way out", "east way out", "west way out"].map((n, k) => n.padEnd(20) + outs.map((r) => sec(r[k])).join(" ")).join("\n"));
-  const sum = (r: number[]) => r.reduce((a, b) => a + b, 0), all = rows.map(sum), out = outs.map(sum);
-  console.log("all eight merchants:", all.map((v) => sec(v)).join(" "), " all four ways out:", out.map((v) => sec(v)).join(" "));
-  assert.ok((Math.max(...all) - Math.min(...all)) / 8 / RUN < 0.5, "no fort is more than half a second better off on average to a merchant");
-  assert.ok((Math.max(...out) - Math.min(...out)) / 4 / RUN < 0.5, "nor to a way out");
-  const four = MERCHANTS.slice(0, 4).map((_m, k) => Math.max(...rows.map((r) => r[k])) - Math.min(...rows.map((r) => r[k]))); assert.ok(Math.max(...four) / RUN < 5, `the four everyday merchants: worst head start ${(Math.max(...four) / RUN).toFixed(1)} s`);
+test("four mansions: every merchant and every way out can be walked to from every fort, it is quick, and it is fair", { skip }, () => {
+  const [px, pz] = SQ.park, exits: [number, number][] = [[0, pz + 1], [px + 1, 0], [0, -pz - 1], [-px - 1, 0]], free = (x: number, z: number): [number, number] => { for (const [a, b] of [[0, 0], [0.5, 0], [0, 0.5], [-0.5, 0], [0, -0.5], [0.5, 0.5]]) if (nav.free(x + a, z + b)) return [x + a, z + b]; assert.fail(`nowhere to stand at ${x}, ${z}`); };
+  const pads = MERCHANTS.map((m) => { const p = padOf(m); return free(p.x, p.z); }), rows: number[][] = [];
+  for (let s = 0; s < 4; s++) { const [gx, gz] = free(...fortFrame(YARD.forts[s]).at(0, 8.6)), d = (q: [number, number]) => len(gx, gz, nav.path(gx, gz, ...q)) / RUN;
+    const m = pads.map(d), out = exits.map((e) => d(free(...e))); rows.push([...m, Math.min(...m), m.reduce((a, b) => a + b) / 4, Math.max(...m), Math.min(...out), out.reduce((a, b) => a + b) / 4]); }
+  const [wx, wz] = pads[3], ring = [pads[0], pads[1], pads[2], pads[3]]; let lap = 0, at: [number, number] = [wx, wz]; for (const q of ring) { lap += len(at[0], at[1], nav.path(at[0], at[1], ...q)); at = q; }
+  const names = [...MERCHANTS.map((m) => m.word), "nearest merchant", "average merchant", "furthest merchant", "nearest way out", "average way out"];
+  console.log("seconds at an ordinary run, from each fort's gate (NW, NE, SE, SW):\n" + names.map((n, k) => n.padEnd(20) + rows.map((r) => r[k].toFixed(1).padStart(5)).join(" ")).join("\n") + `\nonce round the tower  ${(lap / RUN).toFixed(1)}\npark ${px * 2} x ${pz * 2} m = ${(px * pz * 4).toFixed(0)} m2, was 70 x 62.8 = 4396: ${(100 - (px * pz * 400) / 4396).toFixed(1)}% less`);
+  for (const [k, most] of [[4, 4], [5, 5], [6, 6.5], [7, 6]] as const) assert.ok(Math.max(...rows.map((r) => r[k])) <= most, `${names[k]}: ${Math.max(...rows.map((r) => r[k])).toFixed(1)} s, wanted ${most}`);
+  for (const k of [4, 5, 6, 7, 8]) assert.ok(Math.max(...rows.map((r) => r[k])) - Math.min(...rows.map((r) => r[k])) < 0.75, `${names[k]}: some fort is better off`); // (three quarters of a second at the very most: the biggest fort's lookout is on its right, so its gate isn't quite in the middle of its plot)
 });
-test("the paths are wide enough: nothing solid narrows the ways in, and there is room between merchants", { skip }, () => {
+test("a trolley can be got to every counter, and there is clear ground all the way round the tower", { skip }, () => {
+  for (let k = 0; k < 72; k++) { const a = (k / 72) * Math.PI * 2, r = 9.9, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - PODIUM.x, z - PODIUM.z) < 4) continue; let near = 9; for (const b of arena.boxes) if (!b.off && b.y + b.h / 2 > 0.5 && b.y - b.h / 2 < 1.6) near = Math.min(near, footSd(b, x, z).d); assert.ok(near > 0.9, `only ${near.toFixed(2)} m at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
+  for (const m of MERCHANTS) { const p = padOf(m); let near = 9; for (const b of arena.boxes) if (!b.off && b.h > 0.3 && b.y - b.h / 2 < 1.6) near = Math.min(near, footSd(b, p.x, p.z).d); assert.ok(near > 1.2, `${m.word}: ${near.toFixed(2)} m of room at the counter`); assert.ok(Math.hypot(p.x - PODIUM.x, p.z - PODIUM.z) > p.r + TOWER.steps[0][0] * 0.6, "the podium is clear of it"); }
+});
+test("the paths are wide enough: nothing solid narrows the ways in, and there is room to pass", { skip }, () => {
   for (const [x, z] of [[2.5, 20], [2.5, 28], [-2.5, -20], [-2.5, -28], [20, 0], [30, 0], [-20, 0], [-30, 0]]) { let near = 99; for (const b of arena.boxes) if (!b.off && b.y + b.h / 2 > 0.5 && b.y - b.h / 2 < 1.6) near = Math.min(near, footSd(b, x, z).d); assert.ok(near > 1.6, `${x}, ${z}: ${near.toFixed(1)} m clear`); }
 });
 test("the cars go round the square on its road, and never over the park", { skip }, () => {

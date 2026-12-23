@@ -102,6 +102,12 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     const run = (p0: [number, number], p1: [number, number]) => {
       const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (len < 0.5) return;
       const ex = (p1[0] - p0[0]) / len, ez = (p1[1] - p0[1]) / len, ry = Math.atan2(-ez, ex), mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2;
+      if (L < 3 && SQUARE) { // (RB28, Blake's picture: the park's own low iron railing round a new plot, until its owner puts up something worse)
+        const iron = { ry, wonk: 0, color: 0x1f4a3b }, n1 = Math.max(1, Math.round(len / 0.36));
+        for (const y of [0.24, 0.74]) out.push(P("box", mx, y, mz, len, 0.05, 0.05, "metal", iron));
+        for (let k = 0; k <= n1; k++) { const big = k === 0 || k === n1, t = (len * k) / n1, x = p0[0] + ex * t, z = p0[1] + ez * t; if (big) out.push(P("hex", x, 0.52, z, 0.17, 1.04, 0.17, "metal", iron), P("ball", x, 1.11, z, 0.2, 0.2, 0.2, "gold", { wonk: 0 })); else out.push(P("box", x, 0.46, z, 0.045, 0.72, 0.045, "metal", { ...iron, noInk: true })); }
+        return;
+      }
       if (L < 3) {
         out.push(P("box", mx, 0.5 + (rng() - 0.5) * 0.1, mz, len, 0.09, 0.06, "woodDark", { ry, rz: (rng() - 0.5) * 0.06, wonk: 0 }));
         for (let t = 0.25; t < len - 0.1; t += 0.56 + rng() * 0.16) { if (rng() < 0.08) continue; const h = 0.7 + rng() * 0.5, roll = rng(); out.push(P("box", p0[0] + ex * t, h / 2, p0[1] + ez * t, 0.42 + rng() * 0.12, h, 0.05, roll < 0.5 ? "wood" : roll < 0.75 ? "woodDark" : roll < 0.9 ? "cardboard" : "tin", { ry, rz: (rng() - 0.5) * 0.3, wonk: 0, tint: 0.8 + rng() * 0.35 })); }
@@ -129,6 +135,7 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     }
     if (L < 3) for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = 1.9; out.push(P("box", f.x + Math.cos(a) * r, 0.03, f.z - 2.9 + Math.sin(a) * r, 0.8, 0.012, 0.14, k % 2 ? "tape" : "cardboardDark", { ry: -a + Math.PI / 2, flat: true, wonk: 0 })); } // the taped ring where the first loot went
   }
+  if (SQUARE && L < 3) for (let k = 0; k < 7; k++) { const u = [-7.8, -6.1, 5.4, 8.6, 10.4, -4.4, 7.4][k], v = [-4.6, 3.4, -4.9, 2.2, -2.4, 5.6, 5.0][k]; if (k % 3) b(u, 0.06, v, 0.95, 0.03, 0.7, k % 2 ? "cardboard" : "cardboardDark", { ry: yaw + k, flat: true }); else b(u, 0.06, v, 0.55, 0.42, 0.5, "cardboard", { ry: yaw + k * 0.7 }); } // (RB28: what is lying about on a new plot)
   // the UPGRADES board's two posts (the board itself changes its words: the view draws it)
   for (const du of [-0.62, 0.62]) post(3.6 + du, 0, 6.0, 0.05, 2.0, "woodDark");
 
@@ -190,7 +197,7 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
   const S = FORT_SIZE[L][0], D = FORT_SIZE[L][1], H = [0, 0, 2.45, 2.95, 3.8, 4.3, 5.1][L], hu = S / 2, hv = D / 2;
   /** the gateway in the plot's fence (the fence itself is drawn with the plot): two tall posts, a lintel, the name, a leaf standing open */
   const gate = (posts: Mat, leaf: Mat | number, h: number) => {
-    vo = 0; const gv = 8.1, gu = 1.96;
+    vo = 0; const gv = SQUARE ? 7.6 : 8.1, gu = 1.96;
     for (const s2 of [-1, 1]) post(s2 * gu, 0, gv, 0.12, h + 0.8, posts, { bold: true });
     b(0, h + 0.66, gv, gu * 2 + 0.5, 0.16, 0.16, posts); b(0, h + 0.82, gv, gu * 2 + 0.9, 0.07, 0.3, "flagRed", { color: team });
     for (const s2 of [-1, 1]) b(s2 * (gu + 0.55), 0.1, gv + 0.75, 1.9, h - 0.1, 0.07, typeof leaf === "number" ? "flagRed" : leaf, { ry: yaw + s2 * 1.15, bold: true, ...(typeof leaf === "number" ? { color: leaf } : {}) });
@@ -471,7 +478,7 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
     for (const u of [-hu + 1.32, -hu * 0.55, -door / 2 - 0.5, door / 2 + 0.5, hu * 0.55, hu - 1.32]) { post(u, 0.16, hv + 1.5, 0.22, H, "gold", { bold: true }); b(u, 0.16, hv + 1.5, 0.6, 0.16, 0.6, "gold"); b(u, H, hv + 1.5, 0.6, 0.16, 0.6, "gold"); hard(u, 0.16, hv + 1.5, 0.44, H, 0.44, 0); }
     b(0, H + 0.16, hv + 1.0, S - 1.45, 0.14, 1.9, trim, { bold: true }); // the porch roof, from the wall to the columns
     b(0, H + 0.3, hv + 1.5, S * 0.6, 0.5, 0.7, "cardboard", { bold: true }); b(0, H + 0.8, hv + 1.5, S * 0.4, 0.45, 0.6, "cardboard"); b(0, H + 1.25, hv + 1.5, S * 0.2, 0.4, 0.5, "gold");
-    b(0, 0.17, hv + .975, 1.7, 0.02, 1.95, "canvasRed", { flat: true }); { const v0 = hv + 1.95, v1 = 8.1 - vo; b(0, 0.075, (v0 + v1) / 2, 1.7, 0.02, v1 - v0, "canvasRed", { flat: true }); } // the carpet, over the porch and on to the gate
+    b(0, 0.17, hv + .975, 1.7, 0.02, 1.95, "canvasRed", { flat: true }); { const v0 = hv + 1.95, v1 = (SQUARE ? 7.6 : 8.1) - vo; b(0, 0.075, (v0 + v1) / 2, 1.7, 0.02, v1 - v0, "canvasRed", { flat: true }); } // the carpet, over the porch and on to the gate
     crown(0,top,-hv+D*.31+.3,1.19);
     for(const side of [-1,1]){
       const u=side*(hu-2.35);

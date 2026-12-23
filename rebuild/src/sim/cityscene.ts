@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, MERCHANTS, merchant, padOf, facing } from "./square.js";
+import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
 /** what each ordinary building was dealt (for the tests and the report) */
@@ -127,7 +127,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
 
   // ---------------------------------------------------------------- the roundabout: the road, the green, the market plaza
   const RB = 72, ring = (r0: number, r1: number, i: number, n = RB): Pt[] => { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; return [[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]]; };
-  if (SQUARE) squareGround({ P, add, prism, sign, lamp: () => {}, tree: () => {}, RD });
+  if (SQUARE) squareGround({ P, add, prism, RD, pools });
   else for (let i = 0; i < RB; i++) { // the ring of tarmac (sunk like the streets), with a kerb stone inside and out
     add(prism(ring(CITY.kerb, CITY.roadOut, i), RD - 0.02, 0.02, "road", { flat: true }));
     add(prism(ring(CITY.kerb - 0.28, CITY.kerb, i), RD, 0.03 - RD, "kerb"));
@@ -174,7 +174,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   // the market: four stalls round the plaza, each with its back to an avenue and its counter to the middle
   const STALL: Record<string, [string, string, Mat]> = { sell: ["SELL", "#c8351f", "canvasRed"], buy: ["BUY", "#1f6fb5", "island"], craft: ["CRAFT", "#8a6a12", "gold"], scrap: ["SCRAP", "#3a3640", "metal"] };
   let sellPad = { x: 0, z: 0, r: 2.3 }, buyPad = { x: 0, z: 0, r: 2.3 }, buyKeeper = { x: 0, z: 0, yaw: 0 };
-  if (SQUARE) { sellPad = padOf(merchant("sell")); buyPad = padOf(merchant("gear")); const m = merchant("gear"); buyKeeper = { x: m.x, z: m.z, yaw: facing(m) > 0 ? 0 : Math.PI }; for (const q of MERCHANTS) pools.push({ x: q.x, z: q.z + facing(q) * 2, r: 3.6 }); }
+  if (SQUARE) { sellPad = padOf(merchant("sell")); buyPad = padOf(merchant("gear")); buyKeeper = standOf(merchant("gear")); }
   for (const st of SQUARE ? [] : plan.stalls) {
     const [word, ink, cloth] = STALL[st.id];
     // which way it faces (toward the middle), and a turn of its pieces to match
@@ -193,7 +193,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     if (st.id === "sell") sellPad = { x: px, z: pz, r: 2.3 };
     if (st.id === "buy") { buyPad = { x: px, z: pz, r: 2.3 }; const [kx, kz] = T(0, 0.95); buyKeeper = { x: kx, z: kz, yaw: Math.atan2(fx, fz) }; }
   }
-  add(P("box", 0, 0.12, SQUARE ? 11 : 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
+  add(P("box", 0, 0.12, SQUARE ? 12.6 : 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
 
   // ---------------------------------------------------------------- street lamps, trees, bins
   const lamp = (x: number, z: number) => {
@@ -214,7 +214,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     else { bin(-side, s * (d + 6)); bin(s * (d + 6), -side); }
   }
   for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 3.45)); lamp(s * (d + 3.45), t); }
-  if (SQUARE) squareStands({ P, add, prism, sign, lamp, tree, RD });
+  if (SQUARE) squareStands({ P, add, prism, RD, pools });
   else for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
   // more growing on the green (Blake: "a bit more vegetation like grass and bushes"): bushes and flower beds in the strips
   // between the forts' land and the paths, and a hedge of them just inside the kerb
@@ -751,7 +751,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
 
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 11 : 0 }, peels,
+    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

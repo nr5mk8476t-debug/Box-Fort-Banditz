@@ -1,4 +1,4 @@
-import { SQUARE, SQ, SQ_ROAD, SQ_OUT, fortSpot } from "./square.js";
+import { SQUARE, SQ, SQ_ROAD, SQ_OUT, CORNER, fortSpot } from "./square.js";
 // TRASHINGTON 350: the plan of the whole city, as DATA (RB6, Blake 2026-12-07). Not yet the map the game loads: this
 // is the layout to measure, look at and agree before any of it is built (as the shops' plans were).
 //
@@ -481,7 +481,7 @@ export function buildCity(seed = 350): CityPlan {
     if (best.length < 3 || size(best) < 30 || Math.max(...bx) - Math.min(...bx) < 4.5 || Math.max(...bz) - Math.min(...bz) < 4.5) plots.splice(i, 1);
     else { p.poly = best; [p.cx, p.cz] = centre(best); }
   }
-  const forts: Fort[] = DISTRICTS.map((q, slot) => ({ slot, x: SQUARE ? fortSpot(q.sx, q.sz)[0] : q.sx * fr * c, z: SQUARE ? fortSpot(q.sx, q.sz)[1] : q.sz * fr * c, r: (CITY.fortsOut - CITY.fortsIn) / 2, gate: { x: q.sx * (CITY.plaza + 1) * c, z: q.sz * (CITY.plaza + 1) * c } }));
+  const forts: Fort[] = DISTRICTS.map((q, slot) => ({ slot, x: SQUARE ? fortSpot(...CORNER[slot])[0] : q.sx * fr * c, z: SQUARE ? fortSpot(...CORNER[slot])[1] : q.sz * fr * c, r: (CITY.fortsOut - CITY.fortsIn) / 2, gate: { x: q.sx * (CITY.plaza + 1) * c, z: q.sz * (CITY.plaza + 1) * c } }));
   const sr = CITY.plaza - 4;
   const stalls: Stall[] = [{ id: "sell", name: "SELL", x: 0, z: sr }, { id: "buy", name: "BUY", x: sr, z: 0 }, { id: "craft", name: "CRAFT", x: 0, z: -sr }, { id: "scrap", name: "SCRAP", x: -sr, z: 0 }];
   // ---- RB18 / RB19.1: RIVET HARDWARE's site (see RIVET_AT): the whole corner. Every ordinary building on it goes; one

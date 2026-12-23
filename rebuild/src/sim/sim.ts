@@ -39,6 +39,7 @@ import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP, setFortLevel } from "./scene.js";
 import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt } from "./cars.js";
 import { onRoad } from "./city.js";
+import { atCounter } from "./square.js";
 import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
 import { stepPlayer } from "./rules.js";
 import { fitsPocket, autoPocket, LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
@@ -715,7 +716,7 @@ export class Sim {
       if (it.state !== ItemState.World || !it.armAt) continue;
       const what = this.trickOf(it) as "peel" | "marbles";
       if (what === "marbles" && this.tick > it.armAt + TRICK_FX.marblesFor * SIM_HZ) { this.spent(it); continue; }
-      if (this.tick < it.armAt) continue;
+      if (this.tick < it.armAt || atCounter(it.x, it.z)) continue; // (RB28: nothing goes off at a merchant's counter)
       const r = what === "peel" ? TRICK_FX.peelR : TRICK_FX.marblesR;
       let sprung = false;
       if (!this.truce) for (const p of this.players.values()) {
@@ -1424,7 +1425,7 @@ export class Sim {
       p.invRev++;return;
     }
     const sell=a.k==="sell";
-    if(sell?!inRing(p.move,YARD.sellPad):!this.home(p))return;
+    if(sell?!inRing(p.move,YARD.sellPad):!this.home(p)&&!(YARD.scrapPad&&inRing(p.move,YARD.scrapPad)))return; // (RB28: scrapped at your fort's workbench or at SCRAPPY STEVE's, for the same)
     if(rows.some(r=>r.favourite||LOOT[r.kind].rarity===4)&&a.confirm!==true)return;
     let cash=0;
     const parts:Partial<Record<Material,number>>={};
@@ -1605,7 +1606,7 @@ export class Sim {
     const f = YARD.forts[p.slot], lv = this.fortLv[p.slot];
     if (MAP !== "city" || !f || this.over || lv >= FORT_MAX || p.jailT > 0 || p.move.knockT > 0 || this.fortJobs.some((j) => j.slot === p.slot)) return;
     const cost = FORT.cost[lv];
-    if (!inRing(p.move, fortFrame(f).pad) || p.cash < cost) return;
+    if (!inRing(p.move, YARD.buildPad ?? fortFrame(f).pad) || p.cash < cost) return; // (RB28, Blake: you pay DODGY DAVE; it is built at your fort)
     p.cash -= cost; p.fortSpent += cost; p.invRev++;
     this.fortJobs.push({ slot: p.slot, to: lv + 1, at: this.tick + Math.round(FORT.build * SIM_HZ) });
     this.events.push({ t: "fort", slot: p.slot, to: lv + 1, by: p.slot, cost });

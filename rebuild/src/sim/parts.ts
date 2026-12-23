@@ -10,7 +10,7 @@ export type Mat =
   | "canvasRed" | "canvasWhite" | "leaf" | "leafDark" | "trunk" | "rubber" | "sofa" | "gold" | "glass"
   | "black" | "white" | "peel" | "flagRed" | "sign"
   // the city (RB6): what buildings and open places are made of
-  | "stone" | "clapboard" | "tiles" | "whitewash"
+  | "paver" | "stone" | "clapboard" | "tiles" | "whitewash"
   | "brick" | "brickDark" | "render" | "concrete" | "tin" | "roof" | "tarmac" | "soil" | "sand" | "courtRed" | "kerb" | "window" | "door"
   // the grey-box shops
   | "wallLow" | "wallMid" | "wallHigh" | "floor" | "staffFloor" | "shelf" | "counter" | "bench" | "island" | "machine" | "seat" | "crate";
@@ -61,6 +61,8 @@ export interface MapMeta {
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];
   sellPad: { x: number; z: number; r: number };
+  /** (RB28) Central Square: SCRAPPY STEVE's and DODGY DAVE's counters */
+  scrapPad?: { x: number; z: number; r: number }; buildPad?: { x: number; z: number; r: number };
   /** (RB15) the BUY stall: where you stand to buy, and where its keeper stands (none on the yard map) */
   buyPad?: { x: number; z: number; r: number }; buyKeeper?: { x: number; z: number; yaw: number };
   /** (RB15) DIRTY TRICKS, down an alley: where you stand to buy, and where the dealer stands */
