@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { trs, withInk, seal } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker;
+export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker | "penny" | "steve" | "dave" | "barry";
 /** (A3) ten more townspeople, so a group on the pavement is never the same person several times */
 export type Walker = "w0" | "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "w8" | "w9";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
@@ -25,8 +25,13 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "none"; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "bowler" | "wild" | "hardhat" | "none"; glasses?: boolean; goggles?: boolean; gloves?: number; toolbelt?: boolean; bigpack?: boolean; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
+  // (RB28) THE MERCHANTS (nothing on their chests: it is all hats, faces, hair and backs)
+  penny: { body: 0x5d2f78, legs: 0x2c2638, skin: 0xf0c4a0, shoes: 0x1c1410, hat: "bowler", hatCol: 0x7a3f9a, teamBody: false, mask: false, tash: true, glasses: true },
+  steve: { body: 0xe4dac6, legs: 0x274a6a, skin: 0xe9b48a, shoes: 0x3a2a20, hat: "wild", hatCol: 0xc9c6cc, teamBody: false, mask: false, goggles: true, gloves: 0x8a5a34, belt: true, coat: true },
+  dave: { body: 0x3b6cc0, legs: 0x2c4a8a, skin: 0xe0a47c, shoes: 0x6b4a2a, hat: "hardhat", hatCol: 0xf2b52a, teamBody: false, mask: false, tash: true, gloves: 0xe08a2e, toolbelt: true },
+  barry: { body: 0x3f7a4a, legs: 0x6a5232, skin: 0xf2c39a, shoes: 0x5a3a24, hat: "wild", hatCol: 0xc2521f, teamBody: false, mask: false, goggles: true, bigpack: true },
   w0: { body: 0xc8503c, legs: 0x2c3550, skin: 0xf2c39a, shoes: 0x2a2018, hat: "beanie", hatCol: 0x2a5aa8, teamBody: false, mask: false },
   w1: { body: 0x3f6fb5, legs: 0x4a3a2a, skin: 0x8d5a3c, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
   w2: { body: 0x7a3f8a, legs: 0x2a2a30, skin: 0xe9b48a, shoes: 0x14100c, hat: "cap", hatCol: 0xd9a22e, teamBody: false, mask: false, shades: true },
@@ -145,8 +150,13 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   for (const sx of [1, -1]) {
     const bone = sx > 0 ? B.armL : B.armR;
     p.add(cap, trs(0.345 * sx, 0.86, 0, 0, 0, 0.1 * sx, 0.075, 0.26, 0.075), s.body, bone, T, 0.86);
-    p.add(ball, trs(0.37 * sx, 0.6, 0.01, 0, 0, 0, 0.092, 0.1, 0.092), s.teamBody ? 0xf4f1ea : s.skin, bone);
+    p.add(ball, trs(0.37 * sx, 0.6, 0.01, 0, 0, 0, 0.092, 0.1, 0.092), s.teamBody ? 0xf4f1ea : s.gloves ?? s.skin, bone);
   }
+  if (s.toolbelt) { p.add(cyl, trs(0, 0.62, 0, 0, 0, 0, 0.3, 0.1, 0.27), 0x6b4a2a, B.body); for (const sx of [1, -1]) { p.add(box, trs(0.27 * sx, 0.54, 0.06, 0, 0, 0, 0.1, 0.18, 0.16), 0x7d5630, B.body); p.add(box, trs(0.28 * sx, 0.68, 0.06, 0.2, 0, 0, 0.03, 0.2, 0.04), sx > 0 ? 0xc8351f : 0xb9c2ca, B.body); } }
+  if (s.bigpack) { // BARRY's: taller than he is, with a rolled mat, pans, a lamp and another backpack on it
+    p.add(box, trs(0, 1.12, -0.46, 0.05, 0, 0, 0.72, 0.98, 0.42), 0x4f7a3a, B.body); p.add(box, trs(0, 0.86, -0.7, 0.05, 0, 0, 0.5, 0.4, 0.14), 0x3f6430, B.body); p.add(box, trs(0, 1.62, -0.46, 0.05, 0, 0, 0.78, 0.16, 0.48), 0x3f6430, B.body);
+    p.add(cyl, trs(0, 1.82, -0.44, 0, 0, Math.PI / 2, 0.15, 0.96, 0.15), 0xc8351f, B.body); for (const sx of [1, -1]) { p.add(cyl, trs(0.26 * sx, 1.82, -0.44, 0, 0, Math.PI / 2, 0.158, 0.05, 0.158), INKC, B.body); p.add(box, trs(0.45 * sx, 1.02, -0.44, 0, 0, 0, 0.16, 0.46, 0.28), sx > 0 ? 0xe07a1f : 0x2b4fa8, B.body); }
+    p.add(cyl, trs(0.5, 1.46, -0.3, 0, 0, Math.PI / 2, 0.14, 0.05, 0.14), 0xaab2bd, B.body); p.add(ball, trs(-0.46, 1.4, -0.3, 0, 0, 0, 0.09, 0.12, 0.09), 0xffd23a, B.body); p.add(box, trs(0, 2.06, -0.44, 0.1, 0.2, 0, 0.34, 0.32, 0.24), 0x7a3f9a, B.body); }
   if (s.saw) { // the handsaw, gripped in the right hand, blade forward: it swings with the arm
     p.add(box, trs(-0.375, 0.585, 0.07, 0, 0, 0, 0.05, 0.13, 0.13), 0xb5733a, B.armR);
     p.add(box, trs(-0.375, 0.6, 0.45, 0, 0, 0, 0.014, 0.15, 0.64), 0xc9ced6, B.armR);
@@ -190,6 +200,8 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
     }
     if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
     if (s.tash) p.add(box, trs(0, 1.385, 0.2, 0, 0, 0, 0.17, 0.036, 0.04), 0x4a3320, B.head);
+    if (s.glasses) { for (const sx of [1, -1]) p.add(new THREE.TorusGeometry(1, 0.16, 6, 14), trs(FACE.eyeX * sx, FACE.eyeY, FACE.z + 0.03, 0, 0, 0, 0.07, 0.076, 0.05), 0xd9a542, B.head); p.add(box, trs(0, FACE.eyeY + 0.01, FACE.z + 0.035, 0, 0, 0, 0.04, 0.014, 0.014), 0xd9a542, B.head); }
+    if (s.goggles) { p.add(cyl, trs(0, 1.575, 0, 0.1, 0, 0, 0.217, 0.045, 0.21), 0x4a3320, B.head); for (const sx of [1, -1]) { p.add(cyl, trs(0.075 * sx, 1.585, 0.195, Math.PI / 2 - 0.25, 0, 0, 0.066, 0.06, 0.066), 0xd9a542, B.head); p.add(cyl, trs(0.075 * sx, 1.592, 0.222, Math.PI / 2 - 0.25, 0, 0, 0.048, 0.03, 0.048), 0x7dd0e8, B.head); } }
     if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.2, 6, 14), trs(FACE.eyeX, FACE.eyeY, FACE.z + 0.02, 0, 0, 0, 0.062, 0.07, 0.05), 0xc9a227, B.head); }
     // the smile: the bottom half of a ring (turned over, it's a frown); and the round mouth of a gasp, shut to nothing until wanted
     f.add(new THREE.TorusGeometry(1, 0.2, 5, 10, Math.PI), trs(0, FACE.mouthY + 0.026, FACE.z + 0.006, 0, 0, Math.PI, 0.062, 0.046, 0.05), INKC, B.smile);
@@ -207,6 +219,12 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   } else if (s.hat === "flatcap") {
     p.add(ball, trs(0, 1.6, -0.01, 0, 0, 0, 0.215, 0.07, 0.235), s.hatCol, B.head);
     p.add(box, trs(0, 1.575, 0.21, 0.2, 0, 0, 0.3, 0.03, 0.14), s.hatCol, B.head, 1, 0.85);
+  } else if (s.hat === "bowler") {
+    p.add(half, trs(0, 1.55, 0, 0, 0, 0, 0.215, 0.23, 0.21), s.hatCol, B.head); p.add(cyl, trs(0, 1.56, 0, 0, 0, 0, 0.29, 0.03, 0.28), s.hatCol, B.head, 1, 0.8); p.add(cyl, trs(0, 1.6, 0, 0, 0, 0, 0.219, 0.05, 0.214), 0xf2cb67, B.head);
+  } else if (s.hat === "wild") { // hair going every way it can
+    for (const [x, y, z, r] of [[0, 1.66, -0.04, 0.13], [0.16, 1.6, -0.03, 0.12], [-0.16, 1.6, -0.03, 0.12], [0.22, 1.47, -0.07, 0.1], [-0.22, 1.47, -0.07, 0.1], [0.08, 1.6, -0.17, 0.13], [-0.09, 1.58, -0.17, 0.13], [0, 1.42, -0.2, 0.12]]) p.add(ball, trs(x, y, z, 0, 0, x * 3, r, r * 1.15, r), s.hatCol, B.head);
+  } else if (s.hat === "hardhat") { // on crooked; a pencil behind the ear
+    p.add(half, trs(0.02, 1.53, -0.01, -0.06, 0, -0.16, 0.236, 0.2, 0.24), s.hatCol, B.head); p.add(cyl, trs(0.02, 1.535, 0.03, -0.06, 0, -0.16, 0.262, 0.03, 0.29), s.hatCol, B.head, 1, 0.9); p.add(box, trs(0.05, 1.71, -0.01, -0.06, 0, -0.16, 0.05, 0.05, 0.36), s.hatCol, B.head, 1, 0.9); p.add(cyl, trs(-0.215, 1.47, 0.05, 1.3, 0, 0, 0.014, 0.2, 0.014), 0xffd23a, B.head);
   } else if (s.hat === "cap") {
     p.add(half, trs(0, 1.52, 0, 0, 0, 0, 0.215, 0.17, 0.21), s.hatCol, B.head);
     p.add(box, trs(0, 1.535, 0.25, 0.05, 0, 0, 0.28, 0.03, 0.2), s.hatCol, B.head, 1, 0.85);

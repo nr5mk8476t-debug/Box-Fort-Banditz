@@ -494,6 +494,12 @@ export const sfx = {
   blocked() { blip(1400, 0.08, "square", 0.06); blip(1000, 0.1, "square", 0.05, undefined, 0.06); },
   knockdown() { blip(600, 0.6, "sine", 0.14, 120); noise(0.2, 0.18, 300, 0.15, 0.6); [1568, 1318, 1568].forEach((f, i) => blip(f, 0.08, "triangle", 0.05, undefined, 0.35 + i * 0.1)); },
   ko(gain = 1) { [784, 988, 1175, 1568].forEach((f, i) => blip(f, 0.09, "triangle", 0.08 * gain, undefined, i * 0.06)); },
+  /** (RB28) the clock tower's bell: `n` strokes, each a big soft bell with its hum under it */
+  chime(n = 3) { for (let i = 0; i < n; i++) { const t = i * 0.85; blip(523, 1.6, "sine", 0.13, 519, t); blip(262, 2.0, "sine", 0.1, 260, t); blip(1244, 0.7, "sine", 0.035, 1236, t); noise(0.02, 0.05, 2600, t, 1.2); } },
+  /** (RB28) a flock of pigeons going up */
+  flutter() { for (let i = 0; i < 11; i++) noise(0.035, 0.09 * (1 - i / 14), 900 + (i % 3) * 260, i * 0.055 + Math.random() * 0.02, 0.7); },
+  /** (RB28) TNN's jingle: four self-important notes and a flourish it can't quite afford; the big news one leans on the last */
+  tnn(big = false) { const l = big ? [523, 523, 698, 1046] : [523, 659, 784]; l.forEach((f, i) => { blip(f, 0.14, "square", 0.05, undefined, i * 0.13); blip(f / 2, 0.14, "triangle", 0.06, undefined, i * 0.13); }); blip(l[l.length - 1] * 1.5, 0.3, "triangle", 0.05, undefined, l.length * 0.13); },
   /** pedestrian gibberish: kind pitch + gain by distance */
   npcVoice(pitch: number, gain = 1, angry = false) {
     const n = 2 + Math.floor(Math.random() * 3);

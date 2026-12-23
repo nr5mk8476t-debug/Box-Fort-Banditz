@@ -3,6 +3,7 @@ import { RARITY } from "./sim/rarity.js";
 import type { Rec } from "./sim/sim.js";
 import type { ClientSession } from "./net/client.js";
 import "./box.css";
+import { SQUARE } from "./sim/square.js";
 type Mode="sell"|"salvage"|"inspect";
 const symbols={wood:"🪵",metal:"⚙️",rubber:"🛞",electronics:"🔋",luxury:"💎",fabric:"🧵"};
 const uses={wood:"Frames & basic builds",metal:"Tools & reinforcement",rubber:"Mobility & traps",electronics:"Gadgets & security",luxury:"Prestige upgrades",fabric:"Bags & protection"};
@@ -19,7 +20,7 @@ export function createBox(close:()=>void){
  const el=document.createElement("section");el.id="lootbox";el.hidden=true;el.setAttribute("role","dialog");el.setAttribute("aria-label","My loot");document.body.append(el);
  const chosen=new Set<number>();
  let inspect=0,sort="rarity",filter="",armed=false,mode:Mode="inspect",last="",current:ClientSession|undefined;
- let armedAt=0,pending=0,notice="",timer=0;
+ let armedAt=0,pending=0,notice="",timer=0,place="";
  const b=(key:string,name:string,cls="",disabled=false)=>'<button type="button" data-do="'+key+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+name+'</button>';
  const item=(k:number)=>'<span class="thumb">'+icon(k)+'</span>'+LOOT[k].name;
  function draw(){
@@ -40,7 +41,7 @@ export function createBox(close:()=>void){
   const d=focus&&LOOT[focus.kind],siblings=focus?groups.get(focus.kind)!:[];
   const action=mode==="sell"?"Sell":mode==="salvage"?"Scrap":"Inspect";
   const options=(list:string[][],value:string)=>list.map(([k,v])=>'<option value="'+k+'" '+(k===value?"selected":"")+'>'+v+'</option>').join("");
-  const title=mode==="sell"?"Sal’s sell stall":mode==="salvage"?"Fort workbench":"My loot";
+  const title=mode==="sell"?SQUARE?"Penny Pincher":"Sal’s sell stall":mode==="salvage"?place==="steve"?"Scrappy Steve":"Fort workbench":"My loot";
   const value=(a:number[])=>a.reduce((n,k)=>n+LOOT[k].cash,0);
   el.innerHTML=`<article>
    <header><strong>${title}</strong><span>FORT LV ${s.forts[s.slot]??1} &nbsp; / &nbsp; $${v.cash} CASH</span>${b("exit","✕ &nbsp; TAB")}</header>
@@ -62,7 +63,7 @@ export function createBox(close:()=>void){
     ${b("one",chosen.has(inspect)?"− Remove selection":"+ Select this one","wide")}`:"Select a stash item to inspect it."}
    <div class="total"><div class="consume">${[...new Set(rows.map(r=>r.kind))].map(k=>LOOT[k].name+" ×"+rows.filter(r=>r.kind===k).length).join(" · ")}</div><b>${rows.length} selected · $${q.cash}</b><div>${yieldText(q.parts)||"No scrap selected"}</div></div>
    ${q.guard?'<strong>★ Favourite or legendary</strong>':""}
-   ${mode==="inspect"?"<p>Sell at the market. Scrap at your fort.</p>":b("trade",(armed?"Confirm ":"")+action+" "+rows.length+(mode==="sell"?" for $"+q.cash:" for parts"),armed?"wide danger":"wide go",!rows.length||!!pending)}
+   ${mode==="inspect"?(SQUARE?"<p>Sell to Penny Pincher. Scrap at Scrappy Steve’s, or at your fort.</p>":"<p>Sell at the market. Scrap at your fort.</p>"):b("trade",(armed?"Confirm ":"")+action+" "+rows.length+(mode==="sell"?" for $"+q.cash:" for parts"),armed?"wide danger":"wide go",!rows.length||!!pending)}
    <small>${mode==="inspect"?"Stars protect against quick trades.":mode==="sell"?"Sale consumes selection. No parts.":"Scrap consumes selection. No cash."}</small></aside></div>
    <footer>${MATERIALS.map(m=>`<div><span>${symbols[m]}</span> <b>${v.mats[m]} ${MATERIAL_NAME[m]}</b><small>${uses[m]}</small></div>`).join("")}</footer>
    ${notice?'<div class="stamp">'+notice+'</div>':""}</article>`;
@@ -104,9 +105,10 @@ export function createBox(close:()=>void){
   show(){chosen.clear();filter="";inspect=0;last="";armed=false;pending=0;notice="";el.hidden=false},
   hide(){el.hidden=true;current=undefined;el.replaceChildren();clearTimeout(timer)},
   receipt(msg:string){if(!el.hidden){chosen.clear();pending=0;flash(msg)}},
-  update(s:ClientSession,where:Mode,cap:number,weight:string){
+  update(s:ClientSession,where:Mode,cap:number,weight:string,at=""){
    if(el.hidden)return;
-   const signature=[s.inv.held,s.inv.bank.length,s.forts[s.slot],where,cap,weight].join("/");
+   place=at;
+   const signature=[at,s.inv.held,s.inv.bank.length,s.forts[s.slot],where,cap,weight].join("/");
    const dirty=last!==signature;
    const changed=current!==s||dirty||lastInv!==s.inv;
    current=s;capacity=cap;penalty=weight;

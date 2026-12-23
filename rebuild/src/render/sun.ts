@@ -5,6 +5,7 @@
 // A third picture, taken straight down with the first, is how high the city stands at each spot: it darkens alleys,
 // the feet of walls and the ground under awnings (the soft part of the shading). And a little map of every shop's and
 // fort's floor says what is INDOORS, where lamps light things and the sun only comes in by the door and the windows.
+import { SQUARE, octagon } from "../sim/square.js";
 import * as THREE from "three";
 import { PLACED, YARD, MAP } from "../sim/scene.js";
 import { floorRects, toWorld } from "../sim/shops.js";
@@ -90,6 +91,7 @@ export class SunShadows {
       }
     };
     for (const s of PLACED) for (const r of floorRects(s.plan)) if (!r.yard) quad([toWorld(s, r.u, r.v), toWorld(s, r.u + r.w, r.v), toWorld(s, r.u + r.w, r.v + r.d), toWorld(s, r.u, r.v + r.d)], s.plan.shed ?? (s.plan.upper ? 7.4 : 3.6));
+    if (SQUARE && MAP === "city") quad(octagon(0.35), 3.55); // (RB28: under the clock tower's eaves, where the merchants are: their own warm lamps, day and night)
     if (MAP === "city") YARD.forts.forEach((f, i) => { const lv = levels[i] ?? 1; if (lv < 3) return; const fr = fortFrame(f), [w, d] = FORT_SIZE[lv], v = FORT_BACK[lv]; quad([fr.at(-w / 2, v - d / 2), fr.at(w / 2, v - d / 2), fr.at(w / 2, v + d / 2), fr.at(-w / 2, v + d / 2)], 3.4); });
     this.indoorTex.needsUpdate = true;
   }

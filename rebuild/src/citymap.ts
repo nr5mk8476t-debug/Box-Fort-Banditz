@@ -1,4 +1,4 @@
-import { SQUARE, SQ, SQ_ROAD } from "./sim/square.js";
+import { SQUARE, SQ, SQ_ROAD, LAWNS, octagon } from "./sim/square.js";
 import { CITY_PLAN, PLACED, YARD } from "./sim/scene.js";
 import { toWorld } from "./sim/shops.js";
 import { CITY } from "./sim/city.js";
@@ -25,7 +25,7 @@ export function cityMap() {
     bg.strokeStyle=edge?"#263143":"#f1dab0"; bg.lineWidth=r.w+(edge?1.6:0);
     bg.beginPath(); bg.moveTo(r.ax,r.az); bg.lineTo(r.bx,r.bz); bg.stroke();
   }
-  if (SQUARE) { for (const [w,h,col] of [[SQ_ROAD[0],SQ_ROAD[1],"#f1dab0"],[SQ.park[0],SQ.park[1],"#ce8a52"]] as const) { bg.fillStyle=col; bg.fillRect(-w,-h,w*2,h*2); } bg.fillStyle="#629468"; for (const x of [-1,1]) for (const z of [-1,1]) bg.fillRect(x>0?SQ.gap:-SQ.gap-SQ.plotW, z>0?SQ.band:-SQ.band-SQ.plotD, SQ.plotW, SQ.plotD); }
+  if (SQUARE) { for (const [w,h,col] of [[SQ_ROAD[0],SQ_ROAD[1],"#f1dab0"],[SQ.park[0],SQ.park[1],"#ce8a52"]] as const) { bg.fillStyle=col; bg.fillRect(-w,-h,w*2,h*2); } bg.fillStyle="#629468"; for (const x of [-1,1]) for (const z of [-1,1]) bg.fillRect(x>0?SQ.gap:-SQ.gap-SQ.plotW, z>0?SQ.band:-SQ.band-SQ.plotD, SQ.plotW, SQ.plotD); for (const [a,b,c,d] of LAWNS) bg.fillRect(a,c,b-a,d-c); bg.fillStyle="#1f5a45"; bg.beginPath(); octagon(0.4).forEach(([x,z],i)=>i?bg.lineTo(x,z):bg.moveTo(x,z)); bg.fill(); }
   else for(const [r,col] of [[CITY.roadOut,"#f1dab0"],[CITY.kerb,"#629468"],[CITY.plaza,"#ce8a52"]] as const){
     bg.fillStyle=col; bg.beginPath(); bg.arc(0,0,r,0,Math.PI*2); bg.fill();
   }

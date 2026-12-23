@@ -14,6 +14,10 @@ import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Hour, buildDome } from "./sky.js";
 import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
+import { SQUARE, PARKED } from "../sim/square.js";
+import { Tower } from "./tower.js";
+import { Pigeons } from "./pigeons.js";
+import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, remakeBeans, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
@@ -35,7 +39,7 @@ import grainUrl from "../../../assets/viewer/public/tex/grain.png?url";
 const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/*.glb", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
-const INK = 0.02;
+const INK = 0.02, CAR_ROOM = 28;
 const MAX_BLOBS = 256, MAX_STARS = 64;
 /** how many of one kind of loot a mesh starts with room for; it GROWS when a view needs more (RB22.4b: there was a
  *  fixed 12, and the thirteenth and later were silently not drawn, though they could still be taken) */
@@ -93,6 +97,8 @@ const BEAN_FAR = 24, BEAN_NEAR = 21;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   claw?: ReturnType<typeof buildClaw>;
+  /** (RB28) the TNN clock tower, and what is on its four screens */
+  tower?: Tower; tnn?: TnnScreen; pigeons?: Pigeons;
   readonly scene = new THREE.Scene();
   /** (RB13) boards whose words change during a match (the police station's MOST WANTED): a painted card each */
   private boards = new Map<string, { mesh: THREE.Mesh; ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; text: string }>();
@@ -188,9 +194,9 @@ export class View {
   drawCars(list: { x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
     for (const m of this.cars) m.count = 0;
-    for (const car of list) {
+    for (const some of SQUARE ? [list, PARKED] : [list]) for (const car of some) { // (RB28: and the ones parked round the square)
       const m = this.cars[car.kind ?? 0];
-      if (!m || m.count >= 16 || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
+      if (!m || m.count >= CAR_ROOM || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
       m.setColorAt(m.count, this.carColour[car.colour % this.carColour.length]);
       m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
     }
@@ -383,6 +389,9 @@ export class View {
       v.textureBytes+=Math.round(2048*1024*4*4/3);
     }
 
+    // ---- (RB28) the clock tower in the middle of the square, and the park's furniture
+    if (SQUARE && MAP === "city") { await document.fonts.load("32px Bungee").catch(() => []); v.tnn = new TnnScreen(); v.tower = new Tower(v.look, v.tnn.texture); v.scene.add(v.tower.root); v.pigeons = new Pigeons(v.look.material()); v.scene.add(v.pigeons.mesh); for (const m of v.tower.cast) m.layers.enable(CAST_CITY); }
+
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
     YARD.forts.forEach((f, i) => forts.setMatrixAt(i, v.m4.makeTranslation(f.x, 0, rz(f.z))));
@@ -421,7 +430,7 @@ export class View {
           box(1.9, 0.72, len, 0, 0.66, 0, white); box(1.68, 0.6, 2.1, 0, 1.3, -0.25, new THREE.Color(0.93, 0.93, 0.93)); box(1.72, 0.4, 1.9, 0, 1.32, -0.25, glass, 0.5);
           if (kind === 1) { box(0.7, 0.24, 0.3, 0, 1.72, -0.2, new THREE.Color(1, 0.95, 0.7), 0); for (let k = 0; k < 8; k++) for (const sx of [-0.955, 0.955]) box(0.02, 0.16, 0.25, sx, 0.82, -1.75 + k * 0.5, dark, 0.5); }
         }
-        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), 16);
+        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), CAR_ROOM);
         m.frustumCulled = false; m.count = 0; m.name = "cars:" + kind;
         m.setColorAt(0, white);
         v.scene.add(m); v.cars.push(m);
@@ -651,7 +660,7 @@ export class View {
   private shadows(dt: number) {
     const list = this.cast; list.length = 0;
     for (const m of this.map.children) list.push(m);
-    list.push(this.roofs);
+    list.push(this.roofs); if (this.tower?.root.visible) for (const m of this.tower.cast) if (m.visible) list.push(m);
     for (const m of this.fortMesh) if (m) list.push(m);
     if (this.propMesh?.visible) list.push(this.propMesh);
     // (a shop's inside only shades itself, by its own windows: from further off nothing of it reaches the street)
@@ -754,7 +763,7 @@ export class View {
     this.camera.updateMatrixWorld();
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      this.stream.update(this.renderer, c, this.touring);
+      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
       for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;

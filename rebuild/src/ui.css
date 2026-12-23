@@ -440,3 +440,14 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 
 /* (RB26.2: five things to play now: a little closer together, so the card fits a small screen) */
 #card-play .mbtn { padding-top: calc(var(--u) * .34); padding-bottom: calc(var(--u) * .34); margin-top: calc(var(--u) * .5); }
+
+/* (RB28) Central Square: a merchant's speech bubble, and TNN's small banner */
+.speech { position: fixed; left: 0; top: 0; z-index: 9; max-width: 270px; padding: 7px 13px 8px; background: #fff7dc; color: #211923; border: 3px solid #211923; border-radius: 14px; box-shadow: 0 5px 0 -1px var(--who, #211923), 0 8px 0 #211923; font-weight: 900; font-size: 16px; line-height: 1.15; text-align: center; pointer-events: none; }
+.speech::after { content: ""; position: absolute; left: 50%; bottom: -19px; margin-left: -8px; border: 9px solid transparent; border-top-color: #211923; border-bottom: 0; }
+.tnn { position: fixed; left: 18px; bottom: 96px; z-index: 8; display: flex; align-items: stretch; max-width: 430px; border: 3px solid #211923; border-radius: 8px; overflow: hidden; box-shadow: 4px 4px 0 #211923; pointer-events: none; animation: tnnin .28s ease-out; }
+.tnn > b { display: grid; place-items: center; padding: 0 11px; background: #1f3fb5; color: #ffd62e; font: 400 24px "Bungee", sans-serif; transform: skewX(-6deg) scale(1.06); } .tnn.big > b { background: #c8261e; color: #fff; }
+.tnn > div { padding: 6px 12px 7px 14px; background: #f4e4bc; color: #211923; } .tnn strong { display: block; font: 400 16px/1.1 "Bungee", sans-serif; } .tnn span { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; opacity: .82; }
+.speech.hidden, .tnn.hidden { display: none; }
+@keyframes tnnin { from { transform: translateX(-40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tnn { animation: none; } }
+.shop h2.build { color: #c8351f; } .shop h2.gear { color: #c2611a; }

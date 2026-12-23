@@ -6,6 +6,12 @@
 // normals and wound backwards, flagged so the shader paints them ink.
 import * as THREE from "three";
 
+/** Two meshes with the same attributes, as one (both are thrown away). */
+export function join2(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(a.attributes)) { const A = a.getAttribute(name), B = b.getAttribute(name), arr = new Float32Array(A.array.length + B.array.length); arr.set(A.array as Float32Array, 0); arr.set(B.array as Float32Array, A.array.length); out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize)); }
+  a.dispose(); b.dispose(); out.computeBoundingSphere(); out.computeBoundingBox(); return out;
+}
 export interface AddOpts {
   color: THREE.Color;
   /** 1 = painted, 0.5 = takes the player's colour, 0 = glows at night */

@@ -108,7 +108,15 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 vec3 painted(vec3 base, float id, vec2 uv, vec3 w, float up) {
   vec3 c = base, soot = vec3(0.12, 0.09, 0.13);
   bool wall = up < 0.5;
-  if (id < 1.5) { // brick: courses and mortar, every brick a touch lighter or darker
+  if (id > 19.5) { // (RB28) brick pavers underfoot: long bricks laid in pairs, turned square to each other (a basket weave), each baked a different red
+    vec2 g = w.xz / 0.44, tile = floor(g), f = fract(g); float turn = mod(tile.x + tile.y, 2.0); if (turn > 0.5) f = f.yx;
+    float half_ = floor(f.y * 2.0), r = h21(tile * 2.0 + half_ + 0.37); vec2 e = vec2(f.x, fract(f.y * 2.0));
+    c *= 0.86 + 0.24 * r; c = mix(c, vec3(0.42, 0.2, 0.17), 0.5 * step(0.9, r)); c = mix(c, vec3(0.86, 0.5, 0.34), 0.35 * step(r, 0.12));
+    c *= 0.92 + 0.14 * vn(w.xz * 0.35);                                                        // the whole floor worn unevenly
+    c = mix(c, soot, 0.42 * max(max(step(e.x, 0.045), step(0.955, e.x)), max(step(e.y, 0.09), step(0.91, e.y))));
+    c = mix(c, soot, 0.3 * smoothstep(0.72, 0.8, vn(w.xz * 0.8 + 5.0)));                       // trodden-in dirt
+    c = mix(c, soot, 0.45 * step(abs(fract(vn(w.xz * 0.31 + 2.0) * 5.0) - 0.5), 0.012));       // a crack wandering across it
+  } else if (id < 1.5) { // brick: courses and mortar, every brick a touch lighter or darker
     float row = floor(uv.y / 0.125); vec2 q = vec2(uv.x / 0.33 + 0.5 * mod(row, 2.0), uv.y / 0.125), cell = floor(q), f = fract(q);
     float r = h21(cell);
     if (r < 0.3) c *= 1.0 - (0.1 + 0.16 * h21(cell + 7.0)); else if (r > 0.78) c = mix(c, vec3(1.0, 0.9, 0.78), 0.1 + 0.1 * h21(cell + 3.0));
@@ -267,7 +275,7 @@ void main() {
     float far = 1.0 - smoothstep(28.0, 80.0, distance(cameraPosition, vW));
     float pid = floor((1.0 - vCol.a) / 0.01 + 0.5);
     if (pid > 14.5 && pid < 18.5) { vec4 gz = glazed(pid, vCol.rgb, vUv, uNight); base = gz.rgb; lamp = gz.a; }
-    else if (pid > 18.5) base = mix(base, vec3(0.97, 0.94, 0.86), step(0.5, fract(vUv.x * 5.0))) * (1.0 - 0.5 * step(vUv.y, 0.04)); // a striped awning
+    else if (pid > 18.5 && pid < 19.5) base = mix(base, vec3(0.97, 0.94, 0.86), step(0.5, fract(vUv.x * 5.0))) * (1.0 - 0.5 * step(vUv.y, 0.04)); // a striped awning
     else base = mix(base, painted(base, pid, vUv, vW, abs(n.y)), far);
   }
 #endif
@@ -366,6 +374,11 @@ export class Look {
       this.byTeam.set(key, m);
     }
     return m;
+  }
+
+  /** (RB28) the same light on somebody else's painted sheet (the clock tower's, TNN's screens) */
+  sheet(texture: THREE.Texture): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, ...this.sun.uniforms, ...this.fog, uTeam: { value: new THREE.Color(1, 1, 1) }, uSign: { value: texture } }, vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: { SIGN: 1 } });
   }
 
   /** Day or night: the workshop's light colours, and the game's sky and fog. */
