@@ -424,3 +424,19 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 
 #crane-meter{position:fixed;z-index:35;left:50%;bottom:14%;transform:translateX(-50%);background:#222338;color:#fff4ce;border:3px solid #191421;border-radius:12px;box-shadow:0 4px 0 #111;padding:9px 18px;text-align:center;font:bold clamp(10px,1vw,16px) Nunito,sans-serif;white-space:nowrap;pointer-events:none}
 #crane-meter b{font:18px Bungee,Impact,sans-serif;color:#ffcd4c}#crane-meter i{display:block;height:7px;background:linear-gradient(90deg,#40e5aa var(--grip),#524052 var(--grip));margin:4px 0 6px;border-radius:4px}
+
+/* RB26.2: the SKY LAB's panel: a strip of cardboard along the top */
+#skylab { position: fixed; z-index: 22; top: 14px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 10px 16px 9px; color: #2a1a10; background: #d9a566; border: 4px solid #1b1420; border-radius: 10px; box-shadow: 0 5px 0 #1b1420; font: 900 14px "Nunito", sans-serif; opacity: .9; }
+#skylab.hidden { display: none; }
+#skylab.free { opacity: 1; background: #ffd35c; }
+#skylab .sl-top { display: flex; justify-content: space-between; align-items: baseline; font: 400 20px "Bungee", sans-serif; }
+#skylab input { width: 100%; height: 26px; margin: 4px 0; accent-color: #e5483a; cursor: pointer; }
+#skylab .sl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 3px 0; }
+#skylab button { cursor: pointer; padding: 4px 10px; font: 900 13px "Nunito", sans-serif; color: #2a1a10; background: #f3dfb8; border: 3px solid #1b1420; border-radius: 7px; }
+#skylab button:hover, #skylab button:focus-visible { background: #fff; }
+#skylab button.on { color: #fff; background: #e5483a; }
+#skylab .sl-help { margin: 5px 0 0; font-size: 12.5px; }
+#skylab kbd { padding: 0 5px; font: 900 12px "Nunito", sans-serif; color: #fff; background: #1b1420; border-radius: 4px; }
+
+/* (RB26.2: five things to play now: a little closer together, so the card fits a small screen) */
+#card-play .mbtn { padding-top: calc(var(--u) * .34); padding-bottom: calc(var(--u) * .34); margin-top: calc(var(--u) * .5); }

@@ -1,22 +1,22 @@
 {
-  "version": "RB26.1",
-  "title": "Golden Hour",
+  "version": "RB26.2",
+  "title": "Duck Moon",
   "notes": [
     [
-      "The sun is out",
-      "Buildings, trees, cars and bandits cast real shadows. The sun rises, crosses the city and sets with the match clock."
+      "Look up",
+      "Six very silly clouds drift over Trashington. At night the moon is a duck, and the duck is very relaxed."
     ],
     [
-      "A proper sky",
-      "Fat cartoon clouds, orange sunsets, stars and a moon. The haze over the city takes the sky's colour."
+      "New: Sky Lab",
+      "Play, then Sky Lab. Scroll to move the sun, or press T and drag the slider. Y changes how fast the day goes by."
     ],
     [
-      "Lights at night",
-      "Street lamps light up walls, pavements and people. Police cars flash red and blue. Shops stay lit inside."
+      "Smoother start",
+      "The city gets ready while you are on the menu, so your first look round shouldn't stutter."
     ],
     [
-      "Old or new? Press F4",
-      "F4 flips between the new lighting and the old look while you play. It is also in Settings, next to the graphics preset."
+      "Sun and shadows",
+      "Real shadows, sunsets and street lamps that follow the match clock. F4 flips to the old look."
     ]
   ]
 }

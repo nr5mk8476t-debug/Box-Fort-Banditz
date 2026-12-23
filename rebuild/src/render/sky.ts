@@ -3,6 +3,7 @@
 // they always agree. The hour comes from the match's own clock, so every player sees the same sky with nothing sent.
 import * as THREE from "three";
 import { CLOCK, type TimeOfDay } from "../sim/clock.js";
+import { goofTexture, moonTexture, EMBER, GOOFS, GOOF_COLS, GOOF_ROWS } from "./goofs.js";
 
 type RGB = [number, number, number];
 /** linear colours: the sun's (or moon's) light, the light from the sky and off the ground, the sky overhead and at the horizon, the glow round the sun; `night`: how far the windows and lamps are lit */
@@ -72,7 +73,7 @@ vec3 hazeToward(vec3 d) { float s = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1e-5
 const VERT = /* glsl */ `varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.0); gl_Position = p.xyww; }`;
 const FRAG = /* glsl */ `
 varying vec3 vD;
-uniform vec3 uTop, uCloud, uUnder, uMoon; uniform float uNight, uTime;
+uniform vec3 uTop, uCloud, uUnder, uMoon; uniform float uNight, uTime; uniform sampler2D uGoofs, uDuck; uniform vec2 uEmber;
 ${HAZE_GLSL}
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -111,21 +112,44 @@ void main() {
     float m = dot(d, uMoon); vec3 mx = normalize(cross(uMoon, vec3(0.0, 1.0, 0.0))), my = cross(mx, uMoon); vec2 q = vec2(dot(d, mx), dot(d, my)) / 0.062;
     float on = smoothstep(0.5, 0.95, uNight);
     c += vec3(0.30, 0.34, 0.5) * 0.7 * pow(max(m, 0.0), 60.0) * on;
-    float crater = max(smoothstep(0.27, 0.24, length(q - vec2(0.3, 0.25))), max(smoothstep(0.2, 0.17, length(q - vec2(-0.35, -0.2))), smoothstep(0.13, 0.10, length(q - vec2(0.1, -0.5)))));
-    c = mix(c, mix(vec3(1.0, 0.94, 0.76), vec3(0.80, 0.74, 0.66), crater), step(0.0, m) * smoothstep(1.0, 0.96, length(q)) * on);
+    // THE MOON IS A DUCK (render/goofs.ts), and he is not hurrying
+    if (m > 0.8 && on > 0.0) {
+      vec2 v = q * 0.062 / 0.20; // (his picture's own square)
+      for (float i = 0.0; i < 6.5; i += 1.0) { // his smoke: puffs that swell, wander and thin out
+        float t = fract(uTime * 0.085 + i / 7.0), w = h21(vec2(i, 3.0)); vec2 p = uEmber + vec2(0.10 * t + 0.10 * sin(t * 7.0 + w * 6.0) * t, 0.06 + 0.95 * t);
+        float r = 0.035 + 0.13 * t, l = length(v - p), k_ = smoothstep(r, r - 0.012, l) * (1.0 - t) * 0.75 * on;
+        c = mix(c, mix(vec3(0.42, 0.44, 0.62), vec3(0.74, 0.76, 0.88), step(0.0, dot((v - p) / r, vec2(-0.5, 0.8)))), k_);
+      }
+      if (max(abs(v.x), abs(v.y)) < 0.995) { vec4 k_ = textureLod(uDuck, v * 0.5 + 0.5, 0.0); c = mix(c, k_.rgb, k_.a * on); }
+      c += vec3(1.0, 0.34, 0.08) * on * (0.5 + 0.35 * sin(uTime * 1.9) + 0.15 * sin(uTime * 7.3)) * 0.9 * smoothstep(0.17, 0.0, length(v - uEmber));
+    }
   }
   // two rows of them, the far one low and small, drifting at their own speeds
   if (d.y > 0.0 && d.y < 0.95) {
     float az = atan(d.x, d.z) / 6.2832 + 0.5, el = asin(d.y);
     vec3 L = uNight > 0.8 ? uMoon : uDisc, right = normalize(vec3(d.z, 0.0, -d.x) + 1e-5), upw = cross(d, right);
     vec2 toward = normalize(vec2(dot(L, right), dot(L, upw)) + vec2(0.0, 0.45));
-    for (float k = 0.0; k < 2.5; k += 1.0) {
+    for (float k = 0.0; k < 2.5; k += 2.0) { // (the middle row is the silly ones, below)
       vec4 h = heap(vec2(fract(az + uTime * (0.00022 + 0.0002 * k) + 0.13 * k), el - (0.13 + 0.25 * k + 0.05 * k * k)), 13.0 - 3.0 * k, 0.15 + 0.10 * k, 17.0 + 31.0 * k);
       float on = smoothstep(0.0, 0.012, h.x); if (on <= 0.0) continue;
       float lit = smoothstep(-0.16, -0.10, dot(h.yz, toward));
       vec3 cl = mix(uUnder, uCloud, lit); cl = mix(cl, uCloud * 1.12, 0.6 * smoothstep(0.52, 0.58, dot(h.yz, toward)));
       cl += uGlow * 0.4 * pow(max(dot(d, L), 0.0), 7.0) * day;
-      c = mix(c, mix(cl, hazeToward(d), 0.45 - 0.2 * k), on * (0.94 - 0.3 * uNight));
+      c = mix(c, mix(cl, hazeToward(d), 0.45 - 0.2 * k), on * (0.94 - 0.3 * uNight) * (1.0 - smoothstep(0.90, 0.955, dot(d, uMoon)) * smoothstep(0.5, 0.9, uNight)));
+    }
+    // the silly ones: one of each, evenly round the sky, drifting with the rest and rocking a little
+    for (float k = 0.0; k < GOOFS_N - 0.5; k += 1.0) {
+      float ga = (k / GOOFS_N + uTime * 0.00034 + 0.035) * 6.2832, ge = 0.47 + 0.09 * sin(k * 2.4); vec3 gd = vec3(sin(ga) * cos(ge), sin(ge), cos(ga) * cos(ge));
+      if (dot(d, gd) < 0.955) continue;
+      vec3 gr = normalize(cross(gd, vec3(0.0, 1.0, 0.0))), gu = cross(gr, gd); float turn = 0.05 * sin(uTime * 0.22 + k * 2.0); vec2 v = vec2(dot(d, gr), dot(d, gu)) / 0.235;
+      v = vec2(v.x * cos(turn) - v.y * sin(turn), v.x * sin(turn) + v.y * cos(turn)); if (max(abs(v.x), abs(v.y)) > 1.08) continue;
+      vec2 cell = vec2(mod(k, GOOF_COLS), floor(k / GOOF_COLS)); vec4 g = textureLod(uGoofs, (cell + v / 2.2 + 0.5) / vec2(GOOF_COLS, GOOF_ROWS), 0.0);
+      float on = smoothstep(0.5, 0.535, g.r); if (on <= 0.0) continue;
+      if (uNight > 0.5) on *= 1.0 - smoothstep(0.86, 0.93, dot(gd, uMoon)) * smoothstep(0.5, 0.9, uNight); // (nobody floats in front of the duck)
+      vec2 face = g.gb * 2.0 - 1.0, tw = normalize(vec2(dot(L, gr), dot(L, gu)) + vec2(0.0, 0.45)); float f = dot(face, tw), lit = smoothstep(-0.30, -0.22, f);
+      vec3 cl = mix(uUnder, uCloud, lit); cl = mix(cl, uCloud * 1.12, 0.6 * smoothstep(0.52, 0.60, f)); cl = mix(cl, uUnder * 0.42, smoothstep(0.42, 0.60, g.a));
+      cl += uGlow * 0.4 * pow(max(dot(d, L), 0.0), 7.0) * day;
+      c = mix(c, mix(cl, hazeToward(d), 0.1), on * (0.97 - 0.25 * uNight));
     }
   }
   gl_FragColor = vec4(c, 1.0);
@@ -134,8 +158,9 @@ void main() {
 
 /** The dome: drawn after everything solid, so only the sky you can actually see is worked out. */
 export function buildDome(u: Record<string, THREE.IUniform>): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false,
-    uniforms: { uHor: u.uHor, uGlow: u.uGlow, uDisc: u.uDisc, uTop: u.uTop, uCloud: u.uCloud, uUnder: u.uUnder, uMoon: u.uMoon, uNight: u.uNight, uTime: u.uTime } }));
+  const defines = { GOOFS_N: GOOFS.length.toFixed(1), GOOF_COLS: GOOF_COLS.toFixed(1), GOOF_ROWS: GOOF_ROWS.toFixed(1) };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, defines,
+    uniforms: { uGoofs: { value: goofTexture() }, uDuck: { value: moonTexture() }, uEmber: { value: new THREE.Vector2(...EMBER) }, uHor: u.uHor, uGlow: u.uGlow, uDisc: u.uDisc, uTop: u.uTop, uCloud: u.uCloud, uUnder: u.uUnder, uMoon: u.uMoon, uNight: u.uNight, uTime: u.uTime } }));
   m.frustumCulled = false; m.renderOrder = 1; m.name = "sky";
   return m;
 }

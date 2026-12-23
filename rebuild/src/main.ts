@@ -19,6 +19,7 @@ import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
 import { timeOfDay, clockText, scavengeLeft, CLOCK } from "./sim/clock.js";
 import { hourOf } from "./render/sky.js";
+import { createSkyLab, type SkyLab } from "./skylab.js";
 import { MATCH, FORT } from "./sim/tune.js";
 import { fortFrame, inPlot, stashLayout, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
 import { STAFF, COPS } from "./sim/tune.js";
@@ -90,6 +91,8 @@ function checkClearance(eye: Eye | null) {
 }
 const view = await View.create($("view") as HTMLCanvasElement, settings.night);
 const loadMs = performance.now();
+/** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
+const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", "cop", "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
@@ -98,7 +101,14 @@ if (q.has("sun")) settings.sunlight = q.get("sun") !== "0"; // (?sun=0: the flat
 view.setSunlit(settings.sunlight);
 view.applyGraphics(settings.graphics);
 /** (RB26.1) ?hour=18.3 holds the sky at that hour (pictures) */
-const HOUR = q.has("hour") ? Number(q.get("hour")) : null;
+let HOUR = q.has("hour") ? Number(q.get("hour")) : null;
+/** (RB26.2) THE SKY LAB: a solo walk with the sun on a slider. `labMouse`: the mouse is on the panel, not looking round */
+let skyLab: SkyLab | null = null, labMouse = false;
+function freeLabMouse(on: boolean) {
+  if (!skyLab || on === labMouse) return;
+  labMouse = on; skyLab.free(on);
+  if (on) { endCharge(false); ++captureRequest; resetFreeLook(); if (locked()) document.exitPointerLock(); } else grabMouse();
+}
 addEventListener("resize", () => { view.applyGraphics(settings.graphics); view.resize(); });
 
 // ------------------------------------------------------------------------------------------------ the match
@@ -161,7 +171,7 @@ function startHosting(online: boolean): Promise<void> {
   // (RB23.0) a MATCH: six rounds for people (about 33 minutes); none in the tests unless the link asks (`?rounds=`,
   // and for a quick look `?day=`, `?dark=`, `?prep=`, `?ready=` in seconds)
   const practice = spar && !online;
-  const rounds = testing || practice ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
+  const rounds = testing || practice || (skyLab && !online) ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
   host = new HostSession({ seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
@@ -211,7 +221,7 @@ function startHosting(online: boolean): Promise<void> {
   h.accept(theirs);
   attach(mine);
   // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
-  const nBots = testing ? 3 : online ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
+  const nBots = testing ? 3 : online || skyLab ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
   for (let i = 0; i < nBots; i++) {
     const [a, b] = memoryPair();
     h.accept(b);
@@ -290,7 +300,7 @@ addEventListener("keydown",e=>{
  if(e.code==="Tab"||e.code==="Escape"){e.preventDefault();if(!e.repeat){box.hide();keys.clear();grabMouse()}}
 },true);
 function grabMouse() {
-  if(box.open)return;
+  if(box.open||labMouse)return;
   if (tour && spectate) return;
   if (TEST) return;
   if (locked() || paused) return;
@@ -311,7 +321,8 @@ function pause(on: boolean) {
   $("pause-note").textContent = mode === "solo" ? "Clock stopped. Even the getaway driver is on break." : "The game keeps running for everyone else.";
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
-canvas.addEventListener("click", () => { if (playing() && !paused && !freeLook) grabMouse(); });
+canvas.addEventListener("wheel", (e) => { if (skyLab && playing() && !paused) { e.preventDefault(); skyLab.wheel(e.deltaY); } }, { passive: false });
+canvas.addEventListener("click", () => { if (labMouse && !paused) { freeLabMouse(false); return; } if (playing() && !paused && !freeLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 let chargeAt = 0, chargeBy: "mouse" | "key" | "fist" | "" = "", stopTone: (() => void) | null = null;
@@ -360,7 +371,7 @@ canvas.addEventListener("mousedown", (e) => {
 addEventListener("mouseup", (e) => { if (e.button === 0 && (chargeBy === "mouse" || chargeBy === "fist")) endCharge(true); });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
-  if(box.open){if(locked())document.exitPointerLock();return}
+  if(box.open||labMouse){if(locked())document.exitPointerLock();return}
   if (locked()) {
     if (paused || spectate) { document.exitPointerLock(); return; }
     resetFreeLook();
@@ -422,6 +433,8 @@ addEventListener("keydown", (e) => {
     else if (!chargeBy) session.act("pocket",slot);
     return;
   }
+  if (skyLab && e.code === "KeyT") { freeLabMouse(!labMouse); return; }
+  if (skyLab && e.code === "KeyY") { skyLab.toggle(); return; }
   keys.add(e.code);
   if (e.code === "KeyE") interact();
   else if (e.code === "KeyX") salvage();
@@ -1549,6 +1562,7 @@ function frame(now: number) {
     if (n !== paSaid) { const first = paSaid < 0; paSaid = n; const [u, v] = toPlan(PLACED[RIVET_AT], session.me.x, session.me.z); if (!first && inShop(PLACED[RIVET_AT].plan, u, v)) { sfx.riff("pa", 0.8); toast(`PA: "${PA.lines[n % PA.lines.length]}"`, "#e8792a"); } }
   }
   view.lightsOff = dim;
+  if (skyLab && playing()) { if (!paused) skyLab.step(dt); HOUR = skyLab.hour; }
   if (HOUR !== null) view.setHour(HOUR); else if (CYCLE && session?.latest && !dim) view.setHour(hourOf(timeOfDay(session.latest.tick)), dt);
   if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
   dimWas = dim;
@@ -1675,7 +1689,8 @@ function begin(m: typeof mode) {
   // (A3) the menu's scene is put away: its actors, its props, its sky and its sounds
   if (menuScene) { menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
   show("hud", m !== "shot");
-  $("lp-title").textContent = spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
+  if (skyLab) { skyLab.show(true); view.sun.rush = true; }
+  $("lp-title").textContent = skyLab ? "SKY LAB" : spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
   if(testing){show("hud",false);return}
   if (m === "shot" || TEST || tour) return;
   sfx.join();
@@ -1802,13 +1817,16 @@ function menu() {
     show("loading", true);
     // (the matchmaker is on a free plan and dozes off: its first answer of the day can take most of a minute)
     const slow = setTimeout(() => { $("loading-text").textContent = "Waking up the matchmaker (the first room of the day can take a minute)..."; }, 5000);
-    try { await fn(); begin(m); }
+    view.hurry = true;
+    try { await Promise.all([fn(), warming]); begin(m); }
     catch (e) { show("loading", false); sfx.error(); say(String((e as Error)?.message ?? e).replace(/^Error: /, "") || "Couldn't connect.", true); host = null; session = null; }
     finally { clearTimeout(slow); }
   };
   const codeEl = $("joincode") as HTMLInputElement;
   $("host").onclick = go(() => startHosting(true), "host", "Folding cardboard...");
   $("spar").classList.toggle("hidden", MAP !== "city");
+  $("skylab-go").classList.toggle("hidden", MAP !== "city");
+  $("skylab-go").onclick = go(() => { if (!settings.sunlight) updateSettings({ sunlight: true }); skyLab ??= createSkyLab(() => freeLabMouse(true)); return startHosting(false); }, "solo", "Inflating the clouds...");
   $("spar").onclick = go(() => { spar = true; return startHosting(false); }, "solo", "Loading Dave's pockets...");
   $("solo").onclick = go(() => startHosting(false), "solo", "Folding cardboard...");
   $("join").onclick = () => { if (codeEl.value.trim().length < 4) { sfx.error(); say("Type the room code your friend gave you.", true); codeEl.focus(); } else void go(() => join(codeEl.value), "join", "Knocking on the fort...")(); };
@@ -1878,6 +1896,9 @@ if (TEST || SHOT) {
     /** (RB19) where a shop stands: its plan's corner in the world, and which way its u and v run */
     /** (RB26.1) the light as it is now, and what the city's shadow last cost to redraw; and change settings as the menu does */
     light: () => ({ on: view.sunlit, hour: view.hourNow.hour, night: view.hourNow.night, city: { ...view.sun.cost } }),
+    hour: (h: number | null) => { HOUR = h; if (skyLab && h !== null) skyLab.hour = h; },
+    lab: () => (skyLab ? { hour: skyLab.hour, mouse: labMouse } : null),
+    warmed: () => view.warmed,
     setting: (patch: Partial<Settings>) => updateSettings(patch),
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
     /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */

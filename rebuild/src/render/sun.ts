@@ -49,6 +49,8 @@ export class SunShadows {
   private high = new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: "varying float vY; void main() { gl_FragColor = vec4(vY, 0.0, 0.0, 1.0); }", side: THREE.DoubleSide });
   private at = new THREE.Vector3(1e9, 0, 0); private reach = 0; private dir = new THREE.Vector3(); private since = 0; private stale = true;
   private level = -1;
+  /** the sun is being swung about by hand (the SKY LAB): the city's shadows keep up every frame */
+  rush = false;
   private indoors = new Uint8Array(INSIDE * INSIDE);
   readonly indoorTex = new THREE.DataTexture(this.indoors, INSIDE, INSIDE, THREE.RedFormat, THREE.UnsignedByteType);
   /** what the last frame's shadows cost, and the last redraw of the city's */
@@ -110,7 +112,7 @@ export class SunShadows {
     if (!L?.on) return;
     this.since += dt;
     const reach = eye.y > 30 ? 230 : REACH, far = Math.hypot(eye.x - this.at.x, eye.z - this.at.z), moved = this.dir.angleTo(dir);
-    const again = this.stale || reach !== this.reach || far > SLACK * (reach / REACH) || (moved > 0.0008 && this.since > L.every);
+    const again = this.stale || reach !== this.reach || far > SLACK * (reach / REACH) || (moved > 0.0008 && (this.rush || this.since > L.every));
     const oldTarget = r.getRenderTarget(), oldBg = scene.background, oldMat = scene.overrideMaterial, oldAuto = scene.matrixWorldAutoUpdate;
     scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; scene.background = null;
     const draw = (to: THREE.WebGLRenderTarget, layer: number, mat: THREE.Material) => { scene.overrideMaterial = mat; this.cam.layers.set(layer); r.setRenderTarget(to); r.clear(); r.render(scene, this.cam); };

@@ -593,6 +593,30 @@ export class View {
     const edge = near.length > room ? near[room][0] : 60;
     for (let j = 0; j < room; j++, k++) { const e = near[j]; if (!e) { L[k].w = 0; continue; } const p = this.lamps[e[1]], w = Math.min(1, (edge - e[0]) / 5) * Math.min(1, n * 1.15); L[k].set(p.x, p.y, p.z, p.r); C[k].set(1.0 * w, 0.62 * w, 0.29 * w); }
   }
+  /**
+   * (RB26.2) GET EVERYTHING READY while the menu is up. A shop's shelf, a piece of loot, a pedestrian's coat used to be
+   * built and sent to the graphics card the moment you first looked its way, which froze the first turn on the spot for
+   * a fifth of a second. Now it is done beforehand, a few milliseconds at a time so the menu keeps moving.
+   */
+  warmed = false;
+  /** someone has pressed PLAY and is waiting: get on with it */
+  hurry = false;
+  async warm(outfits: Outfit[]) {
+    const breathe = () => new Promise<void>((r) => setTimeout(r, 0)), WARM = 5, eye = new THREE.PerspectiveCamera(), tiny = new THREE.WebGLRenderTarget(4, 4); eye.layers.set(WARM);
+    let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
+    for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); await pause(); } }
+    for (const o of outfits) for (const far of [false, true]) { beanGeometry(o, 0, far); await pause(); }
+    const all: THREE.Mesh[] = []; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
+    for (let i = 0; i < all.length; i += 6) { // (six at a time: drawn once, into a picture nobody sees, which is what sends them over)
+      const some = all.slice(i, i + 6).filter((m) => m.parent), was = some.map((m) => [m.visible, m.frustumCulled] as const); if (!some.length) continue;
+      const bg = this.scene.background, auto = this.scene.matrixWorldAutoUpdate; this.scene.background = null; this.scene.matrixWorldAutoUpdate = false;
+      for (const m of some) { m.visible = true; m.frustumCulled = false; m.layers.enable(WARM); }
+      this.renderer.setRenderTarget(tiny); this.renderer.render(this.scene, eye); this.renderer.setRenderTarget(null);
+      some.forEach((m, k) => { m.visible = was[k][0]; m.frustumCulled = was[k][1]; m.layers.disable(WARM); });
+      this.scene.background = bg; this.scene.matrixWorldAutoUpdate = auto; await pause();
+    }
+    tiny.dispose(); this.warmed = true;
+  }
   private readonly cast: THREE.Object3D[] = [];
   private shadows(dt: number) {
     const list = this.cast; list.length = 0;
