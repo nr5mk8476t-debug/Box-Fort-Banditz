@@ -2057,7 +2057,7 @@ if (TEST || SHOT) {
     dropLink: () => session?.drop(),
     perf: () => ({ ...view.perf(), jsMs, hostTickMs, loadMs }),
     pratfall: () => view.pratfall,
-    map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, buyPad: YARD.buyPad, buyKeeper: YARD.buyKeeper, tricksPad: YARD.tricksPad, tricksKeeper: YARD.tricksKeeper, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
+    map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, buyPad: YARD.buyPad, scrapPad: YARD.scrapPad, buildPad: YARD.buildPad, buyKeeper: YARD.buyKeeper, tricksPad: YARD.tricksPad, tricksKeeper: YARD.tricksKeeper, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
     /** (RB15) the BUY stall: give a player cash (through the books), open or shut the shop card */
     cash: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.cash += n; p.invRev++; host!.sim.ledger.push({ tick: host!.sim.tick, slot, rec: 900000 + host!.sim.ledger.length, kind: 0, cash: n, salvaged: false }); } },

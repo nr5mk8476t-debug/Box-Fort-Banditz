@@ -1,0 +1,29 @@
+// RB28: twelve situations on the square, the same on any build: what each draws, and how long a frame takes. The clock is driven by hand, so every run sees the same thing.
+// THIS BOX DRAWS IN SOFTWARE: the milliseconds only compare two builds measured side by side here. Draws, triangles, memory and the host's milliseconds are real.
+// Usage: BASE=http://localhost:4183 node tests/rb-square-bench.mjs <out.json> [extra query]   PART=1|6 (forts at level 1, or 6 with full stashes)
+import { chromium } from "playwright"; import { writeFileSync } from "node:fs";
+const BASE = process.env.BASE ?? "http://localhost:4183", FRAMES = Number(process.env.FRAMES ?? 50), b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+const page = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(), rows = [], bad = []; page.on("pageerror", (e) => bad.push(String(e)));
+const ev = (f, a) => page.evaluate(f, a);
+const go = async (lv) => { await page.goto(`${BASE}/?solo&test=1&map=city&square=1&clock=manual&bots=3&rounds=0&hour=10&night=0&fort=${lv}&name=B${process.argv[3] ?? ""}`); await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 160000 }); await ev(() => { window.__rb.skip(60); }); };
+const run = async (name, setup, each) => {
+  const r = await ev(async ([N, setup, each]) => {
+    const rb = window.__rb, map = rb.map(), P = Math.PI, pads = [map.sellPad, map.scrapPad, map.buildPad, map.buyPad].filter(Boolean), at = (s, x, z) => rb.place(s, x, z, 0), look = (y, p = 0) => { rb.look(y, p); rb.drive({ yaw: y, pitch: p }); }, me = rb.slot(), home = map.forts[me], face = (x, z, tx = 0, tz = 0) => look(Math.atan2(tx - x, tz - z), 0.05);
+    const F = new Function("rb", "map", "at", "look", "me", "home", "face", "pads", "P", "i", setup), E = new Function("rb", "map", "at", "look", "me", "home", "face", "pads", "P", "i", each || "");
+    rb.spectate(null); rb.botScript(0, {}); rb.botScript(1, {}); rb.botScript(2, {}); F(rb, map, at, look, me, home, face, pads, P, 0); rb.skip(20); for (let i = 0; i < 6; i++) rb.advance(1);
+    const px = new Uint8Array(4), gl = document.querySelector("canvas").getContext("webgl2"), ms = [], host = []; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); let draws = 0, tris = 0, heap = 0, last;
+    for (let i = 0; i < N; i++) { E(rb, map, at, look, me, home, face, pads, P, i); const t = performance.now(); rb.advance(1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t); last = rb.perf(); draws = Math.max(draws, last.draws); tris = Math.max(tris, last.triangles); host.push(last.hostTickMs ?? 0); heap = Math.max(heap, performance.memory.usedJSHeapSize / 1048576); if (i % 10 === 9) await new Promise((r) => setTimeout(r)); }
+    ms.sort((a, b) => a - b); const q = (k) => ms[Math.min(N - 1, Math.floor(N * k))], h = rb.held(); return { ms: +(ms.reduce((a, b) => a + b) / N).toFixed(1), p50: +q(0.5).toFixed(1), p95: +q(0.95).toFixed(1), p99: +q(0.99).toFixed(1), draws, triangles: tris, meshes: last.meshes, heapMB: Math.round(heap), gpuMB: Math.round(Object.values(h).filter((v) => typeof v === "number" && v > 1e5).reduce((a, b) => a + b, 0) / 1048576), hostMs: +(host.reduce((a, b) => a + b) / N).toFixed(3) };
+  }, [FRAMES, setup, each]); rows.push({ scene: name, ...r });
+};
+const PART = process.env.PART ?? "16", out = "const q = Math.hypot(home.x, home.z), x = home.x * 0.62, z = home.z * 0.62; at(me, x, z); face(x, z);";
+if (PART.includes("1")) { await go(1);
+  await run("1 aerial", "rb.spectate([0, 30, -44, 0, 3, 0, 62]);"); await run("2 leaving a starter fort", out); await run("4 beside the tower", "at(me, 12, -12); face(12, -12);");
+  await run("5 the busiest counter", "const p = map.sellPad; [0,1,2,3].forEach((s, k) => at(s, p.x + (k - 1.5) * 0.9, p.z)); look(P);", "if (i % 25 === 0) [0, 1, 2].forEach((k) => rb.botAct(k, 'punch'));");
+  await run("9 four fighting", "[0,1,2,3].forEach((s, k) => at(s, 12 + (k % 2) * 1.2, -2 + (k >> 1) * 1.4)); face(12, -2, 14, 0);", "if (i % 12 === 0) { rb.punch(); [0, 1, 2].forEach((k) => rb.botAct(k, 'punch')); }");
+  await run("10 loose loot and trolleys", "rb.cash(me, 2000); const p = map.buyPad; at(me, p.x, p.z); rb.act('buy', 8); rb.skip(20); at(me, 13, 4); for (let k = 0; k < 24; k++) rb.lootAt(k % 3 ? 'hands' : 'heave', 11 + (k % 6), 1 + (k >> 2) * 0.7); face(13, 4, 14, -8);", "if (i % 8 === 0) { rb.botAct(i % 3, 'grab'); rb.botAct((i + 1) % 3, 'throw', 1); }");
+  await run("12 from the square to RIVET's door and in", "at(me, 0, -30); look(P);", "const s = rb.sites().find((s) => s.id === 'rivet'), k = Math.min(1, i / 40), x = s.door[0] * k, z = -30 + (s.door[1] + 30) * k; rb.place(me, x + (k > 0.9 ? 0 : 0), z, 0); look(P);"); }
+if (PART.includes("6")) { await go(6); await ev(() => { for (const s of [0, 1, 2, 3]) window.__rb.stashGive(s, 72); window.__rb.skip(60); });
+  await run("3 leaving the biggest fort", out); await run("6 across all four forts", "rb.spectate([-37, 14, -30, 6, 3, 6, 70]);"); await run("7 the biggest forts, full stashes, from the path", "at(me, 0, -25); look(0, 0.08);");
+  await run("8 a player at every merchant", "const g = pads.length > 3 ? pads : [map.sellPad, map.buyPad]; [0,1,2,3].forEach((s) => at(s, g[s % g.length].x, g[s % g.length].z)); const p = g[me % g.length]; face(p.x, p.z);"); await run("11 night, over the square", "rb.hour(23); rb.spectate([0, 19, -31, 0, 3.4, 0, 62]);"); }
+rows.sort((a, b) => parseInt(a.scene) - parseInt(b.scene)); writeFileSync(process.argv[2], JSON.stringify(rows, null, 1)); console.table(rows); if (bad.length) console.log("ERRORS", bad.slice(0, 3)); await b.close();

@@ -34,7 +34,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  const intro=view.perf()
  const resources=()=>({...renderer.info.memory,programs:renderer.info.programs?.length??null})
  const initialResources=resources()
- root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB27.1</small><h2>The Trashington<br>Stress Test</h2><p>Seven stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and about two and a half timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
+ root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB28</small><h2>The Trashington<br>Stress Test</h2><p>Eight stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and about two and a half timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
  if(mascot)root.firstElementChild!.prepend(mascot)
  $('back241').onclick=()=>go(false)
  $('run241').onclick=()=>{

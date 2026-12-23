@@ -6,7 +6,7 @@ import { forkliftWorld } from './sim/sim.js'
 import type { HostSession } from './net/host.js'
 import type { ClientSession,RawInput } from './net/client.js'
 
-export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos','In and out of the shops']
+export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos','In and out of the shops','Round the clock tower']
 type Bot={s:ClientSession;script:Partial<RawInput>|null}
 export function route(host:HostSession,player:ClientSession,bots:Bot[]){
  const sim=host.sim, clients=[player,...bots.map(b=>b.s)]
@@ -45,7 +45,7 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
    player.stash=stash
    lastStash=++player.stashRev
   }
-  const i=Math.min(6,Math.floor(seconds/20)), t=seconds-20*i
+  const i=Math.min(stops.length-1,Math.floor(seconds/20)), t=seconds-20*i
   let camera:number[]|null=null, yaw=0,pitch=-.08
   const input:Partial<RawInput>={}
   if(i===0){
@@ -103,6 +103,15 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
    const k=Math.min(four.length-1,Math.floor(t/5)),s=four[k],away=65-(t%5)*13
    const door=toWorld(s,s.plan.doors[0].at,-1.5-away),into=toWorld(s,s.plan.doors[0].at,4)
    camera=[door[0],1.8+away*.42,door[1],into[0],1.4,into[1],78]
+  }else if(i===7){
+   // (RB28) THE SQUARE AT EYE LEVEL: a bandit at every merchant, you walk right round the tower between them, then look out over
+   // the forts of loot
+   const pads=[YARD.sellPad,YARD.scrapPad??YARD.sellPad,YARD.buildPad??YARD.sellPad,YARD.buyPad??YARD.sellPad]
+   once('counters',()=>{pads.forEach((p,j)=>{if(j)warp(j,p.x,p.z,Math.atan2(-p.x,-p.z))});bots.forEach(b=>b.script={mz:0});warp(0,3,12,0)})
+   const a=t/14*Math.PI*2,x=Math.sin(a)*13,z=Math.cos(a)*13
+   if(t<14)camera=[x,1.6,z,Math.sin(a+.7)*4,3.4,Math.cos(a+.7)*4,90]
+   else camera=[Math.sin(t)*3+9,1.6,-22+(t-14)*1.5,-6,4,4,90]
+   const r=Math.floor(t/1.5);once('poke'+r,()=>{const j=1+r%3;if(r%2)clients[j].punch(t);else hand(j,'power_drill',t)})
   }else{
    const k=Math.floor(t/5),beat=t%5
    once('brawl'+k,()=>{
