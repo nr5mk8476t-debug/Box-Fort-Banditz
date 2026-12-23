@@ -8,16 +8,18 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
-import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS } from "./world.js";
+import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
 import { fortParts, FORT_MAX } from "../sim/forts.js";
 import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Hour, buildDome } from "./sky.js";
 import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
 import { YARD_POOLS } from "../sim/scene.js";
-import { Bean, beanGeometry, type Outfit, type Pose } from "./bean.js";
+import { Bean, beanGeometry, remakeBeans, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk, withInkHalo, trs } from "./geo.js";
+import { Geo, withInk, withInkHalo, trs, seal } from "./geo.js";
+import { Streamer } from "./stream.js";
+import { meter, type Held } from "./meter.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
 import { specials } from "../sim/stockroll.js";
@@ -41,7 +43,9 @@ const LOOT_ROOM = 8, BOX_ROOM = 32;
 /** An instanced loot mesh with room for `room` things. Given the one it replaces, it carries over what that one was showing. */
 function lootMesh(geo: THREE.BufferGeometry, mat: THREE.Material, room: number, name: string, old?: THREE.InstancedMesh): THREE.InstancedMesh {
   const was = old ? { rare: geo.getAttribute("aRare"), fx: geo.getAttribute("aFx") } : null;
-  if (old) geo.dispose(); // (its buffers are sent again, at the new size)
+  if (old) { const next = new THREE.BufferGeometry(); // (the model itself is already on the graphics card and stays there: only the per-thing numbers are sent again, at the new size)
+    for (const name of Object.keys(geo.attributes)) if (name !== "aRare" && name !== "aFx") { next.setAttribute(name, geo.getAttribute(name)); geo.deleteAttribute(name); }
+    next.boundingBox = geo.boundingBox; next.boundingSphere = geo.boundingSphere; next.userData = geo.userData; geo.dispose(); geo = next; }
   const rare = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4), fx = new THREE.InstancedBufferAttribute(new Float32Array(room), 1);
   if (was) { (rare.array as Float32Array).set(was.rare.array as Float32Array); (fx.array as Float32Array).set(was.fx.array as Float32Array); }
   geo.setAttribute("aRare", rare); geo.setAttribute("aFx", fx);
@@ -68,7 +72,7 @@ export interface Eye { x: number; y: number; z: number; yaw: number; pitch: numb
   sprint?: boolean; sliding?: boolean; charge?: number }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
-export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
+export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; held: Held; insides: number; insideMB: number; streamMs: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
   /** (RB26.1) drawn on top of the above for the moving shadows each frame; and the last redraw of the city's own (not every frame) */
   shadowDraws: number; shadowTriangles: number; cityShadow: { cityDraws: number; cityTriangles: number; cityTimes: number } }
 
@@ -139,7 +143,7 @@ export class View {
       this.scene.remove(this.propMesh); this.propMesh.geometry.dispose();
     }
     this.removed = new Set(ids);
-    const built = buildLoose(intact,this.signRect);
+    const built = buildLoose(intact,this.signRect); // (small, and remade when something is smashed: not sealed)
     built.signs.dispose();
     this.propMesh = new THREE.Mesh(built.geo,this.look.material()); this.propMesh.layers.enable(CAST_CITY); this.sun.changed();
     this.propMesh.visible = !!intact.length;
@@ -151,7 +155,7 @@ export class View {
   private cones!: THREE.Mesh;
   /** the shops' roofs and upper floors (hidden for the top-down plan pictures) */
   private bowling?: THREE.Mesh;
-  private roofs!: THREE.Mesh;
+  private roofs!: THREE.Group;
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
   private hands!: Hands;
@@ -164,7 +168,7 @@ export class View {
   private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; size: number; c: THREE.Color }[] = [];
   /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
   /** one instanced mesh a kind of loot, made the first time one is DRAWN (null = not made yet, or it has no model and is a box) */
-  private loot: ({ mesh: THREE.InstancedMesh; n: number } | null)[] = [];
+  private loot: ({ mesh: THREE.InstancedMesh; n: number; halo?: boolean } | null)[] = [];
   /** each kind's model, waiting to be given its outline and made a mesh (`false` = it has none: a box) */
   private lootSrc: ((() => THREE.BufferGeometry) | false)[] = [];
   private lootMat!: THREE.Material;
@@ -305,10 +309,28 @@ export class View {
   private constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.held = meter(this.renderer.getContext() as WebGL2RenderingContext);
+    canvas.addEventListener("webglcontextrestored", () => this.restore());
   }
 
-  static async create(canvas: HTMLCanvasElement, night: boolean): Promise<View> {
-    const v = new View(canvas);
+  /** (RB27.1) the shops' insides, loaded as you come near; and what the graphics card is holding */
+  stream!: Streamer; readonly held: Held;
+  /** the camera is only touring (the menu): never stop the picture to finish loading something */
+  touring = false;
+  private streaming = true;
+  /** how to make each sealed mesh again, if the graphics card is lost: [the one in use, a new one like it] */
+  private remakes: (() => [THREE.BufferGeometry, THREE.BufferGeometry][])[] = [];
+  private restore() {
+    this.stream.clear();
+    const swap = ([old, fresh]: [THREE.BufferGeometry, THREE.BufferGeometry]) => { seal(fresh); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); };
+    for (const f of this.remakes) f().forEach(swap);
+    this.loot.forEach((l, kind) => { const src = this.lootSrc[kind]; if (l && src) swap([l.mesh.geometry, src()]); });
+    this.fortShown.forEach((level, slot) => { if (level) { this.fortShown[slot] = 0; this.setFort(slot, level); } });
+    remakeBeans(); this.repaintSigns(); this.sun.changed();
+  }
+  private repaintSigns = () => {};
+  static async create(canvas: HTMLCanvasElement, night: boolean, streaming = true): Promise<View> {
+    const v = new View(canvas); v.streaming = streaming;
     const t0 = performance.now();
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
@@ -327,26 +349,33 @@ export class View {
     const fortWords: Part[] = MAP === "city" && YARD.forts[0] ? Array.from({ length: FORT_MAX }, (_, i) => fortParts(i + 1, 0, YARD.forts[0])).flat() : [];
     const specs: SignSpec[] = [...ALL_PARTS, ...fortWords].filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
     const signs = paintSigns(specs);
-    v.textureBytes = Math.round((grain.image.width * grain.image.height + 2048 * 2048) * 4 * 1.33);
+    v.textureBytes = Math.round((grain.image.width * grain.image.height + 4096 * signs.height) * 4 * 1.33);
+    v.repaintSigns = () => { const again = paintSigns(specs).texture; signs.texture.source = again.source; signs.texture.needsUpdate = true; };
     v.look = new Look(grain, signs.texture, v.sun); v.sun.setLevel(v.quality);
     v.signRect = (p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01];
     const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
+    const stat = [...yard.chunks, yard.signs, ...yard.roof, yard.far];
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
     mapGroup.name = "map";
-    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; m.userData.loft = yard.lofts[i]; mapGroup.add(m); });
+    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; mapGroup.add(m); });
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.signMesh = signMesh;
-    v.roofs = new THREE.Mesh(yard.roof, v.look.material());
+    v.roofs = new THREE.Group(); for (const g of yard.roof) v.roofs.add(new THREE.Mesh(g, v.look.material()));
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
     farMesh.name = "skyline";
     const arcade=PLACED.find(s=>s.plan.id==="bearly");
     if(arcade) v.claw=buildClaw(v.scene,arcade,v.look.material());
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
-    for (const m of [...mapGroup.children, v.roofs]) m.layers.enable(CAST_CITY);
+    v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return [...y.chunks, y.signs, ...y.roof, y.far].map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
+    stat.forEach(seal);
+    // (RB27.1) the shops' insides come and go: stream.ts
+    v.stream = new Streamer(yard.insides, mapGroup, v.look.material(), (room) => PLACED[room].plan.name, (meshes, near) => { for (const m of meshes) m.layers.enable(CAST_CITY); if (near < 26) v.sun.changed(); });
+    v.stream.enabled = v.streaming;
+    for (const m of [...mapGroup.children, ...v.roofs.children]) m.layers.enable(CAST_CITY);
     const alley=PLACED.find(s=>s.plan.id==="bowl");
     if(alley) {
       await document.fonts.load("32px Bungee").catch(()=>[]);
@@ -493,7 +522,7 @@ export class View {
       if (!model) { v.lootSrc.push(false); return; }
       v.lootModels++;
       // (RB22.4b: its outline, halo and mesh are made when one is first drawn, not for every kind a shelf MIGHT roll)
-      v.lootSrc.push(() => { const marks = models[i] ? null : procMarks(k.id), inked = withInkHalo(model, INK); return marks ? join(inked, marks) : inked; });
+      v.lootSrc.push(() => { const marks = models[i] ? null : procMarks(k.id), inked = withInkHalo(model, INK); const g = seal(marks ? join(inked, marks) : inked); if (marks) g.userData.marks = 1; return g; });
     });
 
     // ---- night pools, and what the shop staff can see (test dressing for the blockout: V hides it)
@@ -552,6 +581,7 @@ export class View {
     const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
     mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
     mesh.layers.enable(CAST_CITY);
+    seal(built.geo); seal(built.signs);
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
   }
@@ -626,7 +656,7 @@ export class View {
     if (this.propMesh?.visible) list.push(this.propMesh);
     // (a shop's inside only shades itself, by its own windows: from further off nothing of it reaches the street)
     const c = this.camera.position;
-    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !o.userData.reach || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55));
+    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !(o.userData.reach || o.userData.inside) || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55));
   }
   setNight(on: boolean, dusk = false) {
     if (this.sunlit) {
@@ -724,7 +754,8 @@ export class View {
     this.camera.updateMatrixWorld();
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!; m.visible = (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2 && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.loft || this.roofs.visible); } }
+      this.stream.update(this.renderer, c, this.touring);
+      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;
       if(!g.boundingSphere)g.computeBoundingSphere();
@@ -773,7 +804,7 @@ export class View {
     for (let i = 0; i < extras.length; i++) place(extras[i].key ?? 100 + i, extras[i]);
     for (const [key, c] of this.chars) if (!seen.has(key)) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); }
     // ---- loot
-    for (const l of this.loot) if (l) l.n = 0;
+    for (const l of this.loot) if (l) { l.n = 0; l.halo = false; }
     let nBox = 0;
     for (const it of items) {
       if (it.hidden) continue;
@@ -822,11 +853,12 @@ export class View {
         const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);
         const aimed = it.id === this.aimed, fade = it.inMyHands || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
         const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade), shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
-        R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
+        if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
       if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(1, 1, 1)));
       else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0], k.size[1], k.size[2]))); }
     }
-    for (const l of this.loot) if (l) { l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
+    // (RB27.1: the halo's shell is the last third of each model. When every one of a kind is too far off to have a halo it was still sent through, to be thrown away)
+    for (const l of this.loot) if (l) { const all = l.mesh.geometry.getAttribute("ink").count, marks = (l.mesh.geometry.userData.marks as number) ?? 0; l.mesh.geometry.setDrawRange(0, l.halo || marks ? Infinity : (all / 3) * 2); l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
     this.boxes.count = nBox; this.boxes.visible = nBox > 0; this.boxes.instanceMatrix.needsUpdate = true;
     if (this.boxes.instanceColor) this.boxes.instanceColor.needsUpdate = true;
     // ---- impact stars
@@ -901,6 +933,7 @@ export class View {
       draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: this.textureBytes / 1048576,
       shadowDraws: this.sunlit ? this.sun.cost.draws : 0, shadowTriangles: this.sunlit ? this.sun.cost.triangles : 0, cityShadow: { ...this.sun.cost },
+      held: { buffers: this.held.buffers / 1048576, pictures: this.held.pictures / 1048576, surfaces: this.held.surfaces / 1048576 }, insides: this.stream.loaded, insideMB: this.stream.bytes / 1048576, streamMs: this.stream.frameMs,
       yardTris: this.yardTris, charTris, assetLoadMs: this.loadMs, buildMs: this.buildMs, lootModels: this.lootModels,
     };
   }

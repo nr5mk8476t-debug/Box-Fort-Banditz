@@ -7,7 +7,7 @@
 import { extension } from "./haymaker.js";
 import { SLING } from "../sim/claw.js";
 import * as THREE from "three";
-import { trs, withInk } from "./geo.js";
+import { trs, withInk, seal } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
 export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker;
@@ -246,9 +246,13 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   inked.dispose(); fg.dispose();
   out.computeBoundingSphere(); out.computeBoundingBox();
   out.userData.triangles = out.getAttribute("position").count / 3;
-  cache.set(cacheKey, out);
+  makers.set(cacheKey, () => { cache.delete(cacheKey); return beanGeometry(outfit, gear, far); });
+  cache.set(cacheKey, seal(out));
   return out;
 }
+const makers = new Map<string, () => THREE.BufferGeometry>();
+/** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
+export function remakeBeans() { for (const [key, old] of [...cache]) { const fresh = makers.get(key)!(); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); cache.set(key, old); } }
 
 export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood }
 /** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */

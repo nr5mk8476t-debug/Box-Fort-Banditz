@@ -1,22 +1,22 @@
 {
-  "version": "RB27.0",
-  "title": "Central Square (grey-box)",
+  "version": "RB27.1",
+  "title": "Room to grow (shops load as you go)",
   "notes": [
     [
-      "Walk the new square",
-      "Play Solo starts you at your fort. Everything is plain shapes at its true size, so you can judge the layout."
+      "Shops load as you come near",
+      "Their insides are built just before you can see them and put away once you're well clear. Your loot, the staff and the lights stay as you left them."
     ],
     [
-      "Try every fort size",
-      "Press L to step all four forts from level 1 to the Mayor's Mansion."
+      "Less than half the memory",
+      "The browser was keeping a second copy of the whole city. It doesn't any more, and nothing looks different."
     ],
     [
-      "What works",
-      "Penny Pincher buys your loot and Big Backpack Barry sells gear. The other six merchants are shapes for now."
+      "A longer stress test",
+      "It now ends with a bandit in each of four shops and records every shop loading and unloading. Copy the result and send it over."
     ],
     [
-      "See it at night",
-      "Use Play, then Sky Lab, to slide the sun over the square."
+      "Central Square is still a rough layout",
+      "It is plain shapes at true size. Press L to step the forts through their levels."
     ]
   ]
 }

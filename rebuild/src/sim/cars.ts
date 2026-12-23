@@ -118,15 +118,17 @@ export class Traffic {
   }
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
   decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean) {
+    // (RB27.1: where every car is, worked out once: it was done again for every PAIR of cars, most of what the host's whole step cost)
+    for (let i = 0; i < CAR_COUNT; i++) this.at(i, tick, NOW[i]);
     for (let i = 0; i < CAR_COUNT; i++) {
-      const here = this.at(i,tick,TMP_CAR);
+      const here = NOW[i];
       let go = redAhead(here.x,here.z,here.yaw,tick) ? 0 : 1;
       // Routes overlap on the ring and roundabout. Queue behind a slower
       // vehicle even when it came from a different avenue.
       const fx0=Math.sin(here.yaw),fz0=Math.cos(here.yaw);
       for(let j=0;go && j<CAR_COUNT;j++){
         if(i===j || FLEET[i].route===FLEET[j].route) continue;
-        const other=this.at(j,tick,OTHER),dx=other.x-here.x,dz=other.z-here.z;
+        const other=NOW[j],dx=other.x-here.x,dz=other.z-here.z;
         const ahead=dx*fx0+dz*fz0;
         if(ahead>.1 && ahead<6.8 && Math.abs(dx*fz0-dz*fx0)<1.85 && Math.cos(other.yaw-here.yaw)>.75) go=0;
       }
@@ -152,7 +154,7 @@ export class Traffic {
   /** (a player's machine) the host's word on some cars */
   hear(list: number[][]) { for (const [i, go, behind, v] of list) if (i >= 0 && i < CAR_COUNT) { this.go[i] = go ? 1 : 0; this.behind[i] = behind; this.v[i] = v; } }
 }
-const OTHER: CarAt = { x:0,z:0,yaw:0,colour:0 };
+const NOW: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 const TMP_CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
 // ---- THE POLICE CARS' BEATS (RB16): each patrols one loop like the traffic does, so on patrol it costs nothing to send.
 const BEATS: Route[] = [];

@@ -29,7 +29,9 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | RB26.1 | The citywide WANTED item | then |
 | RB26.2 | Random events (one or two a round) | then |
 | RB26.3 | Aura and bought challenges | then |
-| RB27 | The mayoral campaign and the win | then |
+| **RB27.0** | Central Square, a walkable grey-box (its own branch; `RB27-central-square.md`) | waiting on Blake's walk |
+| **RB27.1** | Interior streaming and memory (`RB27.1-room-to-grow.md`) | done, on the same branch |
+| later | The mayoral campaign and the win | then |
 | RB28 | More city and businesses | last |
 
 ## His answers (2026-12-18)

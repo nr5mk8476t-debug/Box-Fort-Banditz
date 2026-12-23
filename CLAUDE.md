@@ -500,6 +500,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   is a grey-box in `rebuild/src/sim/square.ts` behind `SQUARE` (`?square=1`, `BFB_SQUARE=1`, `window.BFB_SQUARE`); no detail until he
   approves the layout. `test/square.test.ts`; `node tests/rb-square-shots.mjs <dir>`; `tools/play-page.mjs <out> --square` packs his preview.
 
+- **RB27.1 (done, same branch): INTERIOR STREAMING.** Read `docs/rebuild/RB27.1-room-to-grow.md`. `render/stream.ts` (`Streamer`, `STREAM`): shops'
+  insides are built in time slices before they can be seen and dropped when you're clear; drawing only, never the simulation. Static meshes are
+  `seal`ed (`geo.ts`): their arrays are dropped after upload, so don't read or grow them, and give `View.restore` a way to make them again.
+  Budgets: heap 400 MB (Blake), `gpuMB` 512, 250 draws, 700k triangles; `ALLOW` in `budget.ts` per place (checked by `test/stream.test.ts`: measure a
+  new shop there BEFORE dressing it). `node tests/rb-stream.mjs`, `rb-stream-net.mjs` (needs the server), `rb-same-look.mjs` + `.py` (pixels, two builds),
+  `rb-memory.mjs`, `rb-stress.mjs`, `rb-soak.mjs` (half an hour); `BFB_MAP=city BFB_SQUARE=1 npx tsx tools/host-bench.ts`. `?stream=0` = everything
+  always loaded. Cloudflare builds every branch: `https://<branch, / as ->.box-fort-banditz.pages.dev/v2/` (no merge to `main` needed).
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

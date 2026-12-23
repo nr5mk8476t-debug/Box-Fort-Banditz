@@ -212,7 +212,10 @@ export class Staff {
     return true;
   }
 
+  /** (RB27.1) at most two routes are worked out in one step, whoever is asking: a shop full of angry staff all planning at once was a 21 ms step */
+  private plans = 0;
   step(h: StaffHost) {
+    this.plans = 2;
     for (const st of this.list) {
       const room = this.rooms[st.shop];
       if (st.mode === StaffMode.Post) {
@@ -252,9 +255,10 @@ export class Staff {
           this.quiet[st.shop][p!.slot] = h.tick + Math.round(STAFF.calm * 60);
           continue;
         }
-        if (--st.repath <= 0 || st.ri >= st.route.length) { st.repath = STAFF.repathEvery; if (!this.plan(st, p!.move.x, p!.move.z)) st.route = [[p!.move.x, p!.move.z]]; }
+        if ((--st.repath <= 0 || st.ri >= st.route.length) && this.plans-- > 0) { st.repath = STAFF.repathEvery; if (!this.plan(st, p!.move.x, p!.move.z)) st.route = [[p!.move.x, p!.move.z]]; }
         this.follow(h, st, saw ? STAFF.sawSpeed : this.rooms[st.shop].s.plan.id==="bearly" ? STAFF.speed*1.35 : STAFF.speed);
       } else { // on the way back to their post
+        if (!st.route.length && this.plans-- <= 0) continue; // (their turn comes in a step or two)
         if (!st.route.length && !this.plan(st, st.homeX, st.homeZ)) st.route = [[st.homeX, st.homeZ]];
         if (this.follow(h, st, STAFF.walk)) { st.mode = StaffMode.Post; st.x = st.homeX; st.z = st.homeZ; st.yaw = st.homeYaw; st.route = []; st.moved = h.tick; }
       }

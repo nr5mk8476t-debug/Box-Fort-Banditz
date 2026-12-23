@@ -9,7 +9,7 @@ import { DRESS_PARTS, IDENTITY } from "./dress.js";
 
 /** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
 export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
-import { Geo, hash3, trs, withInk } from "./geo.js";
+import { Geo, hash3, trs, withInk, tileSteps } from "./geo.js";
 
 /** Two geometries with the same attributes, as one. */
 export function join(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -83,20 +83,30 @@ function prismGeometry(poly: [number, number][], cx: number, cz: number, h: numb
 
 /** how near (m, to its edge) you must be before a shop's INSIDE is drawn: its stock, fittings and floor (RB7) */
 export const INSIDE_REACH = 34;
-export function buildYard(signRect: (p: Part) => [number, number, number, number], parts: Part[] = ALL_PARTS): { chunks: THREE.BufferGeometry[]; reach: number[]; lofts: boolean[]; signs: THREE.BufferGeometry; roof: THREE.BufferGeometry; far: THREE.BufferGeometry } {
-  // each shop's inside floor, as a box on the map: what stands in it (below the ceiling, and not its walls) is that shop's own mesh
-  const rooms = PLACED.map((s) => { const [ax, az] = toWorld(s, 0.02, 0.02), [bx, bz] = toWorld(s, s.plan.W - 0.02, s.plan.D - 0.02); return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; });
-  const signs = new Geo(), roof = new Geo(), far = new Geo();
-  // the map's own pieces, by the square they stand in: [outlined things, flat ground]
-  const cells = new Map<string, [Geo, Geo, Geo]>();
-  let main = new Geo(), ground = new Geo(), bold = new Geo();
+/** (RB27.1) and what stands in a shop's display windows, which is always loaded: that is what the windows are FOR */
+export const SHOW_REACH = 62;
+/** about how wide (m) one area of a big shop's inside is */
+const AREA = 11;
+/** how deep (m) behind the glass counts as the window display */
+const SHOW_DEPTH = 1.5;
+type SignRect = (p: Part) => [number, number, number, number];
+/** each shop's inside floor, as a box on the map, and how far into the shop a spot is (for its window displays) */
+const ROOMS = () => PLACED.map((s) => { const [ax, az] = toWorld(s, 0.02, 0.02), [bx, bz] = toWorld(s, s.plan.W - 0.02, s.plan.D - 0.02), [ox, oz] = toWorld(s, 0, 0), [vx, vz] = toWorld(s, 0, 1);
+  return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz), windows: !!s.plan.windows?.length, deep: (x: number, z: number) => (x - ox) * (vx - ox) + (z - oz) * (vz - oz) }; });
+/** which mesh a part belongs to: `shop3`, `loft3` (its mezzanine), `show3` (its window display), or a square of the map */
+function cellOf(p: Part, rooms: ReturnType<typeof ROOMS>): string {
+  const loft = p.layer === "loft", room = !loft && (p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2) ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && !(p.flat && (p.x - p.w / 2 < r.x0 - 0.6 || p.x + p.w / 2 > r.x1 + 0.6 || p.z - p.d / 2 < r.z0 - 0.6 || p.z + p.d / 2 > r.z1 + 0.6))); // (RB26.1: a whole block's pavement whose middle happens to be in the shop is NOT the shop's: it vanished with the inside, and you saw the sky through the ground)
+  if (room < 0) return `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`;
+  return `${loft ? "loft" : rooms[room].windows && !p.flat && Math.max(p.w, p.d) < 4 && rooms[room].deep(p.x, p.z) < SHOW_DEPTH ? "show" : "shop"}${room}`;
+}
+interface Bins { main: Geo; ground: Geo; bold: Geo; roof: Geo; far: Geo; signs: Geo }
+/** what turns one part into triangles, in the right one of these heaps */
+function painter(signRect: SignRect) {
   const col = new THREE.Color();
   const cube=new THREE.BoxGeometry().toNonIndexed(), scale=new THREE.Vector3();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), plane = new THREE.PlaneGeometry(1, 1);
-  parts.forEach((p: Part, idx: number) => {
+  return (p: Part, idx: number, { main, ground, bold, roof, far, signs }: Bins) => {
     if (p.hidden) return;
-    { const loft = p.layer === "loft", room = !loft && (p.layer || p.mat.startsWith("wall") || p.y > WALL_H - 0.2) ? -1 : rooms.findIndex((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && !(p.flat && (p.x - p.w / 2 < r.x0 - 0.6 || p.x + p.w / 2 > r.x1 + 0.6 || p.z - p.d / 2 < r.z0 - 0.6 || p.z + p.d / 2 > r.z1 + 0.6))); // (RB26.1: a whole block's pavement whose middle happens to be in the shop is NOT the shop's: it vanished with the inside, and you saw the sky through the ground)
-      const key = room >= 0 ? `${loft ? "loft" : "shop"}${room}` : `${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [new Geo(), new Geo(), new Geo()])); main = c[0]; ground = c[1]; bold = c[2]; }
     // which mesh it goes in: the far skyline, the roofs (hidden for plan views), or the map; and with an outline or not
     const geo = p.layer === "far" ? far : p.layer === "roof" ? roof : p.noInk ? ground : p.bold ? bold : main;
     const h = (s: number) => hash3(p.x, p.y, p.z, idx * 7 + s);
@@ -150,27 +160,60 @@ export function buildYard(signRect: (p: Part) => [number, number, number, number
       return;
     }
     (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "cyl" });
+  };
+}
+/** (RB27.1) One shop's inside, not built yet: which of the map's parts it is, and how to build it a bit at a time. */
+export interface Inside { key: string; room: number; loft: boolean; x: number; z: number; r: number; parts: number; steps: () => Generator<void, THREE.BufferGeometry[]> }
+export interface Yard { chunks: THREE.BufferGeometry[]; reach: number[]; signs: THREE.BufferGeometry; /** the roofs and upper floors, by blocks of the city */ roof: THREE.BufferGeometry[]; far: THREE.BufferGeometry; insides: Inside[] }
+/** The map as meshes. `whole` = every shop's inside too, straight away (a fort, a handful of props); otherwise they come back as `insides`, to be streamed. */
+export function buildYard(signRect: SignRect, parts: Part[] = ALL_PARTS, whole = false): Yard {
+  const rooms = ROOMS(), put = painter(signRect), signs = new Geo(), roofs = new Map<string, Geo>(), far = new Geo();
+  const over = (p: Part): Geo => { const k = `${Math.floor(p.x / 70)},${Math.floor(p.z / 70)}`; let g = roofs.get(k); if (!g) roofs.set(k, (g = new Geo())); return g; };
+  // the map's own pieces, by the square they stand in: [outlined things, flat ground, heavy-lined things]
+  const cells = new Map<string, Bins>(), later = new Map<string, number[]>();
+  parts.forEach((p, idx) => {
+    if (p.hidden) return;
+    const key = cellOf(p, rooms);
+    if (!whole && p.shape !== "sign" && (key.startsWith("shop") || key.startsWith("loft"))) { const l = later.get(key); if (l) l.push(idx); else later.set(key, [idx]); return; }
+    let c = cells.get(key); if (!c) cells.set(key, (c = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: far, far, signs }));
+    if (p.layer === "roof") c.roof = over(p);
+    put(p, idx, c);
   });
-  cube.dispose(); hex.dispose(); cyl.dispose(); cone.dispose(); ball.dispose(); plane.dispose();
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
   // (RB17: and the big shapes get a HEAVY one: about twice as thick)
   const keys=[...cells.keys()];
   const chunks = keys.map(key => {
-    const [m,g,b]=cells.get(key)!;
+    const { main: m, ground: g, bold: b } = cells.get(key)!;
     // Drop the growable JS buffers as each chunk becomes typed vertex data.
     cells.delete(key);
     const thin = join(withInk(m.build(), INK), g.build()), heavy = b.build(); return heavy.getAttribute("position").count ? join(thin, withInk(heavy, INK_BOLD)) : thin; });
-  const reach = keys.map((k) => (k.startsWith("shop") || k.startsWith("loft") ? INSIDE_REACH : 0));
-  const lofts = keys.map((k) => k.startsWith("loft"));
-  return { chunks, reach, lofts, signs: signs.build(), roof: withInk(roof.build(), INK), far: far.build() };
+  const reach = keys.map((k) => (k.startsWith("show") ? SHOW_REACH : k.startsWith("shop") || k.startsWith("loft") ? INSIDE_REACH : 0));
+  const insides = [...later].map(([key, ids]): Inside => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const i of ids) { const p = parts[i], w = p.ry || p.rx || p.rz ? Math.max(p.w, p.h, p.d) : 0; [[p.x, w || p.w], [p.y, w || p.h], [p.z, w || p.d]].forEach(([c, s], k) => { lo[k] = Math.min(lo[k], c - s / 2); hi[k] = Math.max(hi[k], c + s / 2); }); }
+    return { key, room: +key.slice(4), loft: key.startsWith("loft"), x: (lo[0] + hi[0]) / 2, z: (lo[2] + hi[2]) / 2, r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, parts: ids.length,
+      steps: function* () {
+        // (a big shop is cut into areas, each its own mesh, so the half of it behind you isn't drawn: nothing looks different)
+        const big = ids.length > 1000, nx = big ? Math.max(1, Math.round((hi[0] - lo[0]) / AREA)) : 1, nz = big ? Math.max(1, Math.round((hi[2] - lo[2]) / AREA)) : 1, areas = new Map<number, number[]>(), out: THREE.BufferGeometry[] = [];
+        const cut = (v: number, k: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor(((v - lo[k]) / (hi[k] - lo[k])) * n)));
+        for (const i of ids) { const a = cut(parts[i].z, 2, nz) * nx + cut(parts[i].x, 0, nx), l = areas.get(a); if (l) l.push(i); else areas.set(a, [i]); }
+        for (const l of areas.values()) {
+          const c: Bins = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: far, far, signs }; // (nothing in a shop is roof or skyline)
+          for (const i of l) { put(parts[i], i, c); yield; }
+          out.push(...yield* tileSteps([[c.main, INK], [c.ground, 0], [c.bold, INK_BOLD]]));
+        }
+        return out;
+      } };
+  });
+  return { chunks, reach, signs: signs.build(), roof: [...roofs.values()].filter((g) => g.triangles).map((g) => withInk(g.build(), INK)), far: far.build(), insides };
 }
 
 /** (RB23.1) a handful of parts as ONE outlined mesh and its signs: something that changes in a match (a fort's level) */
 export function buildLoose(parts: Part[], signRect: (p: Part) => [number, number, number, number]): { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
-  const y = buildYard(signRect, parts);
+  const y = buildYard(signRect, parts, true);
   let geo = y.chunks[0] ?? new THREE.BufferGeometry();
   for (let i = 1; i < y.chunks.length; i++) { const g = join(geo, y.chunks[i]); geo.dispose(); y.chunks[i].dispose(); geo = g; }
-  y.roof.dispose(); y.far.dispose();
+  for (const g of y.roof) g.dispose(); y.far.dispose();
   return { geo, signs: y.signs };
 }
 

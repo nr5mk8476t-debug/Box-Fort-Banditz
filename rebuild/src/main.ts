@@ -90,7 +90,7 @@ function checkClearance(eye: Eye | null) {
       view.proximity = Math.max(view.proximity, Math.min(1, (1.4 - d) / 0.88));
   }
 }
-const view = await View.create($("view") as HTMLCanvasElement, settings.night);
+const view = await View.create($("view") as HTMLCanvasElement, settings.night, q.get("stream") !== "0");
 const loadMs = performance.now();
 /** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
 const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", "cop", "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
@@ -1042,7 +1042,9 @@ function hud(now: number) {
       `js     ${jsMs.toFixed(2)} ms a frame (sim + pose + draw calls)\n` +
       `meshes ${p.meshes} / ${BUDGET.meshes}   draws ${p.draws} / ${BUDGET.draws}  ${mark(Math.max(p.meshes / BUDGET.meshes, p.draws / BUDGET.draws), 1)}\n` +
       `tris   ${(p.triangles / 1000).toFixed(1)}k / ${BUDGET.triangles / 1000}k  ${mark(p.triangles, BUDGET.triangles)}\n` +
-      `memory heap ${p.heapMB.toFixed(0)} MB  textures ${p.textureMB.toFixed(1)} MB (${p.textures})  geometries ${p.geometries}\n` +
+      `memory heap ${p.heapMB.toFixed(0)} / ${BUDGET.heapMB} MB  ${mark(p.heapMB, BUDGET.heapMB)}\n` +
+      `card   meshes ${p.held.buffers.toFixed(0)}  pictures ${p.held.pictures.toFixed(0)}  surfaces ${p.held.surfaces.toFixed(0)} MB  ${mark(p.held.buffers + p.held.pictures + p.held.surfaces, BUDGET.gpuMB)}\n` +
+      `shops  ${p.insides} insides loaded, ${p.insideMB.toFixed(0)} MB, ${p.streamMs.toFixed(1)} ms this frame\n` +
       `net    down ${kbIn.toFixed(1)} KB/s  up ${kbOut.toFixed(1)} KB/s  / ${BUDGET.netKBs}  ${mark(Math.max(kbIn, kbOut), BUDGET.netKBs)}\n` +
       `       rtt ${s ? s.stats.rttMs.toFixed(0) : "-"} ms  corrections ${s ? s.stats.corrections : 0}${s && s.stats.maxCorrection ? ` (max ${s.stats.maxCorrection.toFixed(2)} m)` : ""}${hostOut}`;
   }
@@ -1304,6 +1306,7 @@ function frame(now: number) {
       drive=state.input;yaw=state.yaw;pitch=state.pitch;spectate=state.camera;yawSet=true
     }
   }
+  if (session?.wrongMap && roomCode) { location.replace(`?room=${roomCode}&square=${SQUARE ? 0 : 1}${TEST ? "&test=1&map=city" : ""}`); return; }
   updateSignals?.(session?.latest?.tick ?? 0);
   if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,keys.has("KeyM"));
   if (!MANUAL) requestAnimationFrame(frame);
@@ -1689,7 +1692,7 @@ function begin(m: typeof mode) {
   show("title", false); show("loading", false);
   stopMusic();
   // (A3) the menu's scene is put away: its actors, its props, its sky and its sounds
-  if (menuScene) { menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
+  if (menuScene) { menuScene.leave(); menuScene.stop(); menuScene = null; cityWash(false); view.setNight(CYCLE ? false : settings.night); }
   show("hud", m !== "shot");
   if (skyLab) { skyLab.show(true); view.sun.rush = true; }
   $("lp-title").textContent = skyLab ? "SKY LAB" : spar && m === "solo" ? "YARD SALE!" : (MAP === "city" ? "TRASHINGTON" : "THE YARD") + (m === "solo" ? " (SOLO)" : "");
@@ -1750,7 +1753,7 @@ function wireUi() {
   $("pause").addEventListener("click", e => { if (e.target === $("pause")) resume(); });
   $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
   const copy = () => {
-    const link = `${location.origin}${location.pathname}?room=${roomCode}`;
+    const link = `${location.origin}${location.pathname}?room=${roomCode}${SQUARE ? "&square=1" : ""}`; // (RB27.1: a friend must load the same city)
     void navigator.clipboard?.writeText(link).then(() => { sfx.copied(); toast("Invite link copied. Send it to a friend!"); }, () => toast(`Room code: ${roomCode}`));
   };
   $("btn-copy").onclick = $("btn-pause-copy").onclick = copy;
@@ -1901,6 +1904,12 @@ if (TEST || SHOT) {
     hour: (h: number | null) => { HOUR = h; if (skyLab && h !== null) skyLab.hour = h; },
     lab: () => (skyLab ? { hour: skyLab.hour, mouse: labMouse } : null),
     warmed: () => view.warmed,
+    /** (RB27.1) the shops' insides: what is loaded, what has come and gone, and the memory of each kind */
+    stream: () => ({ zones: view.stream.zones.map((z) => ({ key: z.of.key, room: PLACED[z.of.room].plan.id, state: z.state, triangles: z.triangles, bytes: z.bytes, parts: z.of.parts, x: z.of.x, z: z.of.z, r: z.of.r })), log: [...view.stream.log], frameMs: view.stream.frameMs }),
+    /** one frame of streaming for an eye at this spot, without drawing the city (a test can run miles of it) */
+    streamAt: (x: number, z: number) => view.stream.update(view.renderer, new THREE.Vector3(x, 1.6, -z), false),
+    held: () => ({ ...view.held }), sites: () => PLACED.map((s) => ({ id: s.plan.id, x: toWorld(s, s.plan.W / 2, s.plan.D / 2)[0], z: toWorld(s, s.plan.W / 2, s.plan.D / 2)[1], door: toWorld(s, s.plan.doors[0].at, -3) })),
+    loseCard: () => { const e = view.renderer.getContext().getExtension("WEBGL_lose_context"); e?.loseContext(); setTimeout(() => e?.restoreContext(), 300); },
     setting: (patch: Partial<Settings>) => updateSettings(patch),
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
     /** (RB19) the car hoists as this machine has them, and a press of one by the host (no walking to the button) */

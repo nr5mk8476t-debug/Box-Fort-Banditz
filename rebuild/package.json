@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test test/*.test.ts && BFB_MAP=city tsx --test test/citysim.test.ts test/shops.test.ts test/cops.test.ts test/gear.test.ts test/tricks.test.ts test/trolley.test.ts test/squad.test.ts test/rivet.test.ts test/bolt.test.ts test/bass.test.ts test/ownership.test.ts test/stockroll.test.ts test/people.test.ts test/fork.test.ts test/wire.test.ts test/match.test.ts test/surface.test.ts test/forts.test.ts && BFB_MAP=city BFB_SQUARE=1 tsx --test test/square.test.ts",
+    "test": "tsx --test test/*.test.ts && BFB_MAP=city tsx --test test/citysim.test.ts test/shops.test.ts test/cops.test.ts test/gear.test.ts test/tricks.test.ts test/trolley.test.ts test/squad.test.ts test/rivet.test.ts test/bolt.test.ts test/bass.test.ts test/ownership.test.ts test/stockroll.test.ts test/people.test.ts test/fork.test.ts test/wire.test.ts test/match.test.ts test/surface.test.ts test/forts.test.ts test/stream.test.ts && BFB_MAP=city BFB_SQUARE=1 tsx --test test/square.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

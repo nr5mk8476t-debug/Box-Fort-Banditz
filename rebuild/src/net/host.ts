@@ -1,6 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
+import { SQUARE } from "../sim/square.js";
 import { starsOf } from "../sim/cops.js";
 import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent } from "../sim/sim.js";
 import type { Material } from "../sim/loot.js";
@@ -27,7 +28,7 @@ export interface Seat { token: string; slot: number; name: string; link: Link | 
   invSent: number; needFull: boolean }
 export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
-  | { t: "welcome"; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
+  | { t: "welcome"; /** (RB27.1) the host is on the Central Square map */ sq?: 1; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
   /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
   | { t: "over"; scores: Score[]; winner: number; tied?: number[]; duck?: boolean }
   /** (RB23.0.2) SUDDEN DEATH: the clock has this many more seconds, for these level bandits (sent each second while it lasts) */
@@ -149,7 +150,7 @@ export class HostSession {
       this.seats.set(seat.token, seat);
     }
     const p = this.sim.players.get(seat.slot)!;
-    this.send(link, { t: "welcome", slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back, clock: [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] });
+    this.send(link, { t: "welcome", ...(SQUARE ? { sq: 1 as const } : {}), slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back, clock: [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] });
     this.roster();
     return seat;
   }

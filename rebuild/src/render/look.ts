@@ -418,8 +418,12 @@ export interface SignSpec { text: string; board: string; ink: string; aspect: nu
 export const signKey = (s: { text?: string; board?: string; ink?: string }) => `${s.text}|${s.board}|${s.ink}`;
 
 /** Every sign in the map, hand-lettered on one sheet (parody names only). Returns the texture and each sign's UVs. */
-export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; rects: Map<string, [number, number, number, number]> } {
-  const W = 4096, H = 4096, ROW = 64, cv = document.createElement("canvas");
+export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; height: number; rects: Map<string, [number, number, number, number]> } {
+  // (RB27.1: only as tall as the words need: it was always 4096 x 4096, 85 MB on the graphics card)
+  const W = 4096, ROW = 64, cv = document.createElement("canvas"), seen = new Set<string>();
+  let rows = 1, wide = 0;
+  for (const s of specs) { const k = signKey(s); if (seen.has(k)) continue; seen.add(k); const w = Math.min(W, Math.max(60, Math.round(ROW * s.aspect))); if (wide + w > W) { wide = 0; rows++; } wide += w + 4; }
+  const H = Math.min(4096, Math.ceil((rows * (ROW + 4)) / 64) * 64);
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;
@@ -459,5 +463,6 @@ export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; r
   }
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = false; texture.anisotropy = 4;
-  return { texture, rects };
+  texture.onUpdate = () => { cv.width = cv.height = 1; }; // (RB27.1: the card has it: the painting itself, as big again in ordinary memory, can go)
+  return { texture, rects, height: H };
 }

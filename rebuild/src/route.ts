@@ -6,7 +6,7 @@ import { forkliftWorld } from './sim/sim.js'
 import type { HostSession } from './net/host.js'
 import type { ClientSession,RawInput } from './net/client.js'
 
-export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos']
+export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos','In and out of the shops']
 type Bot={s:ClientSession;script:Partial<RawInput>|null}
 export function route(host:HostSession,player:ClientSession,bots:Bot[]){
  const sim=host.sim, clients=[player,...bots.map(b=>b.s)]
@@ -45,7 +45,7 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
    player.stash=stash
    lastStash=++player.stashRev
   }
-  const i=Math.min(5,Math.floor(seconds/20)), t=seconds-20*i
+  const i=Math.min(6,Math.floor(seconds/20)), t=seconds-20*i
   let camera:number[]|null=null, yaw=0,pitch=-.08
   const input:Partial<RawInput>={}
   if(i===0){
@@ -91,6 +91,18 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
     if(t>3+4.4*j)once('ball'+j,()=>hand(0,'bowling_ball',yaw))
     if(t>4+4.4*j)once('roll'+j,()=>player.throwIt(.65,yaw,-.16))
    }
+  }else if(i===6){
+   // (RB27.1) THE STREAMING STOP: a bandit busy in each of four different shops at once (the host's worst case), while the
+   // camera sweeps down out of the sky to one door after another at 13 m/s, flat-out running speed: every shop's inside
+   // has to load on the way in, and the one before it is let go
+   const four=['rivet','bass','bowl','bearly'].map(id=>PLACED.find(p=>p.plan.id===id)!).filter(Boolean)
+   once('spread',()=>{clients.forEach((_,j)=>{const s=four[j%four.length];warp(j,...toWorld(s,s.plan.W/2,s.plan.D/2),0)});bots.forEach((b,j)=>b.script={yaw:j,mz:1,sprint:true})})
+   bots.forEach((b,j)=>{if(b.script)b.script={yaw:t*(1.1+j*.3),mz:1,sprint:true}})
+   const r=Math.floor(t/2);once('mess'+r,()=>{const j=1+r%3;if(r%2)clients[j].throwIt(.7,t,.1);else hand(j,'power_drill',t)})
+   Object.assign(input,{mz:.6});yaw=t*1.3
+   const k=Math.min(four.length-1,Math.floor(t/5)),s=four[k],away=65-(t%5)*13
+   const door=toWorld(s,s.plan.doors[0].at,-1.5-away),into=toWorld(s,s.plan.doors[0].at,4)
+   camera=[door[0],1.8+away*.42,door[1],into[0],1.4,into[1],78]
   }else{
    const k=Math.floor(t/5),beat=t%5
    once('brawl'+k,()=>{

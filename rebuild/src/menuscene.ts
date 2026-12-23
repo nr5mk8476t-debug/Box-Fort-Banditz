@@ -296,7 +296,10 @@ export class MenuScene {
     this.shot = opts.visit % SHOTS.length;
     this.lastGag = (opts.visit * 3) % GAGS.length;
     this.stage.set(SHOTS[this.shot]);
+    view.touring = true; view.stream.holds = SHOTS.flatMap((s) => [s.from, s.to]).map((p) => ({ x: p[0], z: -p[2] })); // (RB27.1: every shop a camera cut can land beside is kept loaded while the menu is up)
   }
+  /** a match is starting: only what is near the player matters now */
+  leave() { this.view.touring = false; this.view.stream.holds = []; }
   setSky(sky: Sky) { this.sky = sky; this.view.setSky(sky); }
   /** One frame: the camera, the city's own life, and the gag if one is on. Fills the lists it is given. */
   frame(dt: number, players: DrawPlayer[], items: DrawItem[], extras: DrawPlayer[]) {

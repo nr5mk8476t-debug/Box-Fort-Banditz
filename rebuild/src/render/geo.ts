@@ -22,38 +22,50 @@ export interface AddOpts {
 const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Color();
 const nm = new THREE.Matrix3();
 
+/** (RB27.1) a list of numbers that grows as one typed array: no boxed numbers, and nothing for the clean-up to chase */
+class Floats {
+  a: Float32Array; n = 0;
+  constructor(room = 256) { this.a = new Float32Array(room); }
+  room(more: number) { if (this.n + more > this.a.length) { const b = new Float32Array(Math.max(this.a.length * 2, this.n + more)); b.set(this.a.subarray(0, this.n)); this.a = b; } }
+}
+
 export class Geo {
-  pos: number[] = []; nrm: number[] = []; uv: number[] = []; col: number[] = [];
-  get triangles() { return this.pos.length / 9; }
+  readonly pos = new Floats(); readonly nrm = new Floats(); readonly uv = new Floats(); readonly col = new Floats();
+  get triangles() { return this.pos.n / 9; }
 
   add(src: THREE.BufferGeometry, m: THREE.Matrix4, o: AddOpts) {
     const g = src.index ? src.toNonIndexed() : src;
-    const P = g.getAttribute("position"), N = g.getAttribute("normal"), U = g.getAttribute("uv");
+    const P = g.getAttribute("position"), N = g.getAttribute("normal"), U = g.getAttribute("uv"), count = P.count;
     nm.getNormalMatrix(m);
-    const start = this.pos.length;
-    for (let i = 0; i < P.count; i++) {
+    this.pos.room(count * 3); this.nrm.room(count * 3); this.uv.room(count * 2); this.col.room(count * 4);
+    const pos = this.pos.a, nrm = this.nrm.a, uv = this.uv.a, col = this.col.a, start = this.pos.n, uv0 = this.uv.n;
+    let c4 = this.col.n;
+    for (let i = 0; i < count; i++) {
       v.fromBufferAttribute(P, i);
       if (o.warp) o.warp(v);
       v.applyMatrix4(m);
-      this.pos.push(v.x, v.y, v.z);
-      if (N) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.nrm.push(n.x, n.y, n.z); } else this.nrm.push(0, 1, 0);
-      if (o.ownUv) this.uv.push(o.ownUv[0] + U.getX(i) * (o.ownUv[2] - o.ownUv[0]), o.ownUv[1] + (1 - U.getY(i)) * (o.ownUv[3] - o.ownUv[1])); else if (o.faceUv && U) this.uv.push(U.getX(i), U.getY(i)); else this.uv.push(0, 0);
+      const at = start + i * 3, ut = uv0 + i * 2;
+      pos[at] = v.x; pos[at + 1] = v.y; pos[at + 2] = v.z;
+      if (N) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nrm[at] = n.x; nrm[at + 1] = n.y; nrm[at + 2] = n.z; } else { nrm[at] = 0; nrm[at + 1] = 1; nrm[at + 2] = 0; }
+      if (o.ownUv) { uv[ut] = o.ownUv[0] + U.getX(i) * (o.ownUv[2] - o.ownUv[0]); uv[ut + 1] = o.ownUv[1] + (1 - U.getY(i)) * (o.ownUv[3] - o.ownUv[1]); } else if (o.faceUv && U) { uv[ut] = U.getX(i); uv[ut + 1] = U.getY(i); } else uv[ut] = uv[ut + 1] = 0;
       c.copy(o.color);
       if (o.shade) o.shade(v, c);
-      this.col.push(c.r, c.g, c.b, o.alpha ?? 1);
+      col[c4++] = c.r; col[c4++] = c.g; col[c4++] = c.b; col[c4++] = o.alpha ?? 1;
     }
+    const end = start + count * 3;
+    this.pos.n = this.nrm.n = end; this.uv.n = uv0 + count * 2; this.col.n = c4;
     const flat = o.flat || !N || !!o.warp;
-    for (let i = start; i < this.pos.length; i += 9) {
-      a.set(this.pos[i + 3] - this.pos[i], this.pos[i + 4] - this.pos[i + 1], this.pos[i + 5] - this.pos[i + 2]);
-      b.set(this.pos[i + 6] - this.pos[i], this.pos[i + 7] - this.pos[i + 1], this.pos[i + 8] - this.pos[i + 2]);
+    for (let i = start; i < end; i += 9) {
+      a.set(pos[i + 3] - pos[i], pos[i + 4] - pos[i + 1], pos[i + 5] - pos[i + 2]);
+      b.set(pos[i + 6] - pos[i], pos[i + 7] - pos[i + 1], pos[i + 8] - pos[i + 2]);
       n.crossVectors(a, b).normalize();
-      if (flat) for (let k = 0; k < 9; k += 3) { this.nrm[i + k] = n.x; this.nrm[i + k + 1] = n.y; this.nrm[i + k + 2] = n.z; }
+      if (flat) for (let k = 0; k < 9; k += 3) { nrm[i + k] = n.x; nrm[i + k + 1] = n.y; nrm[i + k + 2] = n.z; }
       if (!o.ownUv && !o.faceUv) {
         // box projection in metres, by the face's dominant direction (the same rule as the asset kit)
         const ax = Math.abs(n.x) > Math.abs(n.y) && Math.abs(n.x) > Math.abs(n.z) ? 0 : Math.abs(n.y) > Math.abs(n.z) ? 1 : 2, t = (i / 9) * 6;
         for (let k = 0; k < 3; k++) {
-          const x = this.pos[i + k * 3], y = this.pos[i + k * 3 + 1], z = this.pos[i + k * 3 + 2];
-          this.uv[t + k * 2] = ax === 0 ? z : x; this.uv[t + k * 2 + 1] = ax === 1 ? z : y;
+          const x = pos[i + k * 3], y = pos[i + k * 3 + 1], z = pos[i + k * 3 + 2];
+          uv[t + k * 2] = ax === 0 ? z : x; uv[t + k * 2 + 1] = ax === 1 ? z : y;
         }
       }
     }
@@ -61,16 +73,33 @@ export class Geo {
   }
 
   build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 4));
-    g.setAttribute("ink", new THREE.BufferAttribute(new Float32Array(this.pos.length / 3), 1));
+    const g = new THREE.BufferGeometry(), put = (name: string, f: Floats, size: number) => g.setAttribute(name, new THREE.BufferAttribute(f.a.slice(0, f.n), size));
+    put("position", this.pos, 3); put("normal", this.nrm, 3); put("uv", this.uv, 2); put("color", this.col, 4);
+    g.setAttribute("ink", new THREE.BufferAttribute(new Float32Array(this.pos.n / 3), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
 }
+
+/** Every point's way out: the average of the normals of all the corners that meet there. `of[i]` is the corner whose place in
+ *  `acc` holds corner i's sum. It can be done a bit at a time (it yields every couple of thousand corners). */
+export function* outlineSteps(pos: ArrayLike<number>, nrm: ArrayLike<number>, count: number): Generator<void, { of: Int32Array; acc: Float32Array }> {
+  let cap = 64; while (cap < count * 2) cap *= 2;
+  const table = new Int32Array(cap), of = new Int32Array(count), acc = new Float32Array(count * 3), mask = cap - 1;
+  for (let i = 0; i < count; i++) {
+    const p = i * 3, x = Math.round(pos[p] * 400), y = Math.round(pos[p + 1] * 400), z = Math.round(pos[p + 2] * 400);
+    let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h = (h ^ (h >>> 15)) & mask;
+    let e = table[h];
+    while (e) { const q = (e - 1) * 3; if (Math.round(pos[q] * 400) === x && Math.round(pos[q + 1] * 400) === y && Math.round(pos[q + 2] * 400) === z) break; h = (h + 1) & mask; e = table[h]; }
+    if (!e) table[h] = e = i + 1;
+    const r = (of[i] = e - 1) * 3;
+    acc[r] += nrm[p]; acc[r + 1] += nrm[p + 1]; acc[r + 2] += nrm[p + 2];
+    if ((i & 2047) === 2047) yield;
+  }
+  return { of, acc };
+}
+/** run a job that can be done in steps, all at once */
+export function finish<T>(job: Generator<void, T>): T { let r = job.next(); while (!r.done) r = job.next(); return r.value; }
 
 /**
  * The same geometry with its ink outline built in: every triangle again, pushed out `width` metres along the
@@ -81,21 +110,18 @@ export function withInk(src: THREE.BufferGeometry, width: number): THREE.BufferG
   const g = src.index ? src.toNonIndexed() : src.clone();
   const names = Object.keys(g.attributes).filter((k) => k !== "ink");
   const P = g.getAttribute("position"), N = g.getAttribute("normal"), count = P.count;
-  const acc = new Map<string, [number, number, number]>();
-  const key = (i: number) => `${Math.round(P.getX(i) * 400)},${Math.round(P.getY(i) * 400)},${Math.round(P.getZ(i) * 400)}`;
-  for (let i = 0; i < count; i++) { const k = key(i), e = acc.get(k); if (e) { e[0] += N.getX(i); e[1] += N.getY(i); e[2] += N.getZ(i); } else acc.set(k, [N.getX(i), N.getY(i), N.getZ(i)]); }
+  const plain = (A: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { if (!(A as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && !A.normalized) return A.array; const out = new Float32Array(count * 3); for (let i = 0; i < count; i++) { out[i * 3] = A.getX(i); out[i * 3 + 1] = A.getY(i); out[i * 3 + 2] = A.getZ(i); } return out; };
+  const { of, acc } = finish(outlineSteps(plain(P), plain(N), count));
   const out = new THREE.BufferGeometry();
   for (const name of names) {
     const A = g.getAttribute(name), size = A.itemSize;
     const Ctor = name === "skinIndex" ? Uint16Array : Float32Array;
     const arr = new Ctor(count * 2 * size);
     for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) arr[i * size + k] = A.getComponent(i, k);
-    for (let t = 0; t < count; t += 3) {
-      [0, 2, 1].forEach((srcK, dstK) => {
-        const i = t + srcK, o = (count + t + dstK) * size;
-        for (let k = 0; k < size; k++) arr[o + k] = A.getComponent(i, k);
-        if (name === "position") { const e = acc.get(key(i))!, l = Math.hypot(e[0], e[1], e[2]) || 1; arr[o] += (e[0] / l) * width; arr[o + 1] += (e[1] / l) * width; arr[o + 2] += (e[2] / l) * width; }
-      });
+    for (let t = 0; t < count; t += 3) for (let dstK = 0; dstK < 3; dstK++) {
+      const i = t + (dstK === 0 ? 0 : 3 - dstK), o = (count + t + dstK) * size;
+      for (let k = 0; k < size; k++) arr[o + k] = A.getComponent(i, k);
+      if (name === "position") { const e = of[i] * 3, l = Math.hypot(acc[e], acc[e + 1], acc[e + 2]) || 1; arr[o] += (acc[e] / l) * width; arr[o + 1] += (acc[e + 1] / l) * width; arr[o + 2] += (acc[e + 2] / l) * width; }
     }
     out.setAttribute(name, new THREE.BufferAttribute(arr, size));
   }
@@ -104,6 +130,66 @@ export function withInk(src: THREE.BufferGeometry, width: number): THREE.BufferG
   out.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
   g.dispose();
   out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
+// ---- (RB27.1) PACKING AND SEALING. A mesh that never changes needs its numbers only until they have been sent to the graphics
+// card. three.js keeps them in ordinary memory as well, for ever: that was 216 of the 242 MB the game was measured at.
+const EMPTY = new Float32Array(0), half = THREE.DataUtils.toHalfFloat;
+function drop(this: THREE.BufferAttribute) { this.array = EMPTY as unknown as THREE.TypedArray; }
+/** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52. */
+export function pack(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
+  if (N && N.array instanceof Float32Array && N.itemSize === 3) { const s = N.array, d = new Int8Array(N.count * 4); for (let i = 0, j = 0; i < s.length; i += 3, j += 4) { d[j] = Math.round(s[i] * 127); d[j + 1] = Math.round(s[i + 1] * 127); d[j + 2] = Math.round(s[i + 2] * 127); } g.setAttribute("normal", new THREE.BufferAttribute(d, 4, true)); }
+  if (C && C.array instanceof Float32Array && C.itemSize === 4) { const s = C.array, d = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) d[i] = half(s[i]); g.setAttribute("color", new THREE.Float16BufferAttribute(d as unknown as number[], 4)); }
+  return g;
+}
+/** Pack a mesh that will never change, and let go of its numbers once the graphics card has them. After that it can be drawn, moved and thrown
+ *  away, but not read or re-sent: whoever seals one must be able to make it again if the card loses everything (View.restore). */
+export function seal(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  if (!g.boundingBox) g.computeBoundingBox();
+  pack(g);
+  for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute & { isInstancedBufferAttribute?: boolean; isInterleavedBufferAttribute?: boolean }; if (!A.isInstancedBufferAttribute && !A.isInterleavedBufferAttribute) A.onUpload(drop); }
+  return g;
+}
+
+/** how many triangles one piece of a streamed mesh holds: about 2 MB, small enough to send in one frame */
+export const TILE = 20000;
+/** Loose pieces turned into finished, sealed meshes a bit at a time: [these pieces with an outline this wide, or 0 for none]. */
+export function* tileSteps(layers: [Geo, number][]): Generator<void, THREE.BufferGeometry[]> {
+  let left = 0; for (const [g, w] of layers) left += g.triangles * (w ? 2 : 1);
+  const out: THREE.BufferGeometry[] = [];
+  let pos!: Float32Array, nrm!: Int8Array, uv!: Float32Array, col!: Uint16Array, ink!: Float32Array, at = 0, size = 0;
+  const lo = new THREE.Vector3(), hi = new THREE.Vector3();
+  const open = () => { size = Math.min(TILE, left) * 3; at = 0; pos = new Float32Array(size * 3); nrm = new Int8Array(size * 4); uv = new Float32Array(size * 2); col = new Uint16Array(size * 4); ink = new Float32Array(size); lo.setScalar(Infinity); hi.setScalar(-Infinity); };
+  const close = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    g.setAttribute("color", new THREE.Float16BufferAttribute(col as unknown as number[], 4)); g.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
+    g.boundingBox = new THREE.Box3(lo.clone(), hi.clone()); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    out.push(seal(g)); left -= size / 3;
+  };
+  for (const [g, width] of layers) {
+    const n = g.pos.n / 3, P = g.pos.a, N = g.nrm.a, U = g.uv.a, C = g.col.a;
+    if (!n) continue;
+    const way = width ? yield* outlineSteps(P, N, n) : null;
+    for (let pass = 0; pass < (way ? 2 : 1); pass++) for (let t = 0; t < n; t += 3) {
+      if (at === size) { if (size) close(); open(); }
+      for (let k = 0; k < 3; k++, at++) {
+        const i = t + (pass && k ? 3 - k : k), a3 = at * 3, i3 = i * 3;
+        let x = P[i3], y = P[i3 + 1], z = P[i3 + 2];
+        if (pass) { const e = way!.of[i] * 3, A = way!.acc, l = Math.hypot(A[e], A[e + 1], A[e + 2]) || 1; x += (A[e] / l) * width; y += (A[e + 1] / l) * width; z += (A[e + 2] / l) * width; ink[at] = 1; }
+        pos[a3] = x; pos[a3 + 1] = y; pos[a3 + 2] = z;
+        if (x < lo.x) lo.x = x; if (x > hi.x) hi.x = x; if (y < lo.y) lo.y = y; if (y > hi.y) hi.y = y; if (z < lo.z) lo.z = z; if (z > hi.z) hi.z = z;
+        for (let q = 0; q < 3; q++) nrm[at * 4 + q] = Math.round(N[i3 + q] * 127);
+        uv[at * 2] = U[i * 2]; uv[at * 2 + 1] = U[i * 2 + 1];
+        for (let q = 0; q < 4; q++) col[at * 4 + q] = half(C[i * 4 + q]);
+      }
+      if ((t / 3) % 512 === 511) yield;
+    }
+  }
+  if (size) close();
   return out;
 }
 

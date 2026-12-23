@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB27.1: ROOM TO GROW: shops load as you come near, and less than half the memory (2026-12-23; branch only, not `main`)
+- Shops' insides are built in slices before you can see them and let go when you're clear (`render/stream.ts`). The simulation is untouched.
+- Meshes no longer keep a second copy in ordinary memory; the graphics card's memory is counted (`render/meter.ts`, F3).
+- Budgets: heap 400 MB (Blake), graphics card 512 MB, 250 draws and 700,000 triangles kept; an allowance for every kind of place.
+- The stress test has a seventh stop (four bandits in four shops, the camera in and out of each) and reports each load and unload.
+- Invites carry the Central Square map; a friend who types the code on the wrong city is sent to the right one.
+- Everything measured, tests, limits: `docs/rebuild/RB27.1-room-to-grow.md`.
+
 ## RB27.0: CENTRAL SQUARE, a walkable grey-box (2026-12-23; on its own branch, waiting for Blake's approval)
 - The roundabout becomes a rectangular park with roads round it: four equal fort plots, eight merchants with their rooftop objects, the TNN
   clock tower, four ways in. Plain shapes at true size, behind `?square=1`; without it the city is as it was.

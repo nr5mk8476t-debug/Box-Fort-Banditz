@@ -10,8 +10,9 @@ export const seed=241
 const heap=()=>((performance as Performance & {memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize||0)/1048576||null
 const fmt=(n?:number|null)=>n==null?'—':n.toLocaleString('en-AU',{maximumFractionDigits:1})
 const $=(id:string)=>document.getElementById(id)!
-const target=60
-const go=(run:boolean)=>location.replace(run?'?map=city&benchmark=1':'?map=city')
+const target=60,TOTAL=stops.length*20
+const keep=()=>['square','stream'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
+const go=(run:boolean)=>location.replace((run?'?map=city&benchmark=1':'?map=city')+keep())
 export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,audio:()=>boolean){
  const root=document.createElement('section')
  root.id='stress';document.body.append(root)
@@ -33,13 +34,13 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  const intro=view.perf()
  const resources=()=>({...renderer.info.memory,programs:renderer.info.programs?.length??null})
  const initialResources=resources()
- root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB24.1</small><h2>The Trashington<br>Stress Test</h2><p>Six stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and two timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
+ root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB27.1</small><h2>The Trashington<br>Stress Test</h2><p>Seven stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and about two and a half timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
  if(mascot)root.firstElementChild!.prepend(mascot)
  $('back241').onclick=()=>go(false)
  $('run241').onclick=()=>{
   prep=performance.now();dims=flags();initial=JSON.stringify(dims);beginHeap=heap()
   root.className='live'
-  root.innerHTML='<aside><small id="stage">CHECKING FORKLIFT INSURANCE…</small><b id="readings">Preparing city</b><progress id="bar241" max="120"></progress><span id="time241"></span> <button id="cancel241">CANCEL</button></aside>'
+  root.innerHTML='<aside><small id="stage">CHECKING FORKLIFT INSURANCE…</small><b id="readings">Preparing city</b><progress id="bar241" max="'+TOTAL+'"></progress><span id="time241"></span> <button id="cancel241">CANCEL</button></aside>'
   $('cancel241').onclick=()=>end('Cancelled')
   active=true
   if(document.hidden||view.failedModels) return end(document.hidden?'Hidden tab':'Asset load failed')
@@ -53,6 +54,9 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  canvas.addEventListener('webglcontextlost',()=>end('WebGL context lost'))
  addEventListener('error',()=>{if(active)end('Runtime or asset error')},true)
  addEventListener('unhandledrejection',()=>{if(active)end('Unhandled loading or game error')})
+ const card=()=>(view.held.buffers+view.held.pictures+view.held.surfaces)/1048576
+ const loads=()=>view.stream.log.filter(e=>epoch&&e.at>=epoch)
+ const tidy=(e:ReturnType<typeof loads>[number])=>({shop:e.shop,triangles:e.triangles,workMs:e.ms,worstFrameMs:e.worst,frames:e.frames,metresToSpare:e.spare,putThere:e.jump})
  const timings={host:0,ticks:0,physics:0,npc:0}
  function poll(){
   if(!ext)return
@@ -77,17 +81,17 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
    pending=null
   }
   poll()
-  if(epoch&&now-epoch>=120000){end();return}
+  if(epoch&&now-epoch>=TOTAL*1000){end();return}
   last=now
   const t=epoch?(now-epoch)/1000:0
   n=Math.floor(t/20)
   if(now-lastUI>250){
    lastUI=now
    const recent=rows[n].slice(-30),dt=recent.reduce((a,b)=>a+b.ms,0)/recent.length
-   $('stage').textContent=epoch?(n+1)+'/6   '+stops[n]:'Warm-up • counting cardboard…'
+   $('stage').textContent=epoch?(n+1)+'/'+stops.length+'   '+stops[n]:'Warm-up • counting cardboard…'
    $('readings').textContent=(recent.length?fmt(1000/dt)+' FPS · '+fmt(dt)+' ms':'Warming up')+' · '+renderer.info.render.calls+' calls · '+fmt(renderer.info.render.triangles)+' tris'
    ;($('bar241') as HTMLProgressElement).value=t
-   $('time241').textContent=Math.floor(t/1.2)+'% · '+Math.ceil(120-t)+'s left'
+   $('time241').textContent=Math.floor(t/TOTAL*100)+'% · '+Math.ceil(TOTAL-t)+'s left'
   }
   return t
  }
@@ -102,7 +106,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   if(query)gl.endQuery(ext.TIME_ELAPSED_EXT)
   if(epoch){
    const info=renderer.info
-   pending={ms:0,heap:rows[n].length%60===0?heap():null,calls:info.render.calls,triangles:info.render.triangles,geometry:info.memory.geometries,textures:info.memory.textures,
+   pending={ms:0,heap:rows[n].length%60===0?heap():null,card:rows[n].length%60===0?card():null,stream:view.stream.frameMs,calls:info.render.calls,triangles:info.render.triangles,geometry:info.memory.geometries,textures:info.memory.textures,
     programs:info.programs?.length??null,meshes:rows[n].length%60===0?view.perf().meshes:null,submit:now-drawAt,cpu:now-cpuStart,gpu:null,...timings}
    if(query)waiting.push({q:query,row:pending})
    query=null
@@ -120,26 +124,28 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   stop()
   const data=rows.flat(),overall=summary(data)
   const stages=stops.map((name,i)=>({name,events:events[i],stats:summary(rows[i])}))
-  if(!overall||overall.elapsedMs<120000||stages.some(s=>!s.stats||!s.stats.hostTicks))errors.add('Incomplete route')
+  if(!overall||overall.elapsedMs<TOTAL*1000||stages.some(s=>!s.stats||!s.stats.hostTicks))errors.add('Incomplete route')
   if(!events[1].slide)errors.add('No street slide')
   if(!events[2].grab||!events[2].throw)errors.add('Hardware interaction missed')
   if(!events[3].play||!events[3].amp)errors.add('Instrument or amp response missed')
   if((events[4].throw??0)<4)errors.add('Incomplete lane throws')
+  if(!loads().length)errors.add('No shop loaded')
   if(!events[5].punch||!events[5].throw)errors.add('No fight response')
   const worst=stages.filter(s=>s.stats).sort((a,b)=>a.stats!.fps-b.stats!.fps)[0]
   const spike=stages.find(s=>s.stats?.worstMs===overall?.worstMs)
   const {fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume}=settings
   const config={graphics:["Performance","Balanced","High"][settings.graphics],dayCycle:true,resolution:JSON.parse(initial||JSON.stringify(flags())),scale:renderer.getPixelRatio(),fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume,audio:audio(),antialias:gl.getContextAttributes()?.antialias,software}
-  const report={scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB24.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
+  const report={scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB27.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
    browser:navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/)?.[0]??null,os:navigator.userAgent.match(/Windows|Android|Mac OS|Linux|iPhone/)?.[0]??null,
    frameLimit:'Browser display sync possible. No explicit game cap. Refresh rate unknown.',targetFps:target,
    overall,stages,slowest:worst?.name,largestSpikeAt:spike?.name,
-   memory:{initialResources,finalResources,startMiB:beginHeap,endMiB:ending,postStopMiB:null as number|null},
+   shops:{streamed:view.stream.enabled,loads:loads().filter(e=>e.what==='load').map(tidy),unloads:loads().filter(e=>e.what==='unload').map(tidy)},
+   memory:{heapBudgetMiB:BUDGET.heapMB,cardBudgetMiB:BUDGET.gpuMB,cardMiB:{meshes:view.held.buffers/1048576,pictures:view.held.pictures/1048576,surfaces:view.held.surfaces/1048576,shopInsides:view.stream.bytes/1048576},initialResources,finalResources,startMiB:beginHeap,endMiB:ending,postStopMiB:null as number|null},
    loadMs:{page:nav?.loadEventEnd||null,menuReady:ready,cityReady:loadMs,assets:intro.assetLoadMs,build:intro.buildMs,preparation:warm?prepared:null,warmup:epoch?epoch-warm:null,
     slowResources:performance.getEntriesByType('resource').filter(e=>e.duration>250).map(e=>Math.round(e.duration))},
    gpuTimerAvailable:!!ext,disjoint,notes:['Resolution = viewport width, height, buffer width, height, DPR. Scale = buffer / CSS.','FPS = frames / elapsed seconds. Lows invert mean slowest ceil(1% or 0.1%) intervals, min 100 or 1000 samples. Intervals follow the frame that opened them.',
    'CPU times overlap. Host includes bots. Physics includes movement and item processing. NPC timing covers staff and police. Submission includes view updates. GPU samples asynchronous, null if unavailable.',
-   'Visible mesh traversal sampled every 60 frames before frustum rejection. Resource counts are not VRAM. Heap sampled every 60 frames, browser-reported JS, no forced GC. Post-stop includes results and city.',
+   'Visible mesh traversal sampled every 60 frames before frustum rejection. Resource counts are not VRAM. Card memory = what the page asked for: buffers, pictures and surfaces, without the driver\'s own. Heap sampled every 60 frames, browser-reported JS, no forced GC. Post-stop includes results and city.',
    'Ball throws use loot physics. No scored lanes or rack knockdown in this build. Forklift runs its existing patrol. Audio CPU unavailable. Local only.']}
   const obs:string[]=[]
   if(overall){
@@ -150,17 +156,20 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
    if(overall.msPerFrame.gpu&&overall.msPerFrame.gpu.avg>1000/target)obs.push('Sampled GPU time exceeds the frame target. GPU pressure is possible.')
    if(overall.msPerFrame.client!.avg>1000/target)obs.push('Client CPU time exceeds the frame target. Check submission and simulation.')
   }
+  const st=overall?.streaming
+  if(st?.whileLoading&&st.otherwise)obs.push('Shops loading: '+fmt(st.whileLoading.avgMs)+' ms a frame (worst '+fmt(st.whileLoading.worstMs)+'), against '+fmt(st.otherwise.avgMs)+' ms (worst '+fmt(st.otherwise.worstMs)+') otherwise. '+loads().filter(e=>e.what==='load').length+' loads, '+loads().filter(e=>e.what==='unload').length+' unloads.')
+  if(overall?.cardMiB)obs.push('Peak memory: '+fmt(overall.heapMiB?.peak)+' MiB in the browser, '+fmt(overall.cardMiB.peak)+' MiB on the graphics card.')
   if(software)obs.push('Software rendering detected. Do not use this run to rate your graphics card.')
-  const historyKey='bfb.stress.241'
+  const historyKey='bfb.stress.271'
   let history:typeof report[]=[]
   try{history=JSON.parse(localStorage.getItem(historyKey)||'[]')}catch{}
   if(!Array.isArray(history))history=[]
   const prior=history[0]
   if(prior?.memory&&prior.overall)obs.push(JSON.stringify(prior.config)!==JSON.stringify(config)?'Settings changed. Avoid direct comparison.':'Previous local run • '+prior.game+' · '+fmt(prior.overall?.fps)+' FPS · end heap '+fmt(prior.memory?.endMiB)+' MiB.')
   const colour=(v?:number|null)=>v==null?'grey':v>=target?'green':v>=target*.8?'orange':'red'
-  const card=(label:string,value:string)=>'<div><small>'+label+'</small><b>'+value+'</b></div>'
+  const box=(label:string,value:string)=>'<div><small>'+label+'</small><b>'+value+'</b></div>'
   root.className=''
-  root.innerHTML='<div class="sheet results"><small class="'+(report.valid?'green':'red')+'">'+(report.valid?'VALID LOCAL RUN':'INVALID • '+[...errors].join(' / '))+'</small><h2>Trashington Stress Test Results</h2><div class="numbers">'+card('Average FPS',fmt(overall?.fps))+card('1% low',fmt(overall?.low1))+card('Mean frame',fmt(overall?.avgMs)+' ms')+card('Peak calls',fmt(overall?.calls.peak))+card('Peak triangles',fmt(overall?.triangles.peak))+card('Worst spike',fmt(overall?.worstMs)+' ms')+'</div><p>Slowest • '+(worst?.name??'—')+' &nbsp; / &nbsp; Largest spike • '+(spike?.name??'—')+'</p><table><thead><tr><th>Location</th><th>FPS</th><th>1% low</th><th>P99 ms</th><th>Calls ↑</th><th>Tris ↑</th></tr></thead><tbody>'+stages.map(({name,stats:s})=>'<tr><td>'+name+'</td><td class="'+colour(s?.fps)+'">'+fmt(s?.fps)+'</td><td>'+fmt(s?.low1)+'</td><td>'+fmt(s?.p99)+'</td><td>'+fmt(s?.calls.peak)+'</td><td>'+fmt(s?.triangles.peak)+'</td></tr>').join('')+'</tbody></table><p>60 FPS target · green ≥60 / orange ≥48 / red below 48 / grey unavailable. Display sync may cap FPS.</p><p id="observations"></p><div class="actions"><button id="copy241">COPY RESULTS</button><button id="save241">DOWNLOAD REPORT</button><button id="again241">RUN AGAIN</button><button id="menu241" class="plain">RETURN TO MENU</button></div><textarea id="manual241" hidden aria-label="Select and copy report"></textarea></div>'
+  root.innerHTML='<div class="sheet results"><small class="'+(report.valid?'green':'red')+'">'+(report.valid?'VALID LOCAL RUN':'INVALID • '+[...errors].join(' / '))+'</small><h2>Trashington Stress Test Results</h2><div class="numbers">'+box('Average FPS',fmt(overall?.fps))+box('1% low',fmt(overall?.low1))+box('Mean frame',fmt(overall?.avgMs)+' ms')+box('Peak calls',fmt(overall?.calls.peak))+box('Peak triangles',fmt(overall?.triangles.peak))+box('Worst spike',fmt(overall?.worstMs)+' ms')+'</div><p>Slowest • '+(worst?.name??'—')+' &nbsp; / &nbsp; Largest spike • '+(spike?.name??'—')+'</p><table><thead><tr><th>Location</th><th>FPS</th><th>1% low</th><th>P99 ms</th><th>Calls ↑</th><th>Tris ↑</th></tr></thead><tbody>'+stages.map(({name,stats:s})=>'<tr><td>'+name+'</td><td class="'+colour(s?.fps)+'">'+fmt(s?.fps)+'</td><td>'+fmt(s?.low1)+'</td><td>'+fmt(s?.p99)+'</td><td>'+fmt(s?.calls.peak)+'</td><td>'+fmt(s?.triangles.peak)+'</td></tr>').join('')+'</tbody></table><p>60 FPS target · green ≥60 / orange ≥48 / red below 48 / grey unavailable. Display sync may cap FPS.</p><p id="observations"></p><div class="actions"><button id="copy241">COPY RESULTS</button><button id="save241">DOWNLOAD REPORT</button><button id="again241">RUN AGAIN</button><button id="menu241" class="plain">RETURN TO MENU</button></div><textarea id="manual241" hidden aria-label="Select and copy report"></textarea></div>'
   $('observations').textContent=obs.join(' ')||'No measured budget overrun. Averages alone cannot identify a bottleneck.'
   const json=()=>JSON.stringify({...report,observations:obs},(_,v)=>typeof v==='number'?+v.toFixed(4):v,2)
   $('again241').onclick=()=>location.reload()

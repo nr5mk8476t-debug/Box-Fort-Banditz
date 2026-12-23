@@ -1,6 +1,7 @@
 // A player's side of a match (RB1): predicts your own movement the instant you press a key, replays what the host
 // hasn't confirmed yet on top of each answer ("reconciliation"), and shows everyone else a moment in the past, smoothly.
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
+import { SQUARE } from "../sim/square.js";
 import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
@@ -33,6 +34,8 @@ export interface Inventory { hits?: number; recoverAt?: number; /** the trolley 
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
 export class ClientSession {
+  /** (RB27.1) the host is on the other map (Central Square, or the city without it): this page must load that one */
+  wrongMap = false;
   status: "hello" | "live" | "full" | "closed" = "hello";
   slot = -1;
   token = "";
@@ -146,6 +149,7 @@ export class ClientSession {
     let m: HostMsg;
     try { m = JSON.parse(text); } catch { return; }
     if (m.t === "welcome") {
+      this.wrongMap = !!m.sq !== SQUARE;
       this.slot = m.slot; this.token = m.token; this.back = m.back;
       CLOCK.sudden = 0;
       if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; } // (RB23.0: this match's clock, as its host set it)
