@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "auth": "network-secret",
+  "model": "gpt-6.1-sol",
+  "reasoningEffort": "low",
+  "maxCallsPerTask": 3,
+  "maxCallsPerDay": 10,
+  "timeoutMs": 90000,
+  "maxBriefChars": 6000,
+  "maxOutputTokens": 3000,
+  "maxReplyChars": 12000
+}
