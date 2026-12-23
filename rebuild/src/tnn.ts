@@ -9,7 +9,7 @@ const W = 640, H = 296, INK = "#211923", FONT = 'Bungee, Impact, "Arial Black", 
 export class TnnScreen {
   readonly texture: THREE.CanvasTexture; private g: CanvasRenderingContext2D; private back: HTMLCanvasElement;
   /** what the ident says underneath: the round and the time left in it */
-  line = "TRASHINGTON NEWS NETWORK"; sub = ""; /** the story on air */ story: Story | null = null;
+  line = "TRASHINGTON NEWS NETWORK"; sub = ""; /** the story on air */ story: Story | null = null; /** the last seconds of a phase, counted down in very big numbers (0 = none) */ count = 0;
   private shown = ""; private mouth = 0; private snow = 0; /** how many times it has been painted (tests: it must not be every frame) */ paints = 0;
   constructor() {
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; this.g = cv.getContext("2d")!;
@@ -20,13 +20,14 @@ export class TnnScreen {
   cut(s: Story | null) { this.story = s; this.snow = performance.now() + 240; }
   /** each frame: does the picture need painting again? */
   draw(near: boolean) {
-    if (!near) return; const now = performance.now(), talk = this.story ? Math.floor(now / 190) % 3 : 0, fuzz = now < this.snow ? Math.floor(now / 60) : 0, key = `${this.line}|${this.sub}|${this.story?.head}|${talk}|${fuzz}`;
+    if (!near) return; const now = performance.now(), talk = this.story ? Math.floor(now / 190) % 3 : 0, fuzz = now < this.snow ? Math.floor(now / 60) : 0, key = `${this.line}|${this.sub}|${this.count}|${this.story?.head}|${this.count ? 0 : talk}|${fuzz}`;
     if (key === this.shown) return; this.shown = key; this.mouth = talk; this.paint(fuzz); this.texture.needsUpdate = true;
   }
   private words(s: string, x: number, y: number, size: number, col: string, wide: number, edge = 0, font = FONT) { const g = this.g; g.font = `${font === FONT ? 400 : 900} ${size}px ${font}`; const w = g.measureText(s).width; if (w > wide) g.font = `${font === FONT ? 400 : 900} ${Math.floor((size * wide) / w)}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; if (edge) { g.lineWidth = edge; g.strokeStyle = INK; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
   private paint(fuzz = 0) {
-    const g = this.g; this.paints++; g.drawImage(this.back, 0, 0); const s = this.story;
-    if (!s) {
+    const g = this.g; this.paints++; g.drawImage(this.back, 0, 0); const s = this.count ? null : this.story;
+    if (this.count) { g.fillStyle = this.count % 2 ? "#c8261e" : "#8f1713"; g.fillRect(0, 0, W, H); this.words(String(this.count), W / 2, 122, 210, "#ffd62e", 600, 22); g.fillStyle = INK; g.fillRect(0, 232, W, 64); this.words(this.line.replace(/ +[\d:]+$/, "") + " ENDS", W / 2, 265, 34, "#ffffff", 600); }
+    else if (!s) {
       g.save(); g.translate(W / 2, 118); g.transform(1, 0, -0.12, 1, 0, 0); this.words("TNN", 4, 8, 190, "#8a5a08", 560, 26); this.words("TNN", 0, 0, 190, "#ffd62e", 560, 12); g.restore();
       g.fillStyle = INK; g.fillRect(0, 224, W, 72); g.fillStyle = "#c8261e"; g.fillRect(0, 224, W, 5); this.words(this.line, W / 2, this.sub ? 249 : 262, 30, "#ffffff", 600); if (this.sub) this.words(this.sub, W / 2, 279, 18, "#ffd62e", 600, 0, TEXT);
     } else {

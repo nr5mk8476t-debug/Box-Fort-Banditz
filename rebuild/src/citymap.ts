@@ -34,7 +34,7 @@ export function cityMap() {
     return {x,z,name:s.plan.name,land:!!s.plan.civic};
   });
   for(const p of plan.plots) if(p.kind==="landmark") sites.push({x:p.cx,z:p.cz,name:p.name,land:true});
-  sites.push({x:0,z:0,name:"CENTRAL MARKET",land:true});
+  sites.push({x:0,z:0,name:"CENTRAL SQUARE",land:true});
   sites.sort((a,b)=>Number(a.land)-Number(b.land)||a.name.localeCompare(b.name));
   let last=-Infinity, expanded=false, prevX=NaN, prevZ=NaN, prevYaw=NaN, prevSlot=-1;
   return (now:number,x:number,z:number,yaw:number,slot:number,full:boolean)=>{

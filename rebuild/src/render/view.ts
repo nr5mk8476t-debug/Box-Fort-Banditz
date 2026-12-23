@@ -332,7 +332,12 @@ export class View {
     for (const f of this.remakes) f().forEach(swap);
     this.loot.forEach((l, kind) => { const src = this.lootSrc[kind]; if (l && src) swap([l.mesh.geometry, src()]); });
     this.fortShown.forEach((level, slot) => { if (level) { this.fortShown[slot] = 0; this.setFort(slot, level); } });
-    remakeBeans(); this.repaintSigns(); this.sun.changed();
+    this.raiseTower(); remakeBeans(); this.repaintSigns(); this.sun.changed();
+  }
+  /** (RB28) put the clock tower, the park's furniture and the pigeons up: at load, and again if the graphics card was lost */
+  private raiseTower() {
+    if (!this.tnn) return; for (const o of [this.tower?.root, this.pigeons?.mesh]) o?.removeFromParent();
+    this.tower = new Tower(this.look, this.tnn.texture); this.pigeons = new Pigeons(this.look.material()); this.scene.add(this.tower.root, this.pigeons.mesh); for (const m of this.tower.cast) m.layers.enable(CAST_CITY); this.tnn.texture.needsUpdate = true;
   }
   private repaintSigns = () => {};
   static async create(canvas: HTMLCanvasElement, night: boolean, streaming = true): Promise<View> {
@@ -390,7 +395,7 @@ export class View {
     }
 
     // ---- (RB28) the clock tower in the middle of the square, and the park's furniture
-    if (SQUARE && MAP === "city") { await document.fonts.load("32px Bungee").catch(() => []); v.tnn = new TnnScreen(); v.tower = new Tower(v.look, v.tnn.texture); v.scene.add(v.tower.root); v.pigeons = new Pigeons(v.look.material()); v.scene.add(v.pigeons.mesh); for (const m of v.tower.cast) m.layers.enable(CAST_CITY); }
+    if (SQUARE && MAP === "city") { await document.fonts.load("32px Bungee").catch(() => []); v.tnn = new TnnScreen(); v.raiseTower(); }
 
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);

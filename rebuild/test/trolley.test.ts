@@ -39,7 +39,8 @@ const make = (names = ["Blake"], cash = 400) => {
   return { sim, ps, at, act, run, buy, loot, yaws };
 };
 /** an open stretch of paving on the plaza in the middle of the roundabout */
-const OPEN = { x: 3, z: -6 };
+const SQ = !!process.env.BFB_SQUARE;
+const OPEN = process.env.BFB_SQUARE ? { x: 19, z: 0 } : { x: 3, z: -6 }; // (RB28: the clock tower stands in the middle of the square)
 
 test("RITA sells it: dear, one a day, wheeled out with your hands on it", { skip }, () => {
   const { sim, ps: [p, q], at, act, run, buy } = make(["Blake", "Tyson"]);
@@ -193,7 +194,7 @@ test("it's solid: you can't walk through a parked one (your own you push), and a
   const { sim, ps: [a, b], at, act, run, buy } = make(["Blake", "Tyson"]);
   at(b, OPEN.x + 30, OPEN.z);
   const t = buy(a);
-  at(a, -6, -6, 0); run(0.2);
+  at(a, SQ ? 14 : -6, SQ ? -4.5 : -6, 0); run(0.2);
   act(a, { k: "push" }); run(0.1); // parked, dead ahead of Blake (north of him)
   assert.equal(t.pusher, -1);
   // Tyson walks straight at it from the far side: he stops against it

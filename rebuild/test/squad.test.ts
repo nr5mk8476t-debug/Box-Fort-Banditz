@@ -28,7 +28,7 @@ const make = () => {
   return { sim, p, run, put, drive: (o: object) => { input = o; } };
 };
 /** a quiet spot well off the roads: the paving in the middle of the roundabout */
-const PLAZA = { x: 3, z: -6 };
+const PLAZA = process.env.BFB_SQUARE ? { x: 19, z: 0 } : { x: 3, z: -6 }; // (RB28: the clock tower stands in the middle of the square)
 /** make this cop a riot cop chasing this player from here */
 const riot = (sim: Sim, c: Cop, slot: number, x: number, z: number) => { c.x = x; c.z = z; c.mode = CopMode.Chase; c.target = slot; c.riot = true; c.armor = 1; c.zapCd = 0; c.rest = 0; c.blind = 0; c.t = 0; c.route = []; void sim; };
 

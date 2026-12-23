@@ -441,12 +441,13 @@ addEventListener("keydown", (e) => {
     else if (!chargeBy) session.act("pocket",slot);
     return;
   }
-  if (SQUARE && e.code === "KeyL" && host) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
+  if (SQUARE && e.code === "KeyL" && host && new URLSearchParams(location.search).has("fort")) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
   if (skyLab && e.code === "KeyT") { freeLabMouse(!labMouse); return; }
   if (skyLab && e.code === "KeyY") { skyLab.toggle(); return; }
   keys.add(e.code);
   if (e.code === "KeyE") interact();
   else if (e.code === "KeyX") salvage();
+  else if (e.code === "KeyR" && target()?.k === "scrap" && !session?.inv.push && slingAt() >= 0) { const n = slingAt(), i = session!.inv; if (i.gear & SLING) return; if (i.mats.fabric < COST) sfx.full(); else session!.act("spot", n); }
   else if (e.code === "KeyR") trolleyKey();
   else if (e.code === "KeyG") { if (session?.inv.held) sfx.drop(); session?.act("drop"); }
   else if (e.code === "KeyN") updateSettings({ night: !settings.night });
@@ -595,6 +596,8 @@ function counterAt(): (typeof MERCHANTS)[number] | null {
   for (const m of MERCHANTS) { const p = padOf(m), dx = s.me.x - p.x, dz = s.me.z - p.z; if (dx * dx + dz * dz < p.r * p.r && (shopOpen || box.open || -(Math.sin(yaw) * m.n[0] + Math.cos(yaw) * m.n[1]) > 0.25)) return m; }
   return null;
 }
+/** the padded sling's workbench (which of the map's spots it is): SCRAPPY STEVE makes one at his counter too */
+const slingAt = () => session?.spotAt.findIndex((p) => p.what === "sling") ?? -1;
 /** what you're holding, if it's one of DIRTY TRICKS' weapons */
 const heldTrick = () => { const s = session; if (!s || !s.inv.held) return undefined; const it = s.items.find((i) => i.id === s.inv.held); return it ? TRICKS.find((t) => t.loot === LOOT[it.kind].id) : undefined; };
 function openShop(on: boolean, at: "buy" | "tricks" | "build" = shopAt) { if (on) endCharge(false); shopOpen = on; shopAt = at; $("shop").classList.toggle("hidden", !on); document.body.classList.toggle("shopping", on); if (on) sfx.shopBell(); }
@@ -660,7 +663,7 @@ const shelves: { key: string; lay: ReturnType<typeof stashLayout> }[] = [];
 let cratesUp = false;
 /** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
 function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
-let fortWant = Number(new URLSearchParams(location.search).get("fort")) || (SQUARE ? 6 : 0), squareLv = 6;
+let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0, squareLv = 1;
 function toast(text: string, colour = "#1b1420") {
   const d = document.createElement("div");
   d.className = "toast"; d.textContent = text; d.style.borderLeftColor = colour;
@@ -715,7 +718,7 @@ function onEvent(e: SimEvent) {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
     else if (e.to === "night") { pop("NIGHT FALLS", "#9fb4ff"); toast("Night: a minute and a half left to get it home.", "#9fb4ff"); }
-    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast("PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
+    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast(SQUARE ? "PREPARE: sell to PENNY, scrap at STEVE's, buy from BARRY, build with DAVE. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
   }
   else if (e.t === "over") { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "MATCH OVER", e.winner === me ? "#ffcf3a" : "#fff7dc"); }
   else if (e.t === "sudden") {
@@ -859,7 +862,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "stocked") {
     toast(`The shops have restocked: ${e.n} empty ${e.n === 1 ? "shelf" : "shelves"} filled.`, "#59E66B");
   } else if (e.t === "restock") {
-    if (session!.latest && session!.latest.tick > 600) toast("Morning: RITA's stall has fresh stock.", "#1f6fb5");
+    if (session!.latest && session!.latest.tick > 600) toast(SQUARE ? "Morning: BARRY has fresh stock." : "Morning: RITA's stall has fresh stock.", "#1f6fb5");
   } else if (e.t === "lock") {
     if (e.p === me) { lockTick = e.tick; lockUi.start(e.seed, Math.max(0, ((session!.latest?.tick ?? e.tick) - e.tick) / 60)); document.body.classList.add("picking"); keys.clear(); }
   } else if (e.t === "lockr") {
@@ -1133,7 +1136,7 @@ function hud(now: number) {
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
     else if (t?.k === "bank") prompt = CLOCK.rounds ? "" : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
     else if (t?.k === "sell") prompt = SQUARE ? key("E", "SELL MERCHANDISE") + `<small>${s!.inv.bank.length ? `${s!.inv.bank.length} thing${s!.inv.bank.length === 1 ? "" : "s"} in your stash, worth $${s!.inv.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0)}` : "nothing in your stash yet: get something home first"}</small>` : key("E","Choose items to sell");
-    else if (t?.k === "scrap") prompt = key("E", "SCRAP FOR PARTS") + `<small>${t.n ? `${t.n} thing${t.n === 1 ? "" : "s"} in your stash &middot; wood, metal, electronics, rubber, fabric, luxury scrap` : "nothing in your stash yet: get something home first"}</small>`;
+    else if (t?.k === "scrap") prompt = key("E", "SCRAP &amp; CRAFT") + `<small>${t.n ? `${t.n} thing${t.n === 1 ? "" : "s"} in your stash &middot; wood, metal, electronics, rubber, fabric, luxury scrap` : "nothing in your stash yet: get something home first"}</small>` + (slingAt() < 0 || s!.inv.push ? "" : s!.inv.gear & SLING ? "<br><small>you have his padded sling on</small>" : "<br>" + key("R", "CRAFT A PADDED SLING") + `<small>${s!.inv.mats.fabric}/${COST} fabric &middot; heavy loot slows you less</small>`);
     else if (t?.k === "shop" && SQUARE && t.at !== "tricks") prompt = t.at === "build" ? key("E", "UPGRADE FORT") + `<small>${(s!.forts[s!.slot] ?? 1) >= FORT_MAX ? "there is nothing grander" : `next: ${FORT_NAMES[(s!.forts[s!.slot] ?? 1) + 1]}, $${FORT.cost[s!.forts[s!.slot] ?? 1]}`} &middot; you have $${s!.inv.cash}</small>` : key("E", "PURCHASE GEAR") + `<small>bags, boots and a trolley &middot; you have $${s!.inv.cash}</small>`;
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what the man in the coat has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
     else if (t?.k === "full") prompt = lootCard(t.kind, autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
@@ -1271,6 +1274,7 @@ function square(dt: number, extras: DrawPlayer[]) {
   { for (const p of players) flock.push({ x: p.x, z: p.z, speed: p.speed }); const up = view.pigeons?.update(dt, flock, c.x * c.x + c.z * c.z < 45 * 45); if (up) hear(up, () => { sfx.flutter(); sfx.coo(0.7); }, "ambient"); flock.length = 0; }
   view.tower.time(round, CLOCK.rounds ? Math.min(1, (tod.day - 1 + round) / CLOCK.rounds) : ((tod.day - 1 + round) / 12) % 1);
   if (view.tnn) { const left = Math.ceil(tod.left), t = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; view.tnn.line = !live ? "TRASHINGTON NEWS NETWORK" : tod.phase === "over" ? "MATCH OVER" : tod.phase === "sudden" ? `SUDDEN DEATH  ${t}` : tod.phase === "ready" ? `STARTS IN ${left}` : `${tod.phase === "day" ? "DAY" : tod.phase === "night" ? "NIGHT" : "PREPARE"}  ${t}`; view.tnn.sub = live && CLOCK.rounds ? `ROUND ${tod.day} OF ${CLOCK.rounds}` : live ? "IF IT'S NEWS, WE'RE LATE" : "IF IT'S NEWS, WE'RE LATE"; }
+  if (view.tnn) view.tnn.count = live && CLOCK.rounds && tod.phase !== "over" && tod.left <= 10 ? Math.ceil(tod.left) : 0; // (the last ten seconds of anything: a number you can read from across the square)
   if (live && newsroom) { newsroom.step(clockNow() / 1000);
     if (chimed !== tod.phase) { if (chimed && tod.phase !== "ready") hear({ x: 0, z: 0 }, () => sfx.chime(tod.phase === "day" ? 3 : tod.phase === "night" ? 2 : 4), "threat"); chimed = tod.phase; }
     // who is winning, looked at now and then: said only when it CHANGES, and only that it has

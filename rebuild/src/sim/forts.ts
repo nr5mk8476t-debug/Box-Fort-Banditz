@@ -37,7 +37,7 @@ export function inPlot(f: { x: number; z: number }, x: number, z: number, pad = 
 export function fortFrame(f: { x: number; z: number }) {
   const n = Math.hypot(f.x, f.z) || 1, fx = SQUARE ? 0 : -f.x / n, fz = SQUARE ? -Math.sign(f.z) : -f.z / n, rx = fz, rz = -fx, yaw = Math.atan2(fx, fz);
   const at = (u: number, v: number): [number, number] => [f.x + rx * u + fx * v, f.z + rz * u + fz * v];
-  const [bx, bz] = at(3.6, 6.0), [px, pz] = at(3.6, 7.0), [yx, yz] = at(0, 6.9);
+  const [bx, bz] = at(3.6, 6.0), [px, pz] = at(3.6, SQUARE ? 6.8 : 7.0), [yx, yz] = at(0, 6.9);
   return { fx, fz, rx, rz, yaw, at, board: { x: bx, z: bz, yaw }, pad: { x: px, z: pz, r: 1.5 }, yard: { x: yx, z: yz } };
 }
 const mulberry = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

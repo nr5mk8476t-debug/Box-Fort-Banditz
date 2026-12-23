@@ -105,9 +105,9 @@ test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with
 test("the movement gear, with the real movement: shoes sprint further, springs jump higher, pads slide further, skates are quicker on tarmac", { skip }, () => {
   const a = arena!;
   // a long straight: Trolley Road, eastbound lane, from the roundabout's edge
-  const go = (gear: number, secs: number, inp: object, x0 = -120) => { const s = makeMoveState(x0, -2, Math.PI / 2); let top = 0; for (let i = 0; i < secs * 60; i++) { stepPlayer(s, { seq: i + 1, mx: 0, mz: 1, yaw: Math.PI / 2, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...(typeof inp === "function" ? (inp as (i: number) => object)(i) : inp) }, a, gear); top = Math.max(top, s.y); } return { s, top }; };
+  const go = (gear: number, secs: number, inp: object, x0 = process.env.BFB_SQUARE ? -148 : -120) => { const s = makeMoveState(x0, -2, Math.PI / 2); let top = 0; for (let i = 0; i < secs * 60; i++) { stepPlayer(s, { seq: i + 1, mx: 0, mz: 1, yaw: Math.PI / 2, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...(typeof inp === "function" ? (inp as (i: number) => object)(i) : inp) }, a, gear); top = Math.max(top, s.y); } return { s, top }; };
   // RUNNING SHOES: further on one lungful
-  const plain = go(0, 14, { sprint: true }).s.x, shod = go(BIT.shoes, 14, { sprint: true }).s.x;
+  const secs = process.env.BFB_SQUARE ? 12 : 14, plain = go(0, secs, { sprint: true }).s.x, shod = go(BIT.shoes, secs, { sprint: true }).s.x; // (the clock tower is at the end of the square's run)
   assert.ok(shod > plain + 4, `sprinting for 14 s: ${plain.toFixed(1)} m without, ${shod.toFixed(1)} m with`);
   // SPRING BOOTS: higher
   const hop = go(0, 1.2, (i: number) => ({ mz: 0, jump: i > 5 && i < 12 })).top, boing = go(BIT.springs, 1.2, (i: number) => ({ mz: 0, jump: i > 5 && i < 12 })).top;

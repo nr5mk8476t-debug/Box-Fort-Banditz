@@ -451,3 +451,5 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 @keyframes tnnin { from { transform: translateX(-40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tnn { animation: none; } }
 .shop h2.build { color: #c8351f; } .shop h2.gear { color: #c2611a; }
+
+@media (max-height: 860px) { .shop .row { padding: 3px 8px; } .shop .row .name { font-size: 15px; } .shop .row .blurb { font-size: 11.5px; } .shop h2 { font-size: 23px; } .shop .says { margin-bottom: 4px; font-size: 12px; } .shop .head { margin-top: 3px; font-size: 13px; } .shop .foot { margin-top: 3px; font-size: 12px; } .shop { width: min(720px, 94vw); top: 46%; } }

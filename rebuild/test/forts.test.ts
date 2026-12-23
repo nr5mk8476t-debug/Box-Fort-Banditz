@@ -90,15 +90,16 @@ test("a wall is a wall: at level 1 you walk across the plot, at level 4 the tin 
 });
 
 test("E at your board: it costs cash, takes two seconds of hammering, and what you paid still counts toward your worth", { skip }, () => {
+  const pay = (n: number) => YARD.buildPad ?? fortFrame(YARD.forts[n]).pad; // (RB28: on the square you pay DODGY DAVE, whoever you are)
   const { sim, run, P, put, act, of } = setup(), fr = fortFrame(YARD.forts[0]);
-  put(0, fr.pad.x, fr.pad.z);
+  put(0, pay(0).x, pay(0).z);
   act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 0, "no money, no fort");
   P(0).cash = 1000;
   const worth = sim.scoreOf(P(0)).total;
   put(0, fr.yard.x + 6, fr.yard.z); act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 0, "not from across the yard");
-  put(0, fr.pad.x, fr.pad.z); act(0, "fortUp"); run(2);
+  put(0, pay(0).x, pay(0).z); act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 1); assert.equal(of("fort")[0].to, 2); assert.equal(P(0).cash, 1000 - FORT.cost[1]);
   act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 1, "one job at a time"); assert.equal(sim.fortLv[0], 1, "not built yet");
@@ -106,13 +107,13 @@ test("E at your board: it costs cash, takes two seconds of hammering, and what y
   assert.equal(sim.fortLv[0], 2); assert.deepEqual(of("fortup").map((e) => [e.slot, e.level]), [[0, 2]]);
   assert.equal(sim.scoreOf(P(0)).total, worth, "net worth is what it was"); assert.equal(sim.scoreOf(P(0)).fort, FORT.cost[1]);
   // Bob can't build Ann's fort, and can build his own
-  P(1).cash = 5000; put(1, fr.pad.x, fr.pad.z); act(1, "fortUp"); run(2);
-  assert.equal(of("fort").length, 1, "only at your OWN board");
-  const fb = fortFrame(YARD.forts[1]); put(1, fb.pad.x, fb.pad.z); act(1, "fortUp"); run(Math.round(FORT.build * 60) + 4);
+  P(1).cash = 5000;
+  if (!YARD.buildPad) { put(1, pay(0).x, pay(0).z); act(1, "fortUp"); run(2); assert.equal(of("fort").length, 1, "only at your OWN board"); }
+  put(1, pay(1).x, pay(1).z); act(1, "fortUp"); run(Math.round(FORT.build * 60) + 4);
   assert.equal(sim.fortLv[1], 2); assert.equal(sim.fortLv[0], 2);
   // all the way up
-  P(0).cash = 99999; put(0, fr.pad.x, fr.pad.z);
-  for (let lv = 2; lv < FORT_MAX; lv++) { act(0, "fortUp"); run(Math.round(FORT.build * 60) + 4); assert.equal(sim.fortLv[0], lv + 1); assert.ok(Math.hypot(P(0).move.x - fr.pad.x, P(0).move.z - fr.pad.z) < 1.6, `level ${lv + 1} did not move its builder off the board`); }
+  P(0).cash = 99999; put(0, pay(0).x, pay(0).z);
+  for (let lv = 2; lv < FORT_MAX; lv++) { act(0, "fortUp"); run(Math.round(FORT.build * 60) + 4); assert.equal(sim.fortLv[0], lv + 1); assert.ok(YARD.buildPad || Math.hypot(P(0).move.x - fr.pad.x, P(0).move.z - fr.pad.z) < 1.6, `level ${lv + 1} did not move its builder off the board`); }
   const cash = P(0).cash; act(0, "fortUp"); run(200);
   assert.equal(P(0).cash, cash, "nothing above the mansion"); assert.equal(sim.fortLv[0], FORT_MAX);
 });

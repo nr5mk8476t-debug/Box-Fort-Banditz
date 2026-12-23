@@ -34,7 +34,7 @@ test("nothing solid stands in a street, on the roundabout's road or in a doorway
     if (Math.abs(t) > 46) { assert.ok(!hit(0, t) && !hit(t, 0), `the avenues are clear at ${t}`); }
     for (const d of [72, 126]) if (Math.abs(t) < d) for (const s of [1, -1]) assert.ok(!hit(t, s * d) && !hit(s * d, t), `ring street ${d} is clear at ${t}`);
   }
-  for (let a = 0; a < 360; a += 5) assert.ok(!hit(Math.cos(a) * 39.5, Math.sin(a) * 39.5), "the roundabout's road is clear");
+  if (!process.env.BFB_SQUARE) for (let a = 0; a < 360; a += 5) assert.ok(!hit(Math.cos(a) * 39.5, Math.sin(a) * 39.5), "the roundabout's road is clear");
 });
 
 test("a run with the real movement code: from your fort, round the roundabout, down the avenue and in through Bearly Legal's front door", { skip }, () => {

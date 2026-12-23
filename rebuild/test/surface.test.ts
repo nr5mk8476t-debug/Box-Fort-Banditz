@@ -9,7 +9,7 @@ import { CITY } from "../src/sim/city.ts";
 const city = MAP === "city";
 const inShop = (id: string, u: number, v: number, y = 0) => { const s = PLACED.find((p) => p.plan.id === id)!; const [x, z] = toWorld(s, u, v); return surfaceAt(x, z, y); };
 
-test("the roundabout: market paving, paths, fort dirt, a cardboard fort, lawn", { skip: !city }, () => {
+test("the roundabout: market paving, paths, fort dirt, a cardboard fort, lawn", { skip: !city || !!process.env.BFB_SQUARE }, () => {
   assert.equal(surfaceAt(0, 0), "concrete");
   assert.equal(surfaceAt(20, 0.5), "concrete", "the east path");
   const f = YARD.forts[0];

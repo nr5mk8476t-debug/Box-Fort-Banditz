@@ -6,6 +6,7 @@
 // `Crowd.at`), run on the menu's own clock. A GAG is a pure function of the seconds since it began: it puts a few
 // actors and props where the script says for that moment. Stop calling it and it is gone: nothing to clean up but
 // the props it leaves lying about ("litter"), which go at the next camera cut.
+import { SQUARE } from "./sim/square.js";
 import type { View, DrawPlayer, DrawItem } from "./render/view.js";
 import type { Outfit } from "./render/bean.js";
 import { FLAG } from "./net/codec.js";
@@ -34,12 +35,13 @@ export const MENU = {
 // The shots were composed by eye from screenshots (tests/rb-mainmenu-shots.mjs draws the start, middle and end of each).
 // The menu's signs cover the left third, so each looks at something right of centre.
 export const SHOTS: Shot[] = [
-  { name: "the market and the forts", from: [47, 4.4, -19], to: [41, 5.2, -9], look: [-2, 3.2, 2], lookTo: [-4, 3, 6], fov: 58, stage: { a: [9, 0], b: [33, 0] } },
-  { name: "over the box forts", from: [-46, 21, 40], to: [-34, 18, 50], look: [4, 0, -4], lookTo: [8, 0, 2], fov: 50, stage: { a: [0, 9], b: [0, 33] } },
+  SQUARE ? { name: "the clock tower", from: [47, 4.6, -3.4], to: [40, 5, -2.6], look: [0, 5.4, -9], lookTo: [0, 5.6, -8.5], fov: 54, stage: { a: [11, 0], b: [33, 0] } }
+  : { name: "the market and the forts", from: [47, 4.4, -19], to: [41, 5.2, -9], look: [-2, 3.2, 2], lookTo: [-4, 3, 6], fov: 58, stage: { a: [9, 0], b: [33, 0] } },
+  { name: "over the box forts", from: [-46, 21, 40], to: [-34, 18, 50], look: SQUARE ? [8, 3, -10] : [4, 0, -4], lookTo: SQUARE ? [14, 3, -6] : [8, 0, 2], fov: 50, stage: { a: [0, 9], b: [0, 33] } },
   { name: "outside RIVET HARDWARE", from: [10.5, 3.4, -33], to: [8.5, 4, -40], look: [-3, 3, -58], lookTo: [-3.5, 3, -63], fov: 62, stage: { a: [-6.3, -68], b: [-6.3, -40] } },
   { name: "outside BASS & DISORDER", from: [109, 3.2, 68], to: [103, 3.7, 67], look: [86, 3, 83], lookTo: [84, 3, 84], fov: 60, stage: { a: [76, 78.3], b: [104, 78.3] } },
   { name: "the east avenue", from: [45, 5.6, -2.5], to: [52, 6.4, -1.5], look: [95, 2, 3], lookTo: [100, 2, 4], fov: 56, stage: { a: [98, 0], b: [60, 0] } },
-  { name: "a rooftop over the skyline", from: [-30, 34, -74], to: [-18, 36, -80], look: [10, 6, 0], lookTo: [16, 6, 6], fov: 52, stage: { a: [0, -33], b: [0, -9] }, far: true },
+  { name: "a rooftop over the skyline", from: [-30, 34, -74], to: [-18, 36, -80], look: SQUARE ? [-14, 6, 0] : [10, 6, 0], lookTo: SQUARE ? [-11, 6, 4] : [16, 6, 6], fov: 52, stage: { a: [0, -33], b: [0, -9] }, far: true },
 ];
 
 const G0 = FLAG.connected | FLAG.grounded;

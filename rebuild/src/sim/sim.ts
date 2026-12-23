@@ -942,10 +942,11 @@ export class Sim {
   private useSpot(p: SimPlayer, n: number) {
     const s = this.spotAt[n], m = p.move;
     if (!s || m.knockT > 0 || p.jailT > 0 || this.tick < p.spotT) return;
-    if (Math.hypot(m.x - s.x, m.z - s.z) > PLAY.reach || Math.abs(m.y - s.y) > 1.2) return;
+    const steve = s.what === "sling" && !!YARD.scrapPad && inRing(m, YARD.scrapPad); // (RB28: SCRAPPY STEVE sews the padded sling too, for the same fabric)
+    if (!steve && (Math.hypot(m.x - s.x, m.z - s.z) > PLAY.reach || Math.abs(m.y - s.y) > 1.2)) return;
     p.spotT = this.tick + Math.round(PLAY.every * SIM_HZ);
     if (s.what==="claw" || s.what==="sling") {
-      if (!this.arcade || this.staff.shopAt(m.x,m.z,0)!==s.shop) return;
+      if (!steve && (!this.arcade || this.staff.shopAt(m.x,m.z,0)!==s.shop)) return;
       if (s.what==="sling") {
         if (p.gear & SLING || p.mats.fabric<COST) return;
         p.mats.fabric-=COST; p.fabricUsed+=COST; p.gear|=SLING;
