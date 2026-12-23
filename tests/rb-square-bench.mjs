@@ -5,7 +5,7 @@ import { chromium } from "playwright"; import { writeFileSync } from "node:fs";
 const BASE = process.env.BASE ?? "http://localhost:4183", FRAMES = Number(process.env.FRAMES ?? 50), b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
 const page = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(), rows = [], bad = []; page.on("pageerror", (e) => bad.push(String(e)));
 const ev = (f, a) => page.evaluate(f, a);
-const go = async (lv) => { await page.goto(`${BASE}/?solo&test=1&map=city&square=1&clock=manual&bots=3&rounds=0&hour=10&night=0&fort=${lv}&name=B${process.argv[3] ?? ""}`); await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 160000 }); await ev(() => { window.__rb.skip(60); }); };
+const go = async (lv) => { await page.goto(`${BASE}/?solo&test=1&map=city&square=${process.env.SQUARE ?? 1}&clock=manual&bots=3&rounds=0&hour=10&night=0&fort=${lv}&name=B${process.argv[3] ?? ""}`); await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 160000 }); await ev(() => { window.__rb.skip(60); }); };
 const run = async (name, setup, each) => {
   const r = await ev(async ([N, setup, each]) => {
     const rb = window.__rb, map = rb.map(), P = Math.PI, pads = [map.sellPad, map.scrapPad, map.buildPad, map.buyPad].filter(Boolean), at = (s, x, z) => rb.place(s, x, z, 0), look = (y, p = 0) => { rb.look(y, p); rb.drive({ yaw: y, pitch: p }); }, me = rb.slot(), home = map.forts[me], face = (x, z, tx = 0, tz = 0) => look(Math.atan2(tx - x, tz - z), 0.05);

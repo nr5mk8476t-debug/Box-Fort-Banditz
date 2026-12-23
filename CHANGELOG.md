@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB28: CENTRAL SQUARE 2.0, THE CLOCK TOWER (2026-12-23; branch `claude/rb28-clock-tower` only, not `main`)
+- One Victorian clock tower with four counters replaces the eight stalls: PENNY PINCHER buys, SCRAPPY STEVE scraps and sews the padded sling, DODGY DAVE is paid for
+  forts, BIG BACKPACK BARRY sells gear. The square is 27.7% smaller. No price or recipe changed.
+- The clock's big hand goes round once a round; TNN's four screens report real events and count down the last ten seconds; a bell; pigeons; merchants who mutter.
+- Out-of-view park furniture and cars, and outlines under a pixel, are no longer drawn: every stop of the stress test is under 700,000 triangles.
+- Fixed: a friend on a slow PC could wait for ever to join; joining now asks again.
+- Brief, numbers, tests, gaps, questions: `docs/rebuild/RB28-clock-tower.md`. Pictures and a short clip: `screenshots/rb28/`.
+
 ## RB27.1: ROOM TO GROW: shops load as you come near, and less than half the memory (2026-12-23; branch only, not `main`)
 - Shops' insides are built in slices before you can see them and let go when you're clear (`render/stream.ts`). The simulation is untouched.
 - Meshes no longer keep a second copy in ordinary memory; the graphics card's memory is counted (`render/meter.ts`, F3).

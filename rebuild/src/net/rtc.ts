@@ -129,10 +129,20 @@ export async function hostListen(onLink: (l: Link) => void, lagMs = 0): Promise<
   };
 }
 
+/** (RB28) Ask for a place in the room. The server keeps one for fifteen seconds, and a page still loading the city on a slow PC can miss that: it
+ *  used to leave them waiting for ever. So: ask again, up to four times, unless there is no such room. */
+async function knock(client: Client, code: string): Promise<Room> {
+  for (let tries = 1; ; tries++) {
+    let late = false; const ask = client.joinById(code); ask.then((r) => { if (late) void r.leave(); }, () => {});
+    try { return await Promise.race([ask, new Promise<never>((_, no) => setTimeout(() => no(new Error("The invite server didn't answer.")), 12000))]); }
+    catch (e) { late = true; if (tries >= 4 || /not found|invalid|no rooms/i.test(String((e as Error)?.message ?? e))) throw e; await new Promise((r) => setTimeout(r, 400)); }
+  }
+}
+
 /** Friend: connect to the host of this room code. Resolves once the direct connection is open. */
 export async function joinHost(code: string, lagMs = 0, timeoutMs = 20000): Promise<Link> {
   const client = new Client(signalUrl());
-  const sig = await client.joinById(code.trim().toUpperCase());
+  const sig = await knock(client, code.trim().toUpperCase());
   return new Promise<Link>((resolve, reject) => {
     let done = false;
     const link = new RtcLink((d) => { try { sig.send("sig", { data: d }); } catch { /* signal gone */ } }, true, lagMs);

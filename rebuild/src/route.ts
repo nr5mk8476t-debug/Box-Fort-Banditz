@@ -56,7 +56,7 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
    if(t>=8)once('corner',()=>warp(0,0,-39,Math.PI/2))
    if(t>=13)once('avenue',()=>warp(0,45,5.4,Math.PI/2))
    yaw=Math.PI/2*Math.min(1,Math.max(0,(t-7.6)*2.5))
-   Object.assign(input,{mz:1,sprint:true,jump:t>2&&t<2.28||t>15&&t<15.3,crouch:t>5&&t<5.3||t>17&&t<17.3})
+   Object.assign(input,{mz:1,sprint:true,jump:t>2&&t<2.28||t>15&&t<15.3,crouch:t>5&&t<5.7||t>17&&t<17.3})
   }else if(i<=4){
    const shop=shops[i-2], u=shop.plan.doors[0].at
    const at=(u:number,v:number,a=0)=>{yaw=toYaw(Math.sin(a),Math.cos(a),shop);warp(0,...toWorld(shop,u,v),yaw)}
