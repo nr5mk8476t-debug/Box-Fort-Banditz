@@ -1,22 +1,22 @@
 {
-  "version": "RB26.2",
-  "title": "Duck Moon",
+  "version": "RB27.0",
+  "title": "Central Square (grey-box)",
   "notes": [
     [
-      "Look up",
-      "Six very silly clouds drift over Trashington. At night the moon is a duck, and the duck is very relaxed."
+      "Walk the new square",
+      "Play Solo starts you at your fort. Everything is plain shapes at its true size, so you can judge the layout."
     ],
     [
-      "New: Sky Lab",
-      "Play, then Sky Lab. Scroll to move the sun, or press T and drag the slider. Y changes how fast the day goes by."
+      "Try every fort size",
+      "Press L to step all four forts from level 1 to the Mayor's Mansion."
     ],
     [
-      "Smoother start",
-      "The city gets ready while you are on the menu, so your first look round shouldn't stutter."
+      "What works",
+      "Penny Pincher buys your loot and Big Backpack Barry sells gear. The other six merchants are shapes for now."
     ],
     [
-      "Sun and shadows",
-      "Real shadows, sunsets and street lamps that follow the match clock. F4 flips to the old look."
+      "See it at night",
+      "Use Play, then Sky Lab, to slide the sun over the square."
     ]
   ]
 }

@@ -1,5 +1,6 @@
 // One step of one player: the shared movement, plus the rebuild's own rules that depend only on you and the map. The
 // host and your own machine both run THIS, so a slip, a dive or a wall bonk is predicted the instant it happens.
+import { SQUARE, SQ } from "./square.js";
 import { stepMovement, groundHeightAt, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
@@ -16,7 +17,7 @@ export const SLIP = { down: 1.2, immune: 2.5, r: 0.5, skid: 0.6 };
 export type StepEvent = "" | "slip" | "bonk" | "dive" | "flop";
 
 /** (RB15) is this spot hard going for wheels: the grass and dirt of the roundabout's middle? */
-const soft = (x: number, z: number) => MAP === "city" && x * x + z * z < CITY.kerb * CITY.kerb && x * x + z * z > 12 * 12;
+const soft = (x: number, z: number) => SQUARE ? MAP === "city" && Math.abs(x) > SQ.gap && Math.abs(x) < SQ.park[0] && Math.abs(z) > SQ.band && Math.abs(z) < SQ.park[1] : MAP === "city" && x * x + z * z < CITY.kerb * CITY.kerb && x * x + z * z > 12 * 12;
 
 /** `gear`: what the player has bought (sim/gear.ts bits). The host and the player's own machine pass the same. */
 /** A thing in the street that's in your way but isn't part of the map (a shopping trolley someone else has, or nobody has). */

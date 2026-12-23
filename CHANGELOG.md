@@ -2,6 +2,13 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB27.0: CENTRAL SQUARE, a walkable grey-box (2026-12-23; on its own branch, waiting for Blake's approval)
+- The roundabout becomes a rectangular park with roads round it: four equal fort plots, eight merchants with their rooftop objects, the TNN
+  clock tower, four ways in. Plain shapes at true size, behind `?square=1`; without it the city is as it was.
+- Brief, answers, walking times, costs, risks and proposed order: `docs/rebuild/RB27-central-square.md`. Pictures: `screenshots/rb27_0/`.
+- Tests: `square.test.ts` 5 of 5. With the square off: yard 160 pass, 14 fail; city 134 pass, 31 fail: the same 45 names that fail on
+  RB26.0 untouched. The browser e2e was not run again for this one.
+
 ## RB23.2 (2026-12-19): THE STASH ON DISPLAY
 
 Blake: "Stash on display". His answers: REAL MODELS on shelves; when there is more than the fort can show, the dearest

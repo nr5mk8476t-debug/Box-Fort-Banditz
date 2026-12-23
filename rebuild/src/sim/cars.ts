@@ -7,6 +7,7 @@ import { redAhead } from "./signals.js";
 // did, as you SEE it) and going anticlockwise round the roundabout. Where a car is depends only on the match's tick, so every
 // player sees the same car in the same place and nothing is sent. The host checks for people in the way.
 // Known and accepted for now: cars don't brake, don't stop for each other where loops cross, and ignore loose loot.
+import { SQUARE, SQ } from "./square.js";
 import { CITY } from "./city.js";
 
 export const CARS = {
@@ -44,6 +45,12 @@ function loop(corners: [number, number][], cars: number, phase: number, round = 
 }
 /** points round the roundabout, anticlockwise from one angle to another (degrees; 0 = east, 90 = north) */
 function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [number, number][] {
+  if (SQUARE) { // (round the square: straight sides, its corners a little cut)
+    const hx = SQ.park[0] + SQ.road / 2, hz = SQ.park[1] + SQ.road / 2, pts: [number, number][] = [], cut = 3;
+    const e = CARS.lane + 0.5, on = (d: number): [number, number] => { const q = ((Math.round(d / 90) % 4) + 4) % 4, off = Math.sign(d - Math.round(d / 90) * 90) * e; return q === 0 ? [hx, off] : q === 1 ? [-off, hz] : q === 2 ? [-hx, -off] : [off, -hz]; };
+    pts.push(on(from)); for (let k = Math.ceil((from - 45) / 90); 45 + k * 90 < to; k++) { const q = ((k % 4) + 4) % 4, X = q === 0 || q === 3 ? hx : -hx, Z = q < 2 ? hz : -hz, a: [number, number] = [X, Z - Math.sign(Z) * cut], b: [number, number] = [X - Math.sign(X) * cut, Z]; pts.push(...(q === 0 || q === 2 ? [a, b] : [b, a])); } pts.push(on(to));
+    return pts;
+  }
   const out: [number, number][] = [];
   for (let a = from; a <= to + 1e-6; a += 7.5) out.push([Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
   // End exactly on the exit lane even when the sweep isn't a multiple of 7.5 degrees.

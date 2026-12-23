@@ -13,6 +13,7 @@
 //   BACK ON PATROL: when its crew have walked back and got in, it drives to its loop and carries on.
 //
 // The host runs them. A car that is moving knocks people (and trolleys) flying like any other car (Sim.traffic).
+import { SQUARE, SQ, onRect } from "./square.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 import { CITY } from "./city.js";
 import { CARS, beatAt, beatLen, beatNear, type CarAt } from "./cars.js";
@@ -42,7 +43,7 @@ export class Roads {
     const inner = ring(S), outer = ring(O);
     // the roundabout: sixteen points round it; going the wrong way round costs three times as much
     const circle: number[] = [];
-    for (let k = 0; k < 16; k++) circle.push(add(Math.cos((k * Math.PI) / 8) * r, Math.sin((k * Math.PI) / 8) * r));
+    for (let k = 0; k < 16; k++) { const [x, z] = SQUARE ? onRect((k * Math.PI) / 8, SQ.park[0] + SQ.road / 2, SQ.park[1] + SQ.road / 2) : [Math.cos((k * Math.PI) / 8) * r, Math.sin((k * Math.PI) / 8) * r]; circle.push(add(x, z)); }
     circle.forEach((id, k) => join(id, circle[(k + 1) % 16], 3));
     // the avenues: outer ring to inner ring to the roundabout, four ways
     join(outer.e, inner.e); join(inner.e, circle[0]);

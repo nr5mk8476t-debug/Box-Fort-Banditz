@@ -495,6 +495,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   distances, how much the view moves, glove size: the questions in RB5's section 10) and his calls on section 11.
   Then: tuning from his play, staff that react, and M3's cops (THE DUCK RUN, proposal section 7).
 
+- **RB27 (in progress, branch `claude/rb27-central-square`): TRASHINGTON CENTRAL SQUARE** replaces the roundabout. Read
+  `docs/rebuild/RB27-central-square.md` first (Blake's brief and every answer). NOT to be merged to `main` without his approval. RB27.0
+  is a grey-box in `rebuild/src/sim/square.ts` behind `SQUARE` (`?square=1`, `BFB_SQUARE=1`, `window.BFB_SQUARE`); no detail until he
+  approves the layout. `test/square.test.ts`; `node tests/rb-square-shots.mjs <dir>`; `tools/play-page.mjs <out> --square` packs his preview.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

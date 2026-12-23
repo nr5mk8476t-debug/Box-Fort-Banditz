@@ -1,5 +1,6 @@
 // A7: what someone is standing on, for the sound of their feet and their belly. Worked out from the map's own plan
 // (roads, the roundabout's rings, each shop's floor), with no drawing data and no table to keep in step.
+import { SQUARE, SQ } from "./square.js";
 import { MAP, PLACED, YARD } from "./scene.js";
 import { CITY, onRoad } from "./city.js";
 import { toPlan } from "./shops.js";
@@ -25,6 +26,7 @@ export function surfaceAt(x: number, z: number, y = 0): Surface {
   }
   if (MAP !== "city") return "concrete";
   const r = Math.hypot(x, z);
+  if (SQUARE) { const ax = Math.abs(x), az = Math.abs(z); return ax < SQ.park[0] && az < SQ.park[1] ? (ax > SQ.gap && az > SQ.band ? "dirt" : "concrete") : onRoad(x, z) ? "asphalt" : "concrete"; }
   if (r < CITY.plaza) return "concrete";
   if (r < CITY.kerb) {
     // the four paths out from the market run along the axes; the forts sit in the quarters between them

@@ -4,6 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
+import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, MERCHANTS, merchant, padOf, facing } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
 /** what each ordinary building was dealt (for the tests and the report) */
@@ -74,6 +75,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     for (const sx of [1, -1]) for (const sz of [1, -1]) {
       cols.forEach((u, i) => cols.forEach((v, k) => { if (i || k) slab(sx, sz, u, v); }));
       for (const g of gaps) { slab(sx, sz, g, cols[2]); slab(sx, sz, cols[2], g); } // (the outer band runs across the avenues' and the first ring street's lines)
+      if (SQUARE) { slab(sx, sz, [SQ_ROAD[0], cols[0][1]], [AV / 2, cols[0][1]]); slab(sx, sz, [AV / 2, SQ_ROAD[0]], [SQ_ROAD[1], cols[0][1]]); continue; } // (RB27.0: an L round the square's road)
       // the block by the roundabout: a fan of pieces from its far corner, round the circle of the roundabout's road
       const c: Pt = [sx * cols[0][1], sz * cols[0][1]], a0 = Math.asin(AV / 2 / CITY.roadOut), n = 14;
       const edge: Pt[] = [[sx * cols[0][1], sz * AV / 2]];
@@ -119,22 +121,22 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     strip(cursor,hi);
   };
   // (v6: nothing crosses the outer band: the avenues and the first ring street stop at the outer ring street)
-  for (const s of [1, -1]) { road(0, s * CITY.roadOut, 0, s * OUT, AV); road(s * CITY.roadOut, 0, s * OUT, 0, AV); }
+  for (const s of [1, -1]) { road(0, s * (SQUARE ? SQ_ROAD[1] : CITY.roadOut), 0, s * OUT, AV); road(s * (SQUARE ? SQ_ROAD[0] : CITY.roadOut), 0, s * OUT, 0, AV); }
   for (const s of [1, -1]) { road(-OUT, s * 72, OUT, s * 72, ST); road(s * 72, -OUT, s * 72, OUT, ST); road(-OUT, s * 126, OUT, s * 126, ST); road(s * 126, -OUT, s * 126, OUT, ST); }
   // (the landmarks' grounds are laid further down, once the lamps, trees and fences exist)
 
   // ---------------------------------------------------------------- the roundabout: the road, the green, the market plaza
   const RB = 72, ring = (r0: number, r1: number, i: number, n = RB): Pt[] => { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; return [[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]]; };
-  for (let i = 0; i < RB; i++) { // the ring of tarmac (sunk like the streets), with a kerb stone inside and out
+  if (SQUARE) squareGround({ P, add, prism, sign, lamp: () => {}, tree: () => {}, RD });
+  else for (let i = 0; i < RB; i++) { // the ring of tarmac (sunk like the streets), with a kerb stone inside and out
     add(prism(ring(CITY.kerb, CITY.roadOut, i), RD - 0.02, 0.02, "road", { flat: true }));
     add(prism(ring(CITY.kerb - 0.28, CITY.kerb, i), RD, 0.03 - RD, "kerb"));
     const a = ((i + 0.5) / RB) * Math.PI * 2, off = Math.min(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) * CITY.roadOut;
     if (off > AV / 2 + 0.4) add(prism(ring(CITY.roadOut, CITY.roadOut + 0.28, i), RD, 0.02 - RD, "kerb")); // (open where the avenues come in)
     if (i % 3 === 0) add(prism(ring((CITY.kerb + CITY.roadOut) / 2 - 0.08, (CITY.kerb + CITY.roadOut) / 2 + 0.08, i * 2, RB * 2), RD + 0.002, 0.008, "white", { flat: true })); // the lane line
   }
-  add(prism(disc(0, 0, CITY.kerb - 0.2, RB), -0.1, 0.114, "grass", { flat: true }));
-  add(prism(disc(0, 0, CITY.plaza, 48), 0, 0.022, "paving", { flat: true, tint: 1.08 }));
-  for (let i = 0; i < 4; i++) { // a paved path from each avenue to the market, and a zebra crossing over the roundabout's road
+  if (!SQUARE) add(prism(disc(0, 0, CITY.kerb - 0.2, RB), -0.1, 0.114, "grass", { flat: true }), prism(disc(0, 0, CITY.plaza, 48), 0, 0.022, "paving", { flat: true, tint: 1.08 }));
+  for (let i = 0; i < (SQUARE ? 0 : 4); i++) { // a paved path from each avenue to the market, and a zebra crossing over the roundabout's road
     const a = i * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), mid = (CITY.plaza + CITY.kerb) / 2, len = CITY.kerb - CITY.plaza + 0.4;
     add(P("box", c * mid, 0.017, s * mid, c ? len : 3.4, 0.012, c ? 3.4 : len, "paving", { flat: true, wonk: 0, tint: 0.93 }));
     for (const e of [-1.82, 1.82]) add(P("box", c * mid + (c ? 0 : e), 0.03, s * mid + (c ? e : 0), c ? len : 0.24, 0.06, c ? 0.24 : len, "kerb", { wonk: 0 }));
@@ -143,14 +145,17 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   // the forts' plots (room to grow: a worn patch 9 m across), the forts' own collision, their bank mats, a lantern each
   const forts = plan.forts.map((f) => ({ x: f.x, z: f.z, mat: { x: f.x, z: f.z - 2.9, r: 1.9 } }));
   forts.forEach((f, i) => {
-    { const mid = Math.atan2(f.z, f.x), n = 10, half = 29 * R; // its slice of the green: from near the plaza out to near the kerb
+    if (!SQUARE) { const mid = Math.atan2(f.z, f.x), n = 10, half = 29 * R; // its slice of the green: from near the plaza out to near the kerb
       for (let k = 0; k < n; k++) { const a0 = mid - half + (2 * half * k) / n, a1 = mid - half + (2 * half * (k + 1)) / n, r0 = CITY.plaza + 3.5, r1 = CITY.kerb - 3.5; add(prism([[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]], 0, 0.06, "dirt", { flat: true })); } }
     add(P("box", f.x, 0.725, f.z, 1.6, 1.45, 2.1, "cardboard", { solid: true, hidden: true }));
     add(P("box", f.x + 0.1, 1.84, f.z + 0.42, 0.74, 0.78, 0.8, "cardboard", { solid: true, hidden: true }));
     pools.push({ x: f.x - 0.86, z: f.z - 1.7, r: 2.6 });
     // (RB23.1) the fence, the gate, the building and the taped ring are drawn PER LEVEL by sim/forts.ts: here is only what never changes
     const old = (_p: Part) => {}; // (the old fence's planks: still rolled, so the rest of the city's dice fall as they did)
-    { // a really trashy little fence round its land (Blake): scrap planks, waist high, no two alike, a gateway to the market
+    if (SQUARE) { // (its low fence's collision: straight sides, open at the gateway)
+      const b = plotBox(f), front = f.z < 0 ? b.z1 : b.z0, back = f.z < 0 ? b.z0 : b.z1, w = (x0: number, z0: number, x1: number, z1: number) => add(P("box", (x0 + x1) / 2, 0.42, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.14, 0.85, Math.abs(z1 - z0) + 0.14, "wood", { solid: true, hidden: true }));
+      w(b.x0, back, b.x1, back); w(b.x0, front, b.x0, back); w(b.x1, front, b.x1, back); w(b.x0, front, f.x - 1.96, front); w(f.x + 1.96, front, b.x1, front);
+    } else { // a really trashy little fence round its land (Blake): scrap planks, waist high, no two alike, a gateway to the market
       const mid = Math.atan2(f.z, f.x), half = 29 * R, r0 = CITY.plaza + 3.5, r1 = CITY.kerb - 3.5, at = (a: number, r: number): Pt => [Math.cos(a) * r, Math.sin(a) * r];
       const run = (a: Pt, b: Pt) => {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 0.5) return;
@@ -169,7 +174,8 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   // the market: four stalls round the plaza, each with its back to an avenue and its counter to the middle
   const STALL: Record<string, [string, string, Mat]> = { sell: ["SELL", "#c8351f", "canvasRed"], buy: ["BUY", "#1f6fb5", "island"], craft: ["CRAFT", "#8a6a12", "gold"], scrap: ["SCRAP", "#3a3640", "metal"] };
   let sellPad = { x: 0, z: 0, r: 2.3 }, buyPad = { x: 0, z: 0, r: 2.3 }, buyKeeper = { x: 0, z: 0, yaw: 0 };
-  for (const st of plan.stalls) {
+  if (SQUARE) { sellPad = padOf(merchant("sell")); buyPad = padOf(merchant("gear")); const m = merchant("gear"); buyKeeper = { x: m.x, z: m.z, yaw: facing(m) > 0 ? 0 : Math.PI }; for (const q of MERCHANTS) pools.push({ x: q.x, z: q.z + facing(q) * 2, r: 3.6 }); }
+  for (const st of SQUARE ? [] : plan.stalls) {
     const [word, ink, cloth] = STALL[st.id];
     // which way it faces (toward the middle), and a turn of its pieces to match
     const fx = -Math.sign(Math.round(st.x)), fz = -Math.sign(Math.round(st.z)), side = fx !== 0;
@@ -187,7 +193,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     if (st.id === "sell") sellPad = { x: px, z: pz, r: 2.3 };
     if (st.id === "buy") { buyPad = { x: px, z: pz, r: 2.3 }; const [kx, kz] = T(0, 0.95); buyKeeper = { x: kx, z: kz, yaw: Math.atan2(fx, fz) }; }
   }
-  add(P("box", 0, 0.12, 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
+  add(P("box", 0, 0.12, SQUARE ? 11 : 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
 
   // ---------------------------------------------------------------- street lamps, trees, bins
   const lamp = (x: number, z: number) => {
@@ -208,14 +214,15 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     else { bin(-side, s * (d + 6)); bin(s * (d + 6), -side); }
   }
   for (const d of [72, 126]) for (const s of [1, -1]) for (let t = -d + 14; t < d - 8; t += 34) { if (Math.abs(t) < 12) continue; lamp(t, s * (d + 3.45)); lamp(s * (d + 3.45), t); }
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
+  if (SQUARE) squareStands({ P, add, prism, sign, lamp, tree, RD });
+  else for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; lamp(Math.cos(a) * 45.6, Math.sin(a) * 45.6); } // round the roundabout
   // more growing on the green (Blake: "a bit more vegetation like grass and bushes"): bushes and flower beds in the strips
   // between the forts' land and the paths, and a hedge of them just inside the kerb
   let propId = 0;
   const bush = (x: number, z: number, sc: number) => { add(P("ball", x, 0.45 * sc, z, 1.5 * sc, 1.0 * sc, 1.4 * sc, "leafDark", { solid: true, smash: ++propId })); add(P("ball", x + 0.5 * sc, 0.62 * sc, z + 0.3 * sc, 1.0 * sc, 0.8 * sc, 1.0 * sc, "leaf", { smash: propId })); };
   const flowers = (x: number, z: number) => { add(prism(disc(x, z, 0.9, 8), 0.02, 0.05, "soil", { flat: true })); for (let k = 0; k < 6; k++) { const a = k * 1.05 + x, r = 0.25 + (k % 3) * 0.22; add(P("ball", x + Math.cos(a) * r, 0.22, z + Math.sin(a) * r, 0.22, 0.22, 0.22, (["canvasRed", "gold", "canvasWhite", "sofa"] as Mat[])[k % 4], { noInk: true })); add(P("cyl", x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r, 0.04, 0.2, 0.04, "leafDark", { noInk: true })); } };
   const tuft = (x: number, z: number) => { for (let k = 0; k < 4; k++) add(P("cone", x + (k % 2) * 0.16 - 0.08, 0.2, z + ((k >> 1) * 0.16) - 0.08, 0.14, 0.4 + (k % 3) * 0.08, 0.14, k % 2 ? "leaf" : "leafDark", { noInk: true, rz: (k - 1.5) * 0.12 })); };
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+  for (let i = 0; i < (SQUARE ? 0 : 4); i++) for (const s of [-1, 1]) {
     const ax = i * Math.PI / 2;
     for (const [off, r, what] of [[10.5, 19, "bush"], [9, 24, "flowers"], [11.5, 28.5, "bush"], [13, 16.4, "tuft"], [8.4, 31.6, "tuft"], [12.4, 22, "tuft"], [10, 26.4, "tuft"]] as const) {
       const a = ax + s * off * R, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -231,8 +238,8 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       } else tuft(x, z);
     }
   }
-  for (let a = 0; a < 360; a += 12) { const off = Math.min(a % 90, 90 - (a % 90)); if (off < 8) continue; const r = CITY.kerb - 1.5 + (a % 24 ? 0.25 : -0.2), x = Math.cos(a * R) * r, z = Math.sin(a * R) * r; if (a % 36 === 0) flowers(x, z); else add(P("ball", x, 0.4, z, 1.5, 0.95, 1.3, a % 24 ? "leafDark" : "leaf", {solid:true,smash:++propId})); }
-  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
+  for (let a = 0; a < (SQUARE ? 0 : 360); a += 12) { const off = Math.min(a % 90, 90 - (a % 90)); if (off < 8) continue; const r = CITY.kerb - 1.5 + (a % 24 ? 0.25 : -0.2), x = Math.cos(a * R) * r, z = Math.sin(a * R) * r; if (a % 36 === 0) flowers(x, z); else add(P("ball", x, 0.4, z, 1.5, 0.95, 1.3, a % 24 ? "leafDark" : "leaf", {solid:true,smash:++propId})); }
+  for (let i = 0; i < (SQUARE ? 0 : 4); i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
 
   // ---------------------------------------------------------------- every lot: a building, a place, a shop or a landmark
   const placed: PlacedShop[] = [];
@@ -743,8 +750,8 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   }
 
   const meta: MapMeta = {
-    half: H, forts, spawns: forts.map((f) => ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: 0 }, peels,
+    half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
+    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 11 : 0 }, peels,
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

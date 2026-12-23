@@ -12,6 +12,7 @@
 // four plots the same; the owner's colour on it.
 import { P, type Part, type Mat } from "./parts.js";
 import { CITY } from "./city.js";
+import { SQUARE, SQ, plotBox } from "./square.js";
 import { polyBox, type Box } from "../../../shared/src/arena.js";
 import { LOOT } from "./loot.js";
 
@@ -26,6 +27,7 @@ export const TEAM = [0xe5483a, 0x3f8fe0, 0xf2c230, 0x4fbf5a];
 export const PLOT = { half: (29 * Math.PI) / 180, r0: CITY.plaza + 3.5, r1: CITY.kerb - 3.5 };
 /** is this spot inside that fort's fence? (`pad`: how far inside) */
 export function inPlot(f: { x: number; z: number }, x: number, z: number, pad = 0.4): boolean {
+  if (SQUARE) { const b = plotBox(f); return x > b.x0 + pad && x < b.x1 - pad && z > b.z0 + pad && z < b.z1 - pad; }
   const r = Math.sqrt(x * x + z * z);
   if (r < PLOT.r0 + pad || r > PLOT.r1 - pad) return false;
   let d = Math.atan2(z, x) - Math.atan2(f.z, f.x); d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -33,7 +35,7 @@ export function inPlot(f: { x: number; z: number }, x: number, z: number, pad = 
 }
 /** the fort's own frame, and its fixed places: where the UPGRADES board stands, where you stand to use it, and a spot in the front yard that is clear at every level */
 export function fortFrame(f: { x: number; z: number }) {
-  const n = Math.hypot(f.x, f.z) || 1, fx = -f.x / n, fz = -f.z / n, rx = fz, rz = -fx, yaw = Math.atan2(fx, fz);
+  const n = Math.hypot(f.x, f.z) || 1, fx = SQUARE ? 0 : -f.x / n, fz = SQUARE ? -Math.sign(f.z) : -f.z / n, rx = fz, rz = -fx, yaw = Math.atan2(fx, fz);
   const at = (u: number, v: number): [number, number] => [f.x + rx * u + fx * v, f.z + rz * u + fz * v];
   const [bx, bz] = at(3.6, 6.0), [px, pz] = at(3.6, 7.0), [yx, yz] = at(0, 6.9);
   return { fx, fz, rx, rz, yaw, at, board: { x: bx, z: bz, yaw }, pad: { x: px, z: pz, r: 1.5 }, yard: { x: yx, z: yz } };
@@ -114,10 +116,17 @@ function make(level: number, slot: number, f: { x: number; z: number }): FortBui
       if (L === 5) { bar(0.06, fh - 0.06, 0.08, "woodDark", { bold: true }); bar(0.5, 0.12, 0.12, "metal"); bar(fh - 0.5, 0.12, 0.12, "metal"); bar(fh, 0.12, 0.14, "flagRed", { color: team }); }
       if (L === 6) { bar(0, 0.6, 0.3, "stone", { color: 0x8a8394, bold: true }); bar(0.6, 0.08, 0.36, "stone", { color: 0x9a93a4 }); for (let t = 0.3; t < len; t += 0.42) out.push(P("box", p0[0] + ex * t, 0.68 + (fh - 0.74) / 2, p0[1] + ez * t, 0.05, fh - 0.74, 0.05, "gold", { ry, wonk: 0, noInk: true })); bar(fh - 0.08, 0.08, 0.1, "gold"); bar(fh, 0.08, 0.12, "flagRed", { color: team }); }
     };
+    if (SQUARE) { // (straight sides, two posts' width of gateway facing the market)
+      const b = plotBox(f), front = f.z < 0 ? b.z1 : b.z0, back = f.z < 0 ? b.z0 : b.z1, m = (b.x0 + b.x1) / 2, step = 4; void m;
+      const line = (p: [number, number], q: [number, number]) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.max(1, Math.round(l / step)); for (let i = 0; i < k; i++) run([p[0] + ((q[0] - p[0]) * i) / k, p[1] + ((q[1] - p[1]) * i) / k], [p[0] + ((q[0] - p[0]) * (i + 1)) / k, p[1] + ((q[1] - p[1]) * (i + 1)) / k]); };
+      line([b.x0, back], [b.x1, back]); line([b.x0, front], [b.x0, back]); line([b.x1, front], [b.x1, back]); line([b.x0, front], [f.x - 1.96, front]); line([f.x + 1.96, front], [b.x1, front]);
+      void SQ;
+    } else {
     const n = 8;
     for (let k = 0; k < n; k++) { const a0 = mid - half + (2 * half * k) / n, a1 = mid - half + (2 * half * (k + 1)) / n; run(A(a0, PLOT.r1), A(a1, PLOT.r1)); if (k !== 3 && k !== 4) run(A(a0, PLOT.r0), A(a1, PLOT.r0)); }
     run(A(mid - half, PLOT.r0), A(mid - half, PLOT.r1)); run(A(mid + half, PLOT.r0), A(mid + half, PLOT.r1));
     if (L < 3) for (const a of [mid - half / 4, mid + half / 4]) { const [gx, gz] = A(a, PLOT.r0); out.push(P("cyl", gx, 0.75, gz, 0.16, 1.5, 0.16, "woodDark", { wonk: 0 })); } // the gateposts
+    }
     if (L < 3) for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = 1.9; out.push(P("box", f.x + Math.cos(a) * r, 0.03, f.z - 2.9 + Math.sin(a) * r, 0.8, 0.012, 0.14, k % 2 ? "tape" : "cardboardDark", { ry: -a + Math.PI / 2, flat: true, wonk: 0 })); } // the taped ring where the first loot went
   }
   // the UPGRADES board's two posts (the board itself changes its words: the view draws it)

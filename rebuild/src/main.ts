@@ -1,4 +1,5 @@
 import {createBox} from "./box.js";
+import { SQUARE } from "./sim/square.js";
 import "@fontsource/bungee/latin-400.css";
 import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
@@ -433,6 +434,7 @@ addEventListener("keydown", (e) => {
     else if (!chargeBy) session.act("pocket",slot);
     return;
   }
+  if (SQUARE && e.code === "KeyL" && host) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
   if (skyLab && e.code === "KeyT") { freeLabMouse(!labMouse); return; }
   if (skyLab && e.code === "KeyY") { skyLab.toggle(); return; }
   keys.add(e.code);
@@ -635,7 +637,7 @@ const shelves: { key: string; lay: ReturnType<typeof stashLayout> }[] = [];
 let cratesUp = false;
 /** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
 function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
-let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0;
+let fortWant = Number(new URLSearchParams(location.search).get("fort")) || (SQUARE ? 6 : 0), squareLv = 6;
 function toast(text: string, colour = "#1b1420") {
   const d = document.createElement("div");
   d.className = "toast"; d.textContent = text; d.style.borderLeftColor = colour;

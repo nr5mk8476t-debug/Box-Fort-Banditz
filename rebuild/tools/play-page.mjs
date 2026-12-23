@@ -4,9 +4,11 @@
 import { build } from "vite";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-const out = process.argv[2]; if (!out) throw new Error("say where to put it");
+const out = process.argv[2], square = process.argv.includes("--square"); // (--square: RB27.0, Central Square's grey-box switched on)
+ if (!out) throw new Error("say where to put it");
 await build({ base: "./", logLevel: "warn", build: { outDir: out, emptyOutDir: true, assetsInlineLimit: 1e8, chunkSizeWarningLimit: 1e6 } });
 const p = join(out, "index.html"), SHIM = `<script>
+${square ? "window.BFB_SQUARE=1;" : ""}
 { const real = window.fetch.bind(window);
   window.fetch = (r, o) => { const u = typeof r === "string" ? r : r && r.url || String(r); if (!u.startsWith("data:")) return real(r, o);
     const c = u.indexOf(","), head = u.slice(5, c), body = u.slice(c + 1); let b;

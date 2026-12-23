@@ -5,6 +5,7 @@
 // A node is a spot on a pavement (a corner, a crossing, a place round the roundabout). An edge joins two nodes with a
 // straight, clear walk between them: along a pavement, or over a road at a corner (the crossings). Routes are found
 // on this small graph, never on the big half-metre grid, so choosing one costs next to nothing.
+import { SQUARE, SQ_ROAD, onRect } from "./square.js";
 import { CITY, buildCity, type Pt } from "./city.js";
 
 /** the alleys' two ends (worked out once: the plan never changes) */
@@ -45,10 +46,10 @@ export class Walks {
     }
     // round the roundabout's outer pavement, and from it up each avenue's two pavements
     const r = CITY.roadOut + 1.25, ring: number[] = [];
-    for (let k = 0; k < 24; k++) ring.push(add(Math.round(Math.cos((k * Math.PI) / 12) * r * 100) / 100, Math.round(Math.sin((k * Math.PI) / 12) * r * 100) / 100));
+    for (let k = 0; k < 24; k++) { const [x, z] = SQUARE ? onRect((k * Math.PI) / 12, SQ_ROAD[0] + 1.25, SQ_ROAD[1] + 1.25) : [Math.cos((k * Math.PI) / 12) * r, Math.sin((k * Math.PI) / 12) * r]; ring.push(add(Math.round(x * 100) / 100, Math.round(z * 100) / 100)); }
     ring.forEach((n, k) => join(n, ring[(k + 1) % ring.length]));
     for (const s of [-1, 1]) for (const e of [-1, 1]) {
-      const a = add(e * AV, s * (r + 0.4)), b = add(s * (r + 0.4), e * AV);
+      const a = add(e * AV, s * ((SQUARE ? SQ_ROAD[1] + 1.25 : r) + 0.4)), b = add(s * ((SQUARE ? SQ_ROAD[0] + 1.25 : r) + 0.4), e * AV);
       join(a, id.get(`${e * AV},${s * R1}`) ?? -1); join(b, id.get(`${s * R1},${e * AV}`) ?? -1);
       for (const n of [a, b]) if (n >= 0) { // onto the ring: the two nearest places on it
         const near = ring.filter((q) => q >= 0).sort((p, q) => this.d(n, p) - this.d(n, q)).slice(0, 2);
