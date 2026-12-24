@@ -1,0 +1,29 @@
+// (RB30) The guide: one sensible next step wherever a match stands, in whatever order it is played.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { nextStep, missing, helps, victory, words, type Facts } from "../src/ui/guide.ts";
+import { kindOf } from "../src/sim/loot.ts";
+const base: Facts = { phase: "day", rounds: 6, left: 200, walk: 10, cash: 0, level: 1, mats: {}, carried: [], stash: [], full: false, home: false, banking: 0, jail: 0, stars: 0, did: { grab: false, bank: false, sell: false, scrap: false, build: false } };
+const did = (...k: (keyof Facts["did"])[]) => ({ ...base.did, ...Object.fromEntries(k.map((x) => [x, true])) }), id = (f: Partial<Facts>) => nextStep({ ...base, ...f })?.id, drill = kindOf("power_drill"), plank = kindOf("timber_plank");
+test("a first match, step by step", () => {
+  assert.equal(id({ phase: "ready" }), "ready"); assert.equal(id({}), "find"); assert.equal(id({ aiming: true }), "pick");
+  assert.equal(id({ carried: [drill], did: did("grab") }), "home"); assert.equal(id({ carried: [drill], did: did("grab"), home: true, banking: 6 }), "bank");
+  assert.equal(id({ stash: [drill], did: did("grab", "bank") }), "sell"); assert.equal(id({ stash: [plank], cash: 300, did: did("grab", "bank", "sell") }), "scrap");
+  assert.equal(id({ cash: 300, mats: { wood: 3 }, did: did("grab", "bank", "sell", "scrap") }), "build"); assert.equal(id({ cash: 700, level: 2, mats: { wood: 3, metal: 3 }, did: did("grab") }), "build");
+  assert.equal(nextStep({ ...base, cash: 700, level: 2, mats: { wood: 3, metal: 3 } })!.title, "BEGIN YOUR WEALTH EMPIRE"); assert.equal(id({ level: 5, cash: 9000, did: did("grab") }), "rich");
+});
+test("the urgent things come first, and nothing sends you out when you can't take anything", () => {
+  assert.equal(nextStep({ ...base, carried: [drill], left: 15, did: did("grab", "bank") })!.urgent, true); assert.equal(id({ jail: 9, carried: [] }), "jail"); assert.equal(id({ phase: "prep", stash: [drill] }), "sell"); assert.equal(id({ phase: "prep" }), "wait");
+  assert.equal(id({ stars: 2, did: did("grab") }), "hide"); assert.equal(id({ phase: "sudden", tied: true }), "duck"); assert.equal(nextStep({ ...base, over: true }), null); assert.equal(id({ lobby: true, phase: "ready" }), "lobby");
+});
+test("the sums are done for them", () => {
+  assert.deepEqual(missing({ cash: 950, level: 3, mats: { metal: 4, electronics: 1 } }), { cash: 250, parts: { electronics: 2 }, ok: false, max: false }); assert.equal(missing({ cash: 0, level: 6, mats: {} }).max, true);
+  assert.deepEqual(helps([drill], 2, { wood: 9 }), { metal: 3 }, "only what is needed, no more than is needed"); assert.equal(words({ wood: 3, metal: 2, luxury: 1 }), "3 wood, 2 metal and 1 luxury scrap");
+  assert.match(victory(30000, 4).line, /reach fort level 5/); assert.match(victory(20000, 5).line, /\$5,000 to go/); assert.equal(victory(25000, 5).line, "FILTHY RICH!");
+  const f = { ...base, cash: 5000, level: 4, mats: { metal: 4 }, did: did("grab", "sell") }; assert.equal(nextStep(f)!.want, "fabric");
+});
+import { scene, note, PARTY } from "../src/ui/party.ts";
+test("the celebration: about ten seconds, everything lands, the money loops, and the bag is the last laugh", () => {
+  assert.ok(PARTY.length >= 8 && PARTY.length <= 12); assert.equal(scene(0).fly, 0); assert.equal(scene(3).fly, 1); assert.equal(scene(2).glasses, null); assert.equal(scene(5).glasses, 0); assert.equal(scene(5.2).crown, 0); assert.equal(scene(6).down, false); assert.equal(scene(PARTY.bag).down, true); assert.equal(scene(10).caption, 4);
+  const o = { x: 0, y: 0, z: 0, a: 0, b: 0 }; for (let i = 0; i < PARTY.notes; i++) for (let t = 5; t < 11; t += 0.5) { note(i, t, o); assert.ok(o.y <= 7 && Math.abs(o.x) < 5 && Math.abs(o.z) < 4); }
+});

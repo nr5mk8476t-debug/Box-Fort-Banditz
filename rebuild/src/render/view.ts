@@ -1,6 +1,9 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { PartyProps } from "./party3d.js";
+import type { Scene } from "../ui/party.js";
+import { photographLoot, photographForts } from "./portraits.js";
 import { Batch, layEnd } from "./batch.js";
 import { Sight, roomsOf } from "./sight.js";
 import { bowlArt } from "./bowlArt.js";
@@ -11,7 +14,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
 import { buildYard, setArt, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
-import { fortParts, FORT_MAX } from "../sim/forts.js";
+import { fortParts, fortFrame, FORT_MAX } from "../sim/forts.js";
 import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Hour, buildDome } from "./sky.js";
@@ -285,6 +288,13 @@ export class View {
   }
   private crates!: THREE.InstancedMesh;
   /** (A3) the menu's cardboard boxes: one draw for up to sixteen. `roll` tumbles one about its own axis. */
+  private party?: PartyProps;
+  /** (RB30) the FILTHY RICH celebration's props, on and round the winner (null: put away) */
+  partyAt(on: { sc: Scene; t: number; x: number; y: number; z: number; yaw: number; slot: number } | null) {
+    if (!on) { this.party?.hide(); return; }
+    this.party ??= new PartyProps(this.scene, this.look);
+    this.party.show(on.sc, on.t, new THREE.Vector3(on.x, on.y, rz(on.z)), Math.PI - on.yaw, this.chars.get(on.slot)?.head ?? null);
+  }
   drawCrates(list: { x: number; y: number; z: number; yaw: number; roll?: number }[]) {
     const m = this.crates;
     m.count = 0;
@@ -692,6 +702,11 @@ export class View {
       this.renderer.setRenderTarget(tiny); this.renderer.render(this.scene, eye); this.renderer.setRenderTarget(null);
       some.forEach((m, k) => { m.visible = was[k][0]; m.frustumCulled = was[k][1]; m.layers.disable(WARM); });
       this.scene.background = bg; this.scene.matrixWorldAutoUpdate = auto; await pause();
+    }
+    await photographLoot(this.renderer, LOOT.map((_, k) => this.loot[k]?.mesh.geometry ?? null)); await breathe();
+    if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (each from its own market side, a little to one side and above)
+      const f = YARD.forts[0], fr = fortFrame(f);
+      await photographForts(this.renderer, [1, 2, 3, 4, 5, 6].map((lv) => { const b = buildLoose(fortParts(lv, 0, f), this.signRect), h = [0, 1.6, 2.4, 4.6, 6.6, 8.4, 11][lv], d = [0, 9, 10, 13, 16.5, 20.5, 26][lv], [ex, ez] = fr.at(-d * 0.5, d * 0.92 + 1), [tx, tz] = fr.at(0, lv > 2 ? -1 : 0); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h * 0.7 + 1.6, rz(ez)), at: new THREE.Vector3(tx, h * 0.42, rz(tz)), fov: 42 }; }), this.signMesh.material as THREE.Material);
     }
     tiny.dispose(); this.warmed = true;
   }

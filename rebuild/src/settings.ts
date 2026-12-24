@@ -23,6 +23,8 @@ export interface Settings {
   /** the pratfall cam: the camera pops out to watch you fall over (Blake, RB0: on, with a toggle) */
   pratfall: boolean;
   playerName: string;
+  /** (RB30) how big the interface is drawn (1 = normal), and how much the guide says (2 all of it, 1 the words only, 0 nothing) */
+  uiScale: number; guide: number;
 }
 
 const KEY = "bfb.rb.settings.v1", OLD_KEY = "bfb.settings.v1";
@@ -33,7 +35,7 @@ function defaults(): Settings {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
-    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "",
+    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2,
   };
 }
 

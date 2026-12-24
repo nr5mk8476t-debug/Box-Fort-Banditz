@@ -306,6 +306,8 @@ export class Bean {
     else this.bonkT = 0;
   }
 
+  /** the bone the head hangs on (a crown goes on it) */
+  get head(): THREE.Object3D { return this.bones[B.head]; }
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material) {
     for (let i = 0; i < REST.length; i++) {
       const b = new THREE.Bone(), p = PARENT[i];
