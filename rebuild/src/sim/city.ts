@@ -84,7 +84,7 @@ const SHOPS: Record<Tier, [string, string, number, number][]> = {
  */
 const EXTRA: [Tier, string, string, number, number, "ring" | "avenue" | "fan" | "band"][] = [
   ["mid", "bowl", "BOWL MOVEMENT", 24, 22, "ring"],
-  ["high", "handbags", "HANDBAGS AT DAWN", 18, 18, "band"], // (on Little Italy)
+  ["high", "handbags", "HANDBAGS AT DAWN", 18, 18, "band"],
   ["low", "ballsup", "BALLS UP SPORTS", 16, 16, "fan"],
   ["mid", "ink", "INKOMPETENT TATTOOS", 12, 16, "avenue"],
 ];

@@ -109,7 +109,7 @@ interface Bins { art?: Geo; main: Geo; ground: Geo; bold: Geo; roof: Geo; far: G
 /** what turns one part into triangles, in the right one of these heaps */
 function painter(signRect: SignRect) {
   const col = new THREE.Color();
-  const cube=new THREE.BoxGeometry().toNonIndexed(), scale=new THREE.Vector3();
+  const cube=new THREE.BoxGeometry().toNonIndexed(), noBack=cutOut(cube,0,30), noFront=join(cutOut(cube,0,24),cutOut(cube,30,36)), local=new THREE.Vector3(), scale=new THREE.Vector3();
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), blob = new THREE.SphereGeometry(0.5, 8, 5), plane = new THREE.PlaneGeometry(1, 1);
   return (p: Part, idx: number, { art, main, ground, bold, roof, far, signs }: Bins) => {
     if (p.hidden) return;
@@ -155,15 +155,17 @@ function painter(signRect: SignRect) {
     }
     if (p.shape === "box") {
       // Scale one expanded cube instead of building and expanding thousands of boxes.
-      const g = WONK ? new THREE.BoxGeometry(p.w,p.h,p.d) : cube;
-      if (g===cube) m.scale(scale.set(p.w,p.h,p.d));
+      // (RB29: and leave off the face that is flat against its wall)
+      const back = p.out && !WONK ? local.set(0,0,1).transformDirection(m).dot(scale.set(p.out[0],0,rz(p.out[1]))) : 0;
+      const g = WONK ? new THREE.BoxGeometry(p.w,p.h,p.d) : back > 0.5 ? noBack : back < -0.5 ? noFront : cube;
+      if (!WONK) m.scale(scale.set(p.w,p.h,p.d));
       const amp = WONK * wonkK, ax = Math.min(amp, p.w * 0.16), ay = Math.min(amp, p.h * 0.16), az = Math.min(amp, p.d * 0.16);
       const warp = amp > 0 && !flat ? (v: THREE.Vector3) => {
         const c = (v.x > 0 ? 1 : 0) + (v.y > 0 ? 2 : 0) + (v.z > 0 ? 4 : 0);
         v.x += (h(10 + c) - 0.5) * 2 * ax; v.y += (h(20 + c) - 0.5) * 2 * ay; v.z += (h(30 + c) - 0.5) * 2 * az;
       } : undefined;
       (flat ? ground : geo).add(g, m, { ...base, flat: true, warp });
-      if(g!==cube) g.dispose();
+      if(WONK) g.dispose();
       return;
     }
     (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : p.shape === "blob" ? blob : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "blob" && p.shape !== "cyl" });

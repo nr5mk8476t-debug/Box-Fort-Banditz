@@ -33,7 +33,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB27.1** | Interior streaming and memory (`RB27.1-room-to-grow.md`) | done, on the same branch |
 | **RB28** | Central Square 2.0: the clock tower and its four merchants (`RB28-clock-tower.md`) | done on its own branch; waiting on Blake's walk |
 | RB28.1 | Stabilising the square (parked on its own local branch) | waiting on two answers from Blake |
-| **RB29** | The architecture of Trashington: a sample street first (`RB29-architecture.md`) | sample done on its own branch; waiting on Blake's review |
+| **RB29** | The architecture of Trashington (`RB29-architecture.md`) | approved and city-wide on its own branch; next: the four real shops' outsides |
 | later | The mayoral campaign and the win | then |
 | RB28 | More city and businesses | last |
 

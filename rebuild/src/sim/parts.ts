@@ -44,6 +44,7 @@ export interface Part {
   /** drawn by the shader as a window (15 dark, 16 lit), a shopfront's glass (17), a door (18) or a striped awning (19); `data` = [its own random number, its style 0..7 / 8, how pale its frame is] */
   pat?: number; data?: [number, number, number];
   art?: string;
+  /** (RB29) fixed to a wall that faces this way: the face against the wall is never seen, and is not drawn */ out?: [number, number];
   /** a sign's words, and its paint: board colour and letter colour */
   text?: string; board?: string; ink?: string;
 }

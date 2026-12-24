@@ -51,8 +51,8 @@ await cam("08e-the-basketball-court", [SPOTS.court.x + 2, 34, SPOTS.court.z - 9,
 await eyes("08f-a-back-alley", SPOTS.alley.x, SPOTS.alley.z, SPOTS.alley.yaw, 0.08);
 await cam("08g-a-fort-and-its-fence", [30, 9, -34, 16, 1, -17, 60]);
 await eyes("09-damp-street", -72, 30, N);
-await eyes("09b-chinatown", 126, -60, N, 0.12);
-await eyes("09c-little-italy", -126, -60, N, 0.12);
+await eyes("09b-east-ring-street", 126, -60, N, 0.12);
+await eyes("09c-west-ring-street", -126, -60, N, 0.12);
 await eyes("09d-a-low-street", 60, 0, W, 0.1);
 await eyes("09e-a-mid-street", 100, 72, W, 0.1);
 await eyes("09f-a-high-street", 40, 126, E + 0.3, 0.15);

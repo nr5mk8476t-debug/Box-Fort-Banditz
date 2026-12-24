@@ -1,4 +1,29 @@
-# RB29: THE ARCHITECTURE OF TRASHINGTON (stage 1: the sample streets)
+# RB29: THE ARCHITECTURE OF TRASHINGTON
+
+## RB29.1: THE WHOLE CITY (2026-12-24)
+Blake: "Approve the new look", "The new look I am so happy with", and "Can you just not implement Chinatown and Little Italy for now? Just take them out of the
+game."
+- Every ordinary building now wears the kit, by default. `?arch=0` = the city as it was before; `?arch=1` = only the first sample streets.
+- CHINATOWN and LITTLE ITALY are out of the game: gateways, lanterns, bunting, stalls (which were solid) and themed shop names. Their two streets are ordinary
+  ones. HANDBAGS AT DAWN stays where it is. Don't bring them back unless Blake asks.
+- Brought under budget by: not drawing the face of a ledge that is flat against its wall (`Part.out`); one planter to a middling shop instead of two.
+- Posh roofs were plain gold from above; now only their rim is.
+
+| Stress test, most at once | Before RB29 | Whole city, RB29.1 | Budget |
+|---|---|---|---|
+| Triangles | 689,433 to 696,245 | 689,848 | 700,000 |
+| Draws | 182 | 217 | 250 |
+| Graphics card | 297 MB | 377 MB | 512 MB |
+| Browser memory | 188 to 281 MB | 327 and 392 MB (two runs) | 400 MB |
+
+**Tight:** 1.5% spare on triangles, and one run came close to the memory budget. Both need room made BEFORE any landmark or new shop is dressed.
+
+Tests: yard 171 pass / 14 fail, city 146 / 31, every failing name inherited; square and counters 13 of 13; `archi.test.ts` 8 of 8; streaming, two players and the
+square's play checks all pass in the browser. Not tried on a real graphics card.
+
+Next: the outsides of the four real shops, whose plain side walls (BOWL MOVEMENT's purple one most of all) now stand out.
+
+# Stage 1: the sample streets (as Blake reviewed them)
 
 Branch `claude/rb29-architecture` (from RB28's clock tower). NOT on `main`. **Waiting on Blake's review before it goes any further than the sample.**
 

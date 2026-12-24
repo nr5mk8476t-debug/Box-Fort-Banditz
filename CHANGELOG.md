@@ -2,6 +2,12 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB29.1: THE NEW LOOK, CITY-WIDE; no Chinatown or Little Italy (2026-12-24; branch `claude/rb29-architecture`, not `main`)
+- Blake approved the look: every ordinary building in Trashington now wears it by default (`?arch=0` = as it was).
+- CHINATOWN and LITTLE ITALY are taken out of the game at Blake's request; both are ordinary streets.
+- Peak triangles 689,848 of 700,000 with the whole city dressed (it was 732,734 in RB29.0). Browser memory came as high as 392 of 400 MB in one run.
+- Details: `docs/rebuild/RB29-architecture.md`. Pictures: `screenshots/rb29_1/`; every street: `node tests/rb-street-shots.mjs <dir>`.
+
 ## RB29.0: THE ARCHITECTURE OF TRASHINGTON, a sample (2026-12-24; branch `claude/rb29-architecture` only, waiting for Blake's review)
 - `?arch=1`: the south avenue, its two junctions and a back alley in the clock tower's language: Victorian brick rows, cornices, balconies, fire escapes, corner
   turrets, shopfronts with striped awnings, council notices. Low, middling and posh from one kit. Without it the city is unchanged.
