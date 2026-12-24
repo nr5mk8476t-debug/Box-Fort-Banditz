@@ -2,6 +2,11 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB30.1: "Failed to fetch" when making a room (2026-12-24)
+- The invite server (Render's free plan) sleeps, and turns away callers while it wakes. CREATE ROOM asked once and gave up; JOIN gave up in two seconds.
+  Both now keep asking, more and more slowly, for two minutes (`whenAwake` in `rebuild/src/net/rtc.ts`), and the menu knocks once as it opens (`wakeServer`).
+- `node tests/rb-sleepy.mjs` = a pretend sleeping server. An always-on server is a paid plan: Blake's call.
+
 ## RB30: THE FILTHY RICH UPDATE (2026-12-24; branch `claude/rb30-filthy-rich`, not `main`)
 - **A way to win:** fort level 5 and $25,000 in cash wins at once. Ten seconds of celebration, results with silly awards, REMATCH, a lobby the host starts.
 - **Six forts** with new names, looks, costs and materials; Penny pays 5, 10, 15 and 20% more from level 3 (level 6: 25% more again on epic and legendary).

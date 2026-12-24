@@ -16,6 +16,28 @@ export function signalUrl(): string {
   return `${location.protocol}//${location.hostname}:2567`;
 }
 
+/**
+ * (RB30.1) THE INVITE SERVER SLEEPS. It is on a free plan and dozes off after a quarter of an hour alone; while it wakes (up to a minute) the browser
+ * is told "Failed to fetch". Making a room used to ask once and give up. Now anything that sounds like "nobody home" is asked again until `patience`
+ * runs out; a real answer ("no such room") still comes straight back.
+ */
+/** (it also turns away anyone who knocks too often, so each wait is longer than the last: 3, 5, 7... up to 15 seconds) */
+export const WAKE = { patience: 120_000, gap: 3000, more: 2000, most: 15_000 };
+const asleep = (e: unknown) => { const x = e as { message?: string; code?: number; status?: number }, n = Number(x?.status ?? x?.code ?? 0); return e instanceof TypeError || n === 429 || (n >= 502 && n <= 504) || /failed to fetch|networkerror|load failed|bad gateway|unavailable|gateway time/i.test(String(x?.message ?? e)); };
+export async function whenAwake<T>(ask: () => Promise<T>, w = WAKE): Promise<T> {
+  const t0 = Date.now(); let gap = w.gap;
+  for (;;) {
+    try { return await ask(); }
+    catch (e) {
+      if (!asleep(e)) throw e;
+      if (Date.now() - t0 > w.patience) throw new Error("The invite server won't wake up. Try again in a few minutes. PLAY SOLO works without it.");
+      await new Promise((r) => setTimeout(r, gap)); gap = Math.min(w.most, gap + w.more);
+    }
+  }
+}
+/** the menu is up: knock on the server's door now, so it is awake by the time anybody makes a room */
+export function wakeServer() { void fetch(signalUrl().replace(/^ws/, "http").replace(/\/$/, "") + "/health", { mode: "no-cors", cache: "no-store" }).catch(() => {}); }
+
 function iceServers(): RTCIceServer[] {
   const env = import.meta.env as Record<string, string | undefined>;
   // public STUN servers only tell each browser its internet address; no game data goes through them
@@ -98,7 +120,7 @@ export async function hostListen(onLink: (l: Link) => void, lagMs = 0): Promise<
   const peers = new Map<string, RtcLink>();
   const state = { code: "", closed: false, sig: null as Room | null };
   const register = async () => {
-    const sig = await client.create(SIGNAL_ROOM, { code: state.code || undefined });
+    const sig = await whenAwake(() => client.create(SIGNAL_ROOM, { code: state.code || undefined }));
     state.sig = sig; state.code = sig.roomId;
     for (const t of ["role", "peer", "closed", "gone"]) sig.onMessage(t, () => {});
     sig.onMessage("sig", (m: { from: string; data: SignalData }) => {
@@ -135,14 +157,14 @@ async function knock(client: Client, code: string): Promise<Room> {
   for (let tries = 1; ; tries++) {
     let late = false; const ask = client.joinById(code); ask.then((r) => { if (late) void r.leave(); }, () => {});
     try { return await Promise.race([ask, new Promise<never>((_, no) => setTimeout(() => no(new Error("The invite server didn't answer.")), 12000))]); }
-    catch (e) { late = true; if (tries >= 4 || /not found|invalid|no rooms/i.test(String((e as Error)?.message ?? e))) throw e; await new Promise((r) => setTimeout(r, 400)); }
+    catch (e) { late = true; if (tries >= 4 || asleep(e) || /not found|invalid|no rooms/i.test(String((e as Error)?.message ?? e))) throw e; await new Promise((r) => setTimeout(r, 400)); }
   }
 }
 
 /** Friend: connect to the host of this room code. Resolves once the direct connection is open. */
 export async function joinHost(code: string, lagMs = 0, timeoutMs = 20000): Promise<Link> {
   const client = new Client(signalUrl());
-  const sig = await knock(client, code.trim().toUpperCase());
+  const sig = await whenAwake(() => knock(client, code.trim().toUpperCase()));
   return new Promise<Link>((resolve, reject) => {
     let done = false;
     const link = new RtcLink((d) => { try { sig.send("sig", { data: d }); } catch { /* signal gone */ } }, true, lagMs);

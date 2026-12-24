@@ -12,7 +12,7 @@ import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js
 import { HostSession, SEAT_HOLD_S } from "./net/host.js";
 import { ClientSession, type RawInput } from "./net/client.js";
 import { memoryPair, type Link } from "./net/transport.js";
-import { hostListen, joinHost, type Listening } from "./net/rtc.js";
+import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
 import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { ambient } from "./ambient.js";
@@ -1925,7 +1925,7 @@ function wireUi() {
 function menu() {
   show("title", true);
   startTitleMusic();
-  cityWash(true);
+  cityWash(true); wakeServer();
   // ---- (A3) the living background: a different shot, sky and first gag each visit
   let visit = 0;
   try { visit = Number(localStorage.getItem("bfb.rb.visits") ?? 0) || 0; localStorage.setItem("bfb.rb.visits", String(visit + 1)); } catch { /* storage blocked: every visit is the first */ }
@@ -1975,7 +1975,7 @@ function menu() {
     $("loading-text").textContent = waiting;
     show("loading", true);
     // (the matchmaker is on a free plan and dozes off: its first answer of the day can take most of a minute)
-    const slow = setTimeout(() => { $("loading-text").textContent = "Waking up the matchmaker (the first room of the day can take a minute)..."; }, 5000);
+    const slow = setTimeout(() => { $("loading-text").textContent = "Waking up the invite server. It naps when nobody is playing: this can take a minute or two..."; }, 5000);
     view.hurry = true;
     try { await Promise.all([fn(), warming]); begin(m); }
     catch (e) { show("loading", false); sfx.error(); say(String((e as Error)?.message ?? e).replace(/^Error: /, "") || "Couldn't connect.", true); host = null; session = null; }

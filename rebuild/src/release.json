@@ -1,7 +1,11 @@
 {
-  "version": "RB30.0",
+  "version": "RB30.1",
   "title": "Filthy Rich",
   "notes": [
+    [
+      "Making a room is reliable",
+      "The invite server naps when nobody is playing. The game now waits for it to wake up. It used to say \"Failed to fetch\"."
+    ],
     [
       "There is a way to win",
       "Get your fort to level 5 and hold $25,000 in cash. The match is yours on the spot. If time runs out, the richest bandit wins."
