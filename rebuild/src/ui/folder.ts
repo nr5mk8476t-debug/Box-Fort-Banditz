@@ -14,6 +14,7 @@ import { tradeOffs } from "./counter.js";
 import { victory, words, type Place } from "./guide.js";
 import { bestScrap, needsOf, readyFor, wanted, type Need, type Track } from "./track.js";
 import * as art from "./art.js";
+import { LOOK, winLook } from "./looks.js";
 
 export type Tab = "stuff" | "fort" | "win";
 export const TABS: { id: Tab; icon: string; name: string }[] = [{ id: "stuff", icon: "backpack", name: "MY STUFF" }, { id: "fort", icon: "fort", name: "MY FORT" }, { id: "win", icon: "trophy", name: "HOW TO WIN" }];
@@ -156,6 +157,7 @@ const SOON: { name: string; says: string; pic: string }[] = [
 ];
 export const worthNow = (s: Stand) => worthOf(s.cash, value(s.bank.map((r) => r.kind)), s.mats, GEAR.reduce((n, g, i) => n + (s.gear & (1 << i) ? g.price : 0), 0), spentOn(s.level));
 export function winPage(s: Stand, more: boolean): string {
+  if (LOOK) return winLook({ cash: s.cash, level: s.level, rounds: s.rounds, tracking: s.track.goal }, more, worthNow(s));
   const w = victory(s.cash, s.level), won = w.cashOk && w.levelOk;
   const hero = `<section class="hero"><div class="mansion">${fortPic(WEALTH.level)}${art.loot}</div><div class="how">${rays(`<h2>FILTHY RICH</h2>`)}${brush(`Reach Level ${WEALTH.level} and hold ${money(WEALTH.cash)}`, "broad")}${richRows(s)}<p class="line">${w.line}</p>${rays(tracker("trackgoal", s.track.goal, "TRACK GOAL"), "gold")}<div class="also">${won ? "" : s.level < WEALTH.level ? btn("tab:fort", `${icon("fort")}<span>MY NEXT FORT</span>`, "find") : s.bank.length ? find(s, "penny") : find(s, "shop")}${btn("ends", `${icon("clock")}<span>IF TIME RUNS OUT</span>`, `find ${more ? "on" : ""}`)}</div></div></section>`;
   const v = worthNow(s), line = (ic: string, name: string, n: number, how: string) => `<li>${icon(ic)}<b>${name}</b><small>${how}</small><span>${money(n)}</span></li>`;

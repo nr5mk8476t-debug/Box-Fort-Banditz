@@ -13,7 +13,9 @@ import type { Place } from "./ui/guide.js";
 import { shapeOf, tabPath, TABS_AT } from "./render/boardart.js";
 import { sums, wanted, type Track } from "./ui/track.js";
 import { btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
+import { LOOK, NAV } from "./ui/looks.js";
 import "./box.css";
+import "./ui/looks.css";
 
 type Mode = "sell" | "salvage" | "inspect";
 
@@ -28,7 +30,7 @@ export function quote(rows: Rec[], level = 1) {
 export interface Desk { close(): void; track(): Track; setTrack(t: Track): void; /** a page turned, a thing looked at, something pressed */ sound(what: "page" | "pick" | "track"): void }
 
 export function createBox(desk: Desk) {
-  const el = document.createElement("section"); el.id = "lootbox"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "My stuff"); document.body.append(el);
+  const el = document.createElement("section"); el.id = "lootbox"; const plain = LOOK ? `look look-${LOOK}` : ""; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "My stuff"); document.body.append(el);
   const chosen = new Set<number>();
   let flip = false, on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
   let current: ClientSession | undefined, stand: Stand | undefined, pending = 0, notice = "", timer = 0, shutting = 0, place = "", last = "", lastInv: ClientSession["inv"] | undefined, looking = false, draws = 0;
@@ -45,7 +47,7 @@ export function createBox(desk: Desk) {
     else {
       if (sel && !still(s, sel)) sel = null; if (!sel && tab === "stuff") sel = firstSel(s);
       const S = shape, tab$ = (i: number) => { const [a, z] = TABS_AT[i], w = (z - a) * S.w, h = S.top + 8; return `style="left:${a * S.w}px;width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${tabPath(w, h)}"/></svg`; };
-      el.innerHTML = `<article class="folder" tabindex="-1" style="${where()}"><nav role="tablist">${TABS.map((t, i) => `<button type="button" role="tab" aria-selected="${t.id === tab}" data-do="tab:${t.id}" class="${t.id === tab ? "on" : ""}" ${tab$(i)}>${icon(t.icon)}<span>${t.name}</span></button>`).join("")}</nav><div class="sheet p-${tab}" role="tabpanel">${tab === "stuff" ? stuffPage(s, sel, sort) : tab === "fort" ? fortPage(s, peek) : winPage(s, more)}</div>${btn("exit", "<kbd>TAB</kbd> CLOSE", "shut", false, "Close")}${stamp()}</article>`;
+      el.innerHTML = `<article class="folder" tabindex="-1" style="${where()}"><nav role="tablist">${TABS.map((t, i) => `<button type="button" role="tab" aria-selected="${t.id === tab}" data-do="tab:${t.id}" class="${t.id === tab ? "on" : ""}" ${tab$(i)}>${LOOK ? NAV[t.id] : icon(t.icon)}<span>${t.name}</span></button>`).join("")}</nav><div class="sheet p-${tab}" role="tabpanel">${tab === "stuff" ? stuffPage(s, sel, sort) : tab === "fort" ? fortPage(s, peek) : winPage(s, more)}</div>${btn("exit", LOOK ? "Close <kbd>Tab</kbd>" : "<kbd>TAB</kbd> CLOSE", "shut", false, "Close")}${stamp()}</article>`;
     }
     const b = el.querySelector(".bins"), a = el.querySelector("aside"); if (b) b.scrollTop = bins; if (a && last === lastDrawn) a.scrollTop = side; lastDrawn = last;
     // (the page has just been rebuilt under a keyboard: put them back where they were)
@@ -139,12 +141,12 @@ export function createBox(desk: Desk) {
     /** `look`: only looking (TAB), even beside a till or your own workbench */
     show(look = false, first: Tab = "stuff") {
       clearTimeout(shutting); looking = look; flip = false; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
-      el.hidden = false; el.className = ""; el.style.opacity = "0"; shape = shapeOf(innerWidth, innerHeight);
+      el.hidden = false; el.className = plain; el.style.opacity = "0"; shape = shapeOf(innerWidth, innerHeight);
     },
     hide() {
       if (!on) return; on = false; current = undefined; stand = undefined; clearTimeout(timer);
       // (it drops out of sight over a tenth of a second, but it is shut from this moment: nothing in it can be pressed)
-      el.className = "closing"; shutting = window.setTimeout(() => { el.hidden = true; el.className = ""; el.replaceChildren(); }, 130);
+      el.className = plain + " closing"; shutting = window.setTimeout(() => { el.hidden = true; el.className = plain; el.replaceChildren(); }, 130);
     },
     /** the three pages, built once and thrown away while the menu is up: the first TAB of a match is as quick as the second */
     warm() { const s: Stand = { cash: 0, level: 2, building: false, mats: {}, pockets: [1], cap: 4, held: 0, cart: null, bank: LOOT.slice(1, 40).map((_, i) => ({ id: i + 1, kind: i + 1, serial: 0 })), gear: 1, sling: false, rounds: 6, track: desk.track() }, d = document.createElement("template"); for (let i = 0; i < 4; i++) for (const h of [stuffPage(s, { from: "gear", id: "backpack" }, "need"), fortPage(s, 0), winPage(s, false)]) d.innerHTML = h; d.innerHTML = ""; },

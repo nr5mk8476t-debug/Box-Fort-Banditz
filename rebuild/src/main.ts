@@ -7,6 +7,19 @@ import { Merchants, VOICE } from "./merchants.js";
 import { Newsroom, type Story } from "./tnn.js";
 import "@fontsource/bungee/latin-400.css";
 import "@fontsource/lilita-one/latin-400.css";
+import "@fontsource/archivo-narrow/latin-500.css";
+import "@fontsource/archivo-narrow/latin-600.css";
+import "@fontsource/archivo-narrow/latin-700.css";
+import "@fontsource/archivo/latin-500.css";
+import "@fontsource/archivo/latin-600.css";
+import "@fontsource/barlow-condensed/latin-500.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/ibm-plex-sans-condensed/latin-500.css";
+import "@fontsource/ibm-plex-sans-condensed/latin-600.css";
+
 import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.

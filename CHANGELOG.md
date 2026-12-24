@@ -2,6 +2,11 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB31.4 (in progress): three CONCEPTS for HOW TO WIN (2026-12-24; branch `claude/rb31-ui-concepts`, not `main`)
+- Blake: the held folder is right, its graphics are "too exaggerated... cheap mobile game". Brief: `docs/rebuild/RB31.4-ui-brief.md`.
+- `?look=a` a vintage printed manual, `?look=b` industrial cardboard, `?look=c` an urban street directory: real pages, live numbers, one layout (`rebuild/src/ui/looks.ts`, `looks.css`). MY STUFF and MY FORT keep
+  their old pages inside the quieter board until he picks. Without `?look=` nothing has changed. Pictures: `screenshots/rb31_4/`; `node tests/rb-look-shots.mjs <dir>`.
+
 ## RB31.3: ARMS, THE FOLDER IN YOUR HANDS, A FOLDING MAP (2026-12-24; branch `claude/rb31-hands-and-map`, not `main`)
 - **Whole arms** (`rebuild/src/render/hands.ts`): shoulder to fingertips, one mesh, one draw. They never stretch: the shoulder follows. Resting gloves sit near 22% and 78% across.
 - **The board** (`render/held.ts`, `boardart.ts`): TAB opens a two-leaf folder in 210 ms, M a three-panel map in 270 ms, TAB to M turns the board over. One owner, one clock: a second
