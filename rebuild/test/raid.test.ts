@@ -72,7 +72,8 @@ test("THE SAFE: what is in it is not on show and can't be lifted; it holds what 
   t.home(0); t.act(1, "safe", ids[1]); t.run(1); assert.ok(!t.P(0).bank[1].safe, "nor by anybody else");
   for (const id of ids) t.act(0, "safe", id); t.run(1);
   assert.equal(t.P(0).bank.filter((r) => r.safe).length, SAFE[1]); assert.equal(t.show().length, 2);
-  t.act(0, "safe", ids[0]); t.act(0, "safe", ids[2]); t.run(1); assert.ok(!t.P(0).bank[0].safe && t.P(0).bank[2].safe, "one out makes room for one in");
+  t.act(0, "safe", ids[0]); t.act(0, "safe", ids[2]); t.run(1); assert.ok(t.P(0).bank[0].safe && !t.P(0).bank[2].safe, "asking twice doesn't undo it, and a full safe takes no more");
+  t.act(0, "unsafe", ids[0]); t.act(0, "safe", ids[2]); t.run(1); assert.ok(!t.P(0).bank[0].safe && t.P(0).bank[2].safe, "one out makes room for one in");
   assert.deepEqual(t.sim.check(), []);
   // a hand on the last of a kind: it can't be whisked into the safe from under it
   const u = setup([drill]); u.lift(1, 0); u.run(5); assert.ok(u.P(1).lift); u.home(0); u.act(0, "safe", u.P(0).bank[0].id); u.run(1); assert.ok(!u.P(0).bank[0].safe);
@@ -123,3 +124,51 @@ test("RB33, PENNY goes home at dusk: nothing sells at her counter at night, it s
   clocked(NIGHT, () => { const t = setup([drill]), p = t.P(0); t.sim.setFort(0, 6); t.home(0); t.act(0, "sell", p.bank[0].id); t.run(1); assert.ok(p.cash >= LOOT[drill].cash, "PENNY'S COUSIN"); });
   clocked({ ...NIGHT, rounds: 0 }, () => { const t = setup([drill], { night: false }), p = t.P(0); while (t.sim.phase !== "night" && t.sim.tick < 60 * 20) t.run(1); p.move.x = YARD.sellPad.x; p.move.z = YARD.sellPad.z; p.move.y = 0; t.act(0, "sell", p.bank[0].id); t.run(1); assert.ok(p.cash > 0); });
 });
+
+test("RB33.1, WHICH ONE: a thief has hands on one particular drill. The others can be locked up or sold; that one sold ends it, and they never walk off with a different one", { skip }, () => clocked(NIGHT, () => {
+  const t = setup([drill, drill, drill]), ids = t.P(0).bank.map((r) => r.id), hands = () => t.P(1).lift?.rec;
+  t.lift(1, 1); t.run(3); assert.equal(hands(), ids[1], "the second on the shelf is the second in the books");
+  t.home(0); t.act(0, "safe", ids[1]); t.run(1); assert.ok(!t.P(0).bank[1].safe, "not from under a thief's hands");
+  t.act(0, "safe", ids[0]); t.act(0, "safe", ids[2]); t.run(1); assert.ok(t.P(0).bank[0].safe && t.P(0).bank[2].safe, "the other two are fair"); assert.equal(hands(), ids[1]);
+  t.run(RAID.secs * 60 + 5); assert.deepEqual(t.P(0).bank.map((r) => r.id), [ids[0], ids[2]], "exactly that one went"); assert.deepEqual(t.sim.check(), []);
+  const u = setup([drill, drill, drill]), k = u.P(0).bank.map((r) => r.id); u.lift(1, 0); u.run(30); u.home(0); u.act(0, "salvage", k[0]); u.run(3);
+  assert.equal(u.of("liftoff").at(-1)?.why, "gone", "scrapped under their nose"); u.run(RAID.secs * 60); assert.equal(u.P(0).bank.length, 2); assert.equal(u.of("raid").length, 0); assert.deepEqual(u.sim.check(), []);
+}));
+
+test("RB33.1: two thieves at once are told apart, whatever one of them does; two identical things are two things; the fort going up, or hands on a trolley, ends it; the fourth of a night is refused, and tomorrow is another night", { skip }, () => {
+  clocked(NIGHT, () => {
+    const t = setup([drill, drill, tape]), n = t.show().findIndex((s) => s.kind === drill);
+    t.lift(1, n); t.lift(2, n); t.run(2); assert.ok(t.P(1).lift && !t.P(2).lift, "not the same one"); t.lift(2, n + 1); t.run(2); assert.ok(t.P(2).lift); assert.notEqual(t.P(1).lift!.rec, t.P(2).lift!.rec);
+    t.P(2).move.x += 2; t.run(3); assert.ok(t.P(1).lift && !t.P(2).lift, "one lets go, the other hasn't"); t.sim.players.get(1)!.connected = false; t.run(2); assert.equal(t.P(1).lift, null, "a thief whose line drops lets go"); t.sim.players.get(1)!.connected = true;
+    t.lift(1, 0); t.run(3); t.sim.setFort(0, 2); t.run(2); assert.equal(t.P(1).lift, null, "the fort changed round them"); t.sim.setFort(0, 1);
+    t.lift(1, 0); t.run(3); t.P(1).pushing = 1; t.run(1); assert.equal(t.P(1).lift, null); t.P(1).pushing = 0;
+  });
+  clocked({ ...NIGHT, night: 40, prep: 3, day: 2 }, () => {
+    const t = setup([drill, drill, drill, drill, drill]); const take = () => { t.P(1).pockets.length = 0; for (const it of t.sim.items) if (it.owner === 1) { it.state = 0; it.owner = -1; it.rest = true; it.x = 60; it.z = 60; } t.P(1).held = 0; t.lift(1, 0); t.run(RAID.secs * 60 + 6); };
+    for (let i = 0; i < 4; i++) take(); assert.equal(t.of("raid").length, RAID.perNight); assert.equal(t.sim.raided[0], RAID.perNight); assert.equal(t.P(0).bank.length, 5 - RAID.perNight);
+    const phase = (): string => t.sim.phase; while (phase() === "night") t.run(1); while (phase() !== "night") t.run(1); assert.equal(t.sim.raided[0], 0); t.lift(1, 0); t.run(3); assert.ok(t.P(1).lift, "a new night");
+  });
+});
+
+test("RB33.1, THROW IT OVER THE FENCE: loose loot on your plot banks ten seconds after it landed, with you anywhere; each thing on its own count; picked up by a rival, kicked out or too late, it doesn't", { skip }, () => clocked({ ...NIGHT, day: 90 }, () => {
+  const t = setup([], { night: false }), f = YARD.forts[0], things = t.sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "street"), P0 = t.P(0);
+  const drop = (i: number, slot: number, dx = 0) => { const it = things[i], g = YARD.forts[slot]; it.x = g.mat.x + dx; it.z = g.mat.z; it.y = 0.6; it.vx = it.vy = it.vz = 0; it.rest = false; it.state = ItemState.World; it.owner = -1; return it; };
+  P0.move.x = 0; P0.move.z = 60; const a = drop(0, 0); t.run(8 * 60); const b = drop(1, 0, 0.6); t.run(2 * 60 + 5);
+  assert.deepEqual(P0.bank.map((r) => r.kind), [a.kind], "the first is in; the second hasn't had its ten seconds"); t.run(8 * 60); assert.equal(P0.bank.length, 2); assert.equal(P0.bank[1].kind, b.kind); assert.deepEqual(t.sim.check(), []); assert.equal(P0.lying, 0);
+  // the count is the THING'S: seven seconds in their hands at home and three on the grass make ten
+  const c = drop(2, 0); c.state = ItemState.Held; c.owner = 0; P0.held = c.id; t.home(0); t.run(7 * 60); c.state = ItemState.World; c.owner = -1; P0.held = 0; c.rest = false; t.run(1); P0.move.x = 0; P0.move.z = 60; t.run(3 * 60 + 5); assert.equal(P0.bank.length, 3, "still counting when it left their hands");
+  // a rival who picks it up stops it, and it starts again from nothing
+  const d = drop(3, 0); t.run(9 * 60); d.state = ItemState.Held; d.owner = 1; t.P(1).held = d.id; t.home(1); t.P(1).move.x = f.x; t.P(1).move.z = f.z; t.run(2 * 60); assert.equal(P0.bank.length, 3); assert.equal(t.P(1).bank.length, 0, "and it isn't theirs for standing on somebody's grass");
+  d.state = ItemState.World; d.owner = -1; t.P(1).held = 0; d.rest = false; t.run(9 * 60); assert.equal(P0.bank.length, 3); t.run(70); assert.equal(P0.bank.length, 4);
+  // over the wrong fence it is the neighbour's; outside any fence it is nobody's; with its owner gone, nobody banks
+  const e = drop(4, 1); t.run(10 * 60 + 5); assert.equal(t.P(1).bank.at(-1)?.kind, e.kind); const g = drop(5, 0); g.x = 0; g.z = 45; t.run(11 * 60); assert.equal(g.state, ItemState.World);
+  P0.connected = false; drop(6, 0); t.run(11 * 60); assert.equal(P0.bank.length, 4); P0.connected = true; t.run(10 * 60 + 5); assert.equal(P0.bank.length, 5, "back: ten seconds from now"); assert.deepEqual(t.sim.check(), []);
+}));
+
+test("RB33.1: nine seconds in when the bell goes is not ten; a banana peel on the lawn is never banked; a parked trolley's load is", { skip }, () => clocked({ ...NIGHT, day: 30, night: 20 }, () => {
+  const t = setup([], { night: false }), P0 = t.P(0), f = YARD.forts[0], it = t.sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].shop === "rivet"), put = (i: (typeof it)[number], x = f.mat.x, z = f.mat.z) => { i.x = x; i.z = z; i.y = 0.5; i.rest = false; };
+  P0.move.x = 0; P0.move.z = 60; const cart = t.sim.trolleys[0]; cart.state = 1; cart.x = f.mat.x; cart.z = f.mat.z; cart.y = 0; cart.load = [it[0].id]; it[0].cart = cart.id; it[0].rest = true; it[0].x = cart.x; it[0].z = cart.z;
+  const peel = t.sim.items.find((i) => LOOT[i.kind].id === "trick_peel")!; peel.state = ItemState.World; put(peel, f.mat.x + 1); t.run(10 * 60 + 10);
+  assert.deepEqual(P0.bank.map((r) => r.kind), [it[0].kind]); assert.equal(cart.load.length, 0); assert.equal(it[0].cart, 0); assert.deepEqual(t.sim.check(), []);
+  while (t.sim.phase !== "night" || t.sim.tick < 60 * (30 + 20 - 9)) t.run(1); put(it[1]); while (t.sim.phase === "night") t.run(1); t.run(120); assert.equal(P0.bank.length, 1, "swept away at the bell");
+}));

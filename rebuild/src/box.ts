@@ -66,7 +66,7 @@ export function createBox(desk: Desk) {
   function counter(): string {
     const s = stand!, list = needs(s), m = group(s.bank), kinds = sorted(m, sort, list).filter((k) => !only || wanted(k, list).length), useful = [...m.keys()].some((k) => wanted(k, list).length);
     if (only && !useful) only = false;
-    return `<div class="two"><main><div class="tools"><select data-sort aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${n}</option>`).join("")}</select>${btn("all", "Pick all but the ones not for sale", "quiet")}${btn("clear", "Put back", "quiet")}${useful ? btn("only", `${icon("star")}${only ? "Showing what your fort needs" : "What my fort needs"}`, `quiet ${only ? "on" : ""}`) : ""}</div>
+    return `<div class="two"><main><div class="tools"><select data-sort aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${n}</option>`).join("")}</select>${btn("all", "Pick all unprotected", "quiet")}${btn("clear", "Put back", "quiet")}${useful ? btn("only", `${icon("star")}${only ? "Showing what your fort needs" : "What my fort needs"}`, `quiet ${only ? "on" : ""}`) : ""}</div>
       <div class="bins">${kinds.length ? kinds.map((k) => { const a = m.get(k)!; return thing(k, { op: `view:${k}`, many: a.length, star: wanted(k, list).length > 0, fav: a.some((r) => r.favourite), extra: `<button type="button" data-do="pick:${k}" class="tick" aria-label="Pick ${esc(LOOT[k].name)}">${icon("tick")}<b></b></button>` }); }).join("") : `<p class="none">${icon("fort")}<b>Nothing in your stash.</b>Carry loot home and stay inside your fence for ten seconds.</p>`}</div></main><aside class="receipt"></aside></div>`;
   }
   /** the right-hand side of a till: the thing you're looking at, and what the lot comes to. Only this and the ticks change as you pick. */
@@ -110,7 +110,7 @@ export function createBox(desk: Desk) {
     // (FIND ...: the way is on the HUD, so the folder shuts and off they go. Pressed again, it stops.)
     if (op === "go") { const p = a as Place, off = t.errand === p; desk.setTrack({ ...t, errand: off ? null : p }); desk.sound("track"); if (!off) desk.close(); return; }
     if (pending) return;
-    const stash = stand.bank, rows = (kind: number) => stash.filter((r) => r.kind === kind), k = Number(a);
+    const stash = stand.bank, rows = (kind: number) => stash.filter((r) => r.kind === kind).sort((a, b) => Number(!!a.safe) - Number(!!b.safe)), /* (what is loose goes to the till before what is locked up) */ k = Number(a);
     if (op !== "trade") armed = false;
     const add = (list: readonly Rec[]) => { for (const r of list) { if (chosen.size >= 64) { flash("64 things at a time"); return; } chosen.add(r.id); } };
     if (op === "only") { only = !only; draw(); return; }
@@ -118,9 +118,9 @@ export function createBox(desk: Desk) {
     if (op === "view" || op === "pick") { view = k; const l = rows(k); if (l.every((r) => chosen.has(r.id))) for (const r of l) chosen.delete(r.id); else add(l); }
     if (op === "one") { const r = rows(view).find((x) => !chosen.has(x.id)); if (r) add([r]); }
     if (op === "less") { const r = rows(view).filter((x) => chosen.has(x.id)).pop(); if (r) chosen.delete(r.id); }
-    if (op === "all") add(stash.filter((r) => !r.favourite && LOOT[r.kind].rarity < 4 && !chosen.has(r.id)).slice(0, 64 - chosen.size));
+    if (op === "all") add(stash.filter((r) => !r.favourite && !r.safe && LOOT[r.kind].rarity < 4 && !chosen.has(r.id)).slice(0, 64 - chosen.size));
     if (op === "clear") chosen.clear();
-    if (op === "safe") { const l = rows(Number(sel?.id)), r = l.find((x) => x.safe) ?? l[0]; if (r) { current.act("safe", r.id); desk.sound("pick"); } }
+    if (op === "safe" || op === "unsafe") { const r = rows(Number(sel?.id)).find((x) => !!x.safe === (op === "unsafe")); if (r) { current.act(op, r.id); desk.sound("pick"); } }
     if (op === "star") { const l = rows(mode === "inspect" ? Number(sel?.id) : view), f = l.find((r) => r.favourite) ?? l[0]; if (f) current.act("favourite", f.id); }
     if (op === "trade" && mode !== "inspect" && chosen.size) {
       const list = stash.filter((r) => chosen.has(r.id)), q = quote(list, stand.level); if (list.length !== chosen.size) return;

@@ -30,7 +30,7 @@ test("the celebration: about ten seconds, everything lands, the money loops, and
 });
 test("RB32, the night: a break-in at your fort beats everything; then getting it back; with empty hands, the best rival fort", () => {
   const night = { phase: "night" as const, left: 80, did: did("grab", "bank") };
-  assert.equal(id({ ...night, robbing: "Bob", carried: [drill] }), "robbing"); assert.equal(nextStep({ ...base, ...night, robbing: "Bob" })!.go, "home");
+  assert.equal(id({ ...night, robbing: [{ who: "Bob", what: "Power Drill" }], carried: [drill] }), "robbing"); assert.equal(nextStep({ ...base, ...night, robbing: [{ who: "Bob", what: "Power Drill" }] })!.go, "home");
   assert.equal(id({ ...night, chase: { who: "Bob", what: "Power Drill" }, stash: [drill] }), "chase");
   assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, stash: [drill] }), "raid"); assert.equal(id({ ...night, target: { who: "Ann", worth: 40 }, stash: [drill] }), "sell", "not for pocket money");
   assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, left: 20 }), "steal", "not with the bell about to go"); assert.equal(id({ ...night, phase: "day", target: { who: "Ann", worth: 500 } }), "steal", "forts are shut by day");
@@ -43,4 +43,12 @@ test("RB33: with PENNY gone home nobody is sent to her; close to the win you're 
   assert.equal(id({ ...night, level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "guard"); assert.equal(id({ ...night, shut: false, phase: "prep", level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "winning");
   assert.notEqual(id({ ...night, last: true, level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "guard", "there is no bell to sell at");
   assert.equal(id({ ...night, track: { fort: false, goal: false, errand: "penny" } }), "shut");
+});
+
+test("RB33.1: a shut PENNY is never the way to go, whatever asked for her: a FIND button, with loot on you, with a full stash; a level 6 fort is told to sell at home; two thieves are both named", () => {
+  const night = { phase: "night" as const, left: 60, shut: true, did: did("grab", "bank") }, find = { track: { fort: false, goal: false, errand: "penny" as const } };
+  for (const more of [{}, { carried: [drill] }, { stash: [drill] }, { carried: [drill], stash: [drill] }]) { const g = nextStep({ ...base, ...night, ...find, ...more })!; assert.notEqual(g.go, "penny", JSON.stringify(more)); }
+  assert.match(nextStep({ ...base, ...night, ...find, last: true })!.line, /net worth/); assert.doesNotMatch(nextStep({ ...base, ...night, ...find, last: true })!.line, /bell/);
+  const six = nextStep({ ...base, ...night, ...find, level: 6, stash: [drill] })!; assert.equal(six.go, "penny"); assert.match(six.line, /your fort/);
+  const two = nextStep({ ...base, ...night, robbing: [{ who: "Tyson", what: "Power Drill" }, { who: "Jack", what: "Electric Guitar" }] })!; assert.match(two.line, /2 bandits/); assert.match(two.line, /Tyson, Power Drill/); assert.match(two.line, /Jack, Electric Guitar/);
 });

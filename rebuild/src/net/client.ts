@@ -29,7 +29,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
+export interface Inventory { /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
@@ -63,6 +63,8 @@ export class ClientSession {
   private stuck(s: { x: number; y: number; z: number }): number { return MAP === "city" && this.snares.some((m) => m) && timeOfDay(this.latest?.tick ?? 0).phase === "night" && stuckAt(YARD.forts, this.forts, this.snares, this.slot, s.x, s.y, s.z) ? STUCK : 0; }
   /** (RB23.2) everyone's stash, by kind (the host's word), and a count that goes up when it changes */
   stash: number[][] = [[], [], [], []]; stashRev = 0;
+  /** (RB33.1) tonight, as the host has it: how many things have gone from each fort, and everybody who has their hands on something right now. (State, not a story pieced together from events: two thieves, a dropped line or a late joiner can't confuse it.) */
+  raided: number[] = [0, 0, 0, 0]; lifts: { by: number; from: number; kind: number; rec: number }[] = [];
   /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
   trolleys = new Map<number, { id: number; state: number; x: number; y: number; z: number; yaw: number; pusher: number; load: number[]; px: number; pz: number; pyaw: number; at: number }>();
   /** the trolleys in your way (every one but yours), kept up to date as the host reports them */
@@ -165,11 +167,12 @@ export class ClientSession {
     else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; }
     else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
+    else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
     else if (m.t === "over") { if (m.end) CLOCK.end = m.end; const { t: _t, end: _e, ...o } = m; this.over = o; }
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
+    else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
       this.snares = m.sn ?? this.snares;

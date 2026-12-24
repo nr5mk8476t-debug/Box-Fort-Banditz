@@ -11,7 +11,7 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
-import { pennyShut, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
+import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { snareWorth, PRIVATE_SALE, payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
@@ -78,7 +78,7 @@ export interface SimItem {
   by: number; air: number;
   homeX: number; homeY: number; homeZ: number;
   /** (RB23.0.1) the tick this thing came to rest in its carrier's own fort: it banks ten seconds after THAT, whatever else is carried (0 = not there) */
-  fortAt?: number;
+  fortAt?: number; /** (RB33.1) ... and whose fort that is: the count never carries over to somebody else's */ fortOf?: number;
   respawnT: number;
   /** (RB22.4) this individual thing's own number; and: it was banked out of a shop, so its place stays empty until the morning's restock */
   serial: number; sold?: boolean;
@@ -123,7 +123,7 @@ export interface SimPlayer {
   /** the shopping trolley whose handle they have (its id; 0 = none) */
   pushing: number;
   /** (RB23.0) the tick their loot started going into the fort (0 = it isn't), and what they have banked this round ($) */
-  bankAt: number; took: number;
+  bankAt: number; took: number; /** (RB33.1) how many loose things are banking on their plot */ lying: number;
   /** (RB32) what they are lifting from a rival's fort right now */ lift?: Lift | null;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
@@ -137,7 +137,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "favourite" | "crane" | "grab" | "pocket" | "drop" | "bank" | "sell" | "salvage" | "wind" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp" | "lift" | "safe" | "snare";
+export type ActionKind = "favourite" | "crane" | "grab" | "pocket" | "drop" | "bank" | "sell" | "salvage" | "wind" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp" | "lift" | "safe" | "unsafe" | "snare";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (explicit, never by position).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -551,6 +551,8 @@ export class Sim {
   // ------------------------------------------------------------------------------------------------- NIGHT RAIDS (RB32: sim/raid.ts)
   /** spare things: one is lent out for each thing lifted from a fort, and comes back when that is banked or lost */
   private readonly loans: SimItem[] = [];
+  /** goes up when somebody starts or stops lifting, or a night's count changes: everyone is told (the `raids` message) */
+  raidRev = 1;
   /** how many things have gone from each fort tonight */
   readonly raided: number[] = YARD.forts.map(() => 0);
   /** put things straight into a stash (solo: so there is something on the dummy's shelves to practise on) */
@@ -560,43 +562,43 @@ export class Sim {
     const [from, n, kind] = Array.isArray(a.ids) ? a.ids : [], q = this.players.get(from), f = YARD.forts[from], m = p.move;
     if (!this.matchOn || this.phase !== "night" || MAP !== "city" || !q || !f || from === p.slot || !q.connected || p.lift || p.jailT > 0 || m.knockT > 0 || p.pushing || p.claiming) return;
     if (this.raided[from] >= RAID.perNight || this.fortJobs.some((j) => j.slot === from) || !this.loans.some((it) => it.state === ItemState.Gone)) return;
-    const at = liftable(this.fortLv[from], from, f, onShow(q.bank))[n];
-    if (!at || at.kind !== kind || !inReach(m.x, m.y, m.z, at.at, kind) || !this.hasRoom(p, kind)) return;
+    const shown = liftable(this.fortLv[from], from, f, onShow(q.bank)), at = shown[n], rec = recordAt(shown, n, q.bank);
+    if (!at || !rec || at.kind !== kind || !inReach(m.x, m.y, m.z, at.at, kind) || !this.hasRoom(p, kind)) return;
     if (sightBlocked(this.arena, m.x, eyeOf(m), m.z, at.at.x, reachPoint(kind, at.at.y), at.at.z)) return; // (not through the fort's wall)
-    for (const o of this.players.values()) if (o.lift && o.lift.from === from && o.lift.n === n) return; // (no two thieves on one thing)
-    p.lift = { from, n, kind, at: this.tick, x: m.x, z: m.z }; p.invRev++;
+    for (const o of this.players.values()) if (o.lift && o.lift.rec === rec.id) return; // (no two thieves on one thing)
+    p.lift = { from, n, rec: rec.id, level: this.fortLv[from], kind, at: this.tick, x: m.x, z: m.z }; p.invRev++; this.raidRev++;
     this.events.push({ t: "lift", by: p.slot, from, kind });
   }
   /** could they carry one of these away? (the same rule as picking one up) */
   private hasRoom(p: SimPlayer, kind: number): boolean { return !p.held || (fitsPocket(kind) && p.pockets.length < this.pocketsOf(p)); }
-  private liftOff(p: SimPlayer, why: "moved" | "hit" | "gone" | "bell") { const l = p.lift; if (!l) return; p.lift = null; p.invRev++; this.events.push({ t: "liftoff", by: p.slot, from: l.from, kind: l.kind, why }); }
+  private liftOff(p: SimPlayer, why: "moved" | "hit" | "gone" | "bell") { const l = p.lift; if (!l) return; p.lift = null; p.invRev++; this.raidRev++; this.events.push({ t: "liftoff", by: p.slot, from: l.from, kind: l.kind, why }); }
   private raidStep() {
     for (const p of this.players.values()) {
       const l = p.lift; if (!l) continue; const m = p.move, q = this.players.get(l.from);
       if (this.phase !== "night" || this.over) { this.liftOff(p, "bell"); continue; }
       if (!p.connected || m.knockT > 0 || m.stumbleT > 0 || p.jailT > 0) { this.liftOff(p, "hit"); continue; }
       if (Math.hypot(m.x - l.x, m.z - l.z) > RAID.drift) { this.liftOff(p, "moved"); continue; }
-      const rec = q?.connected ? q.bank.find((r) => r.kind === l.kind && !r.safe) : undefined;
-      if (!q || !rec || !this.hasRoom(p, l.kind) || this.raided[l.from] >= RAID.perNight) { this.liftOff(p, "gone"); continue; }
+      // (RB33.1) THAT ONE, or nothing: sold, scrapped, locked up or gone with somebody else, and it is never swapped for another like it. A fort going up round it, or hands on a trolley, ends it too.
+      const rec = q?.connected ? q.bank.find((r) => r.id === l.rec && !r.safe) : undefined;
+      if (!q || !rec || p.pushing || this.fortLv[l.from] !== l.level || this.fortJobs.some((j) => j.slot === l.from) || !this.hasRoom(p, l.kind) || this.raided[l.from] >= RAID.perNight) { this.liftOff(p, "gone"); continue; }
       if (this.tick - l.at < RAID.secs * SIM_HZ) continue;
       const it = this.loans.find((x) => x.state === ItemState.Gone); if (!it) { this.liftOff(p, "gone"); continue; }
       // it changes hands in one go: off the owner's books, into the thief's arms
-      p.lift = null; q.bank.splice(q.bank.indexOf(rec), 1); q.invRev++; this.stashRev++; this.raided[l.from]++;
+      p.lift = null; this.raidRev++; q.bank.splice(q.bank.indexOf(rec), 1); q.invRev++; this.stashRev++; this.raided[l.from]++;
       it.kind = l.kind; it.serial = rec.serial; it.owner = p.slot; it.respawnT = 0; it.sold = false; it.rest = false; it.gear = 0; it.cart = 0; it.fortAt = 0; it.x = m.x; it.y = m.y + 0.8; it.z = m.z; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.laidBy = p.slot; it.armAt = 0; it.moved = this.tick;
       if ((autoPocket(it.kind) && p.pockets.length < this.pocketsOf(p)) || p.held !== 0) { it.state = ItemState.Pocket; p.pockets.push(it.id); } else { it.state = ItemState.Held; p.held = it.id; }
       p.invRev++; this.carry(p);
       this.events.push({ t: "raid", by: p.slot, from: l.from, kind: l.kind, left: RAID.perNight - this.raided[l.from] });
     }
   }
-  /** the owner, at home, puts a banked thing in the safe or takes it out again */
-  private safeKeep(p: SimPlayer, id: number) {
-    const r = p.bank.find((x) => x.id === id); if (!r || !this.home(p) || p.jailT > 0 || p.move.knockT > 0) return;
-    if (r.safe) delete r.safe;
+  /** the owner, at home, puts ONE banked thing in the safe, or takes one out: two different asks, so a double press never undoes itself */
+  private safeKeep(p: SimPlayer, id: number, into: boolean) {
+    const r = p.bank.find((x) => x.id === id); if (!r || !!r.safe === into || !this.home(p) || p.jailT > 0 || p.move.knockT > 0) return;
+    if (!into) delete r.safe;
     else {
       if (p.bank.filter((x) => x.safe).length >= SAFE[this.fortLv[p.slot] ?? 1]) return;
       // (not out from under a thief's hands: chase them off first)
-      let hands = 0; for (const o of this.players.values()) if (o.lift && o.lift.from === p.slot && o.lift.kind === r.kind) hands++;
-      if (p.bank.filter((x) => x.kind === r.kind && !x.safe).length <= hands) return;
+      for (const o of this.players.values()) if (o.lift?.rec === r.id) return;
       r.safe = true;
     }
     p.invRev++; this.stashRev++;
@@ -614,7 +616,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, fortParts: 0, mark: 0, tally: newTally(), ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, lying: 0, fortParts: 0, mark: 0, tally: newTally(), ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, seenT: 0, gear: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -671,7 +673,8 @@ export class Sim {
     else if (a.k === "bank") { if (!this.matchOn) this.bank(p); } // (in a match it banks itself: ten seconds stood in your fort)
     else if (a.k === "lift") this.liftStart(p, a);
     else if (a.k === "snare") this.fitSnare(p, n);
-    else if (a.k === "safe") this.safeKeep(p, n);
+    else if (a.k === "safe") this.safeKeep(p, n, true);
+    else if (a.k === "unsafe") this.safeKeep(p, n, false);
     else if (a.k === "sell" || a.k === "salvage" || a.k === "favourite") this.trade(p,a);
     else if (a.k === "wind") {
       // Never trust a client duration. The host measures the hold in simulation ticks.
@@ -1462,14 +1465,15 @@ export class Sim {
 
   /** At your own fort's mat: everything you carry leaves the world and becomes records in your stash. */
   /** `only`: just these things (a match banks each thing when its own ten seconds are up) */
-  private bank(p: SimPlayer, only?: Set<number>) {
-    if (!this.home(p)) return;
+  /** `lying`: loose things on their own plot (they needn't be there for those) */
+  private bank(p: SimPlayer, only?: Set<number>, lying: readonly number[] = []) {
+    const here = this.home(p); if (!here && !lying.length) return;
     // (a weapon from DIRTY TRICKS isn't loot: it stays on you)
     // (and whatever is in the trolley you're pushing goes in with it)
-    const cart = this.cartOf(p), wheeled = cart ? cart.load.filter((id) => !this.trickOf(this.item(id)) && (!only || only.has(id))) : [];
-    const ids = [p.held, ...p.pockets, ...wheeled].filter((id) => id > 0 && !this.trickOf(this.item(id)) && (!only || only.has(id)));
+    const cart = here ? this.cartOf(p) : undefined, wheeled = cart ? cart.load.filter((id) => !this.trickOf(this.item(id)) && (!only || only.has(id))) : [];
+    const ids = [...new Set([...(here ? [p.held, ...p.pockets] : []), ...wheeled, ...lying])].filter((id) => id > 0 && !this.trickOf(this.item(id)) && (!only || only.has(id)));
     if (!ids.length) return;
-    for (const id of wheeled) this.unload(this.item(id)!);
+    for (const id of ids) if (this.item(id)!.cart) this.unload(this.item(id)!);
     const kinds: number[] = [];
     for (const id of ids) {
       const it = this.item(id)!;
@@ -1663,6 +1667,23 @@ export class Sim {
   phase: Phase = this.matchOn ? "ready" : "day";
   /** how the match ended (null until it has) */
   private fortIds = new Set<number>();
+  /** loose things inside somebody's fence (put here when they move: only what has just been let go of, thrown or tipped is ever looked at, not the whole city) */
+  private readonly strays = new Set<number>();
+  /** whose plot is this spot on? (-1: nobody's) */
+  private plotAt(x: number, z: number): number { for (let s = 0; s < YARD.forts.length; s++) { const f = YARD.forts[s]; if (Math.abs(x - f.x) < 20 && Math.abs(z - f.z) < 20 && inPlot(f, x, z)) return s; } return -1; }
+  /** the loose loot banking at each fort: on the ground, or in a trolley nobody else has hold of */
+  private looseAtHome(): number[][] {
+    const out: number[][] = [];
+    if (MAP !== "city") return out;
+    for (const t of this.trolleys) if (t.state !== 0 && t.load.length && Math.abs(t.x) < 60 && Math.abs(t.z) < 60) for (const id of t.load) this.strays.add(id);
+    for (const id of this.strays) {
+      const it = this.item(id)!, cart = it.cart ? this.trolleys[it.cart - 1] : undefined, slot = it.state === ItemState.World ? this.plotAt(it.x, it.z) : -1;
+      if (slot < 0) { this.strays.delete(id); continue; }
+      if (this.trickOf(it) || it.gear || it.y > 3 || (cart && cart.pusher >= 0 && cart.pusher !== slot) || Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) continue; // (a thing still in its own place in the world isn't a delivery)
+      (out[slot] ??= []).push(id);
+    }
+    return out;
+  }
   /** (RB23.0.1) no player may floor another outside scavenging (the countdown, the preparation, the end) */
   get truce(): boolean { return this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden"; }
   /** `winner` is a slot, or -1 for a draw (`tied`: the slots level at the top) */
@@ -1794,20 +1815,24 @@ export class Sim {
     // ten seconds after IT got there (RB23.0.1: one clock for the lot let a thing grabbed at 9.5 s bank at 10).
     // Step out, or get knocked down, and every count starts again.
     if (phase === "day" || phase === "night") {
-      const inFort = new Set<number>();
+      // (RB33.1) AND LOOSE LOOT inside a fence, whoever threw it there and wherever its owner has gone: it is the fort owner's in ten seconds unless somebody picks it up first. One count a thing, and the
+      // same count whether it is in their hands or on their grass, as long as it never leaves the plot.
+      const inFort = new Set<number>(), loose = this.looseAtHome();
       for (const p of this.players.values()) {
-        const fort = YARD.forts[p.slot], cart = this.cartOf(p);
+        const fort = YARD.forts[p.slot], cart = this.cartOf(p), lying = p.connected ? loose[p.slot] ?? [] : [];
         const home = p.connected && !!fort && this.home(p) && p.move.knockT <= 0 && p.jailT <= 0;
         const ids = home ? [p.held, ...p.pockets, ...(cart ? cart.load : [])].filter((id) => id > 0 && !this.trickOf(this.item(id))) : [];
+        for (const id of lying) if (!ids.includes(id)) ids.push(id);
+        const dep = lying.length; if (dep !== p.lying) { p.lying = dep; p.invRev++; }
         if (!ids.length) { if (p.bankAt) { p.bankAt = 0; p.invRev++; } continue; }
         const ripe = new Set<number>();
         let first = 0;
         for (const id of ids) {
           const it = this.item(id)!;
-          if (!it.fortAt) { it.fortAt = this.tick; this.fortIds.add(id); }
+          if (!it.fortAt || it.fortOf !== p.slot) { it.fortAt = this.tick; it.fortOf = p.slot; this.fortIds.add(id); }
           if (this.tick - it.fortAt >= MATCH.bank * SIM_HZ) ripe.add(id); else { inFort.add(id); if (!first || it.fortAt < first) first = it.fortAt; }
         }
-        if (ripe.size) this.bank(p, ripe);
+        if (ripe.size) this.bank(p, ripe, lying);
         // (the bar on screen counts the thing that goes in next)
         if (p.bankAt !== first) { p.bankAt = first; p.invRev++; }
       }
@@ -1828,7 +1853,7 @@ export class Sim {
     this.raidStep();
     if (this.snaresOn) this.snareStep();
     if (phase === this.phase) return;
-    if (phase === "night") this.raided.fill(0);
+    if (phase === "night") { this.raided.fill(0); this.raidRev++; }
     if (phase === "over" && this.over) { this.phase = phase; return; } // (the duck already settled it)
     const was = this.phase; this.phase = phase;
     if (phase === "prep" || phase === "over") {
@@ -2079,6 +2104,7 @@ export class Sim {
     if (it.by >= 0 && res.impact >= THROW.hitSpeed && it.vx * b.vx + it.vz * b.vz < 0) it.rebounded = true;
     it.x = b.x; it.y = b.y - r; it.z = b.z; it.vx = b.vx; it.vy = b.vy; it.vz = b.vz; it.yaw = b.rot; it.spin = b.spin;
     it.moved = this.tick; it.air++;
+    if (this.matchOn && Math.abs(it.x) < 60 && Math.abs(it.z) < 60) this.strays.add(it.id); // (is it on somebody's plot? `looseAtHome` says)
     if (res.outOfBounds) { // over the fence: it turns up back where it came from
       it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.respawnT = RESPAWN_S;
       return;

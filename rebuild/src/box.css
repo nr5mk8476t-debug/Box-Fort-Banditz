@@ -104,3 +104,9 @@ body #shop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -5
 #shop .snare:nth-child(odd) .snarepic { transform: rotate(-1.4deg); } #shop .snare:nth-child(even) .snarepic { transform: rotate(1.1deg); }
 #shop .snare .deal .mats { display: flex; justify-content: center; align-items: center; gap: .15em; font-weight: 800; } #shop .snare .deal .mats .ic { display: block; width: 1.4em; height: 1.4em; }
 #shop .room { margin: .5em 0 0; text-align: center; font: 400 1.35em/1.1 var(--pen); }
+
+/* (RB33.1) the safe: how many are in it, one in, one out */
+#lootbox .bin .fav.safe { display: inline-flex; align-items: center; } #lootbox .bin .fav.safe b { font: 800 1em/1 var(--print); margin-left: .1em; }
+#lootbox .saferow { display: flex; align-items: center; justify-content: space-between; gap: .6em; margin: .3em 0 .1em; padding-top: .35em; border-top: 1px dotted var(--soft); }
+#lootbox .saferow p { display: grid; grid-template-columns: auto 1fr; column-gap: .35em; align-items: center; margin: 0; white-space: nowrap; } #lootbox .saferow p b { font: 800 1.2em/1.1 var(--print); } #lootbox .saferow small { grid-column: 2; color: var(--soft); } #lootbox .saferow .ic { width: 1.2em; height: 1.2em; }
+#lootbox .saferow > div { display: flex; flex-direction: column; align-items: flex-end; gap: .1em; } #lootbox .inspect .saferow .link { font-size: 1.35em; }

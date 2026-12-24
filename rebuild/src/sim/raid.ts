@@ -23,5 +23,11 @@ export const onShow = (bank: readonly Rec[]): number[] => bank.filter((r) => !r.
 export const liftable = (level: number, slot: number, f: { x: number; z: number }, kinds: number[]): { kind: number; at: Spot }[] => stashLayout(level, slot, f, kinds).shown;
 /** near enough to put a hand on it? */
 export const inReach = (x: number, y: number, z: number, at: Spot, kind: number): boolean => Math.hypot(at.x - x, at.z - z) <= RAID.reach + Math.max(LOOT[kind].size[0], LOOT[kind].size[2]) / 2 && Math.abs(at.y - y) < 2.4;
-/** somebody lifting something: whose, which place on show, what, and since when */
-export interface Lift { from: number; n: number; kind: number; at: number; x: number; z: number }
+/** WHICH individual thing stands in that place? Things of one kind stand side by side in the order they were banked, so the third drill on show is the third drill in the books. */
+export function recordAt(shown: readonly { kind: number }[], n: number, bank: readonly Rec[]): Rec | undefined {
+  const kind = shown[n]?.kind; if (kind === undefined) return undefined;
+  let nth = 0; for (let i = 0; i < n; i++) if (shown[i].kind === kind) nth++;
+  return bank.filter((r) => r.kind === kind && !r.safe)[nth];
+}
+/** somebody lifting something: whose, which place on show, WHICH ONE of the owner's things (its record: never another like it), and since when */
+export interface Lift { from: number; n: number; rec: number; level: number; kind: number; at: number; x: number; z: number }
