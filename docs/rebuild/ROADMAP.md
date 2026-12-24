@@ -20,9 +20,9 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | RB23.0.1 / .2 | A review's six match bugs; net worth scoring; THE GOLDEN DUCK sudden death | DONE (2026-12-19) |
 | RB23.1 | Fort architecture: six levels, solid, bought with cash at your fort's board (block-out art; placeholder prices) | DONE |
 | RB23.2 | Banking by standing in your fort (10 s, anywhere inside your fence), the stash on display (real models, overflow in crates) | DONE |
-| RB23.3 | Secure storage (the safe), upgrade costs from an economy simulation (upgrades themselves: done in RB23.1) | NEXT |
+| RB23.3 | Secure storage (the safe: done in RB32), upgrade costs from an economy simulation (RB31.2) | DONE |
 | RB24.1 | The round: day 5 min, night 3 min, preparation 2 min; countdown start; warnings | (its clock arrives in RB23.0) |
-| RB24.2 | Night robberies of forts (5 s to lift a thing; the owner can win it back) | then |
+| **RB24.2 = RB32** | Night robberies of forts, and the safe (`RB32-night-raids.md`) | done on its own branch; wants a match with friends |
 | RB24.3 | Preparation phase, the round summary and its silly awards | then |
 | RB25.1 | Crafting and equipment slots (from what RITA sells now) | then |
 | RB25.2 | Fort traps (a first four) | then |

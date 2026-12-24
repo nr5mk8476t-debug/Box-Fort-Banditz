@@ -1,6 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
+import { onShow } from "../sim/raid.js";
 import { SQUARE } from "../sim/square.js";
 import { starsOf } from "../sim/cops.js";
 import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent } from "../sim/sim.js";
@@ -42,7 +43,7 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number }
+  | { t: "inv"; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
   /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
@@ -242,7 +243,7 @@ export class HostSession {
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
       if (sim.spotRev !== this.spotSent || (everything && sim.spotRev > 1)) { this.spotSent = sim.spotRev; this.all({ t: "dark", s: sim.dark.map((d, i) => (d ? i : -1)).filter((i) => i >= 0) }); }
       if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv, broken: [...sim.smashed] }); }
-      if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => sim.players.get(s)?.bank.map((r) => r.kind) ?? []) }); }
+      if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
       if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }
       { const f = sim.fork; // (RB22.6) the forklift: when it changes, and each second once it has ever stopped (for whoever joined late)
         if (f.rev !== this.forkSent || (everything && (f.mode !== 0 || f.lag > 0))) { this.forkSent = f.rev; this.all({ t: "fork", f: [f.mode, f.lag, r2(f.x), r2(f.z), r2(f.yaw)] }); } }
@@ -269,7 +270,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing, bankAt: p.bankAt });
+          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing, bankAt: p.bankAt, ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
         }
       }
     }

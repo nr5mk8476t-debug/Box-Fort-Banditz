@@ -28,3 +28,11 @@ test("the celebration: about ten seconds, everything lands, the money loops, and
   assert.ok(PARTY.length >= 8 && PARTY.length <= 12); assert.equal(scene(0).fly, 0); assert.equal(scene(3).fly, 1); assert.equal(scene(2).glasses, null); assert.equal(scene(5).glasses, 0); assert.equal(scene(5.2).crown, 0); assert.equal(scene(6).down, false); assert.equal(scene(PARTY.bag).down, true); assert.equal(scene(10).caption, 4);
   const o = { x: 0, y: 0, z: 0, a: 0, b: 0 }; for (let i = 0; i < PARTY.notes; i++) for (let t = 5; t < 11; t += 0.5) { note(i, t, o); assert.ok(o.y <= 7 && Math.abs(o.x) < 5 && Math.abs(o.z) < 4); }
 });
+test("RB32, the night: a break-in at your fort beats everything; then getting it back; with empty hands, the best rival fort", () => {
+  const night = { phase: "night" as const, left: 80, did: did("grab", "bank") };
+  assert.equal(id({ ...night, robbing: "Bob", carried: [drill] }), "robbing"); assert.equal(nextStep({ ...base, ...night, robbing: "Bob" })!.go, "home");
+  assert.equal(id({ ...night, chase: { who: "Bob", what: "Power Drill" }, stash: [drill] }), "chase");
+  assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, stash: [drill] }), "raid"); assert.equal(id({ ...night, target: { who: "Ann", worth: 40 }, stash: [drill] }), "sell", "not for pocket money");
+  assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, left: 20 }), "steal", "not with the bell about to go"); assert.equal(id({ ...night, phase: "day", target: { who: "Ann", worth: 500 } }), "steal", "forts are shut by day");
+  assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, carried: [drill] }) === "raid", false, "get home with what you have first");
+});

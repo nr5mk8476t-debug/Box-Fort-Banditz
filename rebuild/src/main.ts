@@ -33,6 +33,8 @@ import { timeOfDay, clockText, scavengeLeft, CLOCK, holding } from "./sim/clock.
 import { hourOf } from "./render/sky.js";
 import { createSkyLab, type SkyLab } from "./skylab.js";
 import { MATCH, FORT } from "./sim/tune.js";
+import { inReach, RAID } from "./sim/raid.js";
+import { nice } from "./ui/quips.js";
 import { fortFrame, inPlot, stashLayout, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
 import { STAFF, COPS } from "./sim/tune.js";
 import { starsOf } from "./sim/cops.js";
@@ -176,7 +178,7 @@ const clockNow = () => (MANUAL ? vnow : performance.now());
  * one strolls round a patch of the yard, stops to look about, and gets back up when floored.
  */
 interface Bot { s: ClientSession; t: number; home: { x: number; z: number }; goal: { x: number; z: number }; wait: number; script: Partial<RawInput> | null }
-const bots: Bot[] = [];
+const bots: Bot[] = []; let patStocked = 0;
 let spar = q.has("spar") && q.has("solo") && MAP === "city" && !tour;
 const BOT_NAMES = ["Dummy Dave", "Punchbag Pat", "Wobbly Wes"];
 function botStep(b: Bot) {
@@ -235,7 +237,10 @@ function startHosting(online: boolean): Promise<void> {
     }
     if (practice && drillTick < loadout.length * 10) setUpDrill();
     npcTime.npc = npcTime.physics = 0; if (!bench) h.sim.profile = npcTime;
-    h.tick(); for (const b of bots) botStep(b); { const d = performance.now() - t0, g = stutter.bag; g.host += d; g.steps++; if (d > g.hostWorst) g.hostWorst = d; g.npc += bench ? 0 : npcTime.npc; }
+    h.tick(); for (const b of bots) botStep(b);
+    // (RB32: on your own, PUNCHBAG PAT and friends have a few things on their shelves by nightfall, so there is a fort to raid)
+    if (bots.length && !TEST && h.sim.phase === "night" && patStocked !== timeOfDay(h.sim.tick).day) { patStocked = timeOfDay(h.sim.tick).day; for (const b of bots) if (b.s.slot >= 0) h.sim.stockUp(b.s.slot, ["power_drill", "cowbell", "garden_gnome", "toolbox"].map(kindOf), 4); }
+    { const d = performance.now() - t0, g = stutter.bag; g.host += d; g.steps++; if (d > g.hostWorst) g.hostWorst = d; g.npc += bench ? 0 : npcTime.npc; }
     if(bench){bench.timings.host+=performance.now()-t0;bench.timings.ticks++} hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
   hostTick = tick;
   if (!MANUAL) stopHost=backgroundTimer(1000 / 60, () => {
@@ -272,7 +277,7 @@ function attach(link: Link, token?: string) {
 }
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
-function freshMatch() {
+function freshMatch() { robbing = raidAt = -1; chase = null; shut.clear(); patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -594,7 +599,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+type Target = { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string): string {
@@ -650,6 +655,21 @@ function target(): Target {
   // (RB23.1) at your own UPGRADES board, with nothing nearer to take
   if (!best && MAP === "city" && fort && !SQUARE) { const pad = FORT_AT[s.slot].pad, lv = s.forts[s.slot] ?? 1; if (Math.hypot(pad.x - s.me.x, pad.z - s.me.z) < pad.r) return { k: "fort", lv, cost: FORT.cost[lv] ?? 0 }; }
   if (best) return { k: "grab", item: best, kind: bk };
+  // (RB32) at night: what's on a rival's shelf, the one your crosshair is on (or the nearest in front)
+  if (CLOCK.rounds && MAP === "city" && timeOfDay(s.latest?.tick ?? 0).phase === "night") {
+    let hit: Target = null, hd = Infinity;
+    YARD.forts.forEach((f, from) => {
+      if (from === s.slot || !inPlot(f, s.me.x, s.me.z, 0) || building(from)) return;
+      shelves[from]?.lay.shown.forEach((d, n) => {
+        if (!inReach(s.me.x, s.me.y, s.me.z, d.at, d.kind)) return;
+        const K = LOOT[d.kind], ty = reachPoint(d.kind, d.at.y), vx = d.at.x - s.me.x, vy = ty - ey, vz = d.at.z - s.me.z, along = vx * fx + vy * fy + vz * fz, off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2)), aimed = along > 0 && off <= fat + 0.1;
+        if (!aimed && (along <= 0 || off > Math.max(fat + 0.16, along * 0.65))) return;
+        const score = aimed ? off - 10 : Math.hypot(vx, vz); if (score >= hd || sightBlocked(arena, s.me.x, ey, s.me.z, d.at.x, ty, d.at.z)) return;
+        hd = score; hit = { k: "lift", from, n, kind: d.kind, left: !inv.push && (!inv.held || (fitsPocket(d.kind) && inv.pockets.length < cap)) };
+      });
+    });
+    if (hit) return hit;
+  }
   // (RB19) a hoist's button, when there's nothing nearer to take
   for (let n = 0; n < s.hoistAt.length; n++) { const h = s.hoistAt[n]; if (Math.hypot(h.bx - s.me.x, h.bz - s.me.z) < HOIST.reach && hoistSettled(s.hoists[n], s.latest?.tick ?? 0)) return { k: "hoist", n, up: s.hoists[n].up }; }
   // (RB20) something to play, switch or turn up
@@ -719,6 +739,7 @@ function interact() {
   const t = target();
   if (!t && view.proximity > 0.12) { toast("Aim at outlined loot and press E to pick it up."); return; }
   if (t?.k === "grab" && !session!.pendingGrab) session!.act("grab", t.item);
+  else if (t?.k === "lift") { if (session!.inv.lift) return; if (t.left) session!.lift(t.from, t.n, t.kind); else sfx.full(); }
   else if (t?.k === "bank") session!.act("bank");
   else if (t?.k === "sell" || t?.k === "scrap") { if (session!.inv.bank.length) showBox(); else { sfx.full(); merchants?.empty(t.k); } }
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
@@ -820,8 +841,21 @@ function onEvent(e: SimEvent) {
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
-    else if (e.to === "night") { pop("NIGHT FALLS", "#9fb4ff"); toast("Night: a minute and a half left to get it home.", "#9fb4ff"); }
+    else if (e.to === "night") { shut.clear(); pop("NIGHT FALLS", "#9fb4ff"); toast("Every fort is open till the bell. Lift what you can see. What's in a SAFE stays put.", "#9fb4ff", "lock"); }
     else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast(SQUARE ? "PREPARE: sell to PENNY, scrap at STEVE's, buy from BARRY, build with DAVE. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
+  }
+  // (RB32) NIGHT RAIDS. Its owner hears at once, wherever they are; everybody near the fort hears its alarm.
+  else if (e.t === "lift") {
+    const f = YARD.forts[e.from], what = lootName(e.kind);
+    if (e.from === me) { robbing = e.by; sfx.raidAlarm(); pop("BREAK-IN!", "#ff5a3c"); toast(`${who(e.by)} is lifting your ${what}. You have ${RAID.secs} seconds.`, "#ff5a3c", "warn"); } else hear(f, () => sfx.raidAlarm());
+    if (e.by === me) toast("Stand still. They've heard you.", "#ffcf3a", "hand");
+  }
+  else if (e.t === "liftoff") { if (e.from === me) robbing = -1; if (e.by === me) { sfx.full(); toast(e.why === "moved" ? "You moved. Your hands came off it." : e.why === "hit" ? "Knocked off it." : e.why === "bell" ? "Too late: that's the bell." : "It's gone.", "#ff5a3c"); } else if (e.from === me) toast(`${who(e.by)} let go of your ${lootName(e.kind)}.`, "#5fc35f", "tick"); }
+  else if (e.t === "raid") {
+    const what = lootName(e.kind);
+    if (!e.left) shut.add(e.from); if (e.from === me) { robbing = -1; chase = { by: e.by, kind: e.kind, until: (session?.latest?.tick ?? 0) + 8 * SIM_HZ }; }
+    if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); pop("GOT IT!", "#5fc35f"); toast(`${who(e.from)}'s ${what}. Get it home and it's yours.${e.left ? "" : " Their shutters are down: nothing more from here tonight."}`, "#5fc35f"); }
+    else if (e.from === me) { sfx.whistle(0.8); pop("ROBBED!", "#ff5a3c"); toast(`${who(e.by)} has your ${what}. Knock it out of their hands and bring it back.`, "#ff5a3c", "warn"); }
   }
   else if (e.t === "over") { box.hide(); openShop(false); closeLock(); endCharge(false); if (e.how === "rich") startParty(e.winner, e.levels[e.winner] ?? 5, e.scores.find((x) => x.slot === e.winner)?.name ?? "SOMEBODY"); else { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "TIME'S UP!", e.winner === me ? "#ffcf3a" : "#fff7dc"); resultsAt = clockNow() + 2200; } }
   else if (e.t === "rich") { if (e.slot === me) { const share = [0, 25, 50, 75, 90, 100][e.mark]; sfx.lootChime(Math.min(4, e.mark)); if (e.mark === 5 && e.level < WEALTH.level) toast(`You have the money. Now build a level ${WEALTH.level} fort without spending it.`, "#ffd438", "moneybag"); else if (e.mark < 5) toast(`${share}% of the way to FILTHY RICH.`, "#ffd438", "moneybag"); } }
@@ -1107,13 +1141,17 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
   // the banking bar
   const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
+  // (RB32) lifting something off a rival's shelf: the same bar, the other way round
+  const lift = s.inv.lift;
   const beat=deadlineBeat(left);
   if (!paused && beat>=0 && beat!==lastBeat && !s.over) sfx.finalBeat(beat);
   lastBeat=beat;
   const cue=on ? depositCue(at,s.latest?.tick ?? at,duck ? MATCH.duck : MATCH.bank,SIM_HZ) : 0;
   if (!paused && cue && (lastDeposit!==cue || lastStart!==at)) sfx.depositTick(cue);
   lastDeposit=cue; lastStart=at;
-  bar.classList.toggle("hidden", !on);
+  bar.classList.toggle("hidden", !on && !lift); bar.classList.toggle("lifting", !!lift);
+  { const em = bar.querySelector("em")!, want = lift ? "don't move" : "stay inside your fence"; if (em.textContent !== want) em.textContent = want; }
+  if (lift) { const done = ((s.latest?.tick ?? lift.at) - lift.at) / SIM_HZ, text = `LIFTING ${lootName(lift.kind).toUpperCase()} · ${Math.max(0, Math.ceil(RAID.secs - done))}`, sp = bar.querySelector("span")!; (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, done / RAID.secs)) * 100}%`; if (sp.textContent !== text) sp.textContent = text; return; }
   if (on) (bar.querySelector("i") as HTMLElement).style.width = `${Math.max(0, Math.min(1, ((s.latest?.tick ?? 0) - at) / ((duck ? MATCH.duck : MATCH.bank) * SIM_HZ))) * 100}%`;
   if (on) {
     const remaining = Math.max(0, Math.ceil((duck ? MATCH.duck : MATCH.bank) - ((s.latest?.tick ?? at) - at)/SIM_HZ));
@@ -1160,16 +1198,26 @@ function showResults() {
 let goal: Goal | null = null, goalAt: { x: number; z: number; icon: string } | null = null, resetUntil = 0, wasBanking = false;
 const carriedKinds = (s: ClientSession): number[] => { const l = [...s.inv.pockets]; if (s.inv.held) { const k = s.itemKind(s.inv.held); if (k) l.push(k); } if (s.inv.push) for (const id of s.trolleys.get(s.inv.push)?.load ?? []) { const k = s.itemKind(id); if (k) l.push(k); } return l.filter((k) => LOOT[k].shop !== "dirty_tricks"); };
 const capOf = (gear: number) => (gear & BIT.backpack ? GEAR_FX.pockets : POCKETS + (gear & BIT.sack ? 1 : 0));
+/** (RB32) the night's business: who is at your shelves, who has just run off with something (you can see where they are for a few seconds), whose fort is worth a visit, and whose shutters are down */
+let robbing = -1, chase: { by: number; kind: number; until: number } | null = null, raidAt = -1; const shut = new Set<number>();
+const lootName = (kind: number) => nice(LOOT[kind].name.replace(/ \(.*/, "")).replace(/^The /, "");
+function raidFacts(s: ClientSession, phase: string, tick: number): Pick<Facts, "robbing" | "chase" | "target"> {
+  raidAt = -1; if (phase !== "night") { robbing = -1; chase = null; return {}; } if (chase && tick > chase.until) chase = null;
+  let best = 0; YARD.forts.forEach((f, slot) => { if (slot === s.slot || shut.has(slot) || building(slot) || !s.roster.some((r) => r.slot === slot)) return; const worth = shelves[slot]?.lay.shown.reduce((n, d) => n + LOOT[d.kind].cash, 0) ?? 0, near = 1 - Math.min(0.5, Math.hypot(f.x - s.me.x, f.z - s.me.z) / 400); if (worth * near > best) { best = worth * near; raidAt = slot; } });
+  return { robbing: robbing >= 0 ? who(robbing) : undefined, chase: chase ? { who: who(chase.by), what: lootName(chase.kind) } : undefined, target: raidAt >= 0 ? { who: who(raidAt), worth: shelves[raidAt].lay.shown.reduce((n, d) => n + LOOT[d.kind].cash, 0) } : undefined };
+}
 function think(s: ClientSession, aiming: boolean) {
   const inv = s.inv, tick = s.latest?.tick ?? 0, tod = timeOfDay(tick), fort = YARD.forts[s.slot], on = carriedKinds(s), home = atHome(s), far = fort ? Math.hypot(fort.x - s.me.x, fort.z - s.me.z) : 0;
   if (!on.length || home) resetUntil = 0; else if (wasBanking && !inv.bankAt) resetUntil = tick + 3 * SIM_HZ; wasBanking = !!inv.bankAt;
-  const f: Facts = { phase: tod.phase, rounds: CLOCK.rounds, lobby: holding(), over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: payout(inv.bank.map((r) => LOOT[r.kind].cash), s.forts[s.slot] ?? 1, inv.bank.map((r) => LOOT[r.kind].rarity)).total };
+  const f: Facts = { phase: tod.phase, rounds: CLOCK.rounds, lobby: holding(), over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), ...raidFacts(s, tod.phase, tick), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: payout(inv.bank.map((r) => LOOT[r.kind].cash), s.forts[s.slot] ?? 1, inv.bank.map((r) => LOOT[r.kind].rarity)).total };
   goal = MAP === "city" && !spar && !tour && !skyLab ? nextStep(f) : null; goalAt = null;
   if (goal && tick < resetUntil && goal.id === "home") goal = { ...goal, line: "You stepped out: the count starts again. " + goal.line };
   if (track.errand === "home" && home) track = { ...track, errand: null };
   if (!goal?.go) return;
   const pad = (id: string) => { const m = SQUARE ? MERCHANTS.find((x) => x.id === id) : null; return m ? padOf(m) : null; };
-  if (goal.go === "home" && fort) goalAt = { x: fort.x, z: fort.z, icon: "home" };
+  if (goal.go === "rival" && raidAt >= 0) goalAt = { x: YARD.forts[raidAt].x, z: YARD.forts[raidAt].z, icon: "moon" };
+  else if (goal.go === "thief" && chase) { const p = s.view().players.find((q) => q.slot === chase!.by); if (p) goalAt = { x: p.x, z: p.z, icon: "fist" }; }
+  else if (goal.go === "home" && fort) goalAt = { x: fort.x, z: fort.z, icon: "home" };
   else if (goal.go === "penny" && fort && (s.forts[s.slot] ?? 1) >= PRIVATE_SALE) goalAt = { x: fort.x, z: fort.z, icon: "sell" };
   else if (goal.go === "penny") goalAt = { ...(pad("sell") ?? YARD.sellPad), icon: "sell" };
   else if (goal.go === "steve") goalAt = { ...(pad("scrap") ?? YARD.scrapPad ?? fort), icon: "scrap" };
@@ -1270,7 +1318,7 @@ function hud(now: number) {
     };
     hudUi.draw(st);
     { const wait = holding() && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the match` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
-    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) || cousin(s!) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0 && !!inv.bankAt }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
+    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) || cousin(s!) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0}, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
@@ -1283,6 +1331,7 @@ function hud(now: number) {
     else if (t?.k === "grab") { const k = t.kind, L = LOOT[k], inv = s!.inv, room = inv.pockets.length < capOf(inv.gear); if (aimAt !== t.item) { aimAt = t.item; aimT = clockNow(); }
       prompt = lootCard(k, key("E", inv.push && !autoPocket(k) ? "LOAD IT" : "TAKE IT") + (inv.push && !autoPocket(k) ? "" : `<i> ${(autoPocket(k) && room) || (inv.held && !inv.push) ? "into a pocket" : L.carry === "heave" || L.carry === "drag" ? "with both hands" : "in your hand"}</i>`)); }
     else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
+    else if (t?.k === "lift") prompt = s!.inv.lift ? "" : t.left ? key("E", `LIFT ${named(t.from)}'S ${esc(lootName(t.kind).toUpperCase())}`) + `<small>${RAID.secs} seconds, standing still &middot; they'll know &middot; ${money(LOOT[t.kind].cash)}</small>` : "YOUR HANDS ARE FULL";
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
     else if (t?.k === "spot") prompt = t.what==="claw" ? (crane.owner>=0?"CLAW IN USE":key("E","OPERATE THE BIG SQUEEZE")+"<small>WASD to steer · Space to drop · Esc to leave</small>")
       : t.what==="sling" ? (s!.inv.gear & SLING ? "PADDED SLING EQUIPPED" : key("E","Sew padded sling") + `<small>${s!.inv.mats.fabric}/${COST} fabric · salvage cubs at your fort with X</small>`)
@@ -1404,6 +1453,7 @@ function reportNews(e: SimEvent) {
   const n = newsroom; if (!n) return; const now = clockNow() / 1000, pick = (l: string[]) => l[((session?.latest?.tick ?? 0) >> 4) % l.length];
   if (e.t === "fortup" && e.level > 1) n.report({ head: `${named(e.slot)} BUILDS ${FORT_NAMES[e.level]}`, sub: e.level >= 5 ? "Neighbours describe it as 'a lot'" : "Council confirms it is technically a building", says: pick(["I'm told it has walls. Several.", "Structural engineers have declined to comment, or go inside.", "And they say cardboard is dead."]), icon: "fort", tag: "PROPERTY NEWS" }, e.level >= 5 ? 2 : 1, now);
   else if (e.t === "grab" && LOOT[e.kind].rarity === 4) n.report({ head: `${named(e.by)} HAS SOMETHING LEGENDARY`, sub: `Witnesses describe ${LOOT[e.kind].name.replace(/ \(.*/, "").toLowerCase()}`, says: pick(["If you see it, do not approach. Actually, do. Good luck.", "Experts value it at 'ooh'.", "It is not nailed down. Repeat: not nailed down."]), icon: "loot" }, 2, now);
+  else if (e.t === "raid") n.report({ head: `BREAK-IN AT ${named(e.from)}'S`, sub: `${lootName(e.kind)} last seen under somebody's arm`, says: pick(["The owner is said to be furious. The owner is also a thief.", "Police say it was already stolen, so it doesn't count."]), icon: "loot" }, 1, now);
   else if (e.t === "bust") n.report({ head: `${named(e.p)} NICKED BY POLICE`, sub: "Officers celebrate with a sit down", says: pick(["Justice has been served. It was lukewarm.", "The suspect asked for a lawyer. He was given a leaflet."]), icon: "cops", tag: "CRIME, PROBABLY" }, 1, now);
   else if (e.t === "free" && e.how === "picked") n.report({ head: `JAILBREAK! ${named(e.p)} IS OUT`, sub: "Police blame 'a really good lock-picker, or the lock'", says: "The cell door was found open, and the guard was found asleep.", icon: "cops" }, 2, now);
   else if (e.t === "fork" && e.how === "stolen") n.report({ head: `${named(e.by)} STEALS A FORKLIFT`, sub: "Kev from RIVET HARDWARE 'gutted'", says: "Drivers are advised to look both ways. And up.", icon: "fork" }, 2, now);
@@ -2150,6 +2200,9 @@ if (TEST || SHOT) {
     fortSet: (slot: number, lv: number) => host?.sim.setFort(slot, lv),
     /** (RB23.2) bank these kinds for a player outright (pictures and tests), and how this machine has a fort's stash laid out */
     stashGive: (slot: number, what: string[] | number) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const real = LOOT.filter((k) => k.cash > 0 && k.shop !== "dirty_tricks"), kindIds = typeof what === "number" ? Array.from({ length: what }, (_, i) => real[(i * 7 + slot * 3) % real.length].id) : what; for (const id of kindIds) { const kind = LOOT.findIndex((k) => k.id === id); if (kind >= 0) p.bank.push({ id: 800000 + p.bank.length + slot * 10000, kind, serial: 0 }); } p.invRev++; sim.stashRev++; return p.bank.length; },
+    /** (RB32) what stands on a fort's shelves as this machine has it, and what E would act on */
+    /** the host's books (nothing in two places, nothing paid twice) */ check: () => host?.sim.check() ?? [],
+    shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */

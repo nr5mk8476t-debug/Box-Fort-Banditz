@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB32: NIGHT RAIDS AND THE SAFE (2026-12-24; branch `claude/rb32-night-raids`, not `main`)
+- **At night, rival forts are open.** Point at something on their shelf, press E and stand still for five seconds. Move, get hit or hear the bell and you lose it. Then get it home as usual.
+- **The owner is told at once**: BREAK-IN, who, what, and the arrow points home. For eight seconds after a theft it points at the thief. Floor them and it falls.
+- **The safe**: 2 things at first, up to 6 at a level 6 fort. In there it isn't on show and can't be lifted. My Stuff has the button (from home). "Keep safe" is now called "not for sale" (it only ever stopped you selling by accident).
+- Three things at most go from one fort in one night, whoever takes them. Nobody who has dropped out is robbed. Two new awards.
+- On your own, PUNCHBAG PAT has a few cheap things on the shelf each night, so there is somebody to rob.
+- The 21 unit tests that had been failing since the city changed are fixed: each was read, and described older rules or a seventeen-shop city. None was hiding a bug.
+- `rebuild/src/sim/raid.ts`, `test/raid.test.ts`, `node tests/rb-raid-net.mjs <dir>`; `docs/rebuild/RB32-night-raids.md`; pictures `screenshots/rb32/`.
+
 ## RB31.5: THE SCRAPBOOK (2026-12-24; branch `claude/rb31-ui-concepts`, not `main`)
 - Blake on the first go, which followed his picture closely: "dont follow the reference exactly, work on your own accord. it still looks like a cheaply draw AI." So the folder is now a scrapbook the
   bandit made: **photographs staged in the real city** with the real bandit (six forts, six jokes, one of him with empty pockets), taped to real paper; Dodgy Dave's **quote pad** on My Fort; your things

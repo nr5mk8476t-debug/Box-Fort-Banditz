@@ -6,6 +6,7 @@ import { RARITY } from "../sim/rarity.js";
 import { GEAR, TRICKS } from "../sim/gear.js";
 import { FORT, MATCH } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
+import { SAFE } from "../sim/raid.js";
 import { payout, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
 import type { Rec } from "../sim/sim.js";
 import { bigPic, lootPic } from "../render/portraits.js";
@@ -48,9 +49,9 @@ const link = (op: string, t: string, cls = "") => btn(op, `<span>${t}</span>${ic
 const tracker = (op: string, on: boolean, name: string) => btn(op, `${icon(on ? "tick" : "mark")}<span>${on ? "Tracking" : name}</span>`, `main trackit ${on ? "on" : ""}`, false, on ? "Stop tracking" : name);
 
 /** one thing, in a slot or a grid */
-export function thing(kind: number, o: { op: string; on?: boolean; many?: number; key?: number | string; star?: boolean; fav?: boolean; extra?: string; price?: boolean }): string {
+export function thing(kind: number, o: { op: string; on?: boolean; many?: number; key?: number | string; star?: boolean; fav?: boolean; safe?: boolean; extra?: string; price?: boolean }): string {
   const d = LOOT[kind];
-  return `<div class="bin r${d.rarity} ${o.on ? "focus" : ""}" style="--rare:${RARITY[d.rarity].css}" data-do="${o.op}" data-kind="${kind}" tabindex="0" role="button" aria-label="${esc(d.name)}, ${RARITY[d.rarity].name.toLowerCase()}, ${money(d.cash)}${o.star ? ", needed for your fort" : ""}">${lootPic(kind)}<span class="gem">${rarityIcon(d.rarity)}</span>${o.key ? `<kbd>${o.key}</kbd>` : ""}${(o.many ?? 1) > 1 ? `<span class="many">×${o.many}</span>` : ""}${o.star ? star() : ""}${o.fav ? `<span class="fav">${icon("heart", "", "Kept safe")}</span>` : ""}<b class="nm">${esc(short(kind))}</b>${o.price === false ? "" : `<span class="pr">${money(d.cash)}</span>`}${o.extra ?? ""}</div>`;
+  return `<div class="bin r${d.rarity} ${o.on ? "focus" : ""}" style="--rare:${RARITY[d.rarity].css}" data-do="${o.op}" data-kind="${kind}" tabindex="0" role="button" aria-label="${esc(d.name)}, ${RARITY[d.rarity].name.toLowerCase()}, ${money(d.cash)}${o.star ? ", needed for your fort" : ""}">${lootPic(kind)}<span class="gem">${rarityIcon(d.rarity)}</span>${o.key ? `<kbd>${o.key}</kbd>` : ""}${(o.many ?? 1) > 1 ? `<span class="many">×${o.many}</span>` : ""}${o.star ? star() : ""}${o.safe ? `<span class="fav">${icon("lock", "", "In your safe")}</span>` : o.fav ? `<span class="fav">${icon("heart", "", "Not for sale")}</span>` : ""}<b class="nm">${esc(short(kind))}</b>${o.price === false ? "" : `<span class="pr">${money(d.cash)}</span>`}${o.extra ?? ""}</div>`;
 }
 /** the stash, one entry a kind: only the picture is grouped, each thing keeps its own number */
 export function group(bank: readonly Rec[]): Map<number, Rec[]> { const m = new Map<number, Rec[]>(); for (const r of bank) { const l = m.get(r.kind); if (l) l.push(r); else m.set(r.kind, [r]); } return m; }
@@ -84,8 +85,8 @@ export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {
   const gear = `<section class="eq"><h3 class="hd"><b>Wearing</b></h3><div class="worns">${worn.map((w) => `<div class="gearcard ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, equipped">${icon(w.id)}<b>${nice(w.name)}</b></div>`).join("")}${worn.length < 2 ? `<div class="gearcard none">${icon(worn.some((w) => w.slot === "carry") ? "shoes" : "backpack")}<b>${worn.some((w) => w.slot === "carry") ? "Ordinary shoes" : "No bag yet"}</b></div>` : ""}</div></section>`;
   const line = risk ? `<p class="risk ${s.home ? "ok" : ""}">${icon(s.home ? "home" : "warn")}<span>${s.home ? `Banking ${money(risk)} of loot. Stay inside your fence.` : `Carrying ${money(risk)} of loot. Not yours till it's home.`}</span></p>` : "";
   const m = group(s.bank), order = sorted(m, sort, list);
-  const bank = `<section class="bk">${head("Banked loot", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">Safe. Worth <b>${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
-    ${s.bank.length ? `<div class="bins">${order.map((k) => { const a = m.get(k)!; return thing(k, { op: `see:bank:${k}`, on: at("bank", k), many: a.length, star: want(k), fav: a.some((r) => r.favourite), price: false }); }).join("")}</div>`
+  const bank = `<section class="bk">${head("Banked loot", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">${icon("lock")}${s.bank.filter((r) => r.safe).length}/${SAFE[s.level]} in the safe. Worth <b>${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
+    ${s.bank.length ? `<div class="bins">${order.map((k) => { const a = m.get(k)!; return thing(k, { op: `see:bank:${k}`, on: at("bank", k), many: a.length, star: want(k), fav: a.some((r) => r.favourite), safe: a.some((r) => r.safe), price: false }); }).join("")}</div>`
       : `<p class="bare">Nothing yet. Bring loot home and stay inside your fence for ${MATCH.bank} seconds: it banks itself.</p>`}</section>`;
   const start = `<section class="start"><ol><li>${pict("shop")}<b>Find a shop.</b><span>Look for a coloured outline.</span></li><li>${pict("grab")}<b>Press <kbd>E</kbd> to take it.</b><span>Small things go in a pocket.</span></li><li>${pict("castle")}<b>Bring it home.</b><span>${MATCH.bank} seconds inside your fence and it's yours.</span></li></ol></section>`;
   return `<div class="two stuff"><main><div class="onyou">${pockets}${gear}</div>${heavy}${line}${nothing ? start : bank}</main><aside class="inspect">${sel ? inspect(s, sel, list) : emptyCard(s)}</aside></div>`;
@@ -100,6 +101,8 @@ function says(k: number): string {
   return d.carry === "pocket" ? "" : d.carry === "hands" ? "Hold CLICK to throw it at somebody." : d.carry === "heave" ? "" : "Drag it home. A trolley or a padded sling makes it easier.";
 }
 const CARRYING: Record<string, string> = { pocket: "Fits in a pocket.", hands: "Takes one hand.", heave: "Takes both hands.", drag: "Has to be dragged." };
+/** (RB32) the safe: what's in it can't be lifted at night, and isn't on show. Only from home */
+function safeBtn(s: Stand, mine: readonly Rec[]): string { const inn = mine.some((r) => r.safe), full = s.bank.filter((r) => r.safe).length >= SAFE[s.level]; return btn("safe", `${icon("lock")}<span>${inn ? "In the safe" : full ? "Safe is full" : s.home ? "Put in safe" : "Safe: at home"}</span>`, `link ${inn ? "on" : ""}`, !s.home || (!inn && full), inn ? "Take it out of the safe" : "Put it in the safe: nobody can lift it at night"); }
 /** the right-hand side: one thing, big, and what it's worth to you */
 export function inspect(s: Stand, sel: Sel, list: readonly Need[]): string {
   if (sel.from === "gear") {
@@ -111,11 +114,11 @@ export function inspect(s: Stand, sel: Sel, list: readonly Need[]): string {
   const big = bigPic(k, (url) => { for (const el of document.querySelectorAll<HTMLElement>(`.portrait [data-big="${k}"]`)) { el.style.backgroundImage = `url(${url})`; el.classList.add("sharp"); } });
   const row = (name: string, v: string, cls = "") => `<li class="${cls}"><span>${name}</span><b>${v}</b></li>`;
   return `<div class="portrait r${d.rarity}"><div class="bigpic ${big ? "sharp" : ""}" data-big="${k}" ${big ? `style="background-image:url(${big})"` : ""}>${big ? "" : lootPic(k)}</div>${trick ? "" : `<div class="ticket" title="What Penny pays you"><b>${money(pay.total)}</b></div>`}</div>
-    <h2>${esc(short(k))}</h2><p class="kind r${d.rarity}">${trick ? "Dirty trick" : `${rarityIcon(d.rarity)}${nice(RARITY[d.rarity].name)}`}${mine.length > 1 && sel.from === "bank" ? `<em>You have ${mine.length}</em>` : ""}</p>${joke ? `<p class="quip">${joke}</p>` : ""}
+    <h2>${esc(short(k))}</h2><p class="kind r${d.rarity}">${trick ? "Dirty trick" : `${rarityIcon(d.rarity)}${nice(RARITY[d.rarity].name)}`}${sel.from === "bank" ? `<em>${mine.length > 1 ? `You have ${mine.length}` : ""}</em>${btn("star", icon(fav ? "heart" : "heartOff"), "heart", false, fav ? "Not for sale. Press to change your mind" : "Mark it not for sale: never picked with the rest")}` : ""}</p>${joke ? `<p class="quip">${joke}</p>` : ""}
     ${trick ? "" : `<ul class="facts">${pay.total > pay.base ? row("Your fort's bonus", `+${money(pay.total - pay.base)}`, "cash") : ""}${MATERIALS.filter((m) => d.salvage[m]).map((m) => row(`${icon(m)}${MAT_LABEL[m]}`, String(d.salvage[m]), use.includes(m) ? "want" : "")).join("")}</ul>
     <p class="trans">${CARRYING[d.carry]}${slow > 0 ? ` ${slow}% slower${CARRY[d.carry].noSprint ? ", no sprinting" : ""}.` : ""}</p>`}
     ${talk ? `<p class="talk">${talk}</p>` : ""}${use.length ? `<p class="helps">${icon("star")}<span>Needed for your next fort.</span></p>` : ""}
-    <div class="acts">${sel.from === "bank" ? (use.length ? find(s, "steve", "go") : find(s, "penny", "go")) + btn("star", `${icon(fav ? "heart" : "heartOff")}<span>${fav ? "Kept safe" : "Keep safe"}</span>`, `link ${fav ? "on" : ""}`, false, fav ? "Stop keeping it safe" : "Keep it safe: never picked with the rest") : trick || s.home ? "" : find(s, "home", "go")}</div>`;
+    <div class="acts">${sel.from === "bank" ? (use.length ? find(s, "steve", "go") : find(s, "penny", "go")) + safeBtn(s, mine) : trick || s.home ? "" : find(s, "home", "go")}</div>`;
 }
 
 // ------------------------------------------------------------------------------------------------- MY FORT

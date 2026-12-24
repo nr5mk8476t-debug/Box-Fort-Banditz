@@ -575,6 +575,10 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - PRINT (Fira Sans Extra Condensed) = a fact; PEN (Covered By Your Grace) = the bandit talking. If a fort's look changes, retake its photograph (`node tools/art/bake.mjs photos <dir> fort3`).
   - After a change: `ONLY=win|fort|stuff|map SIZE=WxH node tests/rb-page-shots.mjs <dir>`. Only goods the shops stock have models: bank stocked things in tests, or they show as a box.
 
+- **RB32 (done, on `claude/rb32-night-raids`, on top of RB31.5; NOT merged): NIGHT RAIDS and THE SAFE.** Read `docs/rebuild/RB32-night-raids.md`. Numbers: `sim/raid.ts` (`RAID`, `SAFE`). The host runs it (`Sim.liftStart`,
+  `raidStep`, `safeKeep`; actions `lift` with `ids: [fort, place, kind]` and `safe`; events `lift`, `liftoff`, `raid`). A lifted thing is a `loan` from a pool of 12 (`SimItem.loan`): never restocked. `Rec.safe` is off the shelves
+  (`onShow` is what everyone is sent); `Rec.favourite` only means "not for sale". ALL unit tests pass now: a red one is news. `node tests/rb-raid-net.mjs <dir>` (two browsers); hooks `__rb.shelf(slot)`, `aim()`, `check()`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

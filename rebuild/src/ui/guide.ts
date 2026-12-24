@@ -16,10 +16,12 @@ export interface Facts {
   jail: number; stars: number; tied?: boolean; aiming?: boolean;
   /** have they ever done it this match? */
   /** (RB31) what they have asked to track, and the way they have asked for; and what PENNY would really pay for the whole stash */
+  /** (RB32) somebody has their hands on your things right now; somebody ran off with one a moment ago; the rival fort most worth a visit tonight */
+  robbing?: string; chase?: { who: string; what: string }; target?: { who: string; worth: number };
   track?: { fort: boolean; goal: boolean; errand: Place | null }; stashPay?: number;
   did: { grab: boolean; bank: boolean; sell: boolean; scrap: boolean; build: boolean };
 }
-export type Place = "home" | "penny" | "steve" | "dave" | "barry" | "shop" | "duck";
+export type Place = "home" | "penny" | "steve" | "dave" | "barry" | "shop" | "duck" | "rival" | "thief";
 export interface Goal { id: string; icon: string; title: string; line: string; go?: Place; /** a shop that has this */ want?: Material; urgent?: boolean; /** a longer word for someone who has never done it */ hint?: string }
 const $ = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 
@@ -45,6 +47,7 @@ const ERRANDS: Record<Place, Goal> = {
   shop: { id: "errand", icon: "shop", title: "FIND A SHOP", line: "Go in and look for a coloured outline.", go: "shop" },
   home: { id: "errand", icon: "home", title: "HEAD HOME", line: "Ten seconds inside your fence banks your loot.", go: "home" },
   duck: { id: "errand", icon: "duck", title: "FIND THE DUCK", line: "", go: "duck" },
+  rival: { id: "errand", icon: "home", title: "RAID A FORT", line: "", go: "rival" }, thief: { id: "errand", icon: "fist", title: "GET IT BACK", line: "", go: "thief" },
 };
 export function nextStep(f: Facts): Goal | null {
   if (f.over) return null;
@@ -55,6 +58,8 @@ export function nextStep(f: Facts): Goal | null {
   const worth = f.carried.reduce((n, k) => n + LOOT[k].cash, 0), need = missing(f), next = need.max ? null : stepOf(f.level + 1), scavenging = f.phase === "day" || f.phase === "night" || !f.rounds;
   const tracking = !!f.track?.fort, wantsBuild = !f.building && !need.max && (f.level < WEALTH.level || tracking), stashHelps = helps(f.stash, f.level, f.mats), short = Object.keys(need.parts) as Material[];
 
+  if (f.robbing && scavenging) return { id: "robbing", icon: "warn", title: "BREAK-IN AT YOUR FORT", line: `${f.robbing} has their hands on your things. Knock them off it.`, go: "home", urgent: true };
+  if (f.chase && scavenging) return { id: "chase", icon: "fist", title: "GET IT BACK", line: `${f.chase.who} has your ${f.chase.what}. Floor them and it falls.`, go: "thief", urgent: true };
   if (f.carried.length && scavenging) {
     if (f.home) return { id: "bank", icon: "fort", title: "STAY INSIDE YOUR FENCE", line: f.banking > 0 ? `Banks in ${Math.ceil(f.banking)} s` : "Your loot is about to bank.", go: "home", hint: "Ten seconds at home and it's yours for good." };
     if (f.rounds && f.left <= Math.max(18, f.walk + MATCH.bank + 6)) return { id: "home", icon: "home", title: "GET HOME NOW", line: `${$(worth)} on you. What isn't banked at the bell is LOST.`, go: "home", urgent: true };
@@ -68,6 +73,8 @@ export function nextStep(f: Facts): Goal | null {
   // (nearly there: the fort is up, and only money stands between them and the win)
   if (f.level >= WEALTH.level && togo > 0 && f.stash.length && pay >= togo) return { id: "winning", icon: "crown", title: "SELL IT AND YOU WIN!", line: `Penny would pay ${$(pay)}. You need ${$(togo)}.`, go: "penny", urgent: true };
   if (wantsBuild && need.ok) return { id: "build", icon: "build", title: f.level === 2 ? "BEGIN YOUR WEALTH EMPIRE" : "UPGRADE YOUR FORT", line: `You can build ${next!.name}.`, go: "dave", hint: "Dodgy Dave, at the clock tower. He starts at once." };
+  // (night, empty-handed, with time to get there and back: somebody's shelves are worth more than another trip to a shop)
+  if (f.phase === "night" && f.target && f.target.worth >= 100 && !f.carried.length && f.left > 30) return { id: "raid", icon: "moon", title: `RAID ${f.target.who.toUpperCase()}'S FORT`, line: `${$(f.target.worth)} of loot on show. Five seconds a thing.`, go: "rival", hint: "They'll hear the alarm. Anything in a safe stays put." };
   // (short of a material: the junk in the stash may have it)
   if (wantsBuild && short.length && Object.keys(stashHelps).length && (tracking || need.cash === 0 || (f.did.sell && !f.did.scrap))) return { id: "scrap", icon: "scrap", title: "VISIT SCRAPPY STEVE", line: `Scrap for ${words(stashHelps)}: it's for your next fort.`, go: "steve", hint: "Selling makes cash. Scrapping makes materials." };
   if (f.level >= WEALTH.level && togo > 0 && togo <= WEALTH.cash * 0.2 && !f.stash.length && !f.carried.length && scavenging) return { id: "close", icon: "moneybag", title: `ONLY ${$(togo)} TO GO!`, line: "One more good haul and you're Filthy Rich.", go: "shop" };
