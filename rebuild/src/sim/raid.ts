@@ -8,8 +8,13 @@ export const RAID = {
   /** seconds stood still to lift one thing */ secs: 5,
   /** how near (m), and how far you may shuffle before it doesn't count */ reach: 2.4, drift: 0.6,
   /** the most that can go from one fort in one night, whoever takes it: a bad night, never an empty fort */ perNight: 3,
+  /** PENNY goes home at dusk (RB33): what you bring in at night stands on your shelves until the bell, for you to guard. With her there all night everybody sells on the spot
+   *  and a raider finds nothing, ever (tools/economy-lab.ts, "raids"). `false` = she never shuts, as before */
+  pennyShuts: true,
   /** things on the move at once, over the whole match */ pool: 12,
 } as const;
+/** is PENNY's till shut? Only in a match, only at night. (Her cousin at a level 6 fort keeps his own hours.) */
+export const pennyShut = (phase: string, inMatch: boolean): boolean => RAID.pennyShuts && inMatch && phase === "night";
 /** how many things each fort level's safe holds (Blake: two to start, then three, four, five, six) */
 export const SAFE = [0, 2, 2, 3, 4, 5, 6];
 /** what stands on show: everything that isn't in the safe */

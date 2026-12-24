@@ -14,8 +14,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
 import { buildYard, setArt, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
+import { SNARES, snareParts, patchOf, gloveAt } from "../sim/snares.js";
 import { fortParts, fortFrame, FORT_MAX } from "../sim/forts.js";
-import type { Part } from "../sim/parts.js";
+import { P, type Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Hour, buildDome } from "./sky.js";
 import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
@@ -112,6 +113,8 @@ export class View {
   readonly scene = new THREE.Scene();
   /** (RB13) boards whose words change during a match (the police station's MOST WANTED): a painted card each */
   private boards = new Map<string, { mesh: THREE.Mesh; ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; text: string }>();
+  /** put a painted card away (`board` with the same id brings it back) */
+  hideBoard(id: string) { const b = this.boards.get(id); if (b) b.mesh.visible = false; }
   board(id: string, x: number, y: number, z: number, yaw: number, w: number, h: number, title: string, lines: string[]) {
     let b = this.boards.get(id);
     if (!b) {
@@ -123,6 +126,7 @@ export class View {
       b = { mesh, ctx: cv.getContext("2d")!, tex, text: "" };
       this.boards.set(id, b);
     }
+    b.mesh.visible = true;
     const text = title + "|" + lines.join("|");
     if (text === b.text) return;
     b.text = text;
@@ -371,7 +375,7 @@ export class View {
     const swap = ([old, fresh]: [THREE.BufferGeometry, THREE.BufferGeometry]) => { seal(fresh); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); };
     for (const f of this.remakes) f().forEach(swap);
     this.loot.forEach((l, kind) => { const src = this.lootSrc[kind]; if (l && src) swap([l.mesh.geometry, src()]); });
-    this.fortShown.forEach((level, slot) => { if (level) { this.fortShown[slot] = 0; this.setFort(slot, level); } });
+    this.fortShown.forEach((level, slot) => { if (level) { this.fortShown[slot] = 0; this.setFort(slot, level, this.snareShown[slot]); } });
     this.raiseTower(); remakeBeans(); this.repaintSigns(); this.sun.changed();
   }
   /** (RB28) put the clock tower, the park's furniture and the pigeons up: at load, and again if the graphics card was lost */
@@ -397,7 +401,7 @@ export class View {
 
     // ---- the signs: every painted word in the map, on one sheet
     // (RB23.1: and the words on every level of a fort, which are not in the map until the fort is built)
-    const fortWords: Part[] = MAP === "city" && YARD.forts[0] ? Array.from({ length: FORT_MAX }, (_, i) => fortParts(i + 1, 0, YARD.forts[0])).flat() : [];
+    const fortWords: Part[] = MAP === "city" && YARD.forts[0] ? Array.from({ length: FORT_MAX }, (_, i) => fortParts(i + 1, 0, YARD.forts[0])).flat().concat(snareParts(15, 1, YARD.forts[0])) : [];
     const specs: SignSpec[] = [...ALL_PARTS, ...fortWords].filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
     const signs = paintSigns(specs);
     v.textureBytes = Math.round((grain.image.width * grain.image.height + 4096 * signs.height) * 4 * 1.33);
@@ -631,15 +635,16 @@ export class View {
   signMesh: THREE.Mesh | null = null;
   private signRect: (p: Part) => [number, number, number, number] = () => [0, 0, 0.01, 0.01];
   /** (RB23.1) THE FORTS: each one's level as drawn (0 = not yet), its mesh and its signs. A level is built the first time it is seen. */
-  private fortShown: number[] = [];
+  private fortShown: number[] = []; private snareShown: number[] = [];
   private fortMesh: (THREE.Mesh | null)[] = [];
   private fortSigns: (THREE.Mesh | null)[] = [];
-  setFort(slot: number, level: number) {
+  /** `fitted`: its home security (snares.ts), part of the same mesh */
+  setFort(slot: number, level: number, fitted = 0) {
     const f = YARD.forts[slot];
-    if (!f || !this.signMesh || this.fortShown[slot] === level) return;
-    this.fortShown[slot] = level;
+    if (!f || !this.signMesh || (this.fortShown[slot] === level && this.snareShown[slot] === fitted)) return;
+    this.fortShown[slot] = level; this.snareShown[slot] = fitted;
     for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
-    const built = buildLoose(fortParts(level, slot, f), this.signRect);
+    const built = buildLoose(fitted ? [...fortParts(level, slot, f), ...snareParts(fitted, level, f)] : fortParts(level, slot, f), this.signRect);
     this.sun.paintIndoors(this.fortShown); this.sun.changed();
     const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
     mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
@@ -647,6 +652,23 @@ export class View {
     inkLast(built.geo); seal(built.geo); seal(built.signs); // (RB28: from 70 m its outline is under a pixel, and is left off)
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
+  }
+  // THE BOXING DAY SPECIAL going off: a fist on a spring out of the box, there and back in under a second. One mesh, wherever it was last wanted.
+  private glove: THREE.Mesh | null = null; private gloveT = -1;
+  popGlove(slot: number, level: number) {
+    const f = YARD.forts[slot]; if (!f) return;
+    if (!this.glove) {
+      const parts: Part[] = [P("ball", 0, 0, 1.5, 0.62, 0.56, 0.66, "canvasRed", { color: 0xd8342f, bold: true }), P("ball", 0.27, 0.06, 1.36, 0.26, 0.26, 0.36, "canvasRed", { color: 0xd8342f }), P("cyl", 0, 0, 1.14, 0.42, 0.16, 0.42, "gold", { rx: Math.PI / 2, wonk: 0 })];
+      for (let k = 0; k < 7; k++) parts.push(P("cyl", 0, 0, 0.12 + k * 0.15, 0.3, 0.05, 0.3, "metal", { rx: Math.PI / 2 + (k % 2 ? 0.3 : -0.3), wonk: 0, color: 0xa9b4bd }));
+      this.glove = new THREE.Mesh(buildLoose(parts, this.signRect).geo, this.look.material()); this.glove.name = "spring glove"; this.glove.frustumCulled = false; this.scene.add(this.glove);
+    }
+    const at = gloveAt(level, f); this.glove.position.set(at.x, 0.85, rz(at.z)); this.glove.rotation.set(0, -at.yaw, 0); this.glove.visible = true; this.gloveT = 0;
+  }
+  private stepGlove(dt: number) {
+    if (!this.glove || this.gloveT < 0) return;
+    this.gloveT += dt; const t = this.gloveT, out = t < 0.06 ? t / 0.06 : t < 0.35 ? 1 + 0.16 * Math.sin((t - 0.06) * 60) * Math.exp(-(t - 0.06) * 9) : 1 - (t - 0.35) / 0.4;
+    if (t > 0.75) { this.gloveT = -1; this.glove.visible = false; return; }
+    const s = Math.max(0.05, out); this.glove.scale.set(1, 1, s); // (its spring stretches; so does the fist, a little: it is a cartoon)
   }
   /** (RB22.3) the loot thing you're aiming at (its highlight is stronger); and which highlight is on: "A" an outer line, "B" a rim on the thing, "C" both, "0" none */
   aimed = 0; rareMode: "A" | "B" | "C" | "0" = "C";
@@ -716,6 +738,10 @@ export class View {
     if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (each from its own market side, a little to one side and above)
       const f = YARD.forts[0], fr = fortFrame(f);
       await photographForts(this.renderer, [1, 2, 3, 4, 5, 6].map((lv) => { const b = buildLoose(fortParts(lv, 0, f), this.signRect), h = [0, 1.6, 2.4, 4.6, 6.6, 8.4, 11][lv], d = [0, 9, 10, 13, 16.5, 20.5, 26][lv], [ex, ez] = fr.at(-d * 0.5, d * 0.92 + 1), [tx, tz] = fr.at(0, lv > 2 ? -1 : 0); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h * 0.7 + 1.6, rz(ez)), at: new THREE.Vector3(tx, h * 0.42, rz(tz)), fov: 42 }; }), this.signMesh.material as THREE.Material);
+    }
+    if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (RB33) and DAVE's four bits of home security, for his order book
+      const f = YARD.forts[0], fr = fortFrame(f);
+      await photographForts(this.renderer, SNARES.map((s, i) => { const b = buildLoose(snareParts(1 << i, 1, f), this.signRect), [u, v, h, d, y] = s.id === "bell" ? [1.55, 7.25, 1.5, 2.7, 1.35] : s.id === "glove" ? [patchOf("glove", 1).u, patchOf("glove", 1).v - 0.8, 1.5, 2.7, 0.6] : s.id === "mat" ? [0, patchOf("mat", 1).v, 1.6, 2.3, 0.1] : [patchOf("tape", 1).u, patchOf("tape", 1).v, 2.1, 2.9, 0], [ex, ez] = fr.at(u - d * 0.35, v + d), [tx, tz] = fr.at(u, v); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h, rz(ez)), at: new THREE.Vector3(tx, y, rz(tz)), fov: 40 }; }), this.signMesh.material as THREE.Material, "--snare-pics");
     }
     done("fort pictures"); tiny.dispose(); this.warmed = true;
   }
@@ -805,6 +831,7 @@ export class View {
    * `extras` are Bandits that aren't players (keepers, the showcase's posed ones, the stress test's crowd).
    */
   frame(dt: number, eye: Eye | null, players: DrawPlayer[], items: DrawItem[], pratfallOn: boolean, extras: DrawPlayer[] = []) {
+    this.stepGlove(dt);
     const now = performance.now();
     this.look.uniforms.uTime.value += dt;
     let nBlob = 0;

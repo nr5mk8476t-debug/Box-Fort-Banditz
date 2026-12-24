@@ -82,7 +82,7 @@ export class Hud {
     this.cls("timebox", "hidden", !s.clock);
     if (s.clock) {
       const kind = s.phase === "day" ? "sun" : s.phase === "night" ? "moon" : s.phase === "prep" ? "prep" : s.phase === "sudden" ? "duck" : s.phase === "over" ? "trophy" : "clock";
-      this.html("time-icon", icon(kind)); this.text("time-round", s.phase === "over" ? "MATCH OVER" : s.phase === "sudden" ? "SUDDEN DEATH" : s.phase === "ready" ? "GET READY" : (s.rounds ? `ROUND ${s.round} OF ${s.rounds}` : `DAY ${s.round}`) + (s.phase === "prep" ? " · SELL & BUILD" : s.phase === "night" ? " · NIGHT" : ""));
+      this.html("time-icon", icon(kind)); this.text("time-round", s.phase === "over" ? "MATCH OVER" : s.phase === "sudden" ? "SUDDEN DEATH" : s.phase === "ready" ? "GET READY" : (s.rounds ? `ROUND ${s.round} OF ${s.rounds}` : `DAY ${s.round}`) + (s.phase === "prep" ? " · SELL UP" : s.phase === "night" ? " · NIGHT" : ""));
       this.text("time-left", s.phase === "over" ? "" : s.left > 5999 ? "—" : mmss(s.left)); this.cls("timebox", "night", s.night); this.cls("timebox", "final", (s.phase === "night" || s.phase === "sudden") && s.left <= 30);
     }
     // ---- top right: the one thing to do next

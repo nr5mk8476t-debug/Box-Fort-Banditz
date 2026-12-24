@@ -7,7 +7,7 @@ import { GEAR, TRICKS } from "../sim/gear.js";
 import { FORT, MATCH } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
 import { SAFE } from "../sim/raid.js";
-import { payout, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
+import { payout, snareWorth, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
 import type { Rec } from "../sim/sim.js";
 import { bigPic, lootPic } from "../render/portraits.js";
 import { icon, MAT_LABEL, money, rarityIcon } from "./icons.js";
@@ -22,7 +22,7 @@ export type From = "pocket" | "held" | "cart" | "bank" | "gear";
 /** what is on the inspection card: a loot kind, or a piece of gear by its id */
 export interface Sel { from: From; id: number | string }
 export interface Stand {
-  cash: number; level: number; building: boolean; mats: Partial<Record<string, number>>;
+  cash: number; level: number; /** (RB33) home security fitted (snares.ts) */ snares?: number; building: boolean; mats: Partial<Record<string, number>>;
   pockets: readonly number[]; cap: number; /** the kind in your hands (0: nothing) */ held: number; /** what you're pushing, and what is on it */ cart: { name: string; kinds: readonly number[] } | null;
   bank: readonly Rec[]; gear: number; sling: boolean; track: Track; rounds: number; /** inside their own fence: what they carry is banking */ home?: boolean;
 }
@@ -85,7 +85,7 @@ export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {
   const gear = `<section class="eq"><h3 class="hd"><b>Wearing</b></h3><div class="worns">${worn.map((w) => `<div class="gearcard ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, equipped">${icon(w.id)}<b>${nice(w.name)}</b></div>`).join("")}${worn.length < 2 ? `<div class="gearcard none">${icon(worn.some((w) => w.slot === "carry") ? "shoes" : "backpack")}<b>${worn.some((w) => w.slot === "carry") ? "Ordinary shoes" : "No bag yet"}</b></div>` : ""}</div></section>`;
   const line = risk ? `<p class="risk ${s.home ? "ok" : ""}">${icon(s.home ? "home" : "warn")}<span>${s.home ? `Banking ${money(risk)} of loot. Stay inside your fence.` : `Carrying ${money(risk)} of loot. Not yours till it's home.`}</span></p>` : "";
   const m = group(s.bank), order = sorted(m, sort, list);
-  const bank = `<section class="bk">${head("Banked loot", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">${icon("lock")}${s.bank.filter((r) => r.safe).length}/${SAFE[s.level]} in the safe. Worth <b>${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
+  const bank = `<section class="bk">${head("Banked loot", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">${icon("lock")}Safe ${s.bank.filter((r) => r.safe).length}/${SAFE[s.level]} · <b title="What PENNY would pay for all of it">${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
     ${s.bank.length ? `<div class="bins">${order.map((k) => { const a = m.get(k)!; return thing(k, { op: `see:bank:${k}`, on: at("bank", k), many: a.length, star: want(k), fav: a.some((r) => r.favourite), safe: a.some((r) => r.safe), price: false }); }).join("")}</div>`
       : `<p class="bare">Nothing yet. Bring loot home and stay inside your fence for ${MATCH.bank} seconds: it banks itself.</p>`}</section>`;
   const start = `<section class="start"><ol><li>${pict("shop")}<b>Find a shop.</b><span>Look for a coloured outline.</span></li><li>${pict("grab")}<b>Press <kbd>E</kbd> to take it.</b><span>Small things go in a pocket.</span></li><li>${pict("castle")}<b>Bring it home.</b><span>${MATCH.bank} seconds inside your fence and it's yours.</span></li></ol></section>`;
@@ -152,7 +152,7 @@ function richRows(s: Stand): string {
   return `<div class="rich2">${row(w.cashOk, "banknote", "Cash", `${money(s.cash)} / ${money(WEALTH.cash)}`, `<div class="meter"><i style="clip-path:inset(0 ${(100 - Math.max(w.share > 0 ? 4 : 0, Math.min(100, w.share * 100))).toFixed(1)}% 0 0)"></i></div>`)}${row(w.levelOk, "castle", "Fort level", `${s.level} / ${WEALTH.level}`, `<div class="meter seg">${Array.from({ length: WEALTH.level }, (_, i) => `<span><i class="${i < s.level ? "on" : ""}"></i></span>`).join("")}</div>`)}</div>`;
 }
 const SOON: [string, string, string, string][] = [["Cardboard", "Empire", "Build a ridiculous rocket and escape Trashington.", "rocket"], ["Mayor of", "Trashington", "Build your campaign and win over the crowd.", "podium"], ["Ultimate", "Collector", "Find six unique treasures hidden across Trashington.", "chest"]];
-export const worthNow = (s: Stand) => worthOf(s.cash, value(s.bank.map((r) => r.kind)), s.mats, GEAR.reduce((n, g, i) => n + (s.gear & (1 << i) ? g.price : 0), 0), spentOn(s.level));
+export const worthNow = (s: Stand) => worthOf(s.cash, value(s.bank.map((r) => r.kind)), s.mats, GEAR.reduce((n, g, i) => n + (s.gear & (1 << i) ? g.price : 0), 0), spentOn(s.level) + snareWorth(s.snares ?? 0));
 export function winPage(s: Stand, more: boolean): string {
   const w = victory(s.cash, s.level), v = worthNow(s), line = (name: string, n: number, how: string) => `<li><b>${name}</b><small>${how}</small><span>${money(n)}</span></li>`;
   const goal = `<h2 class="under">Filthy Rich</h2><p class="goal">Reach fort level ${WEALTH.level} and hold ${money(WEALTH.cash)}.</p>${richRows(s)}<div class="acts">${tracker("trackgoal", s.track.goal, "Track goal")}${s.level < WEALTH.level ? link("tab:fort", "Next fort") : w.cashOk ? "" : s.bank.length ? find(s, "penny") : find(s, "shop")}</div>${link("ends", "How scoring works", "tiny")}`;

@@ -9,7 +9,7 @@ void main() { vC = color; vI = ink; vN = normalize(mat3(modelMatrix) * normal); 
 const FRAG = `varying vec4 vC; varying vec3 vN; varying float vI;
 void main() {
   vec3 c = vC.rgb; float a = vC.a; // (what the alpha means: render/look.ts)
-  if (a > 0.815 && a < 0.865) c = a < 0.825 ? vec3(0.13, 0.05, 0.02) : a < 0.835 ? vec3(0.10, 0.30, 0.45) : vec3(0.06, 0.13, 0.22);
+  if (a > 0.815 && a < 0.855) c = a < 0.825 ? vec3(0.13, 0.05, 0.02) : a < 0.835 ? vec3(0.10, 0.30, 0.45) : vec3(0.06, 0.13, 0.22);
   float l = dot(normalize(vN), normalize(vec3(-0.45, 0.75, 0.6))), t = l > 0.72 ? 1.16 : l > 0.12 ? 1.0 : 0.66;
   if (a < 0.1) t = 1.25;
   c = vI > 0.5 ? vec3(0.011, 0.007, 0.014) : c * t;
@@ -67,9 +67,9 @@ function pose(g: THREE.BufferGeometry, tile: Tile, x: number, y: number, size: n
   tile(x, y, size, size, scene, cam); scene.remove(m);
 }
 /** the six forts, three to a row. `eye` and `at`: where to stand for each and what to look at (drawn coordinates) */
-export async function photographForts(r: THREE.WebGLRenderer, forts: { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry; eye: THREE.Vector3; at: THREE.Vector3; fov: number }[], signMat: THREE.Material) {
+export async function photographForts(r: THREE.WebGLRenderer, forts: { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry; eye: THREE.Vector3; at: THREE.Vector3; fov: number }[], signMat: THREE.Material, name = "--fort-pics") {
   const { w, h, cols } = FORT_PIC, mat = material();
-  css("--fort-pics", await sheet(r, w * cols, h * Math.ceil(forts.length / cols), (tile) => forts.forEach((f, i) => {
+  css(name, await sheet(r, w * cols, h * Math.ceil(forts.length / cols), (tile) => forts.forEach((f, i) => {
     const scene = new THREE.Scene(); scene.add(new THREE.Mesh(f.geo, mat), new THREE.Mesh(f.signs, signMat)); for (const o of scene.children) o.frustumCulled = false;
     const cam = new THREE.PerspectiveCamera(f.fov, w / h, 0.5, 200); cam.position.copy(f.eye); cam.lookAt(f.at); cam.updateMatrixWorld(); tile(w * (i % cols), h * Math.floor(i / cols), w, h, scene, cam);
   })));

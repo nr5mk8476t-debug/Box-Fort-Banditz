@@ -6,8 +6,9 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
+import { STUCK, stuckAt } from "../sim/snares.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
-import { CLOCK, frozenAt } from "../sim/clock.js";
+import { CLOCK, frozenAt, timeOfDay } from "../sim/clock.js";
 import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
@@ -16,7 +17,7 @@ import { isBig, type Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { Traffic } from "../sim/cars.js";
-import { PLACED, YARD, removeProp, setFortLevel } from "../sim/scene.js";
+import { MAP, PLACED, YARD, removeProp, setFortLevel } from "../sim/scene.js";
 import { spotsIn } from "../sim/shops6.js";
 import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
 
@@ -56,6 +57,10 @@ export class ClientSession {
   /** (RB23.1) each fort's level, as the host has it: this machine's own walls follow (so what you predict is what the host decides) */
   readonly smashed = new Set<number>();
   forts: number[] = YARD.forts.map(() => 1);
+  /** (RB33) the home security fitted at each fort */
+  snares: number[] = YARD.forts.map(() => 0);
+  /** on a rival's tape? (the host works it out the same way) */
+  private stuck(s: { x: number; y: number; z: number }): number { return MAP === "city" && this.snares.some((m) => m) && timeOfDay(this.latest?.tick ?? 0).phase === "night" && stuckAt(YARD.forts, this.forts, this.snares, this.slot, s.x, s.y, s.z) ? STUCK : 0; }
   /** (RB23.2) everyone's stash, by kind (the host's word), and a count that goes up when it changes */
   stash: number[][] = [[], [], [], []]; stashRev = 0;
   /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
@@ -167,6 +172,7 @@ export class ClientSession {
     else if (m.t === "gears") this.gears = m.g;
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
+      this.snares = m.sn ?? this.snares;
       for (const id of m.broken ?? []) if (!this.smashed.has(id)) {
         this.smashed.add(id); removeProp(this.arena,id);
       }
@@ -243,7 +249,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow, this.solids);
+    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.stuck(s), this.solids);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -283,7 +289,7 @@ export class ClientSession {
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
     if (this.hoistMoving) this.resolid();
-    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow, this.solids);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.stuck(this.me), this.solids);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;

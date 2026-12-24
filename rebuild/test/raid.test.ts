@@ -113,3 +113,13 @@ test("every place on show, in every fort at every level, can be reached by someb
     setFortLevel(arena, slot, 1);
   }
 });
+
+test("RB33, PENNY goes home at dusk: nothing sells at her counter at night, it sells at the bell; her cousin at a level 6 fort never shuts; outside a match she never does", { skip }, () => {
+  clocked({ day: 2, night: 5, prep: 6, start: 0, rounds: 2 }, () => {
+    const t = setup([drill, tape]), p = t.P(0), ids = p.bank.map((r) => r.id), sell = (id: number) => t.act(0, "sell", id), pad = () => { p.move.x = YARD.sellPad.x; p.move.z = YARD.sellPad.z; p.move.y = 0; };
+    pad(); sell(ids[0]); t.run(1); assert.equal(p.cash, 0, "gone home"); assert.equal(p.bank.length, 2);
+    while (t.sim.phase === "night") t.run(1); pad(); sell(ids[0]); t.run(1); assert.equal(p.cash, LOOT[drill].cash, "open again at the bell"); assert.equal(p.bank.length, 1);
+  });
+  clocked(NIGHT, () => { const t = setup([drill]), p = t.P(0); t.sim.setFort(0, 6); t.home(0); t.act(0, "sell", p.bank[0].id); t.run(1); assert.ok(p.cash >= LOOT[drill].cash, "PENNY'S COUSIN"); });
+  clocked({ ...NIGHT, rounds: 0 }, () => { const t = setup([drill], { night: false }), p = t.P(0); while (t.sim.phase !== "night" && t.sim.tick < 60 * 20) t.run(1); p.move.x = YARD.sellPad.x; p.move.z = YARD.sellPad.z; p.move.y = 0; t.act(0, "sell", p.bank[0].id); t.run(1); assert.ok(p.cash > 0); });
+});

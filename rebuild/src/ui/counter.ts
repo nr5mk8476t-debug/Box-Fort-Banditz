@@ -5,6 +5,7 @@ import { GEAR, GEAR_FX, TRICKS, TROLLEY, SHOP_SIZE, TRICK_FX } from "../sim/gear
 import { FORT } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
 import { stepOf, WEALTH, pathOf } from "../sim/wealth.js";
+import { SNARES, SNARE_ROOM, snareCount } from "../sim/snares.js";
 import { icon, money, MAT_LABEL } from "./icons.js";
 import { missing } from "./guide.js";
 import type { Material } from "../sim/loot.js";
@@ -32,7 +33,7 @@ export function tradeOffs(id: string): { good: string; bad: string; how: string 
 }
 
 const photo = (lv: number) => `<i class="pict p-fort${lv}"></i>`;
-export interface CounterState { cash: number; level: number; building: boolean; mats: Partial<Record<string, number>>; gear: number; hands: boolean; pushing: boolean; stock: readonly number[] }
+export interface CounterState { cash: number; level: number; /** (RB33) what security is fitted (snares.ts) */ snares?: number; building: boolean; mats: Partial<Record<string, number>>; gear: number; hands: boolean; pushing: boolean; stock: readonly number[] }
 const head = (ic: string, name: string, says: string, cash: number, cls: string) => `<i class="tape ta"></i><header class="${cls}">${icon(ic)}<div><h2>${name}</h2><p>"${says}"</p></div><span class="purse">${icon("cash")}<b>${money(cash)}</b></span></header>`;
 
 /** DODGY DAVE: where you are, what is next, exactly what is missing, and the six steps */
@@ -46,7 +47,20 @@ export function daveHtml(s: CounterState): string {
       : `<div class="chev">${icon("arrow", "right")}</div><figure class="next ${m.ok ? "ready" : ""}">${photo(lv + 1)}<figcaption><small>Next · level ${lv + 1}${path ? ` · ${nice(path.name)}` : ""}</small><b>${nice(nx!.name)}</b><span>${nx!.gives.map((g) => icon("up") + g).join("<br>")}</span></figcaption></figure></div>
       <ul class="needs">${row("cash", "Cash", money(s.cash), money(FORT.cost[lv]), m.cash ? money(m.cash) : "")}${(Object.keys(need) as Material[]).map((k) => row(k, MAT_LABEL[k], String(s.mats[k] ?? 0), String(need[k]), m.parts[k] ? String(m.parts[k]) : "")).join("")}</ul>
       <div class="go ${m.ok && !s.building ? "" : "no"}">${s.building ? `${icon("hammer")}Hammering...` : m.ok ? `<kbd>1</kbd>Build it` : m.cash && Object.keys(m.parts).length ? "Not yet. Short of cash and materials." : m.cash ? "Not yet. More cash." : `Not yet. Scrap some junk at Steve's.`}</div>`)
-    + `<ol class="track">${track}</ol><footer>It goes up at your own fort. <kbd>E</kbd> closes</footer>`;
+    + `<ol class="track">${track}</ol><footer>It goes up at your own fort. <kbd>2</kbd> Home security · <kbd>E</kbd> closes</footer>`;
+}
+
+/** DODGY DAVE'S other page: what he can fit to keep people out at night. Each one says how a thief gets past it, because a thief will be told too. */
+export function securityHtml(s: CounterState): string {
+  const mask = s.snares ?? 0, room = SNARE_ROOM[s.level] ?? 1, used = snareCount(mask), next = SNARE_ROOM.findIndex((n) => n > room);
+  const card = (i: number) => {
+    const w = SNARES[i], own = (mask & (1 << i)) !== 0, gaps = (Object.keys(w.parts) as Material[]).filter((m) => (s.mats[m] ?? 0) < w.parts[m]!);
+    const no = own ? "Fitted" : used >= room ? "No room" : s.cash < w.price ? `${money(w.price - s.cash)} short` : gaps.length ? `Need ${gaps.map((m) => MAT_LABEL[m].toLowerCase()).join(", ")}` : "";
+    return `<div class="row ware snare ${own ? "own" : no ? "no" : ""}"><i class="snarepic" style="background-position:${50 * (i % 3)}% ${i > 2 ? 100 : 0}%"></i><div><b class="name">${w.name}</b><span class="good">${icon("up")}${w.does}</span><span class="bad">${icon("eye")}${w.past}</span></div><div class="deal"><span class="price">${money(w.price)}</span><span class="mats">${(Object.keys(w.parts) as Material[]).map((m) => `${icon(m)}${w.parts[m]}`).join(" ")}</span>${no ? `<em>${no}</em>` : `<span class="buy"><kbd>${i + 1}</kbd> Fit it</span>`}</div></div>`;
+  };
+  return head("build", "Dodgy Dave", "None of this is legal. That's the guarantee.", s.cash, "dave")
+    + `<h4>Home security <small>works at night, on everyone but you, all match</small></h4><div class="cols"><section>${card(0)}${card(1)}</section><section>${card(2)}${card(3)}</section></div>`
+    + `<p class="room">${used} of ${room} fitted.${next > 0 && used >= room ? ` A level ${next} fort has room for ${SNARE_ROOM[next]}.` : ""}</p><footer><kbd>5</kbd> Back to the fort · <kbd>E</kbd> closes</footer>`;
 }
 
 /** BIG BACKPACK BARRY */

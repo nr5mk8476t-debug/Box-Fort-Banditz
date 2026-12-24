@@ -13,9 +13,9 @@ export interface Tally {
   /** spent on the fort, and on gear and tricks */
   fort: number; gear: number;
   /** (RB32) things lifted from rivals' forts, and lost from their own */
-  raids: number; robbed: number;
+  raids: number; robbed: number; /** (RB33) people their home security caught, and times they were caught */ caught: number; snared: number;
 }
-export const newTally = (): Tally => ({ earned: 0, bonus: 0, peak: 0, sold: 0, scrapped: 0, banked: 0, best: -1, legends: 0, kos: 0, downs: 0, arrests: 0, splats: 0, ownGoal: 0, bystanders: 0, fort: 0, gear: 0, raids: 0, robbed: 0 });
+export const newTally = (): Tally => ({ earned: 0, bonus: 0, peak: 0, sold: 0, scrapped: 0, banked: 0, best: -1, legends: 0, kos: 0, downs: 0, arrests: 0, splats: 0, ownGoal: 0, bystanders: 0, fort: 0, gear: 0, raids: 0, robbed: 0, caught: 0, snared: 0 });
 
 /** count one event. `of(slot)`: that bandit's tally, if they are in the match */
 export function count(e: SimEvent, of: (slot: number) => Tally | undefined) {
@@ -32,6 +32,7 @@ export function count(e: SimEvent, of: (slot: number) => Tally | undefined) {
     case "splat": { const v = of(e.p); if (v) { v.splats++; v.downs++; } break; }
     case "npc": if (by) by.bystanders++; break;
     case "bust": { const v = of(e.p); if (v) v.arrests++; break; }
+    case "snare": { if (e.what === "bell") break; const o = of(e.from), v = of(e.p); if (o) o.caught++; if (v) v.snared++; break; }
     case "raid": { if (by) by.raids++; const v = of(e.from); if (v) v.robbed++; break; }
     case "fort": if (by) by.fort += e.cost; break;
   }
@@ -43,6 +44,8 @@ export function awards(players: { slot: number; tally: Tally }[], most = 4): Awa
   const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
   const list: { key: (t: Tally) => number; from: number; title: string; why: (v: number, t: Tally) => string; icon: string }[] = [
     { key: (t) => (t.best >= 0 && LOOT[t.best].rarity === 4 ? LOOT[t.best].cash : 0), from: 1, title: "FINDERS KEEPERS", why: (_v, t) => `Got home with ${LOOT[t.best].name}`, icon: "star" },
+    { key: (t) => t.caught, from: 2, title: "HOME SWEET HOME", why: (v) => `Their front yard flattened ${n(v, "visitor")}`, icon: "fort" },
+    { key: (t) => t.snared, from: 3, title: "CAN'T READ A DOORMAT", why: (v) => `Walked into ${n(v, "trap")}`, icon: "dizzy" },
     { key: (t) => t.raids, from: 2, title: "THE NIGHT SHIFT", why: (v) => `Lifted ${n(v, "thing")} from other people's forts`, icon: "moon" },
     { key: (t) => t.robbed, from: 3, title: "OPEN HOUSE", why: (v) => `Burgled ${n(v, "time")}. Lovely about it`, icon: "home" },
     { key: (t) => t.arrests, from: 1, title: "ON FIRST NAME TERMS WITH THE SERGEANT", why: (v) => `Nicked ${n(v, "time")}`, icon: "cuffs" },

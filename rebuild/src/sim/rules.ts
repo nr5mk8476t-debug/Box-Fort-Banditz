@@ -7,6 +7,7 @@ import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
 import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
+import { STUCK, SNARE_FX } from "./snares.js";
 import { surfaceAt, type Surface } from "./surface.js";
 import { SLIDE } from "./tune.js";
 
@@ -105,6 +106,10 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
     gear &= DRIVING | LADEN;
   }
 
+  // (RB33) ON SOMEBODY'S TAPE: no running, jumping, dodging or sliding, just big slow sticky steps
+  const taped = (gear & STUCK) !== 0 && s.knockT <= 0;
+  if (taped) { inp = { ...inp, sprint: false, jump: false, dodge: false, crouch: inp.crouch && s.crouching }; s.slideT = 0; s.dodgeT = 0; }
+
   // THE FLOP: sprint + crouch before you're up to slide speed. Short, silly, and it still gets you under things.
   const crouchPressed = inp.crouch && !s.crouchLatch;
   if (crouchPressed && inp.sprint && inp.mz > 0.1 && s.grounded && sp0 < PLAYER.slideMinSpeed && s.slideT <= 0 && s.slideCd <= 0
@@ -120,6 +125,7 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   const stamina0 = s.stamina, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
   if (skates) s.carryMul = carry0 * (soft(s.x, s.z) ? GEAR_FX.skateSlow : GEAR_FX.skateFast);
   if (pushing) s.carryMul *= soft(s.x, s.z) ? TROLLEY.soft : TROLLEY.speed; // (wheels: fine on tarmac, hopeless on grass)
+  if (taped) s.carryMul *= SNARE_FX.tapeSlow;
   // (the forklift carries the load, not you: its speed is its own whatever is on it or in your pockets)
   const heavy0 = s.carryHeavy;
   if (driving) { s.carryMul = FORK.speed * (gear & LADEN ? FORK.laden : 1) * (soft(s.x, s.z) ? FORK.soft : 1); s.carryHeavy = false; }

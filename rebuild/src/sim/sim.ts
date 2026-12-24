@@ -11,8 +11,9 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
-import { inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
-import { PRIVATE_SALE, payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
+import { pennyShut, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
+import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
+import { snareWorth, PRIVATE_SALE, payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
@@ -136,7 +137,7 @@ export interface SimPlayer {
   /** throws and punches waiting for the input they were made on (so the host throws from where YOU were) */
   deferred: { a: Action; until: number }[];
 }
-export type ActionKind = "favourite" | "crane" | "grab" | "pocket" | "drop" | "bank" | "sell" | "salvage" | "wind" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp" | "lift" | "safe";
+export type ActionKind = "favourite" | "crane" | "grab" | "pocket" | "drop" | "bank" | "sell" | "salvage" | "wind" | "punch" | "throw" | "pickStart" | "pick" | "buy" | "use" | "push" | "hoist" | "spot" | "fortUp" | "lift" | "safe" | "snare";
 /**
  * `item` is an item id for grab, a record id for sell and salvage (explicit, never by position).
  * A punch or a throw says where you were looking, how long you wound up (`c`, 0..1), and the number of the movement
@@ -185,6 +186,9 @@ export type SimEvent =
   /** (RB30) the news: this bandit has just got to a quarter, half, three quarters, nine tenths or all of the cash for the first time (1..5) */
   | { t: "rich"; slot: number; mark: number; level: number }
   /** (RB32) NIGHT RAIDS: somebody has their hands on a thing in `from`'s fort; they let go (or were made to); it is theirs to run with */
+  /** (RB33) home security: one was fitted; one caught somebody (or rang) */
+  | { t: "fitted"; slot: number; what: SnareId; cost: number }
+  | { t: "snare"; what: SnareId; p: number; from: number; spilled: number }
   | { t: "lift"; by: number; from: number; kind: number }
   | { t: "liftoff"; by: number; from: number; kind: number; why: "moved" | "hit" | "gone" | "bell" }
   | { t: "raid"; by: number; from: number; kind: number; left: number }
@@ -666,6 +670,7 @@ export class Sim {
     else if (a.k === "drop") this.putDown(p);
     else if (a.k === "bank") { if (!this.matchOn) this.bank(p); } // (in a match it banks itself: ten seconds stood in your fort)
     else if (a.k === "lift") this.liftStart(p, a);
+    else if (a.k === "snare") this.fitSnare(p, n);
     else if (a.k === "safe") this.safeKeep(p, n);
     else if (a.k === "sell" || a.k === "salvage" || a.k === "favourite") this.trade(p,a);
     else if (a.k === "wind") {
@@ -1499,7 +1504,9 @@ export class Sim {
       p.invRev++;return;
     }
     const sell=a.k==="sell";
-    if(sell?!inRing(p.move,YARD.sellPad)&&!((this.fortLv[p.slot]??1)>=PRIVATE_SALE&&this.home(p)):!this.home(p)&&!(YARD.scrapPad&&inRing(p.move,YARD.scrapPad)))return; // (RB28: scrapped at your fort's workbench or at SCRAPPY STEVE's, for the same)
+    const own=(this.fortLv[p.slot]??1)>=PRIVATE_SALE&&this.home(p);
+    if(sell&&!own&&MAP==="city"&&pennyShut(this.phase,this.matchOn))return; // (RB33: she has gone home)
+    if(sell?!inRing(p.move,YARD.sellPad)&&!(own):!this.home(p)&&!(YARD.scrapPad&&inRing(p.move,YARD.scrapPad)))return; // (RB28: scrapped at your fort's workbench or at SCRAPPY STEVE's, for the same)
     if(rows.some(r=>r.favourite||LOOT[r.kind].rarity===4)&&a.confirm!==true)return;
     // (RB30: the fort's bonus is worked out here, once, on the whole sale: sim/wealth.ts)
     const paid=sell?payout(rows.map(r=>LOOT[r.kind].cash),this.fortLv[p.slot]??1,rows.map(r=>LOOT[r.kind].rarity)):null,cash=paid?.total??0,bonus=paid?paid.bonus+paid.premium:0;
@@ -1567,7 +1574,7 @@ export class Sim {
         const body = p.move;
         if (body.slideT > 0 && body.vx*body.vx + body.vz*body.vz > 100 && !this.truce)
           this.smash(p,Math.atan2(body.vx,body.vz),1.52);
-        const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p), this.solidsFor(p));
+        const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p) | (this.snaresOn && stuckAt(YARD.forts, this.fortLv, this.snares, p.slot, p.move.x, p.move.y, p.move.z) ? STUCK : 0), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
           this.spill(p);
@@ -1693,6 +1700,58 @@ export class Sim {
     this.fortJobs.push({ slot: p.slot, to: lv + 1, at: this.tick + Math.round(FORT.build * SIM_HZ) });
     this.events.push({ t: "fort", slot: p.slot, to: lv + 1, by: p.slot, cost });
   }
+  // ------------------------------------------------------------------------------------------------- home security (RB33; the rules' reasons are in snares.ts)
+  /** what is fitted at each fort (snareBit) */
+  readonly snares: number[] = YARD.forts.map(() => 0);
+  /** the tick each fort's mat and glove are ready again; and who each fort's bell has already rung for */
+  private snareRest = YARD.forts.map(() => ({ mat: 0, glove: 0 }));
+  private rung = YARD.forts.map(() => [] as number[]);
+  /** they work at night, while the forts are open: nobody is thrown out of a market fort by day */
+  get snaresOn(): boolean { return MAP === "city" && this.phase === "night" && !this.over; }
+  /** at DAVE's: pay, and it is fitted there and then */
+  private fitSnare(p: SimPlayer, n: number) {
+    const w = SNARES[n - 1], f = YARD.forts[p.slot], bit = 1 << (n - 1);
+    if (MAP !== "city" || !w || !f || this.over || p.jailT > 0 || p.move.knockT > 0 || this.snares[p.slot] & bit || snareCount(this.snares[p.slot]) >= SNARE_ROOM[this.fortLv[p.slot]]) return;
+    if (!inRing(p.move, YARD.buildPad ?? fortFrame(f).pad) || p.cash < w.price || MATERIALS.some((m) => p.mats[m] < (w.parts[m] ?? 0))) return;
+    for (const m of MATERIALS) { const k = w.parts[m] ?? 0; p.mats[m] -= k; p.matsUsed[m] += k; }
+    p.cash -= w.price; p.fortSpent += w.price; p.fortParts += snareWorth(bit) - w.price; p.invRev++;
+    this.snares[p.slot] |= bit; this.fortRev++;
+    this.events.push({ t: "fitted", slot: p.slot, what: w.id, cost: w.price });
+  }
+  private snareStep() {
+    YARD.forts.forEach((f, slot) => {
+      const mask = this.snares[slot]; if (!mask) return;
+      const lv = this.fortLv[slot], rest = this.snareRest[slot], fr = fortFrame(f);
+      for (const p of this.players.values()) {
+        const m = p.move;
+        if (p.slot === slot || !p.connected || p.jailT > 0) continue;
+        const inside = inPlot(f, m.x, m.z);
+        // THE BELL: once a visit, for anybody in the plot who isn't creeping
+        if (mask & snareBit("bell") && inside) {
+          const last = this.rung[slot][p.slot] ?? 0;
+          if (last && this.tick - last < SNARE_FX.bellRest * SIM_HZ) this.rung[slot][p.slot] = this.tick; // (still here, or back too soon: she has said it once)
+          else if (!m.crouching) { this.rung[slot][p.slot] = this.tick; this.events.push({ t: "snare", what: "bell", p: p.slot, from: slot, spilled: 0 }); }
+        }
+        if (m.knockT > 0 || m.y > 0.4 || p.pushing || Math.abs(m.x - f.x) > 12 || Math.abs(m.z - f.z) > 12) continue;
+        const [u, v] = inFrame(f, m.x, m.z);
+        // THE MAT: only on your way IN (it would be a lift home for a thief on the way out)
+        if (mask & snareBit("mat") && this.tick >= rest.mat && m.grounded && m.vx * fr.fx + m.vz * fr.fz < -0.5 && onPatch(patchOf("mat", lv), u, v)) {
+          rest.mat = this.tick + Math.round(SNARE_FX.matRest * SIM_HZ);
+          this.unclaim(p); m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
+          m.vx = fr.fx * SNARE_FX.matOut; m.vz = fr.fz * SNARE_FX.matOut; m.vy = SNARE_FX.matUp; m.grounded = false; m.stumbleT = Math.max(m.stumbleT, SNARE_FX.matFlail);
+          this.events.push({ t: "snare", what: "mat", p: p.slot, from: slot, spilled: 0 }); continue;
+        }
+        // THE GLOVE: at chest height, so anybody low goes under it
+        if (mask & snareBit("glove") && this.tick >= rest.glove && !m.crouching && onPatch(patchOf("glove", lv), u, v)) {
+          const had = p.pockets.length + Number(!!p.held);
+          if (!this.knock(p, SNARE_FX.gloveDown, true)) continue;
+          rest.glove = this.tick + Math.round(SNARE_FX.gloveRest * SIM_HZ);
+          m.vx = fr.fx * SNARE_FX.gloveShove; m.vz = fr.fz * SNARE_FX.gloveShove;
+          this.events.push({ t: "snare", what: "glove", p: p.slot, from: slot, spilled: had });
+        }
+      }
+    });
+  }
   private fortStep() {
     for (let i = this.fortJobs.length - 1; i >= 0; i--) { const j = this.fortJobs[i]; if (this.tick >= j.at) { this.fortJobs.splice(i, 1); this.setFort(j.slot, j.to); } }
   }
@@ -1767,6 +1826,7 @@ export class Sim {
       }
     }
     this.raidStep();
+    if (this.snaresOn) this.snareStep();
     if (phase === this.phase) return;
     if (phase === "night") this.raided.fill(0);
     if (phase === "over" && this.over) { this.phase = phase; return; } // (the duck already settled it)
@@ -2119,6 +2179,7 @@ export class Sim {
         const got = this.ledger.filter((l) => l.slot === p.slot && l.salvaged).reduce((s, l) => s + (LOOT[l.kind].salvage[m] ?? 0), 0);
         if (got !== p.mats[m] + p.matsUsed[m]) bad.push(`slot ${p.slot}: ${p.mats[m]} ${m} but the ledger says ${got}`);
       }
+      if (snareCount(this.snares[p.slot] ?? 0) > SNARE_ROOM[this.fortLv[p.slot] ?? 1]) bad.push(`slot ${p.slot}'s fort has more fitted than it has room for`);
       if (p.bank.filter((r) => r.safe).length > SAFE[this.fortLv[p.slot] ?? 1]) bad.push(`slot ${p.slot}'s safe is overfull`);
       for (const r of p.bank) { if (recs.has(r.id)) bad.push(`record ${r.id} is in two stashes`); recs.add(r.id); }
     }
@@ -2134,6 +2195,6 @@ export class Sim {
     const is = this.items.map((i) => [i.id, i.state, i.owner, r(i.x), r(i.y), r(i.z), r(i.vx), r(i.vy), r(i.vz)]);
     const cs = [...this.cops.list.map((c) => [c.id, c.mode, c.target, r(c.x), r(c.z)]), ...this.squad.cars.map((c) => [c.mode, c.target, r(c.x), r(c.z)])];
     const ts = this.trolleys.map((t) => [t.state, t.pusher, r(t.x), r(t.z), t.load.join(".")]);
-    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at]), this.fortLv, [...this.smashed]]);
+    return JSON.stringify([this.tick, ps, is, cs, ts, this.hoists.map((h) => [h.up, h.at]), this.fortLv, this.snares, [...this.smashed]]);
   }
 }

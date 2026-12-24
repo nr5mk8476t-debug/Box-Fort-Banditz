@@ -35,6 +35,8 @@ export class Merchants {
   }
   /** what somebody just did at this counter */
   thank(id: Trade) { const i = MERCHANTS.findIndex((m) => m.id === id), l = AFTER[id]; this.fx.say(id, l[this.line[i]++ % l.length]); this.talk[i] = 9; }
+  /** (RB33) PENNY has gone home for the night: nobody at the pink counter, nobody talking there */
+  pennyOut = false;
   /** you came with nothing to trade */
   empty(what: "sell" | "scrap") { this.fx.say(what, what === "sell" ? "You've brought me... nothing. How thoughtful." : "She's hungry and you've brought her NOTHING?"); }
   /** Steve's shredder has just eaten something (which materials) */
@@ -47,7 +49,7 @@ export class Merchants {
     const near = px * px + pz * pz < 24 * 24; this.soot = Math.max(0, this.soot - dt);
     MERCHANTS.forEach((m, i) => {
       const d = this.draw[i], s = standOf(m), a = this.act[i], pose = (d.pose ??= {}); d.x = s.x; d.z = s.z; d.y = STAND; d.flags = G0; d.pitch = 0; d.yaw = s.yaw; pose.mood = m.id === "sell" ? "angry" : "calm"; pose.carrying = false;
-      if (!near) { this.act[i] = undefined!; return; }
+      if (!near || (this.pennyOut && m.id === "sell")) { this.act[i] = undefined!; return; }
       // they look at you if you're on their side
       const ex = px - s.x, ez = pz - s.z, front = ex * m.n[0] + ez * m.n[1]; if (front > 0.8) { let t = Math.atan2(ex, ez) - s.yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); d.yaw = s.yaw + Math.max(-0.7, Math.min(0.7, t)); }
       if (this.soot > 0 && m.id === "scrap") pose.mood = "dizzy";

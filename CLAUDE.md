@@ -579,6 +579,10 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   `raidStep`, `safeKeep`; actions `lift` with `ids: [fort, place, kind]` and `safe`; events `lift`, `liftoff`, `raid`). A lifted thing is a `loan` from a pool of 12 (`SimItem.loan`): never restocked. `Rec.safe` is off the shelves
   (`onShow` is what everyone is sent); `Rec.favourite` only means "not for sale". ALL unit tests pass now: a red one is news. `node tests/rb-raid-net.mjs <dir>` (two browsers); hooks `__rb.shelf(slot)`, `aim()`, `check()`.
 
+- **RB33 (done, on `claude/rb33-home-security`, on top of RB32; NOT merged): HOME SECURITY.** Read `docs/rebuild/RB33-home-security.md`. `sim/snares.ts`: the four, `SNARE_FX`, `SNARE_ROOM`, places (`patchOf`, per fort level: the
+  test checks each is clear of every wall), look (`snareParts`, part of the fort's one mesh). Host: `Sim.snareStep`; the tape is the `STUCK` bit to `stepPlayer`, so both machines predict it. Action `snare` (1 to 4) at DAVE's; events `fitted`,
+  `snare`. PENNY shuts at night in a match (`RAID.pennyShuts`, `pennyShut()`; Blake hasn't agreed to it yet): tests that sell must do it by day or at the bell. "Trap" in the code still means a thrown peel or marbles. `node tests/rb-snare-shots.mjs <dir>`; hooks `__rb.snareSet(slot, bits)`, `snares()`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

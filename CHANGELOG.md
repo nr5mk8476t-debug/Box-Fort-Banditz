@@ -2,6 +2,18 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB33: HOME SECURITY (2026-12-24; branch `claude/rb33-home-security`, on top of RB32, not `main`)
+- **Four things DODGY DAVE can fit at your fort** (press 2 at his counter). They work at night, on everyone but you, all match:
+  THE UNWELCOME MAT (throws people back out of the gate; hop it), THE DIVORCE BELL (tells you who's in; creep past it crouched), THE STICKY SITUATION (stuck feet; jump it), THE BOXING DAY SPECIAL
+  (a fist in a present: floored, loot everywhere; duck it).
+- $40 to $110 and a material or two each. A fort has room for 1, 1, 2, 3, 4, 4 by level, so at first you choose. They count towards what you're worth when time runs out.
+- **PENNY goes home at dusk** and opens again at the bell. Without this there was nothing to raid: she is 25 m from every fort, so everybody sold the moment they banked, and in 400 simulated matches a raider found
+  nothing to lift, not once. Now what you bring in at night stands on your shelves until the bell. Matches are no longer (19:38 against 19:26). Her cousin at a level 6 fort never shuts. One switch: `RAID.pennyShuts`.
+- No loops: the mat needs 8 seconds and the glove 15 before they work again; the bell says it once a visit.
+- On your own, PUNCHBAG PAT has a different one each night. Two new awards.
+- Fixed: the My Stuff heading was too wide with the safe's count in it (RB32). Wood came out blue in photographs taken in the game.
+- `rebuild/src/sim/snares.ts`, `test/snares.test.ts`, `node tests/rb-snare-shots.mjs <dir>`; `docs/rebuild/RB33-home-security.md`; pictures `screenshots/rb33/`.
+
 ## RB32: NIGHT RAIDS AND THE SAFE (2026-12-24; branch `claude/rb32-night-raids`, not `main`)
 - **At night, rival forts are open.** Point at something on their shelf, press E and stand still for five seconds. Move, get hit or hear the bell and you lose it. Then get it home as usual.
 - **The owner is told at once**: BREAK-IN, who, what, and the arrow points home. For eight seconds after a theft it points at the thief. Floor them and it falls.

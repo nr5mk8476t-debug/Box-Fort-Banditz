@@ -6,6 +6,7 @@
 //
 // WEALTH: get your fort to level 5 and have the cash (economy.ts WIN), both at once, and the match is yours that instant. Only cash you could spend counts: not
 // your stash, your materials, your gear or your fort. The host decides, after every sale and every level built (Sim.wealthCheck); everyone else is told.
+import { SNARES } from "./snares.js";
 import { FORT, MATCH } from "./tune.js";
 import { BONUS, PREMIUM, WIN } from "./economy.js";
 import type { Material, Yield } from "./loot.js";
@@ -67,6 +68,8 @@ export function worthOf(cash: number, stash: number, held: Partial<Record<string
   const mats = Math.round(Object.entries(held).reduce((n, [k, v]) => n + (v ?? 0) * (MATCH.mats[k] ?? 0), 0)), gear = Math.round(gearPrices * MATCH.gear), fort = Math.round(fortSpent * FORT.worth);
   return { cash, stash, mats, gear, fort, total: cash + stash + mats + gear + fort };
 }
+/** (RB33) what has gone into a fort's home security: money and materials, counted like the fort itself */
+export const snareWorth = (mask: number): number => SNARES.reduce((n, s, i) => n + (mask & (1 << i) ? s.price + Object.entries(s.parts).reduce((k, [m, q]) => k + q! * (MATCH.mats[m] ?? 0), 0) : 0), 0);
 /** everything that has gone into a fort of this level: the money, and what its materials were worth */
 export function spentOn(level: number): number { let n = 0; for (let l = 1; l < level; l++) n += (FORT.cost[l] ?? 0) + partsWorth(l); return n; }
 export interface Progress { cash: number; level: number; cashOk: boolean; levelOk: boolean; won: boolean; share: number; /** which milestone they have reached (0: none) */ mark: number }

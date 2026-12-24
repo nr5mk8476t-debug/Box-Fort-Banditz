@@ -36,3 +36,11 @@ test("RB32, the night: a break-in at your fort beats everything; then getting it
   assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, left: 20 }), "steal", "not with the bell about to go"); assert.equal(id({ ...night, phase: "day", target: { who: "Ann", worth: 500 } }), "steal", "forts are shut by day");
   assert.equal(id({ ...night, target: { who: "Ann", worth: 500 }, carried: [drill] }) === "raid", false, "get home with what you have first");
 });
+
+test("RB33: with PENNY gone home nobody is sent to her; close to the win you're told to guard what you have; at the bell, to sell it", () => {
+  const night = { phase: "night" as const, left: 60, shut: true, did: did("grab", "bank") };
+  assert.notEqual(id({ ...night, stash: [drill] }), "sell"); assert.equal(id({ ...night, stash: [drill], level: 6 }) , "sell", "her cousin is in");
+  assert.equal(id({ ...night, level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "guard"); assert.equal(id({ ...night, shut: false, phase: "prep", level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "winning");
+  assert.notEqual(id({ ...night, last: true, level: 5, cash: 1990, stash: [drill], stashPay: 60 }), "guard", "there is no bell to sell at");
+  assert.equal(id({ ...night, track: { fort: false, goal: false, errand: "penny" } }), "shut");
+});

@@ -25,7 +25,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB24.2 = RB32** | Night robberies of forts, and the safe (`RB32-night-raids.md`) | done on its own branch; wants a match with friends |
 | RB24.3 | Preparation phase, the round summary and its silly awards | then |
 | RB25.1 | Crafting and equipment slots (from what RITA sells now) | then |
-| RB25.2 | Fort traps (a first four) | then |
+| **RB25.2 = RB33** | Home security, a first four (`RB33-home-security.md`) | done on its own branch; wants a match with friends |
 | RB26.1 | The citywide WANTED item | then |
 | RB26.2 | Random events (one or two a round) | then |
 | RB26.3 | Aura and bought challenges | then |

@@ -1,5 +1,5 @@
 // (RB31.2) THE ECONOMY LAB: thousands of pretend six-round matches. It replaces tools/wealth-lab.ts, which had three faults (docs/rebuild/RB31.2-economy.md).
-//   BFB_MAP=city BFB_SQUARE=1 node --import tsx tools/economy-lab.ts [part] [matches]      (from rebuild/)   part: all | skill | target | plans | shops | trips | what-if
+//   BFB_MAP=city BFB_SQUARE=1 node --import tsx tools/economy-lab.ts [part] [matches]      (from rebuild/)   part: all | raids | skill | target | plans | shops | trips | what-if
 // REAL: the stock (the match's own code, seed by seed, restocked each morning, shared by everybody), prices, materials, walking distances (the police's map of the
 // streets), pockets and carrying speeds, banking time, the bell, fort costs and bonuses, the win.
 // PRETEND, all of it in PEOPLE and RISK below so it can be argued with: how fast and how well people choose, how often a trip goes wrong, how a robbery goes.
@@ -10,6 +10,7 @@ import { makeRng } from "../src/sim/sim.js";
 import { LOOT_SPAWNS as SLOTS, MAP, PLACED, YARD, yardArena } from "../src/sim/scene.js";
 import { toWorld } from "../src/sim/shops.js";
 import { FORT, MATCH } from "../src/sim/tune.js";
+import { RAID, SAFE } from "../src/sim/raid.js";
 import { WEALTH, payout, partsShort, partsWorth } from "../src/sim/wealth.js";
 import { GEAR, TROLLEY } from "../src/sim/gear.js";
 import { Nav } from "../src/sim/cops.js";
@@ -20,13 +21,15 @@ if (MAP !== "city") throw Error("Set BFB_MAP=city (and BFB_SQUARE=1)");
 export const PEOPLE = { new: { take: 5, see: 4, lose: 0.22, down: 22 }, usual: { take: 3.8, see: 6, lose: 0.13, down: 16 }, good: { take: 3, see: 9, lose: 0.07, down: 12 } } as const;
 /** A robbery: how long someone lies in wait; how often they meet their mark in that time; how often they win the fight; how often the police see it; the way home afterwards (m) */
 export const RISK = { wait: 45, meet: 0.55, win: 0.5, seen: 0.15, home: 60, jail: 25, beaten: 6 };
+/** (RB33) NIGHT RAIDS. `dusk`: does PENNY shut at night (what you bank then stands on show till the bell)? A raid: how often it fails because its owner, a trap or somebody else got there; how often they bother at all */
+export const RAIDS = { dusk: false, fail: 0.4, keen: 0.8 };
 /** the average over a run (a sprint can't be held); seconds at a counter; metres from a fort to the clock tower */
 const RUN = PLAYER.walkSpeed * 1.3, COUNTER = 5, SQUARE_WALK = 25;
 /** pushing a trolley, there and back: its speed on hard ground against a run (grass is much worse), and how much oftener it is tipped or wheeled off */
 const cart = () => TROLLEY.speed * 0.95, CART_LOSE = 0.05;
 export const CLOCKS = { day: 180, night: 90, prep: 30, rounds: 6 }, ROUND = CLOCKS.day + CLOCKS.night + CLOCKS.prep, OPEN = CLOCKS.day + CLOCKS.night, END = CLOCKS.rounds * ROUND - CLOCKS.prep;
 
-export type Plan = "upgrade at once" | "upgrade steadily" | "gear first" | "sell only" | "materials first" | "dear things only" | "far shops" | "trolley" | "robs people" | "goes for level 6" | "bad start";
+export type Plan = "upgrade at once" | "upgrade steadily" | "gear first" | "sell only" | "materials first" | "dear things only" | "far shops" | "trolley" | "robs people" | "goes for level 6" | "bad start" | "raids at night";
 export interface Who { plan: Plan; skill: keyof typeof PEOPLE }
 export const shops = ["rivet", "bass", "bowl", "bearly"];
 const nav = new Nav(yardArena(), YARD.half), len = (a: [number, number], b: [number, number]) => { const w = nav.path(a[0], a[1], b[0], b[1]); if (!w) return Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.3; let n = 0, [x, z] = a; for (const [px, pz] of w) { n += Math.hypot(px - x, pz - z); x = px; z = pz; } return n; };
@@ -42,7 +45,7 @@ export function morning(rng: () => number, empty: Set<(typeof SLOTS)[number]>): 
   return out;
 }
 
-export interface P { who: Who; seat: number; t: number; cash: number; lv: number; spent: number; bank: number[]; mats: Record<string, number>; gear: number; pack: boolean; cart: boolean; earned: number; at: number[]; shop: Record<string, number>; mins: Record<string, number>; perRound: number[]; trips: number; good: number; lostWorth: number; parts: number; fort: number; hunt: number; hunting: number; robbed: number }
+export interface P { who: Who; seat: number; t: number; cash: number; lv: number; spent: number; bank: number[]; mats: Record<string, number>; gear: number; pack: boolean; cart: boolean; earned: number; at: number[]; shop: Record<string, number>; mins: Record<string, number>; perRound: number[]; trips: number; good: number; lostWorth: number; parts: number; fort: number; hunt: number; hunting: number; robbed: number; /** things lifted from forts, and what they were worth */ lifted: number; liftedWorth: number; raidTries: number }
 export interface Result { winner: number; how: "rich" | "time"; at: number; players: P[]; worth: number[] }
 const cash = (k: number) => LOOT[k].cash, value = (l: number[]) => l.reduce((n, k) => n + cash(k), 0);
 const price = (id: string) => GEAR.find((g) => g.id === id)!.price;
@@ -53,18 +56,26 @@ const won = (p: P, T: Target) => p.lv >= T.level && p.cash >= (p.lv >= 6 && T.si
 export function match(seed: number, who: Who[], T: Target = { cash: WEALTH.cash, level: WEALTH.level }): Result {
   const rng = makeRng(seed ^ 0x5e1f), dice = makeRng(seed ^ 0x761), empty = (S.vacancies as (a: unknown, r: () => number) => Set<(typeof SLOTS)[number]>)(SLOTS, makeRng(seed ^ 0x395a));
   const stock = morning(rng, empty), full = stock.map((s) => s.length); let today = 0;
-  const ps: P[] = who.map((w, seat) => ({ who: w, seat, t: dice() * 6, cash: 0, lv: 1, spent: 0, bank: [], mats: {}, gear: 0, pack: false, cart: false, earned: 0, at: [0, 0, 0, 0, 0, 0, 0], shop: {}, mins: {}, perRound: [0, 0, 0, 0, 0, 0], trips: 0, good: 0, lostWorth: 0, parts: 0, fort: 0, hunt: -1, hunting: 0, robbed: 0 }));
+  const ps: P[] = who.map((w, seat) => ({ who: w, seat, t: dice() * 6, cash: 0, lv: 1, spent: 0, bank: [], mats: {}, gear: 0, pack: false, cart: false, earned: 0, at: [0, 0, 0, 0, 0, 0, 0], shop: {}, mins: {}, perRound: [0, 0, 0, 0, 0, 0], trips: 0, good: 0, lostWorth: 0, parts: 0, fort: 0, hunt: -1, hunting: 0, robbed: 0, lifted: 0, liftedWorth: 0, raidTries: 0 }));
+  const taken = ps.map(() => 0), show: number[] = [];
   const worth = (p: P) => p.cash + value(p.bank) + MATERIALS.reduce((n, m) => n + (p.mats[m] ?? 0) * MATCH.mats[m], 0) + p.gear * MATCH.gear + p.spent * FORT.worth;
   const cheap = value([...Array(LOOT.length).keys()].filter((k) => LOOT[k].rarity === 1 && LOOT[k].cash > 0)) / Math.max(1, LOOT.filter((k) => k.rarity === 1 && k.cash > 0).length); // (what an uncommon thing fetches: the yardstick, whatever scale prices are on)
   for (;;) {
     const p = ps.reduce((b, q) => (q.t < b.t ? q : b)), P0 = PEOPLE[p.who.skill], i = p.seat;
     if (p.t >= END) break;
     const r = Math.floor(p.t / ROUND), start = r * ROUND, bell = start + OPEN, shut = r === CLOCKS.rounds - 1 ? END : start + ROUND; // (after the last bell there is no preparation: nothing more can be sold or built)
-    if (p.t >= bell) { p.t = start + ROUND + dice() * 6; continue; }
-    if (r > today) { today = r; const f = morning(rng, empty); stock.forEach((s, k) => { while (s.length < full[k] && f[k].length) s.push(f[k].splice(Math.floor(rng() * f[k].length), 1)[0]); }); }
+    if (p.t >= bell) { if (RAIDS.dusk && p.bank.length && p.t < shut) { p.t = Math.max(p.t, bell); if (sellAndBuild(p, r, start, shut, T)) return { winner: i, how: "rich", at: p.t, players: ps, worth: ps.map(worth) }; } p.t = start + ROUND + dice() * 6; continue; }
+    if (r > today) { today = r; taken.fill(0); const f = morning(rng, empty); stock.forEach((s, k) => { while (s.length < full[k] && f[k].length) s.push(f[k].splice(Math.floor(rng() * f[k].length), 1)[0]); }); }
     const plan: Plan = p.who.plan === "bad start" ? "upgrade at once" : p.who.plan, left = bell - p.t;
     // ---- lying in wait for somebody coming home (it costs the time whether or not they come)
     if (plan === "robs people" && ps.length > 1 && r > 0 && left > 90 && dice() < 0.5) { p.hunt = p.t; p.hunting = p.t + RISK.wait; p.t += RISK.wait; continue; }
+    // ---- (RB33) at night: is anything worth lifting on somebody's shelves? (Their dearest things are in the safe, as many as it holds.)
+    if (p.t - start > CLOCKS.day) { const on = ps.map((q) => (q === p || taken[q.seat] >= RAID.perNight ? [] : [...q.bank].sort((a, b) => cash(b) - cash(a)).slice(SAFE[q.lv]))); show.push(value(on.flat()));
+      const v = on.map((l, k) => [k, value(l.slice(0, RAID.perNight - taken[k]))]).sort((a, b) => b[1] - a[1])[0], trip = (2 * 45) / RUN, take = on[v[0]].slice(0, Math.min(RAID.perNight - taken[v[0]], POCKETS));
+      if (ps.length > 1 && left > trip + take.length * RAID.secs + MATCH.bank + 6 && v[1] > (plan === "raids at night" ? 40 : 1e9) && dice() < RAIDS.keen) {
+        const q = ps[v[0]]; p.raidTries++; p.t += trip + take.length * RAID.secs;
+        if (dice() < RAIDS.fail) { p.t += P0.down; continue; }
+        for (const k of take) q.bank.splice(q.bank.indexOf(k), 1); taken[q.seat] += take.length; p.lifted += take.length; p.liftedWorth += value(take); q.lostWorth += value(take); p.t += MATCH.bank; p.bank.push(...take); p.good++; continue; } }
     const lack = partsShort(p.lv, p.mats) as Record<string, number>, building = plan !== "sell only" && p.lv < T.level, next = p.lv < 6 ? FORT.cost[p.lv] : Infinity;
     const has = (k: number) => MATERIALS.reduce((n, m) => n + (lack[m] ? stock[k].filter((x) => LOOT[x].salvage[m]).length : 0), 0);
     // ---- which shop: the best pickings for the walk, as far as anyone can guess from outside
@@ -108,6 +119,7 @@ export function match(seed: number, who: Who[], T: Target = { cash: WEALTH.cash,
 /** At the square: scrap what the next level needs, sell the rest, then spend. Every counter takes time, and none of it happens once the clock says no. True: they have won. */
 function sellAndBuild(p: P, r: number, _start: number, shut: number, T: Target): boolean {
   const plan: Plan = p.who.plan === "bad start" ? "upgrade at once" : p.who.plan, six = plan === "goes for level 6", building = plan !== "sell only" && (p.lv < T.level || (six && p.lv < 6));
+  if (RAIDS.dusk && p.lv < 6 && p.t - _start > CLOCKS.day && p.t - _start < OPEN) return false; // (PENNY has gone home)
   const own = p.lv >= 6, walk = own ? 3 : SQUARE_WALK / RUN; if (p.t + walk + COUNTER > shut) return false; p.t += walk + COUNTER;
   if (building) {
     const s = partsShort(p.lv, p.mats) as Record<string, number>, per = (k: number, m: string) => cash(k) / Math.min(s[m] ?? 0, (LOOT[k].salvage as Record<string, number>)[m]);
@@ -161,6 +173,12 @@ if (process.argv[1]?.endsWith("economy-lab.ts")) {
     head(["One player's plan, against three who upgrade at once", "Wins", "... by FILTHY RICH", "Worth at the end", "Level", "Lost to others and the law"]);
     for (const plan of ["upgrade at once", "upgrade steadily", "gear first", "sell only", "materials first", "dear things only", "far shops", "trolley", "robs people", "goes for level 6", "bad start"] as Plan[]) { const rs = Array.from({ length: N }, (_, s) => { const seat = s % 4, who = same(4, "usual")() as Who[]; who[seat] = { plan, skill: "usual" }; return { r: match(s + 1, who), seat }; }), win = rs.filter((x) => x.r.winner === x.seat); out([plan, pct(win.length, N), pct(win.filter((x) => x.r.how === "rich").length, N), $(mean(rs.map((x) => x.r.worth[x.seat]))), mean(rs.map((x) => x.r.players[x.seat].lv)).toFixed(1), $(mean(rs.map((x) => x.r.players[x.seat].lostWorth)))]); }
     console.log("\n(25% would be fair.)");
+  }
+  if (on("raids")) {
+    const usual = same(4, "usual"), row = (name: string, f: (s: number) => Who[], seatOf?: (s: number) => number) => { const rs = Array.from({ length: N }, (_, s) => match(s + 1, f(s))), rich = rs.filter((r) => r.how === "rich"), w = rich.map((r) => r.at), ps = rs.map((r, s) => (seatOf ? r.players[seatOf(s)] : r.players[0])); out([name, pct(rich.length, rs.length), `${mmss(med(w))} (R${round(med(w))})`, `${mmss(at(w, 0.1))} to ${mmss(at(w, 0.9))}`, seatOf ? pct(rs.filter((r, s) => r.winner === seatOf(s)).length, rs.length) : "-", mean(ps.map((p) => p.raidTries)).toFixed(1), mean(ps.map((p) => p.lifted)).toFixed(1), $(mean(ps.map((p) => p.liftedWorth)))]); };
+    head(["PENNY at night, and who plays", "Won by FILTHY RICH", "Typical win", "Eight in ten between", "The raider wins (25% is fair)", "Raids tried", "Things lifted", "Worth"]);
+    for (const dusk of [false, true]) { RAIDS.dusk = dusk; const n = dusk ? "shut" : "open"; row(`${n}: nobody raids`, usual); for (const fail of [0.6, 0.4, 0.2]) { RAIDS.fail = fail; row(`${n}: one raids, ${pct(fail, 1)} go wrong`, (s) => { const w = usual() as Who[]; w[s % 4] = { plan: "raids at night", skill: "usual" }; return w; }, (s) => s % 4); } RAIDS.fail = 0.4; row(`${n}: all four raid`, same(4, "usual", "raids at night")); }
+    RAIDS.dusk = false;
   }
   if (on("shops")) {
     const four = run(same(4, "usual")), ps = every(four), sum = (f: (p: P) => Record<string, number>, k: string) => ps.reduce((n, p) => n + (f(p)[k] ?? 0), 0), all = shops.reduce((n, k) => n + sum((p) => p.shop, k), 0), open = Array.from({ length: 400 }, (_, s) => morning(makeRng(s ^ 0x5e1f), (S.vacancies as (a: unknown, r: () => number) => Set<(typeof SLOTS)[number]>)(SLOTS, makeRng(s ^ 0x395a))));
