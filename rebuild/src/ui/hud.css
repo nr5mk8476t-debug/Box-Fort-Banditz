@@ -80,3 +80,5 @@ body.boxed #hud { z-index: 31; pointer-events: none; } body.boxed #toasts { left
 /* (RB31.3) with a board in your hands the clock steps aside: it is the one thing you still need to know */
 body.boxed #timebox { left: .5em; top: .45em; right: auto; transform: scale(.86); transform-origin: 0 0; margin: 0; }
 @media (max-aspect-ratio: 3 / 2) { body.boxed #timebox { transform: scale(.66); } }
+/* (RB33.1) at a counter, only what the card doesn't say already stays up: the time, your stars, and any message */
+body.shopping #way, body.shopping #kit, body.shopping #pockets, body.shopping #street-map, body.shopping #me-card, body.shopping #standings, body.shopping .stamina, body.shopping #prompt, body.shopping #wish { visibility: hidden; }

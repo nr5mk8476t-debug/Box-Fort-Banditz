@@ -59,7 +59,7 @@ export class TnnScreen {
   }
 }
 
-export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string }
+export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string; /** (RB33.1) it is only true in this part of the round: when that is over it is pulled, on air or not */ when?: string }
 /** the desk: what goes out, and when */
 export const DESK = { gap: 45, onAir: 9, bigGap: 3, stale: 60 };
 export class Newsroom {
@@ -78,5 +78,7 @@ export class Newsroom {
     const n = this.queue[0]; if (!n || now - this.lastEnd < (n.s.big ? DESK.bigGap : DESK.gap)) return;
     this.queue.shift(); this.onAir = n.s; this.endsAt = now + DESK.onAir; this.show(n.s);
   }
+  /** the round has moved on: nothing that was only true before goes out, or stays out ("Good morning" at midnight) */
+  turn(phase: string) { this.queue = this.queue.filter((q) => !q.s.when || q.s.when === phase); if (this.onAir?.when && this.onAir.when !== phase) { this.onAir = null; this.lastEnd = -1e9; this.show(null); } }
   clear() { this.queue.length = 0; this.onAir = null; this.lastEnd = -1e9; this.show(null); }
 }

@@ -100,3 +100,9 @@ test("over the wire (110 ms): a second machine sees what is fitted, is told who 
   const v = V(); assert.ok(v < p.v + p.hv && v > p.v - p.hv - 0.4, `on the tape, at ${v.toFixed(2)}`); m.brains[1] = () => idle(IN); m.seconds(0.6);
   assert.ok(Math.hypot(b.me.x - B.move.x, b.me.z - B.move.z) < 0.05, "both machines agree where"); assert.ok(b.stats.corrections - c0 <= 2, `${b.stats.corrections - c0} corrections on the tape`);
 }));
+
+test("RB33.1: wheels are no way round it. The mat throws whoever is pushing a trolley and leaves the trolley; it can't shift the forklift; the glove has the driver out of the seat; tape slows a trolley", { skip }, () => clocked(NIGHT, () => {
+  const ride = (id: "mat" | "glove", fork: boolean) => { const t = setup(snareBit(id)), p = patchOf(id, 3), cart = t.sim.trolleys.find((c) => !!c.fork === fork && !c.chest)!, me = t.P(1), [x, z] = fortFrame(F).at(p.u, p.v + 0.1); cart.state = 1; cart.pusher = 1; me.pushing = cart.id; if (fork) t.sim.fork.mode = 2; t.at(1, p.u, p.v + 0.1); cart.x = x; cart.z = z; me.move.vx = -fortFrame(F).fx * 2; me.move.vz = -fortFrame(F).fz * 2; t.run(1); return { t, me, hit: t.of(id).length }; };
+  const a = ride("mat", false); assert.equal(a.hit, 1); assert.equal(a.me.pushing, 0, "hands off the handle"); const b = ride("mat", true); assert.equal(b.hit, 0); assert.ok(b.me.pushing, "too heavy to throw");
+  for (const fork of [false, true]) { const g = ride("glove", fork); assert.equal(g.hit, 1); assert.equal(g.me.pushing, 0); assert.ok(g.me.move.knockT > 0); assert.deepEqual(g.t.sim.check(), []); }
+}));

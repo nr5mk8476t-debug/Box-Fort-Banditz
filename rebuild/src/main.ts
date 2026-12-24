@@ -278,7 +278,7 @@ function attach(link: Link, token?: string) {
 }
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
-function freshMatch() { raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+function freshMatch() { dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -854,7 +854,11 @@ function onEvent(e: SimEvent) {
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
-    else if (e.to === "night") { pop("NIGHT FALLS", "#9fb4ff"); toast("Every fort is open till the bell. Lift what you can see. What's in a SAFE stays put.", "#9fb4ff", "lock"); if (pennyOut() || RAID.pennyShuts) toast(e.round >= CLOCK.rounds ? "Penny's gone home, and it's the last night. What you bank still counts." : "Penny's gone home till the bell. Guard what you bank.", "#9fb4ff", "moon"); }
+    else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
+      const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT RAID", "#9fb4ff"); toast("Rival forts are open. Protect your valuables.", "#9fb4ff", "lock");
+      if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Final night. Banked loot counts towards your net worth." : "Penny has closed until the bell. Banked loot can be stolen.", "#9fb4ff", "moon");
+      if (box.open && box.mode === "sell" && !cousin(session!)) toast("Penny shut the till. Nothing was sold.", "#ff5a3c", "warn");
+    }
     else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast(SQUARE ? "PREPARE: sell to PENNY, scrap at STEVE's, buy from BARRY, build with DAVE. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
   }
   // (RB32) NIGHT RAIDS. Its owner hears at once, wherever they are; everybody near the fort hears its alarm.
@@ -869,7 +873,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "fitted") { const w = SNARES.find((x) => x.id === e.what)!; if (e.slot === me) { sfx.hammer(); pop("FITTED!", "#5fc35f"); toast(`${w.name}. It works from dusk, on everyone but you.`, "#5fc35f", "tick"); } }
   else if (e.t === "snare") {
     const f = YARD.forts[e.from], at = e.p === me ? { x: session!.me.x, y: 0, z: session!.me.z } : whereP(e.p) ?? f, lv = session!.forts[e.from] ?? 1;
-    if (e.what === "bell") { const ding = () => { sfx.shopBell(); }; if (e.from === me) { ding(); setTimeout(ding, 160); setTimeout(ding, 320); toast(`DING DING. ${who(e.p)} is in your fort.`, "#ffcf3a", "warn"); } else { hear(f, ding); setTimeout(() => hear(f, ding), 160); setTimeout(() => hear(f, ding), 320); if (e.p === me) toast(`The bell. ${who(e.from)} knows you're here.`, "#ff5a3c", "warn"); } }
+    if (e.what === "bell") { const ding = () => { sfx.shopBell(); }; if (e.from === me) { ding(); setTimeout(ding, 160); setTimeout(ding, 320); toast(`INTRUDER! ${who(e.p)} is inside your fence. Nothing touched yet.`, "#ffcf3a", "warn"); } else { hear(f, ding); setTimeout(() => hear(f, ding), 160); setTimeout(() => hear(f, ding), 320); if (e.p === me) toast(`The bell. ${who(e.from)} knows you're here.`, "#ff5a3c", "warn"); } }
     else if (e.what === "mat") { hear(at, () => { sfx.boing(); sfx.whiff(); }); view.burst(at.x, 0.3, at.z, 9, 0xc9955b, 1.1); if (e.p === me) { feel.hurt(0.35); pop("BOING!", "#ffcf3a"); toast("That mat was not a welcome mat. Hop over it.", "#ffcf3a"); } else if (e.from === me) toast(`Your mat threw ${who(e.p)} out.`, "#5fc35f", "tick"); }
     else if (e.what === "glove") { view.popGlove(e.from, lv); hear(at, () => { sfx.boing(); sfx.punchPlayer(); sfx.knockdown(); }); view.burst(at.x, 1.1, at.z, 14); if (e.p === me) { feel.hurt(0.8); pop("MERRY CHRISTMAS!", "#ff5a3c"); toast(`It was not a free gift.${e.spilled ? " Your loot went everywhere." : ""} Crouch and it goes over your head.`, "#ff5a3c"); } else if (e.from === me) { pop("DELIVERED!", "#5fc35f"); toast(`${who(e.p)} opened your present${e.spilled ? ` and dropped ${e.spilled} thing${e.spilled === 1 ? "" : "s"}` : ""}.`, "#5fc35f", "tick"); } }
   }
@@ -1152,7 +1156,7 @@ function pop(text: string, colour: string) {
 
 let hudT = 0, netT = performance.now(), netIn = 0, netOut = 0, kbIn = 0, kbOut = 0, pingT = 0, jsMs = 0;
 /** (RB23.0) THE MATCH on screen: the countdown, the 60 / 30 / 10 second warnings, the banking bar, the scoreboard */
-let warned = 99, readyShown = 99;
+let warned = 99, readyShown = 99, dusk = 0;
 let lastBeat=-1, lastDeposit=0, lastStart=0;
 function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const s = session!;
@@ -1161,6 +1165,8 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   // (Blake: "Provide clear warnings at 60, 30 and 10 seconds remaining")
   const left = scavengeLeft(tod);
   if (tod.phase !== "day" && tod.phase !== "night") warned = 99;
+  // (RB33.1) twenty seconds before dusk, once: last chance at PENNY's
+  if (RAID.pennyShuts && MAP === "city" && tod.phase === "day" && CLOCK.day > 40 && tod.left <= 20 && tod.left > 0 && dusk !== tod.day && !s.over) { dusk = tod.day; if (left > 0) { sfx.shopBell(); toast("PENNY IS CLOSING SOON. Last chance to sell before nightfall.", "#ffcf3a", "sell"); newsroom?.report({ when: "day", head: "PENNY IS CLOSING SOON", sub: "Last chance to sell before nightfall", says: "She says it's not personal. It's her knees.", icon: "clock" }, 2, clockNow() / 1000); } }
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
   // the banking bar
   const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && atHome(s) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
@@ -1340,13 +1346,13 @@ function hud(now: number) {
       who: s!.roster.map((w) => ({ slot: w.slot, name: w.name, colour: PLAYER_COLORS[w.slot], cash: w.slot === s!.slot ? inv.cash : snap?.players.find((x) => x.slot === w.slot)?.cash ?? 0, level: s!.forts[w.slot] ?? 1, me: w.slot === s!.slot, away: !w.connected })).sort((a, b) => b.cash - a.cash),
       cash: inv.cash, level: s!.forts[s!.slot] ?? 1, rounds: CLOCK.rounds, room: roomCode, phase: tod.phase, round: tod.day, left: tod.left, night: tod.night, clock: MAP === "city" && (CYCLE || CLOCK.rounds > 0) ? clockText(tod) : "",
       stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
-      hand: held?.kind ?? 0, pockets: inv.pockets, cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length,
+      hand: held?.kind ?? 0, pockets: inv.pockets, cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length, lying: inv.lying ?? 0,
       goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over,
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
     };
     hudUi.draw(st);
     { const wait = holding() && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the match` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
-    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, (inRing(YARD.sellPad) && !pennyOut()) || cousin(s!) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, snares: s!.snares[s!.slot] ?? 0, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0}, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
+    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, (inRing(YARD.sellPad) && !pennyOut()) || cousin(s!) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { pennyShut: pennyOut(), lying: inv.lying ?? 0, cash: inv.cash, level: s!.forts[s!.slot] ?? 1, snares: s!.snares[s!.slot] ?? 0, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0}, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
@@ -1487,7 +1493,12 @@ function reportNews(e: SimEvent) {
   else if (e.t === "free" && e.how === "picked") n.report({ head: `JAILBREAK! ${named(e.p)} IS OUT`, sub: "Police blame 'a really good lock-picker, or the lock'", says: "The cell door was found open, and the guard was found asleep.", icon: "cops" }, 2, now);
   else if (e.t === "fork" && e.how === "stolen") n.report({ head: `${named(e.by)} STEALS A FORKLIFT`, sub: "Kev from RIVET HARDWARE 'gutted'", says: "Drivers are advised to look both ways. And up.", icon: "fork" }, 2, now);
   else if (e.t === "pcar" && e.how === "called") n.report({ head: `POLICE AFTER ${named(e.p)}`, sub: "Chase expected to last until lunch", says: "Officers are in hot pursuit. Warm pursuit. They're walking.", icon: "cops", tag: "CRIME, PROBABLY" }, 0, now);
-  else if (e.t === "phase") { if (e.to === "day") n.report({ head: e.round === 1 ? "GOOD MORNING TRASHINGTON" : `ROUND ${e.round}: SHOPS RESTOCKED`, sub: "Residents urged to lock up anything they like", says: pick(["It's a beautiful day for a crime.", "Today's forecast: bits of paper."]), icon: "clock" }, 1, now); else if (e.to === "night") n.report({ head: "NIGHT FALLS ON TRASHINGTON", sub: "Ninety seconds to get it home", says: "If it's in your hands when the bell goes, it's nobody's.", icon: "clock" }, 1, now); else if (e.to === "prep") n.report({ head: "TIME! SCAVENGING IS OVER", sub: "Merchants open. Fighting closed", says: "Do please be civil. We're filming.", icon: "clock" }, 2, now); }
+  else if (e.t === "phase") {
+    n.turn(e.to); const last = e.round >= CLOCK.rounds, six = (session?.forts[session.slot] ?? 1) >= PRIVATE_SALE;
+    if (e.to === "day") n.report({ when: "day", head: e.round === 1 ? "GOOD MORNING TRASHINGTON" : `ROUND ${e.round}: SHOPS RESTOCKED`, sub: "Residents urged to lock up anything they like", says: pick(["It's a beautiful day for a crime.", "Today's forecast: bits of paper."]), icon: "clock" }, 1, now);
+    else if (e.to === "night") n.report({ when: "night", head: last ? "THE FINAL NIGHT" : "NIGHT RAID", sub: "Rival forts are open. Protect your valuables", says: last ? "Whatever is banked at the bell counts. Whatever isn't, doesn't." : RAID.pennyShuts && !six ? "Penny has gone home. She took her coin with her." : "Lock your doors. If you have doors.", icon: "clock" }, 2, now);
+    else if (e.to === "prep") n.report({ when: "prep", head: "TIME! SCAVENGING IS OVER", sub: "Merchants open. Fighting closed", says: "Do please be civil. We're filming.", icon: "clock" }, 2, now);
+  }
   else if (e.t === "sudden") n.report({ head: "SUDDEN DEATH!", sub: "One duck. No rules. Several bruises", says: "I've waited my whole career to say the words 'golden duck'.", icon: "crown" }, 2, now);
   else if (e.t === "rich") { // (each mark is news once, the host sees to that; the small ones only if the desk has nothing better)
     const who = named(e.slot), l = [null, { head: `${who} LIKES MONEY`, sub: "Friends describe interest as 'unhealthy'", says: `${who} has developed an unhealthy interest in money.` }, { head: `${who}: HALFWAY TO FILTHY`, sub: "Treasury 'a bit jealous'", says: `${who} is now richer than several government departments.` }, { head: `${who} IS DANGEROUSLY WEALTHY`, sub: "Rivals advised to do something about it", says: `${who} is becoming dangerously wealthy.` }, { head: "FINANCIAL EMERGENCY!", sub: `${who} approaches tycoon status`, says: `Financial emergency! ${who} is approaching tycoon status!` }, e.level >= WEALTH.level ? null : { head: `${who} HAS ALL THE MONEY`, sub: "... and lives in the wrong sort of fort", says: `${who} could buy bragging rights to Trashington. If only they had somewhere to put them.` }][e.mark];
@@ -1645,7 +1656,7 @@ function frame(now: number) {
   if (session?.wrongMap && roomCode) { location.replace(`?room=${roomCode}&square=${SQUARE ? 0 : 1}${TEST ? "&test=1&map=city" : ""}`); return; }
   updateSignals?.(session?.latest?.tick ?? 0);
   if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,pin,goalAt);
-  if (session && chart.open) chart.update({ x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
+  if (session && chart.open) chart.update({ pennyShut: pennyOut(), x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
   view.want = upNow(); layPage(); if (session && playing()) pointPin(session);
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
@@ -1771,7 +1782,7 @@ function frame(now: number) {
     YARD.forts.forEach((f, slot) => {
       const lv = session!.forts[slot] ?? 1, b = FORT_AT[slot].board;
       view.setFort(slot, lv, session!.snares[slot] ?? 0);
-      view.board(`fort${slot}`, b.x, 1.5, b.z, b.yaw, 1.5, 0.94, `FORT LEVEL ${lv}`, lv < FORT_MAX ? (SQUARE ? ["NEXT: " + FORT_NAMES[lv + 1], `$${FORT.cost[lv]}`, "SEE DODGY DAVE"] : ["NEXT:", FORT_NAMES[lv + 1], `$${FORT.cost[lv]}`]) : ["THE TOP.", "NOTHING GRANDER"]);
+      view.board(`fort${slot}`, b.x, 1.5, b.z, b.yaw, 1.5, 0.94, `FORT LEVEL ${lv}`, lv < FORT_MAX ? (SQUARE ? (slot === session!.slot ? ["NEXT: " + FORT_NAMES[lv + 1], `$${FORT.cost[lv]}`, "SEE DODGY DAVE"] : ["HOME OF", named(slot), "KEEP OUT"]) : ["NEXT:", FORT_NAMES[lv + 1], `$${FORT.cost[lv]}`]) : ["THE TOP.", "NOTHING GRANDER"]);
     });
     for (let i = builds.length - 1; i >= 0; i--) {
       const j = builds[i], f = YARD.forts[j.slot];
@@ -2231,6 +2242,9 @@ if (TEST || SHOT) {
     fortLv: () => (session ? [...session.forts] : []),
     fortAt: (slot: number) => FORT_AT[slot],
     /** (RB33.1) turn what they hold into another thing (to look at how each is held) */
+    /** (RB33.1) tonight's raids as this machine has them; ask for a lift straight out; the host: that many have gone; a loose thing dropped there (nobody's hands were on it) */
+    lifts: () => session?.lifts ?? [], raided: () => session?.raided ?? [], liftAt: (from: number, n: number, kind: number) => session?.lift(from, n, kind), raidedSet: (slot: number, n: number) => { if (host) { host.sim.raided[slot] = n; host.sim.raidRev++; } }, kindId: (id: string) => kindOf(id),
+    dropAt: (id: string, x: number, z: number) => { const it = host?.sim.items.find((i) => i.state === ItemState.World && i.rest && !i.cart && !i.gear && LOOT[i.kind].shop !== "street" && LOOT[i.kind].shop !== "dirty_tricks"); if (it) { it.kind = kindOf(id); it.x = x; it.z = z; it.y = 0.8; it.vx = it.vy = it.vz = 0; it.rest = false; it.moved = host!.sim.tick; } },
     seenShare: () => view.seenShare(),
     heldKind: (id: string, slot = 0) => { const p = host?.sim.players.get(slot), it = p?.held ? host!.sim.item(p.held) : undefined; if (it) { it.kind = kindOf(id); it.moved = host!.sim.tick; } },
     /** (RB33) fit these at that fort, for nothing */

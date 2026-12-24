@@ -17,7 +17,7 @@ export interface HudState {
   phase: string; round: number; left: number; night: boolean; clock: string;
   stars: number; jail: number; hits: number; slow: number; noSprint: boolean; winded: boolean;
   hand: number; pockets: readonly number[]; cap: number; pushing: string;
-  gear: number; sling: boolean; mats: Record<string, number>; stash: number;
+  gear: number; sling: boolean; mats: Record<string, number>; stash: number; /** (RB33.1) loose things banking on their plot */ lying: number;
   goal: Goal | null; far: number | null; showGuide: boolean;
   /** (RB31) nobody has started the match yet; the SCORES key is down; what they are tracking (nothing: null) */
   lobby: boolean; scores: boolean; wish: Wish | null;
@@ -108,7 +108,7 @@ export class Hud {
     const worn = GEAR.filter((_, i) => s.gear & (1 << i));
     this.html("kit-gear", worn.map((w) => `<span class="worn" title="${w.name}">${icon(w.id)}</span>`).join("") + (s.sling ? `<span class="worn" title="PADDED SLING">${icon("sling")}</span>` : ""));
     this.html("kit-mats", MATERIALS.map((m) => matChip(m, s.mats[m] ?? 0, s.mats[m] ? "" : "none")).join(""));
-    this.html("stash", `<kbd>TAB</kbd>${icon("fort")}<b>${s.stash}</b> in your stash`);
+    this.html("stash", `<kbd>TAB</kbd>${icon("fort")}<b>${s.stash}</b> in your stash${s.lying ? ` &middot; <b>${s.lying}</b> banking` : ""}`);
   }
   private loot(id: string, kind: number, hand: boolean) {
     const k = kind ? LOOT[kind] : null, trick = k ? TRICKS.find((t) => t.loot === k.id) : undefined;

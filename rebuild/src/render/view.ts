@@ -14,7 +14,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
 import { buildYard, setArt, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
-import { SNARES, snareParts, patchOf, gloveAt } from "../sim/snares.js";
+import { snareParts, gloveAt } from "../sim/snares.js";
 import { fortParts, fortFrame, FORT_MAX } from "../sim/forts.js";
 import { P, type Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
@@ -739,10 +739,6 @@ export class View {
     if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (each from its own market side, a little to one side and above)
       const f = YARD.forts[0], fr = fortFrame(f);
       await photographForts(this.renderer, [1, 2, 3, 4, 5, 6].map((lv) => { const b = buildLoose(fortParts(lv, 0, f), this.signRect), h = [0, 1.6, 2.4, 4.6, 6.6, 8.4, 11][lv], d = [0, 9, 10, 13, 16.5, 20.5, 26][lv], [ex, ez] = fr.at(-d * 0.5, d * 0.92 + 1), [tx, tz] = fr.at(0, lv > 2 ? -1 : 0); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h * 0.7 + 1.6, rz(ez)), at: new THREE.Vector3(tx, h * 0.42, rz(tz)), fov: 42 }; }), this.signMesh.material as THREE.Material);
-    }
-    if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (RB33) and DAVE's four bits of home security, for his order book
-      const f = YARD.forts[0], fr = fortFrame(f);
-      await photographForts(this.renderer, SNARES.map((s, i) => { const b = buildLoose(snareParts(1 << i, 1, f), this.signRect), [u, v, h, d, y] = s.id === "bell" ? [1.55, 7.25, 1.5, 2.7, 1.35] : s.id === "glove" ? [patchOf("glove", 1).u, patchOf("glove", 1).v - 0.8, 1.5, 2.7, 0.6] : s.id === "mat" ? [0, patchOf("mat", 1).v, 1.6, 2.3, 0.1] : [patchOf("tape", 1).u, patchOf("tape", 1).v, 2.1, 2.9, 0], [ex, ez] = fr.at(u - d * 0.35, v + d), [tx, tz] = fr.at(u, v); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h, rz(ez)), at: new THREE.Vector3(tx, y, rz(tz)), fov: 40 }; }), this.signMesh.material as THREE.Material, "--snare-pics");
     }
     done("fort pictures"); tiny.dispose(); this.warmed = true;
   }

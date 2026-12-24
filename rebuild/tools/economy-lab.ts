@@ -11,6 +11,7 @@ import { LOOT_SPAWNS as SLOTS, MAP, PLACED, YARD, yardArena } from "../src/sim/s
 import { toWorld } from "../src/sim/shops.js";
 import { FORT, MATCH } from "../src/sim/tune.js";
 import { RAID, SAFE } from "../src/sim/raid.js";
+import { SNARES, SNARE_ROOM } from "../src/sim/snares.js";
 import { WEALTH, payout, partsShort, partsWorth } from "../src/sim/wealth.js";
 import { GEAR, TROLLEY } from "../src/sim/gear.js";
 import { Nav } from "../src/sim/cops.js";
@@ -21,8 +22,15 @@ if (MAP !== "city") throw Error("Set BFB_MAP=city (and BFB_SQUARE=1)");
 export const PEOPLE = { new: { take: 5, see: 4, lose: 0.22, down: 22 }, usual: { take: 3.8, see: 6, lose: 0.13, down: 16 }, good: { take: 3, see: 9, lose: 0.07, down: 12 } } as const;
 /** A robbery: how long someone lies in wait; how often they meet their mark in that time; how often they win the fight; how often the police see it; the way home afterwards (m) */
 export const RISK = { wait: 45, meet: 0.55, win: 0.5, seen: 0.15, home: 60, jail: 25, beaten: 6 };
-/** (RB33) NIGHT RAIDS. `dusk`: does PENNY shut at night (what you bank then stands on show till the bell)? A raid: how often it fails because its owner, a trap or somebody else got there; how often they bother at all */
-export const RAIDS = { dusk: false, fail: 0.4, keen: 0.8 };
+/**
+ * (RB33.1) NIGHT RAIDS, step by step. REAL: the forts' distances from each other, what stands on show, pockets and one heavy thing, the seconds a lift takes, three a night, banking it, what the traps
+ * cost and how many a level has room for. PRETEND (all here): how often a trap gets somebody of each skill, what it costs them, how likely the owner is to be about, and how often that spoils it.
+ */
+export const RAIDS = { dusk: RAID.pennyShuts as boolean, secs: RAID.secs as number, safe: SAFE, room: SNARE_ROOM, keen: 0.8,
+  /** traps everybody buys: none, one, or all there is room for */ guard: 0 as 0 | 1 | 2, /** how likely an owner is to be near enough to do something */ about: 0.25,
+  /** does an owner lock up their dearest things (1), or whatever comes to hand (0)? */ careful: 0.7,
+  /** a trap goes off under them this often, by skill */ caught: { new: 0.7, usual: 0.4, good: 0.15 } as Record<string, number>,
+  /** the owner, if about: spoils one lift; gets it back off them on the way home; how much surer the bell makes the first */ spoil: 0.35, chase: 0.25, bell: 0.15 };
 /** the average over a run (a sprint can't be held); seconds at a counter; metres from a fort to the clock tower */
 const RUN = PLAYER.walkSpeed * 1.3, COUNTER = 5, SQUARE_WALK = 25;
 /** pushing a trolley, there and back: its speed on hard ground against a run (grass is much worse), and how much oftener it is tipped or wheeled off */
@@ -45,8 +53,8 @@ export function morning(rng: () => number, empty: Set<(typeof SLOTS)[number]>): 
   return out;
 }
 
-export interface P { who: Who; seat: number; t: number; cash: number; lv: number; spent: number; bank: number[]; mats: Record<string, number>; gear: number; pack: boolean; cart: boolean; earned: number; at: number[]; shop: Record<string, number>; mins: Record<string, number>; perRound: number[]; trips: number; good: number; lostWorth: number; parts: number; fort: number; hunt: number; hunting: number; robbed: number; /** things lifted from forts, and what they were worth */ lifted: number; liftedWorth: number; raidTries: number }
-export interface Result { winner: number; how: "rich" | "time"; at: number; players: P[]; worth: number[] }
+export interface P { who: Who; seat: number; t: number; cash: number; lv: number; spent: number; bank: number[]; mats: Record<string, number>; gear: number; pack: boolean; cart: boolean; earned: number; at: number[]; shop: Record<string, number>; mins: Record<string, number>; perRound: number[]; trips: number; good: number; lostWorth: number; parts: number; fort: number; hunt: number; hunting: number; robbed: number; /** things lifted from forts, and what they were worth */ lifted: number; liftedWorth: number; raidTries: number; raidWins: number; raidSecs: number; robbedOf: number; /** traps fitted (SNARES' bits) */ sec: number }
+export interface Result { winner: number; how: "rich" | "time"; at: number; players: P[]; worth: number[]; /** who was richest after two rounds */ ahead: number }
 const cash = (k: number) => LOOT[k].cash, value = (l: number[]) => l.reduce((n, k) => n + cash(k), 0);
 const price = (id: string) => GEAR.find((g) => g.id === id)!.price;
 
@@ -56,7 +64,7 @@ const won = (p: P, T: Target) => p.lv >= T.level && p.cash >= (p.lv >= 6 && T.si
 export function match(seed: number, who: Who[], T: Target = { cash: WEALTH.cash, level: WEALTH.level }): Result {
   const rng = makeRng(seed ^ 0x5e1f), dice = makeRng(seed ^ 0x761), empty = (S.vacancies as (a: unknown, r: () => number) => Set<(typeof SLOTS)[number]>)(SLOTS, makeRng(seed ^ 0x395a));
   const stock = morning(rng, empty), full = stock.map((s) => s.length); let today = 0;
-  const ps: P[] = who.map((w, seat) => ({ who: w, seat, t: dice() * 6, cash: 0, lv: 1, spent: 0, bank: [], mats: {}, gear: 0, pack: false, cart: false, earned: 0, at: [0, 0, 0, 0, 0, 0, 0], shop: {}, mins: {}, perRound: [0, 0, 0, 0, 0, 0], trips: 0, good: 0, lostWorth: 0, parts: 0, fort: 0, hunt: -1, hunting: 0, robbed: 0, lifted: 0, liftedWorth: 0, raidTries: 0 }));
+  const ps: P[] = who.map((w, seat) => ({ who: w, seat, t: dice() * 6, cash: 0, lv: 1, spent: 0, bank: [], mats: {}, gear: 0, pack: false, cart: false, earned: 0, at: [0, 0, 0, 0, 0, 0, 0], shop: {}, mins: {}, perRound: [0, 0, 0, 0, 0, 0], trips: 0, good: 0, lostWorth: 0, parts: 0, fort: 0, hunt: -1, hunting: 0, robbed: 0, lifted: 0, liftedWorth: 0, raidTries: 0, raidWins: 0, raidSecs: 0, robbedOf: 0, sec: 0 })); let ahead = -1;
   const taken = ps.map(() => 0), show: number[] = [];
   const worth = (p: P) => p.cash + value(p.bank) + MATERIALS.reduce((n, m) => n + (p.mats[m] ?? 0) * MATCH.mats[m], 0) + p.gear * MATCH.gear + p.spent * FORT.worth;
   const cheap = value([...Array(LOOT.length).keys()].filter((k) => LOOT[k].rarity === 1 && LOOT[k].cash > 0)) / Math.max(1, LOOT.filter((k) => k.rarity === 1 && k.cash > 0).length); // (what an uncommon thing fetches: the yardstick, whatever scale prices are on)
@@ -64,18 +72,27 @@ export function match(seed: number, who: Who[], T: Target = { cash: WEALTH.cash,
     const p = ps.reduce((b, q) => (q.t < b.t ? q : b)), P0 = PEOPLE[p.who.skill], i = p.seat;
     if (p.t >= END) break;
     const r = Math.floor(p.t / ROUND), start = r * ROUND, bell = start + OPEN, shut = r === CLOCKS.rounds - 1 ? END : start + ROUND; // (after the last bell there is no preparation: nothing more can be sold or built)
-    if (p.t >= bell) { if (RAIDS.dusk && p.bank.length && p.t < shut) { p.t = Math.max(p.t, bell); if (sellAndBuild(p, r, start, shut, T)) return { winner: i, how: "rich", at: p.t, players: ps, worth: ps.map(worth) }; } p.t = start + ROUND + dice() * 6; continue; }
-    if (r > today) { today = r; taken.fill(0); const f = morning(rng, empty); stock.forEach((s, k) => { while (s.length < full[k] && f[k].length) s.push(f[k].splice(Math.floor(rng() * f[k].length), 1)[0]); }); }
+    if (p.t >= bell) { if (RAIDS.dusk && p.bank.length && p.t < shut) { p.t = Math.max(p.t, bell); if (sellAndBuild(p, r, start, shut, T)) return { winner: i, how: "rich", at: p.t, players: ps, worth: ps.map(worth), ahead }; } p.t = start + ROUND + dice() * 6; continue; }
+    if (r > today) { today = r; taken.fill(0); if (r === 2) { const w = ps.map(worth); ahead = w.indexOf(Math.max(...w)); } const f = morning(rng, empty); stock.forEach((s, k) => { while (s.length < full[k] && f[k].length) s.push(f[k].splice(Math.floor(rng() * f[k].length), 1)[0]); }); }
     const plan: Plan = p.who.plan === "bad start" ? "upgrade at once" : p.who.plan, left = bell - p.t;
     // ---- lying in wait for somebody coming home (it costs the time whether or not they come)
     if (plan === "robs people" && ps.length > 1 && r > 0 && left > 90 && dice() < 0.5) { p.hunt = p.t; p.hunting = p.t + RISK.wait; p.t += RISK.wait; continue; }
     // ---- (RB33) at night: is anything worth lifting on somebody's shelves? (Their dearest things are in the safe, as many as it holds.)
-    if (p.t - start > CLOCKS.day) { const on = ps.map((q) => (q === p || taken[q.seat] >= RAID.perNight ? [] : [...q.bank].sort((a, b) => cash(b) - cash(a)).slice(SAFE[q.lv]))); show.push(value(on.flat()));
-      const v = on.map((l, k) => [k, value(l.slice(0, RAID.perNight - taken[k]))]).sort((a, b) => b[1] - a[1])[0], trip = (2 * 45) / RUN, take = on[v[0]].slice(0, Math.min(RAID.perNight - taken[v[0]], POCKETS));
-      if (ps.length > 1 && left > trip + take.length * RAID.secs + MATCH.bank + 6 && v[1] > (plan === "raids at night" ? 40 : 1e9) && dice() < RAIDS.keen) {
-        const q = ps[v[0]]; p.raidTries++; p.t += trip + take.length * RAID.secs;
-        if (dice() < RAIDS.fail) { p.t += P0.down; continue; }
-        for (const k of take) q.bank.splice(q.bank.indexOf(k), 1); taken[q.seat] += take.length; p.lifted += take.length; p.liftedWorth += value(take); q.lostWorth += value(take); p.t += MATCH.bank; p.bank.push(...take); p.good++; continue; } }
+    if (p.t - start > CLOCKS.day && plan === "raids at night" && ps.length > 1) {
+      const locked = (q: P) => { const l = [...q.bank].sort((a, b) => cash(b) - cash(a)), out: number[] = []; for (let k = 0; k < RAIDS.safe[q.lv] && l.length; k++) out.push(l.splice(dice() < RAIDS.careful ? 0 : Math.floor(dice() * l.length), 1)[0]); return l; };
+      const free = POCKETS + (p.pack ? 2 : 0), haul = (l: number[], most: number) => { const small = l.filter(autoPocket).slice(0, free), big = l.find((k) => !autoPocket(k)); return [...small, ...(big === undefined ? [] : [big])].sort((a, b) => cash(b) - cash(a)).slice(0, most); };
+      const best = ps.filter((q) => q !== p && taken[q.seat] < RAID.perNight).map((q) => ({ q, take: haul(locked(q), RAID.perNight - taken[q.seat]), far: 14 + Math.hypot(YARD.forts[i].x - YARD.forts[q.seat].x, YARD.forts[i].z - YARD.forts[q.seat].z) })).sort((a, b) => value(b.take) / b.far - value(a.take) / a.far)[0];
+      const need = best ? (2 * best.far) / RUN + best.take.length * RAIDS.secs + MATCH.bank + 6 : 1e9; if (best) show.push(value(best.take));
+      if (best && best.take.length && left > need && value(best.take) > 40 && dice() < RAIDS.keen) {
+        const { q, take, far } = best, sec = q.sec, slip = () => dice() < RAIDS.caught[p.who.skill], from = p.t; let t = far / RUN, about = RAIDS.about, floored = false; const got: number[] = []; p.raidTries++;
+        if (sec & 1 && slip()) t += 7; // (thrown out, and in again)
+        if (sec & 2 && slip()) about = Math.min(1, about + RAIDS.bell);
+        if (sec & 4) t += slip() ? 4 : 0.5; if (sec & 8 && slip()) { t += 3; floored = true; }
+        if (!floored || dice() < 0.6) for (const k of take) { t += RAIDS.secs + 1; if (dice() < about * RAIDS.spoil * (RAIDS.secs / 5)) { t += RISK.beaten; break; } got.push(k); }
+        const heavy = got.find((k) => !autoPocket(k)); t += far / (RUN * (heavy === undefined ? 1 : CARRY[LOOT[heavy].carry].speed / (CARRY[LOOT[heavy].carry].noSprint ? 1.3 : 1)));
+        if (got.length && dice() < about * RAIDS.chase) { got.length = 0; t += RISK.beaten; } // (floored on the way home: it goes back)
+        p.t += t + MATCH.bank; p.raidSecs += p.t - from; if (p.t > bell) { got.length = 0; p.t = bell; }
+        for (const k of got) q.bank.splice(q.bank.indexOf(k), 1); taken[q.seat] += got.length; p.lifted += got.length; p.liftedWorth += value(got); if (got.length) p.raidWins++; q.lostWorth += value(got); q.robbedOf += value(got); p.bank.push(...got); if (got.length) p.good++; continue; } }
     const lack = partsShort(p.lv, p.mats) as Record<string, number>, building = plan !== "sell only" && p.lv < T.level, next = p.lv < 6 ? FORT.cost[p.lv] : Infinity;
     const has = (k: number) => MATERIALS.reduce((n, m) => n + (lack[m] ? stock[k].filter((x) => LOOT[x].salvage[m]).length : 0), 0);
     // ---- which shop: the best pickings for the walk, as far as anyone can guess from outside
@@ -111,10 +128,10 @@ export function match(seed: number, who: Who[], T: Target = { cash: WEALTH.cash,
     if (dice() < lose) { p.lostWorth += value(got); p.t = p.t + t + back * 0.5 + P0.down; continue; }
     if (home + MATCH.bank > bell) { p.lostWorth += value(got); p.t = bell; continue; } // (not banked at the bell is lost)
     p.t = home + MATCH.bank; p.good++; p.bank.push(...got); for (const k of got) p.shop[shops[pick]] = (p.shop[shops[pick]] ?? 0) + cash(k);
-    if (sellAndBuild(p, r, start, shut, T)) return { winner: i, how: "rich", at: p.t, players: ps, worth: ps.map(worth) };
-    const rich = ps.find((q) => won(q, T)); if (rich) return { winner: rich.seat, how: "rich", at: rich.t, players: ps, worth: ps.map(worth) };
+    if (sellAndBuild(p, r, start, shut, T)) return { winner: i, how: "rich", at: p.t, players: ps, worth: ps.map(worth), ahead };
+    const rich = ps.find((q) => won(q, T)); if (rich) return { winner: rich.seat, how: "rich", at: rich.t, players: ps, worth: ps.map(worth), ahead };
   }
-  const w = ps.map(worth); return { winner: w.indexOf(Math.max(...w)), how: "time", at: END, players: ps, worth: w };
+  const w = ps.map(worth); return { winner: w.indexOf(Math.max(...w)), how: "time", at: END, players: ps, worth: w, ahead };
 }
 /** At the square: scrap what the next level needs, sell the rest, then spend. Every counter takes time, and none of it happens once the clock says no. True: they have won. */
 function sellAndBuild(p: P, r: number, _start: number, shut: number, T: Target): boolean {
@@ -131,6 +148,8 @@ function sellAndBuild(p: P, r: number, _start: number, shut: number, T: Target):
   const money = payout(p.bank.map(cash), p.lv, p.bank.map((k) => LOOT[k].rarity)).total; p.cash += money; p.earned += money; p.perRound[r] += money; p.bank = [];
   if (won(p, T)) return true;
   const buy = (cost: number): boolean => { if (p.cash < cost || p.t + COUNTER > shut) return false; p.cash -= cost; p.gear += cost; p.t += COUNTER; return true; };
+  // (traps: once the fort is worth guarding, and never the last dollar)
+  if (RAIDS.guard) for (let n = 0; n < SNARES.length; n++) { const w = SNARES[[3, 0, 2, 1][n]], bit = 1 << [3, 0, 2, 1][n]; let have = 0; for (let b = 0; b < 4; b++) have += (p.sec >> b) & 1; if (have >= (RAIDS.guard === 1 ? 1 : RAIDS.room[p.lv]) || p.lv < 2) break; if (!(p.sec & bit) && p.cash > w.price * 2.5 && buy(w.price)) p.sec |= bit; }
   if (plan === "trolley" && !p.cart && p.lv >= 2 && buy(TROLLEY.price)) p.cart = true;
   if (!p.pack && plan !== "sell only" && plan !== "trolley" && (plan === "gear first" || p.lv >= 3) && buy(price("backpack"))) p.pack = true;
   if (plan !== "sell only" && !(plan === "gear first" && !p.pack)) for (;;) {
@@ -175,10 +194,15 @@ if (process.argv[1]?.endsWith("economy-lab.ts")) {
     console.log("\n(25% would be fair.)");
   }
   if (on("raids")) {
-    const usual = same(4, "usual"), row = (name: string, f: (s: number) => Who[], seatOf?: (s: number) => number) => { const rs = Array.from({ length: N }, (_, s) => match(s + 1, f(s))), rich = rs.filter((r) => r.how === "rich"), w = rich.map((r) => r.at), ps = rs.map((r, s) => (seatOf ? r.players[seatOf(s)] : r.players[0])); out([name, pct(rich.length, rs.length), `${mmss(med(w))} (R${round(med(w))})`, `${mmss(at(w, 0.1))} to ${mmss(at(w, 0.9))}`, seatOf ? pct(rs.filter((r, s) => r.winner === seatOf(s)).length, rs.length) : "-", mean(ps.map((p) => p.raidTries)).toFixed(1), mean(ps.map((p) => p.lifted)).toFixed(1), $(mean(ps.map((p) => p.liftedWorth)))]); };
-    head(["PENNY at night, and who plays", "Won by FILTHY RICH", "Typical win", "Eight in ten between", "The raider wins (25% is fair)", "Raids tried", "Things lifted", "Worth"]);
-    for (const dusk of [false, true]) { RAIDS.dusk = dusk; const n = dusk ? "shut" : "open"; row(`${n}: nobody raids`, usual); for (const fail of [0.6, 0.4, 0.2]) { RAIDS.fail = fail; row(`${n}: one raids, ${pct(fail, 1)} go wrong`, (s) => { const w = usual() as Who[]; w[s % 4] = { plan: "raids at night", skill: "usual" }; return w; }, (s) => s % 4); } RAIDS.fail = 0.4; row(`${n}: all four raid`, same(4, "usual", "raids at night")); }
-    RAIDS.dusk = false;
+    const was = structuredClone(RAIDS), NEW_SAFE = [0, 2, 2, 2, 3, 3, 4], NEW_ROOM = [0, 1, 1, 2, 2, 3, 3];
+    const row = (name: string, o: Partial<typeof RAIDS>, skill: Who["skill"] = "usual", raiders = 1) => { Object.assign(RAIDS, structuredClone(was), o); const seat = (s: number) => s % 4, rs = Array.from({ length: N }, (_, s) => match(s + 1, Array.from({ length: 4 }, (_, k) => ({ plan: k === seat(s) || raiders === 4 ? "raids at night" : "upgrade at once", skill: k === seat(s) ? skill : "usual" })) as Who[])), me = rs.map((r, s) => r.players[seat(s)]), oth = rs.flatMap((r, s) => r.players.filter((_, k) => k !== seat(s))), sum = (f: (p: P) => number, l = me) => l.reduce((n, p) => n + f(p), 0), w = rs.map((r) => r.at);
+      const mins = (p: P) => Object.values(p.mins).reduce((a, b) => a + b, 0), shopped = (p: P) => Object.values(p.shop).reduce((a, b) => a + b, 0);
+      out([name, sum((p) => p.raidTries) ? (sum((p) => p.raidTries) / rs.length).toFixed(1) : "0", pct(sum((p) => p.raidWins), sum((p) => p.raidTries)), $(sum((p) => p.liftedWorth) / Math.max(1, sum((p) => p.raidTries))), `${(sum((p) => p.raidSecs) / Math.max(1, sum((p) => p.raidTries))).toFixed(0)} s`, $(sum((p) => p.liftedWorth) / Math.max(0.01, sum((p) => p.raidSecs) / 60)), $(sum(shopped) / Math.max(0.01, sum(mins))), pct(rs.filter((r, s) => r.winner === seat(s)).length, rs.length), $(sum((p) => p.robbedOf, oth) / oth.length), mmss(med(w)), pct(rs.filter((r) => r.winner === r.ahead).length, rs.length)]); Object.assign(RAIDS, structuredClone(was)); };
+    head(["Who raids, and against what", "Raids tried", "Came home with something", "Worth a try", "A try takes", "Raiding, a minute", "Shops, a minute", "Raider wins (25% is even)", "Each owner loses", "Match", "Richest after 2 rounds wins"]);
+    row("nobody", { keen: 0 }); for (const [n, g] of [["no traps", 0], ["one trap each", 1], ["every trap they have room for", 2]] as const) for (const k of ["new", "usual", "good"] as const) row(`a ${k === "new" ? "new" : k === "usual" ? "usual" : "good"} raider, ${n}`, { guard: g }, k);
+    for (const secs of [5, 4, 3.5]) row(`${secs} s a lift, every trap`, { guard: 2, secs }); row("owners who guard it", { guard: 2, about: 0.7 }); row("owners who never look", { guard: 2, about: 0 }); row("owners who lock up any old thing", { guard: 2, careful: 0 });
+    for (const secs of [5, 4]) row(`the smaller safe and fewer traps, ${secs} s`, { guard: 2, safe: NEW_SAFE, room: NEW_ROOM, secs }); row("everybody raids, as it is", { guard: 2 }, "usual", 4); row("everybody raids, smaller safe, 4 s", { guard: 2, safe: NEW_SAFE, room: NEW_ROOM, secs: 4 }, "usual", 4);
+    console.log("\nOne raider against three who only shop, unless it says so. How often a trap catches somebody and how often an owner is about are guesses.");
   }
   if (on("shops")) {
     const four = run(same(4, "usual")), ps = every(four), sum = (f: (p: P) => Record<string, number>, k: string) => ps.reduce((n, p) => n + (f(p)[k] ?? 0), 0), all = shops.reduce((n, k) => n + sum((p) => p.shop, k), 0), open = Array.from({ length: 400 }, (_, s) => morning(makeRng(s ^ 0x5e1f), (S.vacancies as (a: unknown, r: () => number) => Set<(typeof SLOTS)[number]>)(SLOTS, makeRng(s ^ 0x395a))));

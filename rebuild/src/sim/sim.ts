@@ -1753,18 +1753,22 @@ export class Sim {
           if (last && this.tick - last < SNARE_FX.bellRest * SIM_HZ) this.rung[slot][p.slot] = this.tick; // (still here, or back too soon: she has said it once)
           else if (!m.crouching) { this.rung[slot][p.slot] = this.tick; this.events.push({ t: "snare", what: "bell", p: p.slot, from: slot, spilled: 0 }); }
         }
-        if (m.knockT > 0 || m.y > 0.4 || p.pushing || Math.abs(m.x - f.x) > 12 || Math.abs(m.z - f.z) > 12) continue;
+        if (m.knockT > 0 || m.y > 0.4 || Math.abs(m.x - f.x) > 12 || Math.abs(m.z - f.z) > 12) continue;
         const [u, v] = inFrame(f, m.x, m.z);
+        // (RB33.1) WHEELS are no way round it. The mat throws whoever is pushing a trolley and the trolley stays where it was; it can't shift a forklift. The glove takes a driver clean out of the seat.
+        // (Neither can be ducked or hopped with your hands on a handle: that is the price of the trolley.)
+        const cart = this.cartOf(p), off = () => { if (cart) { this.letGo(p); if (cart.fork) this.stepOff(p, cart); } };
         // THE MAT: only on your way IN (it would be a lift home for a thief on the way out)
-        if (mask & snareBit("mat") && this.tick >= rest.mat && m.grounded && m.vx * fr.fx + m.vz * fr.fz < -0.5 && onPatch(patchOf("mat", lv), u, v)) {
+        if (mask & snareBit("mat") && !cart?.fork && this.tick >= rest.mat && m.grounded && m.vx * fr.fx + m.vz * fr.fz < -0.5 && onPatch(patchOf("mat", lv), u, v)) {
           rest.mat = this.tick + Math.round(SNARE_FX.matRest * SIM_HZ);
-          this.unclaim(p); m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
+          off(); this.unclaim(p); m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
           m.vx = fr.fx * SNARE_FX.matOut; m.vz = fr.fz * SNARE_FX.matOut; m.vy = SNARE_FX.matUp; m.grounded = false; m.stumbleT = Math.max(m.stumbleT, SNARE_FX.matFlail);
           this.events.push({ t: "snare", what: "mat", p: p.slot, from: slot, spilled: 0 }); continue;
         }
         // THE GLOVE: at chest height, so anybody low goes under it
         if (mask & snareBit("glove") && this.tick >= rest.glove && !m.crouching && onPatch(patchOf("glove", lv), u, v)) {
           const had = p.pockets.length + Number(!!p.held);
+          if (m.immuneT > 0) continue; off();
           if (!this.knock(p, SNARE_FX.gloveDown, true)) continue;
           rest.glove = this.tick + Math.round(SNARE_FX.gloveRest * SIM_HZ);
           m.vx = fr.fx * SNARE_FX.gloveShove; m.vz = fr.fz * SNARE_FX.gloveShove;

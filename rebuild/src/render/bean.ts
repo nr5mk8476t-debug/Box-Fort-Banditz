@@ -149,7 +149,7 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   // arms (stubby sausages) and mitten hands
   for (const sx of [1, -1]) {
     const bone = sx > 0 ? B.armL : B.armR;
-    p.add(cap, trs(0.345 * sx, 0.86, 0, 0, 0, 0.1 * sx, 0.075, 0.26, 0.075), s.body, bone, T, 0.86);
+    p.add(cap, trs(0.345 * sx, 0.885, 0, 0, 0, 0.1 * sx, 0.075, 0.215, 0.075), s.body, bone, T, 0.86);
     p.add(ball, trs(0.37 * sx, 0.6, 0.01, 0, 0, 0, 0.092, 0.1, 0.092), s.teamBody ? 0xf4f1ea : s.gloves ?? s.skin, bone);
   }
   if (s.toolbelt) { p.add(cyl, trs(0, 0.62, 0, 0, 0, 0, 0.3, 0.1, 0.27), 0x6b4a2a, B.body); for (const sx of [1, -1]) { p.add(box, trs(0.27 * sx, 0.54, 0.06, 0, 0, 0, 0.1, 0.18, 0.16), 0x7d5630, B.body); p.add(box, trs(0.28 * sx, 0.68, 0.06, 0.2, 0, 0, 0.03, 0.2, 0.04), sx > 0 ? 0xc8351f : 0xb9c2ca, B.body); } }
