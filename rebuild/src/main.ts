@@ -1,3 +1,4 @@
+import { ARCH } from "./sim/archi.js";
 import {createBox} from "./box.js";
 import { SQUARE, MERCHANTS, merchant, padOf, type Trade } from "./sim/square.js";
 import { Merchants, VOICE } from "./merchants.js";
@@ -1834,7 +1835,7 @@ function wireUi() {
   $("pause").addEventListener("click", e => { if (e.target === $("pause")) resume(); });
   $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
   const copy = () => {
-    const link = `${location.origin}${location.pathname}?room=${roomCode}${SQUARE ? "&square=1" : ""}`; // (RB27.1: a friend must load the same city)
+    const link = `${location.origin}${location.pathname}?room=${roomCode}${SQUARE ? "&square=1" : ""}${ARCH ? `&arch=${ARCH}` : ""}`; // (RB27.1: a friend must load the same city)
     void navigator.clipboard?.writeText(link).then(() => { sfx.copied(); toast("Invite link copied. Send it to a friend!"); }, () => toast(`Room code: ${roomCode}`));
   };
   $("btn-copy").onclick = $("btn-pause-copy").onclick = copy;

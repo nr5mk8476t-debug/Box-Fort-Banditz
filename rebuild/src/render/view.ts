@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
-import { buildYard, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
+import { buildYard, setArt, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
 import { fortParts, FORT_MAX } from "../sim/forts.js";
 import type { Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
@@ -16,12 +16,13 @@ import { Hour, buildDome } from "./sky.js";
 import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
 import { SQUARE, PARKED } from "../sim/square.js";
 import { Tower } from "./tower.js";
+import { archArt } from "./archiart.js";
 import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway } from "./geo.js";
+import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut } from "./geo.js";
 import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
@@ -371,9 +372,12 @@ export class View {
     v.repaintSigns = () => { const again = paintSigns(specs).texture; signs.texture.source = again.source; signs.texture.needsUpdate = true; };
     v.look = new Look(grain, signs.texture, v.sun); v.sun.setLevel(v.quality);
     v.signRect = (p) => signs.rects.get(signKey({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622" })) ?? [0, 0, 0.01, 0.01];
+    // (RB29) the architect's sheet, only if anything on this map is made with it
+    const drawn = ALL_PARTS.some((p) => p.shape === "art") ? (await document.fonts.load("32px Bungee").catch(() => []), archArt()) : null;
+    if (drawn) { setArt((n) => drawn.at[n]); v.textureBytes += Math.round(2048 * 2560 * 4 * 1.33); }
     const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
-    const stat = [...yard.chunks, yard.signs, ...yard.roof, yard.far];
+    const stat = [...yard.chunks, yard.signs, ...yard.roof, yard.far, ...yard.art];
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
@@ -385,10 +389,11 @@ export class View {
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
     farMesh.name = "skyline";
+    if (drawn) { const mat = v.look.art(drawn.texture), all = new THREE.Group(); all.name = "architecture"; for (const g of yard.art) { const m = new THREE.Mesh(g, mat); m.name = "architecture"; all.add(m); } v.scene.add(all); }
     const arcade=PLACED.find(s=>s.plan.id==="bearly");
     if(arcade) v.claw=buildClaw(v.scene,arcade,v.look.material());
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
-    v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return [...y.chunks, y.signs, ...y.roof, y.far].map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
+    v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return [...y.chunks, y.signs, ...y.roof, y.far, ...y.art].map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
     stat.forEach(seal);
     // (RB27.1) the shops' insides come and go: stream.ts
     v.stream = new Streamer(yard.insides, mapGroup, v.look.material(), (room) => PLACED[room].plan.name, (meshes, near) => { for (const m of meshes) m.layers.enable(CAST_CITY); if (near < 26) v.sun.changed(); });
@@ -776,7 +781,7 @@ export class View {
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
       this.stream.update(this.renderer, c, this.touring); this.tower?.update(c, this.clip); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > 70 * 70); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
-      for (const m of this.map.children) { const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
+      for (const m of this.map.children) { const g0 = (m as THREE.Mesh).geometry; if (g0.userData.far) thinOut(g0, g0.boundingBox!.distanceToPoint(c)); const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;
       if(!g.boundingSphere)g.computeBoundingSphere();

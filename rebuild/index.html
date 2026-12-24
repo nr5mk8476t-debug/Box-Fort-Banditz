@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./tour.css">
 <script>
 const launch=new URL(location.href);
-if(launch.searchParams.get("benchmark")==="1")launch.search="?map=city&benchmark=1";
+if(launch.searchParams.get("benchmark")==="1"){ const kept=["square","stream","arch"].map(k=>[k,launch.searchParams.get(k)]).filter(([,v])=>v!==null); launch.search="?map=city&benchmark=1"; for(const [k,v] of kept)launch.searchParams.set(k,v); }
 if(!launch.searchParams.has("map"))launch.searchParams.set("map","city");
 if(launch.searchParams.has("tour")){
   for(const [k,v] of Object.entries({solo:1,map:"city",bots:0,rounds:0})) launch.searchParams.set(k,v);

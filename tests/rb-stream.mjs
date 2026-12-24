@@ -6,7 +6,7 @@ const BASE = process.env.BASE ?? "http://localhost:4183", PART = process.env.PAR
 const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
 const page = await (await b.newContext({ viewport: { width: 320, height: 180 } })).newPage(), bad = []; page.on("pageerror", (e) => bad.push(String(e)));
 let fails = 0; const ok = (yes, what, more = "") => { if (!yes) fails++; console.log(`${yes ? "ok  " : "FAIL"} ${what}${more ? "  (" + more + ")" : ""}`); };
-await page.goto(`${BASE}/?solo&test=1&map=city&square=${process.env.SQUARE ?? 1}&fort=6&clock=manual&bots=0&rounds=0&hour=10&name=B`);
+await page.goto(`${BASE}/?solo&test=1&map=city&square=${process.env.SQUARE ?? 1}&fort=6&clock=manual&bots=0&rounds=0&hour=10&name=B${process.env.ARCH ? "&arch=" + process.env.ARCH : ""}`);
 await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 160000 });
 const R = (f, a) => page.evaluate(f, a);
 await R(() => { const rb = window.__rb; window.go = (x, z) => rb.streamAt(x, z); window.state = (key) => rb.stream().zones.find((q) => q.key === key).state; window.new_ = () => { const n = rb.stream().log.length; return () => rb.stream().log.slice(n); }; });

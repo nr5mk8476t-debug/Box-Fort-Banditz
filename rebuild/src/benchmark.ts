@@ -11,7 +11,7 @@ const heap=()=>((performance as Performance & {memory?:{usedJSHeapSize:number}})
 const fmt=(n?:number|null)=>n==null?'—':n.toLocaleString('en-AU',{maximumFractionDigits:1})
 const $=(id:string)=>document.getElementById(id)!
 const target=60,TOTAL=stops.length*20
-const keep=()=>['square','stream'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
+const keep=()=>['square','stream','arch'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
 const go=(run:boolean)=>location.replace((run?'?map=city&benchmark=1':'?map=city')+keep())
 export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,audio:()=>boolean){
  const root=document.createElement('section')

@@ -7,6 +7,9 @@
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
+import { ARCH, RESTYLED, floorsFor, newTown, restyle } from "./archi.js";
+/** (RB29) what the restyled buildings got (for the tests and the report) */
+export const restyled: { cls: string; kind: string; fronts: number; shops: number; escapes: number; balconies: number; turrets: number }[] = [];
 /** what each ordinary building was dealt (for the tests and the report) */
 export const designs: { roof: number; front: number; extras: string[] }[] = [];
 import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, RIVET_AT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
@@ -58,6 +61,7 @@ const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A L
 const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
 
 export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: MapMeta; placed: PlacedShop[]; out: Out } {
+  newTown(); restyled.length = 0;
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
   const add = (...p: Part[]) => { parts.push(...p); };
   const sign = (...a: Parameters<typeof signPart>) => add(signPart(...a));
@@ -197,6 +201,10 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
 
   // ---------------------------------------------------------------- street lamps, trees, bins
   const lamp = (x: number, z: number) => {
+    if (ARCH && RESTYLED(x, z)) { // (RB29) the square's own lamp-post, simplified: a foot, a green post with brass on it, and a globe
+      add(P("cyl", x, 1.6, z, 0.16, 3.2, 0.16, "leafDark", { solid: true, color: 0x1a5445 })); add(P("hex", x, 0.2, z, 0.46, 0.4, 0.46, "leafDark", { color: 0x103d32 })); add(P("hex", x, 0.46, z, 0.34, 0.12, 0.34, "gold", { color: 0xd9a542, noInk: true })); add(P("hex", x, 2.9, z, 0.3, 0.12, 0.3, "gold", { color: 0xd9a542, noInk: true }));
+      add(P("ball", x, 3.42, z, 0.54, 0.56, 0.54, "glass", { glow: true, color: 0xffe2a0 })); add(P("hex", x, 3.78, z, 0.2, 0.16, 0.2, "gold", { color: 0xd9a542, noInk: true })); pools.push({ x, z, r: 4.6 }); return;
+    }
     add(P("cyl", x, 1.7, z, 0.16, 3.4, 0.16, "woodDark", { solid: true }));
     add(P("box", x, 3.5, z, 0.42, 0.46, 0.42, "glass", { glow: true, wonk: 0 }));
     pools.push({ x, z, r: 4.6 });
@@ -382,6 +390,9 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     // somewhere people live or work, dressed as its class: LOW worn (dark brick, tin, boarded fronts, few lights),
     // MID tidy (brick and render, awnings, chimneys), HIGH refined (pale stone, tall windows, a gold cornice)
     const cls = pl.cls, f = pl.floors;
+    // (RB29) a building in the new architecture is worked out in full the old way first, and all of that but its solid walls thrown away: the city's dice
+    // must fall the same, or restyling one building would change every one after it
+    const mark = parts.length, poolMark = pools.length, fresh = RESTYLED(pl.cx, pl.cz);
     // (the old game's mix of walls by tier: low = grimy brick, whitewash, tin, concrete, clapboard; mid = render, brick, clapboard, tile; high = stone)
     const mats: Mat[] = cls === "low" ? (pl.kind === "works" || pl.kind === "garage" ? ["tin", "concrete", "tin", "brickDark"] : ["brickDark", "brickDark", "whitewash", "concrete", "clapboard", "brick"]) : cls === "mid" ? ["render", "brick", "clapboard", "tiles", "whitewash", "render", "brick"] : ["stone", "stone", "stone", "concrete", "tiles"];
     const mat = mats[Math.floor(rng() * mats.length)], tint = 0.92 + rng() * 0.16;
@@ -475,6 +486,19 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     if (f >= 3 && rng() < 0.3) { const c = spot(body, 2.2); if (c) { for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) add(P("cyl", c[0] + dx, y0 + h + 0.9, c[1] + dz, 0.12, 1.2, 0.12, "woodDark", { noInk: true })); add(P("cyl", c[0], y0 + h + 2.4, c[1], 1.8, 1.9, 1.8, "wood")); add(P("cone", c[0], y0 + h + 3.6, c[1], 2.0, 0.6, 2.0, "roof")); } } // a water tank
     if (rng() < 0.35) { const c = spot(body, 1.2); if (c) { add(P("cyl", c[0], y0 + h + 1.6, c[1], 0.06, 2.6, 0.06, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.5, c[1], 1.0, 0.04, 0.04, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.1, c[1], 0.7, 0.04, 0.04, "black", { noInk: true })); } } // an aerial
     windows(body, f, 0, cls === "low" ? 0.16 : cls === "mid" ? 0.4 : 0.55, arcade ? "open" : cls === "low" || pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door", cls === "high", pl, shopSide);
+    if (fresh) {
+      const mine = parts.splice(mark), arc = pl.kind === "arcade"; pools.length = poolMark; const base = mine[0]; // (its solid walls: the first thing it added)
+      const F = floorsFor(cls, f); let seed = (Math.imul(Math.round(pl.cx * 10) + 7919, 2654435761) ^ Math.round(pl.cz * 10)) >>> 0; const dice = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // (its own dice, from where it stands)
+      const [cx, cz] = mid(body), walls = body.map((a, i) => { const b = body[(i + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; let nx = -ez / l, nz = ex / l; if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, next = neighbour(mx + nx * 0.7, mz + nz * 0.7, pl);
+        return { i, a, b, l, nx, nz, mx, mz, ry: Math.atan2(-ez, ex), face: Math.atan2(nx, nz), over: next ? (next.kind === "landmark" ? 99 : Math.max(2, (OPEN.has(next.kind) || next.kind === "shop" || !RESTYLED(next.cx, next.cz) ? next.floors : floorsFor(next.cls, next.floors)) + 1)) : 0, street: !next && !walledIn(mx + nx * 2.2, mz + nz * 2.2, pl), alley: [2, 3.2, 4.6, 6].some((d) => !!neighbour(mx + nx * d, mz + nz * d, pl)) }; }).filter((w) => w.l > 1 && w.over < F);
+      const got: Part[] = [], H = F * 3 + 0.4 - y0, did = restyle({ walls, body, floors: F, h: F * 3 + 0.4, cls, industrial: pl.kind === "works" || pl.kind === "garage", arcade: arc, rng: dice, add: (p) => got.push(p), prism, inset, pool: (x, z, r) => pools.push({ x, z, r }) });
+      restyled.push({ cls, kind: pl.kind, ...did });
+      if (arc) { add(...mine.filter((p) => p.y < 3.5)); pools.push({ x: cx, z: cz, r: 4 }); }
+      for (const p of mine) if (p.solid && p !== base && !(arc && p.y < 3.5)) add(p);
+      add({ ...base, y: y0 + H / 2, h: H, color: undefined, tint: 1, mat: "townBrick", hue: did.hue }); { const lid = inset(body, 0.22); if (lid.length >= 3) add(prism(lid, F * 3 + 0.4, 0.06, "roof", { flat: true })); }
+      add(...got);
+    }
   }
   // ---------------------------------------------------------------- CHINATOWN and LITTLE ITALY: a gateway at each end, and things strung across the street
   for (const side of [1, -1]) {
@@ -548,12 +572,12 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       add(P("box", (x0 + x1) / 2, y, (z0 + z1) / 2, alongX ? 0.03 : wide, 0.03, alongX ? wide : 0.03, "black", { noInk: true, wonk: 0 }));
       for (let q = 0; q < 4; q++) { const f2 = (q + 0.7) / 4.6, col = (["canvasWhite", "canvasRed", "island", "gold", "sofa"] as Mat[])[(q + (t > 0 ? 2 : 0)) % 5]; add(P("box", x0 + (x1 - x0) * f2, y - 0.36, z0 + (z1 - z0) * f2, alongX ? 0.03 : 0.5, 0.66, alongX ? 0.5 : 0.03, col, { noInk: true, wonk: 0 })); }
     }
-    { const [x, z] = at(ll * 0.18, -wide / 2 + 0.5); // the fire escape: two landings and a ladder between
+    const aged = RESTYLED(cx, cz); if (!aged) { const [x, z] = at(ll * 0.18, -wide / 2 + 0.5); // the fire escape: two landings and a ladder between
       for (const y of [3.1, 6.1]) { add(P("box", x, y, z, alongX ? 2.6 : 0.9, 0.08, alongX ? 0.9 : 2.6, "metal")); add(P("box", x + (alongX ? 0 : 0.42), y + 0.5, z + (alongX ? 0.42 : 0), alongX ? 2.6 : 0.05, 0.06, alongX ? 0.05 : 2.6, "metal", { noInk: true })); }
       add(P("box", x + (alongX ? 1.0 : 0), 4.6, z + (alongX ? 0 : 1.0), 0.07, 3.0, 0.07, "metal", { noInk: true })); add(P("box", x + (alongX ? 0.6 : 0), 4.6, z + (alongX ? 0 : 0.6), 0.07, 3.0, 0.07, "metal", { noInk: true }));
       for (let y = 3.4; y < 6; y += 0.4) add(P("box", x + (alongX ? 0.8 : 0), y, z + (alongX ? 0 : 0.8), alongX ? 0.4 : 0.05, 0.05, alongX ? 0.05 : 0.4, "metal", { noInk: true })); }
     { const [x, z] = at(-ll * 0.33, wide / 2 - 0.06), t2 = TAGS[(Math.abs(Math.round(cx * 3 + cz)) % TAGS.length)]; sign(x, 1.5, z, 0.6 + t2.length * 0.3, 0.8, alongX ? Math.PI : -Math.PI / 2, t2, "#7dff5a", "#1b1420"); }
-    for (const t of [-ll * 0.44, ll * 0.42]) { const [x, z] = at(t, wide / 2 - 0.12); add(P("cyl", x, 3, z, 0.14, 6, 0.14, "metal", { noInk: true })); add(P("box", x, 0.5, z - (alongX ? 0.1 : 0), 0.3, 0.3, 0.3, "metal")); }
+    for (const t of [-ll * 0.44, ll * 0.42]) { const [x, z] = at(t, wide / 2 - 0.12); const o = aged ? { color: 0x6a4438 } : {}; add(P("cyl", x, 3, z, 0.14, 6, 0.14, "metal", { noInk: true, ...o })); add(P("box", x, 0.5, z - (alongX ? 0.1 : 0), 0.3, 0.3, 0.3, "metal", o)); }
     { const [x, z] = at(ll * 0.38, -side * 0.6); add(P("cone", x, 0.35, z, 0.36, 0.7, 0.36, "canvasRed")); add(P("box", x, 0.03, z, 0.5, 0.06, 0.5, "canvasRed")); }
     // a chain-link fence half across it, the gate end left open
     { const [fx, fz] = at(-ll * 0.12, -wide / 2 + 0.1), [gx, gz] = at(-ll * 0.12, wide / 2 - 1.7); fence(fx, fz, gx, gz, 2.6); }

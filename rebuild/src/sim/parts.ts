@@ -10,13 +10,13 @@ export type Mat =
   | "canvasRed" | "canvasWhite" | "leaf" | "leafDark" | "trunk" | "rubber" | "sofa" | "gold" | "glass"
   | "black" | "white" | "peel" | "flagRed" | "sign"
   // the city (RB6): what buildings and open places are made of
-  | "paver" | "stone" | "clapboard" | "tiles" | "whitewash"
+  | /** (RB29) small Victorian brick */ "townBrick" | "paver" | "stone" | "clapboard" | "tiles" | "whitewash"
   | "brick" | "brickDark" | "render" | "concrete" | "tin" | "roof" | "tarmac" | "soil" | "sand" | "courtRed" | "kerb" | "window" | "door"
   // the grey-box shops
   | "wallLow" | "wallMid" | "wallHigh" | "floor" | "staffFloor" | "shelf" | "counter" | "bench" | "island" | "machine" | "seat" | "crate";
 
 export interface Part {
-  shape: "box" | "cyl" | "cone" | "ball" | "sign" | "prism" | /** (RB19.1) a six-sided cylinder: a tin, a bottle, a coil. A quarter of a `cyl`'s triangles. */ "hex";
+  shape: /** (RB29) a flat picture off the architect's sheet (render/archiart.ts): `art` names it, `ry` is the way it faces, `color` tints it, `glow` = its glass is lit after dark */ "art" | /** (RB29) a cheap ball, 64 triangles: shrubs, bin bags */ "blob" | "box" | "cyl" | "cone" | "ball" | "sign" | "prism" | /** (RB19.1) a six-sided cylinder: a tin, a bottle, a coil. A quarter of a `cyl`'s triangles. */ "hex";
   x: number; y: number; z: number; // centre
   w: number; h: number; d: number; // full sizes
   rx?: number; ry?: number; rz?: number;
@@ -43,6 +43,7 @@ export interface Part {
   poly?: [number, number][];
   /** drawn by the shader as a window (15 dark, 16 lit), a shopfront's glass (17), a door (18) or a striped awning (19); `data` = [its own random number, its style 0..7 / 8, how pale its frame is] */
   pat?: number; data?: [number, number, number];
+  art?: string;
   /** a sign's words, and its paint: board colour and letter colour */
   text?: string; board?: string; ink?: string;
 }
@@ -84,7 +85,8 @@ export function emitShop(placed: PlacedShop, out: Out) {
   const s = unturned(placed), mine = makeOut();
   buildShop(s, mine);
   const q = ((placed.turn ?? 0) * Math.PI) / 2;
-  const offset=out.parts.length;
+  // (counted on from the last shop's grates, NOT from how many pieces the city has: a player whose city is dressed differently must still agree which grate broke)
+  const offset=out.parts.reduce((m,p)=>Math.max(m,p.smash??0),9999)-9999;
   for (const p of mine.parts) {
     if(p.smash) p.smash+=offset;
     out.parts.push(swingPart(placed,p));

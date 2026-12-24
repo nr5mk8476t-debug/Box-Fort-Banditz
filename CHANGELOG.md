@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB29.0: THE ARCHITECTURE OF TRASHINGTON, a sample (2026-12-24; branch `claude/rb29-architecture` only, waiting for Blake's review)
+- `?arch=1`: the south avenue, its two junctions and a back alley in the clock tower's language: Victorian brick rows, cornices, balconies, fire escapes, corner
+  turrets, shopfronts with striped awnings, council notices. Low, middling and posh from one kit. Without it the city is unchanged.
+- The kit: `sim/archi.ts` and one painted sheet (`render/archiart.ts`). Nothing in it is solid. Far blocks leave off outlines under a pixel wide.
+- Peak triangles 636,162 against about 690,000 before; dressing the WHOLE city would be 732,734, 4.7% over budget, to be brought down before it spreads.
+- Fixed: break ids of shop grates depended on how the city was decorated; the stress test dropped switches from its link.
+- Direction, costs, tests, gaps, questions: `docs/rebuild/RB29-architecture.md`. Pictures: `screenshots/rb29/`.
+
 ## RB28: CENTRAL SQUARE 2.0, THE CLOCK TOWER (2026-12-23; branch `claude/rb28-clock-tower` only, not `main`)
 - One Victorian clock tower with four counters replaces the eight stalls: PENNY PINCHER buys, SCRAPPY STEVE scraps and sews the padded sling, DODGY DAVE is paid for
   forts, BIG BACKPACK BARRY sells gear. The square is 27.7% smaller. No price or recipe changed.

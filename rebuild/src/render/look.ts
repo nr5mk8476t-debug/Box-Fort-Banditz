@@ -108,7 +108,12 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 vec3 painted(vec3 base, float id, vec2 uv, vec3 w, float up) {
   vec3 c = base, soot = vec3(0.12, 0.09, 0.13);
   bool wall = up < 0.5;
-  if (id > 19.5) { // (RB28) brick pavers underfoot: long bricks laid in pairs, turned square to each other (a basket weave), each baked a different red
+  if (id > 20.5) { // (RB29) Victorian brick: small neat courses, most of a colour, the odd one burnt dark or pale, soot washed down from the top of each storey
+    float row = floor(uv.y / 0.1); vec2 q = vec2(uv.x / 0.3 + 0.5 * mod(row, 2.0), uv.y / 0.1), cell = floor(q), f = fract(q); float r = h21(cell + 3.1);
+    c *= 0.95 + 0.09 * r; c = mix(c, c * 0.66, step(0.95, r)); c = mix(c, c * 1.28, step(r, 0.045)); c *= 0.95 + 0.1 * vn(uv * 0.5);
+    c = mix(c, c * 0.72, 0.6 * max(step(f.x, 0.05), step(f.y, 0.13)));
+    c = mix(c, soot, 0.13 * smoothstep(0.6, 0.85, vn(vec2(uv.x * 1.3, uv.y * 0.16))));
+  } else if (id > 19.5) { // (RB28) brick pavers underfoot: long bricks laid in pairs, turned square to each other (a basket weave), each baked a different red
     vec2 g = w.xz / 0.44, tile = floor(g), f = fract(g); float turn = mod(tile.x + tile.y, 2.0); if (turn > 0.5) f = f.yx;
     float half_ = floor(f.y * 2.0), r = h21(tile * 2.0 + half_ + 0.37); vec2 e = vec2(f.x, fract(f.y * 2.0));
     c *= 0.86 + 0.24 * r; c = mix(c, vec3(0.42, 0.2, 0.17), 0.5 * step(0.9, r)); c = mix(c, vec3(0.86, 0.5, 0.34), 0.35 * step(r, 0.12));
@@ -268,7 +273,13 @@ void main() {
   float ndl = dot(n, uSun);
   vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
 #ifdef SIGN
+#ifdef ART
+  { // (RB29) the architect's sheet: nothing there, lamplight, or paint (see archiart.ts)
+    vec4 t = texture2D(uSign, vUv); if (t.a < 0.33) discard;
+    base *= t.rgb; glow *= (1.0 - smoothstep(0.68, 0.84, t.a)) * mix(0.2, 0.62, uNight); } // (barely lit by day, warm after dark)
+#else
   base *= texture2D(uSign, vUv).rgb;
+#endif
 #else
   // which painted surface (see above), fading to the plain colour far away so fine lines don't shimmer
   if (vCol.a > 0.75 && vCol.a < 0.995 && vInk < 0.5) {
@@ -380,6 +391,9 @@ export class Look {
   sheet(texture: THREE.Texture): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, ...this.sun.uniforms, ...this.fog, uTeam: { value: new THREE.Color(1, 1, 1) }, uSign: { value: texture } }, vertexShader: VERT, fragmentShader: FRAG, fog: true, defines: { SIGN: 1 } });
   }
+
+  /** (RB29) the architect's sheet: a picture you can see through in places */
+  art(texture: THREE.Texture): THREE.ShaderMaterial { const m = this.sheet(texture); m.defines = { SIGN: 1, ART: 1 }; return m; }
 
   /** Day or night: the workshop's light colours, and the game's sky and fog. */
   private hazeK = 1; private fogBase = { near: 50, far: 170 };

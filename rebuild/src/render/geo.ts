@@ -20,8 +20,14 @@ export function inkLast(g: THREE.BufferGeometry): THREE.BufferGeometry {
   { let b = 0; for (let i = 0; i < n; i++) if (ink.getX(i) < 0.5) b++; g.userData.body = b; }
   return g;
 }
+/** the corners from `a` up to `b` of a mesh, as a mesh of their own */
+export function cutOut(g: THREE.BufferGeometry, a: number, b: number): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry(); for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute; out.setAttribute(name, new THREE.BufferAttribute(A.array.slice(a * A.itemSize, b * A.itemSize), A.itemSize, A.normalized)); } return out;
+}
 /** leave the outline off a mesh made with `inkLast`, or put it back */
 export const farAway = (g: THREE.BufferGeometry, far: boolean) => { if (g.userData.body) g.setDrawRange(0, far ? g.userData.body : Infinity); };
+/** (RB29) a block of the city from `d` metres off: past 58 m a thin outline is under a pixel wide at 1080p, past 100 m so are the heavy ones and the trims */
+export const thinOut = (g: THREE.BufferGeometry, d: number) => g.setDrawRange(0, d > 100 ? g.userData.far : d > 58 ? g.userData.body : Infinity);
 export interface AddOpts {
   color: THREE.Color;
   /** 1 = painted, 0.5 = takes the player's colour, 0 = glows at night */

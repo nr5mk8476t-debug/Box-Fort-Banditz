@@ -1,0 +1,17 @@
+// RB29: the sample streets of the new architecture, before and after, and what each view costs.
+// Usage: node tests/rb-arch-shots.mjs <dir>   ARCH=1|0|all  HOUR=10  ONLY=low,mid  SCALE=1  TAG=-x
+import { chromium } from "playwright"; import { mkdirSync, writeFileSync } from "node:fs"; import { join } from "node:path";
+const OUT = process.argv[2] ?? "arch", BASE = process.env.BASE ?? "http://localhost:4183", HOUR = Number(process.env.HOUR ?? 10), ONLY = process.env.ONLY?.split(","), TAG = process.env.TAG ?? "", ARCH = process.env.ARCH ?? "1"; mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+const page = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Number(process.env.SCALE ?? 1) })).newPage(), bad = [], costs = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error" || /architect/.test(m.text())) bad.push(m.text().slice(0, 300)); });
+await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&rounds=0&fort=2&hour=${HOUR}&night=${HOUR > 20 || HOUR < 5 ? 1 : 0}&name=Blake${ARCH === "0" ? "" : "&arch=" + ARCH}`);
+await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 140000 }); await page.addStyleTag({ content: "#hud,#perf,#banner,#label,#clock,#toasts,#tnn{display:none!important}" });
+const done = async (n) => { await page.screenshot({ path: join(OUT, n + TAG + ".png"), timeout: 120000 }); costs.push({ view: n + TAG, ...(await page.evaluate(() => { const p = window.__rb.perf(), h = window.__rb.held(); return { draws: p.draws, triangles: p.triangles, cardMB: Math.round((h.buffers + h.pictures + h.surfaces) / 1048576), heapMB: Math.round(performance.memory.usedJSHeapSize / 1048576) }; })) }); };
+const cam = async (n, c) => { if (ONLY && !ONLY.includes(n)) return; await page.evaluate((c) => { window.__rb.spectate(c); window.__rb.advance(6); }, c); await done(n); };
+const eyes = async (n, x, z, yaw, pitch = 0) => { if (ONLY && !ONLY.includes(n)) return; await page.evaluate(([x, z, yaw, pitch]) => { const r = window.__rb; r.spectate(null); r.place(r.slot(), x, z, 0); r.look(yaw, pitch); r.drive({ yaw, pitch }); r.advance(8); }, [x, z, yaw, pitch]); await done(n); };
+const P = Math.PI;
+// [x, y, z, looking at x, y, z, fov]: y is up, south is -z
+await cam("square", [16, 5, -34, 0, 9, 0, 66]); await cam("low", [-3, 1.8, -67.5, 34, 3.6, -61, 72]); await cam("mid", [3.6, 1.8, -82, -8, 4.4, -104, 72]); await cam("high", [-6, 1.9, -124.5, -36, 5.6, -136, 76]); await cam("corner", [1, 1.8, -70, 13, 4.2, -82, 74]);
+await cam("flats", [4.5, 1.7, -96, -9, 6.5, -92, 78]); await cam("alley", [98, 1.7, -120.5, 98, 2.7, -106, 76]); await cam("ironwork", [6.5, 4.6, -73, 17, 6.2, -64, 62]); await cam("street", [4.5, 2, -85, -3, 5, -118, 74]); await cam("aerial", [46, 42, -48, -8, 0, -100, 58]);
+await eyes("walk", 6.2, -74.5, P, 0.1); await eyes("walk-low", 9, -68, P / 2, 0.12); await cam("junction", [-9, 2, -68, 10, 5, -84, 80]); await cam("posh-front", [-20, 1.7, -126.5, -20, 4.6, -134, 80]);
+console.table(costs); writeFileSync(join(OUT, `costs${TAG}.json`), JSON.stringify(costs, null, 1)); console.log(bad.length ? "ERRORS " + [...new Set(bad)].slice(0, 5).join("\n") : "no errors"); await b.close();

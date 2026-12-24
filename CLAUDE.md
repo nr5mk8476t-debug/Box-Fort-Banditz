@@ -521,6 +521,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     `rb-square-shots.mjs`, `rb-square-bench.mjs` (twelve situations; `PART=1|6`), `rb-square-walk.mjs` (a silent clip). THE BUDGET: RIVET's stop in the stress test is 696k
     of 700k triangles; `inkLast` / `farAway` (`geo.ts`) and `beanSpeck` leave off outlines under a pixel. `knock()` in `net/rtc.ts` retries a join. A flower or knob is a `bud` (20 triangles), not a ball.
 
+- **RB29 (sample done, on `claude/rb29-architecture`, NOT merged; DON'T SPREAD IT until Blake approves the look): THE ARCHITECTURE.** Read
+  `docs/rebuild/RB29-architecture.md` first (his brief in short, the kit, costs, proposals for the real shops' outsides and landmarks, questions).
+  - `?arch=1` (`BFB_ARCH=1`) = the sample streets (`RESTYLED` in `sim/archi.ts`), `all` = the whole city, for measuring. `restyle()` dresses a building: a long
+    wall is a ROW of `house()`s; `corner()` = turrets; `alley` walls are backs. What changes the outline is real; what you see face on is a picture on
+    `render/archiart.ts`'s sheet (part shape `art`; name + `+` = lamplit). NOTHING in it may be solid (`test/archi.test.ts`).
+  - Shape `blob` = a cheap ball. `thinOut` (`geo.ts`): blocks leave off thin outlines past 58 m, heavy ones and trims past 100 m, only with the look on.
+  - The whole city is 733k of 700k triangles in the stress test: bring it down before rolling out. Ids sent between players must never depend on decoration.
+  - `node tests/rb-arch-shots.mjs <dir>` (`ARCH=0|1|all`, `HOUR=`, `ONLY=`, `SCALE=`); `node tests/rb-stress.mjs <out.json> "&arch=1"`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
