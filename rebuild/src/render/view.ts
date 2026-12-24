@@ -1,6 +1,8 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { Batch, layEnd } from "./batch.js";
+import { Sight, roomsOf } from "./sight.js";
 import { bowlArt } from "./bowlArt.js";
 import { rollable } from "../sim/stockroll.js";
 import { RARITY } from "../sim/rarity.js";
@@ -22,7 +24,7 @@ import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
 import { Hands } from "./hands.js";
-import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut } from "./geo.js";
+import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut, LINE_GONE } from "./geo.js";
 import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
@@ -205,10 +207,22 @@ export class View {
   }
 
   /** (RB28) only the cars you could see, or whose shadow you could: called once the frame's camera is settled */
-  private readonly ball = new THREE.Sphere(new THREE.Vector3(), 9);
+  private readonly ball = new THREE.Sphere(new THREE.Vector3(), 9); private readonly thing = new THREE.Sphere(new THREE.Vector3(), 2.6);
+  /** (RB29.2) a whole shop that draws itself: [could any of it be seen from here, could its inside?] */
+  shopSeen(id: string): [boolean, boolean] {
+    const S = this.sight, i = PLACED.findIndex((s) => s.plan.id === id); if (!S || i < 0 || !this.roofs.visible) return [true, true];
+    const p = PLACED[i], [ax, az] = toWorld(p, 0, 0), [bx, bz] = toWorld(p, p.plan.W, p.plan.D), x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = rz(Math.max(az, bz)), z1 = rz(Math.min(az, bz)); this.plot.min.set(x0 - 1.5, 0, z0 - 1.5); this.plot.max.set(x1 + 1.5, 12, z1 + 1.5);
+    const on = S.box(this.plot); return [on, on && S.into(i, x0, x1, z0, z1)];
+  }
+  /** (RB29.2) what the buildings hide from here (null: the old yard) */
+  sight: Sight | null = null;
+  private cardboard?: THREE.InstancedMesh; private street!: Batch; private roofing!: Batch; private fronts: Batch | null = null; private readonly plot = new THREE.Box3();
+  /** something that moves: near enough for its shadow to matter, or in sight */
+  private seen(x: number, z: number) { const c = this.camera.position; return !this.sight || !this.roofs.visible || this.sight.peek(x, z) && ((x - c.x) ** 2 + (z - c.z) ** 2 < 36 * 36 || this.sight.spot(x, z)); }
+  private readonly parkView = { intersectsSphere: (s: THREE.Sphere) => this.clip.intersectsSphere(s) && (!this.sight || this.sight.spot(s.center.x, s.center.z)) };
   private cullCars() {
     for (const m of this.cars) { let k = 0; const a = m.instanceMatrix.array as Float32Array, col = m.instanceColor?.array as Float32Array | undefined;
-      for (let i = 0; i < m.count; i++) { this.ball.center.set(a[i * 16 + 12], 1, a[i * 16 + 14]); if (!this.clip.intersectsSphere(this.ball)) continue; if (k !== i) { a.copyWithin(k * 16, i * 16, i * 16 + 16); col?.copyWithin(k * 3, i * 3, i * 3 + 3); } k++; }
+      for (let i = 0; i < m.count; i++) { this.ball.center.set(a[i * 16 + 12], 1, a[i * 16 + 14]); if (!this.clip.intersectsSphere(this.ball) || !this.seen(this.ball.center.x, this.ball.center.z)) continue; if (k !== i) { a.copyWithin(k * 16, i * 16, i * 16 + 16); col?.copyWithin(k * 3, i * 3, i * 3 + 3); } k++; }
       m.count = k; m.visible = k > 0; }
   }
   /** the police cars (RB16): the same car three times over: lights off, the red lit, the blue lit */
@@ -377,28 +391,33 @@ export class View {
     if (drawn) { setArt((n) => drawn.at[n]); v.textureBytes += Math.round(2048 * 2560 * 4 * 1.33); }
     const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
-    const stat = [...yard.chunks, yard.signs, ...yard.roof, yard.far, ...yard.art];
+    // (RB29.2) the streets, the roofs and the painted fronts: one draw each (batch.ts). Shop windows' own meshes stay as they were
+    const lay = (y: typeof yard) => { const loose = y.chunks.filter((_, i) => y.reach[i]), street = layEnd(y.chunks.filter((_, i) => !y.reach[i])), roof = layEnd(y.roof), art = y.art.length ? layEnd(y.art) : null; return { loose, street, roof, art, list: [...loose, street.geo, y.signs, roof.geo, y.far, ...(art ? [art.geo] : [])] }; };
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
+    const laid = lay(yard), stat = laid.list;
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
     mapGroup.name = "map";
-    yard.chunks.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach[i]; mapGroup.add(m); });
+    laid.loose.forEach((g, i) => { const m = new THREE.Mesh(g, v.look.material()); m.userData.reach = yard.reach.filter(Boolean)[i]; mapGroup.add(m); });
+    v.street = new Batch(laid.street.geo, laid.street.pieces, v.look.material("#FFFFFF"), "streets"); v.roofing = new Batch(laid.roof.geo, laid.roof.pieces, v.look.material("#FFFFFF"), "roofs"); // (the same paint under another name: a material that is used both ways would be set up afresh each time)
+    v.scene.add(v.street);
     const signMesh = new THREE.Mesh(yard.signs, v.look.material("#ffffff", true));
     v.signMesh = signMesh;
-    v.roofs = new THREE.Group(); for (const g of yard.roof) v.roofs.add(new THREE.Mesh(g, v.look.material()));
+    v.roofs = new THREE.Group(); v.roofs.add(v.roofing);
     v.roofs.name = "roofs";
     const farMesh = new THREE.Mesh(yard.far, v.look.material());
     farMesh.name = "skyline";
-    if (drawn) { const mat = v.look.art(drawn.texture), all = new THREE.Group(); all.name = "architecture"; for (const g of yard.art) { const m = new THREE.Mesh(g, mat); m.name = "architecture"; all.add(m); } v.scene.add(all); }
+    if (drawn) { const mat = v.look.art(drawn.texture), all = new Batch(laid.art!.geo, laid.art!.pieces, mat, "architecture"); v.fronts = all; v.scene.add(all); }
     const arcade=PLACED.find(s=>s.plan.id==="bearly");
     if(arcade) v.claw=buildClaw(v.scene,arcade,v.look.material());
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
-    v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return [...y.chunks, y.signs, ...y.roof, y.far, ...y.art].map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
+    if (MAP === "city") { v.sight = new Sight(ALL_PARTS, YARD.half + 12, [...YARD.forts.map((f): [number, number, number, number] => [f.x, f.z, 16, 16]), [0, 0, 9, 30]]); v.sight.setRooms(roomsOf(PLACED)); v.sight.enabled = !/[?&]sight=0/.test(location.search); }
+    v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return lay(y).list.map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
     stat.forEach(seal);
     // (RB27.1) the shops' insides come and go: stream.ts
     v.stream = new Streamer(yard.insides, mapGroup, v.look.material(), (room) => PLACED[room].plan.name, (meshes, near) => { for (const m of meshes) m.layers.enable(CAST_CITY); if (near < 26) v.sun.changed(); });
     v.stream.enabled = v.streaming;
-    for (const m of [...mapGroup.children, ...v.roofs.children]) m.layers.enable(CAST_CITY);
+    for (const m of [...mapGroup.children, v.street, v.roofing]) m.layers.enable(CAST_CITY);
     const alley=PLACED.find(s=>s.plan.id==="bowl");
     if(alley) {
       await document.fonts.load("32px Bungee").catch(()=>[]);
@@ -412,7 +431,7 @@ export class View {
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
     YARD.forts.forEach((f, i) => forts.setMatrixAt(i, v.m4.makeTranslation(f.x, 0, rz(f.z))));
-    forts.frustumCulled = false; forts.layers.enable(CAST_CITY);
+    forts.frustumCulled = false; forts.layers.enable(CAST_CITY); v.cardboard = forts;
     v.scene.add(forts);
 
     // ---- your hands: one mesh riding on the camera (sleeves in your colour: the material is set when you're seated)
@@ -674,15 +693,20 @@ export class View {
     tiny.dispose(); this.warmed = true;
   }
   private readonly cast: THREE.Object3D[] = [];
+  /** (RB29.2) which pieces of the streets, roofs and painted fronts are in this picture */
+  private batches(c: THREE.Vector3) {
+    const far = (this.scene.fog as THREE.Fog).far + 12, S = this.sight, seen = (b: THREE.Box3) => this.clip.intersectsBox(b) && (!S || S.box(b));
+    this.street.pick(c, far, seen); this.roofing.pick(c, Infinity, seen); this.fronts?.pick(c, Infinity, seen);
+  }
   private shadows(dt: number) {
     const list = this.cast; list.length = 0;
     for (const m of this.map.children) list.push(m);
-    list.push(this.roofs); if (this.tower?.root.visible) for (const m of this.tower.cast) if (m.visible || (m as THREE.InstancedMesh).isInstancedMesh) list.push(m);
+    list.push(this.street, this.roofs, this.roofing); if (this.tower?.root.visible) for (const m of this.tower.cast) if (m.visible || (m as THREE.InstancedMesh).isInstancedMesh) list.push(m);
     for (const m of this.fortMesh) if (m) list.push(m);
     if (this.propMesh?.visible) list.push(this.propMesh);
     // (a shop's inside only shades itself, by its own windows: from further off nothing of it reaches the street)
     const c = this.camera.position;
-    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs ? this.roofs.visible : !(o.userData.reach || o.userData.inside) || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55), (on) => { if (on) this.tower?.everything(); else this.tower?.update(c, this.clip); });
+    this.sun.update(this.renderer, this.scene, c, this.hourNow.dir, dt, list, (o) => o === this.roofs || o === this.roofing ? this.roofs.visible : o === this.street ? true : !(o.userData.reach || o.userData.inside) || (((o as THREE.Mesh).geometry.boundingSphere!.center.x - c.x) ** 2 + ((o as THREE.Mesh).geometry.boundingSphere!.center.z - c.z) ** 2 < 55 * 55), (on) => { if (on) { this.tower?.everything(); for (const b of [this.street, this.roofing]) b.pick(c, c.y > 30 ? 400 : 170, () => true); } else { this.tower?.update(c, this.parkView); this.batches(c); } });
   }
   setNight(on: boolean, dusk = false) {
     if (this.sunlit) {
@@ -780,12 +804,13 @@ export class View {
     this.camera.updateMatrixWorld();
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c, this.clip); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > 70 * 70); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
-      for (const m of this.map.children) { const g0 = (m as THREE.Mesh).geometry; if (g0.userData.far) thinOut(g0, g0.boundingBox!.distanceToPoint(c)); const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!m.userData.inside?.loft || this.roofs.visible); } }
+      this.sight?.look(c, this.roofs.visible); const S = this.sight; this.batches(c); if (S) { { let n = 0; for (const f of YARD.forts) { this.plot.min.set(f.x - 8, 0, rz(f.z) - 8); this.plot.max.set(f.x + 8, 8, rz(f.z) + 8); if (this.clip.intersectsBox(this.plot) && S.box(this.plot)) this.cardboard!.setMatrixAt(n++, this.m4.makeTranslation(f.x, 0, rz(f.z))); } this.cardboard!.count = n; this.cardboard!.visible = n > 0; this.cardboard!.instanceMatrix.needsUpdate = true; } [this.fortMesh, this.fortSigns].forEach((l) => l.forEach((m, i) => { if (m) { const f = YARD.forts[i]; m.visible = S.box(this.plot.min.set(f.x - 15, 0, rz(f.z) - 15) && this.plot.max.set(f.x + 15, 16, rz(f.z) + 15) && this.plot); } })); }
+      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c, this.parkView); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > LINE_GONE * LINE_GONE); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
+      for (const m of this.map.children) { const g0 = (m as THREE.Mesh).geometry; if (g0.userData.far) thinOut(g0, g0.boundingBox!.distanceToPoint(c)); const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!S || S.box(g0.boundingBox!) && (!m.userData.inside || !this.roofs.visible || S.into(m.userData.inside.room, g0.boundingBox!.min.x, g0.boundingBox!.max.x, g0.boundingBox!.min.z, g0.boundingBox!.max.z))) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;
       if(!g.boundingSphere)g.computeBoundingSphere();
-      this.bowling.visible=g.boundingSphere!.center.distanceToSquared(this.camera.position)<110*110;
+      this.bowling.visible=g.boundingSphere!.center.distanceToSquared(this.camera.position)<110*110&&this.shopSeen("bowl")[0];
     }
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
     const meP = players.find((p) => p.me);
@@ -813,7 +838,7 @@ export class View {
       // (RB26.1) your own body isn't in your view, but its shadow is on the ground in front of you
       const ghost = !show && this.sunlit && this.sun.uniforms.uShadowOn.value > 0;
       if (show) c.mesh.layers.enable(0); else c.mesh.layers.disable(0);
-      c.mesh.visible = show || ghost;
+      c.mesh.visible = (show || ghost) && this.seen(p.x, rz(p.z));
       if (!show && !ghost) return;
       c.mesh.position.set(p.x, p.y + this.ground(p.x, p.z), rz(p.z));
       c.mesh.rotation.y = ryaw(p.yaw);
@@ -838,6 +863,8 @@ export class View {
       // (RB7: things further off than this aren't drawn: a shop's stock can't be seen from across the city)
       // (RB14: from high up too, unless the roofs are off for a plan picture: the roofs hide the stock anyway. That was 220 thousand triangles over the roundabout.)
       if (!it.inMyHands && (this.camera.position.y < 45 || this.roofs.visible) && (it.x-this.camera.position.x)**2 + (rz(it.z)-this.camera.position.z)**2 > LOOT_REACH**2) continue;
+      if (!it.inMyHands && !this.seen(it.x, rz(it.z))) continue;
+      if (!it.inMyHands && this.sight?.enabled) { const b = this.thing, c = this.camera.position; b.center.set(it.x, it.y + 0.8, rz(it.z)); if (b.center.distanceToSquared(c) > 64 && !this.clip.intersectsSphere(b)) continue; } // (RB29.2: nor what is behind you; near things stay, for their shadows)
       let l = this.loot[it.kind];
       const k = LOOT[it.kind], src = this.lootSrc[it.kind];
       if (!l && src) { l = this.loot[it.kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + k.id), n: 0 }; this.scene.add(l.mesh); }

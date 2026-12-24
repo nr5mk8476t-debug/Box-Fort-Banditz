@@ -1,0 +1,20 @@
+| Situation | Mean step | 99th | Worst | Of 16.7 ms | Snapshot |
+|---|---|---|---|---|---|
+| four strolling round the square | 75 µs | 164 µs | 0.9 ms | 0.4% | 322 bytes |
+| four in four shops | 128 µs | 567 µs | 8.1 ms | 0.8% | 322 bytes |
+| ... and wanted, three stars each | 102 µs | 251 µs | 1.1 ms | 0.6% | 322 bytes |
+| ... and 40 things flying | 112 µs | 348 µs | 1.4 ms | 0.7% | 1202 bytes |
+| ... and 120 things flying | 178 µs | 400 µs | 1.3 ms | 1.1% | 1928 bytes |
+
+| Part (µs a step) | four strolling round the square | four in four shops | ... and wanted, three stars each | ... and 40 things flying | ... and 120 things flying |
+|---|---|---|---|---|---|
+| pedestrians braking the cars | 55 | 65 | 54 | 51 | 68 |
+| cars hitting players | 2 | 4 | 2 | 2 | 3 |
+| staff | 1 | 18 | 7 | 5 | 6 |
+| police | 1 | 3 | 13 | 10 | 10 |
+| police cars | 0 | 0 | 3 | 1 | 1 |
+| loose things | 0 | 0 | 0 | 24 | 67 |
+| slides into pedestrians | 0 | 0 | 0 | 0 | 0 |
+| traps | 0 | 0 | 0 | 0 | 0 |
+| trolleys | 0 | 0 | 0 | 0 | 0 |
+| the forklift | 2 | 2 | 1 | 2 | 2 |

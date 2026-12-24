@@ -1,3 +1,4 @@
+import * as THREE from "three"
 import { summary,type Sample } from './stats.js'
 import { stops } from './route.js'
 import { settings } from './settings.js'
@@ -11,7 +12,7 @@ const heap=()=>((performance as Performance & {memory?:{usedJSHeapSize:number}})
 const fmt=(n?:number|null)=>n==null?'—':n.toLocaleString('en-AU',{maximumFractionDigits:1})
 const $=(id:string)=>document.getElementById(id)!
 const target=60,TOTAL=stops.length*20
-const keep=()=>['square','stream','arch'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
+const keep=()=>['square','stream','arch','future'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
 const go=(run:boolean)=>location.replace((run?'?map=city&benchmark=1':'?map=city')+keep())
 export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,audio:()=>boolean){
  const root=document.createElement('section')
@@ -57,6 +58,17 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  const card=()=>(view.held.buffers+view.held.pictures+view.held.surfaces)/1048576
  const loads=()=>view.stream.log.filter(e=>epoch&&e.at>=epoch)
  const tidy=(e:ReturnType<typeof loads>[number])=>({shop:e.shop,triangles:e.triangles,workMs:e.ms,worstFrameMs:e.worst,frames:e.frames,metresToSpare:e.spare,putThere:e.jump})
+ /** (RB29.2) the worst moment: where the camera was and what was in the picture, so it can be looked into afterwards */
+ let most:{stage:number;triangles:number;calls:number;eye:number[];parts:[string,number,number][]}={stage:0,triangles:0,calls:0,eye:[],parts:[]}
+ function census(stage:number,triangles:number,calls:number){
+  const c=view.camera,f=new THREE.Vector3();c.getWorldDirection(f)
+  const by=new Map<string,[number,number]>(),fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))
+  view.scene.traverseVisible(o=>{const m=o as THREE.InstancedMesh;if(!m.isMesh||!m.layers.test(c.layers))return
+   if(m.frustumCulled&&!m.isInstancedMesh){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();if(!fr.intersectsObject(m))return}
+   const g=m.geometry,k=(m.name||((m as any).isSkinnedMesh?'bean':m.parent?.name||'?')).replace(/:.*/,''),e=by.get(k)??[0,0]
+   e[0]+=Math.round(Math.min(g.drawRange.count,g.index?g.index.count:g.getAttribute('position').count)/3)*(m.isInstancedMesh?m.count:1);e[1]++;by.set(k,e)})
+  return{stage,triangles,calls,eye:[c.position.x,c.position.y,-c.position.z,c.position.x+f.x*20,c.position.y+f.y*20,-c.position.z-f.z*20,c.fov].map(v=>+v.toFixed(2)),parts:[...by].map(([k,v])=>[k,...v] as [string,number,number]).sort((a,b)=>b[1]-a[1]).slice(0,26)}
+ }
  const timings={host:0,ticks:0,physics:0,npc:0}
  function poll(){
   if(!ext)return
@@ -106,6 +118,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   if(query)gl.endQuery(ext.TIME_ELAPSED_EXT)
   if(epoch){
    const info=renderer.info
+   if(info.render.triangles>most.triangles+4000)most=census(n,info.render.triangles,info.render.calls)
    pending={ms:0,heap:rows[n].length%60===0?heap():null,card:rows[n].length%60===0?card():null,stream:view.stream.frameMs,calls:info.render.calls,triangles:info.render.triangles,geometry:info.memory.geometries,textures:info.memory.textures,
     programs:info.programs?.length??null,meshes:rows[n].length%60===0?view.perf().meshes:null,submit:now-drawAt,cpu:now-cpuStart,gpu:null,...timings}
    if(query)waiting.push({q:query,row:pending})
@@ -135,7 +148,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   const spike=stages.find(s=>s.stats?.worstMs===overall?.worstMs)
   const {fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume}=settings
   const config={graphics:["Performance","Balanced","High"][settings.graphics],dayCycle:true,resolution:JSON.parse(initial||JSON.stringify(flags())),scale:renderer.getPixelRatio(),fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume,audio:audio(),antialias:gl.getContextAttributes()?.antialias,software}
-  const report={scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB27.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
+  const report={worstView:{...most,stage:stops[most.stage]},scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB27.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
    browser:navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/)?.[0]??null,os:navigator.userAgent.match(/Windows|Android|Mac OS|Linux|iPhone/)?.[0]??null,
    frameLimit:'Browser display sync possible. No explicit game cap. Refresh rate unknown.',targetFps:target,
    overall,stages,slowest:worst?.name,largestSpikeAt:spike?.name,

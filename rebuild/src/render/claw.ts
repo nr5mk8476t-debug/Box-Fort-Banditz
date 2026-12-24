@@ -1,5 +1,5 @@
 import * as T from "three";
-import {Geo,trs,withInk} from "./geo.js";
+import {Geo,trs,withInk,inkLast,farAway,LINE_GONE} from "./geo.js";
 import {DECK as H, shelves, rails, slabs} from "../sim/toy.js";
 import {toWorld,type PlacedShop} from "../sim/shops.js";
 import type {CraneState} from "../sim/claw.js";
@@ -62,7 +62,7 @@ export function buildClaw(scene:T.Scene,shop:PlacedShop,paint:T.Material){
  const atlas=artwork();
  let g=new Geo(),flat=new Geo(),pts:number[]=[],uv:number[]=[];
  function bake(target:T.Object3D,w=.023){
-   if(g.triangles) target.add(new T.Mesh(withInk(g.build(),w),paint));
+   if(g.triangles) target.add(new T.Mesh(inkLast(withInk(g.build(),w)),paint));
    if(flat.triangles)target.add(new T.Mesh(flat.build(),paint));
    if(pts.length){const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pts,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));target.add(new T.Mesh(geo,atlas.mat))}
    g=new Geo();flat=new Geo();pts=[];uv=[];
@@ -336,10 +336,11 @@ export function buildClaw(scene:T.Scene,shop:PlacedShop,paint:T.Material){
  const ring=new T.Mesh(new T.RingGeometry(.46,.53,36),new T.MeshBasicMaterial({color:0xfff466,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.9}));
  ring.rotation.x=-pi/2;ring.renderOrder=99;aim.add(ring);
  let last=0;
- return {frame(tick:number,camera:T.Camera,state:CraneState,me:number){
+ return {frame(tick:number,camera:T.Camera,state:CraneState,me:number,seen:[boolean,boolean]=[true,true]){
    const d=(x-11-camera.position.x)**2+(-z+10-camera.position.z)**2;
-   root.visible=d<160*160;if(!root.visible)return;
-   inside.visible=upper.visible=machine.visible=d<46*46;
+   root.visible=d<160*160&&seen[0];if(!root.visible)return;
+   for(const m of outside.children)farAway((m as T.Mesh).geometry,d>LINE_GONE*LINE_GONE); // (RB29.2: its outlines are under a pixel from there)
+   inside.visible=upper.visible=machine.visible=d<46*46&&seen[1];
    if(!inside.visible)return;
    const f=1-Math.exp(-Math.max(0,tick-last)*.41);last=tick;
    head.position.lerp(new T.Vector3(-state.u,state.y,state.v),f||.18);

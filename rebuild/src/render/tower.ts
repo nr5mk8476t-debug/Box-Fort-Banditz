@@ -259,7 +259,7 @@ export class Tower {
     this.hands.forEach((h, k) => { this.basis.forEach((q, i) => h.setMatrixAt(i, this.m.makeRotationZ(-(k ? match : round) * Math.PI * 2).setPosition(0, T.dial, T.clock + (k ? 0.2 : 0.27)).premultiply(q))); h.instanceMatrix.needsUpdate = true; });
   }
   /** only the sides you could see from here: the building hides the rest of itself */
-  update(cam: THREE.Vector3, view: THREE.Frustum) {
+  update(cam: THREE.Vector3, view: Pick<THREE.Frustum, "intersectsSphere">) {
     const far = cam.x * cam.x + cam.z * cam.z > 130 * 130 && cam.y < 45; this.root.visible = !far; if (far) return;
     { const out = Math.max(Math.abs(cam.x) - SQ.park[0], Math.abs(cam.z) - SQ.park[1], cam.y - 20), off = out > 28; this.way = out > 45; if (off !== this.off) { this.off = off; for (const m of this.solid) farAway(m.geometry, off); } } // (the thin outlines are under a pixel from here)
     for (const p of this.park) { if (this.way && p.small) { p.im.visible = false; p.n = -1; continue; } let n = 0, key = 0; p.at.forEach((s, i) => { if (view.intersectsSphere(s)) { n++; key = key * 31 + i + 1; key %= 1e9; } }); if (key === p.n) continue; p.n = key; const to = p.im.instanceMatrix.array as Float32Array; let k = 0; p.at.forEach((s, i) => { if (view.intersectsSphere(s)) to.set(p.all.subarray(i * 16, i * 16 + 16), 16 * k++); }); p.im.count = n; p.im.visible = n > 0; p.im.instanceMatrix.needsUpdate = true; }

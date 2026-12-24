@@ -1,3 +1,4 @@
+import { FUTURE } from "./future.js";
 import { SQUARE, SQ, SQ_ROAD, SQ_OUT, CORNER, fortSpot } from "./square.js";
 // TRASHINGTON 350: the plan of the whole city, as DATA (RB6, Blake 2026-12-07). Not yet the map the game loads: this
 // is the layout to measure, look at and agree before any of it is built (as the shops' plans were).
@@ -103,7 +104,7 @@ const STATION_AT = { quarter: 1, id: "police", name: "TRASHINGTON POLICE", w: 24
 export const RIVET_AT = { id: "rivet", name: "RIVET HARDWARE", x: -8.5, z: -64.6, rect: { x0: -47.4, x1: -8, z0: -65, z1: -42.4 } }; // (RB19.1, Blake: "take up the whole block that it's already on": one rectangle on the corner of the avenue and the first ring street)
 const RESERVED: ReadonlySet<string> = new Set([...[...Object.values(SHOPS).flat(), ...EXTRA.map(([, id]) => [id])].map(([id]) => id), "bearly", STATION_AT.id, RIVET_AT.id]); // (RB7: all twelve; a plan can be turned, so a shop in the north faces south)
 // Keep reserved footprints stable so changing the roster never rerolls the streets.
-export const BUILT: ReadonlySet<string> = new Set(["bass", "bowl", "bearly", RIVET_AT.id, STATION_AT.id]);
+export const BUILT: ReadonlySet<string> = FUTURE ? RESERVED : new Set(["bass", "bowl", "bearly", RIVET_AT.id, STATION_AT.id]); // (RB29.2: the load test opens them all)
 export const SHOP_FLOOR: Record<string, [number, number]> = Object.fromEntries([["bearly",[22,20]], ...Object.values(SHOPS).flat().map(([id, , w, d]) => [id, [w, d]]), ...EXTRA.map(([, id, , w, d]) => [id, [w, d]]), [STATION_AT.id, [STATION_AT.w, STATION_AT.d]], [RIVET_AT.id, [34, 17]]]); // (RIVET: the hall-and-yard strip its plot records; the whole plan is checked by the shop tests)
 /** the four landmarks (Blake: a museum, a bank, a casino, a luxury hotel; "make the names up... really stupid, really goofy") */
 const LANDMARKS: [string, string][] = [

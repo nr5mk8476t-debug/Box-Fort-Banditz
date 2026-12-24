@@ -26,8 +26,10 @@ export function cutOut(g: THREE.BufferGeometry, a: number, b: number): THREE.Buf
 }
 /** leave the outline off a mesh made with `inkLast`, or put it back */
 export const farAway = (g: THREE.BufferGeometry, far: boolean) => { if (g.userData.body) g.setDrawRange(0, far ? g.userData.body : Infinity); };
-/** (RB29) a block of the city from `d` metres off: past 58 m a thin outline is under a pixel wide at 1080p, past 100 m so are the heavy ones and the trims */
-export const thinOut = (g: THREE.BufferGeometry, d: number) => g.setDrawRange(0, d > 100 ? g.userData.far : d > 58 ? g.userData.body : Infinity);
+/** from here on (m) an ordinary outline (0.052 m) is under a pixel wide on a 1920-wide screen at the usual 90 degrees; and a heavy one */
+export const LINE_GONE = 52, HEAVY_GONE = 100;
+/** (RB29) a block of the city from `d` metres off: past LINE_GONE a thin outline is under a pixel wide at 1080p, past 100 m so are the heavy ones and the trims */
+export const thinOut = (g: THREE.BufferGeometry, d: number) => g.setDrawRange(0, d > HEAVY_GONE ? g.userData.far : d > LINE_GONE ? g.userData.body : Infinity);
 export interface AddOpts {
   color: THREE.Color;
   /** 1 = painted, 0.5 = takes the player's colour, 0 = glows at night */

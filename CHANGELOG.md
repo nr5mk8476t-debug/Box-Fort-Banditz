@@ -2,6 +2,12 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB29.2: ROOM MADE, AND A PACKED TRIAL CITY (2026-12-24; branch `claude/rb29-architecture`, not `main`)
+- What buildings hide is no longer drawn, shops are seen into only through doors and windows, and the streets are one draw: 605k triangles (was 690k), 104 draws (was 217).
+- `?future=1`: today's city plus 15 stand-in shops and 4 stand-in landmarks at full weight. It runs: 715k triangles (2% over, one moment), 142 draws, 223 MB in use.
+- Fixed: a crash with over about 700 things on the map; RIVET's forklift could not be stolen since the mechanic's shop closed.
+- Old failing tests: 45 down to 28, sorted. Everything: `docs/rebuild/RB29.2-will-it-fit.md`.
+
 ## RB29.1: THE NEW LOOK, CITY-WIDE; no Chinatown or Little Italy (2026-12-24; branch `claude/rb29-architecture`, not `main`)
 - Blake approved the look: every ordinary building in Trashington now wears it by default (`?arch=0` = as it was).
 - CHINATOWN and LITTLE ITALY are taken out of the game at Blake's request; both are ordinary streets.

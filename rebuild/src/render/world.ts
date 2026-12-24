@@ -184,8 +184,10 @@ export function buildYard(signRect: SignRect, parts: Part[] = ALL_PARTS, whole =
   parts.forEach((p, idx) => {
     if (p.hidden) return;
     if (p.shape === "art") { const k = `${Math.floor(p.x / ART_CELL)},${Math.floor(p.z / ART_CELL)}`; let a = arts.get(k); if (!a) arts.set(k, (a = new Geo())); put(p, idx, { ...none, art: a }); return; }
-    const key = cellOf(p, rooms);
+    let key = cellOf(p, rooms);
     if (!whole && p.shape !== "sign" && (key.startsWith("shop") || key.startsWith("loft"))) { const l = later.get(key); if (l) l.push(idx); else later.set(key, [idx]); return; }
+    // (RB29.2) what stands at street level is a mesh of its own: a far block whose rooftops show over the others needn't bring its pavements and bins
+    if (ARCH && !whole && !p.layer && p.shape !== "sign" && /^-?\d/.test(key) && p.y + p.h / 2 + (p.rx || p.rz ? Math.max(p.w, p.d) / 2 : 0) < 3.35) key += ",low";
     let c = cells.get(key); if (!c) cells.set(key, (c = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: far, far, signs }));
     if (p.layer === "roof") c.roof = over(p);
     if (ARCH && p.noInk && !p.flat && !p.glow && p.h > 0.04 && [p.w, p.h, p.d].sort((a, b) => a - b)[1] < 0.5) { let f = fine.get(key); if (!f) fine.set(key, (f = new Geo())); put(p, idx, { ...c, ground: f }); return; } // (thin strips and little blocks: nothing to see from a long way off)

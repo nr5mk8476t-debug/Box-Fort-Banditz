@@ -226,7 +226,7 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
 function dressShop(s: PlacedShop) {
   if(s.plan.id==="bearly") return;
   if (s.plan.id==="bowl") return bowlDress(s,parts);
-  const p = s.plan, id = IDENTITY[p.id];
+  const p = s.plan, id = IDENTITY[p.id] ?? IDENTITY.sofa;
   // ---- the floor: tiles in two tones (a carpet for the posh shop is the same thing, bigger)
   const T = id.tile;
   if (!p.shed) for (let u = 0; u < p.W; u += T) for (let v = 0; v < p.D; v += T) { // (a shed's floor is bare concrete)

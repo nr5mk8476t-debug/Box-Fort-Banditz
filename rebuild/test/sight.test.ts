@@ -1,0 +1,14 @@
+// RB29.2: what the buildings hide (render/sight.ts), without a browser; and what the load test (`?future=1`) turned up. The pixels: tests/rb-sight.mjs.
+import { test } from "node:test"; import assert from "node:assert/strict"; import * as THREE from "three";
+import { MAP, PLACED, YARD, YARD_PARTS } from "../src/sim/scene.ts"; import { toWorld } from "../src/sim/shops.ts"; import { Sight, roomsOf } from "../src/render/sight.ts";
+import { Sim } from "../src/sim/sim.ts"; import { encodeSnapshot, decodeSnapshot } from "../src/net/codec.ts";
+const skip = MAP !== "city" ? "city only" : false, eye = (x: number, z: number, y = 1.7) => new THREE.Vector3(x, y, -z);
+const make = () => { const s = new Sight(YARD_PARTS, YARD.half + 12, []); s.setRooms(roomsOf(PLACED)); return s; };
+test("from a side street most of the city is hidden; from high above, most of it isn't", { skip }, () => { const s = make(); s.look(eye(72, 100)); assert.ok(s.share < 0.4, `${s.share}`); s.look(eye(0, 0, 90)); assert.ok(s.share > 0.6, `${s.share}`); });
+test("you always see the ground you stand on and straight along your own street", { skip }, () => { const s = make(); s.look(eye(4, 60)); for (const z of [60, 70, 90, 110]) assert.ok(s.spot(0, -z), `north avenue at ${z}`); });
+test("a shop's inside: seen from in it and through its door, not from behind it", { skip }, () => { const s = make(), i = PLACED.findIndex((p) => p.plan.id === "bass"), p = PLACED[i], at = (u: number, v: number) => toWorld(p, u, v), [mx, mz] = at(p.plan.W / 2, p.plan.D / 2);
+  const into = (u: number, v: number) => { const [x, z] = at(u, v); s.look(eye(x, z)); return s.into(i, mx - 1, mx + 1, -mz - 1, -mz + 1); };
+  assert.ok(into(p.plan.W / 2, 3)); assert.ok(into(p.plan.doors[0].at, -4)); let from = 0; for (let u = p.plan.W + 2; u < 70; u += 1) for (const v of [2, 6, 10]) { const r = into(u, v); if (s.share < 1) { from++; assert.ok(!r, `from ${u}, ${v}`); } } assert.ok(from > 5, "spots to its side that aren't in a building"); });
+test("moving less than a hand's breadth doesn't look again; the roofs coming off shows everything", { skip }, () => { const s = make(); s.look(eye(4, 60)); const n = s.looks; s.look(eye(4.05, 60.05)); assert.equal(s.looks, n); s.look(eye(4, 60), false); assert.equal(s.share, 1); });
+test("a snapshot has room for every thing the finished city will hold", () => { const sim = new Sim(5); sim.addPlayer("A"); while (sim.items.length < 1500) sim.addItem(1, 0, 0, 0); const back = decodeSnapshot(encodeSnapshot(sim, 0, true)); assert.equal(back!.items.length, sim.items.length); });
+test("RIVET's forklift is there to be stolen, whether or not the mechanic's shop is on the map", { skip }, () => { const sim = new Sim(5) as unknown as { trolleys: { fork?: boolean; id: number }[]; trolleysLeft(): number }; assert.ok(sim.trolleys.some((t) => t.fork)); sim.trolleys.forEach((t, i) => assert.equal(t.id, i + 1)); assert.equal(sim.trolleysLeft(), 3); });

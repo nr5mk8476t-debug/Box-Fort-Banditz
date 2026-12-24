@@ -1,10 +1,18 @@
 {
-  "version": "RB29.1",
+  "version": "RB29.2",
   "title": "Old Trashington",
   "notes": [
     [
       "The whole city has a new look",
       "Victorian brick rows, balconies, fire escapes, corner turrets and proper shopfronts, from the scruffy streets by the square to the gilded ones at the edge."
+    ],
+    [
+      "Faster",
+      "What is hidden behind buildings is no longer drawn."
+    ],
+    [
+      "The forklift can be stolen again",
+      "It had been stuck at work since the mechanic's shop closed."
     ],
     [
       "Read the walls",
@@ -13,14 +21,6 @@
     [
       "Chinatown and Little Italy are gone for now",
       "Both are ordinary Trashington streets again."
-    ],
-    [
-      "Trashington Central Square",
-      "A smaller, busier square with one clock tower in the middle. Four counters: PENNY buys your loot, STEVE scraps it and sews a padded sling, DAVE builds your fort, BARRY sells bags and boots."
-    ],
-    [
-      "The clock tells you the round",
-      "The big hand goes round once a round, the little one once a match. The screens count down the last ten seconds, and the bell rings when things change."
     ]
   ]
 }

@@ -520,7 +520,9 @@ export class Sim {
     // (RB19) the mechanic's roller tool chest: a trolley that starts in his workshop with his tools on it
     { const sh = PLACED.find((s) => s.plan.chest);
       if (sh && this.trolleys.length === TROLLEY.pool) { const c = sh.plan.chest!, [x, z] = toWorld(sh, c.u, c.v), t: Trolley = { id: CHEST_ID, chest: true, state: 1, x, y: 0, z, yaw: toYaw(c.face[0], c.face[1], sh), pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 };
-        this.trolleys.push(t); this.cartsOut++; for (const it of chestLoad) this.stow(t, it); } }
+        this.trolleys.push(t); this.cartsOut++; for (const it of chestLoad) this.stow(t, it); }
+      // (RB29.2: his shop has been off the map since the roster changed, and with it, by accident, went the forklift, whose place in the list comes after the chest's. The place is kept.)
+      else if (!sh && this.trolleys.length === TROLLEY.pool) this.trolleys.push({ id: CHEST_ID, chest: true, state: 0, x: 0, y: -20, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 }); }
     // (RB22.6) RIVET's forklift: a trolley nobody can see until its driver is knocked off it
     { const d = this.staff.list.find((st) => st.role === "driver");
       if (d && RIVET_SHOP && this.trolleys.length === TROLLEY.pool + 1) { this.driver = d; this.forkT = { id: FORK_ID, fork: true, r: FORK.r, state: 0, x: 0, y: 0, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 }; this.trolleys.push(this.forkT); } }

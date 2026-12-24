@@ -7,6 +7,7 @@
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
+import { FUTURE, HALLS, stuffed } from "./future.js";
 import { ARCH, RESTYLED, floorsFor, newTown, restyle } from "./archi.js";
 /** (RB29) what the restyled buildings got (for the tests and the report) */
 export const restyled: { cls: string; kind: string; fronts: number; shops: number; escapes: number; balconies: number; turrets: number }[] = [];
@@ -322,7 +323,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     if ((pl.kind === "shop" || pl.kind === "station") && BUILT.has(pl.id)) {
       // a shop with a floorplan: stood on the north side of its plot, its door to the street
       // (it faces the street on the side of its block nearest the middle: north in the south of the map, south in the north)
-      const sp = pl.kind === "station" ? STATION : ALL_SHOPS.find((s) => s.id === pl.id)!, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
+      const own = pl.kind === "station" ? STATION : ALL_SHOPS.find((s) => s.id === pl.id)!, sp = FUTURE && !["station", "bass", "bowl", "bearly", "rivet"].includes(pl.kind === "station" ? "station" : pl.id) ? stuffed(own) : own, b = bounds(pl.poly), mx = (b.x0 + b.x1) / 2;
       if (pl.id === RIVET_AT.id) { // (RB18: its own site, not a strip of a block: see RIVET_AT)
         const s: PlacedShop = { plan: sp, xEast: RIVET_AT.x, zFront: RIVET_AT.z, turn: 3 };
         placed.push(s); emitShop(s, out);
@@ -348,6 +349,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       for (const q of mine) pools.push({ x: q.x, z: M - q.z, r: q.r });
       continue;
     }
+    { const h = pl.kind === "landmark" ? HALLS.find((q) => q.plan.id === pl.id) : undefined; if (h) { placed.push(h); emitShop(h, out); continue; } } // (RB29.2, the load test only)
     const body = inset(pl.poly, pl.kind === "landmark" ? 1.2 : 0.12);
     if (body.length < 3) continue;
     if (pl.kind === "landmark") {

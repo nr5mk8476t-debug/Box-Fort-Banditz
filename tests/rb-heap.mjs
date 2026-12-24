@@ -1,0 +1,13 @@
+// RB29.2: what the browser's memory is spent on: a heap snapshot in the city after a forced clean-up, added up by kind of object.
+// Usage: node tests/rb-heap.mjs [extra query]   BASE=
+import { chromium } from "playwright";
+const BASE = process.env.BASE ?? "http://localhost:4183", b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+const page = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage();
+await page.goto(`${BASE}/?solo&test=1&map=city&fort=6&clock=manual&bots=0&rounds=0&hour=10&name=B${process.argv[2] ?? ""}`);
+await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed(), null, { timeout: 160000 }); await page.evaluate(() => window.__rb.advance(30));
+const cdp = await page.context().newCDPSession(page), chunks = []; cdp.on("HeapProfiler.addHeapSnapshotChunk", (m) => chunks.push(m.chunk)); await cdp.send("HeapProfiler.enable"); await cdp.send("HeapProfiler.collectGarbage"); await cdp.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+const s = JSON.parse(chunks.join("")), F = s.snapshot.meta.node_fields, T = s.snapshot.meta.node_types[0], n = F.length, [ti, ni, si, ei] = ["type", "name", "self_size", "edge_count"].map((k) => F.indexOf(k)), by = new Map(); let total = 0;
+const EF = s.snapshot.meta.edge_fields, en = EF.length, toI = EF.indexOf("to_node"), nmI = EF.indexOf("name_or_index"), etI = EF.indexOf("type"), ET = s.snapshot.meta.edge_types[0], owner = new Map(); let e = 0;
+for (let i = 0; i < s.nodes.length; i += n) { const c = s.nodes[i + ei], me = T[s.nodes[i + ti]] === "object" ? s.strings[s.nodes[i + ni]] : T[s.nodes[i + ti]]; for (let k = 0; k < c; k++, e += en) { const to = s.edges[e + toI]; if (!owner.has(to)) { const et = ET[s.edges[e + etI]]; owner.set(to, me + "." + (et === "element" ? "[]" : s.strings[s.edges[e + nmI]])); } } }
+const big = []; for (let i = 0; i < s.nodes.length; i += n) { const t = T[s.nodes[i + ti]], name = t === "object" || t === "native" ? s.strings[s.nodes[i + ni]].slice(0, 50) : "", k = t + " " + name, z = s.nodes[i + si]; total += z; const r = by.get(k) ?? [0, 0]; r[0]++; r[1] += z; by.set(k, r); if (z > 400000) big.push([z, t, s.strings[s.nodes[i + ni]].slice(0, 40), owner.get(i)]); }
+console.log("live MB", (total / 1048576).toFixed(1)); console.table([...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 16).map(([k, [c, z]]) => ({ kind: k, count: c, MB: +(z / 1048576).toFixed(1) }))); console.table(big.sort((a, b) => b[0] - a[0]).slice(0, 25).map(([z, t, nme, o]) => ({ MB: +(z / 1048576).toFixed(1), t, nme, held: o }))); await b.close();

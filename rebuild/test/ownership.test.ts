@@ -11,7 +11,8 @@ import { autoPocket, LOOT, kindOf } from "../src/sim/loot.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 
 const still = (seq: number, o: object = {}) => ({ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...o });
-function setup(shopId = "screwloose") {
+/** (RB29.2) the yard has its old hardware shop; the city has RIVET, whose shelves are rolled: so go by what is really standing there */
+function setup(shopId = MAP === "city" ? "rivet" : "screwloose") {
   const sim = new Sim(5), placed = PLACED.find((s) => s.plan.id === shopId)!, rep = analyse(placed.plan);
   sim.addPlayer("A"); sim.addPlayer("B");
   const events: SimEvent[] = [];
@@ -21,8 +22,7 @@ function setup(shopId = "screwloose") {
   const put = (slot: number, u: number, v: number) => { const m = P(slot).move, [x, z] = toWorld(placed, u, v); m.x = x; m.z = z; m.y = 0; m.vx = m.vz = 0; m.knockT = 0; };
   const act = (slot: number, k: string, item?: number, o: object = {}) => sim.action(slot, { seq: ++seq, k, item, ...o } as never);
   /** a thing of this carry tier on its shelf, and where the plan says you stand to take it */
-  const pick = (carry: string, n = 0) => { const l = rep.loot.filter((x) => (autoPocket(kindOf(x.spot.item)) ? "pocket" : LOOT[kindOf(x.spot.item)].carry) === carry && x.stand)[n], [x, z] = toWorld(placed, l.spot.u, l.spot.v);
-    return { l, it: sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)! }; };
+  const pick = (carry: string, n = 0) => { const has = rep.loot.flatMap((l) => { if (!l.stand) return []; const [x, z] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); return it && (autoPocket(it.kind) ? "pocket" : LOOT[it.kind].carry) === carry ? [{ l, it }] : []; }); return has[n]; };
   const home = (slot: number) => { const f = YARD.forts[slot].mat, m = P(slot).move; m.x = f.x; m.z = f.z; m.y = 0; m.vx = m.vz = 0; };
   /** every individual thing's serial, wherever it is: on a shelf or the ground, in hands, in pockets, in a bank */
   const census = () => { const seen = new Map<number, string[]>(); const add = (s: number, where: string) => { if (s) seen.set(s, [...(seen.get(s) ?? []), where]); };
@@ -94,7 +94,7 @@ test("you can't reach through a wall: a thing on a shelf against the shop's outs
   // any thing within arm's reach of a spot OUTSIDE the shop, with the shop's wall between
   let tried = 0;
   for (const l of t.rep.loot) {
-    const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = t.sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!;
+    const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = t.sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); if (!it) continue; // (a rolled shelf can be bare)
     for (const [u, v] of [[-1.0, l.spot.v], [t.placed.plan.W + 1.0, l.spot.v], [l.spot.u, t.placed.plan.D + 1.0]]) {
       const [px, pz] = toWorld(t.placed, u, v);
       if (Math.hypot(px - it.x, pz - it.z) > 2.2) continue;
@@ -130,7 +130,7 @@ test("leaving the match with loot in your hands and pockets: it is put down wher
 
 test("a long mess of grabbing, dropping, throwing and banking by two players: every thing is in exactly one place throughout", () => {
   const t = setup();
-  const things = t.rep.loot.filter((l) => l.stand && LOOT[kindOf(l.spot.item)].carry !== "drag").slice(0, 10).map((l) => { const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v); return { l, it: t.sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)! }; });
+  const things = t.rep.loot.flatMap((l) => { const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = l.stand && t.sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); return it && LOOT[it.kind].carry !== "drag" ? [{ l, it }] : []; }).slice(0, 10);
   let r = 12345; const rnd = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
   const total = () => t.census().size;
   const start = total();
@@ -190,7 +190,7 @@ test("what's in a trolley gets the same check as anything else: not through a wa
   const t = setup();
   let tried = 0;
   for (const l of t.rep.loot) {
-    const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = t.sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!;
+    const [x, z] = toWorld(t.placed, l.spot.u, l.spot.v), it = t.sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); if (!it) continue; // (a rolled shelf can be bare)
     for (const [u, v] of [[-1.0, l.spot.v], [t.placed.plan.W + 1.0, l.spot.v], [l.spot.u, t.placed.plan.D + 1.0]]) {
       const [px, pz] = toWorld(t.placed, u, v);
       if (Math.hypot(px - it.x, pz - it.z) > 2.2) continue;

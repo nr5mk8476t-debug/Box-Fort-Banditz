@@ -529,8 +529,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     picture on `render/archiart.ts`'s sheet (part shape `art`; name + `+` = lamplit). NOTHING in it may be solid (`test/archi.test.ts`).
   - Shape `blob` = a cheap ball. `Part.out` = fixed to a wall: its hidden face isn't drawn. `thinOut` (`geo.ts`): blocks leave off thin outlines past 58 m, heavy
     ones and trims past 100 m, only with the look on.
-  - THE BUDGET IS TIGHT: 690k of 700k triangles, browser memory up to 392 of 400 MB. Make room before dressing a landmark or a new shop. Ids sent between
-    players must never depend on decoration.
+  - **RB29.2 (done): ROOM, AND THE PROOF.** Read `docs/rebuild/RB29.2-will-it-fit.md`. `render/sight.ts` (`Sight`: what buildings hide; `rooms`: shops are seen into only
+    through doors, `windows` and `GLASSY` sides) and `render/batch.ts` (`Batch`: streets, roofs, fronts, one draw each). Anything new that draws itself must ask `View.seen` /
+    `shopSeen`. After any change to these, or a new shop: `node tests/rb-sight.mjs 40 <seed>` (`NEAR=x,z,r`, `HIGH=1`, `EXTRA="&future=1"`): it must differ by no more than a few dozen pixels.
+  - `?future=1` / `BFB_FUTURE=1` (`sim/future.ts`) = 15 more shops and 4 landmarks in full-weight stand-ins: run `rb-stress.mjs <out> "&future=1"` before and after big features.
+    Today 605k triangles and 104 draws; packed 715k and 142. `worstView` in the report says where. Ids sent between players must never depend on decoration.
   - `node tests/rb-arch-shots.mjs <dir>` and `rb-street-shots.mjs <dir>` (`ARCH=0|1|all`, `HOUR=`, `ONLY=`, `SCALE=`); `node tests/rb-stress.mjs <out.json>`.
 
 ## The asset workshop (AS, from 2026-12-05)

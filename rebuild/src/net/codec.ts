@@ -13,7 +13,8 @@ export interface SnapPlayer { slot: number; flags: number; held: number; cash: n
 export interface SnapItem { id: number; kind: number; state: number; owner: number; x: number; y: number; z: number; yaw: number }
 export interface Snapshot { tick: number; ackSeq: number; ackAct: number; own: MoveState | null; players: SnapPlayer[]; items: SnapItem[] }
 
-const buf = new ArrayBuffer(16384);
+/** (RB29.2: 16 KB held about 700 things, and the finished city has more than that; an item is 22 bytes) */
+const buf = new ArrayBuffer(1 << 16);
 /** an item that hasn't changed for this many ticks isn't sent (a full list goes out every second and to a new arrival) */
 export const ITEM_FRESH = 30;
 const dv = new DataView(buf);

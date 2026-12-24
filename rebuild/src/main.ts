@@ -1227,7 +1227,7 @@ let ampUntil = 0;
 const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
 let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] ?? "posh" }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -1715,7 +1715,7 @@ function frame(now: number) {
     const panel=session.spotAt.find(s=>s.what==="claw");
     if(panel){eye.x=panel.x;eye.z=panel.z-3.96;eye.y=panel.y+2.4;eye.pitch=pitch;eye.yaw=yaw}
   }
-  view.claw?.frame(session?.latest?.tick??0,view.camera,crane,session?.slot??-1);
+  view.claw?.frame(session?.latest?.tick??0,view.camera,crane,session?.slot??-1,view.shopSeen("bearly"));
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   bench?.after(benchStart)
   jsMs += (performance.now() - t0 - jsMs) * 0.1;
@@ -1990,7 +1990,7 @@ if (TEST || SHOT) {
     stream: () => ({ zones: view.stream.zones.map((z) => ({ key: z.of.key, room: PLACED[z.of.room].plan.id, state: z.state, triangles: z.triangles, bytes: z.bytes, parts: z.of.parts, x: z.of.x, z: z.of.z, r: z.of.r })), log: [...view.stream.log], frameMs: view.stream.frameMs }),
     /** one frame of streaming for an eye at this spot, without drawing the city (a test can run miles of it) */
     streamAt: (x: number, z: number) => view.stream.update(view.renderer, new THREE.Vector3(x, 1.6, -z), false),
-    held: () => ({ ...view.held }), sites: () => PLACED.map((s) => ({ id: s.plan.id, x: toWorld(s, s.plan.W / 2, s.plan.D / 2)[0], z: toWorld(s, s.plan.W / 2, s.plan.D / 2)[1], door: toWorld(s, s.plan.doors[0].at, -3) })),
+    held: () => ({ ...view.held }), sight: (on?: boolean) => { const s = view.sight; if (!s) return null; if (on !== undefined) { s.enabled = on; s.look(new THREE.Vector3(1e6, 0, 0)); } return { ms: s.ms, looks: s.looks, share: s.share }; }, sites: () => PLACED.map((s) => ({ id: s.plan.id, x: toWorld(s, s.plan.W / 2, s.plan.D / 2)[0], z: toWorld(s, s.plan.W / 2, s.plan.D / 2)[1], door: toWorld(s, s.plan.doors[0].at, -3) })),
     loseCard: () => { const e = view.renderer.getContext().getExtension("WEBGL_lose_context"); e?.loseContext(); setTimeout(() => e?.restoreContext(), 300); },
     setting: (patch: Partial<Settings>) => updateSettings(patch),
     shopSite: (id: string) => { const sh = PLACED.find((p) => p.plan.id === id); if (!sh) return null; const [x0, z0] = toWorld(sh, 0, 0), [x1, z1] = toWorld(sh, 1, 0), [x2, z2] = toWorld(sh, 0, 1); return { x0, z0, ux: x1 - x0, uz: z1 - z0, vx: x2 - x0, vz: z2 - z0 }; },
@@ -2018,6 +2018,9 @@ if (TEST || SHOT) {
     charge: (on: boolean) => { if (on) startCharge("key"); else endCharge(true); },
     spectate: (cam: number[] | null) => { spectate = cam; },
     /** the manual clock: run `n` sixtieths of a second (host, dummies, then one drawn frame) */
+    /** (RB29.2) the same moment drawn again: its pixels (for comparing two ways of drawing one picture) */
+    jammed: (x: number, z: number) => !!view.sight?.jammed(x, -z),
+    still: () => { frame(vnow); const gl = view.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; },
     advance: (n = 1) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); frame(vnow); } },
     /** the manual clock, fast: run `n` sixtieths without drawing them (to get to nightfall in a test) */
     skip: (n: number) => { for (let i = 0; i < n; i++) { vnow += 1000 / 60; hostTick?.(); } frame(vnow); },
