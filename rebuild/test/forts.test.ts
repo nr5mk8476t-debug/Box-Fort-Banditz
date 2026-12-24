@@ -1,6 +1,7 @@
 // RB23.1: THE SIX FORT LEVELS, built (Blake: "Build the forts"). His answers: pay cash at your fort to level up;
 // banking counts anywhere inside your fence; the gate is always open; everyone starts at level 1; ONE fence, on the
 // plot's own line, upgraded with the fort; a room you walk into from level 3. Runs on the city (BFB_MAP=city).
+import { partsWorth } from "../src/sim/wealth.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Sim, ItemState, sightBlocked, clearOf, type SimEvent } from "../src/sim/sim.ts";
@@ -92,7 +93,7 @@ test("a wall is a wall: at level 1 you walk across the plot, at level 4 the tin 
 test("E at your board: it costs cash, takes two seconds of hammering, and what you paid still counts toward your worth", { skip }, () => {
   const pay = (n: number) => YARD.buildPad ?? fortFrame(YARD.forts[n]).pad; // (RB28: on the square you pay DODGY DAVE, whoever you are)
   const { sim, run, P, put, act, of } = setup(), fr = fortFrame(YARD.forts[0]);
-  put(0, pay(0).x, pay(0).z);
+  put(0, pay(0).x, pay(0).z); for (const n of [0, 1]) for (const m of ["wood", "metal", "electronics", "fabric", "luxury"] as const) { P(n).mats[m] += 50; P(n).matsUsed[m] -= 50; } // (RB30: a fort takes materials too: test/wealth.test.ts)
   act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 0, "no money, no fort");
   P(0).cash = 1000;
@@ -105,7 +106,7 @@ test("E at your board: it costs cash, takes two seconds of hammering, and what y
   assert.equal(of("fort").length, 1, "one job at a time"); assert.equal(sim.fortLv[0], 1, "not built yet");
   run(Math.round(FORT.build * 60) + 2);
   assert.equal(sim.fortLv[0], 2); assert.deepEqual(of("fortup").map((e) => [e.slot, e.level]), [[0, 2]]);
-  assert.equal(sim.scoreOf(P(0)).total, worth, "net worth is what it was"); assert.equal(sim.scoreOf(P(0)).fort, FORT.cost[1]);
+  const went = FORT.cost[1] + partsWorth(1); assert.equal(sim.scoreOf(P(0)).fort, Math.round(went * FORT.worth)); assert.ok(Math.abs(sim.scoreOf(P(0)).total - (worth + went * (FORT.worth - 1))) <= 1, "(RB30) a fort counts for half as much again as went into it");
   // Bob can't build Ann's fort, and can build his own
   P(1).cash = 5000;
   if (!YARD.buildPad) { put(1, pay(0).x, pay(0).z); act(1, "fortUp"); run(2); assert.equal(of("fort").length, 1, "only at your OWN board"); }
