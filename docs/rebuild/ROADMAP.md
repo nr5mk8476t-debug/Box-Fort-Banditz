@@ -39,7 +39,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB31.1** | THE CARDBOARD FOLDER: three pages, the fort wishlist, a quieter HUD (`RB31-cardboard-folder.md`) | done on its own branch; wants Blake's three reference pictures and a first-time player |
 | **RB31.2** | THE ECONOMY: one file of numbers, 77 new goods, win at level 5 + $2,000 (`RB31.2-economy.md`) | done on its own branch; Blake to decide whether level 6 needs less cash |
 | **RB31.3** | ARMS, the folder in your hands, the folding map (`RB31.3-arms-and-map.md`) | done on its own branch; concept approved, its graphics are not |
-| **RB31.4** | THE PAGES' GRAPHIC DESIGN (`RB31.4-ui-brief.md`) | three versions of HOW TO WIN for Blake to choose from; then the rest |
+| **RB31.5** | THE SCRAPBOOK: the folder's look (`RB31.5-scrapbook.md`) | done: waiting for Blake's verdict |
 | next | The second pathway (Builder, Mayor or Collector): Blake's pick | after his playtest |
 | later | The mayoral campaign and the win | then |
 | RB28 | More city and businesses | last |

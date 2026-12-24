@@ -1,0 +1,23 @@
+// Bigger props for the pictures: the coin jar, the vault that won't shut, the chair and what is about to land on it.
+import * as THREE from "three";
+import type { Studio } from "./ink.js";
+import { bag, COL, FINE, M, MARK, note, strip, Thing, wad } from "./cast.js";
+export function jar(st: Studio, m: THREE.Matrix4) { // coins to the shoulder, glass above, a slot in the lid
+  const g = new Thing(st, m); g.cyl(0.44, 0.44, 0.95, 0xcfe6ee, [0, 0.475, 0]); g.cyl(0.44, 0.34, 0.1, 0xcfe6ee, [0, 1.0, 0]); g.done(); const c = new Thing(st, m, FINE); c.cyl(0.446, 0.446, 0.72, COL.GOLD, [0, 0.38, 0]); c.done();
+  for (let i = 0; i < 58; i++) { const a = i * 2.399, y = 0.08 + ((i * 37) % 58) / 58 * 0.62, x = Math.sin(a), z = Math.cos(a); const k = new Thing(st, m.clone().multiply(M([x * 0.44, y, z * 0.44], [0, a, 0])).multiply(M([0, 0, 0], [Math.PI / 2 - 0.25 + (i % 5) * 0.12, 0, (i % 7) * 0.2])), FINE); k.cyl(0.075, 0.075, 0.022, i % 3 ? 0xffca3a : 0xe59f12); k.done(); }
+  const l = new Thing(st, m); l.cyl(0.39, 0.39, 0.13, COL.RED, [0, 1.1, 0]); l.done(); const s = new Thing(st, m, FINE); s.box(0.26, 0.02, 0.06, 0x2a1512, [0, 1.17, 0]); s.done(); const w = new Thing(st, m, MARK); w.box(0.05, 0.5, 0.02, 0xffffff, [-0.24, 0.62, 0.385], [0, -0.55, 0]); w.done();
+}
+export function hammer(st: Studio, m: THREE.Matrix4) { const a = new Thing(st, m); a.cyl(0.03, 0.035, 0.5, 0xb5733a, [0, 0, 0]); a.done(); const b = new Thing(st, m); b.box(0.13, 0.13, 0.16, COL.STEEL, [0, 0.27, 0.1]); b.box(0.1, 0.09, 0.2, 0x6d757e, [0, 0.27, -0.08]); b.done(); }
+export function vault(st: Studio) {
+  const b = new Thing(st, M([-0.42, 0, -0.1])); b.box(1.5, 1.72, 1.1, 0x7f8b97, [0, 0.9, 0]); b.box(1.56, 0.12, 1.16, 0x66717d, [0, 0.06, 0]); b.done(); const h = new Thing(st, M([-0.42, 0.92, 0.46]), FINE); h.cyl(0.62, 0.62, 0.04, 0x3a4048, [0, 0, 0], [Math.PI / 2, 0, 0]); h.done();
+  for (const [x, y, z, a] of [[-0.75, 0.62, 0.66, 0.2], [-0.45, 0.6, 0.74, -0.2], [-0.62, 0.78, 0.7, 0.5], [-0.3, 0.82, 0.62, -0.4], [-0.55, 1.0, 0.6, 0.1], [-0.3, 1.1, 0.56, 0.6]]) wad(st, M([x, y, z], [0.3, a, a * 0.6], 0.62));
+  bag(st, M([-0.92, 0, 0.92], [0, 0.2, 0.05], 0.42)); for (const [x, y, z, a, c] of [[-0.35, 0.04, 1.12, 0.4, 0], [0.18, 0.03, 1.2, -0.3, 0], [-0.62, 0.34, 1.05, 1.1, 0.7]]) note(st, M([x, y, z], [c, a, c * 0.4]), 0.36, 0.18);
+  // the door, stood open on its hinge at the right, with him behind it
+  const D = M([0.3, 0.92, 0.5]).multiply(M([0, 0, 0], [0, -0.95, 0])).multiply(M([0.62, 0, 0.06])), d = new Thing(st, D); d.cyl(0.64, 0.64, 0.18, 0x9aa6b2, [0, 0, 0], [Math.PI / 2, 0, 0]); d.done(); const r = new Thing(st, D, FINE); r.cyl(0.46, 0.46, 0.22, 0x7f8b97, [0, 0, 0], [Math.PI / 2, 0, 0]); r.done(); const k = new Thing(st, D); for (let i = 0; i < 3; i++) k.box(0.62, 0.06, 0.05, COL.GOLD, [0, 0, 0.17], [0, 0, (i * Math.PI) / 3]); k.cyl(0.11, 0.11, 0.08, COL.GOLD, [0, 0, 0.18], [Math.PI / 2, 0, 0]); k.done();
+}
+export function chair(st: Studio) { const red = 0xa8282f; const a = new Thing(st); a.box(1.06, 1.2, 0.26, red, [0, 1.26, -0.3], [-0.1, 0, 0]); a.cyl(0.53, 0.53, 0.26, red, [0, 1.84, -0.36], [Math.PI / 2 - 0.1, 0, 0]); a.done(); const b = new Thing(st); b.box(1.0, 0.36, 0.86, red, [0, 0.52, 0.14]); b.done(); for (const s of [-1, 1]) { const c = new Thing(st); c.box(0.2, 0.44, 0.86, red, [0.58 * s, 0.7, 0.14]); c.cyl(0.13, 0.13, 0.9, 0xbf3a3e, [0.58 * s, 0.92, 0.15], [Math.PI / 2, 0, 0]); c.done(); const g = new Thing(st, new THREE.Matrix4(), FINE); g.cyl(0.075, 0.075, 0.02, COL.GOLD, [0.58 * s, 0.92, 0.605], [Math.PI / 2, 0, 0]); g.done(); const l = new Thing(st); l.ball(0.09, 0.14, 0.09, COL.GOLD, [0.5 * s, 0.2, 0.48]); l.done(); } const f = new Thing(st); f.ball(0.13, 0.13, 0.1, COL.GOLD, [0, 2.42, -0.4]); f.done(); }
+export function chandelier(st: Studio, m: THREE.Matrix4) { // a wheel of box, jam jars and candle bulbs, on a chain that has just let go
+  const w = new Thing(st, m); w.put(new THREE.TorusGeometry(0.52, 0.055, 14, 48), COL.CARD, M([0, 0, 0], [Math.PI / 2, 0, 0])); w.box(1.02, 0.05, 0.09, COL.CARD); w.box(0.09, 0.05, 1.02, COL.CARD); w.done(); strip(st, m.clone().multiply(M([0.3, 0.02, 0.45], [0, 0.55, 0.0])), 0.2, 0.16);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, x = Math.sin(a) * 0.52, z = Math.cos(a) * 0.52, c = new Thing(st, m); c.cyl(0.05, 0.06, 0.12, [COL.RED, 0x3f8fe0, COL.GREEN][i % 3], [x, 0.11, z]); c.done(); const b = new Thing(st, m); b.ball(0.062, 0.085, 0.062, 0xffe07a, [x, 0.23, z]); b.done(); }
+  const p = new Thing(st, m); p.cyl(0.05, 0.05, 0.3, COL.GOLD, [0, 0.18, 0]); p.done(); const c = new Thing(st, m); c.pipe([[0, 0.32, 0], [0.08, 0.5, 0], [-0.04, 0.64, 0], [0.12, 0.78, 0]], 0.028, COL.STEEL); c.done();
+}

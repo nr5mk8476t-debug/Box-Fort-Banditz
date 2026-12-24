@@ -1,15 +1,13 @@
 // (RB31.3) THE BATTERED BIT OF BOX your bandit holds up: its front, its back and its loose bit of tape, drawn once each to the size they'll be on the screen
 // (so a pixel of the picture is a pixel of the window), then put on the board's leaves (held.ts). The words, the paper and the buttons are the page's own (box.css):
 // nothing here is ever read.
-import { LOOK } from "../ui/looks.js";
-// (RB31.4: the concepts are printed on a quieter board: thinner lines, the brief's cardboard, lower tabs)
-const Q = !!LOOK;
-export const INK = Q ? "#292720" : "#1b1420", CARD = Q ? "#c59a66" : "#dba362", CARD2 = Q ? "#b98a57" : "#c98d4b", FLUTE = Q ? "#5f4327" : "#6a4020";
+// (RB31.5: the colours, the tabs and where the tape goes are Blake's picture's: docs/rebuild/refs/ui-personality)
+export const INK = "#211a16", CARD = "#c9955b", CARD2 = "#c8945a", FLUTE = "#6b4524";
 export interface Shape { /** the whole picture: tabs, board and the tag at the bottom (px on screen) */ x: number; y: number; w: number; h: number; /** the board itself, inside it */ top: number; bh: number; tag: number; /** its cut corners, its rim */ cut: number; rim: number }
 
 /** where the board stands in a window of this size: the same sum for the picture, the page on it and the gloves */
 export function shapeOf(vw: number, vh: number): Shape {
-  const w = Math.round(Math.min(vw * 0.775, vh * 1.38)), bh = Math.round(Math.min(vh * 0.815, w * 0.74)), tabs = Math.round(bh * (Q ? 0.092 : 0.132)), tag = Math.round(bh * 0.066), h = tabs + bh + tag;
+  const w = Math.round(Math.min(vw * 0.775, vh * 1.38)), bh = Math.round(Math.min(vh * 0.815, w * 0.74)), tabs = Math.round(bh * 0.106), tag = Math.round(bh * 0.066), h = tabs + bh + tag;
   return { x: Math.round((vw - w) / 2), y: Math.max(2, Math.round((vh - h) / 2)), w, h, top: tabs, bh, tag, cut: Math.round(w * 0.034), rim: Math.max(16, Math.round(w * 0.0245)) };
 }
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -20,9 +18,9 @@ function outline(c: C, s: Shape, d: number) {
   const k = s.cut * (1 - d / (s.cut * 5)), l = d, r = s.w - d, t = s.top + d, b = s.top + s.bh - d;
   c.beginPath(); c.moveTo(l + k, t); c.lineTo(r - k, t); c.lineTo(r, t + k); c.lineTo(r, b - k); c.lineTo(r - k, b); c.lineTo(l + k, b); c.lineTo(l, b - k); c.lineTo(l, t + k); c.closePath();
 }
-export const TABS_AT = Q ? ([[0.05, 0.275], [0.283, 0.508], [0.516, 0.741]] as const) : ([[0.05, 0.365], [0.352, 0.655], [0.642, 0.95]] as const);
+export const TABS_AT = [[0.046, 0.286], [0.291, 0.541], [0.541, 0.823]] as const;
 /** a tab's outline: a trapezium with round shoulders, its foot in the board (also the page's: box.ts) */
-export function tabPath(w: number, h: number): string { if (Q) return `M0 ${h} L7 9 Q8 1 16 1 L${w - 16} 1 Q${w - 8} 1 ${w - 7} 9 L${w} ${h} Z`; const s = h * 0.42, r = h * 0.2; return `M0 ${h} L${s - r * 0.45} ${r * 1.1} Q${s} 0 ${s + r} 0 L${w - s - r} 0 Q${w - s} 0 ${w - s + r * 0.45} ${r * 1.1} L${w} ${h} Z`; }
+export function tabPath(w: number, h: number): string { const s = h * 0.13, r = h * 0.2; return `M0 ${h} L${s - 2} ${r * 1.1} Q${s} 0 ${s + r} 0 L${w - s - r} 0 Q${w - s} 0 ${w - s + 2} ${r * 1.1} L${w} ${h} Z`; }
 
 function grain(c: C, w: number, h: number, y: number) {
   // the box's flutes show through as faint upright bands; a few scuffs and creases
@@ -41,15 +39,15 @@ function flutes(c: C, s: Shape, d: number, band: number) {
 export function tape(c: C, x: number, y: number, w: number, h: number, turn: number, duct = true) {
   c.save(); c.translate(x, y); c.rotate(turn); c.beginPath(); const n = 5; c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2);
   for (let i = 1; i <= n; i++) c.lineTo(w / 2 + (i % 2 ? -h * 0.1 : h * 0.06), -h / 2 + (h * i) / n); c.lineTo(-w / 2, h / 2); for (let i = n - 1; i >= 0; i--) c.lineTo(-w / 2 + (i % 2 ? h * 0.1 : -h * 0.06), -h / 2 + (h * i) / n); c.closePath();
-  c.fillStyle = duct ? (Q ? "#9a9b9c" : "#a7a9b2") : Q ? "#e6d8b6" : "#efe0b4"; c.fill(); c.save(); c.clip();
+  c.fillStyle = duct ? "#a9abad" : "#ecd9ab"; c.fill(); c.save(); c.clip();
   if (duct) { c.fillStyle = "rgba(255,255,255,.34)"; c.fillRect(-w / 2, -h * 0.36, w, h * 0.17); c.strokeStyle = "rgba(60,62,74,.2)"; c.lineWidth = 1; for (let a = -w / 2; a < w / 2; a += 4) { c.beginPath(); c.moveTo(a, -h / 2); c.lineTo(a, h / 2); c.stroke(); } for (let a = -h / 2; a < h / 2; a += 4) { c.beginPath(); c.moveTo(-w / 2, a); c.lineTo(w / 2, a); c.stroke(); } c.fillStyle = "rgba(40,42,54,.22)"; c.fillRect(-w / 2, h * 0.28, w, h * 0.3); }
   else { c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(-w / 2, -h * 0.4, w, h * 0.2); c.fillStyle = "rgba(140,100,40,.14)"; for (let a = -w / 2; a < w / 2; a += 7) c.fillRect(a, -h / 2, 2, h); }
-  c.restore(); if (Q) { c.strokeStyle = "rgba(41,39,32,.55)"; c.lineWidth = 1; } else { c.strokeStyle = INK; c.lineWidth = Math.max(1.6, h * 0.085); } c.lineJoin = "round"; c.stroke(); c.restore();
+  c.restore(); c.strokeStyle = INK; c.lineWidth = Math.max(1.2, h * 0.055); c.lineJoin = "round"; c.stroke(); c.restore();
 }
 
 /** THE FRONT. `tabs`: three dividers along the top (the folder), one wide one (a till), or none (the map) */
 export function front(s: Shape, dpr: number, tabs: 3 | 1 | 0, paper?: (c: C) => void): HTMLCanvasElement {
-  seed = 7; const [cv, c] = sheet(s.w * dpr, s.h * dpr); c.scale(dpr, dpr); const line = Q ? Math.max(1.8, s.w * 0.0021) : Math.max(3, s.w * 0.0046), band = s.rim * 0.42;
+  seed = 7; const [cv, c] = sheet(s.w * dpr, s.h * dpr); c.scale(dpr, dpr); const line = Math.max(2.4, s.w * 0.0034), band = s.rim * 0.42;
   const tab = (a: number, b: number) => { const w = (b - a) * s.w, h = s.top + line * 2; c.save(); c.translate(a * s.w, line); const p = new Path2D(tabPath(w, h)); c.fillStyle = CARD2; c.fill(p); c.strokeStyle = INK; c.lineWidth = line; c.stroke(p); c.restore(); };
   if (tabs === 3) for (const [a, b] of TABS_AT) tab(a, b); else if (tabs === 1) tab(0.05, 0.95);
   if (tabs !== 0) { const w = s.w * 0.25, h = s.tag + s.rim * 1.2, x = (s.w - w) / 2, y = s.top + s.bh - s.rim * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w * 0.985, y + h * 0.4); c.lineTo(x + w * 0.9, y + h - line); c.lineTo(x + w * 0.1, y + h - line); c.lineTo(x + w * 0.015, y + h * 0.4); c.closePath(); c.fillStyle = CARD; c.fill(); c.strokeStyle = INK; c.lineWidth = line; c.lineJoin = "round"; c.stroke(); }
@@ -58,13 +56,12 @@ export function front(s: Shape, dpr: number, tabs: 3 | 1 | 0, paper?: (c: C) => 
   outline(c, s, line + band); c.strokeStyle = "#3b2312"; c.lineWidth = Math.max(1.4, line * 0.45); c.stroke();
   if (tabs) { // (the foot of the tag is in front of the rim)
     const w = s.w * 0.235, x = (s.w - w) / 2, y = s.top + s.bh - line - band - 2; c.fillStyle = CARD; c.fillRect(x, y, w, line + band + s.tag * 0.25); }
-  // the spine: a crease down the middle, and the same split mended three times
-  if (tabs) { const m = s.w / 2; c.strokeStyle = "rgba(70,36,10,.5)"; c.lineWidth = 2; c.beginPath(); c.moveTo(m, s.top + line + band); c.lineTo(m, s.top + s.bh - line - band); c.stroke(); }
-  else for (const m of [s.w / 3, (s.w * 2) / 3]) { c.strokeStyle = "rgba(70,36,10,.5)"; c.lineWidth = 2; c.beginPath(); c.moveTo(m, s.top + line + band); c.lineTo(m, s.top + s.bh - line - band); c.stroke(); }
+  // the map's creases
+  if (!tabs) for (const m of [s.w / 3, (s.w * 2) / 3]) { c.strokeStyle = "rgba(70,36,10,.5)"; c.lineWidth = 2; c.beginPath(); c.moveTo(m, s.top + line + band); c.lineTo(m, s.top + s.bh - line - band); c.stroke(); }
   paper?.(c);
   const r = s.rim, B = s.top + s.bh;
-  if (tabs) { tape(c, s.w * 0.5, s.top + r * 0.62, r * 3.6, r * 1.02, 0.03); tape(c, s.w * 0.508, s.top + r * 0.8, r * 3.0, r * 0.8, -0.1); tape(c, s.w * 0.495, s.top + r * 0.5, r * 2.3, r * 0.7, 0.16);
-    tape(c, r * 0.9, B - s.cut * 1.25, r * 2.6, r * 0.95, -Math.PI / 4 - 0.1); tape(c, s.w - r * 0.75, s.top + s.bh * 0.36, r * 2.2, r * 0.9, Math.PI / 2 + 0.12); tape(c, s.w * 0.27, B - r * 0.55, r * 3.2, r * 0.8, -0.03, false); }
+  // (two bits of silver tape: one over the split between the tabs, one at the corner that won't stay down; and an old bit of masking tape nobody took off)
+  if (tabs) { tape(c, s.w * 0.503, s.top + r * 0.3, r * 3.5, r * 1.05, -0.1); tape(c, r * 1.0, B - s.cut * 1.1, r * 2.3, r * 0.85, -Math.PI / 4 - 0.1, false); }
   else { for (const [k, y, t] of [[1, s.top + r * 0.6, 0.04], [2, s.top + r * 0.6, -0.06], [1, B - r * 0.6, -0.05], [2, B - r * 0.62, 0.07]]) tape(c, (s.w * k) / 3, y, r * 3, r * 0.95, t); tape(c, r, s.top + s.bh * 0.3, r * 2, r * 0.8, Math.PI / 2 - 0.1, false); tape(c, s.w - r, s.top + s.bh * 0.62, r * 2, r * 0.8, Math.PI / 2 + 0.13, false); }
   return cv;
 }

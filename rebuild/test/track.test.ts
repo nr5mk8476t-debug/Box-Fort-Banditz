@@ -13,6 +13,7 @@ const base: Facts = { phase: "day", rounds: 6, left: 200, walk: 10, cash: 0, lev
 const at = (o: Partial<Stand> = {}): Stand => ({ cash: 0, level: 1, building: false, mats: {}, pockets: [], cap: 4, held: 0, cart: null, bank: [], gear: 0, sling: false, track: noTrack(), rounds: 6, ...o });
 const rec = (kind: number, id: number) => ({ id, kind, serial: id });
 
+import { FORT_LINE, nice, quip, QUIPPED } from "../src/ui/quips.js";
 test("a drill in the stash is not metal: it could be, and it says so", () => {
   const n = needsOf(2, FORT.cost[2], { wood: 3, metal: 1 }, [drill], [plank]), metal = n.find((x) => x.id === "metal")!;
   assert.deepEqual([metal.have, metal.want, metal.left, metal.done], [1, 3, 2, false]); assert.equal(metal.stash, Math.min(2, D.metal!)); assert.equal(metal.carried, 0); assert.equal(readyFor(n), false);
@@ -41,10 +42,15 @@ test("what you're worth: the folder counts as the host does", () => {
 test("the three pages, everywhere a match can stand: no NaN, no undefined, nothing below nothing, no level seven", () => {
   for (let level = 1; level <= 6; level++) for (const cash of [0, 640, WEALTH.cash]) for (const bank of [[], [drill, drill, gold].map((k, i) => rec(k, i + 1))]) {
     const s = at({ level, cash, bank, pockets: bank.length ? [drill] : [], held: bank.length ? kindOf("grand_piano") : 0, gear: 1, mats: { metal: 2 } });
-    for (const h of [stuffPage(s, null, "cash"), stuffPage(s, { from: "bank", id: drill }, "need"), stuffPage(s, { from: "gear", id: "backpack" }, "cash"), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true)]) { assert.doesNotMatch(h, /NaN|undefined|null|>-\d|\$-|LEVEL 7/); }
+    for (const h of [stuffPage(s, null, "cash"), stuffPage(s, { from: "bank", id: drill }, "need"), stuffPage(s, { from: "gear", id: "backpack" }, "cash"), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true)]) { assert.doesNotMatch(h, /NaN|undefined|null|>-\d|\$-|LEVEL 7/i); }
   }
-  assert.match(fortPage(at({ level: 6 }), 0), /MAXIMUM FORT LEVEL/); assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 3, metal: 3 } }), 0), /UPGRADE READY!/);
+  assert.match(fortPage(at({ level: 6 }), 0), /Maximum fort level/); assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 3, metal: 3 } }), 0), /Upgrade ready!/);
   assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 3, metal: 1 }, bank: [rec(drill, 1)] }), 0), /Scrap your Power Drill/);
-  assert.match(winPage(at(), false), new RegExp("\\$" + WEALTH.cash.toLocaleString("en-AU"))); assert.equal((winPage(at(), false).match(/<article>/g) ?? []).length, 3);
-  assert.match(stuffPage(at(), null, "cash"), /NOTHING IN YOUR POCKETS/); assert.equal(pays([drill], 3).total, Math.floor(LOOT[drill].cash * 1.05));
+  assert.match(winPage(at(), false), new RegExp("\\$" + WEALTH.cash.toLocaleString("en-AU"))); assert.equal((winPage(at(), false).match(/data-do="soon"/g) ?? []).length, 3);
+  assert.match(stuffPage(at(), null, "cash"), /that's embarrassing/); assert.equal(pays([drill], 3).total, Math.floor(LOOT[drill].cash * 1.05));
+});
+
+test("the small print: names read as you'd say them, and every line is about a real thing", () => {
+  assert.equal(nice("PENNY PINCHER'S PALACE"), "Penny Pincher’s Palace"); assert.equal(nice("REEL OF CABLE"), "Reel of Cable"); assert.equal(nice("PORTABLE CD PLAYER"), "Portable CD Player"); assert.equal(nice("Sir Honks-a-Lot"), "Sir Honks-a-Lot");
+  const ids = new Set(LOOT.map((k) => k.id)); for (const id of QUIPPED) assert.ok(ids.has(id), id); for (let k = 0; k < LOOT.length; k++) assert.ok(quip(k).length < 64, LOOT[k].id); assert.equal(FORT_LINE.length, 7);
 });

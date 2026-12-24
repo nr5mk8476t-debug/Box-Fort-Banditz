@@ -1,0 +1,11 @@
+// takes the menus' illustrations and saves them: `node tools/art/bake.mjs <out dir> [name...]` (the game's are in src/art; its own dev server, on 4191)
+import { createServer } from "vite"; import { createRequire } from "node:module"; import fs from "node:fs"; const { chromium } = createRequire(import.meta.url)("playwright");
+const photos = process.argv[2] === "photos", [out, ...only] = process.argv.slice(photos ? 3 : 2), s = await createServer({ root: new URL("../..", import.meta.url).pathname, server: { port: 4191, host: "127.0.0.1", hmr: false }, logLevel: "error" }); await s.listen();
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage({ viewport: { width: 1200, height: 1000 } }); p.on("pageerror", (e) => console.log("ERR", e.message)); p.on("console", (m) => { if (m.type() === "error") console.log("PAGE", m.text().slice(0, 600)); });
+if (photos) { // (`bake.mjs photos <dir> [fort1...]`: the game itself is running, and the pictures are staged in it: photos.ts)
+  await p.setViewportSize({ width: 1280, height: 960 }); await p.goto("http://127.0.0.1:4191/?solo&test=1&clock=manual&bots=0&name=X&map=city&hour=11&rounds=6&ready=0&stream=0"); await p.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 90000 }); await p.waitForTimeout(1500);
+  fs.mkdirSync(out, { recursive: true }); await p.evaluate(() => import("/tools/art/photos.ts")); for (const n of only.length ? only : [1, 2, 3, 4, 5, 6].map((i) => "fort" + i)) { const u = await p.evaluate((n) => window.shoot(n), n); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(u.split(",")[1], "base64")); console.log(n); } await b.close(); await s.close(); process.exit(0);
+}
+await p.goto("http://127.0.0.1:4191/tools/art/index.html?map=city&square=1"); await p.waitForFunction(() => window.studio, null, { timeout: 90000 });
+fs.mkdirSync(out, { recursive: true }); for (const n of only.length ? only : await p.evaluate(() => window.studio.names)) { const u = await p.evaluate((n) => window.studio.take(n), n), d = Buffer.from(u.split(",")[1], "base64"); fs.writeFileSync(`${out}/${n}.webp`, d); console.log(n, Math.round(d.length / 1024) + " KB"); }
+await b.close(); await s.close(); process.exit(0);

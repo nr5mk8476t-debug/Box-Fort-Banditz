@@ -7,18 +7,10 @@ import { Merchants, VOICE } from "./merchants.js";
 import { Newsroom, type Story } from "./tnn.js";
 import "@fontsource/bungee/latin-400.css";
 import "@fontsource/lilita-one/latin-400.css";
-import "@fontsource/archivo-narrow/latin-500.css";
-import "@fontsource/archivo-narrow/latin-600.css";
-import "@fontsource/archivo-narrow/latin-700.css";
-import "@fontsource/archivo/latin-500.css";
-import "@fontsource/archivo/latin-600.css";
-import "@fontsource/barlow-condensed/latin-500.css";
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/barlow/latin-500.css";
-import "@fontsource/barlow/latin-600.css";
-import "@fontsource/ibm-plex-sans-condensed/latin-500.css";
-import "@fontsource/ibm-plex-sans-condensed/latin-600.css";
+import "@fontsource/fira-sans-extra-condensed/latin-500.css"; // (RB31.5) the folder and the tills: this is anything PRINTED...
+import "@fontsource/covered-by-your-grace/latin-400.css"; // ...and this is the bandit's own marker pen
+import "@fontsource/fira-sans-extra-condensed/latin-600.css";
+import "@fontsource/fira-sans-extra-condensed/latin-800.css";
 
 import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
@@ -2145,6 +2137,7 @@ window.dispatchEvent(new Event("banditz-ready"));
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
   (window as any).__rb = {
+    /** (RB31.5) the picture itself, so tools/art can stage a photograph in the real city */ stage: view, allLoot: () => LOOT.map((k, i) => ({ i, id: k.id })),
     /** A3: the main menu's scene, held still for pictures and tests */
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */

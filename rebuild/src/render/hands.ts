@@ -160,7 +160,7 @@ export class Hands {
       // ---- in the air: a lift as you leave the ground, fingers spread on a long fall
       if (this.airT > 0 && still) { const lift = clamp(this.airT / 0.12), fall = clamp((this.airT - 0.32) / 0.25) * ((s.vy ?? 0) < 1 ? 1 : 0); a.y += 0.05 * lift + 0.06 * fall; a.x += x * 0.05 * fall; a.rz -= 0.2 * fall; if (fall > 0.3) f = OPEN; }
       // ---- both hands on something: either side of it, wherever it's drawn
-      if (this.up > 0.01) { const g = this.grip, u = this.up, h = Math.min(0.62 * wide * -g.z, g.half + 0.03), gz = g.z + BACK; a.x += (x * h - a.x) * u; a.y += (g.y - 0.1 - a.y) * u; a.z += (gz + 0.13 - a.z) * u; a.flat += (0.55 - a.flat) * u; a.s += (BIG * 0.78 - a.s) * u; a.rx *= 1 - u; a.rz += (-0.35 - a.rz) * u; if (u > 0.4) f = HOLD; }
+      if (this.up > 0.01) { const g = this.grip, u = this.up, h = Math.min(0.62 * wide * -g.z, g.half + 0.058), gz = g.z + BACK; a.x += (x * h - a.x) * u; a.y += (g.y - 0.1 - a.y) * u; a.z += (gz + 0.13 - a.z) * u; a.flat += (0.55 - a.flat) * u; a.s += (BIG * 0.78 - a.s) * u; a.rx *= 1 - u; a.rz += (-0.35 - a.rz) * u; if (u > 0.4) f = HOLD; }
       if (this.push > 0.01) { const u = this.push; a.x += (x * 0.25 - a.x) * u; a.y += (-0.4 + Math.sin(ph * 2) * 0.006 * this.go * still - a.y) * u; a.z += (-0.7 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; if (u > 0.4) f = FIST; }
       // ---- winding up: back and up, shaking more the longer you hold it (a pocket thing, or a fist, is one hand's work)
       const shake = still * Math.sin(this.t * 47 + i) * 0.006 * this.wind, lead = this.up > 0.5 || i !== this.fist ? 1 : 0.2;

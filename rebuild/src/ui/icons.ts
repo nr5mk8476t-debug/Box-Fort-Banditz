@@ -77,6 +77,8 @@ const S: Record<string, string> = {
   heartOff: `<path fill="#fff7dc" d="M32 58C10 42 4 30 6 20 9 6 26 4 32 18 38 4 55 6 58 20c2 10-4 22-26 38z"/>`,
   eye: `<path fill="#fff7dc" d="M3 32c12-22 46-22 58 0-12 22-46 22-58 0z"/><circle fill="#3f8fff" cx="32" cy="32" r="11"/><circle fill="${INK}" cx="32" cy="32" r="4"/>`,
   warn: `<path fill="#ffd838" d="M32 5 61 57H3z"/><path fill="none" stroke-width="6" d="M32 24v15M32 47v1"/>`,
+  go: `<path fill="none" stroke="currentColor" stroke-width="6.500" d="M7 32h48M37 14l19 18-19 18"/>`,
+  mark: `<path fill="#f9e9cc" stroke="none" d="M15 5h34v54L32 44 15 59z"/>`,
   up: `<path fill="#59d36a" d="M32 4 58 32H44v28H20V32H6z"/>`,
   // ---- rarity: a shape each, so it never rests on colour alone
   r0: `<circle fill="#59E66B" cx="32" cy="32" r="22"/>`,

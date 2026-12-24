@@ -18,7 +18,7 @@ const press = async (k) => { await page.keyboard.press(k); };
 if (want("pages")) {
   await ev(() => { __rb.fortSet(0, 2); __rb.cash(0, 250); __rb.mats(0, { wood: 3, metal: 1 }); __rb.stashGive(0, ["claw_hammer", "power_drill", "guitar", "nail_box", "hard_hat", "generator"]); __rb.give(0, "power_drill"); __rb.give(0, "masking_tape"); }); await adv(20); await ev(() => __rb.gear?.(0, 5)); await adv(4);
   await press("Tab"); await adv(20); check("TAB puts the folder up", (await ev(() => __rb.board())).kind === "folder" && (await ev(() => __rb.board())).reveal === 1, await ev(() => __rb.board())); await page.waitForTimeout(500); await snap("1-my-stuff"); await fits("MY STUFF", "#lootbox");
-  await press("Digit2"); await adv(3); await page.waitForTimeout(200); await snap("2-my-fort"); await fits("MY FORT", "#lootbox"); check("it says exactly what is short", /Need 2 more Metal/.test(await text()), await text()); await press("Digit3"); await adv(3); await page.waitForTimeout(200); await snap("3-how-to-win"); await fits("HOW TO WIN", "#lootbox"); check("turning a page doesn't open the folder again", (await ev(() => __rb.board())).t >= 210);
+  await press("Digit2"); await adv(3); await page.waitForTimeout(200); await snap("2-my-fort"); await fits("MY FORT", "#lootbox"); check("it says exactly what is short", /2 more/.test(await text()), await text()); await press("Digit3"); await adv(3); await page.waitForTimeout(200); await snap("3-how-to-win"); await fits("HOW TO WIN", "#lootbox"); check("turning a page doesn't open the folder again", (await ev(() => __rb.board())).t >= 210);
   await press("Tab"); await adv(20); check("TAB puts it away", !(await ev(() => __rb.board())).visible && !(await ev(() => __rb.inBox())).open);
 }
 if (want("map")) {

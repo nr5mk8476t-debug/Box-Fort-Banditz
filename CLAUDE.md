@@ -569,9 +569,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `shapeOf` (`render/boardart.ts`) is the one sum for where the board is: picture, page and gloves all use it. Keep the page off the rim: the thumbs are there.
   - `stillHands` = the arms and board don't move. `reducedMotion` is the camera only, and is ON by default: never tie anything else to it.
   - After a change: `test/arms.test.ts`; `ONLY=pages|map|keys|anim SIZE=WxH UI= REDUCED=1 node tests/rb-held-shots.mjs <dir>`, `rb-arms-shots.mjs`, `rb-held-perf.mjs`, `rb-held-clip.mjs`; the workbench is `tools/lab/arms.html`.
-- **RB31.4 (in progress): THE PAGES' GRAPHIC DESIGN.** Blake (2026-12-24): the held board, tabs, tape, map and fort pictures are right; the graphics on the pages are "too exaggerated, overly colourful, childish...
-  cheap mobile game". No rays, giant stars, glossy green, bubble lettering, thick outlines, ribbons or shouting. Read `docs/rebuild/RB31.4-ui-brief.md`. Three versions of HOW TO WIN first
-  (`?look=a|b|c`); he picks ONE before the other pages change.
+- **RB31.5 (done, on `claude/rb31-ui-concepts`, NOT merged): THE SCRAPBOOK.** Read `docs/rebuild/RB31.5-scrapbook.md`. Blake's taste, in order: the first pages were "childish... cheap mobile game"; the next "too muted, brown,
+  serious"; a close copy of his own picture "still looks like a cheaply draw AI... work on your own accord". What worked: things from the GAME (staged photographs of the real bandit) on real-looking paper.
+  - Never put smooth vector mascots, one-weight icon sets, or gradient-and-rounded-corner panels in the interface. Make a texture (`rebuild/tools/art/paper.py`), stage a photograph (`photos.ts`), or draw it in pen (`scenes.ts`).
+  - PRINT (Fira Sans Extra Condensed) = a fact; PEN (Covered By Your Grace) = the bandit talking. If a fort's look changes, retake its photograph (`node tools/art/bake.mjs photos <dir> fort3`).
+  - After a change: `ONLY=win|fort|stuff|map SIZE=WxH node tests/rb-page-shots.mjs <dir>`. Only goods the shops stock have models: bank stocked things in tests, or they show as a box.
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with

@@ -1,7 +1,11 @@
 {
-  "version": "RB31.3",
-  "title": "Arms, a Folder and a Map",
+  "version": "RB31.5",
+  "title": "The Scrapbook",
   "notes": [
+    [
+      "Your folder is a scrapbook",
+      "Real photos of you, taped down and scribbled on. Dave writes you a quote. Your loot sticks out of your pockets."
+    ],
     [
       "You have arms",
       "Whole arms, not floating gloves. They pump when you sprint, brace when you slide and hold what you carry."

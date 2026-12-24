@@ -2,10 +2,13 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
-## RB31.4 (in progress): three CONCEPTS for HOW TO WIN (2026-12-24; branch `claude/rb31-ui-concepts`, not `main`)
-- Blake: the held folder is right, its graphics are "too exaggerated... cheap mobile game". Brief: `docs/rebuild/RB31.4-ui-brief.md`.
-- `?look=a` a vintage printed manual, `?look=b` industrial cardboard, `?look=c` an urban street directory: real pages, live numbers, one layout (`rebuild/src/ui/looks.ts`, `looks.css`). MY STUFF and MY FORT keep
-  their old pages inside the quieter board until he picks. Without `?look=` nothing has changed. Pictures: `screenshots/rb31_4/`; `node tests/rb-look-shots.mjs <dir>`.
+## RB31.5: THE SCRAPBOOK (2026-12-24; branch `claude/rb31-ui-concepts`, not `main`)
+- Blake on the first go, which followed his picture closely: "dont follow the reference exactly, work on your own accord. it still looks like a cheaply draw AI." So the folder is now a scrapbook the
+  bandit made: **photographs staged in the real city** with the real bandit (six forts, six jokes, one of him with empty pockets), taped to real paper; Dodgy Dave's **quote pad** on My Fort; your things
+  sticking out of **denim pockets**, price tickets and one dry line for each thing on My Stuff; bars coloured in by hand; the three paths to come sketched in **biro**.
+- `rebuild/tools/art/` makes all of it: `photos.ts`, `paper.py`, `ink.ts` + `scenes.ts`, `bake.mjs`. `src/ui/quips.ts` has the jokes. Two faces only: Fira (facts), Covered By Your Grace (him).
+- The tills, the map's notes and the board's tabs match. Thumbs are no longer cut off by the paper. The old rays, banners and stars are gone, and so are the three concepts (`?look=`).
+- `docs/rebuild/RB31.5-scrapbook.md`; pictures `screenshots/rb31_5/`; `node tests/rb-page-shots.mjs <dir>`.
 
 ## RB31.3: ARMS, THE FOLDER IN YOUR HANDS, A FOLDING MAP (2026-12-24; branch `claude/rb31-hands-and-map`, not `main`)
 - **Whole arms** (`rebuild/src/render/hands.ts`): shoulder to fingertips, one mesh, one draw. They never stretch: the shoulder follows. Resting gloves sit near 22% and 78% across.
@@ -14,7 +17,7 @@ Every update to Box Fort Banditz, newest first. Each round has its screenshots i
 - **The map** (`foldmap.ts`): the real plan; click to pin, zoom, drag, re-centre. A pin never touches the quest arrow or the wishlist.
 - **Still hands** is a new setting. "Reduced motion" is on by default and is about the camera only.
 - Blake's sound pack: 14 of its 26 sounds arrived; 11 are in use. Click to resume, for browsers that won't hand the mouse straight back.
-- Everything, with measurements: `docs/rebuild/RB31.3-arms-and-map.md`. **The graphic design of the pages is being redone (RB31.4).**
+- Everything, with measurements: `docs/rebuild/RB31.3-arms-and-map.md`. The pages were redrawn in RB31.5.
 
 ## RB31.2: THE GREAT TRASHINGTON ECONOMY OVERHAUL (2026-12-24; branch `claude/rb31-economy`, not `main`)
 - **Every number in one file** (`rebuild/src/sim/economy.ts`). Prices come down to earth: common $10-35, up to legendary $650-1,200. RIVET is a corner shop again.
