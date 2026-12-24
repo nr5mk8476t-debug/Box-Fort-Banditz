@@ -516,7 +516,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     one painted sheet; `View.raiseTower` puts it up (again, after a lost graphics card). `src/tnn.ts` = the screens and the newsroom's rules (`DESK`);
     `src/merchants.ts` = what the four of them do and say; `render/pigeons.ts`. All of that is each player's own screen: nothing is sent.
   - Selling only at PENNY's, scrapping at STEVE's or your fort, `fortUp` only at DAVE's (`YARD.buildPad`), gear only at BARRY's. STEVE also sews the padded
-    sling (action `spot`). Traps don't go off at a counter. `counterAt()` in `main.ts` decides which one E means.
+    sling (action `spot`). Traps don't go off at a counter, but players using one CAN be punched (Blake: "Leave them punchable"). `counterAt()` in `main.ts` decides which one E means.
   - `test/square.test.ts`, `test/counters.test.ts`; `node tests/rb-square-play.mjs <dir>` (`PART=stash|shops|card|clock`, run them side by side),
     `rb-square-shots.mjs`, `rb-square-bench.mjs` (twelve situations; `PART=1|6`), `rb-square-walk.mjs` (a silent clip). THE BUDGET: RIVET's stop in the stress test is 696k
     of 700k triangles; `inkLast` / `farAway` (`geo.ts`) and `beanSpeck` leave off outlines under a pixel. `knock()` in `net/rtc.ts` retries a join. A flower or knob is a `bud` (20 triangles), not a ball.

@@ -36,7 +36,7 @@ notice board are where McMoney's belong. Rita has no stall now: she is to be the
 
 **Rules at the counters.** You face a counter and press E; its neighbour or its back never answers. A click while a card or till is open is not a punch. Pressing twice
 never pays twice. Peels and marbles don't go off within a counter's circle. The merchants can't be hit. In the preparation nobody can fight anywhere.
-**The gap:** in the day and night a player AT a counter can still be punched, and their loot taken. That needs Blake's yes or no (question 1).
+**Shoppers can be punched (Blake, 2026-12-24: "Leave them punchable").** In the day and night a player AT a counter can be hit and their loot taken. On purpose: don't add protection.
 
 ## Walking (seconds at an ordinary run, from each fort's gate, all four forts at their biggest)
 | | NW red | NE blue | SE yellow | SW green | Wanted |
@@ -103,7 +103,7 @@ and flower beds aren't drawn from the next street; flowers and knobs are 20 tria
   menu's camera now frames the tower.
 
 ## Not done, and known
-- **Rivals can hit you at a counter** (question 1). **Bonkers, Bones and McMoney** do nothing yet. **Rita** isn't travelling yet.
+- **Bonkers, Bones and McMoney** do nothing yet. **Rita** isn't travelling yet.
 - The elevated railway in the background isn't there: from the square the buildings hide it.
 - The podium is a place, with nothing to do on it. Match end shows the winner on the screens; there is no ceremony.
 - The rubber duck's stand is on the north side, so it is not the same distance from every fort.
@@ -111,7 +111,7 @@ and flower beds aren't drawn from the next street; flowers and knobs are 20 tria
 - I can't hear: the bell, the pigeons and Brock's voice need Blake's ears.
 
 ## Questions for Blake
-1. Should somebody using a counter be safe from punches, or is that half the fun?
+1. ~~Should somebody using a counter be safe from punches?~~ Answered: leave them punchable.
 2. Is the tower's height right from your fort's gate?
 3. Scrapping at home AND at Steve's: keep both?
 4. Which next: council contracts from McMoney (the podium and notice board are waiting), Bonkers's inventions, or Rita on her travels?
