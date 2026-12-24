@@ -238,9 +238,9 @@ test("knock the loot out of a rival's hands in front of a cop: you are wanted fo
   put(a, x, z); put(b, x - 0.9, z);
   const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1)!;
   loot.state = ItemState.Held; loot.owner = b.slot; b.held = loot.id; b.heat = 1; b.seenT = 1e9; // (the rival is already wanted: this is about the puncher)
-  sim.action(a.slot, { seq: 1, k: "punch", yaw: -Math.PI / 2 });
   const ev: { t: string; why?: string; p?: number }[] = [];
-  for (let i = 0; i < 30; i++) { sim.pushInput(a.slot, { seq: sim.tick + 1 }); sim.pushInput(b.slot, { seq: sim.tick + 1 }); sim.step(); ev.push(...sim.drainEvents()); }
+  for (let i = 0; i < 150 && b.held; i++) { // (it takes PUNCH.count hits, one after another)
+    if (i % 34 === 0) { put(a, x, z); put(b, x - 0.9, z); a.punchCd = 0; sim.action(a.slot, { seq: 1 + i, k: "punch", yaw: -Math.PI / 2 }); } sim.pushInput(a.slot, { seq: sim.tick + 1 }); sim.pushInput(b.slot, { seq: sim.tick + 1 }); sim.step(); ev.push(...sim.drainEvents()); }
   assert.equal(b.held, 0, "it was knocked out of their hands");
   assert.ok(ev.some((e) => e.t === "seen" && e.why === "rob" && e.p === a.slot));
   assert.equal(a.heat, 1);

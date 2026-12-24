@@ -423,10 +423,10 @@ test("stealing it where the staff can see is a star, once; unseen it is free; ge
   for (let i = 0; i < 20; i++) { t.P(0).seenT = 0; t.kev.mode = StaffMode.Post; t.kev.x = t.kev.homeX = 0; t.act(0, "push"); t.run(2); t.P(0).move.knockT = 0; t.act(0, "push"); t.run(2); }
   assert.equal(t.of("seen").filter((e) => e.why === "fork").length, 1, "it can't be farmed");
   assert.equal(t.of("fork").filter((e) => e.how === "stolen").length, 1);
-  // unseen: every one of the staff is on the floor, and there is nobody about (a seed with no pedestrian or cop near)
+  // unseen: every one of the staff is on the floor, and there is nobody about (a moment with no pedestrian near: they keep to the clock, whatever the seed)
   let quiet = false;
   for (let seed = 1; seed < 40 && !quiet; seed++) {
-    const u = setup(seed); u.run(200);
+    const u = setup(seed); u.run(200 + seed * 83);
     for (const st of u.sim.staff.list) if (PLACED[st.shop] === u.placed) { u.sim.staff.floor(u.sim, st, -1); }
     u.run(8);
     const w: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }; let near = false;

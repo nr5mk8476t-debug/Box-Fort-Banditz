@@ -118,7 +118,7 @@ test("THE BIG AMP: a whine, then everyone in front of it goes over (not whoever 
   // again at once: nothing
   t.run(60); t.act(0, "spot", amp.i); t.run(5);
   assert.equal(t.of("amp").length, 1, "it needs a rest");
-  t.run(Math.round(AMP.again * 60)); t.put(0, s.u, s.v);
+  t.run(Math.round(AMP.again * 60)); { const a = t.sim.players.get(0)!; a.jailT = 0; a.heat = 0; } t.put(0, s.u, s.v); // (that racket gets you nicked if you hang about: not what this is about)
   // B is upstairs this time, and behind the amp's back is safe
   t.put(1, 7, 12, MEZZ.y); t.act(0, "spot", amp.i); t.run(Math.round(AMP.warn * 60) + 4);
   assert.equal(t.of("amp").length, 2);

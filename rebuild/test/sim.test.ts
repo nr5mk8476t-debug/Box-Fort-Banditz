@@ -109,7 +109,7 @@ test("bank, then sell: the thing becomes a record at your fort, and the record b
   const sim = new Sim(1);
   sim.addPlayer("A");
   grabNow(sim, 0, 1, 1);
-  sim.action(0, { seq: 2, k: "sell" }); // not banked yet: nothing to sell
+  sim.action(0, { seq: 2, k: "sell", ids: [1] }); // not banked yet: nothing to sell
   sim.action(0, { seq: 3, k: "bank" }); // not at the fort
   sim.step();
   assert.equal(sim.players.get(0)!.bank.length, 0);
@@ -122,14 +122,15 @@ test("bank, then sell: the thing becomes a record at your fort, and the record b
   assert.equal(p.bank.length, 1);
   assert.equal(sim.items[0].state, ItemState.Gone);
   assert.equal(p.held, 0);
-  sim.action(0, { seq: 6, k: "sell" }); // at the fort, not the stall
+  const ids = [p.bank[0].id], price = LOOT[p.bank[0].kind].cash; // (RB31.1: you say WHICH things, by their record numbers)
+  sim.action(0, { seq: 6, k: "sell", ids }); // at the fort, not the stall
   sim.step();
   assert.equal(p.cash, 0);
   place(sim, 0, YARD.sellPad.x, YARD.sellPad.z);
-  for (let rep = 0; rep < 5; rep++) sim.action(0, { seq: 7, k: "sell" });
-  for (let q = 8; q <= 12; q++) sim.action(0, { seq: q, k: "sell" }); // five NEW asks: the stash is already empty
+  for (let rep = 0; rep < 5; rep++) sim.action(0, { seq: 7, k: "sell", ids });
+  for (let q = 8; q <= 12; q++) sim.action(0, { seq: q, k: "sell", ids }); // five NEW asks: that record is already gone
   sim.step();
-  assert.equal(p.cash, 150);
+  assert.ok(price > 0); assert.equal(p.cash, price);
   assert.equal(sim.ledger.length, 1);
   assert.equal(p.bank.length, 0);
   for (let i = 0; i < RESPAWN_S * 60 + 2; i++) sim.step();
@@ -154,35 +155,39 @@ test("sell OR salvage, never both: a salvaged record gives its materials once an
   for (let rep = 0; rep < 4; rep++) sim.action(0, { seq: 5, k: "salvage", item: drillRec });
   sim.action(0, { seq: 6, k: "salvage", item: drillRec }); // a new ask for a record that's gone
   sim.step();
-  assert.deepEqual([p.mats.electronics, p.mats.metal, p.mats.wood], [1, 1, 0]);
+  const gives = LOOT[kindOf("power_drill")].salvage; assert.ok(gives.metal && gives.electronics);
+  assert.deepEqual([p.mats.electronics, p.mats.metal, p.mats.wood], [gives.electronics, gives.metal, 0]);
   place(sim, 0, YARD.sellPad.x, YARD.sellPad.z);
   sim.action(0, { seq: 7, k: "sell", item: drillRec }); // already salvaged
   sim.step();
   assert.equal(p.cash, 0);
-  sim.action(0, { seq: 8, k: "sell" }); // the timber
+  sim.action(0, { seq: 8, k: "sell", item: p.bank[0].id }); // the timber
   sim.step();
   assert.equal(p.cash, LOOT[kindOf("timber_offcuts")].cash);
   assert.equal(p.bank.length, 0);
   assert.deepEqual(sim.check(), []);
 });
 
-test("pockets hold four small things with your hands still free; a fifth stays on the shelf; a slip spills", () => {
+test("pockets hold four small things with your hands still free; a fifth goes in your hand; a sixth stays put", () => {
   const sim = new Sim(1, undefined, false);
   sim.addPlayer("A");
-  const watches = [0, 1, 2, 3, 4].map((i) => sim.addItem(kindOf("rolecks_watch"), 6 + i * 0.3, 0, 6));
+  const watches = [0, 1, 2, 3, 4, 5].map((i) => sim.addItem(kindOf("rolecks_watch"), 6 + i * 0.3, 0, 6));
   let seq = 0;
-  for (const w of watches) grabNow(sim, 0, w.id, ++seq);
   const p = sim.players.get(0)!;
-  assert.equal(p.pockets.length, POCKETS);
-  assert.equal(watches[4].state, ItemState.World);
+  for (const w of watches.slice(0, 4)) grabNow(sim, 0, w.id, ++seq);
+  assert.equal(p.pockets.length, POCKETS); assert.equal(p.held, 0);
   assert.equal(p.move.carryMul, 1, "pocketed things don't slow you");
+  for (const w of watches.slice(4)) grabNow(sim, 0, w.id, ++seq);
+  assert.equal(p.held, watches[4].id, "pockets full: the fifth is in your hand"); assert.equal(p.pockets.length, POCKETS);
+  assert.equal(watches[5].state, ItemState.World, "and there is nowhere for a sixth");
+  sim.action(0, { seq: ++seq, k: "drop" }); sim.step();
+  assert.equal(p.held, 0, "G puts down what's in your hands first"); assert.equal(p.pockets.length, 4);
   grabNow(sim, 0, 1, ++seq); // the duck, in your arms as well
   assert.equal(p.held, 1);
   assert.ok(p.move.carryMul < 1 && p.move.carryHeavy);
   assert.deepEqual(sim.check(), []);
   sim.action(0, { seq: ++seq, k: "drop" }); sim.step();
-  assert.equal(p.held, 0, "Q puts down what's in your hands first");
-  assert.equal(p.pockets.length, 4);
+  assert.equal(p.held, 0); assert.equal(p.pockets.length, 4);
   sim.action(0, { seq: ++seq, k: "drop" }); sim.step();
   assert.equal(p.pockets.length, 3, "then a pocket at a time");
   place(sim, 0, mat(0).x, mat(0).z);

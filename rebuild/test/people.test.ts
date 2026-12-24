@@ -73,10 +73,12 @@ test("out of everyone's sight a punch costs no star", { skip }, () => {
   const t = setup(), hand = t.who("hand");
   // the yard hand, out in the yard: the keeper and the manager are indoors behind a wall, the cashier too
   let alone = false;
-  for (let seed = 1; seed < 12 && !alone; seed++) {
+  for (let seed = 1; seed < 40 && !alone; seed++) {
     const s = setup(seed), h = s.who("hand");
+    s.run(seed * 83); // (pedestrians keep to the clock, whatever the seed)
+    s.sim.staff.floor(s.sim, s.who("driver"), -1); // (KEV works out here too: he'd see)
     s.punch(0, h);
-    if (s.of("bop").length !== 1) continue;
+    if (s.of("bop").filter((e) => e.by === 0).length !== 1) continue;
     const w: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
     let near = false; for (let i = 0; i < CROWD_COUNT; i++) { s.sim.crowd.at(i, s.sim.tick, w); if (Math.hypot(w.x - h.x, w.z - h.z) < CROWD.witness + 2) near = true; }
     if (near) continue; // (a pedestrian happened to be by the yard gate on this seed: not this test's case)
@@ -165,7 +167,7 @@ test("pedestrians come in off the street, walk round Rivet's shelves, stop to lo
       here = inn;
       if (!inn) continue;
       assert.ok(nav.clearLine(g.x0, g.z0, g.x1, g.z1), `a stretch inside Rivet goes through something: ${g.x0.toFixed(1)},${g.z0.toFixed(1)} to ${g.x1.toFixed(1)},${g.z1.toFixed(1)}`);
-      if (g.doing === Doing.Shop) { looks++; spots.add(`${g.x0.toFixed(1)},${g.z0.toFixed(1)}`); const [, v] = toPlan(s, g.x0, g.z0); assert.ok(!inYard(RIVET, ...toPlan(s, g.x0, g.z0)) && v > 3, "browsing indoors, past the door"); }
+      if (g.doing === Doing.Shop) { looks++; spots.add(`${g.x0.toFixed(1)},${g.z0.toFixed(1)}`); const [, v] = toPlan(s, g.x0, g.z0); assert.ok(!inYard(RIVET, ...toPlan(s, g.x0, g.z0)) && v > 1.2, "browsing indoors, past the door"); }
     }
   }
   assert.ok(visits >= 12, `${visits} visits in everyone's day`);

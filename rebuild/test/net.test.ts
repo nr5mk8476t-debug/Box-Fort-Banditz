@@ -1,6 +1,7 @@
 // The host and the players over links with exact latency: prediction, the fair grab, no double rewards, reconnecting.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { LOOT } from "../src/sim/loot.ts";
 import { Match, idle, walk, yawTo, TICK_MS } from "./harness.ts";
 import { ItemState, makeRng } from "../src/sim/sim.ts";
 import { YARD } from "../src/sim/scene.ts";
@@ -171,12 +172,12 @@ test("no duplicate rewards over the wire: bank and sell each sent five times, an
   assert.equal(c.inv.bank.length, 1);
   place(m, 0, YARD.sellPad.x, YARD.sellPad.z);
   m.seconds(0.3);
-  const seq = c.act("sell");
-  const again = JSON.stringify({ t: "a", s: seq, k: "sell" });
+  const what = c.inv.bank[0], price = LOOT[what.kind].cash, seq = c.act("sell", what.id);
+  const again = JSON.stringify({ t: "a", s: seq, k: "sell", i: what.id, item: what.id });
   for (let i = 0; i < 5; i++) m.links[0].send(again); // a stuck key, a resend, a cheat: the same ask again
   m.seconds(0.5);
-  assert.equal(m.host.sim.players.get(0)!.cash, 150);
-  assert.equal(c.inv.cash, 150);
+  assert.equal(m.host.sim.players.get(0)!.cash, price);
+  assert.equal(c.inv.cash, price);
   // drop the connection, come back in the same seat, and replay the old ask
   const token = c.token;
   c.drop();
@@ -187,10 +188,10 @@ test("no duplicate rewards over the wire: bank and sell each sent five times, an
   assert.equal(c2.back, true);
   m.links[1].send(again);
   m.seconds(4);
-  assert.equal(m.host.sim.players.get(0)!.cash, 150);
+  assert.equal(m.host.sim.players.get(0)!.cash, price);
   assert.equal(m.host.sim.ledger.length, 1);
-  assert.equal(c2.view().players[0].cash, 150);
-  assert.equal(c2.inv.cash, 150, "and the inventory comes back with the seat");
+  assert.equal(c2.view().players[0].cash, price);
+  assert.equal(c2.inv.cash, price, "and the inventory comes back with the seat");
   assert.deepEqual(m.problems, []);
 });
 

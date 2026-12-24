@@ -10,7 +10,8 @@ import { BOLT, BAYS, BAY_V, HOIST, HOIST_CAR, hoistY } from "../src/sim/shops5.t
 import { analyse } from "../src/sim/shopcheck.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 
-const skip = MAP !== "city";
+// (RB29 on: the city opens with four shops and the mechanic's isn't one of them yet. These come back by themselves the day it is placed.)
+const skip = MAP !== "city" || !PLACED.some((s) => s.plan === BOLT);
 const still = (seq: number, o: object = {}) => ({ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...o });
 function setup() {
   const sim = new Sim(7), placed = PLACED.find((s) => s.plan === BOLT)!;

@@ -25,7 +25,8 @@ for (const turn of [0, 1, 2, 3] as const) test(`every shop stands facing ${["nor
     out.keepers.forEach((k) => { const post = k.role === "cashier" ? plan.cashier! : k.role === "manager" ? plan.manager! : k.role === "driver" ? plan.driver! : k.guard ? plan.guard! : k.yard ? plan.hand! : plan.keeper, [x, z] = toWorld(s, post.u, post.v); assert.ok(near(k.x, x) && near(k.z, z)); assert.ok(near(Math.sin(k.yaw), Math.sin(toYaw(post.face[0], post.face[1], s))) && near(Math.cos(k.yaw), Math.cos(toYaw(post.face[0], post.face[1], s)))); });
     // the name over the door faces the street
     if (plan.shed) continue; // (a shed's name is hung by its dressing: render/dress.ts)
-    const name = out.parts.find((p) => p.shape === "sign" && p.text === plan.name)!;
+    const name = out.parts.find((p) => p.shape === "sign" && p.text === plan.name);
+    if (!name) { assert.equal(plan.id, "bowl", `${plan.name} has its name over the door`); continue; } // (BOWL MOVEMENT hangs its own giant pin: render/)
     assert.ok(near(Math.sin(name.ry ?? 0), [0, -1, 0, 1][turn]) && near(Math.cos(name.ry ?? 0), [1, 0, -1, 0][turn]), "the sign faces out");
   }
 });
