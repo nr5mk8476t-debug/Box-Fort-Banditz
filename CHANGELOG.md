@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB31.3: ARMS, THE FOLDER IN YOUR HANDS, A FOLDING MAP (2026-12-24; branch `claude/rb31-hands-and-map`, not `main`)
+- **Whole arms** (`rebuild/src/render/hands.ts`): shoulder to fingertips, one mesh, one draw. They never stretch: the shoulder follows. Resting gloves sit near 22% and 78% across.
+- **The board** (`render/held.ts`, `boardart.ts`): TAB opens a two-leaf folder in 210 ms, M a three-panel map in 270 ms, TAB to M turns the board over. One owner, one clock: a second
+  press turns round where it stands. The page (DOM) lies on the settled board to the pixel. Walking carries on underneath.
+- **The map** (`foldmap.ts`): the real plan; click to pin, zoom, drag, re-centre. A pin never touches the quest arrow or the wishlist.
+- **Still hands** is a new setting. "Reduced motion" is on by default and is about the camera only.
+- Blake's sound pack: 14 of its 26 sounds arrived; 11 are in use. Click to resume, for browsers that won't hand the mouse straight back.
+- Everything, with measurements: `docs/rebuild/RB31.3-arms-and-map.md`. **The graphic design of the pages is being redone (RB31.4).**
+
 ## RB31.2: THE GREAT TRASHINGTON ECONOMY OVERHAUL (2026-12-24; branch `claude/rb31-economy`, not `main`)
 - **Every number in one file** (`rebuild/src/sim/economy.ts`). Prices come down to earth: common $10-35, up to legendary $650-1,200. RIVET is a corner shop again.
 - **FILTHY RICH is level 5 and $2,000.** Four ordinary players: won in 100% of 2,000 simulated matches, usually in round 4 or 5 (it was 15%, and 85% ran out of time).

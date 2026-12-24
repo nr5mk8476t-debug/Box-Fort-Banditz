@@ -26,7 +26,8 @@ import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
-import { Hands } from "./hands.js";
+import { BACK, Hands } from "./hands.js";
+import { ARM, HELD, HeldUp, type Prop } from "./held.js";
 import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut, LINE_GONE } from "./geo.js";
 import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
@@ -78,7 +79,9 @@ export interface DrawItem { id: number; kind: number; x: number; y: number; z: n
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
   /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
-  sprint?: boolean; sliding?: boolean; charge?: number }
+  sprint?: boolean; sliding?: boolean; charge?: number;
+  /** (RB31.3) ... off the ground and how fast up, which way you're steering, out of breath, hands on a handle or a wheel */
+  air?: boolean; vy?: number; steer?: number; winded?: boolean; push?: boolean; /** the arms and the board keep still (a setting) */ still?: boolean }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
 export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; held: Held; insides: number; insideMB: number; streamMs: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
@@ -172,6 +175,8 @@ export class View {
   private chars = new Map<number, Bean>();
   /** your own hands, in view */
   private hands!: Hands;
+  /** (RB31.3) the folder or the map in your hands, and what the game wants up now */
+  readonly heldUp = new HeldUp(); want: Prop = "none"; /** the arms, for tests */ get arms() { return this.hands; }
   proximity = 0;
   private tuck = 0;
   private map = new THREE.Group();
@@ -450,7 +455,7 @@ export class View {
     // ---- your hands: one mesh riding on the camera (sleeves in your colour: the material is set when you're seated)
     v.hands = new Hands(v.look.material());
     v.hands.mesh.visible = false;
-    v.camera.add(v.hands.mesh);
+    v.camera.add(v.hands.mesh, v.heldUp.node);
     v.stars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), MAX_STARS);
     v.stars.frustumCulled = false; v.stars.count = 0; v.stars.name = "stars";
     v.stars.setColorAt(0, new THREE.Color(1, 1, 1));
@@ -722,6 +727,8 @@ export class View {
    */
   shaderMs = 0;
   private async shaders() {
+    // (RB31.3) the folder and the map are drawn now, not the first time you reach for them
+    await Promise.race([this.heldUp.when, new Promise((r) => setTimeout(r, 4000))]); this.heldUp.node.visible = true; if (MAP === "city") this.heldUp.ready("map", this.renderer); this.heldUp.ready("folder", this.renderer);
     const t0 = performance.now(), demo = new THREE.Group(), white = new THREE.MeshBasicMaterial({ map: blank() }), bean = new Bean(beanGeometry("bandit"), this.look.material("#ffffff"));
     // (things that only turn up later: a person, a painted board, a shop's inside)
     demo.add(bean.mesh, new THREE.Mesh(new THREE.PlaneGeometry(1, 1), white), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.look.material()));
@@ -730,7 +737,7 @@ export class View {
     if (this.sunlit) this.sun.shaders(this.renderer, this.scene, this.camera);
     this.stream.shaders(this.renderer);
     for (let k = 0; k < 1500 && !(this.renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()); k++) await new Promise<void>((r) => setTimeout(r, 10));
-    this.scene.remove(demo); this.shaderMs = performance.now() - t0;
+    this.heldUp.warm(this.renderer, this.camera); this.heldUp.node.visible = false; this.scene.remove(demo); this.shaderMs = performance.now() - t0;
   }
   private readonly cast: THREE.Object3D[] = [];
   /** (RB29.2) which pieces of the streets, roofs and painted fronts are in this picture */
@@ -856,18 +863,20 @@ export class View {
     const meP = players.find((p) => p.me);
     this.meSlot = meP ? meP.slot : -1;
     this.hands.mesh.visible = !!eye && !!meP && this.pratfall < 0.05;
+    const up = this.heldUp.update(dt, this.hands.mesh.visible ? this.want : "none", this.camera, !!eye?.still), boardW = up ? this.heldUp.hold.w : 0;
     if (this.hands.mesh.visible && eye && meP) {
       this.hands.mesh.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
       this.hands.update(dt, {
         speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, sliding: !!eye.sliding,
-        dip: eye.cam ? eye.cam.hands : 0, k: this.fovK() * 0.8, reduced: !!eye.cam && eye.cam.reduced,
+        dip: eye.cam && !eye.still ? eye.cam.hands : 0, k: this.fovK() * 1.6, reduced: !!eye.still, aspect: this.camera.aspect,
+        air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, near: this.tuck, board: up ? this.heldUp.hold : null, grip: meP.held > 0 ? this.gripOf(items, eye) : null,
       });
       // Scale camera-relative depth as well as X/Y to preserve projected glove size.
       // Collapse quickly on approach, ease back out. No extra render pass or change to hit reach.
       this.tuck += (this.proximity - this.tuck) * (1 - Math.exp(-dt * (this.proximity > this.tuck ? 30 : 9)));
-      this.hands.mesh.scale.multiplyScalar(1 - 0.68 * this.tuck);
-      this.hands.mesh.position.y = -0.018 * this.tuck;
-      this.hands.mesh.rotation.x = -0.05 * this.tuck;
+      // (a board in the hands is drawn just as near, so nothing on it can go through a wall either)
+      // (empty hands too: shrunk toward the eye they look just the same, and can't poke through a shelf. With something in them they stand where it does)
+      const n = up ? HELD.depth / ARM : meP.held > 0 ? 1 - 0.68 * this.tuck : 0.3; this.hands.mesh.scale.multiplyScalar(n); this.hands.mesh.position.z = -BACK * n;
     }
     // ---- the beans
     const seen = new Set<number>();
@@ -918,7 +927,7 @@ export class View {
         const big = Math.max(k.size[0], k.size[2]), fk = this.fovK(), ch = Math.max(0, eye.charge ?? -1);
         const dist = 0.62 + big * 0.6 - 0.1 * ch, shake = eye.cam && eye.cam.reduced ? 0 : Math.sin(now * 0.05) * 0.012 * ch;
         // (RB31.2) a big thing has a mind of its own: it lags behind as you turn and swings back past the middle; soft ones bounce, metal ones rattle
-        const heavy = (k.carry === "heave" || k.carry === "drag") && !eye.cam?.reduced, go = heavy ? Math.min(1, eye.speed / 4) : 0, sw = this.swing;
+        const heavy = (k.carry === "heave" || k.carry === "drag") && !eye.still, go = heavy ? Math.min(1, eye.speed / 4) : 0, sw = this.swing;
         if (heavy) {
           const dt = Math.min(0.05, Math.max(0, (now - sw.at) / 1000)); let turn = eye.yaw - sw.yaw; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
           if (now - sw.at > 400) { sw.a = sw.v = 0; turn = 0; }
@@ -926,6 +935,8 @@ export class View {
         }
         const soft = k.salvage.fabric || k.salvage.rubber ? 1 : 0, wobble = go * Math.sin(this.bob * 0.78), rattle = go * (1 - soft) * Math.sin(now * 0.09) * 0.006, bounce = go * soft * Math.abs(Math.sin(this.bob)) * 0.05;
         this.v3.set(shake + rattle + wobble * 0.11 + (heavy ? sw.a * 0.5 : 0), (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012 + bounce, -dist);
+        // (a board comes up: what you were holding goes down out of the way, and is still yours)
+        this.v3.y -= boardW * (0.5 + k.size[1]) * dist * 1.6; if (boardW > 0.95) continue;
         this.v3.applyMatrix4(this.camera.matrixWorld);
         x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble * 0.13 + (heavy ? sw.a : 0);
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
@@ -1014,6 +1025,12 @@ export class View {
     this.camera.lookAt(tx, ty, rz(tz));
   }
 
+  private readonly gripAt = { half: 0.2, y: -0.4, z: -0.7 };
+  /** where the thing in your hands is drawn (the same sum as below), as the gloves count it: they go either side of it */
+  private gripOf(items: DrawItem[], eye: Eye) {
+    const it = items.find((i) => i.inMyHands); if (!it) return null; const k = LOOT[it.kind], fk = this.fovK(), kk = fk * 1.6, ch = Math.max(0, eye.charge ?? -1), big = Math.max(k.size[0], k.size[2]), dist = 0.62 + big * 0.6 - 0.1 * ch, g = this.gripAt;
+    g.half = Math.min(k.size[0] / 2, 0.75) / kk; g.z = -dist + Math.min(0.25, k.size[2] * 0.3); g.y = ((-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + k.size[1] * 0.9) / kk; return g;
+  }
   /** how much narrower (or wider) the view is than the one the hands were placed for */
   private fovK() { return Math.tan(this.camera.fov * Math.PI / 360) / HANDS_TAN; }
 

@@ -1,10 +1,22 @@
 {
-  "version": "RB31.1",
-  "title": "The Cardboard Folder",
+  "version": "RB31.3",
+  "title": "Arms, a Folder and a Map",
   "notes": [
     [
-      "One folder, three pages",
-      "TAB opens MY STUFF, MY FORT and HOW TO WIN. Everything you own, what to build next, and how to win."
+      "You have arms",
+      "Whole arms, not floating gloves. They pump when you sprint, brace when you slide and hold what you carry."
+    ],
+    [
+      "You hold the folder up",
+      "TAB lifts a battered bit of box and opens it on its taped hinge. You can keep walking while you read."
+    ],
+    [
+      "A folding map",
+      "M unfolds the city. Click a place to pin it: the pin stands in the street and on the small map."
+    ],
+    [
+      "A new economy",
+      "Lower prices, 77 new things to steal, and most small things fit a pocket. Fort level 5 and $2,000 in cash wins."
     ],
     [
       "Track your next fort",
@@ -21,10 +33,6 @@
     [
       "Making a room is reliable",
       "The invite server naps when nobody is playing. The game now waits for it to wake up. It used to say \"Failed to fetch\"."
-    ],
-    [
-      "There is a way to win",
-      "Get your fort to level 5 and hold $25,000 in cash. The match is yours on the spot. If time runs out, the richest bandit wins."
     ],
     [
       "Six new forts",

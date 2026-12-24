@@ -171,7 +171,7 @@ export class Feel {
     o.reduced = reduced;
     o.roll = Math.max(-0.6, Math.min(0.6, this.roll + n(29, 7) * 0.05 * amt));
     o.phase = this.headBob * 2;
-    o.hands = reduced ? 0 : hands;
+    o.hands = hands; // (your gloves only, not the view: `stillHands` is the setting for those)
     return o;
   }
 }

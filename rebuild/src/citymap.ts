@@ -10,7 +10,7 @@ export function cityMap() {
   const paper = document.createElement("canvas"), map = document.createElement("canvas");
   paper.width = paper.height = 1400;
   map.id = "street-map";
-  map.setAttribute("aria-label","Trashington · hold M for the shop directory");
+  map.setAttribute("aria-label","Trashington · M unfolds the big map");
   document.getElementById("hud")!.append(map);
   const bg = paper.getContext("2d")!, c = map.getContext("2d")!;
   bg.setTransform(4,0,0,-4,700,700);
@@ -36,15 +36,16 @@ export function cityMap() {
   for(const p of plan.plots) if(p.kind==="landmark") sites.push({x:p.cx,z:p.cz,name:p.name,land:true});
   sites.push({x:0,z:0,name:"CENTRAL SQUARE",land:true});
   sites.sort((a,b)=>Number(a.land)-Number(b.land)||a.name.localeCompare(b.name));
-  let last=-Infinity, expanded=false, prevX=NaN, prevZ=NaN, prevYaw=NaN, prevSlot=-1;
-  return (now:number,x:number,z:number,yaw:number,slot:number,full:boolean)=>{
-    if (now-last<90 && expanded===full) return;
-    if (expanded===full && prevSlot===slot && prevX===x && prevZ===z && prevYaw===yaw) return;
+  let last=-Infinity, prevPin="", prevX=NaN, prevZ=NaN, prevYaw=NaN, prevSlot=-1;
+  return (now:number,x:number,z:number,yaw:number,slot:number,pin:{x:number;z:number}|null=null,goal:{x:number;z:number}|null=null)=>{
+    if (now-last<90) return;
+    const marks=`${pin?.x},${pin?.z},${goal?.x},${goal?.z}`;
+    if (prevPin===marks && prevSlot===slot && prevX===x && prevZ===z && prevYaw===yaw) return;
     prevX=x; prevZ=z; prevYaw=yaw; prevSlot=slot;
-    last=now; expanded=full;
-    const w=full?1030:320, h=full?720:320;
-    if(map.width!==w){map.width=w;map.height=h;map.classList.toggle("directory",full)}
-    const scale=full?2:3.1, X=(a:number)=>h/2+(a-(full?0:x))*scale, Y=(a:number)=>h/2-(a-(full?0:z))*scale;
+    last=now; prevPin=marks;
+    const w=320, h=320;
+    if(map.width!==w){map.width=w;map.height=h}
+    const scale=3.1, X=(a:number)=>h/2+(a-x)*scale, Y=(a:number)=>h/2-(a-z)*scale;
     c.fillStyle="#1d2030";c.fillRect(0,0,w,h);
     c.save();c.beginPath();c.rect(0,0,h,h);c.clip();
     c.drawImage(paper,X(-175),Y(175),350*scale,350*scale);
@@ -55,31 +56,23 @@ export function cityMap() {
       c.fillStyle=ink;c.beginPath();c.roundRect(px-width/2,py-size*.67,width,size*1.34,6);c.fill();
       c.fillStyle=col;c.fillText(str,px,py+1);
     }
-    for(const [i,f] of YARD.forts.entries()) if(full || (X(f.x)>31 && X(f.x)<h-31 && Y(f.z)>40 && Y(f.z)<h-42)) tag(X(f.x),Y(f.z),i===slot?"HOME":"F"+(i+1),i===slot?"#94ff99":cream,full?12:17);
+    for(const [i,f] of YARD.forts.entries()) if(X(f.x)>31 && X(f.x)<h-31 && Y(f.z)>40 && Y(f.z)<h-42) tag(X(f.x),Y(f.z),i===slot?"HOME":"F"+(i+1),i===slot?"#94ff99":cream,17);
     let nearest=Infinity, name="";
     sites.forEach((p,i)=>{
       const d=Math.hypot(x-p.x,z-p.z);
       if(d<nearest){nearest=d;name=p.name}
       const px=X(p.x),py=Y(p.z);
-      if(!full && (px<18||py<38||px>h-18||py>h-42))return;
-      if(full && Math.hypot(px-X(x),py-Y(z))<20) tag(px,py>h/2?py-28:py+28,String(i+1),p.land?gold:"#84e9ff",14);
-      else tag(px,py,String(i+1),p.land?gold:"#84e9ff",full?14:19);
+      if(px<18||py<38||px>h-18||py>h-42)return;
+      tag(px,py,String(i+1),p.land?gold:"#84e9ff",19);
     });
+    // (RB31.3) where the guide is sending you (a star) and your own pin (red): at the edge if they're further off
+    for(const [m,own] of [[goal,false],[pin,true]] as const){ if(!m)continue; const a=Math.max(20,Math.min(h-20,X(m.x))),b=Math.max(24,Math.min(h-48,Y(m.z)));
+      c.beginPath(); if(own){c.arc(a,b-13,10,Math.PI*.85,Math.PI*.15);c.lineTo(a,b+6);c.closePath();}else for(let i=0;i<10;i++){const t=i*Math.PI/5-Math.PI/2,r=i%2?6:13;c.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)} c.closePath();
+      c.lineWidth=5;c.strokeStyle=ink;c.lineJoin="round";c.stroke();c.fillStyle=own?"#ff3b2a":"#ffd62e";c.fill(); if(own){c.beginPath();c.arc(a,b-13,3.6,0,7);c.fillStyle="#fff";c.fill()} }
     c.save();c.translate(X(x),Y(z));c.rotate(yaw);
     c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,7);c.lineTo(-12,12);c.closePath();
     c.lineWidth=4;c.strokeStyle=ink;c.stroke();c.fillStyle=gold;c.fill();c.restore();c.restore();
     tag(24,23,"N",cream,18);
-    if(!full){
-      tag(160,298,name,cream,Math.min(19,437/name.length));
-    }else{
-      tag(875,30,"TRASHINGTON",gold,24);
-      c.font="900 15px Nunito,sans-serif";c.textAlign="left";
-      sites.forEach((p,i)=>{
-        const y=69+i*25;
-        c.fillStyle=p.land?gold:"#84e9ff";c.fillText(String(i+1).padStart(2,"0"),736,y);
-        c.fillStyle=cream;c.fillText(p.name,768,y,248);
-      });
-      tag(873,692,"RELEASE M TO CLOSE",gold,15);
-    }
+    tag(160,298,name,cream,Math.min(19,437/name.length));
   }
 }

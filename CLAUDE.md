@@ -561,6 +561,18 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - After any change: `PART=box|more|counters node tests/rb-ui-shots.mjs <dir>`, `node tests/rb-folder-perf.mjs`, `node tests/rb-folder-net.mjs` (three browsers; both servers). The hooks `__rb.cash` / `mats` ADD.
   - Blake's three reference pictures and the RB31 economy brief never reached the session that built this: compare when they come.
 
+- **RB31.2 (done, on `claude/rb31-economy`, NOT merged): THE ECONOMY.** Read `docs/rebuild/RB31.2-economy.md`. Every price, rarity, cap, fort and gear cost and the win are in `sim/economy.ts`; change it
+  there, run `tools/economy-lab.ts`, then the tests. Win = level 5 + $2,000. Nothing is `hands`-sized any more except tricks: small things are `pocket`, big ones `heave` or `drag` (`isBig`). In tests put a
+  known thing in a place by setting its `kind`: what stands on a shelf is rolled each morning. New goods' models: `render/goods.ts`. Level 6 as a real choice is Blake's call (the doc's last section).
+- **RB31.3 (done, on `claude/rb31-hands-and-map`, NOT merged): ARMS, THE HELD FOLDER, THE FOLDING MAP.** Read `docs/rebuild/RB31.3-arms-and-map.md`.
+  - `HeldUp` (`render/held.ts`) is the ONE owner of what is in view in your hands. The game only says what it wants up (`view.want`, from `box.open` / `chart.open`); never animate the board or the page another way.
+  - `shapeOf` (`render/boardart.ts`) is the one sum for where the board is: picture, page and gloves all use it. Keep the page off the rim: the thumbs are there.
+  - `stillHands` = the arms and board don't move. `reducedMotion` is the camera only, and is ON by default: never tie anything else to it.
+  - After a change: `test/arms.test.ts`; `ONLY=pages|map|keys|anim SIZE=WxH UI= REDUCED=1 node tests/rb-held-shots.mjs <dir>`, `rb-arms-shots.mjs`, `rb-held-perf.mjs`, `rb-held-clip.mjs`; the workbench is `tools/lab/arms.html`.
+- **RB31.4 (in progress): THE PAGES' GRAPHIC DESIGN.** Blake (2026-12-24): the held board, tabs, tape, map and fort pictures are right; the graphics on the pages are "too exaggerated, overly colourful, childish...
+  cheap mobile game". No rays, giant stars, glossy green, bubble lettering, thick outlines, ribbons or shouting. Read `docs/rebuild/RB31.4-ui-brief.md`. Three versions of HOW TO WIN first
+  (`?look=a|b|c`); he picks ONE before the other pages change.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

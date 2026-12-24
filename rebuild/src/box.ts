@@ -10,6 +10,7 @@ import { SLING } from "./sim/claw.js";
 import { icon, matChip, MAT_LABEL, money, rarityIcon } from "./ui/icons.js";
 import { bigPic, lootPic } from "./render/portraits.js";
 import type { Place } from "./ui/guide.js";
+import { shapeOf, tabPath, TABS_AT } from "./render/boardart.js";
 import { sums, wanted, type Track } from "./ui/track.js";
 import { btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
 import "./box.css";
@@ -32,15 +33,19 @@ export function createBox(desk: Desk) {
   let flip = false, on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
   let current: ClientSession | undefined, stand: Stand | undefined, pending = 0, notice = "", timer = 0, shutting = 0, place = "", last = "", lastInv: ClientSession["inv"] | undefined, looking = false, draws = 0;
 
+  /** the board in the bandit's hands, in the window's pixels: this page lies exactly on it */
+  let shape = shapeOf(innerWidth, innerHeight);
+  const where = () => `left:${shape.x}px;top:${shape.y}px;width:${shape.w}px;height:${shape.h}px;--fold:${(Math.min(shape.w / 82, shape.bh / 48.5) * Math.max(0.9, Math.min(1, Number(document.documentElement.style.getPropertyValue("--ui-scale")) || 1))).toFixed(2)}px;--top:${shape.top}px;--rim:${shape.rim}px;--tag:${shape.tag}px`;
   const holder = () => el.querySelector<HTMLElement>("article");
   function draw() {
     if (!current || !stand || !on) return; draws++;
     const s = stand, trading = mode !== "inspect", bins = el.querySelector(".bins")?.scrollTop ?? 0, side = el.querySelector("aside")?.scrollTop ?? 0, had = (document.activeElement as HTMLElement | null)?.dataset?.do;
-    const money$ = `<span class="purse" title="Cash you can spend">${icon("cash")}<b>${money(s.cash)}</b></span>`, shut = btn("exit", "✕ <kbd>TAB</kbd>", "shut", false, "Close");
-    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1"><i class="tape tc"></i><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "PENNY'S COUSIN" : "PENNY PINCHER") : place === "steve" ? "SCRAPPY STEVE" : "FORT WORKBENCH"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${place === "cousin" ? btn("flip", mode === "sell" ? `${icon("scrap")}Scrap instead` : `${icon("sell")}Sell instead`, "quiet") : ""}${money$}${shut}</header><div class="sheet">${counter()}</div>${stamp()}</article>`;
+    const money$ = `<span class="purse" title="Cash you can spend">${icon("cash")}<b>${money(s.cash)}</b></span>`;
+    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1" style="${where()}"><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "PENNY'S COUSIN" : "PENNY PINCHER") : place === "steve" ? "SCRAPPY STEVE" : "FORT WORKBENCH"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${place === "cousin" ? btn("flip", mode === "sell" ? `${icon("scrap")}Scrap instead` : `${icon("sell")}Sell instead`, "quiet") : ""}${money$}</header><div class="sheet">${counter()}</div>${btn("exit", "<kbd>TAB</kbd> CLOSE", "shut", false, "Close")}${stamp()}</article>`;
     else {
       if (sel && !still(s, sel)) sel = null; if (!sel && tab === "stuff") sel = firstSel(s);
-      el.innerHTML = `<article class="folder" tabindex="-1"><i class="tape tc"></i><nav role="tablist">${TABS.map((t, i) => `<button type="button" role="tab" aria-selected="${t.id === tab}" data-do="tab:${t.id}" class="${t.id === tab ? "on" : ""}">${icon(t.icon)}<span>${t.name}</span><kbd>${i + 1}</kbd></button>`).join("")}<div class="corner">${money$}${shut}</div></nav><div class="sheet p-${tab}" role="tabpanel">${tab === "stuff" ? stuffPage(s, sel, sort) : tab === "fort" ? fortPage(s, peek) : winPage(s, more)}</div>${stamp()}</article>`;
+      const S = shape, tab$ = (i: number) => { const [a, z] = TABS_AT[i], w = (z - a) * S.w, h = S.top + 8; return `style="left:${a * S.w}px;width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${tabPath(w, h)}"/></svg`; };
+      el.innerHTML = `<article class="folder" tabindex="-1" style="${where()}"><nav role="tablist">${TABS.map((t, i) => `<button type="button" role="tab" aria-selected="${t.id === tab}" data-do="tab:${t.id}" class="${t.id === tab ? "on" : ""}" ${tab$(i)}>${icon(t.icon)}<span>${t.name}</span></button>`).join("")}</nav><div class="sheet p-${tab}" role="tabpanel">${tab === "stuff" ? stuffPage(s, sel, sort) : tab === "fort" ? fortPage(s, peek) : winPage(s, more)}</div>${btn("exit", "<kbd>TAB</kbd> CLOSE", "shut", false, "Close")}${stamp()}</article>`;
     }
     const b = el.querySelector(".bins"), a = el.querySelector("aside"); if (b) b.scrollTop = bins; if (a && last === lastDrawn) a.scrollTop = side; lastDrawn = last;
     // (the page has just been rebuilt under a keyboard: put them back where they were)
@@ -129,17 +134,22 @@ export function createBox(desk: Desk) {
     best?.focus(); best?.scrollIntoView({ block: "nearest" });
   }
   return {
+    /** how much of the page may be seen: the board under it decides (render/held.ts) */ reveal(v: number) { el.style.opacity = String(v); el.style.pointerEvents = on && v > 0.5 ? "" : "none"; },
     get open() { return on; }, get mode() { return mode; }, get tab() { return tab; }, /** how often the page has been rebuilt (a test watches this) */ get draws() { return draws; }, key,
     /** `look`: only looking (TAB), even beside a till or your own workbench */
     show(look = false, first: Tab = "stuff") {
       clearTimeout(shutting); looking = look; flip = false; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
-      el.hidden = false; el.className = "opening"; setTimeout(() => el.classList.remove("opening"), 220); document.body.classList.add("boxed");
+      el.hidden = false; el.className = ""; el.style.opacity = "0"; shape = shapeOf(innerWidth, innerHeight);
     },
     hide() {
-      if (!on) return; on = false; document.body.classList.remove("boxed"); current = undefined; stand = undefined; clearTimeout(timer);
+      if (!on) return; on = false; current = undefined; stand = undefined; clearTimeout(timer);
       // (it drops out of sight over a tenth of a second, but it is shut from this moment: nothing in it can be pressed)
       el.className = "closing"; shutting = window.setTimeout(() => { el.hidden = true; el.className = ""; el.replaceChildren(); }, 130);
     },
+    /** the three pages, built once and thrown away while the menu is up: the first TAB of a match is as quick as the second */
+    warm() { const s: Stand = { cash: 0, level: 2, building: false, mats: {}, pockets: [1], cap: 4, held: 0, cart: null, bank: LOOT.slice(1, 40).map((_, i) => ({ id: i + 1, kind: i + 1, serial: 0 })), gear: 1, sling: false, rounds: 6, track: desk.track() }, d = document.createElement("template"); for (let i = 0; i < 4; i++) for (const h of [stuffPage(s, { from: "gear", id: "backpack" }, "need"), fortPage(s, 0), winPage(s, false)]) d.innerHTML = h; d.innerHTML = ""; },
+    /** the window has changed size: so has the board */
+    fit() { if (on) { shape = shapeOf(innerWidth, innerHeight); last = ""; } },
     /** the host has said yes: the till rings */
     receipt(msg: string) { if (on) { chosen.clear(); pending = 0; flash(msg); } },
     /** something outside changed (tracking): draw it again */

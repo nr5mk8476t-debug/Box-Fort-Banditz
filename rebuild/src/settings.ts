@@ -14,6 +14,8 @@ export interface Settings {
   invertY: boolean;
   fov: number; // horizontal degrees, as in the old game
   reducedMotion: boolean;
+  /** (RB31.3) your own arms don't swing and the folder doesn't unfold: it is simply there. Apart from `reducedMotion`, which is about the CAMERA and is on unless you turn it off */
+  stillHands: boolean;
   screenShake: number; // 0..1
   graphics: number;
   /** (RB26.1) the new lighting: sun, shadows, sky, lamps (off = the flat look as it was) */
@@ -34,7 +36,7 @@ function defaults(): Settings {
   return {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
-    reducedMotion: true, screenShake: prefersReduced ? 0 : 1,
+    reducedMotion: true, stillHands: prefersReduced, screenShake: prefersReduced ? 0 : 1,
     graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2,
   };
 }

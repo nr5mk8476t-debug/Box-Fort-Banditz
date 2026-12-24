@@ -332,8 +332,7 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 #btn-settings-close { position:sticky; bottom:0; z-index:1; }
 
 #street-map {position:absolute;right:16px;bottom:16px;width:min(16vw,28vh,222px);border:4px solid var(--ink);border-radius:18px;box-shadow:3px 4px 0 #191727;pointer-events:none}
-#street-map.directory {width:min(95vw,134vh);bottom:auto;right:auto;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;box-shadow:0 0 0 100vmax #100f20aa}
-@media(max-width:860px){#street-map:not(.directory){bottom:8px;right:8px;width:min(18vw,28vh)}}
+@media(max-width:860px){#street-map{bottom:8px;right:8px;width:min(18vw,28vh)}}
 
 
 #quality{display:block;width:100%;margin:.35em 0;padding:.48em .7em;border:2px solid #211825;border-radius:9px;color:#211825;background:#fff6dc;font:inherit;cursor:pointer}

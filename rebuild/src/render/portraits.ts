@@ -48,11 +48,11 @@ interface Studio { r: THREE.WebGLRenderer; models: (THREE.BufferGeometry | null)
 let studio: Studio | null = null;
 const BIG = { size: 448, keep: 40 };
 /** how many have been taken so far (a test watches that looking twice doesn't take it twice) */
-export const portraits = { taken: 0, kept: () => studio?.made.size ?? 0 };
+export const portraits = { taken: 0, /** (RB31.3) not before this moment: never while the folder is unfolding */ after: 0, kept: () => studio?.made.size ?? 0 };
 export function bigPic(kind: number, ready: (url: string) => void): string {
   const st = studio, g = st?.models[kind], had = st?.made.get(kind); if (!st || !g) return ""; if (had) { st.made.delete(kind); st.made.set(kind, had); return had; }
   if (!st.busy.has(kind)) { st.busy.add(kind); portraits.taken++;
-    void sheet(st.r, BIG.size, BIG.size, (tile) => pose(g, tile, 0, 0, BIG.size)).then((url) => { st.busy.delete(kind); if (!url) return; st.made.set(kind, url); if (st.made.size > BIG.keep) { const [old, u] = st.made.entries().next().value!; st.made.delete(old); URL.revokeObjectURL(u); } ready(url); }, () => st.busy.delete(kind)); }
+    const wait = portraits.after - performance.now(); void (wait > 0 ? new Promise<void>((r) => setTimeout(r, wait)) : Promise.resolve()).then(() => sheet(st.r, BIG.size, BIG.size, (tile) => pose(g, tile, 0, 0, BIG.size))).then((url) => { st.busy.delete(kind); if (!url) return; st.made.set(kind, url); if (st.made.size > BIG.keep) { const [old, u] = st.made.entries().next().value!; st.made.delete(old); URL.revokeObjectURL(u); } ready(url); }, () => st.busy.delete(kind)); }
   return "";
 }
 /** one model, three quarters on, filling its square */

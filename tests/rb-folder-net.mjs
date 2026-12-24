@@ -11,7 +11,7 @@ const [B, C] = await Promise.all([open(`join=${code}&name=Bob`), open(`join=${co
 const slot = await B.evaluate(() => __rb.slot()), give = (f, a) => A.evaluate(f, a);
 // both read at once, each their own
 await Promise.all([B, C].map((p) => p.evaluate(() => __rb.openBox()))); await give((s) => { __rb.fortSet(s, 2); __rb.cash(s, 640); __rb.mats(s, { wood: 3, metal: 1 }); }, slot);
-ok(await until(B, () => /\$640/.test(document.getElementById("lootbox").textContent)), "the friend's cash reaches their open folder"); ok(!/\$640/.test(await text(C)), "and nobody else's"); await press(B, "tab:fort"); await press(B, "trackfort");
+await B.evaluate(() => document.querySelector('#lootbox [data-do="tab:fort"]')?.click()); ok(await until(B, () => /\$640/.test(document.getElementById("lootbox").textContent)), "the friend's cash reaches their open folder"); ok(!/\$640/.test(await text(C)), "and nobody else's"); await press(B, "tab:fort"); await press(B, "trackfort");
 ok(await until(B, () => /TRACKING/.test(document.getElementById("lootbox").textContent)), "they track their fort"); ok(!(await C.evaluate(() => __rb.track())).fort && !(await A.evaluate(() => __rb.track())).fort, "the others aren't tracking anything");
 // banking with the folder open
 await give((s) => { const f = __rb.map().forts[s]; __rb.place(s, f.x, f.z); }, slot);

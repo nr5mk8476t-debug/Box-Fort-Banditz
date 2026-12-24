@@ -6,6 +6,7 @@ import { SQUARE, MERCHANTS, merchant, padOf, type Trade } from "./sim/square.js"
 import { Merchants, VOICE } from "./merchants.js";
 import { Newsroom, type Story } from "./tnn.js";
 import "@fontsource/bungee/latin-400.css";
+import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
@@ -58,6 +59,9 @@ import "./ui.css";
 
 import { installSignals } from "./render/signals.js";
 import { cityMap } from "./citymap.js";
+import { artReady, boardPaper, createMap, type Pin } from "./foldmap.js";
+import { shapeOf } from "./render/boardart.js";
+import pinArt from "./art/pin.webp";
 import { haul } from "./haul.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
@@ -125,7 +129,7 @@ function freeLabMouse(on: boolean) {
   labMouse = on; skyLab.free(on);
   if (on) { endCharge(false); ++captureRequest; resetFreeLook(); if (locked()) document.exitPointerLock(); } else grabMouse();
 }
-addEventListener("resize", () => { view.applyGraphics(settings.graphics); view.resize(); });
+addEventListener("resize", () => { view.applyGraphics(settings.graphics); view.resize(); box.fit(); if (chart.open) chart.fit(shapeOf(innerWidth, innerHeight)); });
 
 // ------------------------------------------------------------------------------------------------ the match
 let host: HostSession | null = null;
@@ -264,8 +268,8 @@ function attach(link: Link, token?: string) {
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
 function freshMatch() {
-  endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
-  resetArena(arena); walkers.reset(); closeLock(); box.hide(); openShop(false); endCharge(false); keys.clear();
+  resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
+  resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
   for (const o of [cartDraw, pcarDraw] as Record<number, unknown>[]) for (const k of Object.keys(o)) delete o[Number(k)];
   Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); hudUi.reset(); stutter.reset();
@@ -307,6 +311,9 @@ let drive: Partial<RawInput> | null = null; // tests steer with this instead of 
 const canvas = view.renderer.domElement;
 const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
+/** the mouse has been ours before, in this page; and "CLICK TO RESUME" is up */
+let everLocked = false, askResume = false;
+function resumeAsk(on: boolean) { if (on === askResume) return; askResume = on; $("click-resume").classList.toggle("hidden", !on); if (on) { keys.clear(); endCharge(false); } }
 let freeLook = false, captureRequest = 0, edgeTurn = 0, edgePitch = 0;
 function resetFreeLook() {
   freeLook = false;
@@ -315,7 +322,9 @@ function resetFreeLook() {
 }
 canvas.addEventListener("mouseleave", () => { edgeTurn = edgePitch = 0; });
 function fallbackLook(request: number) {
-  if (box.open || request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
+  if (box.open || chart.open || request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
+  // (RB31.3) this browser does hand the mouse over, only not just now (Brave and Chrome wait a moment after ESCAPE): one click, which does nothing else
+  if (everLocked) { resumeAsk(true); return; }
   freeLook = true;
   canvas.style.cursor = "none";
   toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
@@ -323,20 +332,68 @@ function fallbackLook(request: number) {
 document.addEventListener("pointerlockerror", () => fallbackLook(captureRequest));
 /** (RB31) what this player is tracking: theirs alone, never sent, forgotten when a new match begins */
 let track: Track = noTrack(), wasReady = false, trackLevel = 0;
-const box=createBox({ close: ()=>{box.hide();keys.clear();if(playing()&&!paused&&!ended)grabMouse()}, track: () => track, setTrack: (t) => { track = t; hudT = -Infinity; }, sound: (what) => { if (what === "page") sfx.paper(); else if (what === "pick") sfx.tick(); else sfx.knock(); } });
-function showBox(look=false){
- if(!session||session.status!=="live"||session.slot<0||session.over||paused||ended||spectate||operating()||lockUi.open)return;
- keys.clear();endCharge(false);++captureRequest;resetFreeLook();openShop(false);
- box.show(look);sfx.card();hudT=-Infinity;if(locked())document.exitPointerLock();
+const box=createBox({ close: ()=>putAway(), track: () => track, setTrack: (t) => { track = t; hudT = -Infinity; }, sound: (what) => { if (what === "page") sfx.insert(); else if (what === "pick") sfx.pick(); else sfx.stampDown(); } });
+// ---- (RB31.3) WHAT IS IN YOUR HANDS. The folder (box), the map (chart) or neither: these two say what is WANTED up, and the board follows (render/held.ts).
+/** your own pin on the map: yours alone, never sent, and no business of the wishlist's or the quest arrow's */
+let pin: Pin | null = null;
+const chart = createMap({ close: () => putAway(), pin: (p) => { pin = p; hudT = -Infinity; }, sound: (what) => { if (what === "pencil") sfx.pencil(); else if (what === "rub") sfx.paper(); else sfx.pick(); } });
+const upNow = () => (box.open ? (box.mode === "inspect" ? "folder" as const : "till" as const) : chart.open ? "map" as const : "none" as const);
+/** can a board come up now? If not, say why once: the moment isn't lost, and nothing is dropped or cancelled */
+function handsFree(): boolean {
+  if (!session || session.status !== "live" || session.slot < 0 || session.over || paused || ended || spectate || operating() || lockUi.open || party || resultsOn) return false;
+  const no = session.me.knockT > 0 ? "Not from down there." : jailLeft() > 0 ? "They've taken your folder. And your belt." : session.inv.push === FORK_ID ? "Both hands on the wheel!" : chargeAt ? "Finish what you're doing first." : "";
+  if (no) { sfx.full(); toast(no, "#ffcf3a", "hand"); } return !no;
 }
+/** the board is coming up: the pointer is free, a held attack is let go, your feet carry on */
+function boardUp() { resumeAsk(false); endCharge(false); ++captureRequest; resetFreeLook(); openShop(false); hudT = -Infinity; if (locked()) document.exitPointerLock(); }
+function showBox(look = false) {
+  if (!handsFree()) return; if (chart.open) chart.hide(); if (!look) keys.clear();
+  boardUp(); portraits.after = performance.now() + 260; box.show(look);
+}
+/** the board's own noises, as it moves: each once an opening. The very first time in a match the old tape gives up properly */
+let peeled = false;
+view.heldUp.paper = boardPaper; view.heldUp.when = artReady;
+view.heldUp.onSound = (what) => {
+  const map = view.heldUp.kind === "map";
+  if (what === "lift") sfx.boardLift(); else if (what === "hinge") sfx.hinge(); else if (what === "fold") sfx.mapFold(); else if (what === "settle") { if (map) sfx.mapSnap(); else sfx.boardStop(); }
+  else if (what === "flick") { if (peeled) sfx.tapeFlick(); else { peeled = true; sfx.tapePeel(); } } else if (what === "away") { if (map) sfx.mapFold(); else sfx.boardAway(); } else sfx.boardLift();
+};
+/** the page lies on the board: seen only once the board is flat, gone before it moves */
+let pageSeen = -1;
+function layPage() {
+  const h = view.heldUp; document.body.classList.toggle("boxed", box.open || chart.open || h.hold.w > 0.45); const up = upNow(), r = h.kind === up && up !== "none" ? h.reveal : 0, on = h.kind !== "none" ? h.reveal : 0; if (h.kind === "none") chart.gone();
+  const k = r + (up === "map" ? 10 : up === "none" ? on / 2 + 20 : 0); if (k === pageSeen) return; pageSeen = k; box.reveal(up === "folder" || up === "till" ? r : up === "none" && h.kind !== "map" ? on : 0); chart.el.style.opacity = String(up === "map" ? r : up === "none" && h.kind === "map" ? on : 0); chart.el.style.pointerEvents = up === "map" && r > 0.5 ? "" : "none";
+}
+/** where your own pin stands in the street */
+const pinV = new THREE.Vector3(); let pinShown = "";
+function pointPin(s: ClientSession) {
+  const el = $("pinway"), d = pin ? Math.hypot(pin.x - s.me.x, pin.z - s.me.z) : 0; if (pin) pinV.set(pin.x, 2.6, -pin.z).project(view.camera);
+  const on = !!pin && d > 4 && pinV.z < 1 && Math.abs(pinV.x) < 0.96 && Math.abs(pinV.y) < 0.9 && !shopOpen && !box.open && !chart.open && !spectate && !party && !s.over, key = on ? String(Math.round(d)) : "";
+  if (key !== pinShown) { if (!!key !== !!pinShown) el.classList.toggle("hidden", !key); if (key) el.innerHTML = `<img src="${pinArt}" alt=""><span>${key} m</span>`; pinShown = key; }
+  if (on) el.style.transform = `translate(${Math.round((pinV.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((0.5 - pinV.y * 0.5) * innerHeight)}px) translate(-50%, -100%)`;
+}
+let mapAt = 0, mapHeld = false;
+function showMap(at = performance.now()) { if (MAP !== "city" || !handsFree()) return; if (box.open) box.hide(); boardUp(); mapAt = at; mapHeld = true; chart.show(shapeOf(innerWidth, innerHeight)); }
+/** down it goes, and back to the game (a browser that won't take the mouse back is told how: a click) */
+function putAway(quiet = false) { const was = box.open || chart.open; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
+/** the keys that walk you about still do, with a board in your hands */
+const FEET = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
+addEventListener("keydown", (e) => {
+  if (!chart.open) return; e.stopImmediatePropagation(); if (e.code === "Tab" || e.code === "Escape" || e.code === "KeyM") e.preventDefault(); if (e.repeat) return;
+  if (e.code === "Escape" || e.code === "KeyM") putAway(); else if (e.code === "Tab") showBox(true); else if (FEET.has(e.code)) keys.add(e.code); else if (e.code === "KeyR" || e.code === "Home") chart.el.querySelector<HTMLElement>('[data-m="me"]')?.click(); else chart.key(e);
+}, true);
+// (held down and let go, the map is only a glance, as it always was; tapped, it stays up)
+addEventListener("keyup", (e) => { if (e.code === "KeyM" && mapHeld) { mapHeld = false; if (chart.open && view.heldUp.kind === "map" && view.heldUp.reveal === 1 && e.timeStamp - mapAt > 420) putAway(); } });
 addEventListener("keydown",e=>{
  if(!box.open)return;
  e.stopImmediatePropagation();
- if(e.code==="Tab"||e.code==="Escape"){e.preventDefault();if(!e.repeat){box.hide();keys.clear();grabMouse()}}
+ if(e.code==="Tab"||e.code==="Escape"){e.preventDefault();if(!e.repeat)putAway()}
+ else if(e.code==="KeyM"){if(!e.repeat)showMap(e.timeStamp)}
+ else if(FEET.has(e.code)&&box.mode==="inspect"){keys.add(e.code)}
  else box.key(e);
 },true);
 function grabMouse() {
-  if(box.open||labMouse||resultsOn)return;
+  if(box.open||chart.open||labMouse||resultsOn)return;
   if (tour && spectate) return;
   if (TEST) return;
   if (locked() || paused) return;
@@ -347,7 +404,7 @@ function grabMouse() {
   try { (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(refused); } catch { refused(); }
 }
 function pause(on: boolean) {
-  if (on) { box.hide(); ++captureRequest; resetFreeLook(); }
+  if (on) { resumeAsk(false); putAway(true); ++captureRequest; resetFreeLook(); }
   paused = on;
   if (on) trafficMotor(0,0,0,0,false);
   if (!on) lastT = clockNow();
@@ -358,7 +415,7 @@ function pause(on: boolean) {
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
 canvas.addEventListener("wheel", (e) => { if (skyLab && playing() && !paused) { e.preventDefault(); skyLab.wheel(e.deltaY); } }, { passive: false });
-canvas.addEventListener("click", () => { if (labMouse && !paused) { freeLabMouse(false); return; } if (playing() && !paused && !freeLook) grabMouse(); });
+canvas.addEventListener("click", () => { resumeAsk(false); if (labMouse && !paused) { freeLabMouse(false); return; } if (playing() && !paused && !freeLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 let chargeAt = 0, chargeBy: "mouse" | "key" | "fist" | "" = "", stopTone: (() => void) | null = null;
@@ -409,10 +466,11 @@ canvas.addEventListener("mousedown", (e) => {
 addEventListener("mouseup", (e) => { if (e.button === 0 && (chargeBy === "mouse" || chargeBy === "fist")) endCharge(true); });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
-  if(box.open||labMouse){if(locked())document.exitPointerLock();return}
+  if(box.open||chart.open||labMouse){if(locked())document.exitPointerLock();return}
   if (resultsOn || party) return;
   if (!locked() && shopOpen && playing() && !paused) { openShop(false); fallbackLook(captureRequest); return; } // (Escape at a counter shuts the counter, not the game)
   if (locked()) {
+    everLocked = true; resumeAsk(false);
     if (paused || spectate) { document.exitPointerLock(); return; }
     resetFreeLook();
   } else if(operating()){releaseClaw();fallbackLook(captureRequest)} else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
@@ -449,6 +507,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
   if(e.code==="Tab"){showBox(true);return}
+  if(e.code==="KeyM"&&!lockUi.open){showMap(e.timeStamp);return}
   if (spar && mode === "solo" && e.code === "Backspace") { e.preventDefault(); location.href = "?map=city&solo&spar"; return; }
   if (lockUi.open) { lockUi.key(e.code); if (e.code === "Space") e.preventDefault(); return; } // (A / D choose a pin, SPACE tries it, S or ESC steps away)
   if (shopOpen && shopAt === "tricks" && /^Digit[1-4]$/.test(e.code)) {
@@ -1135,7 +1194,7 @@ function wishList(s: ClientSession, on: readonly number[]): Wish | null {
 /** (RB31) a small gold star over the nearest few things in plain sight that would help the tracked fort (never one over everything in a shop) */
 const STARS = { most: 4, near: 6 }; let starred: { x: number; y: number; z: number }[] = [], starsShown = 0; const starAt = new THREE.Vector3();
 function findStars(s: ClientSession) {
-  starred = []; if (!track.fort || shopOpen || box.open || spectate || party || s.over || s.me.knockT > 0 || jailLeft() > 0) return;
+  starred = []; if (!track.fort || shopOpen || box.open || chart.open || spectate || party || s.over || s.me.knockT > 0 || jailLeft() > 0) return;
   const list = needsOf(s.forts[s.slot] ?? 1, s.inv.cash, s.inv.mats); if (!list.some((n) => n.id !== "cash" && !n.done)) return;
   const near: { d: number; x: number; y: number; z: number; ty: number }[] = [], fx = Math.sin(yaw), fz = Math.cos(yaw);
   for (const it of s.items) { if (it.state !== ItemState.World || Math.abs(it.y - s.me.y) > 2.4) continue; const dx = it.x - s.me.x, dz = it.z - s.me.z, d = Math.hypot(dx, dz); if (d > STARS.near || dx * fx + dz * fz < d * 0.4 || !wanted(it.kind, list).length) continue; near.push({ d, x: it.x, y: it.y + LOOT[it.kind].size[1] + 0.16, z: it.z, ty: reachPoint(it.kind, it.y) }); }
@@ -1153,7 +1212,7 @@ const wayAt = new THREE.Vector3(); let wayShown = "";
 function pointTheWay(s: ClientSession) {
   if (!goalAt || settings.guide < 1) { if (wayShown) { wayShown = ""; $("way").classList.add("hidden"); } return; }
   const dx = goalAt.x - s.me.x, dz = goalAt.z - s.me.z, d = Math.hypot(dx, dz); hudUi.turn(Math.atan2(dx, dz) - yaw);
-  wayAt.set(goalAt.x, 3.4, -goalAt.z).project(view.camera); const on = settings.guide > 1 && d > 7 && wayAt.z < 1 && Math.abs(wayAt.x) < 0.94 && Math.abs(wayAt.y) < 0.8 && !shopOpen && !box.open && !spectate && !party && !s.over;
+  wayAt.set(goalAt.x, 3.4, -goalAt.z).project(view.camera); const on = settings.guide > 1 && d > 7 && wayAt.z < 1 && Math.abs(wayAt.x) < 0.94 && Math.abs(wayAt.y) < 0.8 && !shopOpen && !box.open && !chart.open && !spectate && !party && !s.over;
   const key = on ? `${goalAt.icon} ${Math.round(d)}` : ""; if (key !== wayShown) { const el = $("way"); if (!!key !== !!wayShown) el.classList.toggle("hidden", !key); if (key) el.innerHTML = `${icon(goalAt.icon)}<span>${Math.round(d)} m</span>`; wayShown = key; }
   if (on) $("way").style.transform = `translate(${Math.round((wayAt.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((0.5 - wayAt.y * 0.5) * innerHeight)}px) translate(-50%, -100%)`;
 }
@@ -1186,7 +1245,7 @@ function hud(now: number) {
   const snap = s?.latest;
   // what you carry, your stash and your materials
   const live = !!s && s.status === "live" && mode !== "shot";
-  if(!live&&box.open)box.hide();
+  if((!live||s!.me.knockT>0||jailLeft()>0)&&(box.open||chart.open))putAway(!live);
   if (live) {
     const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined, tier = held ? CARRY[LOOT[held.kind].carry] : null, belt = !!(inv.gear & BIT.belt), cap = capOf(inv.gear);
     // (how much slower you really are: the same sums the host does)
@@ -1460,6 +1519,7 @@ let menuScene: MenuScene | null = null;
 const menuExtras: DrawPlayer[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 const drawMap = cityMap();
+setTimeout(() => { try { box.warm(); } catch { /* only a head start */ } }, 400);
 const updateSignals = MAP === "city" ? installSignals(view.scene) : undefined;
 /** (RB30) what every frame cost, and why the slow ones were slow (src/stutter.ts); F8 or the pause menu copies it */
 const made = { shaders: 0, meshes: 0, pictures: 0, shadow: 0 };
@@ -1496,7 +1556,9 @@ function frame(now: number) {
   }
   if (session?.wrongMap && roomCode) { location.replace(`?room=${roomCode}&square=${SQUARE ? 0 : 1}${TEST ? "&test=1&map=city" : ""}`); return; }
   updateSignals?.(session?.latest?.tick ?? 0);
-  if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,keys.has("KeyM"));
+  if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,pin,goalAt);
+  if (session && chart.open) chart.update({ x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
+  view.want = upNow(); layPage(); if (session && playing()) pointPin(session);
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -1544,7 +1606,7 @@ function frame(now: number) {
       $("charge").classList.add("fist");
       stopTone = chargeTone();
     }
-    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge };
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge, air: !m.grounded && m.mantleT <= 0, vy: m.vy, steer: readInput().mx, winded: m.winded, push: s.inv.push > 0, still: settings.stillHands };
     vitals();
     if (charge !== chargeShown) { chargeShown = charge; $("charge").style.display = charge >= 0 ? "block" : "none"; ($("charge").firstElementChild as HTMLElement).style.width = `${Math.max(0, charge) * 100}%`; $("charge").classList.toggle("full", charge >= 1); }
     for (const p of v.players) {
@@ -2125,6 +2187,9 @@ if (TEST || SHOT) {
     inv: () => session?.inv ?? null,
     roster: () => session?.roster ?? [],
     /** (RB30) the guide's answer, the party (and a jump to a moment in it), the results, and another match */
+    /** (RB31.3) the board in your hands, your arms and the map */
+    board: () => ({ ...view.heldUp.look(), want: view.want, hold: view.heldUp.hold.w }), arms: () => view.arms.wrist.map((w, i) => ({ wrist: w.toArray(), elbow: view.arms.elbow[i].toArray(), shoulder: view.arms.shoulder[i].toArray() })),
+    chart: { open: () => showMap(), close: () => putAway(), look: () => chart.look(), where: (x: number, z: number) => chart.where(x, z), sites: () => chart.sites, pin: () => pin },
     goal: () => (goal ? { ...goal, at: goalAt } : null), hudWrites: () => hudUi.writes, inBox: () => ({ open: box.open, mode: box.mode, tab: box.tab, draws: box.draws }), track: (t?: Partial<Track>) => { if (t) { track = { ...track, ...t }; hudT = -Infinity; } return { ...track }; }, stars: () => starred.length, hudNow: () => { hudT = -Infinity; hud(performance.now()); }, winAt: () => ({ cash: WEALTH.cash, level: WEALTH.level }), kindInfo: (id: string) => LOOT[kindOf(id)], portraits: () => ({ taken: portraits.taken, kept: portraits.kept() }), openBox: () => showBox(true), party: (t?: number) => { if (party && t !== undefined) party.at = clockNow() - t * 1000; return party ? { t: (clockNow() - party.at) / 1000 } : null; }, skipParty: () => endParty(true), results: () => resultsOn, rematch: (lobby = false) => host?.rematch(lobby), beginMatch: () => host?.begin(), holding,
     mats: (slot: number, give: Partial<Record<Material, number>>) => { const p = host?.sim.players.get(slot); if (p) { for (const m of MATERIALS) { p.mats[m] += give[m] ?? 0; p.matsUsed[m] -= give[m] ?? 0; } p.invRev++; } },
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
