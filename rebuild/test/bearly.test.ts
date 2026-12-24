@@ -55,7 +55,7 @@ test("Sling requires four fabric and cannot charge twice",{skip},()=>{
  const {sim,p,at,press}=setup();at(19.7,4.7);
  p.mats.fabric=3;press("sling");assert.equal(p.gear&SLING,0);
  p.mats.fabric=8;sim.tick=60;press("sling");assert.equal(p.gear&SLING,SLING);
- sim.tick=120;press("sling");assert.equal(p.mats.fabric,4);assert.equal(p.fabricUsed,4);
+ sim.tick=120;press("sling");assert.equal(p.mats.fabric,4);assert.equal(p.matsUsed.fabric,4);
 });
 test("Bounce lane launches a grounded player",{skip},()=>{
  const {sim,p,at}=setup();at(3,10);p.move.grounded=true;sim.step();assert.ok(p.move.vy>5);

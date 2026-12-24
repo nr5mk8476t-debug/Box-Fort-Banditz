@@ -32,22 +32,22 @@ const make = (cash = 0) => {
 const N = (id: string) => GEAR.findIndex((g) => g.id === id) + 1;
 
 test("buying: at the stall, with the cash, while stock lasts; the books balance", { skip }, () => {
-  const { sim, p, at, act, run } = make(1000), pad = YARD.buyPad!;
+  const { sim, p, at, act, run } = make(3000), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 3000;
   act("buy", N("backpack")); run(0.1);
   assert.equal(p.gear, 0, "not at the stall: nothing happens");
   at(pad.x, pad.z);
   act("buy", N("backpack")); run(0.1);
-  assert.equal(p.gear, BIT.backpack); assert.equal(p.cash, 1000 - 180);
+  assert.equal(p.gear, BIT.backpack); assert.equal(p.cash, (left -= cost("backpack")));
   assert.equal(sim.stock[N("backpack") - 1], GEAR[N("backpack") - 1].stock - 1);
   assert.ok(sim.drainEvents().some((e) => e.t === "buy"));
   act("buy", N("backpack")); run(0.1);
-  assert.equal(p.cash, 820, "you can't buy what you have");
+  assert.equal(p.cash, left, "you can't buy what you have");
   // one carrying item: the belt replaces the backpack; one movement item beside it
   act("buy", N("belt")); act("buy", N("springs")); run(0.1);
   assert.equal(p.gear, BIT.belt | BIT.springs);
-  assert.equal(p.cash, 820 - 260 - 280);
-  act("buy", N("shoes")); run(0.1); // $200, and there's $280 left: the shoes replace the springs
-  assert.equal(p.gear, BIT.belt | BIT.shoes); assert.equal(p.cash, 80);
+  assert.equal(p.cash, (left -= cost("belt") + cost("springs")));
+  act("buy", N("shoes")); run(0.1); // the shoes replace the springs
+  assert.equal(p.gear, BIT.belt | BIT.shoes); assert.equal(p.cash, (left -= cost("shoes"))); assert.ok(left < cost("pads"));
   act("buy", N("pads")); run(0.1);
   assert.equal(p.gear, BIT.belt | BIT.shoes, "not enough cash left: nothing happens");
   assert.deepEqual(sim.check(), []);
@@ -55,7 +55,7 @@ test("buying: at the stall, with the cash, while stock lasts; the books balance"
 
 test("stock runs out, and comes back in the morning", { skip }, () => {
   const sim = new Sim(11, arena), pad = YARD.buyPad!, ps = [0, 1, 2].map((i) => sim.addPlayer("P" + i)!);
-  for (const p of ps) { p.cash = 500; sim.ledger.push({ tick: 0, slot: p.slot, rec: 9000 + p.slot, kind: 0, cash: 500, salvaged: false }); p.move.x = pad.x + (p.slot - 1) * 0.6; p.move.z = pad.z; sim.action(p.slot, { seq: 1, k: "buy", item: N("shoes") }); }
+  for (const p of ps) { p.cash = 1500; sim.ledger.push({ tick: 0, slot: p.slot, rec: 9000 + p.slot, kind: 0, cash: 1500, salvaged: false }); p.move.x = pad.x + (p.slot - 1) * 0.6; p.move.z = pad.z; sim.action(p.slot, { seq: 1, k: "buy", item: N("shoes") }); }
   sim.step();
   assert.deepEqual(ps.map((p) => (p.gear & BIT.shoes) !== 0), [true, true, false], "two pairs a day");
   assert.equal(sim.stock[N("shoes") - 1], 0);

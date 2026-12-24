@@ -9,7 +9,7 @@ import { wireBytes, type Link } from "./transport.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
 import { LOOT } from "../sim/loot.js";
 import { CLOCK, frozenAt } from "../sim/clock.js";
-import type { Score } from "../sim/sim.js";
+import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
@@ -87,7 +87,7 @@ export class ClientSession {
     return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && LOOT[it.kind].carry !== "hands"; }) ? LADEN : 0);
   }
   /** (RB23.0) how the match ended, once it has */
-  over: { scores: Score[]; winner: number; tied?: number[]; duck?: boolean } | null = null;
+  over: Over | null = null;
   /** (RB23.0.2) sudden death: who is level (null: it isn't on) */
   sudden: number[] | null = null;
   /** (RB22.6) RIVET's forklift, as last heard: 0 at work (where the yard's loop says, `lag` ticks behind the clock), 1 stopped, 2 driven off */
@@ -106,6 +106,8 @@ export class ClientSession {
   private table = new Map<number, { prev: SnapItem & { tick: number }; cur: SnapItem & { tick: number } }>();
   readonly stats = { in: 0, out: 0, snaps: 0, corrections: 0, maxCorrection: 0, rttMs: 0 };
   onStatus: (s: ClientSession["status"]) => void = () => {};
+  /** (RB30) the host has started another match: whoever owns this session makes a new one on the same link */
+  onRematch: () => void = () => {};
 
   private seq = 0;
   private actSeq = 0;
@@ -151,14 +153,16 @@ export class ClientSession {
     if (m.t === "welcome") {
       this.wrongMap = !!m.sq !== SQUARE;
       this.slot = m.slot; this.token = m.token; this.back = m.back;
-      CLOCK.sudden = 0;
-      if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; } // (RB23.0: this match's clock, as its host set it)
+      CLOCK.sudden = CLOCK.end = 0;
+      if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; } // (RB23.0: this match's clock, as its host set it)
       this.seq = m.ackSeq; this.actSeq = m.actSeq; this.pending = []; this.fresh = true; this.grab = null; this.table.clear();
       this.setStatus("live");
-    } else if (m.t === "full") this.setStatus("full");
+    } else if (m.t === "rematch") this.onRematch();
+    else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; }
+    else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0 }, this.resolid();
-    else if (m.t === "over") this.over = { scores: m.scores, winner: m.winner, tied: m.tied, duck: m.duck };
+    else if (m.t === "over") { if (m.end) CLOCK.end = m.end; const { t: _t, end: _e, ...o } = m; this.over = o; }
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
@@ -189,6 +193,7 @@ export class ClientSession {
     }
     else if (m.t === "ev") {
       this.events.push(...m.e);
+      for (const e of m.e) if (e.t === "over") { const { t: _t, ...o } = e; this.over = o; if (e.how === "rich") CLOCK.end = e.secs + CLOCK.start; }
       for (const e of m.e) if (e.t === "punch" && e.by === this.slot && e.ko) {
         this.punchCd = PUNCH.afterKo;
         this.punchReadyTick = (this.latest?.tick ?? 0) + Math.ceil(PUNCH.afterKo * 60) + 3;

@@ -42,7 +42,7 @@ test("STEVE sews the padded sling for the arcade's price, once", { skip }, () =>
   at(pad("scrap")); run(60); act({ k: "spot", item: n }); run(90); act({ k: "spot", item: n }); run(); assert.ok(p.gear & SLING); assert.equal(p.mats.fabric, COST, "paid once");
 });
 test("DAVE is paid at his counter, once, and the building happens at your fort", { skip }, () => {
-  const cost = FORT.cost[1], { sim, p, at, act, run } = make(cost * 3);
+  const cost = FORT.cost[1], { sim, p, at, act, run } = make(cost * 3); for (const m of ["wood", "metal"] as const) { p.mats[m] += 9; p.matsUsed[m] -= 9; }
   at(fortFrame(YARD.forts[0]).pad); act({ k: "fortUp" }); run(); assert.equal(p.cash, cost * 3, "the board at home only tells you");
   at(pad("build")); act({ k: "fortUp" }); act({ k: "fortUp" }); run(); assert.equal(p.cash, cost * 2, "two presses, one bill"); assert.equal(sim.fortLv[0], 1, "still hammering");
   run(Math.round(FORT.build * 60) + 5); assert.equal(sim.fortLv[0], 2); assert.deepEqual([...sim.fortLv].slice(1), [1, 1, 1], "nobody else's");

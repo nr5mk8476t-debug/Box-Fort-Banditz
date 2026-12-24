@@ -1,0 +1,66 @@
+// (RB30) THE WAY TO WIN: FILTHY RICH, and the forts' levels as a choice of PATHWAY.
+//
+// A fort's first two levels are anybody's. From level 3 it follows a pathway: its own look, its own benefit, its own way to win. Only WEALTH is in
+// the game so far; the other three Blake has planned (a builder's rocket, a mayor's speech, a collector's six treasures) each become another entry
+// in PATHS with their own levels and their own `progress`. Nothing on screen mentions them until they are real.
+//
+// WEALTH: get your fort to level 5 and have $25,000 in cash, both at once, and the match is yours that instant. Only cash you could spend counts: not
+// your stash, your materials, your gear or your fort. The host decides, after every sale and every level built (Sim.wealthCheck); everyone else is told.
+import { FORT, MATCH } from "./tune.js";
+import type { Material, Yield } from "./loot.js";
+
+export const WEALTH = {
+  /** what it takes: this much cash in hand, and a fort of this level */
+  cash: 25_000, level: 5,
+  /** what a sale at PENNY's pays on top, by fort level (index 0 is not used) */
+  bonus: [0, 0, 0, 0.05, 0.1, 0.15, 0.2],
+  /** (level 6, PREMIUM TRADE) and this much more again on epic and legendary things */
+  premium: 0.25, premiumFrom: 3,
+  /** the news: how much of the cash, for the first time each */
+  milestones: [0.25, 0.5, 0.75, 0.9, 1],
+};
+export type PathId = "wealth";
+export interface FortStep { name: string; /** what you get, in a few words */ gives: string[]; joke: string }
+export interface Pathway { id: PathId; name: string; colour: string; /** levels 3 to 6 */ steps: Record<number, FortStep>; goal: string }
+/** levels 1 and 2 belong to no pathway */
+export const SHARED: Record<number, FortStep> = {
+  1: { name: "THE SHOEBOX", gives: ["Somewhere to bank your loot"], joke: "Four walls. Well, three and a flap." },
+  2: { name: "CARDBOARD COTTAGE", gives: ["Room for more of your stash", "Opens the way to WEALTH"], joke: "Now with a door. It's stuck." },
+};
+export const PATHS: Record<PathId, Pathway> = {
+  wealth: {
+    id: "wealth", name: "WEALTH", colour: "#3fae5a", goal: "Fort level 5 and $25,000 in cash",
+    steps: {
+      3: { name: "PENNY PINCHER'S PALACE", gives: ["Penny pays you 5% more", "A room for your stash"], joke: "Every coin jar has a name." },
+      4: { name: "CASHFLOW CASTLE", gives: ["Penny pays you 10% more"], joke: "The marble is felt tip." },
+      5: { name: "MILLIONAIRE'S MANSION", gives: ["Penny pays you 15% more", "You can now WIN with $25,000"], joke: "The fountain is a hose. Don't look too closely." },
+      6: { name: "THE CARDBOARD TYCOON", gives: ["Penny pays you 20% more", "25% extra on EPIC and LEGENDARY loot"], joke: "The limousine has no floor. Run fast." },
+    },
+  },
+};
+export const stepOf = (level: number): FortStep => SHARED[level] ?? PATHS.wealth.steps[level];
+/** the pathway a fort of this level is on (null: none yet) */
+export const pathOf = (level: number): Pathway | null => (level >= 3 ? PATHS.wealth : null);
+
+/** What PENNY pays for these things (each its price, and whether it is dear enough for PREMIUM TRADE), for a fort of this level. The host pays by this and
+ *  the counter shows it, so they can never differ by a dollar. Rounded DOWN, once, on the whole sale: selling one at a time never pays more. */
+export function payout(prices: readonly number[], level: number, rarity?: readonly number[]): { base: number; bonus: number; premium: number; total: number; rate: number } {
+  let base = 0, dear = 0;
+  prices.forEach((c, i) => { base += c; if (level >= 6 && (rarity?.[i] ?? 0) >= WEALTH.premiumFrom) dear += c; });
+  const rate = WEALTH.bonus[level] ?? 0, bonus = Math.floor(base * rate + 1e-6), premium = Math.floor(dear * WEALTH.premium + 1e-6);
+  return { base, bonus, premium, total: base + bonus + premium, rate };
+}
+/** the materials still missing for the next level */
+export function partsShort(level: number, mats: Partial<Record<string, number>>): Yield {
+  const out: Yield = {}; const need = FORT.parts[level] ?? {};
+  for (const m of Object.keys(need) as Material[]) { const n = need[m]! - (mats[m] ?? 0); if (n > 0) out[m] = n; }
+  return out;
+}
+/** what a level's materials are worth when the match is counted up: a fort counts for all that went into it, so building one is never a mistake */
+export const partsWorth = (level: number): number => Object.entries(FORT.parts[level] ?? {}).reduce((n, [m, k]) => n + k! * (MATCH.mats[m] ?? 0), 0);
+export interface Progress { cash: number; level: number; cashOk: boolean; levelOk: boolean; won: boolean; share: number; /** which milestone they have reached (0: none) */ mark: number }
+export function wealthOf(cash: number, level: number): Progress {
+  const cashOk = cash >= WEALTH.cash, levelOk = level >= WEALTH.level, share = Math.max(0, Math.min(1, cash / WEALTH.cash));
+  let mark = 0; for (const m of WEALTH.milestones) if (cash >= WEALTH.cash * m) mark++;
+  return { cash, level, cashOk, levelOk, won: cashOk && levelOk, share, mark };
+}

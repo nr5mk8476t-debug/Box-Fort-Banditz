@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Sim, ItemState, makeRng } from "../src/sim/sim.ts";
 import { MAP, YARD } from "../src/sim/scene.ts";
-import { LOOT, kindOf } from "../src/sim/loot.ts";
+import { LOOT, kindOf, PAY } from "../src/sim/loot.ts";
 import { RARITY, rarityFor } from "../src/sim/rarity.ts";
 import { DEPTS, ODDS, WILD, TABLES, rollKind, rollRarity } from "../src/sim/stockroll.ts";
 import { RIVET } from "../src/sim/shops4.ts";
@@ -68,11 +68,11 @@ test("in a match: every slot holds one of its department's things; a banked one 
   // (RB22.4b, the review: epic was 0.1% against his 1.8%, and rarer than legendary)
   assert.ok(seen[3] / total > 0.009 && seen[3] / total < 0.03, `epic is about his 1.8%: ${((seen[3] / total) * 100).toFixed(2)}%`);
   assert.ok(seen[4] < seen[3], "legendary is rarer than epic");
-  // the trophy cabinet: silver most mornings, the diamond one hardly ever; worth about $355 on average, not $650 every time
+  // the trophy cabinet: silver most mornings, the diamond one hardly ever; worth about $270 before the match's prices (PAY), not $650 every time
   const worth = [...prizes].reduce((n, [id, c]) => n + LOOT[kindOf(id)].cash * c, 0) / N;
   console.log(`  the trophy cabinet over ${N} openings: ` + [...prizes].sort((a, b) => b[1] - a[1]).map(([id, c]) => `${id} ${c}`).join(", ") + `; worth $${worth.toFixed(0)} on average`);
   assert.ok((prizes.get("silver_spanner") ?? 0) > (prizes.get("golden_spanner") ?? 0), "silver is the usual one");
-  assert.ok(worth > 250 && worth < 460, `$${worth.toFixed(0)}`);
+  assert.ok(worth / PAY > 230 && worth / PAY < 460, `$${worth.toFixed(0)}`);
   assert.ok(withWild / N < 0.25, "a hidden legendary is a rare morning, not every match's opening");
   // one match: empty a slot, restock, it is refilled from the same department with a new serial
   const sim = new Sim(4); sim.addPlayer("A");

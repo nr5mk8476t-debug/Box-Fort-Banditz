@@ -167,6 +167,8 @@ export class Crowd {
   private hx = new Float32Array(CROWD_COUNT); private hz = new Float32Array(CROWD_COUNT); private hyaw = new Float32Array(CROWD_COUNT);
   /** a fright: the tick it began (-1 = none), and the seconds of hurrying already behind them */
   private fleeAt = new Int32Array(CROWD_COUNT).fill(-1); private ahead = new Float32Array(CROWD_COUNT);
+  /** a new match: nobody has been knocked over or frightened yet */
+  reset() { this.behind.fill(0); this.downUntil.fill(0); this.hx.fill(0); this.hz.fill(0); this.hyaw.fill(0); this.fleeAt.fill(-1); this.ahead.fill(0); }
   private fleeing(i: number, tick: number) { return this.fleeAt[i] >= 0 && tick < this.fleeAt[i] + CROWD.flee * 60; }
 
   at(i: number, tick: number, out: WalkerAt): WalkerAt {

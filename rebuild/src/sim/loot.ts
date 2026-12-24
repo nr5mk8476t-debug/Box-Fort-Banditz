@@ -79,9 +79,13 @@ const offers:Record<string,{cash:number;grade:Rarity;parts?:Yield}>={
   cement_mixer:{cash:315,grade:3},timber_plank:{cash:60,grade:1},wooden_pallet:{cash:65,grade:1},
   golden_spanner:{cash:2850,grade:4},diamond_spanner:{cash:3000,grade:4},tax_goose:{cash:2600,grade:4},golden_toilet:{cash:3000,grade:4}
 };
+/** (RB30) EVERYTHING PAYS THIS MANY TIMES what the lists above say (legendaries don't: one find must not be half a match). With FILTHY RICH at $25,000 the
+ *  whole city's shelves were worth $8,300 a morning, shared by up to four; `tools/wealth-lab.ts` is where this number comes from. Rarity goes by the lists. */
+export const PAY = Number((globalThis as { process?: { env?: Record<string, string> } }).process?.env?.BFB_PAY) || 5.5;
 export const LOOT: LootKind[] = (data as { id: string; name: string; carry: CarryTier; salvage: Yield; shop: string; shopTier: ShopTier; centre: boolean; size: number[] }[]).map((d) => ({
   id: d.id, name: d.name, carry: d.carry, cash: offers[d.id]?.cash ?? cashFor(d), salvage: offers[d.id]?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]], rarity: offers[d.id]?.grade ?? rarityFor(cashFor(d)),
 }));
+for (const k of LOOT) if (k.rarity < 4) k.cash = Math.round((k.cash * PAY) / 5) * 5;
 export const LOOT_INDEX = new Map(LOOT.map((k, i) => [k.id, i]));
 export const kindOf = (id: string): number => { const i = LOOT_INDEX.get(id); if (i === undefined) throw new Error("no such loot: " + id); return i; };
 /** THE GOLDEN DUCK: the yard's own loot */

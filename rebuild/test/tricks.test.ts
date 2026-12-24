@@ -15,7 +15,7 @@ const arena = MAP === "city" ? yardArena() : undefined;
 const N = (id: string) => GEAR.length + TRICKS.findIndex((t) => t.id === id) + 1;
 const make = (names = ["Blake"]) => {
   const sim = new Sim(5, arena), ps = names.map((n) => sim.addPlayer(n)!), seq = ps.map(() => 0);
-  for (const p of ps) { p.cash = 100; sim.ledger.push({ tick: 0, slot: p.slot, rec: 9000 + p.slot, kind: 0, cash: 100, salvaged: false }); }
+  for (const p of ps) { p.cash = 300; sim.ledger.push({ tick: 0, slot: p.slot, rec: 9000 + p.slot, kind: 0, cash: 300, salvaged: false }); }
   const at = (p: (typeof ps)[number], x: number, z: number) => { p.move.x = x; p.move.z = z; p.move.vx = p.move.vz = 0; };
   const act = (p: (typeof ps)[number], a: object) => sim.action(p.slot, { seq: ++seq[p.slot], ...a } as never);
   const run = (s: number, inp: (slot: number, i: number) => object = () => ({})) => { const ev: { t: string }[] = []; for (let i = 0; i < Math.round(s * 60); i++) { for (const p of ps) sim.pushInput(p.slot, { seq: sim.tick + 1, ...inp(p.slot, i) }); sim.step(); ev.push(...sim.drainEvents()); } return ev as ({ t: string } & Record<string, unknown>)[]; };
@@ -38,9 +38,9 @@ test("buying: it goes in your HANDS (they must be empty), it costs next to nothi
   const { sim, ps: [p], at, act, run, buy } = make();
   const peel = buy(p, "peel")!;
   assert.equal(LOOT[peel.kind].id, "trick_peel"); assert.equal(peel.state, ItemState.Held);
-  assert.equal(p.cash, 90); assert.equal(sim.stock[N("peel") - 1], TRICKS[0].stock - 1);
+  assert.equal(p.cash, 270); assert.equal(sim.stock[N("peel") - 1], TRICKS[0].stock - 1);
   act(p, { k: "buy", item: N("horn") }); run(0.1);
-  assert.equal(p.cash, 90, "hands full: nothing bought");
+  assert.equal(p.cash, 270, "hands full: nothing bought");
   // home with it: it isn't loot
   const f = YARD.forts[p.slot]; at(p, f.mat.x, f.mat.z); act(p, { k: "bank" }); run(0.1);
   assert.equal(p.held, peel.id); assert.equal(p.bank.length, 0);

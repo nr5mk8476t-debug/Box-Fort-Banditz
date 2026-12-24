@@ -12,7 +12,7 @@ import { CROWD_COUNT } from "../src/sim/crowd.ts";
 
 const skip = MAP === "city" ? false : "the city map only";
 const arena = MAP === "city" ? yardArena() : undefined;
-const make = (names = ["Blake"], cash = 400) => {
+const make = (names = ["Blake"], cash = 1000) => {
   const sim = new Sim(7, arena), ps = names.map((n) => sim.addPlayer(n)!), seq = ps.map(() => 0);
   for (const p of ps) { p.cash = cash; sim.ledger.push({ tick: 0, slot: p.slot, rec: 9000 + p.slot, kind: 0, cash, salvaged: false }); }
   const at = (p: (typeof ps)[number], x: number, z: number, yaw = 0) => { p.move.x = x; p.move.z = z; p.move.y = 0; p.move.yaw = yaw; p.move.vx = p.move.vz = 0; };
@@ -48,12 +48,12 @@ test("RITA sells it: dear, one a day, wheeled out with your hands on it", { skip
   const t = buy(p);
   assert.ok(t, "a trolley, and Blake is pushing it");
   assert.equal(t.state, 1); assert.equal(p.pushing, t.id);
-  assert.equal(p.cash, 400 - TROLLEY.price); assert.equal(sim.stock[SHOP_SIZE], 0);
+  assert.equal(p.cash, 1000 - TROLLEY.price); assert.equal(sim.stock[SHOP_SIZE], 0);
   const d = Math.hypot(t.x - p.move.x, t.z - p.move.z);
   assert.ok(d > 0.3 && d <= TROLLEY.ahead + 0.01, `it's just ahead of you (${d.toFixed(2)} m)`);
   // sold out for today
   at(q, YARD.buyPad!.x, YARD.buyPad!.z); act(q, { k: "buy", item: SHOP_SIZE + 1 }); run(0.1);
-  assert.equal(q.cash, 400); assert.equal(q.pushing, 0);
+  assert.equal(q.cash, 1000); assert.equal(q.pushing, 0);
 });
 
 test("pushing: a bit slower than walking free, no jumping, hopeless on grass, and it goes where you go", { skip }, () => {

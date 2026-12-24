@@ -202,6 +202,11 @@ export function removeProp(arena:ArenaLayout, id:number) {
   const index = propIndex.get(id);
   if (index !== undefined) setBoxOff(arena,index,true);
 }
+/** (RB30) a new match: every smashed thing whole again, every fort a shoebox */
+export function resetArena(arena: ArenaLayout) {
+  for (const i of propIndex.values()) setBoxOff(arena, i, false);
+  if (MAP === "city") YARD.forts.forEach((_, slot) => setFortLevel(arena, slot, 1));
+}
 export function yardArena(): ArenaLayout {
   const boxes: Box[] = [];
   for (const p of YARD_PARTS) {

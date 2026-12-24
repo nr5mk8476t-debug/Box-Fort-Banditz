@@ -8,13 +8,13 @@ import type { Material } from "../sim/loot.js";
 import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
 import { CAR_COUNT } from "../sim/cars.js";
-import { CLOCK } from "../sim/clock.js";
+import { CLOCK, HOLD, holding } from "../sim/clock.js";
 import { MAP } from "../sim/scene.js";
 const ALL_CARS = Array.from({ length: CAR_COUNT }, (_, i) => i);
 
 
 /** send the world every this many ticks (3 = 20 times a second) */
-import type { Score } from "../sim/sim.js";
+import type { Over } from "../sim/sim.js";
 export const SNAP_EVERY = 3;
 /** a cop walking his beat is sent every this many snapshots (4 times a second) */
 const COP_BEAT_EVERY = 5;
@@ -30,9 +30,13 @@ export interface RosterEntry { slot: number; name: string; connected: boolean }
 export type HostMsg =
   | { t: "welcome"; /** (RB27.1) the host is on the Central Square map */ sq?: 1; slot: number; token: string; seed: number; tick: number; ackSeq: number; actSeq: number; back: boolean; /** (RB23.0) the match's clock: seconds of day, night and preparation, the countdown, how many rounds */ clock: number[] }
   /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
-  | { t: "over"; scores: Score[]; winner: number; tied?: number[]; duck?: boolean }
+  | ({ t: "over"; /** the second the clock stopped, if it was won early */ end?: number } & Over)
   /** (RB23.0.2) SUDDEN DEATH: the clock has this many more seconds, for these level bandits (sent each second while it lasts) */
   | { t: "sudden"; secs: number; tied: number[] }
+  /** (RB30) the clock's settings have changed (the host has pressed START in the lobby) */
+  | { t: "clock"; clock: number[] }
+  /** (RB30) another match, in the same room with the same people: say hello again and be welcomed into it */
+  | { t: "rematch" }
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
@@ -73,7 +77,7 @@ function newToken(): string {
 }
 
 export class HostSession {
-  readonly sim: Sim;
+  sim: Sim;
   readonly seats = new Map<string, Seat>();
   readonly stats = { out: 0, in: 0 };
   private holdTicks: number;
@@ -91,14 +95,36 @@ export class HostSession {
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
-  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
+  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
-    CLOCK.sudden = 0;
+    CLOCK.sudden = CLOCK.end = 0;
     CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? 60 : 0; CLOCK.start = mt ? mt.start ?? 5 : 0;
     if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
-    this.sim = new Sim(opts.seed ?? 1, undefined, opts.stock ?? true);
+    this.plan = { rounds: CLOCK.rounds, prep: CLOCK.prep, start: CLOCK.start, stock: opts.stock ?? true };
+    if (mt?.hold) CLOCK.start = HOLD;
+    this.sim = new Sim(opts.seed ?? 1, undefined, this.plan.stock);
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
+  }
+
+  private readonly plan: { rounds: number; prep: number; start: number; stock: boolean };
+  /** (RB30) AGAIN: a new match for the same people in the same seats, with nothing of the last one left in it. `hold`: into the lobby, until `begin`. */
+  rematch(hold = false, seed = (this.sim.seed * 7 + 13) & 0xffff) {
+    CLOCK.sudden = CLOCK.end = 0; CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
+    const profile = this.sim.profile;
+    this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
+    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = 1; this.wantedSent = "";
+    for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
+      this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
+      if (!seat.link) this.sim.setConnected(seat.slot, false);
+    }
+    this.all({ t: "rematch" });
+  }
+  /** the lobby is over: a short countdown, everybody at their own fort */
+  begin() {
+    if (!holding()) return;
+    CLOCK.start = this.sim.tick / 60 + this.plan.start; this.sim.lineUp();
+    this.all({ t: "clock", clock: this.clock() });
   }
 
   /** A new connection. Nothing happens until it says hello. */
@@ -115,7 +141,7 @@ export class HostSession {
       let m: any;
       try { m = JSON.parse(d); } catch { return; }
       if (!m || typeof m !== "object") return;
-      if (m.t === "hello") { if (!seat) seat = this.hello(link, m); return; }
+      if (m.t === "hello") { if (!seat) seat = this.hello(link, m); else if (seat.link === link) { seat.needFull = true; seat.invSent = 0; this.welcome(link, seat, false); this.roster(); } return; }
       if (m.t === "ping") { this.send(link, { t: "pong", id: Number(m.id) || 0 }); return; }
       if (!seat || seat.link !== link) return;
       if (m.t === "pong") { const r = this.sim.tick - (Number(m.id) || 0); if (r >= 0 && r < 600) { seat.rtt.push(r); if (seat.rtt.length > 3) seat.rtt.shift(); } return; }
@@ -149,10 +175,14 @@ export class HostSession {
       seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [], invSent: 0, needFull: true };
       this.seats.set(seat.token, seat);
     }
-    const p = this.sim.players.get(seat.slot)!;
-    this.send(link, { t: "welcome", ...(SQUARE ? { sq: 1 as const } : {}), slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back, clock: [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] });
+    this.welcome(link, seat, back);
     this.roster();
     return seat;
+  }
+  private clock(): number[] { return [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds, CLOCK.end]; }
+  private welcome(link: Link, seat: Seat, back: boolean) {
+    const p = this.sim.players.get(seat.slot)!;
+    this.send(link, { t: "welcome", ...(SQUARE ? { sq: 1 as const } : {}), slot: seat.slot, token: seat.token, seed: this.sim.seed, tick: this.sim.tick, ackSeq: p.ackSeq, actSeq: p.actSeq, back, clock: this.clock() });
   }
 
   private leave(seat: Seat) {
@@ -224,7 +254,7 @@ export class HostSession {
       //  is after somebody, or doing anything else, is sent every time as before.)
       const beat = sim.tick % (SNAP_EVERY * COP_BEAT_EVERY) === 0;
       if (everything && sim.sudden) this.all({ t: "sudden", secs: CLOCK.sudden, tied: sim.sudden.tied });
-      if (everything && sim.over) this.all({ t: "over", scores: sim.over.scores, winner: sim.over.winner, tied: sim.over.tied, duck: sim.over.duck });
+      if (everything && sim.over) this.all({ t: "over", ...sim.over, end: CLOCK.end || undefined });
       const cops = sim.cops.list.filter((c) => everything || (c.mode === 0 ? beat && c.moved > this.copBeatSent : c.moved > this.staffSent));
       if (beat) this.copBeatSent = sim.tick;
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
