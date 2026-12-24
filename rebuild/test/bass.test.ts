@@ -26,7 +26,9 @@ function setup() {
   const at = (slot: number) => { const m = sim.players.get(slot)!.move; return m; };
   const spot = (kind: string, n = 0) => { const all = sim.spotAt.map((s, i) => ({ s, i })).filter((x) => x.s.shop === shop && x.s.kind === kind); return all[n]; };
   const yaw = (du: number, dv: number) => toYaw(du, dv, placed);
-  const piano = sim.items.find((it) => it.kind === kindOf("grand_piano"))!;
+  // (RB31.2: what stands where is rolled each morning, so the pieces these tests are about are put in their places by hand)
+  const set = (u: number, v: number, id: string) => { const [x, z] = toWorld(placed, u, v), it = sim.items.filter((i) => i.state === ItemState.World).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; it.kind = kindOf(id); return it; };
+  const piano = set(BASS.centre.u, BASS.centre.v, "grand_piano"); set(13.45, 3.9, "guitar");
   return { sim, placed, shop, events, run, put, act, at, spot, yaw, piano, keeper: sim.staff.list.find((s) => s.shop === shop)!, of: (t: string) => events.filter((e) => e.t === t) };
 }
 
@@ -131,7 +133,7 @@ test("the lights: off, the keeper misses a theft he'd have seen with them on; in
     const t = setup(), sw = t.spot("lights"), s = BASS.spots!.find((x) => x.kind === "lights")!;
     if (dark) { t.put(0, s.u, s.v); t.act(0, "spot", sw.i); t.run(50); assert.equal(t.sim.dark[t.shop], true); }
     // a guitar off the guitar wall: in the keeper's view, about 11 m from him
-    const g = t.sim.items.find((it) => it.kind === kindOf("guitar") && Math.hypot(it.x - toWorld(t.placed, 13.45, 3.9)[0], it.z - toWorld(t.placed, 13.45, 3.9)[1]) < 0.3)!;
+    const g = t.sim.items.find((it) => it.kind === kindOf("guitar") && Math.hypot(it.x - toWorld(t.placed, 13.45, 3.9)[0], it.z - toWorld(t.placed, 13.45, 3.9)[1]) < 0.9)!;
     t.put(0, 12.5, 4.4); t.act(0, "grab", g.id); t.run(60);
     assert.equal(t.sim.players.get(0)!.held, g.id);
     return t.of("spotted").length;

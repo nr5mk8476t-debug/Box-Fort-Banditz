@@ -30,7 +30,7 @@ function setup(seed = 7) {
     sim.action(slot, { seq: ++seq, k: "punch", yaw: 0, pitch: 0 } as never); run(14);
   };
   /** put a thing of Rivet's into their hands where they stand (the taking itself is ownership.test's business) and tell the staff */
-  const steal = (slot: number) => { const p = P(slot), it = sim.items.find((i) => i.state === ItemState.World && i.slot?.shop === "rivet" && LOOT[i.kind].carry === "hands")!;
+  const steal = (slot: number) => { const p = P(slot), it = sim.items.find((i) => i.state === ItemState.World && i.slot?.shop === "rivet" && LOOT[i.kind].carry === "heave")!;
     it.state = ItemState.Held; it.owner = slot; it.rest = false; p.held = it.id; sim.staff.took(sim, slot, it.id); return it; };
   // (no pedestrians or cops as witnesses unless a test wants them: the shop's own staff are what's being tested)
   return { sim, placed, events, run, P, put, punch, steal, who, mine, of: <T extends SimEvent["t"]>(t: T) => events.filter((e) => e.t === t) as Extract<SimEvent, { t: T }>[] };

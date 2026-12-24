@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nextStep, missing, helps, victory, words, type Facts } from "../src/ui/guide.ts";
-import { kindOf } from "../src/sim/loot.ts";
+import { LOOT, kindOf } from "../src/sim/loot.ts";
+import { FORT_COST, WIN } from "../src/sim/economy.ts";
 const base: Facts = { phase: "day", rounds: 6, left: 200, walk: 10, cash: 0, level: 1, mats: {}, carried: [], stash: [], full: false, home: false, banking: 0, jail: 0, stars: 0, did: { grab: false, bank: false, sell: false, scrap: false, build: false } };
 const did = (...k: (keyof Facts["did"])[]) => ({ ...base.did, ...Object.fromEntries(k.map((x) => [x, true])) }), id = (f: Partial<Facts>) => nextStep({ ...base, ...f })?.id, drill = kindOf("power_drill"), plank = kindOf("timber_plank");
 test("a first match, step by step", () => {
@@ -17,9 +18,9 @@ test("the urgent things come first, and nothing sends you out when you can't tak
   assert.equal(id({ stars: 2, did: did("grab") }), "hide"); assert.equal(id({ phase: "sudden", tied: true }), "duck"); assert.equal(nextStep({ ...base, over: true }), null); assert.equal(id({ lobby: true, phase: "ready" }), "lobby");
 });
 test("the sums are done for them", () => {
-  assert.deepEqual(missing({ cash: 950, level: 3, mats: { metal: 4, electronics: 1 } }), { cash: 250, parts: { electronics: 2 }, ok: false, max: false }); assert.equal(missing({ cash: 0, level: 6, mats: {} }).max, true);
-  assert.deepEqual(helps([drill], 2, { wood: 9 }), { metal: 3 }, "only what is needed, no more than is needed"); assert.equal(words({ wood: 3, metal: 2, luxury: 1 }), "3 wood, 2 metal and 1 luxury scrap");
-  assert.match(victory(30000, 4).line, /reach fort level 5/); assert.match(victory(20000, 5).line, /\$5,000 to go/); assert.equal(victory(25000, 5).line, "FILTHY RICH!");
+  assert.deepEqual(missing({ cash: FORT_COST[3] - 250, level: 3, mats: { metal: 4, electronics: 1 } }), { cash: 250, parts: { electronics: 3 }, ok: false, max: false }); assert.equal(missing({ cash: 0, level: 6, mats: {} }).max, true);
+  assert.deepEqual(helps([drill], 2, { wood: 9 }), { metal: Math.min(3, LOOT[drill].salvage.metal ?? 0) }, "only what is needed, no more than is needed"); assert.equal(words({ wood: 3, metal: 2, luxury: 1 }), "3 wood, 2 metal and 1 luxury scrap");
+  assert.match(victory(WIN.cash, 4).line, /reach fort level 5/); assert.match(victory(WIN.cash - 500, 5).line, /\$500 to go/); assert.equal(victory(WIN.cash, 5).line, "FILTHY RICH!");
   const f = { ...base, cash: 5000, level: 4, mats: { metal: 4 }, did: did("grab", "sell") }; assert.equal(nextStep(f)!.want, "fabric");
 });
 import { scene, note, PARTY } from "../src/ui/party.ts";

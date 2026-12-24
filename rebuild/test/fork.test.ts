@@ -132,9 +132,10 @@ test("cargo: one big thing on the forks and four hand-sized on the roof, by E fr
   assert.equal(t.P(0).pushing, FORK_ID);
   const shelf = (carry: string, n: number) => t.sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].carry === carry && LOOT[i.kind].cash > 0).slice(0, n);
   const load = (it: ReturnType<typeof shelf>[number]) => { it.x = t.fork.x + 0.9; it.z = t.fork.z; it.y = 0; it.rest = true; t.P(0).move.knockT = 0; t.act(0, "grab", it.id); t.run(14); };
-  const hands = shelf("hands", 5), drag = shelf("drag", 1)[0], heave = shelf("heave", 1)[0];
+  const hands = shelf("pocket", 9).slice(4), drag = shelf("drag", 1)[0], heave = shelf("heave", 1)[0];
   assert.ok(drag && heave && hands.length === 5);
   t.kev.mode = StaffMode.Post; t.kev.x = t.kev.homeX = 0; t.kev.z = t.kev.homeZ = 0; // (KEV out of the way for this one: he is another test's business)
+  { const p = t.P(0); for (const it of shelf("pocket", 4)) { it.state = ItemState.Pocket; it.owner = 0; it.rest = false; p.pockets.push(it.id); } } // (RB31.2: pockets fill first)
   for (const it of hands.slice(0, 4)) load(it);
   assert.equal(t.fork.load.length, 4, "four hand-sized things on the roof");
   load(hands[4]);
@@ -153,10 +154,10 @@ test("cargo: one big thing on the forks and four hand-sized on the roof, by E fr
   assert.ok(t.fork.x > -112, "and it went");
   // home: bank the lot
   const f = YARD.forts[0].mat, m = t.P(0).move; t.input[0] = {}; m.x = f.x; m.z = f.z; m.vx = m.vz = 0; t.run(3);
-  const worth = t.fork.load.reduce((n, id) => n + LOOT[t.sim.item(id)!.kind].cash, 0);
+  const worth = [...t.fork.load, ...t.P(0).pockets].reduce((n, id) => n + LOOT[t.sim.item(id)!.kind].cash, 0);
   t.act(0, "bank"); t.run(4);
   assert.equal(t.fork.load.length, 0);
-  assert.equal(t.P(0).bank.length, 5, "five things in the stash");
+  assert.equal(t.P(0).bank.length, 9, "five things off the forklift and four from your pockets");
   assert.equal(t.P(0).bank.reduce((n, r) => n + LOOT[r.kind].cash, 0), worth);
   assert.deepEqual(t.sim.check(), []);
 });
@@ -220,7 +221,7 @@ test("recovery: left where it stopped, KEV climbs back on and it carries on roun
   void stopAt;
   // driven off and abandoned across the city: back by morning, its load left where it stood
   const u = setup(); u.steal(); u.onRoad(0, 100, -2);
-  const it = u.sim.items.find((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].carry === "hands")!; it.x = u.fork.x + 0.9; it.z = u.fork.z; it.y = 0; u.act(0, "grab", it.id); u.run(14);
+  const it = u.sim.items.find((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].carry === "heave")!; it.x = u.fork.x + 0.9; it.z = u.fork.z; it.y = 0; u.act(0, "grab", it.id); u.run(14);
   assert.ok(u.fork.load.includes(it.id));
   u.act(0, "push"); u.run(2);
   assert.equal(u.P(0).pushing, 0); assert.equal(u.sim.fork.mode, 2);
@@ -325,12 +326,12 @@ test("what you wear doesn't change the forklift: skates, shoes, springs and pads
 
 test("the match's own check knows what each thing on wheels may carry: a full one passes, an overloaded or doubled one fails", { skip }, () => {
   assert.ok(cartFits({ fork: true }, ["hands", "hands", "hands", "hands"], "drag") && cartFits({ fork: true }, ["drag"], "hands"));
-  assert.ok(!cartFits({ fork: true }, ["drag"], "heave") && !cartFits({ fork: true }, ["hands", "hands", "hands", "hands"], "hands") && !cartFits({ fork: true }, [], "pocket"));
-  assert.ok(cartFits({}, ["hands", "hands"], "heave") && !cartFits({}, [], "drag") && !cartFits({}, ["heave"], "heave") && !cartFits({}, ["hands", "hands", "hands"], "hands") && !cartFits({}, [], "pocket"));
+  assert.ok(!cartFits({ fork: true }, ["drag"], "heave") && !cartFits({ fork: true }, ["hands", "hands", "hands", "hands"], "hands") && cartFits({ fork: true }, [], "pocket"));
+  assert.ok(cartFits({}, ["hands", "hands"], "heave") && cartFits({}, [], "drag") && !cartFits({}, ["heave"], "heave") && !cartFits({}, ["hands", "hands", "hands"], "hands") && cartFits({}, [], "pocket"));
   const t = setup(); t.steal();
   const of = (carry: string, n: number) => t.sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].carry === carry && LOOT[i.kind].cash > 0).slice(0, n);
   const put = (c: typeof t.fork, it: ReturnType<typeof of>[number]) => { it.cart = c.id; it.rest = true; c.load.push(it.id); };
-  const hands = of("hands", 6), drag = of("drag", 1)[0], heave = of("heave", 2);
+  const hands = of("pocket", 6), drag = of("drag", 1)[0], heave = of("heave", 2);
   for (const it of hands.slice(0, 4)) put(t.fork, it); put(t.fork, drag);
   assert.deepEqual(t.sim.check(), [], "four hand-sized and one dragged thing: a full forklift");
   put(t.fork, hands[4]);
@@ -340,9 +341,9 @@ test("the match's own check knows what each thing on wheels may carry: a full on
   assert.ok(t.sim.check().some((b) => /lists a thing twice|overloaded/.test(b)), "the same thing twice is caught");
   t.fork.load.pop();
   assert.deepEqual(t.sim.check(), []);
-  // an ordinary trolley and the tool chest keep THEIR rule: no dragged things, one heavy, three hand-sized
+  // an ordinary trolley and the tool chest keep THEIR rule: one big thing, two small
   const chest = t.sim.trolleys.find((c) => c.chest)!;
-  const was = [...chest.load]; for (const id of was) { t.sim.item(id)!.cart = 0; } chest.load = [];
+  const was = [...chest.load]; for (const id of was) { t.sim.item(id)!.cart = 0; } chest.load = []; chest.state = 1;
   put(chest, heave[0]); put(chest, hands[4]);
   assert.deepEqual(t.sim.check(), []);
   put(chest, heave[1]);

@@ -44,7 +44,7 @@ export function gymArena(): ArenaLayout {
   return { halfSize: 200, southZ: -200, boxes: b, spawns } as ArenaLayout;
 }
 
-export const KIND = { can: kindOf("canned_beans"), chicken: kindOf("rubber_chicken"), drill: kindOf("power_drill"), duck: kindOf("rubber_duck"), washer: kindOf("perfectly_balanced"), toaster: kindOf("toaster") };
+export const KIND = { can: kindOf("canned_beans"), chicken: kindOf("rubber_chicken"), drill: kindOf("power_drill"), duck: kindOf("rubber_duck"), washer: kindOf("perfectly_balanced"), toaster: kindOf("toaster"), /** two hands (RB31.2: nearly everything small fits a pocket now) */ tv: kindOf("crt_tv") };
 
 /** A gym with `n` players standing in a row, and nothing else in it. */
 export class Gym {

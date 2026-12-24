@@ -130,7 +130,7 @@ test("the taser: a second's aim you can see, then flat on your back; a dodge at 
   { // standing still in the open
     const { sim, p, put, run } = make();
     put(PLAZA.x, PLAZA.z); p.heat = 5; run(0.05);
-    const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "hands")!;
+    const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "heave")!;
     loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id;
     const c = sim.cops.list[COPS.beat]; riot(sim, c, p.slot, PLAZA.x + 6, PLAZA.z);
     const ev = run(TASER.aim + 0.4);
@@ -179,7 +179,7 @@ test("riot gear: the helmet soaks up one punch; the shield turns a thrown thing 
   assert.equal(c.mode, CopMode.Down, "the second floors him");
   // a thrown thing: at his shield, then at his back
   const fling = (cop: Cop, fromX: number) => {
-    const it = sim.items.find((i) => i.state === ItemState.World && i.rest && i.id > 1 && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "dirty_tricks")!;
+    const it = sim.items.find((i) => i.state === ItemState.World && i.rest && i.id > 1 && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "dirty_tricks")!;
     it.x = cop.x + fromX; it.z = cop.z; it.y = 0.9; it.vx = -Math.sign(fromX) * 12; it.vz = 0; it.vy = 1; it.rest = false; it.by = p.slot; it.air = 0;
     return run(0.4);
   };

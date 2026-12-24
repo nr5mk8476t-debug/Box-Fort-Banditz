@@ -1,0 +1,91 @@
+BOX FORT BANDITZ | RB31
+THE CARDBOARD FOLDER, FOLDING MAP AND FIRST-PERSON ARMS
+
+Build this in the latest working browser branch. Check the current controls, first-person rig, inventory, map, audio and multiplayer state before editing. Preserve the existing TAB work, economy, city, room service and stable deployment. Make focused, reversible commits. This is a presentation and controls update. Leave combat rules, inventory authority and match timing intact.
+
+THE FEEL
+
+When I hit TAB I want to see my own bandit pull up a slightly battered piece of packing box with two big white gloves, crack it open along a duct-tape hinge and hold it in front of me. Somebody has repaired the same split three times. One corner has a little flap of silver tape that refuses to stick. Give it a single flick when it settles. Keep the joke small. I should be able to check my pockets in the middle of a chase.
+
+Use the three Design A images in References. Match the warm cardboard, dark ink edges, cream inserts, taped photos, bright yellow active tab and chunky green action. Keep the real Trashington street visible at the edges. The references show the visual hierarchy. Use actual live game values and portraits. Do not embed a screenshot as the menu.
+
+1. BUILD A PHYSICAL PROP WITH A READABLE INTERFACE
+
+Use a shallow corrugated board with visible fluting on its cut edge, worn corners, a folded spine, woven grey duct-tape repairs and a couple of crooked strips of cream masking tape. Give it a front cover and a second leaf with real hinge pivots. Keep paper, icons and type clear of the damaged edges.
+
+Left hand braces the lower left corner. Right hand catches the free edge and opens it. Thumbs rest OVER the front rim, fingers curl BEHIND it, cuffs stay joined to sleeves. Add soft contact shading under each thumb. Keep both hands off the text, slots and controls. No spare fists left underneath. Keep the cursor independent of the hands.
+
+Prefer a lightweight hybrid on this browser build. Animate the board and the actual first-person hands with the existing renderer. Align the existing responsive, accessible UI with the settled board in screen space. If the UI uses DOM, separate the front thumb layer from the content or reserve a clear rim. Match the last animated frame and the settled UI exactly. No sudden scale jump, swapped board, duplicated frame or texture shimmer. Keep the text stationary and crisp once open. Avoid an extra full-resolution 3D render per tab.
+
+2. TAB CHOREOGRAPHY
+
+Start with these adjustable timings. Test at 30, 60 and high refresh rates.
+
+0–55 ms   Relax the fists, rotate wrists inward and lift the folded board from below frame.
+55–145 ms Left hand anchors. Right thumb pulls the cover out. The hinge opens and the near edge briefly reveals the corrugation.
+145–210 ms Both grips settle at the lower corners. One small overshoot on the board, then stop. Reveal the live content in register. Keep the camera still.
+Close in approximately 130–160 ms. Right hand folds it back, the board drops, both hands blend to the correct current gameplay pose.
+
+Accept input immediately. A second TAB mid-open reverses the motion from its current position. No queued animations, repeated sounds or mandatory wait. Switching tabs moves only the inserts. Do not replay the whole opening. Reduced motion gets an instant or short fade with a static grip.
+
+3. THREE TABS ONLY
+
+MY STUFF
+Default on first open. Left side shows pockets, equipped gear and banked loot. Show a heavy-item row only when applicable. Keep carried value distinct from cash. Right side shows the selected item's portrait, name, rarity, actual sale estimate, scrap yield, transport and useful effects. Gold star for a tracked material. Find Penny and Find Steve set directions only. Preserve automatic banking. No manual deposit step or separate materials tab.
+
+MY FORT
+Show the next fort as a taped photo beside a checklist of cash and materials owned versus required. State the shortfall in plain English. For Penny Pincher's Palace, owning one of three Metal should say “Need 2 more Metal”. Track Upgrade adds a compact checklist and nearby useful loot stars. A drill that could supply Metal remains potential scrap until scrapped. If ready, direct the player to Dodgy Dave. Support untracking, construction and maximum level.
+
+HOW TO WIN
+Feature Filthy Rich with separate spendable cash and fort-level progress, next action and time-limit explanation. Read the real threshold from match rules. Cardboard Empire, Mayor of Trashington and Ultimate Collector stay illustrated Coming Soon previews while unavailable. No new win routes. Keep the long-term goal and current wishlist compatible.
+
+4. THE MAP IS THE SAME BANDIT'S HANDIWORK
+
+Use the existing map binding. If none exists and M is free, use M and show it in controls. Leave the minimap intact. Give the full map a thin cream street plan taped to three short cardboard panels, with two fold lines, a hand-drawn north arrow and a crooked TRASHINGTON title. This is a reused delivery box. The reverse could have THIS WAY UP printed upside down.
+
+The left hand pins one end. Right hand pulls the outer flap sideways. Two panels unfold like an accordion over roughly 240–290 ms. The paper flexes once and lies flat. On close, the panels fold back in sequence. Keep both gloves gripping the outside corners. No camera roll. Switching directly between TAB and map should keep the board raised and turn it over or swap inserts without playing two full animations.
+
+Project actual streets, paths, entrances, Central Square, TNN, the player's fort, available merchants and accessible stores from map data. Label relevant districts. Keep the player arrow, selected destination and home visually distinct. Never invent streets, expose hidden loot, reveal unapproved rival locations or draw routes through buildings. If routing is unavailable, use a bearing and distance.
+
+Click a destination to pin it. Click again or use Clear Pin to remove it. A hand-drawn ring and a short pencil sound confirm it. On close, show one matching marker in the world and minimap. A manual pin must not erase a tracked upgrade. Clearly distinguish guidance from manual pins. Let players return to quest directions. Keep zoom and pan clamped and provide Re-centre if supported. Test pointer position at all UI scales.
+
+5. REBUILD THE FEEL OF THE HANDS AND ARMS
+
+The current fists feel too close together and the arms can look detached. Capture before and after from the same camera. Start by moving the resting glove centres toward 22% and 78% of screen width and into the lower quarter. Tune by silhouette and FOV. Keep shelves, loot prompts, crosshair and quick slots unobstructed.
+
+Build a connected chain on both sides. Shoulder anchor, upper arm, elbow, forearm, wrist, cuff, palm, thumb and curled fingers. Use compact reusable geometry, overlapping sleeve ends and rounded glove cuffs. Use existing player colours, cream-white gloves, bold outlines and two or three crease marks. Keep proportions consistent. No floating wrists, exposed gaps, intersecting knuckles or black seams across the palm. Preserve handedness and control settings.
+
+Author distinct grip, open palm, fist and pulling poses. Give each board corner a grip target. Use constrained posing or two-bone IK with stable elbow direction to keep both grips planted. Solve reach by moving the prop inside a comfortable envelope. Never stretch forearms to chase it.
+
+IDLE — Subtle breathing, relaxed wrists, slight asymmetry.
+WALK — Opposing forearm swings tied to actual distance travelled. Blend smoothly on stop and turn.
+SPRINT — Real alternating arm pumps from shoulders and elbows. One glove drives forward as the other pulls back. Increase swing with actual speed. Keep fists out of the centre. No paired vertical bob or forced head shake. Stop pumping when blocked.
+JUMP AND FALL — Small lift on take-off, fingers spread during longer falls, short compression and rebound on landing.
+PUNCH — Shoulder leads, elbow extends, wrist stays connected. Match existing impact tick, reach, cooldown and recovery. A miss gets a swish, a confirmed hit gets one impact.
+HAYMAKER — Exaggerated wind-up and follow-through. Preserve the existing damage window.
+BELLY SLIDE — Hands shoot forward, react to steering and brace on recovery. Keep sightlines clear.
+DRAG AND THROW — Hands grip the object or handle. Show weight through elbow bend and lag. Match release to the actual item event.
+EXHAUSTION, KNOCKDOWN AND RECOVERY — Drop the guard when tired. Brief loose flail, then palms push up. Blend back from the current state.
+WALLS AND SHELVES — Retract the pose smoothly at close range. Keep world collision and interaction range unchanged. Check near-plane clipping.
+
+6. INTERRUPTION AND INPUT RULES
+
+Use one owner for first-person presentation. Handle gameplay, raising, held folder, held map, switching, lowering and forced dismissal. Cancel stale callbacks. When returning, use current movement, equipment and held-item state. Never duplicate a held object, drop it for free or cancel a committed attack through a menu. For incompatible actions, defer or decline opening with clear feedback.
+
+Release pointer capture on open. Suppress attack, throw and world clicks while using the UI. Restore capture on an allowed gesture. If Brave refuses, show “Click to resume” and consume that click. Escape dismisses the active layer once. Clear stuck input on blur. Arrest, knockdown, vehicle changes, match end and rematch must never leave a board hanging in view. Preserve multiplayer time, damage and host authority. Keep local inventory contents private.
+
+7. SOUND AND ASSETS
+
+Inspect the supplied pack and its event list. Audition the sounds in context. Use the most fitting takes. Folder gets a short dry cardboard flex and soft stop. Map gets lighter paper folds. Use a single quiet tap for switching tabs, pencil for a pin, and a stamp for tracking. Do not rip tape on every click. Keep a rare comic accent for special occasions. Synchronise sound onset with physical contact. Trim or fade tails where needed.
+
+Use existing UI and effects volume controls, mute and browser audio unlock. Never double-play a local sound on network confirmation. Avoid repetitive hover noise. Limit simultaneous arm sounds so sirens, footsteps and warnings stay clear. No new music.
+
+Use the supplied artwork as reusable detail where it fits the actual mesh and UI. Keep the hands fully posed in 3D. Preserve the approved glove design. No flat glove images sliding across the screen.
+
+8. PERFORMANCE AND DELIVERY
+
+Reuse meshes, materials, portraits and audio buffers. Cache the static map and update moving markers separately. No permanent hidden render loop, continuous full-city redraw or live 3D scene per slot. Measure first open, repeated open, map switching and memory after 100 cycles. Compare frame-time spikes with the same route and settings before and after. Preserve F8 reporting. Test at 720p, 1080p, Blake's 1440p and ultrawide, including UI scale extremes and reduced motion.
+
+Test rapid TAB/M/Escape sequences, switching mid-fold, close to shelves, while sprinting, jumping, hauling, punching, banking and during a multiplayer phase change. Verify no ghost clicks, stuck cursor, duplicated items, delayed damage, missing cuffs or map marker drift. Check two clients and distinguish simulated from real remote tests.
+
+Return before/after gameplay shots, held folder and map shots, and short recordings of running, punching, opening, switching and closing where supported. Report measured performance, remaining issues and the exact build tested. Push the verified development branch and publish the authorised Cloudflare preview when available. Give Blake the working Brave link. Preserve stable production and do not claim unperformed tests.

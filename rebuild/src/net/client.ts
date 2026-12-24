@@ -7,13 +7,12 @@ import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
-import { LOOT } from "../sim/loot.js";
 import { CLOCK, frozenAt } from "../sim/clock.js";
 import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
-import type { Material } from "../sim/loot.js";
+import { isBig, type Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { Traffic } from "../sim/cars.js";
@@ -84,7 +83,7 @@ export class ClientSession {
     if (this.inv.push !== FORK_ID) return this.inv.gear | PUSHING;
     // (RB22.6) in the forklift's seat; slower with a big thing on the forks
     const load = this.trolleys.get(FORK_ID)?.load ?? [];
-    return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && LOOT[it.kind].carry !== "hands"; }) ? LADEN : 0);
+    return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && isBig(it.kind); }) ? LADEN : 0);
   }
   /** (RB23.0) how the match ended, once it has */
   over: Over | null = null;

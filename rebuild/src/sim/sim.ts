@@ -11,7 +11,7 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
-import { payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
+import { PRIVATE_SALE, payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
@@ -33,7 +33,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { rollKind, TABLES, flexible, vacancies, retailRoll } from "./stockroll.js";
+import { fillAll, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -44,7 +44,7 @@ import { onRoad } from "./city.js";
 import { atCounter } from "./square.js";
 import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
 import { stepPlayer } from "./rules.js";
-import { fitsPocket, autoPocket, LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
+import { fitsPocket, autoPocket, isBig, LOOT, CARRY, POCKETS, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
 
 export { SIM_DT, SIM_HZ };
 export const MAX_PLAYERS = 4;
@@ -81,8 +81,7 @@ export interface SimItem {
   /** (RB22.4) this individual thing's own number; and: it was banked out of a shop, so its place stays empty until the morning's restock */
   serial: number; sold?: boolean;
   /** (RB22.3b) it stands in a department's slot: its kind is rolled at each restock */
-  display?: (typeof LOOT_SPAWNS)[number];
-  slot?: { dept: string; shop: string; cls: "low" | "mid" | "high" };
+  slot?: Slot;
   /** still where it was put (on its shelf): no gravity */
   rest: boolean;
   /** (RB15) who last had it in their hands; the tick from which it is a trap underfoot (0 = it isn't one) */
@@ -182,6 +181,8 @@ export type SimEvent =
   /** (RB30) the news: this bandit has just got to a quarter, half, three quarters, nine tenths or all of the cash for the first time (1..5) */
   | { t: "rich"; slot: number; mark: number; level: number }
   | { t: "sudden"; tied: number[]; secs: number; x: number; z: number }
+  /** (RB31.2) two are FILTHY RICH in the same instant, to the dollar: the next to pull ahead wins */
+  | { t: "deadheat"; tied: number[] }
   /** (RB22.6) the forklift: its driver is off it; somebody has driven it away; it is back at work */
   | { t: "fork"; how: "off" | "stolen" | "back"; by: number }
   /** (RB22.4b) a shop's prize was lifted from its cabinet: the shop announces it */
@@ -503,15 +504,11 @@ export class Sim {
     if (MAP === "city") this.crowd.at(0, 0, this.walker); // (RB30: everybody's day is worked out now, not in the middle of the match's first step: 120 ms)
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     const chestLoad: SimItem[] = [];
-    const retail = MAP==="city" && stock;
-    const empty = retail ? vacancies(LOOT_SPAWNS,makeRng(seed ^ 0x395a)) : undefined;
-    if (stock) for (const l of LOOT_SPAWNS) {
-      if(empty?.has(l)) continue;
-      const mixed=retail && !l.dept && flexible(l);
-      // (RB22.3b) a department's slot: what stands in it is rolled (and rolled again at every restock)
-      const it = this.addItem(l.dept ? rollKind(l.dept, l.shop, l.cls ?? "low", this.stockRng) : mixed ? retailRoll(l,LOOT_SPAWNS,this.stockRng) : l.kind, l.x, l.y, l.z);
-      if(mixed) it.display=l;
-      if (l.dept) it.slot = { dept: l.dept, shop: l.shop, cls: l.cls ?? "low" };
+    // (RB31.2) the opening stock: every open place rolled at once, under each shop's caps
+    const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng) : new Map<(typeof here)[number], number>();
+    if (stock) for (const l of here) {
+      const it = this.addItem(rolled.get(l) ?? l.kind, l.x, l.y, l.z), slot = rolled.has(l) ? slotOf(l) : null;
+      if (slot) { it.slot = slot; this.places[l.shop] = (this.places[l.shop] ?? 0) + 1; }
       if (l.shop === "bearly" && l.centre) this.crane?.stock.push(it);
       if (l.chest) chestLoad.push(it);
       if (l.hoist !== undefined) { // (a wheel on a car on a hoist: it rides with the car)
@@ -640,7 +637,7 @@ export class Sim {
   /** Is there room for this thing: a free pocket for small things, empty hands for the rest? */
   canTake(p: SimPlayer, it: SimItem): boolean {
     if (this.crane?.protectedItem(it)) return false;
-    if (autoPocket(it.kind)) return p.pockets.length < this.pocketsOf(p) || (!p.held && !p.pushing);
+    if (autoPocket(it.kind) && (p.pockets.length < this.pocketsOf(p) || (!p.held && !p.pushing))) return true;
     // (pushing a trolley: your hands are on the handle, so it goes in the basket if there's room)
     const t = this.cartOf(p);
     if (t) return it.cart !== t.id && this.room(t, it.kind);
@@ -788,7 +785,7 @@ export class Sim {
     if (!p.pushing) return p.gear;
     const t = this.trolleys[p.pushing - 1];
     if (!t.fork) return p.gear | PUSHING;
-    return p.gear | DRIVING | (t.load.some((id) => LOOT[this.item(id)!.kind].carry !== "hands") ? LADEN : 0);
+    return p.gear | DRIVING | (t.load.some((id) => isBig(this.item(id)!.kind)) ? LADEN : 0);
   }
   private cartOf(p: SimPlayer): Trolley | undefined { return p.pushing ? this.trolleys[p.pushing - 1] : undefined; }
   /** Is there room in this trolley for a thing of this kind: one heavy thing, three hand-sized? */
@@ -801,7 +798,7 @@ export class Sim {
     const sx = Math.sin(t.yaw), sz = Math.cos(t.yaw);
     let h = 0;
     for (const id of t.load) {
-      const it = this.item(id)!, s = t.fork ? FORK.seats[LOOT[it.kind].carry !== "hands" ? 0 : ++h] : TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : ++h];
+      const it = this.item(id)!, s = t.fork ? FORK.seats[isBig(it.kind) ? 0 : ++h] : TROLLEY.seats[isBig(it.kind) ? 0 : ++h];
       it.x = t.x + sx * s[2] + sz * s[0]; it.z = t.z + sz * s[2] - sx * s[0]; it.y = t.y + s[1] + (t.chest ? CHEST_LIFT : 0); it.yaw = t.yaw; it.moved = this.tick;
     }
   }
@@ -1141,7 +1138,7 @@ export class Sim {
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     it.laidBy = w.slot; it.armAt = 0;
-    if (it.slot && TABLES[it.slot.dept] && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) this.events.push({ t: "prize", by: w.slot, kind: it.kind, shop: it.slot.shop });
+    if (LOOT[it.kind].rarity >= 3 && it.slot && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) this.events.push({ t: "prize", by: w.slot, kind: it.kind, shop: it.slot.shop }); // (an epic or better, off its shelf: news)
     this.unload(it);
     if (it.gear) { // a bag of confiscated gear: you put it on (it replaces what you had of each sort), and the bag is done with
       for (let i = 0; i < GEAR.length; i++) if (it.gear & (1 << i)) { for (let j = 0; j < GEAR.length; j++) if (GEAR[j].slot === GEAR[i].slot) w.gear &= ~(1 << j); }
@@ -1152,7 +1149,7 @@ export class Sim {
       return;
     }
     const cart = this.cartOf(w);
-    if (cart && !autoPocket(it.kind)) { // (hands on a trolley's handle: straight into the basket)
+    if (cart && (!autoPocket(it.kind) || w.pockets.length >= this.pocketsOf(w))) { // (hands on a trolley's handle: straight into the basket)
       this.stow(cart, it);
       this.events.push({ t: "stow", by: w.slot, item: it.id, kind: it.kind, cart: cart.id });
       this.staff.took(this, w.slot, it.id); this.wheelOff(it);
@@ -1438,7 +1435,7 @@ export class Sim {
       p.invRev++;return;
     }
     const sell=a.k==="sell";
-    if(sell?!inRing(p.move,YARD.sellPad):!this.home(p)&&!(YARD.scrapPad&&inRing(p.move,YARD.scrapPad)))return; // (RB28: scrapped at your fort's workbench or at SCRAPPY STEVE's, for the same)
+    if(sell?!inRing(p.move,YARD.sellPad)&&!((this.fortLv[p.slot]??1)>=PRIVATE_SALE&&this.home(p)):!this.home(p)&&!(YARD.scrapPad&&inRing(p.move,YARD.scrapPad)))return; // (RB28: scrapped at your fort's workbench or at SCRAPPY STEVE's, for the same)
     if(rows.some(r=>r.favourite||LOOT[r.kind].rarity===4)&&a.confirm!==true)return;
     // (RB30: the fort's bonus is worked out here, once, on the whole sale: sim/wealth.ts)
     const paid=sell?payout(rows.map(r=>LOOT[r.kind].cash),this.fortLv[p.slot]??1,rows.map(r=>LOOT[r.kind].rarity)):null,cash=paid?.total??0,bonus=paid?paid.bonus+paid.premium:0;
@@ -1463,6 +1460,8 @@ export class Sim {
   /** the stock's own dice (so what the shelves hold doesn't shift anything else that is random) */
   private stockRng: () => number = makeRng(0x5e1f);
   private restockAt = 0;
+  /** how many places each open shop has */
+  private readonly places: Record<string, number> = {};
   /** (RB30) the lobby is over: everybody stands at their own fort, facing the way they'd start a match */
   lineUp() {
     for (const p of this.players.values()) {
@@ -1479,8 +1478,7 @@ export class Sim {
     for (const it of this.items) {
       if (!it.sold || it.state !== ItemState.Gone) continue;
       it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
-      if(it.display) it.kind=retailRoll(it.display,LOOT_SPAWNS,this.stockRng);
-      if (it.slot) it.kind = rollKind(it.slot.dept, it.slot.shop, it.slot.cls, this.stockRng); // (fresh stock: not the same thing again)
+      if (it.slot) it.kind = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.places[it.slot.shop], this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
       it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
       n++;
     }
@@ -1774,8 +1772,9 @@ export class Sim {
   /**
    * (RB30) FILTHY RICH? Looked at once a step, after every sale and every fort finished that step: fort level 5 and $25,000 in cash, both at once.
    * It is won that instant, while there is business to be done (day, night or the preparation; not once the last bell has gone).
-   * Two in the same sixtieth of a second: the one with more cash; still level, the higher fort; still level, the one who joined first.
+   * Two in the same sixtieth of a second: the one with more cash; still level, the higher fort; still level, nobody yet.
    */
+  private heatTold = false;
   private wealthCheck() {
     if (!this.matchOn || this.over || (this.phase !== "day" && this.phase !== "night" && this.phase !== "prep")) return;
     const won: SimPlayer[] = [];
@@ -1786,7 +1785,10 @@ export class Sim {
       if (w.won) won.push(p);
     }
     if (!won.length) return;
-    won.sort((a, b) => b.cash - a.cash || this.fortLv[b.slot] - this.fortLv[a.slot] || a.slot - b.slot);
+    const best = (p: SimPlayer) => p.cash * 10 + (this.fortLv[p.slot] ?? 1); won.sort((a, b) => best(b) - best(a));
+    // (as rich and as grand as each other in the same sixtieth of a second: nobody wins on a dead heat. The next to pull ahead does; if the bell goes first, THE GOLDEN DUCK settles it)
+    const level = won.filter((p) => best(p) === best(won[0]));
+    if (level.length > 1) { if (!this.heatTold) { this.heatTold = true; this.events.push({ t: "deadheat", tied: level.map((p) => p.slot) }); } return; }
     this.finish(won[0].slot, "rich");
   }
   /** SUDDEN DEATH: the level bandits are back at their forts (everyone is: the bell has just gone), THE GOLDEN DUCK is in

@@ -22,7 +22,7 @@ function setup() {
   const put = (slot: number, u: number, v: number) => { const m = sim.players.get(slot)!.move, [x, z] = toWorld(placed, u, v); m.x = x; m.z = z; m.vx = m.vz = 0; };
   const take = (slot: number, item: string, yard: boolean) => {
     const rep = analyse(RIVET), l = [...rep.loot, rep.centre].find((r) => r.spot.item === item && inYard(RIVET, r.spot.u, r.spot.v) === yard)!;
-    const [x, z] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.kind === kindOf(item) && i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!;
+    const [x, z] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.filter((i) => i.state === ItemState.World).sort((a, b) => Math.hypot(a.homeX - x, a.homeZ - z) - Math.hypot(b.homeX - x, b.homeZ - z))[0]; it.kind = kindOf(item); it.x = x; it.z = z; // (RB31.2: the place is rolled each morning)
     put(slot, l.stand![0], l.stand![1]);
     sim.action(slot, { seq: ++seq, k: "grab", item: it.id });
     run(30);

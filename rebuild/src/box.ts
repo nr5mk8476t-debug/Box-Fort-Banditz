@@ -29,7 +29,7 @@ export interface Desk { close(): void; track(): Track; setTrack(t: Track): void;
 export function createBox(desk: Desk) {
   const el = document.createElement("section"); el.id = "lootbox"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "My stuff"); document.body.append(el);
   const chosen = new Set<number>();
-  let on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
+  let flip = false, on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
   let current: ClientSession | undefined, stand: Stand | undefined, pending = 0, notice = "", timer = 0, shutting = 0, place = "", last = "", lastInv: ClientSession["inv"] | undefined, looking = false, draws = 0;
 
   const holder = () => el.querySelector<HTMLElement>("article");
@@ -37,7 +37,7 @@ export function createBox(desk: Desk) {
     if (!current || !stand || !on) return; draws++;
     const s = stand, trading = mode !== "inspect", bins = el.querySelector(".bins")?.scrollTop ?? 0, side = el.querySelector("aside")?.scrollTop ?? 0, had = (document.activeElement as HTMLElement | null)?.dataset?.do;
     const money$ = `<span class="purse" title="Cash you can spend">${icon("cash")}<b>${money(s.cash)}</b></span>`, shut = btn("exit", "✕ <kbd>TAB</kbd>", "shut", false, "Close");
-    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1"><i class="tape tc"></i><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? "PENNY PINCHER" : place === "steve" ? "SCRAPPY STEVE" : "FORT WORKBENCH"}</h2><p>${mode === "sell" ? "Pick what to sell. She pays at once." : "Pick what to shred. You get its materials, not its price."}</p></div>${money$}${shut}</header><div class="sheet">${counter()}</div>${stamp()}</article>`;
+    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1"><i class="tape tc"></i><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "PENNY'S COUSIN" : "PENNY PINCHER") : place === "steve" ? "SCRAPPY STEVE" : "FORT WORKBENCH"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${place === "cousin" ? btn("flip", mode === "sell" ? `${icon("scrap")}Scrap instead` : `${icon("sell")}Sell instead`, "quiet") : ""}${money$}${shut}</header><div class="sheet">${counter()}</div>${stamp()}</article>`;
     else {
       if (sel && !still(s, sel)) sel = null; if (!sel && tab === "stuff") sel = firstSel(s);
       el.innerHTML = `<article class="folder" tabindex="-1"><i class="tape tc"></i><nav role="tablist">${TABS.map((t, i) => `<button type="button" role="tab" aria-selected="${t.id === tab}" data-do="tab:${t.id}" class="${t.id === tab ? "on" : ""}">${icon(t.icon)}<span>${t.name}</span><kbd>${i + 1}</kbd></button>`).join("")}<div class="corner">${money$}${shut}</div></nav><div class="sheet p-${tab}" role="tabpanel">${tab === "stuff" ? stuffPage(s, sel, sort) : tab === "fort" ? fortPage(s, peek) : winPage(s, more)}</div>${stamp()}</article>`;
@@ -84,6 +84,7 @@ export function createBox(desk: Desk) {
     const button = (e.target as HTMLElement).closest<HTMLElement>("[data-do]"); if (!button || !current || !stand || (button as HTMLButtonElement).disabled) return;
     const [op, a, c] = button.dataset.do!.split(":"), t = desk.track();
     if (op === "exit") { desk.close(); return; }
+    if (op === "flip") { flip = !flip; last = ""; desk.sound("page"); return; }
     if (op === "tab") { if (tab !== a) desk.sound("page"); tab = a as Tab; peek = 0; more = false; draw(); return; }
     if (op === "see") { sel = { from: a as From, id: a === "gear" ? c : Number(c) }; desk.sound("pick");
       // (only the card on the right changes: the page, and a stash of a hundred, stay as they are)
@@ -131,7 +132,7 @@ export function createBox(desk: Desk) {
     get open() { return on; }, get mode() { return mode; }, get tab() { return tab; }, /** how often the page has been rebuilt (a test watches this) */ get draws() { return draws; }, key,
     /** `look`: only looking (TAB), even beside a till or your own workbench */
     show(look = false, first: Tab = "stuff") {
-      clearTimeout(shutting); looking = look; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
+      clearTimeout(shutting); looking = look; flip = false; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
       el.hidden = false; el.className = "opening"; setTimeout(() => el.classList.remove("opening"), 220); document.body.classList.add("boxed");
     },
     hide() {
@@ -145,7 +146,7 @@ export function createBox(desk: Desk) {
     refresh() { last = ""; },
     update(s: ClientSession, where: Mode, st: Omit<Stand, "track">, at = "") {
       if (!on) return;
-      if (looking) where = "inspect"; place = at;
+      if (at === "cousin" && flip) where = "salvage"; if (looking) where = "inspect"; place = at;
       const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
       current = s; stand = { ...st, track: t };
       if (pending && performance.now() - pending > 2400) { pending = 0; flash("That didn't go through. Try again."); }

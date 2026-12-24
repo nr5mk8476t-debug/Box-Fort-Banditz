@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB31.2: THE GREAT TRASHINGTON ECONOMY OVERHAUL (2026-12-24; branch `claude/rb31-economy`, not `main`)
+- **Every number in one file** (`rebuild/src/sim/economy.ts`). Prices come down to earth: common $10-35, up to legendary $650-1,200. RIVET is a corner shop again.
+- **FILTHY RICH is level 5 and $2,000.** Four ordinary players: won in 100% of 2,000 simulated matches, usually in round 4 or 5 (it was 15%, and 85% ran out of time).
+- **165 kinds of loot in the four open shops, 77 of them new** and modelled. Nearly everything small fits a pocket. Epics and legendaries are never guaranteed.
+- Forts, gear and tricks repriced; level 6 has its own till (PENNY'S COUSIN). A dead heat is won by whoever gets a dollar ahead, not by seat.
+- Big things swing, bounce and rattle in your hands. Small things on the forklift's roof no longer slow it.
+- The brief, tables and what isn't solved: `docs/rebuild/RB31.2-economy.md`. Simulator: `rebuild/tools/economy-lab.ts` (replaces `wealth-lab.ts`).
+
 ## RB31.1: THE CARDBOARD FOLDER (2026-12-24; branch `claude/rb31-cardboard-folder`, not `main`)
 - **TAB is one cardboard folder with three pages:** MY STUFF (pockets, what you hold, gear, banked loot, and a big card for whatever you pick), MY FORT (the next fort, exactly what is missing), HOW TO WIN.
 - **The wishlist:** TRACK UPGRADE keeps a short list on the screen, puts a gold star on loot that helps, and tells Penny's and Steve's tills. FIND PENNY / STEVE / DAVE / BARRY / A SHOP show the way.

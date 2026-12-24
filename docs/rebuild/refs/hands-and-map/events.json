@@ -1,0 +1,158 @@
+[
+  {
+    "group": "folder",
+    "cue": "board-pop",
+    "file": "Sounds/board-pop.wav",
+    "ms": 206
+  },
+  {
+    "group": "folder",
+    "cue": "hinge-creak",
+    "file": "Sounds/hinge-creak.wav",
+    "ms": 463
+  },
+  {
+    "group": "folder",
+    "cue": "tape-flick",
+    "file": "Sounds/tape-flick.wav",
+    "ms": 375
+  },
+  {
+    "group": "folder",
+    "cue": "box-bonk",
+    "file": "Sounds/box-bonk.wav",
+    "ms": 271
+  },
+  {
+    "group": "map",
+    "cue": "paper-rustle",
+    "file": "Sounds/paper-rustle.wav",
+    "ms": 609
+  },
+  {
+    "group": "map",
+    "cue": "map-snap",
+    "file": "Sounds/map-snap.wav",
+    "ms": 323
+  },
+  {
+    "group": "map",
+    "cue": "paper-close",
+    "file": "Sounds/paper-close.wav",
+    "ms": 316
+  },
+  {
+    "group": "map",
+    "cue": "insert-flip",
+    "file": "Sounds/insert-flip.wav",
+    "ms": 306
+  },
+  {
+    "group": "arms",
+    "cue": "sleeve-brush",
+    "file": "Sounds/sleeve-brush.wav",
+    "ms": 1712
+  },
+  {
+    "group": "arms",
+    "cue": "running-double",
+    "file": "Sounds/running-double.wav",
+    "ms": 583
+  },
+  {
+    "group": "arms",
+    "cue": "punch-air",
+    "file": "Sounds/punch-air.wav",
+    "ms": 221
+  },
+  {
+    "group": "arms",
+    "cue": "glove-hit",
+    "file": "Sounds/glove-hit.wav",
+    "ms": 207
+  },
+  {
+    "group": "arms",
+    "cue": "punch-heavy",
+    "file": "Sounds/punch-heavy.wav",
+    "ms": 225
+  },
+  {
+    "group": "arms",
+    "cue": "punch-short",
+    "file": "Sounds/punch-short.wav",
+    "ms": 239
+  },
+  {
+    "group": "loot",
+    "cue": "pocket-clink",
+    "file": "Sounds/pocket-clink.wav",
+    "ms": 296
+  },
+  {
+    "group": "loot",
+    "cue": "latch-a",
+    "file": "Sounds/latch-a.wav",
+    "ms": 415
+  },
+  {
+    "group": "loot",
+    "cue": "coin-ring",
+    "file": "Sounds/coin-ring.wav",
+    "ms": 484
+  },
+  {
+    "group": "loot",
+    "cue": "latch-b",
+    "file": "Sounds/latch-b.wav",
+    "ms": 407
+  },
+  {
+    "group": "loot",
+    "cue": "coin-pair",
+    "file": "Sounds/coin-pair.wav",
+    "ms": 1778
+  },
+  {
+    "group": "loot",
+    "cue": "lock-clack",
+    "file": "Sounds/lock-clack.wav",
+    "ms": 513
+  },
+  {
+    "group": "ui",
+    "cue": "tab-tap",
+    "file": "Sounds/tab-tap.wav",
+    "ms": 158
+  },
+  {
+    "group": "ui",
+    "cue": "select-click",
+    "file": "Sounds/select-click.wav",
+    "ms": 261
+  },
+  {
+    "group": "tape",
+    "cue": "duct-peel",
+    "file": "Sounds/duct-peel.wav",
+    "ms": 430
+  },
+  {
+    "group": "fold",
+    "cue": "map-unfold",
+    "file": "Sounds/map-unfold.wav",
+    "ms": 733
+  },
+  {
+    "group": "pencil",
+    "cue": "pin-pencil",
+    "file": "Sounds/pin-pencil.wav",
+    "ms": 1084
+  },
+  {
+    "group": "slam",
+    "cue": "folder-close",
+    "file": "Sounds/folder-close.wav",
+    "ms": 367
+  }
+]

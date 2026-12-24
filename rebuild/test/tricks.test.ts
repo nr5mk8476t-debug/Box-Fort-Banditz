@@ -38,9 +38,9 @@ test("buying: it goes in your HANDS (they must be empty), it costs next to nothi
   const { sim, ps: [p], at, act, run, buy } = make();
   const peel = buy(p, "peel")!;
   assert.equal(LOOT[peel.kind].id, "trick_peel"); assert.equal(peel.state, ItemState.Held);
-  assert.equal(p.cash, 270); assert.equal(sim.stock[N("peel") - 1], TRICKS[0].stock - 1);
+  assert.equal(p.cash, 300 - TRICKS[0].price); assert.equal(sim.stock[N("peel") - 1], TRICKS[0].stock - 1);
   act(p, { k: "buy", item: N("horn") }); run(0.1);
-  assert.equal(p.cash, 270, "hands full: nothing bought");
+  assert.equal(p.cash, 300 - TRICKS[0].price, "hands full: nothing bought");
   // home with it: it isn't loot
   const f = YARD.forts[p.slot]; at(p, f.mat.x, f.mat.z); act(p, { k: "bank" }); run(0.1);
   assert.equal(p.held, peel.id); assert.equal(p.bank.length, 0);
@@ -57,7 +57,7 @@ test("a banana peel: harmless for a second, then whoever steps on it goes over; 
   assert.equal(peel.state, ItemState.World);
   assert.ok(!ev.some((e) => e.t === "trap"), "the one who dropped it is safe for a second");
   // Tyson is hurrying past with something in his hands
-  const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "dirty_tricks")!;
+  const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "dirty_tricks")!;
   loot.state = ItemState.Held; loot.owner = b.slot; b.held = loot.id;
   run(1.2);
   at(b, peel.x, peel.z);
@@ -108,7 +108,7 @@ test("the air horn: everyone near staggers and drops what they hold; it isn't lo
   const { sim, ps: [a, b, c], at, act, run, buy } = make(["Blake", "Tyson", "Mia"]);
   buy(a, "horn");
   at(a, OPEN.x, OPEN.z); at(b, OPEN.x + 4, OPEN.z); at(c, OPEN.x + 30, OPEN.z);
-  for (const p of [b, c]) { const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "dirty_tricks")!; loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
+  for (const p of [b, c]) { const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "dirty_tricks")!; loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
   act(a, { k: "use", yaw: 0 });
   const ev = run(0.1);
   assert.ok(ev.some((e) => e.t === "use" && e.what === "horn"));

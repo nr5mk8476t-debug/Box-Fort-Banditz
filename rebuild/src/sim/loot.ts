@@ -1,7 +1,7 @@
 // What can be stolen (RB2, Blake's brief: docs/rebuild/shops-plan.md).
 // WHAT each thing is comes from the asset workshop's catalogue (assets/viewer/public/models/loot/loot.json: id, name,
 // carry tier, what it scraps into, its shop), copied here with each model's real size by `tools/loot-sync.ts` into
-// loot-data.json. The game adds only the cash value. So the two chats can't drift apart: one list, one set of ids.
+// loot-data.json. What it is WORTH, how it is carried and what it scraps into are the game's: `economy.ts` (RB31.2).
 //
 // Each thing has TWO values, kept apart on purpose: what Sal pays for it (cash), and what it breaks down into at home
 // (salvage). A watch sells well and builds little; a plank is worth pennies and builds forts.
@@ -27,7 +27,7 @@ type ShopTier = "low" | "mid" | "high";
 
 import { rarityFor, type Rarity } from "./rarity.js";
 export interface LootKind {
-  id: string; name: string; carry: CarryTier; cash: number; salvage: Yield;
+  id: string; name: string; carry: CarryTier; /** what it fetches now; `base`: before any market event */ cash: number; base: number; salvage: Yield;
   /** the workshop's shop id ("screw_loose"...; "street" for things found lying about) */
   shop: string;
   /** the shop's centrepiece */
@@ -38,54 +38,27 @@ export interface LootKind {
   rarity: Rarity;
 }
 
-// ---- cash: the one thing the game decides. A first guess for the balance pass, by how it's carried and how posh the
-// shop is, plus a premium for luxury scrap (jewellery sells; planks don't). Named exceptions below.
-const BASE: Record<CarryTier, number> = { pocket: 10, hands: 18, heave: 45, drag: 90 };
-const POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
-const CASH: Record<string, number> = { rubber_duck: 150, alloy_wheel: 40,
-  // (RB22.3b) RIVET HARDWARE, priced as what they are, not by how they're carried (rarity follows from the price:
-  //  up to $30 common, $80 uncommon, $200 rare, $500 epic, more = legendary)
-  cuddle_cub: 40, windup_buddy: 135, king_cub: 485, squeak_bean: 20, turbo_toast: 75, disco_frog: 160, sir_honks: 395, tax_goose: 4500, tiny_trophy: 340, panic_button: 25, spy_bug: 125, mystery_egg: 60,
-  box_of_screws: 10, box_of_hinges: 10, rubber_straps: 10, bag_of_bolts: 15, metal_brackets: 15, claw_hammer: 15, extension_lead: 15,
-  brass_fittings: 20, sprinkler: 20, garden_hose: 20, paint_tin: 20, rope_coil: 20, fence_post: 20, timber_offcuts: 20, box_of_batteries: 25, screwdriver_set: 25, rubber_boots: 25, battery_pack: 30,
-  copper_pipe: 40, metal_chain: 40, toolbox: 45, cable_reel: 45, timber_plank: 45, cement_bag: 45, wooden_pallet: 45, power_drill: 60,
-  leaf_blower: 85, gold_tap: 95, impact_driver: 95, hardwood_board: 110, paint_sprayer: 160,
-  cement_mixer: 240, arc_welder: 260, generator: 320,
-  golden_plunger: 3000, golden_spanner: 3800, golden_toilet: 4800,
-  // (RB22.4b, the review: only 0.1% of slots came out EPIC, because most departments had nothing epic to give, and four
-  //  had nothing rare. Every shelf department now has something at each step up to epic.)
-  drill_bits: 50, roller_kit: 40, hedge_shears: 45,
-  circuit_tester: 110, laser_level: 120, anchor_kit: 100, hand_winch: 120,
-  shower_set: 290, power_station: 330, combo_kit: 300, tool_set: 280, titanium_fasteners: 260, spray_system: 310, chainsaw: 300, chain_hoist: 270,
-  // the trophy cabinet's four spanners (which one is in it is rolled each morning: `TROPHY` in stockroll.ts)
-  silver_spanner: 180, platinum_spanner: 360, diamond_spanner: 6500,
-}; // (Blake, RB19.2: "lower the wheel price": twelve of them at $70 made the mechanic's the best money in the mid district)
-function cashFor(k: { id: string; carry: CarryTier; shopTier: ShopTier; salvage: Yield }): number {
-  if (CASH[k.id] !== undefined) return CASH[k.id];
-  if ((k as { shop?: string }).shop === "dirty_tricks" || (k as { shop?: string }).shop === "police_evidence") return 0; // (bought weapons: not loot, never sold or banked)
-  return Math.min(495, Math.round((BASE[k.carry] * (POSH[k.shopTier] ?? 1) + 30 * (k.salvage.luxury ?? 0)) / 5) * 5);
+// ---- what is it worth? The open shops' goods are priced one by one in economy.ts. Everything else (shops that aren't open yet) gets a stand-in by how it is
+// carried and how posh its shop is, so nothing in the catalogue is ever priced on another scale.
+import { FINAL, KEPT, LIST, market, priceOf, WORTH } from "./economy.js";
+const BASE: Record<CarryTier, number> = { pocket: 10, hands: 18, heave: 45, drag: 90 }, POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
+type Raw = { id: string; name: string; carry: CarryTier; salvage: Yield; shop: string; shopTier: ShopTier; centre: boolean; size: number[] };
+const goods = new Map(LIST.map((g) => [g.id, g])), known = new Set((data as Raw[]).map((d) => d.id));
+/** bought weapons and the police's bags: not loot, never sold or banked */
+const NOT_LOOT = new Set(["dirty_tricks", "police_evidence"]);
+/** small enough for a cartoon pocket: anything a bandit could carry in one hand, up to about two thirds of a metre */
+const small = (d: Raw, rarity: number) => d.carry === "pocket" || (d.carry === "hands" && Math.max(...d.size) <= (rarity >= 2 ? 0.5 : 0.7));
+function kind(d: Raw): LootKind {
+  const g = goods.get(d.id), free = NOT_LOOT.has(d.shop), old = free ? 0 : Math.min(495, Math.round((BASE[d.carry] * (POSH[d.shopTier] ?? 1) + 30 * (d.salvage.luxury ?? 0)) / 5) * 5);
+  const rarity = (g?.rarity ?? (KEPT[d.id] ? 4 : rarityFor(old))) as Rarity, cash = d.id === "rubber_duck" ? 150 : g?.cash ?? KEPT[d.id] ?? (free ? 0 : Math.max(WORTH[rarity][0], Math.min(WORTH[rarity][1], old)));
+  const k = { id: d.id, name: g?.name ?? d.name, carry: g?.carry ?? (free || d.shop === "street" ? d.carry : small(d, rarity) ? "pocket" : d.carry === "hands" ? "heave" : d.carry), base: cash, cash, salvage: g?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]] as [number, number, number], rarity };
+  // (the price is asked for, not copied: a market event changes it everywhere at once)
+  Object.defineProperty(k, "cash", { enumerable: true, get(this: LootKind) { return market.shop || market.material ? priceOf({ cash: this.base, shop: this.shop, salvage: this.salvage }) : this.base; } });
+  return k;
 }
-
-// Preserve existing stock weights when tuning payouts. A grade can be set without changing cash.
-const offers:Record<string,{cash:number;grade:Rarity;parts?:Yield}>={
-  guitar:{cash:115,grade:2,parts:{wood:2,metal:1}}, cello:{cash:175,grade:2,parts:{wood:3,metal:1}},
-  mixer:{cash:65,grade:1}, amplifier:{cash:105,grade:2},speaker_cabinet:{cash:100,grade:2},
-  grand_piano:{cash:360,grade:3,parts:{wood:7,metal:3,luxury:1}},stealth_tuba:{cash:310,grade:3,parts:{metal:7,luxury:1}},
-  arcade_cabinet:{cash:270,grade:3},the_golden_pin:{cash:295,grade:3,parts:{metal:5,luxury:2}},
-  bowling_shoes:{cash:20,grade:0,parts:{rubber:1,fabric:1}},claw_teddy:{cash:30,grade:0,parts:{fabric:3}},
-  bowling_ball:{cash:35,grade:0,parts:{rubber:4}},arcade_joystick:{cash:25,grade:0,parts:{electronics:3}},
-  king_cub:{cash:355,grade:3,parts:{fabric:12}},cuddle_cub:{cash:40,grade:1,parts:{fabric:2}},
-  power_drill:{cash:55,grade:1,parts:{electronics:3,metal:3}},box_of_screws:{cash:10,grade:0,parts:{metal:2}},
-  cement_mixer:{cash:315,grade:3},timber_plank:{cash:60,grade:1},wooden_pallet:{cash:65,grade:1},
-  golden_spanner:{cash:2850,grade:4},diamond_spanner:{cash:3000,grade:4},tax_goose:{cash:2600,grade:4},golden_toilet:{cash:3000,grade:4}
-};
-/** (RB30) EVERYTHING PAYS THIS MANY TIMES what the lists above say (legendaries don't: one find must not be half a match). With FILTHY RICH at $25,000 the
- *  whole city's shelves were worth $8,300 a morning, shared by up to four; `tools/wealth-lab.ts` is where this number comes from. Rarity goes by the lists. */
-export const PAY = Number((globalThis as { process?: { env?: Record<string, string> } }).process?.env?.BFB_PAY) || 5.5;
-export const LOOT: LootKind[] = (data as { id: string; name: string; carry: CarryTier; salvage: Yield; shop: string; shopTier: ShopTier; centre: boolean; size: number[] }[]).map((d) => ({
-  id: d.id, name: d.name, carry: d.carry, cash: offers[d.id]?.cash ?? cashFor(d), salvage: offers[d.id]?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]], rarity: offers[d.id]?.grade ?? rarityFor(cashFor(d)),
-}));
-for (const k of LOOT) if (k.rarity < 4) k.cash = Math.round((k.cash * PAY) / 5) * 5;
+export const LOOT: LootKind[] = [...(data as Raw[]), ...LIST.filter((g) => !known.has(g.id)).map((g) => ({ id: g.id, name: g.name!, carry: g.carry, salvage: g.parts, shop: g.shop, shopTier: "low" as ShopTier, centre: false, size: g.size! }))].map(kind);
+/** what a thing's materials would count for at the end of a match */
+export const partsValue = (k: LootKind): number => MATERIALS.reduce((n, m) => n + (k.salvage[m] ?? 0) * FINAL.mats[m], 0);
 export const LOOT_INDEX = new Map(LOOT.map((k, i) => [k.id, i]));
 export const kindOf = (id: string): number => { const i = LOOT_INDEX.get(id); if (i === undefined) throw new Error("no such loot: " + id); return i; };
 /** THE GOLDEN DUCK: the yard's own loot */
@@ -103,13 +76,8 @@ export function mainMaterial(k: LootKind): Material {
 }
 export const yieldText = (y: Yield): string => MATERIALS.filter((m) => y[m]).map((m) => `${y[m]} ${MATERIAL_NAME[m]}`).join(", ");
 
-// Pocket preference is separate from physical handling, shop stock and trolley size.
-export function autoPocket(kind:number) {
-  const d=LOOT[kind];
-  return d.id==="timber_offcuts" || d.carry==="pocket" || (d.carry==="hands" && d.shop!=="dirty_tricks" && Math.max(...d.size)<=.38);
-}
-
-export function fitsPocket(kind:number) {
-  const d=LOOT[kind];
-  return autoPocket(kind) || (d.carry==="hands" && Math.max(...d.size)<=.65);
-}
+/** does it go in a pocket? (One rule for the host, the prompt, the folder and the simulator. A trick is held: it has a use.) */
+export const autoPocket = (kind: number): boolean => LOOT[kind].carry === "pocket";
+export const fitsPocket = autoPocket;
+/** a big thing: both hands, or dragged */
+export const isBig = (kind: number): boolean => LOOT[kind].carry === "heave" || LOOT[kind].carry === "drag";

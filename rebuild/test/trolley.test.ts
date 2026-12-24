@@ -36,7 +36,9 @@ const make = (names = ["Blake"], cash = 1000) => {
     used.add(it.id); it.x = x; it.z = z; it.y = 0; it.rest = true; it.vx = it.vy = it.vz = 0;
     return it;
   };
-  return { sim, ps, at, act, run, buy, loot, yaws };
+  /** (RB31.2: small things go in your pockets first, so a test about the basket starts with full ones) */
+  const fill = (p: (typeof ps)[number]) => { while (p.pockets.length < 4) { const it = loot("pocket", p.move.x, p.move.z); it.state = ItemState.Pocket; it.owner = p.slot; it.rest = false; p.pockets.push(it.id); } };
+  return { sim, ps, at, act, run, buy, loot, yaws, fill };
 };
 /** an open stretch of paving on the plaza in the middle of the roundabout */
 const SQ = !!process.env.BFB_SQUARE;
@@ -73,52 +75,51 @@ test("pushing: a bit slower than walking free, no jumping, hopeless on grass, an
   assert.ok(grass < hard * 0.6, `on grass: ${grass.toFixed(2)} m against ${hard.toFixed(2)} m on paving`);
 });
 
-test("loading: E puts loot straight in the basket; it holds one heavy thing and three hand-sized; it all rides along", { skip }, () => {
-  const { sim, ps: [p], at, act, run, buy, loot } = make();
+test("loading: E puts loot straight in the basket; it holds one heavy thing and two small ones; it all rides along", { skip }, () => {
+  const { sim, ps: [p], at, act, run, buy, loot, fill } = make();
   const t = buy(p);
   at(p, OPEN.x, OPEN.z); run(0.2);
-  const hands = [0, 1, 2, 3].map(() => loot("hands", OPEN.x + 0.8, OPEN.z)), heavy = [0, 1].map(() => loot("heave", OPEN.x - 0.8, OPEN.z));
-  for (const it of [hands[0], hands[1], heavy[0], hands[2]]) { act(p, { k: "grab", item: it.id }); run(0.5); assert.equal(it.cart, t.id, `${LOOT[it.kind].name} is in the trolley`); assert.equal(it.state, ItemState.World); }
-  assert.equal(p.held, 0, "your hands stay on the handle"); assert.equal(t.load.length, 4);
-  // full: no fourth hand-sized thing, no second heavy one
+  const hands = [0, 1, 2, 3].map(() => loot("pocket", OPEN.x + 0.8, OPEN.z)), heavy = [0, 1].map(() => loot("heave", OPEN.x - 0.8, OPEN.z));
+  { const one = loot("pocket", OPEN.x + 0.6, OPEN.z + 0.4); act(p, { k: "grab", item: one.id }); run(0.5); assert.equal(one.state, ItemState.Pocket, "a small thing goes in your pocket while there is room"); }
+  fill(p);
+  for (const it of [hands[0], hands[1], heavy[0]]) { act(p, { k: "grab", item: it.id }); run(0.5); assert.equal(it.cart, t.id, `${LOOT[it.kind].name} is in the trolley`); assert.equal(it.state, ItemState.World); }
+  assert.equal(p.held, 0, "your hands stay on the handle"); assert.equal(t.load.length, 3);
+  // full: no third small thing, no second heavy one
   assert.equal(sim.canTake(p, hands[3]), false); assert.equal(sim.canTake(p, heavy[1]), false);
-  act(p, { k: "grab", item: hands[3].id }); run(0.5); assert.equal(t.load.length, 4);
-  // a small thing still goes in your pocket
-  const small = loot("pocket", OPEN.x + 0.6, OPEN.z + 0.4);
-  act(p, { k: "grab", item: small.id }); run(0.5); assert.equal(small.state, ItemState.Pocket);
+  act(p, { k: "grab", item: hands[3].id }); run(0.5); assert.equal(t.load.length, 3);
   // off we go: everything is still in the basket at the other end
   run(2, () => ({ mz: 1, yaw: Math.PI }));
   for (const id of t.load) { const it = sim.item(id)!; assert.ok(Math.hypot(it.x - t.x, it.z - t.z) < 0.5 && it.y > 0.3, "riding in the basket"); }
   // let go (R): it stays put, loaded, and R with something in your hands puts that in a parked one
   act(p, { k: "push" }); run(0.1);
-  assert.equal(p.pushing, 0); assert.equal(t.pusher, -1); assert.equal(t.load.length, 4);
+  assert.equal(p.pushing, 0); assert.equal(t.pusher, -1); assert.equal(t.load.length, 3);
   act(p, { k: "grab", item: hands[0].id }); run(0.5);
-  assert.equal(p.held, hands[0].id, "lifted out again"); assert.equal(t.load.length, 3); assert.ok(!hands[0].cart);
+  assert.equal(p.held, hands[0].id, "lifted out again"); assert.equal(t.load.length, 2); assert.ok(!hands[0].cart);
   act(p, { k: "push" }); run(0.1);
   assert.equal(p.held, 0); assert.equal(hands[0].cart, t.id); assert.equal(p.pushing, 0, "that R loaded it; it didn't take the handle");
 });
 
 test("home: banking at your fort banks what's in the trolley you're pushing too", { skip }, () => {
-  const { sim, ps: [p], at, act, run, buy, loot } = make();
+  const { sim, ps: [p], at, act, run, buy, loot, fill } = make();
   const t = buy(p);
   at(p, OPEN.x, OPEN.z); run(0.2);
-  const a = loot("hands", OPEN.x + 0.8, OPEN.z), b = loot("heave", OPEN.x - 0.8, OPEN.z);
+  fill(p); const a = loot("pocket", OPEN.x + 0.8, OPEN.z), b = loot("heave", OPEN.x - 0.8, OPEN.z);
   for (const it of [a, b]) { act(p, { k: "grab", item: it.id }); run(0.5); }
   assert.equal(t.load.length, 2);
   const f = YARD.forts[p.slot]; at(p, f.mat.x, f.mat.z); run(0.1);
   act(p, { k: "bank" }); run(0.1);
-  assert.equal(p.bank.length, 2); assert.equal(t.load.length, 0);
+  assert.equal(p.bank.length, 2 + 4, "and your pockets"); assert.equal(t.load.length, 0);
   assert.equal(a.state, ItemState.Gone); assert.ok(!a.cart);
   assert.equal(p.pushing, t.id, "and you still have the trolley");
   void sim;
 });
 
 test("a punch tips it over: the load spills, the pusher staggers, and once it's back on its wheels ANYONE can wheel it off", { skip }, () => {
-  const { sim, ps: [a, b], at, act, run, buy, loot } = make(["Blake", "Tyson"]);
+  const { sim, ps: [a, b], at, act, run, buy, loot, fill } = make(["Blake", "Tyson"]);
   at(b, OPEN.x + 30, OPEN.z);
   const t = buy(a);
   at(a, OPEN.x, OPEN.z); run(0.2);
-  const l1 = loot("hands", OPEN.x + 0.8, OPEN.z), l2 = loot("heave", OPEN.x - 0.8, OPEN.z);
+  fill(a); const l1 = loot("pocket", OPEN.x + 0.8, OPEN.z), l2 = loot("heave", OPEN.x - 0.8, OPEN.z);
   for (const it of [l1, l2]) { act(a, { k: "grab", item: it.id }); run(0.5); }
   // Tyson steps up beside the trolley and thumps it
   at(b, t.x + 0.9, t.z); const yaw = Math.atan2(t.x - b.move.x, t.z - b.move.z);
@@ -140,10 +141,10 @@ test("a punch tips it over: the load spills, the pusher staggers, and once it's 
 });
 
 test("a car sends it flying, load and all", { skip }, () => {
-  const { sim, ps: [p], at, act, run, buy, loot } = make();
+  const { sim, ps: [p], at, act, run, buy, loot, fill } = make();
   const t = buy(p);
   at(p, OPEN.x, OPEN.z); run(0.2);
-  const l1 = loot("hands", OPEN.x + 0.8, OPEN.z);
+  fill(p); const l1 = loot("pocket", OPEN.x + 0.8, OPEN.z);
   act(p, { k: "grab", item: l1.id }); run(0.5);
   act(p, { k: "push" }); run(0.1);
   // park it where a car will be in a second (Blake stays on the plaza): a car that's rolling, with no pedestrian
@@ -183,7 +184,7 @@ test("the same seed and the same play end in the same place", { skip }, () => {
   const go = () => {
     const { sim, ps: [p], at, act, run, buy, loot } = make();
     buy(p); at(p, OPEN.x, OPEN.z); run(0.2);
-    const l = loot("hands", OPEN.x + 0.8, OPEN.z); act(p, { k: "grab", item: l.id }); run(0.5);
+    const l = loot("pocket", OPEN.x + 0.8, OPEN.z); act(p, { k: "grab", item: l.id }); run(0.5);
     run(2, (_, i) => ({ mz: 1, yaw: i * 0.01 }));
     return sim.hash();
   };

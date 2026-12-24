@@ -1,11 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {Sim,walled} from "../src/sim/sim.ts";
-import {props,MAP,LOOT_SPAWNS} from "../src/sim/scene.ts";
-import {LOOT,kindOf,POCKETS} from "../src/sim/loot.ts";
-import {retailRoll,rollRarity,specials} from "../src/sim/stockroll.ts";
+import {props} from "../src/sim/scene.ts";
+import {kindOf,POCKETS} from "../src/sim/loot.ts";
 import {Gym} from "./gym.ts";
-import {procLoot} from "../src/render/proc.ts";
 
 test("each vent blocks, then a charged strike opens only that grate",()=>{
  const vents=props.filter(p=>p.smash!>=10000);
@@ -42,24 +40,4 @@ test("auto-pocket, equip, re-pack, full pocket fallback and oversized refusal",(
  assert.equal(p.pockets.length,POCKETS);
  const h=new Gym(),bird=h.give(0,kindOf("tax_goose"));
  h.do(0,{k:"pocket",item:0});h.run(2);assert.equal(h.sim.players.get(0)!.held,bird.id);
-});
-test("different pads per seed, reproducible rolls, no guaranteed legendary",{skip:MAP!=="city"},()=>{
- const stock=(seed:number)=>new Sim(seed).items.filter(i=>i.display).map(i=>[i.homeX,i.homeZ,i.kind]);
- const shop=new Sim(188),it=shop.items.find(i=>i.display)!;
- const held=shop.items.find(i=>i.display && i!==it)!;
- const before=[held.serial,held.kind], old=it.serial;
- it.sold=true;it.state=2;
- assert.equal(shop.restockShops(),1);
- assert.notEqual(it.serial,old);
- assert.deepEqual([held.serial,held.kind],before);
- const a=stock(1);assert.ok(a.length>30);assert.deepEqual(a,stock(1));
- assert.notDeepEqual(a.map(i=>i.slice(0,2)),stock(2).map(i=>i.slice(0,2)));
- for(const id of specials) assert.ok(procLoot(LOOT[id].id));
- for(const l of LOOT_SPAWNS) if(!l.dept)assert.ok(LOOT[l.kind].rarity<4);
- const pad=LOOT_SPAWNS.find(s=>s.shop==="bearly"&&!s.centre)!;
- assert.equal(LOOT[retailRoll(pad,LOOT_SPAWNS,()=>.999999)].cash,2600);
- for(const [cls,n] of [["low",1],["mid",4],["high",10]] as const){
-   let count=0;for(let i=0;i<10000;i++)if(rollRarity(cls,(i+.5)/10000)===4)count++;
-   assert.equal(count,n);
- }
 });

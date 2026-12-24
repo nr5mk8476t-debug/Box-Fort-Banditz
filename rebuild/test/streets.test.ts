@@ -38,11 +38,11 @@ test("small loot swaps at capacity and rejects overflow",()=>{
 test("pocket preference does not shrink trolley cargo or erase throw weight",()=>{
   const ball=kindOf("football");
   assert.ok(autoPocket(ball));
-  assert.equal(LOOT[ball].carry,"hands");
+  assert.equal(LOOT[ball].carry,"pocket");
   for(const c of [0,.5,1]){
     assert.ok(throwSpeed(KIND.can,c)>throwSpeed(KIND.toaster,c));
     assert.ok(throwSpeed(KIND.toaster,c)>throwSpeed(KIND.washer,c));
-    const tier=LOOT.filter(l=>l.carry==="hands").sort((a,b)=>Math.max(...a.size)-Math.max(...b.size));
+    const tier=LOOT.filter(l=>l.carry==="pocket").sort((a,b)=>Math.max(...a.size)-Math.max(...b.size));
     assert.ok(throwSpeed(kindOf(tier[0].id),c)>throwSpeed(kindOf(tier.at(-1)!.id),c));
   }
 });

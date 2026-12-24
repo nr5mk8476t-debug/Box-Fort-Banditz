@@ -32,7 +32,6 @@ import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
-import { specials } from "../sim/stockroll.js";
 import { YARD, PLACED, LOOT_SPAWNS, MAP } from "../sim/scene.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
@@ -354,6 +353,8 @@ export class View {
   }
 
   /** (RB27.1) the shops' insides, loaded as you come near; and what the graphics card is holding */
+  /** (RB31.2) how far a big thing in your hands has swung behind your turn */
+  private readonly swing = { at: 0, yaw: 0, a: 0, v: 0 };
   stream!: Streamer; readonly held: Held;
   /** the camera is only touring (the menu): never stop the picture to finish loading something */
   touring = false;
@@ -380,7 +381,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...specials, ...LOOT_SPAWNS.map((l) => l.kind), ...(LOOT_SPAWNS.some((l) => l.dept) ? rollable() : [])]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
@@ -916,11 +917,17 @@ export class View {
         // further out the bigger it is, so a washing machine doesn't fill the screen. Winding up a throw: back and up.
         const big = Math.max(k.size[0], k.size[2]), fk = this.fovK(), ch = Math.max(0, eye.charge ?? -1);
         const dist = 0.62 + big * 0.6 - 0.1 * ch, shake = eye.cam && eye.cam.reduced ? 0 : Math.sin(now * 0.05) * 0.012 * ch;
-        const wobble = (k.carry === "heave" || k.carry === "drag") && !eye.cam?.reduced
-          ? Math.min(1,eye.speed/4) * Math.sin(this.bob*.78) : 0;
-        this.v3.set(shake + wobble*.11, (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012, -dist);
+        // (RB31.2) a big thing has a mind of its own: it lags behind as you turn and swings back past the middle; soft ones bounce, metal ones rattle
+        const heavy = (k.carry === "heave" || k.carry === "drag") && !eye.cam?.reduced, go = heavy ? Math.min(1, eye.speed / 4) : 0, sw = this.swing;
+        if (heavy) {
+          const dt = Math.min(0.05, Math.max(0, (now - sw.at) / 1000)); let turn = eye.yaw - sw.yaw; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
+          if (now - sw.at > 400) { sw.a = sw.v = 0; turn = 0; }
+          sw.at = now; sw.yaw = eye.yaw; sw.a -= turn * 0.55; sw.v += (-sw.a * 70 - sw.v * 7) * dt; sw.a = Math.max(-0.5, Math.min(0.5, sw.a + sw.v * dt));
+        }
+        const soft = k.salvage.fabric || k.salvage.rubber ? 1 : 0, wobble = go * Math.sin(this.bob * 0.78), rattle = go * (1 - soft) * Math.sin(now * 0.09) * 0.006, bounce = go * soft * Math.abs(Math.sin(this.bob)) * 0.05;
+        this.v3.set(shake + rattle + wobble * 0.11 + (heavy ? sw.a * 0.5 : 0), (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012 + bounce, -dist);
         this.v3.applyMatrix4(this.camera.matrixWorld);
-        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble*.13;
+        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble * 0.13 + (heavy ? sw.a : 0);
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
       this.v3.set(x, y, rz(z));

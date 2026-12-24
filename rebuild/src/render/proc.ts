@@ -2,18 +2,10 @@
 // car that sits on a hoist. Same rules as a workshop model: one mesh, metres, the base at y = 0, facing +Z, vertex
 // colours (alpha 0.5 = "keeps its own colour" on a tinted instance; alpha 0 glows).
 import * as THREE from "three";
-import { Geo, trs } from "./geo.js";
+import { trs } from "./geo.js";
+import { C, Kit } from "./kit.js";
+import { GOODS } from "./goods.js";
 
-const C = (hex: number) => new THREE.Color(hex);
-class Kit {
-  g = new Geo();
-  /** small marks that must NOT get the ink outline (lettering): joined on after the outline is made */
-  fine = new Geo(); marks = 0;
-  mark(w: number, h: number, d: number, x: number, y: number, z: number, hex: number) { const b = new THREE.BoxGeometry(w, h, d); this.fine.add(b, trs(x, y, z, 0, 0, 0), { color: C(hex), alpha: 1, flat: true }); b.dispose(); this.marks++; return this; }
-  box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number, alpha = 1, rx = 0, ry = 0, rz = 0) { const b = new THREE.BoxGeometry(w, h, d); this.g.add(b, trs(x, y, z, rx, ry, rz), { color: C(hex), alpha, flat: true }); b.dispose(); return this; }
-  /** a cylinder: `axis` x lies across, z lengthways, y stands up */
-  cyl(r: number, len: number, x: number, y: number, z: number, hex: number, axis: "x" | "y" | "z" = "y", alpha = 1, seg = 12, r2 = r) { const c = new THREE.CylinderGeometry(r2, r, len, seg); this.g.add(c, trs(x, y, z, axis === "z" ? Math.PI / 2 : 0, 0, axis === "x" ? Math.PI / 2 : 0), { color: C(hex), alpha, flat: true }); c.dispose(); return this; }
-}
 const TYRE = 0x1d1c22, STEEL = 0xc4c8cf, DARK = 0x2a2c33;
 /** a wheel standing on its tread, its axle across (x): a fat tyre, a five-spoke alloy, a hub cap */
 function wheel(k: Kit, r: number, w: number, alloy: boolean, a = 1) {
@@ -209,7 +201,7 @@ const LOOT: Record<string, () => Kit> = {
   number_plate: () => new Kit().box(0.5, 0.12, 0.02, 0, 0.06, 0, 0xf2bd2c).box(0.4, 0.05, 0.024, 0, 0.06, 0, 0x1d1c22),
 };
 /** a stand-in model for a loot id the workshop hasn't made (null: there isn't one, draw the grey box) */
-export const procLoot = (id: string): THREE.BufferGeometry | null => (LOOT[id] ? LOOT[id]().g.build() : null);
+export const procLoot = (id: string): THREE.BufferGeometry | null => { const make = LOOT[id] ?? GOODS[id]; return make ? make().g.build() : null; };
 /** the same thing's fine marks (lettering), which go on WITHOUT an outline; null if it has none */
 export const procMarks = (id: string): THREE.BufferGeometry | null => { const k = LOOT[id]?.(); return k && k.marks ? k.fine.build() : null; };
 

@@ -27,7 +27,7 @@ function setup() {
   const act = (slot: number, k: string, item?: number) => sim.action(slot, { seq: ++seq, k, item } as never);
   const home = (slot: number) => { const f = YARD.forts[slot].mat, m = P(slot).move; m.x = f.x; m.z = f.z; m.y = 0; m.vx = m.vz = 0; };
   /** put a shop's hand-sized thing straight into their hands (the taking is other tests' business) */
-  const give = (slot: number, n = 0) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; return it; };
+  const give = (slot: number, n = 0) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; return it; };
   const until = (phase: string, most = 60 * 120) => { for (let i = 0; i < most && sim.phase !== phase; i++) run(1); assert.equal(sim.phase, phase); };
   return { sim, events, run, P, act, home, give, until, input, of: <T extends SimEvent["t"]>(t: T) => events.filter((e) => e.t === t) as Extract<SimEvent, { t: T }>[] };
 }
@@ -100,7 +100,7 @@ test("when scavenging stops: what you still carry is LOST, you are stood back at
   assert.equal(t.P(0).heat, 0);
   const sp = t.sim.arena.spawns[0]; assert.ok(Math.hypot(t.P(0).move.x - sp.x, t.P(0).move.z - sp.z) < 1.5, "back at her own fort");
   // preparation: no taking and no fighting; the market still trades
-  const loose = t.sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands" && !i.cart)!;
+  const loose = t.sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && !i.cart)!;
   { const m = t.P(0).move; m.x = loose.x; m.z = loose.z + 0.7; } t.act(0, "grab", loose.id); t.run(20);
   assert.equal(t.P(0).held, 0, "no scavenging while you prepare");
   { const m = t.P(1).move; m.x = YARD.sellPad.x; m.z = YARD.sellPad.z; } t.run(2); t.act(1, "sell", t.P(1).bank[0].id); t.run(3);
@@ -146,7 +146,7 @@ test("over the wire: a player who joins is told the match's clock, sees the same
     m.brains[0] = (c) => idle(c.me.yaw);
     assert.equal(timeOfDay(b.latest!.tick).phase, m.host.sim.phase);
     // Ann stands in her fort with something: her machine is told the count has started
-    const sim = m.host.sim, it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "street")!;
+    const sim = m.host.sim, it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "street")!;
     it.state = ItemState.Held; it.owner = 0; it.rest = false; sim.players.get(0)!.held = it.id; sim.players.get(0)!.invRev++;
     const f = YARD.forts[0].mat, q = sim.players.get(0)!.move; q.x = f.x; q.z = f.z; q.vx = q.vz = 0; m.seconds(1);
     assert.ok((a.inv.bankAt ?? 0) > 0, "the banking bar has a start to count from");

@@ -4,21 +4,24 @@
 // the game so far; the other three Blake has planned (a builder's rocket, a mayor's speech, a collector's six treasures) each become another entry
 // in PATHS with their own levels and their own `progress`. Nothing on screen mentions them until they are real.
 //
-// WEALTH: get your fort to level 5 and have $25,000 in cash, both at once, and the match is yours that instant. Only cash you could spend counts: not
+// WEALTH: get your fort to level 5 and have the cash (economy.ts WIN), both at once, and the match is yours that instant. Only cash you could spend counts: not
 // your stash, your materials, your gear or your fort. The host decides, after every sale and every level built (Sim.wealthCheck); everyone else is told.
 import { FORT, MATCH } from "./tune.js";
+import { BONUS, PREMIUM, WIN } from "./economy.js";
 import type { Material, Yield } from "./loot.js";
 
 export const WEALTH = {
   /** what it takes: this much cash in hand, and a fort of this level */
-  cash: 25_000, level: 5,
+  cash: WIN.cash, level: WIN.level,
   /** what a sale at PENNY's pays on top, by fort level (index 0 is not used) */
-  bonus: [0, 0, 0, 0.05, 0.1, 0.15, 0.2],
+  bonus: BONUS,
   /** (level 6, PREMIUM TRADE) and this much more again on epic and legendary things */
-  premium: 0.25, premiumFrom: 3,
+  premium: PREMIUM, premiumFrom: 3,
   /** the news: how much of the cash, for the first time each */
   milestones: [0.25, 0.5, 0.75, 0.9, 1],
 };
+/** (RB31.2) at this level Penny's cousin buys at your own fort: no walk to the square to sell */
+export const PRIVATE_SALE = 6;
 export type PathId = "wealth";
 export interface FortStep { name: string; /** what you get, in a few words */ gives: string[]; joke: string }
 export interface Pathway { id: PathId; name: string; colour: string; /** levels 3 to 6 */ steps: Record<number, FortStep>; goal: string }
@@ -34,7 +37,7 @@ export const PATHS: Record<PathId, Pathway> = {
       3: { name: "PENNY PINCHER'S PALACE", gives: ["Penny pays you 5% more", "A room for your stash"], joke: "Every coin jar has a name." },
       4: { name: "CASHFLOW CASTLE", gives: ["Penny pays you 10% more"], joke: "The marble is felt tip." },
       5: { name: "MILLIONAIRE'S MANSION", gives: ["Penny pays you 15% more", `You can now WIN with $${WEALTH.cash.toLocaleString("en-AU")}`], joke: "The fountain is a hose. Don't look too closely." },
-      6: { name: "THE CARDBOARD TYCOON", gives: ["Penny pays you 20% more", "25% extra on EPIC and LEGENDARY loot"], joke: "The limousine has no floor. Run fast." },
+      6: { name: "THE CARDBOARD TYCOON", gives: ["Penny pays you 20% more", "25% extra on EPIC and LEGENDARY loot", "Sell at home: Penny's cousin moves in"], joke: "The limousine has no floor. Run fast." },
     },
   },
 };

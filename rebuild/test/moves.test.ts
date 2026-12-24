@@ -185,7 +185,7 @@ test("mashing the button doesn't punch faster; a punch does nothing with your ha
   const n = g.took("swing").length;
   assert.ok(n >= 2 && n <= Math.ceil(1 / PUNCH.cooldown) + 1, `${n} punches in a second of mashing`);
   const h = new Gym(2); h.place(0, 0, 0, N); h.place(1, 0, 1.2, S);
-  h.give(0, KIND.toaster);
+  h.give(0, KIND.tv);
   punch(h, 0, N);
   assert.equal(h.took("swing").length, 0, "hands full: no punch");
 });
@@ -193,7 +193,7 @@ test("mashing the button doesn't punch faster; a punch does nothing with your ha
 test("only punch three scatters every carried item, then the player is safe for a while", () => {
   const g = new Gym(2); g.place(1, 0, 1.2, S);
   const pockets = [KIND.can, KIND.drill, KIND.chicken].map(k => g.give(1, k));
-  const toaster = g.give(1, KIND.toaster);
+  const toaster = g.give(1, KIND.tv);
   const count = g.sim.items.length;
   g.place(0, 0, 0, N); g.place(1, 0, 1.2, S);
   punch(g, 0, N);
@@ -364,13 +364,13 @@ test("a thrown thing hits another player ONCE: a shove and one strike, then it's
   const held = g.give(1, KIND.drill); // (a pocket thing: it stays in the pocket)
   const toaster = g.give(0, KIND.toaster);
   g.place(0, 0, 0, N); g.place(1, 0, 5, S); g.place(2, 0, 6.2, S);
-  g.do(0, { k: "throw", c: 1, yaw: N, pitch: 0.02 });
+  g.do(0, { k: "throw", c: 1, yaw: N, pitch: 0.02, pocket: true });
   g.seconds(3);
   const hits = g.took("hit") as any[];
   assert.equal(hits.length, 1, "one hit from one throw");
   assert.equal(hits[0].p, 1); assert.equal(hits[0].by, 0);
   assert.equal(g.move(1).knockT, 0, "one hit is not a knockout");
-  assert.ok(g.at(1).z > 5.1, "shoved back");
+  assert.ok(g.at(1).z > 5.02, "shoved back");
   assert.equal(held.state, ItemState.Pocket, "pockets are safe");
   assert.ok(toaster.rest);
   assert.deepEqual(g.problems, []);
@@ -378,7 +378,7 @@ test("a thrown thing hits another player ONCE: a shove and one strike, then it's
 
 test("pick up, throw, pick up, drop, thirty times over: still one of each thing, one owner, nothing lost", () => {
   const g = new Gym(2); g.place(0, 0, 0, N); g.place(1, 1.5, 0, N);
-  const a = g.item(KIND.toaster, 0, 0.8), b = g.item(KIND.can, 1.5, 0.8);
+  const a = g.item(KIND.tv, 0, 0.8), b = g.item(KIND.can, 1.5, 0.8);
   const n0 = g.sim.items.length;
   for (let i = 0; i < 30; i++) {
     for (const [slot, it] of [[0, a], [1, b]] as const) {

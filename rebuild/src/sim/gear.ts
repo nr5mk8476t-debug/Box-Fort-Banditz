@@ -5,15 +5,16 @@
 // What a player owns is a set of bits (`SimPlayer.gear`); it rides in their inventory message, and the movement code
 // (sim/rules.ts) is given it on the host AND on the player's own machine, so what the gear does is predicted.
 
+import { GEAR_PRICE, TRICK_PRICE } from "./economy.js";
 export interface GearKind { id: string; name: string; slot: "carry" | "move"; price: number; stock: number; blurb: string }
 export const GEAR: GearKind[] = [
-  { id: "backpack", name: "BACKPACK", slot: "carry", price: 550, stock: 2, blurb: "Two more pockets: six, not four." },
-  { id: "sack", name: "SWAG SACK", slot: "carry", price: 450, stock: 2, blurb: "A fifth pocket for smaller loot. A little slower with it full." },
-  { id: "belt", name: "LIFTING BELT", slot: "carry", price: 800, stock: 2, blurb: "Heavy loot slows you half as much, and you can sprint with a heave." },
-  { id: "shoes", name: "RUNNING SHOES", slot: "move", price: 600, stock: 2, blurb: "Sprint for longer before you're puffed." },
-  { id: "springs", name: "SPRING BOOTS", slot: "move", price: 850, stock: 2, blurb: "Jump nearly twice as high: fences, dumpsters, low roofs." },
-  { id: "pads", name: "KNEE PADS", slot: "move", price: 500, stock: 2, blurb: "A faster, longer belly slide that bowls people over from further off." },
-  { id: "skates", name: "ROLLER SKATES", slot: "move", price: 700, stock: 2, blurb: "Quick on roads and pavements, slow on grass, and you roll on when you stop." },
+  { id: "backpack", name: "BACKPACK", slot: "carry", price: GEAR_PRICE.backpack, stock: 2, blurb: "Two more pockets: six, not four." },
+  { id: "sack", name: "SWAG SACK", slot: "carry", price: GEAR_PRICE.sack, stock: 2, blurb: "A fifth pocket for smaller loot. A little slower with it full." },
+  { id: "belt", name: "LIFTING BELT", slot: "carry", price: GEAR_PRICE.belt, stock: 2, blurb: "Heavy loot slows you half as much, and you can sprint with a heave." },
+  { id: "shoes", name: "RUNNING SHOES", slot: "move", price: GEAR_PRICE.shoes, stock: 2, blurb: "Sprint for longer before you're puffed." },
+  { id: "springs", name: "SPRING BOOTS", slot: "move", price: GEAR_PRICE.springs, stock: 2, blurb: "Jump nearly twice as high: fences, dumpsters, low roofs." },
+  { id: "pads", name: "KNEE PADS", slot: "move", price: GEAR_PRICE.pads, stock: 2, blurb: "A faster, longer belly slide that bowls people over from further off." },
+  { id: "skates", name: "ROLLER SKATES", slot: "move", price: GEAR_PRICE.skates, stock: 2, blurb: "Quick on roads and pavements, slow on grass, and you roll on when you stop." },
 ];
 export const gearBit = (id: string): number => { const i = GEAR.findIndex((g) => g.id === id); return i < 0 ? 0 : 1 << i; };
 export const hasGear = (gear: number, id: string): boolean => (gear & gearBit(id)) !== 0;
@@ -44,10 +45,10 @@ export const GEAR_FX = {
 // dropped, thrown, grabbed and knocked out of your hands like anything else, and it is gone once used.
 export interface TrickKind { id: string; loot: string; name: string; price: number; stock: number; blurb: string }
 export const TRICKS: TrickKind[] = [
-  { id: "peel", loot: "trick_peel", name: "BANANA PEEL", price: 30, stock: 6, blurb: "Throw it or drop it. Whoever steps on it goes over and spills what they carry." },
-  { id: "marbles", loot: "trick_marbles", name: "BAG OF MARBLES", price: 45, stock: 6, blurb: "Throw it: where it lands, the floor is marbles for a quarter of a minute." },
-  { id: "chicken", loot: "trick_chicken", name: "LOADED RUBBER CHICKEN", price: 45, stock: 6, blurb: "CLICK to swing it. One squeaky wallop floors whoever is in front of you." },
-  { id: "horn", loot: "trick_horn", name: "AIR HORN", price: 45, stock: 6, blurb: "CLICK for one blast. Everyone near you staggers and drops what they hold." },
+  { id: "peel", loot: "trick_peel", name: "BANANA PEEL", price: TRICK_PRICE.peel, stock: 6, blurb: "Throw it or drop it. Whoever steps on it goes over and spills what they carry." },
+  { id: "marbles", loot: "trick_marbles", name: "BAG OF MARBLES", price: TRICK_PRICE.marbles, stock: 6, blurb: "Throw it: where it lands, the floor is marbles for a quarter of a minute." },
+  { id: "chicken", loot: "trick_chicken", name: "LOADED RUBBER CHICKEN", price: TRICK_PRICE.chicken, stock: 6, blurb: "CLICK to swing it. One squeaky wallop floors whoever is in front of you." },
+  { id: "horn", loot: "trick_horn", name: "AIR HORN", price: TRICK_PRICE.horn, stock: 6, blurb: "CLICK for one blast. Everyone near you staggers and drops what they hold." },
 ];
 /** everything on sale anywhere, in the order the `buy` action numbers it (from 1): RITA's gear, then the tricks */
 export const SHOP_SIZE = GEAR.length + TRICKS.length;
@@ -71,15 +72,15 @@ export const TRICK_FX = {
 // all four: a punch tips it over, anyone can wheel it away, it's useless on stairs and grass, cars send it flying.
 // RITA sells it (the `buy` action's number SHOP_SIZE + 1; its stock is the last entry of `Sim.stock`).
 export const TROLLEY = {
-  name: "SHOPPING TROLLEY", price: 900, stock: 1, blurb: "Push it about. One heavy thing and three hand-sized ride in it. Wobbly: a punch tips it, and anyone can wheel it off.",
+  name: "SHOPPING TROLLEY", price: GEAR_PRICE.trolley, stock: 1, blurb: "Push it about. One big thing and two small ones ride in it, on top of your pockets. Wobbly: a punch tips it, and anyone can wheel it off.",
   /** how many there can be in a match */
   pool: 3,
   /** what rides in it */
-  heave: 1, hands: 3,
+  heave: 1, hands: 2,
   /** how far ahead of you it rolls; how near you must be to take the handle or load it; its radius for fitting past walls */
   ahead: 1.15, reach: 2.0, r: 0.34,
   /** your speed pushing it on hard ground, and on grass and dirt */
-  speed: 0.85, soft: 0.4,
+  speed: 0.75, soft: 0.4,
   /** it's solid to anyone whose feet are lower than this (so you can jump one) */
   over: 0.85,
   /** a belly slide at least this fast tips it, from this near */
@@ -126,12 +127,13 @@ export const FORK = {
 /** What a thing with wheels may carry: [big things (two-handed, or the kind you drag), hand-sized things], and
  *  whether a dragged thing counts as big. ONE rule for loading, for the prompt and for the match's own check. */
 export function cartRoomFor(t: { fork?: boolean }): { big: number; hands: number; drag: boolean } {
-  return t.fork ? { big: FORK.big, hands: FORK.hands, drag: true } : { big: TROLLEY.heave, hands: TROLLEY.hands, drag: false };
+  return t.fork ? { big: FORK.big, hands: FORK.hands, drag: true } : { big: TROLLEY.heave, hands: TROLLEY.hands, drag: true };
 }
 /** does a thing of this carry tier fit, given the tiers already aboard? */
 export function cartFits(t: { fork?: boolean }, aboard: string[], carry: string): boolean {
   const cap = cartRoomFor(t), big = (c: string) => c === "heave" || (cap.drag && c === "drag");
-  if (carry === "hands") return aboard.filter((c) => c === "hands").length < cap.hands;
+  const small = (c: string) => c === "hands" || c === "pocket";
+  if (small(carry)) return aboard.filter(small).length < cap.hands;
   return big(carry) && aboard.filter(big).length < cap.big;
 }
 /** the forklift as the two discs a walker can't walk into */

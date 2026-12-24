@@ -2,6 +2,7 @@
 // on the host AND by each player's own prediction, so a change needs no other edit. Speeds are m/s, times seconds.
 // The basic movement numbers (walk, sprint, acceleration, jump, stamina) are the old game's: shared/src/constants.ts.
 
+import { FINAL, FORT_COST, FORT_PARTS } from "./economy.js";
 export const SLIDE = {
   /** the dive multiplies the speed you came in at (a full sprint, 10.8, becomes 12.8), up to maxSpeed */
   entryBoost: 1.18,
@@ -81,15 +82,15 @@ export const THROW = {
 /** (RB23.1) THE FORT'S LEVELS. `cost[n]`: cash to go from level n to n + 1 (PLACEHOLDERS until the economy simulation
  *  of RB23.3); `build`: seconds of hammering before the new level stands; `worth`: the share of what a fort cost that
  *  counts toward its owner's net worth. */
-export const FORT = { /** what each level costs to reach, from the one before (index = the level you are AT) */ cost: [0, 250, 600, 1200, 2500, 4000],
+export const FORT = { /** what each level costs to reach, from the one before (index = the level you are AT) */ cost: FORT_COST,
   /** ... and the materials it takes: a little of what the thing is made of (scrap your junk at STEVE's) */
-  parts: [{}, { wood: 3 }, { wood: 3, metal: 3 }, { metal: 4, electronics: 3 }, { metal: 4, fabric: 2 }, { metal: 5, electronics: 4, luxury: 2 }] as Partial<Record<string, number>>[],
-  build: 2, /** when time runs out and everyone is counted up, a fort counts for this many times what went into it (tools/wealth-lab.ts: at 1, never building won most) */ worth: 1.5 };
+  parts: FORT_PARTS as Partial<Record<string, number>>[],
+  build: 2, /** when time runs out, how many times what went into a fort it counts for (economy.ts) */ worth: FINAL.fort };
 export const MATCH = { bank: 10,
   /** (RB23.0.2) SUDDEN DEATH, when the richest are level: seconds to settle it, and how long THE GOLDEN DUCK must be held in your fort */
   sudden: 90, duck: 5,
   /** (RB23.0.2) NET WORTH: what a unit of each material scores (about three quarters of what its loot would have sold for), and the share of your worn gear's price that counts */
-  mats: { wood: 55, metal: 75, electronics: 65, rubber: 50, luxury: 190, fabric: 60 } as Record<string, number>, gear: 0.4 };
+  mats: FINAL.mats as Record<string, number>, gear: FINAL.gear };
 export const STAFF = {
   /** (RB22.5) the cashier stays under the counter this long (s); she ducks for trouble within this far (m) */
   duck: 7, duckNear: 14, /** trouble this close to one of the staff is noticed whichever way they face (m) */ beside: 2.6,

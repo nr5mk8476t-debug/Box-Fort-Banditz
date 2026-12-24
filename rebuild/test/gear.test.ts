@@ -32,7 +32,7 @@ const make = (cash = 0) => {
 const N = (id: string) => GEAR.findIndex((g) => g.id === id) + 1;
 
 test("buying: at the stall, with the cash, while stock lasts; the books balance", { skip }, () => {
-  const { sim, p, at, act, run } = make(3000), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 3000;
+  const { sim, p, at, act, run } = make(500), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 500;
   act("buy", N("backpack")); run(0.1);
   assert.equal(p.gear, 0, "not at the stall: nothing happens");
   at(pad.x, pad.z);
@@ -67,10 +67,10 @@ test("stock runs out, and comes back in the morning", { skip }, () => {
   assert.deepEqual(sim.check(), []);
 });
 
-test("BACKPACK: six pockets. SWAG SACK: a second hand-sized thing, a little slower", { skip }, () => {
+test("BACKPACK: six pockets. SWAG SACK: a fifth pocket, a little slower when full", { skip }, () => {
   const { sim, p, act, run } = make();
   const small = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(0, 7);
-  const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands").slice(0, 3);
+  const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(7, 10);
   const take = (it: (typeof small)[number]) => { it.y = Math.min(it.y, 1.5); standBy(sim, p, it); act("grab", it.id); run(0.6); };
   for (const it of small.slice(0, 5)) take(it);
   assert.equal(p.pockets.length, POCKETS, "four without the backpack");
@@ -81,12 +81,12 @@ test("BACKPACK: six pockets. SWAG SACK: a second hand-sized thing, a little slow
   // the sack
   p.gear = BIT.sack; // (swapping gear by hand here: put the extra two back)
   while (p.pockets.length > POCKETS) { const id = p.pockets.pop()!, it = sim.item(id)!; it.state = ItemState.World; it.owner = -1; it.rest = true; }
-  take(hands[0]); assert.equal(p.held, hands[0].id);
+  { const it = sim.item(p.held)!; it.state = ItemState.World; it.owner = -1; it.rest = true; p.held = 0; }
+  take(hands[0]); assert.equal(p.held, 0);
+  assert.ok(p.pockets.includes(hands[0].id) && p.pockets.length === POCKETS + 1, "a fifth went in the sack");
+  assert.ok(Math.abs(p.move.carryMul - GEAR_FX.sackSlow) < 1e-9, "a little slower");
   take(hands[1]);
-  assert.ok(p.pockets.includes(hands[1].id), "the second one went in the sack");
-  assert.ok(Math.abs(p.move.carryMul - 0.92 * GEAR_FX.sackSlow) < 1e-9, "a little slower");
-  take(hands[2]);
-  assert.ok(!p.pockets.includes(hands[2].id) && hands[2].state === ItemState.World, "the sack holds one");
+  assert.ok(!p.pockets.includes(hands[1].id), "the sack holds one");
   assert.deepEqual(sim.check(), []);
 });
 

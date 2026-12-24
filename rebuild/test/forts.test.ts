@@ -93,7 +93,7 @@ test("a wall is a wall: at level 1 you walk across the plot, at level 4 the tin 
 test("E at your board: it costs cash, takes two seconds of hammering, and what you paid still counts toward your worth", { skip }, () => {
   const pay = (n: number) => YARD.buildPad ?? fortFrame(YARD.forts[n]).pad; // (RB28: on the square you pay DODGY DAVE, whoever you are)
   const { sim, run, P, put, act, of } = setup(), fr = fortFrame(YARD.forts[0]);
-  put(0, pay(0).x, pay(0).z); for (const n of [0, 1]) for (const m of ["wood", "metal", "electronics", "fabric", "luxury"] as const) { P(n).mats[m] += 50; P(n).matsUsed[m] -= 50; } // (RB30: a fort takes materials too: test/wealth.test.ts)
+  put(0, pay(0).x, pay(0).z); for (const n of [0, 1]) for (const m of ["wood", "metal", "electronics", "fabric", "rubber", "luxury"] as const) { P(n).mats[m] += 50; P(n).matsUsed[m] -= 50; } // (RB30: a fort takes materials too: test/wealth.test.ts)
   act(0, "fortUp"); run(2);
   assert.equal(of("fort").length, 0, "no money, no fort");
   P(0).cash = 1000;
@@ -123,7 +123,7 @@ test("nobody and nothing is left inside a wall when a fort is built up", { skip 
   const { sim, run, P, put } = setup(), f = YARD.forts[0], fr = fortFrame(f);
   const wallAt = fr.at(-5, 2.0); // where level 4's side wall will stand
   put(1, wallAt[0], wallAt[1]);
-  const it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands")!;
+  const it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave")!;
   it.x = wallAt[0]; it.z = wallAt[1]; it.y = 0; it.rest = true; it.cart = 0;
   sim.setFort(0, 4); run(2);
   const m = P(1).move, wall = (x: number, z: number) => sim.arena.boxes.some((b) => !b.off && b.h > 2 && footSd(b, x, z).d < 0.3);
@@ -136,7 +136,7 @@ test("in a match your loot banks anywhere inside your own fence, and nowhere in 
   clocked({ day: 40, night: 6, prep: 4, start: 1, rounds: 1 }, () => {
     const { sim, run, P, put, of } = setup(), fr = fortFrame(YARD.forts[0]), fb = fortFrame(YARD.forts[1]);
     for (let i = 0; i < 400 && sim.phase !== "day"; i++) run(1);
-    const give = (slot: number, n: number) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "hands" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; P(slot).invRev++; return it; };
+    const give = (slot: number, n: number) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; P(slot).invRev++; return it; };
     give(0, 0); give(1, 1);
     put(0, fr.pad.x, fr.pad.z); // by the board: well off the old mat
     put(1, fr.yard.x, fr.yard.z); // Bob, in ANN's yard

@@ -22,7 +22,8 @@ function setup(shopId = MAP === "city" ? "rivet" : "screwloose") {
   const put = (slot: number, u: number, v: number) => { const m = P(slot).move, [x, z] = toWorld(placed, u, v); m.x = x; m.z = z; m.y = 0; m.vx = m.vz = 0; m.knockT = 0; };
   const act = (slot: number, k: string, item?: number, o: object = {}) => sim.action(slot, { seq: ++seq, k, item, ...o } as never);
   /** a thing of this carry tier on its shelf, and where the plan says you stand to take it */
-  const pick = (carry: string, n = 0) => { const has = rep.loot.flatMap((l) => { if (!l.stand) return []; const [x, z] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); return it && (autoPocket(it.kind) ? "pocket" : LOOT[it.kind].carry) === carry ? [{ l, it }] : []; }); return has[n]; };
+  const pick = (carry: string, n = 0): { l: (typeof rep.loot)[number]; it: (typeof sim.items)[number] } => { if (carry === "heave" && MAP !== "city") { const o = pick("pocket", n + 1); o.it.kind = kindOf("crt_tv"); return o; } // (the yard's old shop has nothing two-handed left)
+    const has = rep.loot.flatMap((l) => { if (!l.stand) return []; const [x, z] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05); return it && (autoPocket(it.kind) ? "pocket" : LOOT[it.kind].carry) === carry ? [{ l, it }] : []; }); return has[n]; };
   const home = (slot: number) => { const f = YARD.forts[slot].mat, m = P(slot).move; m.x = f.x; m.z = f.z; m.y = 0; m.vx = m.vz = 0; };
   /** every individual thing's serial, wherever it is: on a shelf or the ground, in hands, in pockets, in a bank */
   const census = () => { const seen = new Map<number, string[]>(); const add = (s: number, where: string) => { if (s) seen.set(s, [...(seen.get(s) ?? []), where]); };
@@ -34,7 +35,7 @@ function setup(shopId = MAP === "city" ? "rivet" : "screwloose") {
 }
 
 test("taking a thing: it leaves its shelf for everyone, the taker has THAT thing, and hammering E makes no second copy", () => {
-  const t = setup(), { l, it } = t.pick("hands");
+  const t = setup(), { l, it } = t.pick("heave");
   const worldBefore = t.sim.items.filter((i) => i.state === ItemState.World).length;
   t.put(0, l.stand![0], l.stand![1]);
   for (let k = 0; k < 12; k++) t.act(0, "grab", it.id);
@@ -49,7 +50,7 @@ test("taking a thing: it leaves its shelf for everyone, the taker has THAT thing
 });
 
 test("two players go for the same thing on the same tick: exactly one gets it", () => {
-  const t = setup(), { l, it } = t.pick("hands");
+  const t = setup(), { l, it } = t.pick("heave");
   t.put(0, l.stand![0], l.stand![1]); t.put(1, l.stand![0] + 0.2, l.stand![1] + 0.1);
   t.act(0, "grab", it.id); t.act(1, "grab", it.id); t.run(60);
   assert.equal([t.P(0).held, t.P(1).held].filter((h) => h === it.id).length, 1);
@@ -57,7 +58,7 @@ test("two players go for the same thing on the same tick: exactly one gets it", 
 });
 
 test("banked: a record of that very thing; its shelf stays EMPTY (no 45 second refill) until the morning's restock brings a NEW one", () => {
-  const t = setup(), { l, it } = t.pick("hands");
+  const t = setup(), { l, it } = t.pick("heave");
   const serial = it.serial, [hx, hz] = [it.homeX, it.homeZ];
   t.put(0, l.stand![0], l.stand![1]); t.act(0, "grab", it.id); t.run(40);
   t.home(0); t.run(2); t.act(0, "bank"); t.run(4);
@@ -77,7 +78,7 @@ test("banked: a record of that very thing; its shelf stays EMPTY (no 45 second r
 });
 
 test("a record is spent ONCE: sold, it can't be salvaged too; and selling twice pays once", () => {
-  const t = setup(), { l, it } = t.pick("hands");
+  const t = setup(), { l, it } = t.pick("heave");
   t.put(0, l.stand![0], l.stand![1]); t.act(0, "grab", it.id); t.run(40);
   t.home(0); t.run(2); t.act(0, "bank"); t.run(4);
   const rec = t.P(0).bank[0].id, m = t.P(0).move;
@@ -115,7 +116,7 @@ test("you can't reach through a wall: a thing on a shelf against the shop's outs
 });
 
 test("leaving the match with loot in your hands and pockets: it is put down where you stood, once", () => {
-  const t = setup(), a = t.pick("hands"), b = t.pick("pocket");
+  const t = setup(), a = t.pick("heave"), b = t.pick("pocket");
   t.put(0, a.l.stand![0], a.l.stand![1]); t.act(0, "grab", a.it.id); t.run(40);
   t.put(0, b.l.stand![0], b.l.stand![1]); t.act(0, "grab", b.it.id); t.run(40);
   assert.ok(t.P(0).held === a.it.id && t.P(0).pockets.includes(b.it.id));
@@ -207,7 +208,7 @@ test("what's in a trolley gets the same check as anything else: not through a wa
 });
 
 test("a grab is checked again when it is awarded: step behind a wall in those 150 ms and you don't get it", () => {
-  const t = setup(), { l, it } = t.pick("hands");
+  const t = setup(), { l, it } = t.pick("heave");
   t.put(0, l.stand![0], l.stand![1]); t.act(0, "grab", it.id);
   // find a spot within the award's reach from which the thing is out of sight
   const m = t.P(0).move; let hid = false;

@@ -42,7 +42,7 @@ const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
 import { sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
 import { craneHome, SLING, COST } from "./sim/claw.js";
 import { CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
-import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, POCKETS, CARRY, DUCK, yieldText, kindOf } from "./sim/loot.js";
+import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, POCKETS, CARRY, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
 import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
@@ -65,7 +65,7 @@ import { nextStep, helps, type Facts, type Goal } from "./ui/guide.js";
 import { daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/counter.js";
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
-import { payout, WEALTH, partsShort } from "./sim/wealth.js";
+import { payout, WEALTH, partsShort, PRIVATE_SALE } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { benchmark,seed } from './benchmark.js'
@@ -615,7 +615,7 @@ function trolleyNear(): { t: { id: number; load: number[] }; how: "letgo" | "sto
 function trolleyKey() {
   const n = trolleyNear();
   if (!n) return;
-  if (n.how === "nofit") { sfx.full(); toast(n.t.id === FORK_ID ? "That won't go on: the forks take one big thing, the roof four hand-sized." : "That won't go in: the trolley takes one heavy thing and three hand-sized.", "#c8351f"); return; }
+  if (n.how === "nofit") { sfx.full(); toast(n.t.id === FORK_ID ? "That won't go on: the forks take one big thing, the roof four hand-sized." : `That won't go in: the trolley takes ${TROLLEY.heave} heavy thing and ${TROLLEY.hands} small ones.`, "#c8351f"); return; }
   if (n.how === "stow") sfx.drop(); else sfx.grab();
   // (RB22.7) climbing onto the forklift: your view swings to the way IT points as you press the key, so the machine
   // doesn't spin round to face wherever you happened to be looking
@@ -670,6 +670,8 @@ function canSalvage(): number {
   const fort = YARD.forts[s.slot];
   return (fort && atHome(s)) || (SQUARE && counterAt()?.id === "scrap") ? s.inv.bank[0].kind : -1;
 }
+/** (RB31.2) a level 6 fort has its own till: PENNY's cousin (the moustache is felt) buys at home, for exactly what she pays */
+const cousin = (s: ClientSession) => (s.forts[s.slot] ?? 1) >= PRIVATE_SALE && atHome(s);
 function salvage() { if (canSalvage() >= 0) showBox(); }
 
 // ------------------------------------------------------------------------------------------------ HUD
@@ -759,6 +761,7 @@ function onEvent(e: SimEvent) {
   }
   else if (e.t === "over") { box.hide(); openShop(false); closeLock(); endCharge(false); if (e.how === "rich") startParty(e.winner, e.levels[e.winner] ?? 5, e.scores.find((x) => x.slot === e.winner)?.name ?? "SOMEBODY"); else { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "TIME'S UP!", e.winner === me ? "#ffcf3a" : "#fff7dc"); resultsAt = clockNow() + 2200; } }
   else if (e.t === "rich") { if (e.slot === me) { const share = [0, 25, 50, 75, 90, 100][e.mark]; sfx.lootChime(Math.min(4, e.mark)); if (e.mark === 5 && e.level < WEALTH.level) toast(`You have the money. Now build a level ${WEALTH.level} fort without spending it.`, "#ffd438", "moneybag"); else if (e.mark < 5) toast(`${share}% of the way to FILTHY RICH.`, "#ffd438", "moneybag"); } }
+  else if (e.t === "deadheat") { sfx.lootChime(4); pop("DEAD HEAT!", "#ffcf3a"); toast(e.tied.includes(me) ? "Two of you got rich in the same instant. Whoever gets a dollar ahead first WINS." : `${e.tied.map(who).join(" and ")} got rich in the same instant. First to get a dollar ahead wins.`, "#ffcf3a", "crown"); }
   else if (e.t === "sudden") {
     sfx.raidAlarm(); pop("SUDDEN DEATH!", "#ffcf3a");
     toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
@@ -879,7 +882,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "prize") {
     // (RB22.4b, the review's idea: "a store-wide announcement when stolen") everyone in that shop hears it
     const at = PLACED.find((s) => s.plan.id === e.shop), me = session!.me;
-    if (at) { const [u, v] = toPlan(at, me.x, me.z); if (inShop(at.plan, u, v)) { sfx.riff("pa", 0.9); toast(`PA: "ATTENTION. ${LOOT[e.kind].name.replace(/ \(.*/, "")} HAS LEFT ITS CABINET. THIS IS NOT A DRILL. DRILLS ARE IN AISLE TWO."`, "#e8792a"); } }
+    if (at) { const [u, v] = toPlan(at, me.x, me.z); if (inShop(at.plan, u, v)) { sfx.riff("pa", 0.9); toast(`PA: "ATTENTION. ${LOOT[e.kind].name.replace(/ \(.*/, "")} HAS LEFT ITS SHELF. THIS IS NOT A DRILL${e.shop === "rivet" ? ". DRILLS ARE IN AISLE TWO" : ""}."`, "#e8792a"); } }
   } else if (e.t === "fork") {
     const g = gainAt({ x: session!.fork.x, y: 0, z: session!.fork.z });
     if (e.how === "off") { if (e.by === me) toast("KEV is off his forklift. R climbs on: W and S drive, the mouse steers.", "#ffcf3a"); else if (g > 0.05 && e.by >= 0) toast(`${who(e.by)} knocked KEV off his forklift.`, PLAYER_COLORS[e.by]); }
@@ -1103,6 +1106,7 @@ function think(s: ClientSession, aiming: boolean) {
   if (!goal?.go) return;
   const pad = (id: string) => { const m = SQUARE ? MERCHANTS.find((x) => x.id === id) : null; return m ? padOf(m) : null; };
   if (goal.go === "home" && fort) goalAt = { x: fort.x, z: fort.z, icon: "home" };
+  else if (goal.go === "penny" && fort && (s.forts[s.slot] ?? 1) >= PRIVATE_SALE) goalAt = { x: fort.x, z: fort.z, icon: "sell" };
   else if (goal.go === "penny") goalAt = { ...(pad("sell") ?? YARD.sellPad), icon: "sell" };
   else if (goal.go === "steve") goalAt = { ...(pad("scrap") ?? YARD.scrapPad ?? fort), icon: "scrap" };
   else if (goal.go === "dave") goalAt = { ...(pad("build") ?? FORT_AT[s.slot].pad), icon: "build" };
@@ -1202,7 +1206,7 @@ function hud(now: number) {
     };
     hudUi.draw(st);
     { const wait = holding() && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the match` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
-    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0 && !!inv.bankAt }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : ""); }
+    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) || cousin(s!) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0 && !!inv.bankAt }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
@@ -1229,7 +1233,7 @@ function hud(now: number) {
     else if (t?.k === "home") prompt = "";
     { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
       if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }
-    if(sv>=0&&t?.k!=="scrap")prompt+=(prompt?"<br>":"")+key("X","Choose items to scrap");
+    if(sv>=0&&t?.k!=="scrap")prompt+=(prompt?"<br>":"")+key("X",cousin(s!)?"Sell to Penny's cousin, or scrap":"Choose items to scrap");
   }
   { const n = live && !shopOpen ? trolleyNear() : null; // the trolley's own key, under whatever E would do
     if (n) { const fk = n.t.id === FORK_ID;
@@ -1794,7 +1798,7 @@ function frame(now: number) {
       if (t.load.length && t.state === 1) { // what's in it rides in the basket, wherever that is drawn
         const sx = Math.sin(d.yaw), sz = Math.cos(d.yaw);
         let h = 0;
-        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = fk ? FORK.seats[LOOT[it.kind].carry !== "hands" ? 0 : Math.min(4, ++h)] : TROLLEY.seats[LOOT[it.kind].carry === "heave" ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1] + (d.chest ? CHEST_LIFT : 0); it.yaw = d.yaw; }
+        for (const id of t.load) { const it = items.find((i) => i.id === id); if (!it) continue; const st = fk ? FORK.seats[isBig(it.kind) ? 0 : Math.min(4, ++h)] : TROLLEY.seats[isBig(it.kind) ? 0 : Math.min(3, ++h)]; it.x = d.x + sx * st[2] + sz * st[0]; it.z = d.z + sz * st[2] - sx * st[0]; it.y = d.y + st[1] + (d.chest ? CHEST_LIFT : 0); it.yaw = d.yaw; }
       }
     }
     view.drawTrolleys(cartList);
@@ -2165,7 +2169,7 @@ if (TEST || SHOT) {
     botAct: (i: number, what: "punch" | "throw" | "grab", arg?: number) => { const b = bots[i]?.s; if (!b) return; if (what === "punch") b.punch(b.me.yaw); else if (what === "throw") b.throwIt(arg ?? 1, b.me.yaw, 0.1); else b.act("grab", arg); },
     /** a new thing at a player's feet, which they then pick up themselves (slot = you or a dummy) */
     /** (RB22.3, for pictures) stand one thing of this kind at a spot: an existing item of that kind is moved there */
-    putItem: (kindId: string, x: number, y: number, z: number, yaw = 0) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); const it = sim?.items.find((i) => i.kind === k && i.state === ItemState.World && i.rest && !i.cart && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05); if (!sim || !it) return 0; it.x = x; it.y = y; it.z = z; it.yaw = yaw; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = sim.tick; return it.id; },
+    putItem: (kindId: string, x: number, y: number, z: number, yaw = 0) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); const it = sim?.items.find((i) => i.kind === k && i.state === ItemState.World && i.rest && !i.cart && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05) ?? sim?.items.find((i) => i.slot && i.state === ItemState.World && i.rest && !i.cart); if (!sim || !it || k < 0) return 0; it.kind = k; it.x = x; it.y = y; it.z = z; it.yaw = yaw; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = sim.tick; return it.id; },
     give: (slot: number, kindId: string) => {
       const sim = host?.sim, p = sim?.players.get(slot), who = slot === session?.slot ? session : bots.find((b) => b.s.slot === slot)?.s;
       if (!sim || !p) return 0; // (a real friend, in another browser, has to pick it up for themselves)
@@ -2190,7 +2194,7 @@ if (TEST || SHOT) {
     forkLoad: (n = 2) => { const sim = host?.sim as unknown as { trolleys: { fork?: boolean; x: number; z: number; load: number[] }[]; items: { id: number; kind: number; state: number; cart?: number; x: number; z: number }[]; stow(t: unknown, it: unknown): void; room(t: unknown, kind: number): boolean } | undefined, t = sim?.trolleys.find((x) => x.fork); if (!sim || !t) return 0;
       const near = sim.items.filter((i) => i.state === ItemState.World && !i.cart && LOOT[i.kind].cash > 0).sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z));
       const big = near.find((i) => LOOT[i.kind].carry === "drag" || LOOT[i.kind].carry === "heave"); if (big && sim.room(t, big.kind)) sim.stow(t, big);
-      for (const it of near.filter((i) => LOOT[i.kind].carry === "hands").slice(0, n)) if (sim.room(t, it.kind)) sim.stow(t, it);
+      for (const it of near.filter((i) => !isBig(i.kind)).slice(0, n)) if (sim.room(t, it.kind)) sim.stow(t, it);
       return t.load.length; },
     /** (RB22.7) what THIS machine has been told: the staff off their posts, and where it draws the forklift */
     staffSeen: () => (session ? [...session.staff].map(([id, v]) => ({ id, role: KEEPERS[id]?.role ?? (KEEPERS[id]?.guard ? "guard" : KEEPERS[id]?.yard ? "hand" : "keeper"), shop: KEEPERS[id]?.shop, mode: v.mode, x: v.x, z: v.z })) : []),

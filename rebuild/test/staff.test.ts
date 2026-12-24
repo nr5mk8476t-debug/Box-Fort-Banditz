@@ -19,9 +19,9 @@ function setup(shopId: string) {
   const run = (ticks: number, input: (slot: number) => object = () => ({})) => { for (let i = 0; i < ticks; i++) { seq++; for (const p of sim.players.values()) sim.pushInput(p.slot, still(seq, input(p.slot))); sim.step(); events.push(...sim.drainEvents()); assert.deepEqual(sim.check(), []); } };
   const put = (slot: number, u: number, v: number) => { const m = sim.players.get(slot)!.move, [x, z] = toWorld(placed, u, v); m.x = x; m.z = z; m.vx = m.vz = 0; };
   /** stand where the plan says you take this from, take it, and wait for the grab to be settled */
-  const take = (slot: number, l: LootReport) => {
+  const take = (slot: number, l: LootReport, big = false) => {
     const [x, z] = toWorld(placed, l.spot.u, l.spot.v), kind = kindOf(l.spot.item);
-    const it = sim.items.find((i) => i.kind === kind && i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!;
+    const it = sim.items.find((i) => i.kind === kind && i.state === ItemState.World && Math.hypot(i.homeX - x, i.homeZ - z) < 0.05)!; if (big) it.kind = kindOf("crt_tv"); // (RB31.2: this old shop has nothing two-handed left, and these are about what is in your hands)
     put(slot, l.stand![0], l.stand![1]);
     sim.action(slot, { seq: ++seq, k: "grab", item: it.id });
     run(30);
@@ -37,8 +37,8 @@ function setup(shopId: string) {
 
 test("a LOW shop: take something the keeper can see and he comes after you; reach you and it's knocked out of your hands; then he walks back to his post", () => {
   const t = setup("screwloose");
-  const seen = t.all.find((l) => l.seenByKeeper && t.carried(l) === "hands")!;
-  const it = t.take(0, seen);
+  const seen = t.all.find((l) => l.seenByKeeper && l.stand)!;
+  const it = t.take(0, seen, true);
   assert.equal(t.sim.players.get(0)!.held, it.id, "you have it");
   const sp = t.of("spotted")[0] as Extract<SimEvent, { t: "spotted" }>;
   assert.deepEqual([sp.p, sp.how, sp.shop, sp.staff], [0, "chase", "screwloose", t.keeper.id]);
@@ -70,8 +70,8 @@ test("what he can't see he doesn't chase: a thing taken out of sight, and a pock
     assert.equal(t2.of("spotted").length, 0, "pockets are hidden");
   }
   // and something in your HANDS carried into his sight is noticed, though he never saw you take it
-  const t3 = setup("screwloose"), big = t3.all.find((l) => !l.seenByKeeper && t3.carried(l) !== "pocket")!, seenSpot = t3.all.find((l) => l.seenByKeeper)!;
-  t3.take(0, big);
+  const t3 = setup("screwloose"), big = t3.all.find((l) => !l.seenByKeeper && l.stand)!, seenSpot = t3.all.find((l) => l.seenByKeeper)!;
+  t3.take(0, big, true);
   assert.equal(t3.of("spotted").length, 0);
   t3.put(0, seenSpot.stand![0], seenSpot.stand![1]);
   t3.run(30);
@@ -81,8 +81,8 @@ test("what he can't see he doesn't chase: a thing taken out of sight, and a pock
 test("getting away: drop it and he leaves you alone; get out of his shop and he gives up; punch him and he sits down", () => {
   // drop it
   let t = setup("screwloose");
-  const pick = (x: ReturnType<typeof setup>) => x.all.find((l) => l.seenByKeeper && x.carried(l) === "hands")!;
-  t.take(0, pick(t));
+  const pick = (x: ReturnType<typeof setup>) => x.all.find((l) => l.seenByKeeper && l.stand)!;
+  t.take(0, pick(t), true);
   assert.equal(t.keeper.mode, StaffMode.Chase);
   t.sim.action(0, { seq: 9001, k: "drop" });
   t.run(60);
@@ -90,7 +90,7 @@ test("getting away: drop it and he leaves you alone; get out of his shop and he 
   assert.equal(t.of("nab").length, 0);
   // out of the door
   t = setup("screwloose");
-  t.take(0, pick(t));
+  t.take(0, pick(t), true);
   const out = doorPoints(t.placed.plan, t.placed.plan.doors[0]).outside;
   t.put(0, out[0], out[1] - 6);
   t.run(30);
@@ -98,7 +98,7 @@ test("getting away: drop it and he leaves you alone; get out of his shop and he 
   assert.ok(t.sim.players.get(0)!.held > 0, "and you still have it");
   // a friend with a free fist
   t = setup("screwloose");
-  t.take(0, pick(t));
+  t.take(0, pick(t), true);
   t.run(20);
   const b = t.sim.players.get(1)!.move;
   b.x = t.keeper.x; b.z = t.keeper.z - 1.2; b.vx = b.vz = 0;
@@ -153,8 +153,8 @@ test("over the network (110 ms): the thief is told, both players see the keeper 
   const sim = m.host.sim, placed = PLACED.find((s) => s.plan.id === "screwloose")!, rep = analyse(placed.plan);
   const keeper = sim.staff.list.find((s) => PLACED[s.shop] === placed)!;
   const canSee = (l: LootReport) => { const [x, z] = toWorld(placed, l.stand![0], l.stand![1]); return (sim.staff as unknown as { canSee(s: typeof keeper, x: number, z: number): boolean }).canSee(keeper, x, z); };
-  const l = rep.loot.find((x) => LOOT[kindOf(x.spot.item)].carry === "hands" && canSee(x))!;
-  const [ix, iz] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - ix, i.homeZ - iz) < 0.05)!;
+  const l = rep.loot.find((x) => x.stand && canSee(x))!;
+  const [ix, iz] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - ix, i.homeZ - iz) < 0.05)!; it.kind = kindOf("crt_tv");
   const mv = sim.players.get(a.slot)!.move; [mv.x, mv.z] = toWorld(placed, l.stand![0], l.stand![1]); mv.vx = mv.vz = 0;
   m.seconds(0.5);
   const out0 = m.host.stats.out;
