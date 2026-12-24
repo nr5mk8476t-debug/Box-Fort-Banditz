@@ -129,6 +129,8 @@ export const COPS = {
   /** out of sight this long and he goes to look where he last saw you, for this long */
   lose: 0.8, search: 6,
   repathEvery: 20,
+  /** (RB30) how many squares of the map all of them together may look at in one step while working out their ways (about a fifth of a millisecond) */
+  squares: 1500,
   /** punched: on the floor this long; the heat it costs you */
   down: 3, heatPunch: 2,
   /** heat for one, two and three stars; cops sent per star; the most heat there is */

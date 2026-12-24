@@ -14,7 +14,7 @@ const $=(id:string)=>document.getElementById(id)!
 const target=60,TOTAL=stops.length*20
 const keep=()=>['square','stream','arch','future'].map(k=>[k,new URLSearchParams(location.search).get(k)]).filter(([,v])=>v!==null).map(([k,v])=>'&'+k+'='+v).join('')
 const go=(run:boolean)=>location.replace((run?'?map=city&benchmark=1':'?map=city')+keep())
-export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,audio:()=>boolean){
+export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,audio:()=>boolean,ready:Promise<unknown>=Promise.resolve(),slow:()=>unknown=()=>null){
  const root=document.createElement('section')
  root.id='stress';document.body.append(root)
  const mascot=document.querySelector('#boot svg')?.cloneNode(true)
@@ -31,12 +31,15 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  const flags=()=>[innerWidth,innerHeight,canvas.width,canvas.height,devicePixelRatio]
  let dims=flags()
  const nav=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
- const ready=performance.now()
+ const menuReady=performance.now()
  const intro=view.perf()
  const resources=()=>({...renderer.info.memory,programs:renderer.info.programs?.length??null})
  const initialResources=resources()
  root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB28</small><h2>The Trashington<br>Stress Test</h2><p>Eight stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and about two and a half timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
  if(mascot)root.firstElementChild!.prepend(mascot)
+ // (RB30) as the menu does: nothing starts until every shader and model is on the graphics card. (It used to start at once, and the first stop paid for it.)
+ const run=$('run241') as HTMLButtonElement,label=run.textContent;run.disabled=true;run.textContent='GETTING READY…'
+ void ready.then(()=>{run.disabled=false;run.textContent=label})
  $('back241').onclick=()=>go(false)
  $('run241').onclick=()=>{
   prep=performance.now();dims=flags();initial=JSON.stringify(dims);beginHeap=heap()
@@ -148,13 +151,13 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   const spike=stages.find(s=>s.stats?.worstMs===overall?.worstMs)
   const {fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume}=settings
   const config={graphics:["Performance","Balanced","High"][settings.graphics],dayCycle:true,resolution:JSON.parse(initial||JSON.stringify(flags())),scale:renderer.getPixelRatio(),fov,night,pratfall,reducedMotion,screenShake,muted,masterVolume,sfxVolume,ambienceVolume,audio:audio(),antialias:gl.getContextAttributes()?.antialias,software}
-  const report={worstView:{...most,stage:stops[most.stage]},scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB27.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
+  const report={slowFrames:slow(),worstView:{...most,stage:stops[most.stage]},scenarioSetup:'Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.',game:release.version,commit:__SOURCE__,benchmark:'RB27.1',seed,valid:!errors.size,issues:[...errors],localPlayers:4,network:'In-memory solo host, no live network',secondsPerStage:20,config,
    browser:navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/)?.[0]??null,os:navigator.userAgent.match(/Windows|Android|Mac OS|Linux|iPhone/)?.[0]??null,
    frameLimit:'Browser display sync possible. No explicit game cap. Refresh rate unknown.',targetFps:target,
    overall,stages,slowest:worst?.name,largestSpikeAt:spike?.name,
    shops:{streamed:view.stream.enabled,loads:loads().filter(e=>e.what==='load').map(tidy),unloads:loads().filter(e=>e.what==='unload').map(tidy)},
    memory:{heapBudgetMiB:BUDGET.heapMB,cardBudgetMiB:BUDGET.gpuMB,cardMiB:{meshes:view.held.buffers/1048576,pictures:view.held.pictures/1048576,surfaces:view.held.surfaces/1048576,shopInsides:view.stream.bytes/1048576},initialResources,finalResources,startMiB:beginHeap,endMiB:ending,postStopMiB:null as number|null},
-   loadMs:{page:nav?.loadEventEnd||null,menuReady:ready,cityReady:loadMs,assets:intro.assetLoadMs,build:intro.buildMs,preparation:warm?prepared:null,warmup:epoch?epoch-warm:null,
+   loadMs:{page:nav?.loadEventEnd||null,menuReady,cityReady:loadMs,assets:intro.assetLoadMs,build:intro.buildMs,preparation:warm?prepared:null,warmup:epoch?epoch-warm:null,
     slowResources:performance.getEntriesByType('resource').filter(e=>e.duration>250).map(e=>Math.round(e.duration))},
    gpuTimerAvailable:!!ext,disjoint,notes:['Resolution = viewport width, height, buffer width, height, DPR. Scale = buffer / CSS.','FPS = frames / elapsed seconds. Lows invert mean slowest ceil(1% or 0.1%) intervals, min 100 or 1000 samples. Intervals follow the frame that opened them.',
    'CPU times overlap. Host includes bots. Physics includes movement and item processing. NPC timing covers staff and police. Submission includes view updates. GPU samples asynchronous, null if unavailable.',

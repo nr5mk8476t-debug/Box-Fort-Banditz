@@ -55,6 +55,7 @@ export class Nav {
     const n = this.n, i0 = Math.max(0, this.ix(x0)), i1 = Math.min(n - 1, this.ix(x1)), j0 = Math.max(0, this.ix(z0)), j1 = Math.min(n - 1, this.ix(z1));
     for (let j = j0; j <= j1; j++) this.blocked.fill(0, j * n + i0, j * n + i1 + 1);
     this.stamp1(arena.boxes.filter((b) => b.x + b.w / 2 + r > x0 && b.x - b.w / 2 - r < x1 && b.z + b.d / 2 + r > z0 && b.z - b.d / 2 - r < z1), r, true, i0, i1, j0, j1);
+    this.job = null; this.label(); // (now, behind the noise of the building going up, not in the middle of the next chase)
   }
   private init() {
     const n = this.n;
@@ -63,13 +64,13 @@ export class Nav {
   ix(v: number) { return Math.floor((v + this.half) / this.cell); }
   at(i: number) { return -this.half + (i + 0.5) * this.cell; }
   free(x: number, z: number): boolean { const i = this.ix(x), j = this.ix(z); return i >= 0 && j >= 0 && i < this.n && j < this.n && !this.blocked[j * this.n + i]; }
-  /** the nearest free square to a point (its index), or -1 */
-  private nearest(x: number, z: number): number {
+  /** the nearest free square to a point (its index), or -1. `region`: only one that can be walked to from there */
+  private nearest(x: number, z: number, region = 0): number {
     const n = this.n, ci = Math.max(0, Math.min(n - 1, this.ix(x))), cj = Math.max(0, Math.min(n - 1, this.ix(z)));
-    for (let r = 0; r < 12; r++) {
+    for (let r = 0; r < (region ? 40 : 12); r++) {
       let best = -1, bd = Infinity;
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
-        if (i < 0 || j < 0 || i >= n || j >= n || (Math.abs(i - ci) !== r && Math.abs(j - cj) !== r) || this.blocked[j * n + i]) continue;
+        if (i < 0 || j < 0 || i >= n || j >= n || (Math.abs(i - ci) !== r && Math.abs(j - cj) !== r) || this.blocked[j * n + i] || (region && this.region[j * n + i] !== region)) continue;
         const d = (this.at(i) - x) ** 2 + (this.at(j) - z) ** 2;
         if (d < bd) { bd = d; best = j * n + i; }
       }
@@ -83,37 +84,74 @@ export class Nav {
     for (let k = 0; k <= steps; k++) if (!this.free(x0 + ((x1 - x0) * k) / steps, z0 + ((z1 - z0) * k) / steps)) return false;
     return true;
   }
-  /** The way from a to b as corners to walk to (the last is b itself), or null if there isn't one. A* on the grid. */
-  path(ax: number, az: number, bx: number, bz: number, most = 400000): [number, number][] | null {
-    const n = this.n, a = this.nearest(ax, az), b = this.nearest(bx, bz);
-    if (a < 0 || b < 0) return null;
-    if (a === b) return [[bx, bz]];
-    const gen = ++this.gen, heap = this.heap, f = this.f, g = this.g, from = this.from, stamp = this.stamp;
-    heap.length = 0;
-    const bi = b % n, bj = (b / n) | 0;
-    const h = (k: number) => { const di = Math.abs((k % n) - bi), dj = Math.abs(((k / n) | 0) - bj); return (Math.max(di, dj) + 0.4142 * Math.min(di, dj)) * 1.3; }; // (leaning on the guess: a slightly longer way found much sooner)
-    const push = (k: number) => { heap.push(k); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (f[heap[p]] <= f[heap[c]]) break; const t = heap[p]; heap[p] = heap[c]; heap[c] = t; c = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = c * 2 + 1, r = l + 1; let m = c; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === c) break; const t = heap[m]; heap[m] = heap[c]; heap[c] = t; c = m; } } return top; };
-    stamp[a] = gen; g[a] = 0; f[a] = h(a); from[a] = -1; push(a);
-    let seen = 0, found = false;
-    while (heap.length && seen++ < most) {
-      const k = pop();
+  /**
+   * (RB30) WHICH SQUARES CAN BE WALKED BETWEEN. The map has a few sealed pockets (behind a counter, inside a wall's corner). Asked for the way
+   * into one, the search looked at every square in the city before giving up: 70 ms, and it asked again every half second for as long as a
+   * wanted player stood there. Now each square knows its region, so nobody ever searches for a way that isn't there.
+   */
+  private region!: Int32Array; private regions = false; private todo!: Int32Array;
+  private label() {
+    const n = this.n, R = (this.region ??= new Int32Array(n * n)), Q = (this.todo ??= new Int32Array(n * n)); R.fill(0);
+    let id = 0;
+    for (let s = 0; s < R.length; s++) {
+      if (R[s] || this.blocked[s]) continue;
+      id++; let head = 0, tail = 0; Q[tail++] = s; R[s] = id;
+      while (head < tail) {
+        const k = Q[head++], i = k % n;
+        if (i > 0 && !R[k - 1] && !this.blocked[k - 1]) { R[k - 1] = id; Q[tail++] = k - 1; }
+        if (i < n - 1 && !R[k + 1] && !this.blocked[k + 1]) { R[k + 1] = id; Q[tail++] = k + 1; }
+        if (k >= n && !R[k - n] && !this.blocked[k - n]) { R[k - n] = id; Q[tail++] = k - n; }
+        if (k + n < R.length && !R[k + n] && !this.blocked[k + n]) { R[k + n] = id; Q[tail++] = k + n; }
+      }
+    }
+    this.regions = true;
+  }
+  /** the search going on (it can be done a little at a time, so no single step pays for all of it) */
+  private job: { a: number; b: number; ax: number; az: number; bx: number; bz: number; seen: number } | null = null;
+  /** squares looked at by the last search (for the tests and the stutter report) */
+  looked = 0;
+  private heur(k: number, bi: number, bj: number) { const n = this.n, di = Math.abs((k % n) - bi), dj = Math.abs(((k / n) | 0) - bj); return (Math.max(di, dj) + 0.4142 * Math.min(di, dj)) * 1.3; } // (leaning on the guess: a slightly longer way found much sooner)
+  private push(k: number) { const heap = this.heap, f = this.f; heap.push(k); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (f[heap[p]] <= f[heap[c]]) break; const t = heap[p]; heap[p] = heap[c]; heap[c] = t; c = p; } }
+  private pop(): number { const heap = this.heap, f = this.f, top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = c * 2 + 1, r = l + 1; let m = c; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === c) break; const t = heap[m]; heap[m] = heap[c]; heap[c] = t; c = m; } } return top; }
+  /** Start looking for the way from a to b. `near`: if b can't be got to, the way to the nearest place to it that can. */
+  begin(ax: number, az: number, bx: number, bz: number, near = false) {
+    if (!this.regions) this.label();
+    const n = this.n, a = this.nearest(ax, az); let b = this.nearest(bx, bz, near && a >= 0 ? this.region[a] : 0);
+    if (a < 0 || (b >= 0 && this.region[a] !== this.region[b])) b = -1; // (no way there: known at once)
+    this.job = { a, b, ax, az, bx, bz, seen: 0 }; this.looked = 0;
+    if (b < 0 || a === b) return;
+    const gen = ++this.gen; this.heap.length = 0;
+    this.stamp[a] = gen; this.g[a] = 0; this.f[a] = this.heur(a, b % n, (b / n) | 0); this.from[a] = -1; this.push(a);
+  }
+  /** Carry on with it for at most this many squares: the way, null if there is none, or undefined if there is more to do. */
+  carryOn(most: number): [number, number][] | null | undefined {
+    const J = this.job; if (!J) return null;
+    const n = this.n, { a, b, ax, az, bx, bz } = J;
+    if (b < 0) { this.job = null; return null; }
+    if (a === b) { this.job = null; return [this.free(bx, bz) ? [bx, bz] : [this.at(b % n), this.at((b / n) | 0)]]; }
+    const gen = this.gen, heap = this.heap, f = this.f, g = this.g, from = this.from, stamp = this.stamp, blocked = this.blocked, done = this.done, bi = b % n, bj = (b / n) | 0;
+    let found = false, left = most;
+    while (heap.length) {
+      if (left-- <= 0) return undefined;
+      J.seen++; this.looked = J.seen;
+      const k = this.pop();
       if (k === b) { found = true; break; }
+      if (done[k] === gen) continue; // (an old entry for a square already settled)
+      done[k] = gen;
       const i = k % n, j = (k / n) | 0, gk = g[k];
-      if (this.done[k] === gen) continue; // (an old entry for a square already settled)
-      this.done[k] = gen;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue;
         const ni = i + di, nj = j + dj;
         if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
         const q = nj * n + ni;
-        if (this.blocked[q]) continue;
-        if (di && dj && (this.blocked[j * n + ni] || this.blocked[nj * n + i])) continue; // (no cutting a corner)
+        if (blocked[q]) continue;
+        if (di && dj && (blocked[j * n + ni] || blocked[nj * n + i])) continue; // (no cutting a corner)
         const ng = gk + (di && dj ? 1.4142 : 1);
         if (stamp[q] === gen && ng >= g[q]) continue;
-        stamp[q] = gen; g[q] = ng; f[q] = ng + h(q); from[q] = k; push(q);
+        stamp[q] = gen; g[q] = ng; f[q] = ng + this.heur(q, bi, bj); from[q] = k; this.push(q);
       }
     }
+    this.job = null;
     if (!found) return null;
     const cells: number[] = [];
     for (let k = b; k >= 0; k = from[k]) cells.push(k);
@@ -131,6 +169,8 @@ export class Nav {
     out[out.length - 1] = this.free(bx, bz) ? [bx, bz] : out[out.length - 1];
     return out;
   }
+  /** The way from a to b as corners to walk to (the last is b itself), all at once; null if there isn't one, or it takes looking at more than `most` squares. */
+  path(ax: number, az: number, bx: number, bz: number, most = 400000): [number, number][] | null { this.begin(ax, az, bx, bz); const w = this.carryOn(most) ?? null; this.job = null; return w; }
 }
 
 // --------------------------------------------------------------------------------------------------------------- cops
@@ -142,6 +182,8 @@ export interface Cop {
   /** who he's after (a slot, or -1); seconds in this mode */
   target: number; t: number;
   route: [number, number][]; ri: number; repath: number;
+  /** (RB30) where he has asked the way to (x, z), while it is being worked out */
+  ask: [number, number] | null;
   /** his beat (the corners he walks round and which he's heading for), or where he waits at the station */
   beat: [number, number][]; bi: number; homeX: number; homeZ: number; homeYaw: number;
   /** seconds since he last saw his target; seconds before he can grab again */
@@ -200,13 +242,13 @@ export class Cops {
     const live = this.walks.live;
     for (let i = 0; i < COPS.count; i++) {
       const n = this.walks.nodes[live[(i * 37 + 11) % live.length]];
-      this.list.push({ id: i, x: n.x, z: n.z, yaw: i * 1.3, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: [[n.x, n.z]], bi: 1, homeX: n.x, homeZ: n.z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1, pause: 0, look: 0, seed: (i * 2654435761 + 12345) >>> 0 });
+      this.list.push({ id: i, x: n.x, z: n.z, yaw: i * 1.3, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, ask: null, beat: [[n.x, n.z]], bi: 1, homeX: n.x, homeZ: n.z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1, pause: 0, look: 0, seed: (i * 2654435761 + 12345) >>> 0 });
     }
   }
   /** A cop who rides in a police car (RB16): he isn't in the world until the car stops and he gets out. His id. */
   enlist(car: number, x: number, z: number): number {
     const id = this.list.length;
-    this.list.push({ id, x, z, yaw: 0, mode: CopMode.Ride, target: -1, t: 0, route: [], ri: 0, repath: 0, beat: [], bi: 0, homeX: x, homeZ: z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car, pause: 0, look: 0, seed: id + 1 });
+    this.list.push({ id, x, z, yaw: 0, mode: CopMode.Ride, target: -1, t: 0, route: [], ri: 0, repath: 0, ask: null, beat: [], bi: 0, homeX: x, homeZ: z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car, pause: 0, look: 0, seed: id + 1 });
     return id;
   }
   /** He gets out of his car at (x, z) and goes after this player; (cx, cz) is where he walks back to. */
@@ -231,7 +273,7 @@ export class Cops {
   }
   private grid(): Nav { return (this.nav ??= new Nav(this.arena, this.half)); }
   /** (RB23.1) the map changed in this square (a fort was built up) */
-  refit(x0: number, z0: number, x1: number, z1: number) { this.nav?.restamp(this.arena, x0, z0, x1, z1); }
+  refit(x0: number, z0: number, x1: number, z1: number) { this.finding = -1; this.nav?.restamp(this.arena, x0, z0, x1, z1); }
   /** the pavements' map (RB17) */
   walks: Walks | null = null;
   private dice(c: Cop): number { c.seed = (Math.imul(c.seed, 1664525) + 1013904223) >>> 0; return c.seed / 4294967296; }
@@ -253,13 +295,29 @@ export class Cops {
     return false;
   }
   private follow(h: CopHost, c: Cop, speed: number): boolean {
-    if (c.ri >= c.route.length) return true;
+    if (c.ri >= c.route.length) return !c.ask; // (he hasn't arrived if he is still working out the way)
     const [x, z] = c.route[c.ri];
     if (this.walk(h, c, x, z, speed)) c.ri++;
-    return c.ri >= c.route.length;
+    return c.ri >= c.route.length && !c.ask;
   }
-  private plan(c: Cop, x: number, z: number) {
-    c.route = this.grid().path(c.x, c.z, x, z) ?? [[x, z]]; c.ri = 0;
+  /** He asks the way. It is worked out in turn, a few hundred squares a step (RB30): he carries on the way he was going until it comes. */
+  private plan(c: Cop, x: number, z: number, keep = false) { c.ask = [x, z]; if (!keep) { c.route = []; c.ri = 0; } if (this.finding === c.id) this.finding = -1; }
+  /** whose way is being worked out (-1: nobody's), and who had the last turn */
+  private finding = -1; private turn = 0;
+  private findWays() {
+    let left = COPS.squares; const nav = this.grid(), N = this.list.length;
+    for (let tries = 0; tries <= N && left > 0; tries++) {
+      if (this.finding < 0 || !this.list[this.finding].ask) {
+        this.finding = -1;
+        for (let k = 1; k <= N; k++) { const c = this.list[(this.turn + k) % N]; if (c.ask && c.mode !== CopMode.Ride && c.mode !== CopMode.Down) { this.finding = this.turn = c.id; nav.begin(c.x, c.z, c.ask[0], c.ask[1], true); break; } }
+        if (this.finding < 0) return;
+      }
+      const c = this.list[this.finding], was = nav.looked, r = nav.carryOn(left);
+      left -= nav.looked - was + 60; // (and a little for the straightening-out at the end)
+      if (r === undefined) return;
+      c.route = r ?? []; c.ri = 0; c.ask = null; this.finding = -1;
+      while (c.route.length > 1 && c.ri < c.route.length - 1 && nav.clearLine(c.x, c.z, c.route[c.ri + 1][0], c.route[c.ri + 1][1])) c.ri++; // (he has walked on while it was being worked out)
+    }
   }
   /** A horn goes off: cops this near can't grab for a while, and they all know where it came from. Was one near? */
   deafen(h: CopHost, x: number, z: number, r: number, secs: number, slot: number): boolean {
@@ -298,12 +356,12 @@ export class Cops {
       h.emit({ t: "cop", cop: c.id, p: by, how: "clang" });
       return;
     }
-    c.mode = CopMode.Down; c.t = 0; c.route = []; c.moved = h.tick;
+    c.mode = CopMode.Down; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick;
     const p = h.players.get(by);
     if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.invRev++; }
     h.emit({ t: "cop", cop: c.id, p: by, how: "down" });
   }
-  private release(h: CopHost, c: Cop) { if (c.mode === CopMode.Ride) { c.target = -1; return; } c.mode = CopMode.Back; c.target = -1; c.route = []; c.t = 0; c.moved = h.tick; }
+  private release(h: CopHost, c: Cop) { if (c.mode === CopMode.Ride) { c.target = -1; return; } c.mode = CopMode.Back; c.target = -1; c.route = []; c.ask = null; c.t = 0; c.moved = h.tick; }
   /** every cop after this player stands down (they've been nicked, or they've left) */
   callOff(h: CopHost, slot: number) { for (const c of this.list) if (c.target === slot && c.mode !== CopMode.Down) this.release(h, c); else if (c.target === slot) c.target = -1; }
 
@@ -338,6 +396,7 @@ export class Cops {
         h.emit({ t: "cop", cop: best.id, p: p.slot, how: "sent" });
       }
     }
+    this.findWays();
     for (const c of this.list) {
       if (c.mode === CopMode.Ride) continue;
       c.t += SIM_DT;
@@ -362,7 +421,7 @@ export class Cops {
       }
       if (c.mode === CopMode.Back) {
         const [hx, hz] = c.beat.length ? c.beat[Math.min(c.bi, c.beat.length - 1)] : [c.homeX, c.homeZ];
-        if (!c.route.length) this.plan(c, hx, hz);
+        if (!c.route.length && !c.ask) this.plan(c, hx, hz);
         if (this.follow(h, c, COPS.jog)) { c.mode = c.car >= 0 ? CopMode.Ride : CopMode.Beat; if (c.car >= 0) this.kit(c, false); c.route = []; if (!c.beat.length) c.yaw = c.homeYaw; c.moved = h.tick; }
         continue;
       }
@@ -405,13 +464,13 @@ export class Cops {
       }
       // ---- the chase
       if (c.blind > COPS.lose) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; this.plan(c, k.x, k.z); continue; }
-      if (d <= COPS.grabRange && c.rest <= 0 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
-      if (c.riot && c.zapCd <= 0 && visible && d <= TASER.range && d >= TASER.min && p.move.knockT <= 0) { c.mode = CopMode.Aim; c.t = 0; c.ducked = false; c.route = []; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "aim" }); continue; }
+      if (d <= COPS.grabRange && c.rest <= 0 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
+      if (c.riot && c.zapCd <= 0 && visible && d <= TASER.range && d >= TASER.min && p.move.knockT <= 0) { c.mode = CopMode.Aim; c.t = 0; c.ducked = false; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "aim" }); continue; }
       if (d < 0.7) continue;
       const nav = this.grid();
-      if (nav.clearLine(c.x, c.z, p.move.x, p.move.z)) { c.route = []; this.walk(h, c, p.move.x, p.move.z, COPS.run); }
+      if (nav.clearLine(c.x, c.z, p.move.x, p.move.z)) { c.route = []; c.ask = null; this.walk(h, c, p.move.x, p.move.z, COPS.run); }
       else {
-        if (--c.repath <= 0 || c.ri >= c.route.length) { c.repath = COPS.repathEvery; this.plan(c, p.move.x, p.move.z); }
+        if (--c.repath <= 0 || (c.ri >= c.route.length && !c.ask && c.repath < COPS.repathEvery - 6)) { c.repath = COPS.repathEvery; this.plan(c, p.move.x, p.move.z, true); }
         this.follow(h, c, COPS.run);
       }
     }

@@ -492,6 +492,7 @@ export class Sim {
     this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
     this.cops = new Cops(arena, YARD.half);
     this.squad = new Squad(this.cops);
+    if (MAP === "city") this.crowd.at(0, 0, this.walker); // (RB30: everybody's day is worked out now, not in the middle of the match's first step: 120 ms)
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     const chestLoad: SimItem[] = [];
     const retail = MAP==="city" && stock;

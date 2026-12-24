@@ -73,6 +73,13 @@ export class SunShadows {
     u.uCityAt.value.w = 1 / L.city; u.uMoveAt.value.w = 1 / L.moving; u.uShadowOn.value = L.on ? 1 : 0;
     this.stale = true; this.fresh = false;
   }
+  /** (RB30) build the shadows' own shaders now, for every kind of thing that casts one, not at the first shadow */
+  shaders(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+    const all: THREE.Mesh[] = []; scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
+    const was = all.map((m) => m.material), old = r.getRenderTarget();
+    for (const [mat, to] of [[this.depth, this.city], [this.high, this.heights]] as const) { for (const m of all) m.material = mat; r.setRenderTarget(to); r.compile(scene, camera); }
+    all.forEach((m, i) => { m.material = was[i]; }); r.setRenderTarget(old);
+  }
   private fresh = false;
   /** the maps must exist on the graphics card even when nothing is drawn in them: every material looks at them (Performance, the old look) */
   ready(r: THREE.WebGLRenderer) { if (!this.fresh) { for (const t of [this.city, this.moving, this.heights]) r.initRenderTarget(t); this.fresh = true; } }

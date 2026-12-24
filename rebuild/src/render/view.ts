@@ -97,6 +97,8 @@ const RARE_FADE: [number, number] = [11, 24];
 const RARE_RGB = RARITY.map((r) => { const c = new THREE.Color(r.colour); return [c.r, c.g, c.b]; });
 /** (RB22.1) beyond BEAN_FAR metres a bean wears its low-detail mesh; it gets the full one back inside BEAN_NEAR */
 const BEAN_FAR = 24, BEAN_NEAR = 21, /** (RB28) and from here on, no outline */ BEAN_SPECK = 60;
+/** a one-dot picture */
+const blank = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; };
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   claw?: ReturnType<typeof buildClaw>;
@@ -681,6 +683,7 @@ export class View {
     let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
     for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); await pause(); } }
     for (const o of outfits) for (const far of [false, true]) { beanGeometry(o, 0, far); await pause(); }
+    await this.shaders();
     const all: THREE.Mesh[] = []; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
     for (let i = 0; i < all.length; i += 6) { // (six at a time: drawn once, into a picture nobody sees, which is what sends them over)
       const some = all.slice(i, i + 6).filter((m) => m.parent), was = some.map((m) => [m.visible, m.frustumCulled] as const); if (!some.length) continue;
@@ -691,6 +694,24 @@ export class View {
       this.scene.background = bg; this.scene.matrixWorldAutoUpdate = auto; await pause();
     }
     tiny.dispose(); this.warmed = true;
+  }
+  /**
+   * (RB30) THE SHADERS, for the SCREEN. three.js makes a different shader for the screen than for a picture nobody sees (the colours are
+   * written differently), so the warming above got a set ready that the game never used: twenty were built in a match's first frame, which was
+   * a half-second freeze on a real PC. Here every one the game draws with is asked for by name, built by the graphics driver in the
+   * background, and waited for behind the menu. `shaderMs`: how long that took.
+   */
+  shaderMs = 0;
+  private async shaders() {
+    const t0 = performance.now(), demo = new THREE.Group(), white = new THREE.MeshBasicMaterial({ map: blank() }), bean = new Bean(beanGeometry("bandit"), this.look.material("#ffffff"));
+    // (things that only turn up later: a person, a painted board, a shop's inside)
+    demo.add(bean.mesh, new THREE.Mesh(new THREE.PlaneGeometry(1, 1), white), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.look.material()));
+    demo.visible = false; this.scene.add(demo);
+    this.renderer.setRenderTarget(null); this.renderer.compile(this.scene, this.camera);
+    if (this.sunlit) this.sun.shaders(this.renderer, this.scene, this.camera);
+    this.stream.shaders(this.renderer);
+    for (let k = 0; k < 1500 && !(this.renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()); k++) await new Promise<void>((r) => setTimeout(r, 10));
+    this.scene.remove(demo); this.shaderMs = performance.now() - t0;
   }
   private readonly cast: THREE.Object3D[] = [];
   /** (RB29.2) which pieces of the streets, roofs and painted fronts are in this picture */

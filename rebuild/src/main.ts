@@ -57,11 +57,13 @@ import "./ui.css";
 import { installSignals } from "./render/signals.js";
 import { cityMap } from "./citymap.js";
 import { depositHint, haul, homeGuide } from "./haul.js";
+import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { benchmark,seed } from './benchmark.js'
 import { route } from './route.js'
 const q = new URLSearchParams(location.search);
 const testing=q.get('benchmark')==='1'
+const stutter = new Stutter(), npcTime = { physics: 0, npc: 0 };
 let bench:ReturnType<typeof benchmark>|undefined, runRoute:ReturnType<typeof route>|undefined
 let movedIntoSlide=false
 let stopHost:(()=>void)|undefined
@@ -213,7 +215,9 @@ function startHosting(online: boolean): Promise<void> {
       }
     }
     if (practice && drillTick < loadout.length * 10) setUpDrill();
-    h.tick(); for (const b of bots) botStep(b); if(bench){bench.timings.host+=performance.now()-t0;bench.timings.ticks++} hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
+    npcTime.npc = npcTime.physics = 0; if (!bench) h.sim.profile = npcTime;
+    h.tick(); for (const b of bots) botStep(b); { const d = performance.now() - t0, g = stutter.bag; g.host += d; g.steps++; if (d > g.hostWorst) g.hostWorst = d; g.npc += bench ? 0 : npcTime.npc; }
+    if(bench){bench.timings.host+=performance.now()-t0;bench.timings.ticks++} hostTickMs += (performance.now() - t0 - hostTickMs) * 0.05; };
   hostTick = tick;
   if (!MANUAL) stopHost=backgroundTimer(1000 / 60, () => {
     const now = performance.now();
@@ -401,6 +405,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "F3" || e.code === "F4" || e.code === "Tab") e.preventDefault();
   if (e.code === "F4" && !e.repeat && !e.altKey) { updateSettings({ sunlight: !settings.sunlight }); toast(settings.sunlight ? "NEW LIGHTING" : "OLD LIGHTING", "#ffcf3a"); return; }
   if (e.repeat) return;
+  if (e.code === "F8") { e.preventDefault(); void copyStutters(); return; }
   if (e.code === "F3") { overlay = !overlay; updateSettings({ showFps: overlay }); return; }
   if(operating() && !paused){
     if(e.code==="Escape"||e.code==="KeyE"){releaseClaw();return}
@@ -1375,7 +1380,28 @@ const menuExtras: DrawPlayer[] = [];
 let spectate: number[] | null = null; // tests and clips: watch from a fixed camera instead of your own eyes
 const drawMap = cityMap();
 const updateSignals = MAP === "city" ? installSignals(view.scene) : undefined;
+/** (RB30) what every frame cost, and why the slow ones were slow (src/stutter.ts); F8 or the pause menu copies it */
+const made = { shaders: 0, meshes: 0, pictures: 0, shadow: 0 };
+function whereNow() {
+  const s = session, m = s?.me, tick = s?.latest?.tick ?? 0;
+  if (!s || !m) return { tick, x: 0, z: 0, doing: mode === "menu" ? "in the menu" : mode };
+  const at = PLACED.find((p) => { const [u, v] = toPlan(p, m.x, m.z); return u > -1 && v > -1 && u < p.plan.W + 1 && v < p.plan.D + 1; });
+  const doing = [bench && !bench.done ? "benchmark" : timeOfDay(tick).phase, at ? "in " + at.plan.name : Math.hypot(m.x, m.z) < 26 ? "in the square" : "outside", m.slideT > 0 ? "sliding" : m.knockT > 0 ? "knocked down" : Math.hypot(m.vx, m.vz) > PLAYER.walkSpeed + 0.4 ? "sprinting" : "", s.inv.push ? "pushing or driving" : "", s.inv.heat ? "wanted" : "", box.open ? "inventory open" : "", paused ? "paused" : "", view.stream.frameMs > 0.3 ? "a shop loading" : ""];
+  return { tick, x: m.x, z: m.z, doing: doing.filter(Boolean).join(", ") };
+}
+function stutterReport(): string {
+  const p = view.perf(), s = session, gl = view.renderer.getContext(), dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  return stutter.report({ version: `${release.version} / ${release.title}`, "graphics card": dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "not told", screen: `${innerWidth} x ${innerHeight}, drawn at ${gl.drawingBufferWidth} x ${gl.drawingBufferHeight}`,
+    settings: { graphics: ["Performance", "Balanced", "High"][settings.graphics], fov: settings.fov, light: settings.sunlight }, match: `${mode}, ${host ? "hosting" : "joined"}, ${s?.roster.length ?? 0} players`, now: `${p.draws} draws, ${p.triangles} triangles, heap ${p.heapMB.toFixed(0)} MB, card ${(p.held.buffers + p.held.pictures + p.held.surfaces).toFixed(0)} MB, ${p.insides} shops loaded, ${p.programs} shaders`,
+    "getting ready": `shaders ${view.shaderMs.toFixed(0)} ms, city ${p.buildMs.toFixed(0)} ms`, network: s ? { roundTripMs: Math.round(s.stats.rttMs), corrections: s.stats.corrections, furthestMetres: +s.stats.maxCorrection.toFixed(2) } : "none" });
+}
+async function copyStutters() {
+  const text = stutterReport();
+  try { await navigator.clipboard.writeText(text); toast("Stutter report copied. Paste it to whoever is fixing the game.", "#8fe07a"); }
+  catch { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "bfb-stutters.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Stutter report saved as a file.", "#8fe07a"); }
+}
 function frame(now: number) {
+  stutter.frame(now, whereNow);
   const benchStart=bench?performance.now():0
   if(bench){
     if(bench.done)return
@@ -1394,7 +1420,7 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (paused && mode === "solo") return;
-  const t0 = performance.now();
+  const t0 = performance.now(); let tDraw = t0;
   if (mode === "shot") { showcase(dt); jsMs += (performance.now() - t0 - jsMs) * 0.1; hud(now); return; }
   const s = session;
   let eye: Eye | null = null;
@@ -1710,7 +1736,7 @@ function frame(now: number) {
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   checkClearance(eye);
   if (!$("haul").classList.contains("hidden")) $("bearing").style.transform = "rotate(" + (homeBearing-yaw) + "rad)";
-  bench?.beginDraw()
+  bench?.beginDraw(); tDraw = performance.now();
   if(operating()&&eye&&session){
     const panel=session.spotAt.find(s=>s.what==="claw");
     if(panel){eye.x=panel.x;eye.z=panel.z-3.96;eye.y=panel.y+2.4;eye.pitch=pitch;eye.yaw=yaw}
@@ -1718,8 +1744,12 @@ function frame(now: number) {
   view.claw?.frame(session?.latest?.tick??0,view.camera,crane,session?.slot??-1,view.shopSeen("bearly"));
   view.frame(dt, eye, players, items, settings.pratfall, extras);
   bench?.after(benchStart)
-  jsMs += (performance.now() - t0 - jsMs) * 0.1;
+  const tDone = performance.now();
+  jsMs += (tDone - t0 - jsMs) * 0.1;
   hud(now);
+  { const g = stutter.bag, info = view.renderer.info, n = info.programs?.length ?? 0, sh = view.sun.cost.cityTimes; g.game = tDraw - t0; g.draw = tDone - tDraw; g.stream = view.stream.frameMs; g.ui = performance.now() - tDone;
+    g.shaders = Math.max(0, n - made.shaders); g.meshes = Math.max(0, info.memory.geometries - made.meshes); g.pictures = Math.max(0, info.memory.textures - made.pictures); g.shadow = sh - made.shadow;
+    made.shaders = n; made.meshes = info.memory.geometries; made.pictures = info.memory.textures; made.shadow = sh; }
 }
 
 // ------------------------------------------------------------------------------------------------ the showcase
@@ -1770,7 +1800,7 @@ function showcase(dt: number) {
 // ------------------------------------------------------------------------------------------------ boot
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
 function begin(m: typeof mode) {
-  mode = m;
+  mode = m; stutter.reset();
   show("title", false); show("loading", false);
   stopMusic();
   // (A3) the menu's scene is put away: its actors, its props, its sky and its sounds
@@ -1839,6 +1869,7 @@ function wireUi() {
     void navigator.clipboard?.writeText(link).then(() => { sfx.copied(); toast("Invite link copied. Send it to a friend!"); }, () => toast(`Room code: ${roomCode}`));
   };
   $("btn-copy").onclick = $("btn-pause-copy").onclick = copy;
+  $("btn-stutters").onclick = () => void copyStutters();
   whenAudioUnlocked(() => show("sound-hint", false));
   view.cameraBlocked = (x,y,z,tx,ty,tz) => sightBlocked(arena,tx,ty,tz,x,y,z,true);
   $("build").textContent = "build " + release.version;
@@ -1940,7 +1971,7 @@ if(testing){
     stopHost?.();stopMusic();stopAllSfx();cityWash(false);trafficMotor(0,0,0,0,false)
     hostTick=null;host=null;session=null;bots.length=0;runRoute=undefined
     drive=null;spectate=null;mode='menu';show('hud',false)
-  },isAudioUnlocked)
+  },isAudioUnlocked,warming,()=>({longestRun:stutter.summary()?.streak??0,worst:stutter.worst.slice(0,20)}))
 }else if (SHOT) {
   begin("shot");
   if (q.get("label") !== "0") { $("label").style.display = "block"; $("label").innerHTML = `${q.get("title") ?? "BOX FORT BANDITZ"}${settings.night ? " (night)" : " (day)"} <small>Working in-engine render of the prototype (not a concept image). The original look: beans, thick outlines, flat colour. Shop dressing is built in code from the measured plans; the loot and the box forts are the asset workshop&#39;s models.</small>`; }
@@ -1985,7 +2016,9 @@ if (TEST || SHOT) {
     light: () => ({ on: view.sunlit, hour: view.hourNow.hour, night: view.hourNow.night, city: { ...view.sun.cost } }),
     hour: (h: number | null) => { HOUR = h; if (skyLab && h !== null) skyLab.hour = h; },
     lab: () => (skyLab ? { hour: skyLab.hour, mouse: labMouse } : null),
-    warmed: () => view.warmed,
+    warmed: () => view.warmed, stutters: () => ({ text: stutterReport(), summary: stutter.summary(), worst: stutter.worst, recent: stutter.recent }),
+    /** (RB30) what has been built so far: every shader (its name and what kind of thing it is for), and how many meshes and pictures */
+    made: () => ({ programs: (view.renderer.info.programs ?? []).map((p) => `${(p as unknown as { id: number }).id} ${p.name} ${p.cacheKey.slice(-230).replace(/\s+/g, " ")}`), geometries: view.renderer.info.memory.geometries, textures: view.renderer.info.memory.textures }),
     /** (RB27.1) the shops' insides: what is loaded, what has come and gone, and the memory of each kind */
     stream: () => ({ zones: view.stream.zones.map((z) => ({ key: z.of.key, room: PLACED[z.of.room].plan.id, state: z.state, triangles: z.triangles, bytes: z.bytes, parts: z.of.parts, x: z.of.x, z: z.of.z, r: z.of.r })), log: [...view.stream.log], frameMs: view.stream.frameMs }),
     /** one frame of streaming for an eye at this spot, without drawing the city (a test can run miles of it) */

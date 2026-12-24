@@ -41,6 +41,11 @@ export class Streamer {
     this.zones = insides.map((of) => ({ of, state: "out", job: null, meshes: [], sent: 0, triangles: 0, bytes: 0, ms: 0, worst: 0, frames: 0, since: 0, jump: false }));
     this.sendScene.matrixWorldAutoUpdate = false;
   }
+  /** (RB30) build the one shader it sends things with now, not when the first shop is walked up to */
+  shaders(r: THREE.WebGLRenderer) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.plain), old = r.getRenderTarget();
+    m.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(16), 4)); this.sendScene.add(m); r.setRenderTarget(this.tiny); r.compile(this.sendScene, this.sendCam); r.setRenderTarget(old); this.sendScene.remove(m); m.geometry.dispose();
+  }
   get loaded() { return this.zones.filter((z) => z.state === "in").length; }
   get bytes() { return this.zones.reduce((n, z) => n + z.bytes, 0); }
   /** how far (m) someone at this spot is from being able to see this inside (0 or less = they can) */
