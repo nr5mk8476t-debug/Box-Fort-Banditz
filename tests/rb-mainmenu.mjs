@@ -23,6 +23,8 @@ const fresh = async (opts = {}, extra = "") => {
 const shown = (page, id) => page.evaluate((id) => !document.getElementById(id).classList.contains("hidden"), id);
 const ms = (page) => page.evaluate(() => window.__rb.musicState());
 
+const PART = process.env.PART; // (signs: the signs, solo and the music; rooms: the rest; both when not given. Run them side by side.)
+if (PART !== "rooms") {
 // ------------------------------------------------------------------ the signs, the cards, the keyboard
 let page = await fresh();
 check("the title is up with its seven signs", (await shown(page, "title")) && (await page.locator("#main-menu .sign").count()) === 7);
@@ -59,8 +61,8 @@ for (const [sign, card] of [["m-play", "card-play"], ["m-custom", "card-custom"]
 }
 await page.click("#card-credits [data-close]");
 check("a card's cross shuts it", (await page.locator(".mcard:not(.hidden)").count()) === 0);
-await page.click("#mm-note"); await page.waitForTimeout(200);
-check("the taped note opens WHAT'S NEW", await shown(page, "card-new"));
+await page.click("#m-new"); await page.waitForTimeout(200); // (the taped note itself has gone to the TEST YARD since RB25)
+check("the sign opens WHAT'S NEW", await shown(page, "card-new"));
 await page.click("#btn-settings"); await page.waitForTimeout(150);
 check("SETTINGS opens (and shuts the card)", (await shown(page, "settings")) && !(await shown(page, "card-new")));
 await page.screenshot({ path: join(OUT, "ui-6-settings.png") });
@@ -93,10 +95,14 @@ check("a hidden tab stops the sound; coming back starts it", hid.ctx === "suspen
 const solo = async (p) => {
   await p.click("#m-play"); await p.fill("#name", "Blake"); await p.click("#solo");
   await p.waitForFunction(() => window.__rb.status() === "live", null, { timeout: 60000 });
+  // ("live" comes before the loading curtain lifts: on a slow machine that can be seconds. It must lift, and the time is printed.)
+  const t = Date.now(), covered = await p.evaluate(() => !document.getElementById("loading").classList.contains("hidden") || document.getElementById("title").classList.contains("hidden"));
+  await p.waitForFunction(() => document.getElementById("title").classList.contains("hidden"), null, { timeout: 30000 });
+  console.log(`  (the curtain lifted ${Date.now() - t} ms after the match was live${covered ? "" : "; the menu could still be seen meanwhile"})`);
 };
 for (let i = 0; i < 3; i++) {
   await solo(page);
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => !window.__rb.musicState().on, null, { timeout: 8000 }).catch(() => {}); // (it fades out)
   const st = await page.evaluate(() => ({ menu: window.__rb.menu.state(), title: !document.getElementById("title").classList.contains("hidden"), hud: !document.getElementById("hud").classList.contains("hidden"), music: window.__rb.musicState(), meshes: window.__rb.meshes?.().filter((m) => /cardboard boxes/.test(m.name) && m.visible).length ?? 0 }));
   check(`solo ${i + 1}: in the match, the menu and its scene are gone`, !st.title && st.hud && st.menu === null && st.meshes === 0);
   check(`solo ${i + 1}: the music has stopped`, !st.music.wanted && !st.music.on);
@@ -109,7 +115,8 @@ for (let i = 0; i < 3; i++) {
   check(`back at the menu ${i + 1}: the tune is on again, once (${r2.toFixed(2)} steps a second)`, back.on && r2 > 5 && r2 < 9);
 }
 await page.context().close();
-
+if (PART === "signs") { check("no errors on any page", errors.length === 0); await browser.close(); console.log(ok ? "MAIN MENU (signs): ALL OK" : "MAIN MENU (signs): FAILED"); process.exit(ok ? 0 : 1); }
+}
 // ------------------------------------------------------------------ a room made from the menu, and joined from another
 const host = await fresh(), guest = await fresh();
 await host.click("#m-play"); await host.fill("#name", "Hosty"); await host.click("#host");
@@ -154,7 +161,10 @@ await calm.click("#m-play");
 check("reduced motion: the menu still works", await shown(calm, "card-play"));
 await calm.context().close();
 const moving = await fresh();
-const d0 = (await moving.evaluate(() => window.__rb.menu.state())).cam; await moving.waitForTimeout(1500);
+// (reduced motion has been the default since RB23.4: this is someone who has switched it off)
+await moving.evaluate(() => { const k = "bfb.rb.settings.v1", s = JSON.parse(localStorage.getItem(k) ?? "{}"); localStorage.setItem(k, JSON.stringify({ ...s, reducedMotion: false, cameraRevision: 2 })); });
+await moving.reload(); await moving.waitForFunction(() => window.__rb?.menu?.state(), null, { timeout: 120000 });
+const dt0 = await moving.evaluate(() => window.__rb.menu.state()), d0 = dt0.cam; await moving.waitForFunction((t) => window.__rb.menu.state().shotT > t + 1.5, dt0.shotT, { timeout: 60000 }); // (a second and a half on the scene's own clock)
 const d1 = (await moving.evaluate(() => window.__rb.menu.state())).cam;
 check("otherwise the camera drifts, slowly", Math.hypot(d1[0] - d0[0], d1[2] - d0[2]) > 0.01 && Math.hypot(d1[0] - d0[0], d1[2] - d0[2]) < 2);
 await moving.context().close();

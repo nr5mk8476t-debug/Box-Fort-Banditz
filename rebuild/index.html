@@ -114,9 +114,12 @@ history.replaceState(null,"",launch);
       <label class="field"><span>Your bandit name</span><input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" /></label>
       <button id="host" class="mbtn mbtn-go">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
       <button id="solo" class="mbtn">PLAY SOLO<small>the whole city to yourself</small></button>
-      <button id="stress-test" class="mbtn" onclick="location.assign('?map=city&amp;benchmark=1')">PERFORMANCE TEST<small>Developer tools · 2 minutes · local only</small></button>
-      <button id="skylab-go" class="mbtn">SKY LAB<small>slide the sun from sunrise to duck moon</small></button>
-      <button id="spar" class="mbtn">YARD SALE!<small>practice a three-hit KO on Dummy Dave</small></button>
+      <div class="play-extras">
+        <button id="spar" class="mbtn" title="Practise a three-hit knockout on Dummy Dave">SPARRING</button>
+        <button id="skylab-go" class="mbtn" title="Slide the sun from sunrise to duck moon">SKY LAB</button>
+        <button id="stress-test" class="mbtn" title="Two minutes, on your own computer only: it measures how the game runs" onclick="location.assign('?map=city&amp;benchmark=1')">SPEED TEST</button>
+      </div>
+      <p class="small">Sparring practice, the sky, and a two-minute test of how the game runs on this computer.</p>
       <button class="mclose" data-close aria-label="Close">&times;</button>
     </div>
     <div id="card-join" class="mcard hidden" role="dialog" aria-label="Join game">

@@ -35,6 +35,8 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | RB28.1 | Stabilising the square (parked on its own local branch) | waiting on two answers from Blake |
 | **RB29** | The architecture of Trashington (`RB29-architecture.md`) | approved and city-wide on its own branch; next: the four real shops' outsides |
 | **RB29.2** | Room made, and a packed trial city (`RB29.2-will-it-fit.md`) | done; wants a report from Blake's PC |
+| **RB30** | THE FILTHY RICH UPDATE: the first way to win, the Wealth forts, a new interface, stutters (`RB30-filthy-rich.md`; it also does RB24.3's awards and RB23.3's costs) | done on its own branch; wants a match with friends |
+| next | The second pathway (Builder, Mayor or Collector): Blake's pick | after his playtest |
 | later | The mayoral campaign and the win | then |
 | RB28 | More city and businesses | last |
 

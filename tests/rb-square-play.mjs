@@ -12,22 +12,22 @@ const key = async (k) => { await page.keyboard.press(k); await adv(14); }, promp
 const AT = { sell: [0, 9.4, P], scrap: [9.4, 0, -P / 2], build: [0, -9.4, 0], gear: [-9.4, 0, P / 2] };
 if (PART === "all" || PART === "stash") {
   await open("rounds=0&hour=10"); const slot = await ev(() => window.__rb.slot());
-  await stand(...AT.sell); check("nothing to sell: Penny says so", /SELL MERCHANDISE/.test(await prompt()) && /nothing in your stash/.test(await prompt()));
-  await ev((s) => window.__rb.stashGive(s, 6), slot); await adv(20); const had = (await inv()).bank.length; check("the prompt counts your stash", new RegExp(`${had} things`).test(await prompt()), await prompt());
-  await key("e"); check("E opens PENNY PINCHER's till", /Penny Pincher/.test(await page.locator("#lootbox").textContent())); await shot("play-1-sell");
-  await page.locator("#lootbox .tick").first().click(); await adv(4); const sell = page.locator('#lootbox [data-do="trade"]'); await sell.click(); await page.waitForTimeout(400); await adv(4); if (await sell.count() && /Confirm/.test(await sell.textContent())) await sell.click(); await adv(20);
+  await stand(...AT.sell); check("nothing to sell: Penny says so", /SELL TO PENNY/.test(await prompt()) && /stash is empty/.test(await prompt()));
+  await ev((s) => window.__rb.stashGive(s, 6), slot); await adv(20); const had = (await inv()).bank.length; check("the prompt says what your stash is worth", had > 0 && /\$[\d,]+ in your stash/.test(await prompt()), await prompt());
+  await key("e"); check("E opens PENNY PINCHER's till", /penny pincher/i.test(await page.locator("#lootbox").textContent())); await shot("play-1-sell");
+  await page.locator("#lootbox .tick").first().click(); await adv(4); const sell = page.locator('#lootbox [data-do="trade"]'); await sell.click(); await page.waitForTimeout(400); await adv(4); if (await sell.count() && /really/i.test(await sell.textContent())) await sell.click(); await adv(20);
   const a = await inv(); check("sold: cash up, stash down", a.cash > 0 && a.bank.length < had, `$${a.cash}, ${a.bank.length} left`); await key("Tab");
-  await stand(0, 9.4, 0); check("back to the counter: no till", !/SELL MERCHANDISE/.test(await prompt()));
-  await stand(...AT.scrap); check("STEVE's prompt: SCRAP & CRAFT, and the sling", /SCRAP & CRAFT/.test(await prompt()) && /PADDED SLING/.test(await prompt()), await prompt());
-  await key("e"); check("E opens SCRAPPY STEVE's", /Scrappy Steve/.test(await page.locator("#lootbox").textContent())); await page.locator("#lootbox .tick").first().click(); await adv(4); const cut = page.locator('#lootbox [data-do="trade"]'); await cut.click(); await page.waitForTimeout(400); await adv(4); if (await cut.count() && /Confirm/.test(await cut.textContent())) await cut.click(); await adv(30); await shot("play-2-scrap");
+  await stand(0, 9.4, 0); check("back to the counter: no till", !/SELL TO PENNY/.test(await prompt()));
+  await stand(...AT.scrap); check("STEVE's prompt: SCRAP WITH STEVE, and the sling", /SCRAP WITH STEVE/.test(await prompt()) && /PADDED SLING/.test(await prompt()), await prompt());
+  await key("e"); check("E opens SCRAPPY STEVE's", /scrappy steve/i.test(await page.locator("#lootbox").textContent())); await page.locator("#lootbox .tick").first().click(); await adv(4); const cut = page.locator('#lootbox [data-do="trade"]'); await cut.click(); await page.waitForTimeout(400); await adv(4); if (await cut.count() && /really/i.test(await cut.textContent())) await cut.click(); await adv(30); await shot("play-2-scrap");
   const c = await inv(); check("scrapped: parts up, cash the same", Object.values(c.mats).some((n) => n > 0) && c.cash === a.cash, JSON.stringify(c.mats)); await key("Tab"); await adv(20); await shot("play-3-shredder");
 }
 if (PART === "all" || PART === "shops") {
-  await open("rounds=0&hour=10"); const slot = await ev(() => window.__rb.slot()); await ev((s) => window.__rb.cash(s, 5000), slot); await adv(12);
-  await stand(...AT.build); check("DAVE's prompt: UPGRADE FORT and the price", /UPGRADE FORT/.test(await prompt()) && /next:/.test(await prompt()), await prompt());
+  await open("rounds=0&hour=10"); const slot = await ev(() => window.__rb.slot()); await ev((s) => { window.__rb.cash(s, 5000); window.__rb.mats(s, { wood: 9 }); }, slot); await adv(12);
+  await stand(...AT.build); check("DAVE's prompt: BUILD WITH DAVE and the price", /BUILD WITH DAVE/.test(await prompt()) && /next:/.test(await prompt()), await prompt());
   await key("e"); await shot("play-4-build"); const cash0 = (await inv()).cash; await key("1"); await key("1"); const cash1 = (await inv()).cash; check("paid Dave once, for two presses", cash1 < cash0, `$${cash0 - cash1}`);
   await adv(200); const lv = await ev(() => window.__rb.fortLv()); check("the fort went up one level", (Array.isArray(lv) ? lv[slot] : lv) === 2, JSON.stringify(lv)); check("one bill only", (await inv()).cash === cash1);
-  await key("e"); await stand(...AT.gear); check("BARRY's prompt: PURCHASE GEAR", /PURCHASE GEAR/.test(await prompt()), await prompt()); await key("e"); await shot("play-5-gear"); await key("1"); check("bought a bag from Barry", (await inv()).gear !== 0);
+  await stand(...AT.gear); check("BARRY's prompt: GEAR FROM BARRY", /GEAR FROM BARRY/.test(await prompt()), await prompt()); await key("e"); await shot("play-5-gear"); await key("1"); check("bought a bag from Barry", (await inv()).gear !== 0);
   { const n = await ev(() => window.__rb.trolleys?.()?.filter?.((t) => t.state > 0).length ?? 0); await key("8"); await adv(20); const t = await ev(() => window.__rb.trolleys()); check("and a trolley", (Array.isArray(t) ? t : []).filter((t) => t.state > 0).length > n); }
   { const s0 = await ev(() => window.__rb.me()); await page.mouse.click(640, 360); await adv(8); check("a click in the shop isn't a punch", !(await ev(() => window.__rb.events?.()?.some?.((e) => e.t === "punch") ?? false)) && Math.abs((await ev(() => window.__rb.me())).x - s0.x) < 0.2); }
   await stand(0, 0 - 20, 0); check("walk away: the card shuts", (await page.locator("#shop").getAttribute("class")).includes("hidden"));

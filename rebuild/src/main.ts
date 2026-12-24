@@ -257,7 +257,7 @@ function attach(link: Link, token?: string) {
     else if (st === "full") ended = "That yard is full (4 bandits).";
     else if (st === "closed" && mode === "join" && session === s && !ended) void reconnect(s.token);
   };
-  s.onRematch = () => { if (session !== s) return; freshMatch(); attach(link, s.token); }; // (RB30: the same room, the same link, a new match)
+  s.onRematch = () => { if (session !== s) return; freshMatch(); attach(link, s.token); if (!TEST && !locked()) { grabMouse(); toast("ANOTHER ROUND! Click to play.", "#ffcf3a", "moneybag"); } }; // (RB30: the same room, the same link, a new match)
 }
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
@@ -475,7 +475,7 @@ addEventListener("keydown", (e) => {
     else if (!chargeBy) session.act("pocket",slot);
     return;
   }
-  if (SQUARE && e.code === "KeyL" && host && new URLSearchParams(location.search).has("fort")) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
+  if (SQUARE && e.code === "KeyL" && host && !roomCode && new URLSearchParams(location.search).has("fort")) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
   if (skyLab && e.code === "KeyT") { freeLabMouse(!labMouse); return; }
   if (skyLab && e.code === "KeyY") { skyLab.toggle(); return; }
   keys.add(e.code);
@@ -1066,6 +1066,7 @@ function partyFrame() {
   const w = players.find((x) => x.slot === p.slot) ?? (players.push({ slot: p.slot, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true }), players[players.length - 1]);
   w.x = y.x; w.z = y.z; w.y = sc.hop; w.yaw = a + sc.spin; w.speed = 0; w.held = 0; w.pitch = 0; w.flags = G0 | (sc.crouch ? FLAG.crouching : 0) | (sc.down ? FLAG.knocked : 0);
   for (const o of players) if (o !== w && Math.hypot(o.x - y.x, o.z - y.z) < 3.2) o.y = -30; // (nobody stands in the shot)
+  if (k < 0.2) for (const o of players) if (Math.hypot(o.x - p.from[0], o.z - p.from[2]) < 1.6) o.y = -30; // (it starts at your eyes: not from inside your own head)
   view.partyAt({ sc, t, x: y.x, y: sc.hop, z: y.z, yaw: w.yaw, slot: p.slot });
   if (t > PARTY.glasses) once("glasses", () => { sfx.impact("plastic", 7); view.burst(y.x, 1.6, y.z, 5, 0x8fd0ff, 0.7); }); if (t > PARTY.crown) once("crown", () => { sfx.lootChime(4); view.burst(y.x, 1.9, y.z, 12, 0xffd438, 1.1); });
   if (sc.rain && t > p.rain && t < PARTY.bag) { p.rain = t + 0.75; sfx.cash(); }
@@ -1430,7 +1431,7 @@ function stutterReport(): string {
   const p = view.perf(), s = session, gl = view.renderer.getContext(), dbg = gl.getExtension("WEBGL_debug_renderer_info");
   return stutter.report({ version: `${release.version} / ${release.title}`, "graphics card": dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : "not told", screen: `${innerWidth} x ${innerHeight}, drawn at ${gl.drawingBufferWidth} x ${gl.drawingBufferHeight}`,
     settings: { graphics: ["Performance", "Balanced", "High"][settings.graphics], fov: settings.fov, light: settings.sunlight }, match: `${mode}, ${host ? "hosting" : "joined"}, ${s?.roster.length ?? 0} players`, now: `${p.draws} draws, ${p.triangles} triangles, heap ${p.heapMB.toFixed(0)} MB, card ${(p.held.buffers + p.held.pictures + p.held.surfaces).toFixed(0)} MB, ${p.insides} shops loaded, ${p.programs} shaders`,
-    "getting ready": `shaders ${view.shaderMs.toFixed(0)} ms, city ${p.buildMs.toFixed(0)} ms`, network: s ? { roundTripMs: Math.round(s.stats.rttMs), corrections: s.stats.corrections, furthestMetres: +s.stats.maxCorrection.toFixed(2) } : "none" });
+    "getting ready": `city ${p.buildMs.toFixed(0)} ms, ${Object.entries(view.readyMs).map(([k, v]) => `${k} ${v}`).join(", ")} ms`, network: s ? { roundTripMs: Math.round(s.stats.rttMs), corrections: s.stats.corrections, furthestMetres: +s.stats.maxCorrection.toFixed(2) } : "none" });
 }
 async function copyStutters() {
   const text = stutterReport();
@@ -1457,6 +1458,7 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (paused && mode === "solo") return;
+  if (menuScene && view.hurry && !view.warmed) return; // (RB30: PLAY is pressed and the loading card is up: the last picture of the city stays, and getting ready has the machine to itself)
   const t0 = performance.now(); let tDraw = t0;
   if (mode === "shot") { showcase(dt); jsMs += (performance.now() - t0 - jsMs) * 0.1; hud(now); return; }
   const s = session;
@@ -1602,12 +1604,12 @@ function frame(now: number) {
       const panel=document.createElement("div");
       panel.id="fort-tour";
       const labs = [
-        ["Pizza rat penthouse","Open plot"],
-        ["Beach bum bungalow","Open plot"],
-        ["Pigeon patrol","Walk-in lodge"],
-        ["Heavy metal muncher","Walk-in factory"],
-        ["Quackingham Palace","Walk-in castle"],
-        ["Mayor of the cardboard jungle","Walk-in city hall"]
+        ["Open plot", "Everybody starts here"],
+        ["Open plot", "Opens the way to WEALTH"],
+        ["Walk in", "Penny pays 5% more"],
+        ["Walk in", "Penny pays 10% more"],
+        ["Walk in", "Penny pays 15% more. You can win"],
+        ["Walk in", "Penny pays 20% more, 25% extra on EPIC and LEGENDARY"]
       ];
       panel.innerHTML='<header><a href="?map=city">Menu</a><button id="sun">Night</button><button id="angle">Side view</button></header><section><small></small><strong></strong><nav>'+labs.map((_,i)=>'<button aria-label="Level '+(i+1)+'">'+(i+1)+'</button>').join('')+'<button>Explore</button></nav></section>';
       document.body.appendChild(panel);
@@ -1631,7 +1633,7 @@ function frame(now: number) {
         yaw=frame.yaw+Math.PI; pitch=.08; yawSet=true;
         if(sim.fortLv[slot]!==n) sim.setFort(slot,n);
         overview();
-        panel.querySelector("small")!.textContent="LV "+n+"  /  "+labs[n-1][1]+"  /  "+labs[n-1][0];
+        panel.querySelector("small")!.textContent="LEVEL "+n+"  /  "+(n>1?money(FORT.cost[n-1])+"  /  ":"")+labs[n-1][1];
         panel.querySelector("strong")!.textContent=FORT_NAMES[n];
         buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===n-1)));
         buttons[6].textContent=n<3?"Explore":"Walk in";
@@ -1658,7 +1660,8 @@ function frame(now: number) {
       },true);
       show(1);
     }
-    if (fortWant && host && host.sim.players.size) { const w = fortWant; fortWant = 0; YARD.forts.forEach((_f, slot) => host!.sim.setFort(slot, w === 9 ? [2, 4, 5, 6][slot] : w)); }
+    if (fortWant && host && host.sim.players.size && !roomCode) { // (a developer's look at the forts: never in a room with friends)
+      const w = fortWant; fortWant = 0; YARD.forts.forEach((_f, slot) => host!.sim.setFort(slot, w === 9 ? [2, 4, 5, 6][slot] : w)); }
   }
   if (session && wantedAt) { // the MOST WANTED board in the police station's reception
     const rows = session.roster.map((r) => ({ name: r.name, n: session!.wanted[r.slot] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);

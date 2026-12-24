@@ -354,8 +354,9 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 #skylab .sl-help { margin: 5px 0 0; font-size: 12.5px; }
 #skylab kbd { padding: 0 5px; font: 900 12px "Nunito", sans-serif; color: #fff; background: #1b1420; border-radius: 4px; }
 
-/* (RB26.2: five things to play now: a little closer together, so the card fits a small screen) */
-#card-play .mbtn { padding-top: calc(var(--u) * .34); padding-bottom: calc(var(--u) * .34); margin-top: calc(var(--u) * .5); }
+/* (RB30: two ways to play, and the three extras in one small row under them: five big buttons ran off a 720-line screen) */
+.play-extras { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * .5); margin-top: calc(var(--u) * .6); }
+.play-extras .mbtn { padding: calc(var(--u) * .5) calc(var(--u) * .3); font-size: calc(var(--u) * .82); text-align: center; }
 
 /* (RB28) Central Square: a merchant's speech bubble, and TNN's small banner */
 .speech { position: fixed; left: 0; top: 0; z-index: 9; max-width: 270px; padding: 7px 13px 8px; background: #fff7dc; color: #211923; border: 3px solid #211923; border-radius: 14px; box-shadow: 0 5px 0 -1px var(--who, #211923), 0 8px 0 #211923; font-weight: 900; font-size: 16px; line-height: 1.15; text-align: center; pointer-events: none; }

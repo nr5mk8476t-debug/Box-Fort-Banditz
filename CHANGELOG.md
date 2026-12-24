@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB30: THE FILTHY RICH UPDATE (2026-12-24; branch `claude/rb30-filthy-rich`, not `main`)
+- **A way to win:** fort level 5 and $25,000 in cash wins at once. Ten seconds of celebration, results with silly awards, REMATCH, a lobby the host starts.
+- **Six forts** with new names, looks, costs and materials; Penny pays 5, 10, 15 and 20% more from level 3 (level 6: 25% more again on epic and legendary).
+- **Prices:** loot pays 5.5 times as much, gear and tricks three times. Before, nobody could have reached $25,000 (`tools/wealth-lab.ts`).
+- **A new interface:** one drawn icon set, a picture of every item, one thing to do next, new inventory, counters and results; interface size in Settings.
+- **Stutters:** police route searches no longer freeze the host (317 ms at worst before); no shader is built during play (29 were). F8 copies a stutter report.
+- Hosting from the menu now opens a lobby first, so friends can join before the clock starts.
+- Everything, with the numbers and what is still unknown: `docs/rebuild/RB30-filthy-rich.md`. Pictures: `screenshots/rb30/`.
+
 ## RB29.2: ROOM MADE, AND A PACKED TRIAL CITY (2026-12-24; branch `claude/rb29-architecture`, not `main`)
 - What buildings hide is no longer drawn, shops are seen into only through doors and windows, and the streets are one draw: 605k triangles (was 690k), 104 draws (was 217).
 - `?future=1`: today's city plus 15 stand-in shops and 4 stand-in landmarks at full weight. It runs: 715k triangles (2% over, one moment), 142 draws, 223 MB in use.

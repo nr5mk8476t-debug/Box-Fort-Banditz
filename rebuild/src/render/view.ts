@@ -688,12 +688,15 @@ export class View {
   warmed = false;
   /** someone has pressed PLAY and is waiting: get on with it */
   hurry = false;
+  /** how long each part of getting ready took (in the stutter report) */
+  readonly readyMs: Record<string, number> = {};
   async warm(outfits: Outfit[]) {
+    let mark = performance.now(); const done = (what: string) => { const t = performance.now(); this.readyMs[what] = Math.round(t - mark); mark = t; };
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0)), WARM = 5, eye = new THREE.PerspectiveCamera(), tiny = new THREE.WebGLRenderTarget(4, 4); eye.layers.set(WARM);
     let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
     for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); await pause(); } }
     for (const o of outfits) for (const far of [false, true]) { beanGeometry(o, 0, far); await pause(); }
-    await this.shaders();
+    done("models"); await this.shaders(); done("shaders");
     const all: THREE.Mesh[] = []; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
     for (let i = 0; i < all.length; i += 6) { // (six at a time: drawn once, into a picture nobody sees, which is what sends them over)
       const some = all.slice(i, i + 6).filter((m) => m.parent), was = some.map((m) => [m.visible, m.frustumCulled] as const); if (!some.length) continue;
@@ -703,12 +706,12 @@ export class View {
       some.forEach((m, k) => { m.visible = was[k][0]; m.frustumCulled = was[k][1]; m.layers.disable(WARM); });
       this.scene.background = bg; this.scene.matrixWorldAutoUpdate = auto; await pause();
     }
-    await photographLoot(this.renderer, LOOT.map((_, k) => this.loot[k]?.mesh.geometry ?? null)); await breathe();
+    done("sending"); await photographLoot(this.renderer, LOOT.map((_, k) => this.loot[k]?.mesh.geometry ?? null)); done("loot pictures"); await breathe();
     if (YARD.forts[0] && MAP === "city" && this.signMesh) { // (each from its own market side, a little to one side and above)
       const f = YARD.forts[0], fr = fortFrame(f);
       await photographForts(this.renderer, [1, 2, 3, 4, 5, 6].map((lv) => { const b = buildLoose(fortParts(lv, 0, f), this.signRect), h = [0, 1.6, 2.4, 4.6, 6.6, 8.4, 11][lv], d = [0, 9, 10, 13, 16.5, 20.5, 26][lv], [ex, ez] = fr.at(-d * 0.5, d * 0.92 + 1), [tx, tz] = fr.at(0, lv > 2 ? -1 : 0); return { geo: b.geo, signs: b.signs, eye: new THREE.Vector3(ex, h * 0.7 + 1.6, rz(ez)), at: new THREE.Vector3(tx, h * 0.42, rz(tz)), fov: 42 }; }), this.signMesh.material as THREE.Material);
     }
-    tiny.dispose(); this.warmed = true;
+    done("fort pictures"); tiny.dispose(); this.warmed = true;
   }
   /**
    * (RB30) THE SHADERS, for the SCREEN. three.js makes a different shader for the screen than for a picture nobody sees (the colours are

@@ -7,10 +7,10 @@ import { join } from "node:path";
 const OUT = process.argv[2] ?? "match", BASE = process.env.BASE ?? "http://localhost:4183";
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 let ok = true; const check = (what, good, got) => { console.log(`  ${good ? "ok  " : "FAIL"} ${what}${good || got === undefined ? "" : ": " + JSON.stringify(got)}`); if (!good) ok = false; };
-const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => window.__rb.advance(x), t), skip = (t) => ev((x) => window.__rb.skip(x), t);
+const ev = (fn, arg) => page.evaluate(fn, arg), adv = (t) => ev((x) => { if (x > 8) window.__rb.skip(x - 4); window.__rb.advance(Math.min(x, 4)); }, t), skip = (t) => ev((x) => window.__rb.skip(x), t);
 const shot = (name) => page.screenshot({ path: join(OUT, name + ".png") });
 // two rounds: a 40 s day, a 20 s night, 12 s to prepare, a 4 s countdown
 await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&name=Blake&rounds=2&day=40&dark=20&prep=12&ready=4`);
@@ -25,7 +25,7 @@ const me0 = await ev(() => window.__rb.me());
 await ev(() => window.__rb.drive({ mz: 1 })); await adv(60);
 { const me = await ev(() => window.__rb.me()); check("held at the start line", Math.hypot(me.x - me0.x, me.z - me0.z) < 0.05); }
 await adv(70); await shot("match-1-the-countdown");
-await adv(120);
+await adv(60); await ev(() => window.__rb.advance(60)); // (drawn: your own steps are only taken in drawn frames)
 { const me = await ev(() => window.__rb.me()); m = await M(); check(`GO: the day has begun and you are off ("${await text("clock")}")`, m.tod.phase === "day" && Math.hypot(me.x - me0.x, me.z - me0.z) > 2 && /ROUND 1\/2 · DAY/.test(await text("clock"))); }
 await ev(() => window.__rb.drive({ mz: 0 }));
 // banking: stand in your fort with something
@@ -60,7 +60,7 @@ for (let i = 0; i < 400 && !(await M()).over; i++) await skip(60);
 await adv(40);
 m = await M();
 check("the match is over and there is a winner", !!m.over && m.over.winner === slot && m.over.scores[0].total > 0, m.over);
-check("the scoreboard is on screen", /WIN/.test(await text("matchend")) && /\$45|\$/.test(await text("matchend")));
+await adv(160); check("the scoreboard is on screen", /WIN/.test(await text("results")) && /\$/.test(await text("results")) && /Time ran out/.test(await text("results")));
 await shot("match-5-the-scoreboard");
 if (errors.length) { ok = false; console.log("page errors:", errors.slice(0, 4)); }
 await browser.close();

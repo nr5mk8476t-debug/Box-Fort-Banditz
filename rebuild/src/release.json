@@ -1,26 +1,30 @@
 {
-  "version": "RB29.2",
-  "title": "Old Trashington",
+  "version": "RB30.0",
+  "title": "Filthy Rich",
   "notes": [
     [
-      "The whole city has a new look",
-      "Victorian brick rows, balconies, fire escapes, corner turrets and proper shopfronts, from the scruffy streets by the square to the gilded ones at the edge."
+      "There is a way to win",
+      "Get your fort to level 5 and hold $25,000 in cash. The match is yours on the spot. If time runs out, the richest bandit wins."
     ],
     [
-      "Faster",
-      "What is hidden behind buildings is no longer drawn."
+      "Six new forts",
+      "From THE SHOEBOX to THE CARDBOARD TYCOON. Better forts make Penny pay you more. Dave wants cash and a few materials."
     ],
     [
-      "The forklift can be stolen again",
-      "It had been stuck at work since the mechanic's shop closed."
+      "You can see what's going on",
+      "New drawn icons, pictures of everything you carry, and one clear thing to do next."
     ],
     [
-      "Read the walls",
-      "Council notices, old adverts, graffiti and the Daily Scrap."
+      "Play again",
+      "Rematch or back to the lobby, with the same friends in the same room."
     ],
     [
-      "Chinatown and Little Italy are gone for now",
-      "Both are ordinary Trashington streets again."
+      "Smoother",
+      "Two causes of freezes found and fixed. If you still get one, press F8 and send us what it copies."
+    ],
+    [
+      "Everything is worth more",
+      "Loot pays about five times what it did, so $25,000 is possible in one match."
     ]
   ]
 }

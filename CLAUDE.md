@@ -536,6 +536,22 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     Today 605k triangles and 104 draws; packed 715k and 142. `worstView` in the report says where. Ids sent between players must never depend on decoration.
   - `node tests/rb-arch-shots.mjs <dir>` and `rb-street-shots.mjs <dir>` (`ARCH=0|1|all`, `HOUR=`, `ONLY=`, `SCALE=`); `node tests/rb-stress.mjs <out.json>`.
 
+- **RB30 (done, on `claude/rb30-filthy-rich`, NOT merged to `main`): THE FILTHY RICH UPDATE.** Read `docs/rebuild/RB30-filthy-rich.md` first.
+  - **The win:** fort level 5 and $25,000 CASH, both at once (`sim/wealth.ts` `WEALTH`; `Sim.wealthCheck`, once a step, host only). `Over.how` = rich / time / duck;
+    `CLOCK.end` stops the clock early. `payout()` is the ONE sum for what Penny pays (host and till). Forts take materials (`FORT.parts`); spent ones go in `matsUsed` (the
+    books in `Sim.check`). A fort counts for `FORT.worth` 1.5 when time runs out: at 1, never building won most.
+  - **Prices:** `PAY` in `loot.ts` (5.5) multiplies every price but legendaries'. Change the economy THERE and rerun `BFB_MAP=city BFB_SQUARE=1 node --import tsx tools/wealth-lab.ts`.
+    Tests take prices from the data, never as typed numbers.
+  - **Another match:** `HostSession.rematch(hold)` / `begin()`; the client makes a new `ClientSession` on the same link (`onRematch`) and `freshMatch()` in `main.ts` forgets the last one:
+    ANY new state kept in `main.ts` during a match must be reset there. The lobby is `holding()` (the countdown held); hosting from the menu starts in it, tests don't.
+  - **A pathway** = an entry in `PATHS` + a dressing file (`sim/fortwealth.ts`) + its own win check. Never show buttons for pathways that aren't built.
+  - **Interface:** `src/ui/`: `icons.ts` (the only icon set: no emoji), `hud.ts` + `hud.css` (sized in em from `--hud`; setters only write what changed), `guide.ts` (what next: pure, tested),
+    `counter.ts` (Dave, Barry, the coat), `party.ts` + `render/party3d.ts`, `results.ts`; `box.ts` (TAB = look only). Item and fort pictures: `render/portraits.ts`, taken once at load.
+    `toast(text, colour, icon)`: red = important, stays longest; long lines are cut at a sentence. After any change: `PART=hud|box|counters|forts|end node tests/rb-ui-shots.mjs <dir>` (side by side).
+  - **Stutters:** `src/stutter.ts` (F8; pause menu). Police routes are sliced (`COPS.squares`) and regions are labelled: never call `nav.path` in a match. Every shader is built behind the menu
+    (`View.shaders`): after adding a material or a new kind of mesh run `node tests/rb-firstuse.mjs` (it must say none was built in play).
+  - `node tests/rb-rich-net.mjs` = a win, rematch and lobby between two browsers. Fort preview: `?tour&solo&map=city`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
