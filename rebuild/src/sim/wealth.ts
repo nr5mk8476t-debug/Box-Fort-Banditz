@@ -25,15 +25,15 @@ export interface Pathway { id: PathId; name: string; colour: string; /** levels 
 /** levels 1 and 2 belong to no pathway */
 export const SHARED: Record<number, FortStep> = {
   1: { name: "THE SHOEBOX", gives: ["Somewhere to bank your loot"], joke: "Four walls. Well, three and a flap." },
-  2: { name: "CARDBOARD COTTAGE", gives: ["Room for more of your stash", "Opens the way to WEALTH"], joke: "Now with a door. It's stuck." },
+  2: { name: "CARDBOARD COTTAGE", gives: ["More room to show off your loot", "Opens the way to WEALTH"], joke: "Now with a door. It's stuck." },
 };
 export const PATHS: Record<PathId, Pathway> = {
   wealth: {
-    id: "wealth", name: "WEALTH", colour: "#3fae5a", goal: "Fort level 5 and $25,000 in cash",
+    id: "wealth", name: "WEALTH", colour: "#3fae5a", goal: `Fort level ${WEALTH.level} and $${WEALTH.cash.toLocaleString("en-AU")} in cash`,
     steps: {
       3: { name: "PENNY PINCHER'S PALACE", gives: ["Penny pays you 5% more", "A room for your stash"], joke: "Every coin jar has a name." },
       4: { name: "CASHFLOW CASTLE", gives: ["Penny pays you 10% more"], joke: "The marble is felt tip." },
-      5: { name: "MILLIONAIRE'S MANSION", gives: ["Penny pays you 15% more", "You can now WIN with $25,000"], joke: "The fountain is a hose. Don't look too closely." },
+      5: { name: "MILLIONAIRE'S MANSION", gives: ["Penny pays you 15% more", `You can now WIN with $${WEALTH.cash.toLocaleString("en-AU")}`], joke: "The fountain is a hose. Don't look too closely." },
       6: { name: "THE CARDBOARD TYCOON", gives: ["Penny pays you 20% more", "25% extra on EPIC and LEGENDARY loot"], joke: "The limousine has no floor. Run fast." },
     },
   },
@@ -58,6 +58,14 @@ export function partsShort(level: number, mats: Partial<Record<string, number>>)
 }
 /** what a level's materials are worth when the match is counted up: a fort counts for all that went into it, so building one is never a mistake */
 export const partsWorth = (level: number): number => Object.entries(FORT.parts[level] ?? {}).reduce((n, [m, k]) => n + k! * (MATCH.mats[m] ?? 0), 0);
+/** (RB31) WHAT YOU'RE WORTH when time runs out, bit by bit: the host counts everyone up like this (Sim.scoreOf), and HOW TO WIN shows you your own the same way */
+export interface Worth { cash: number; stash: number; mats: number; gear: number; fort: number; total: number }
+export function worthOf(cash: number, stash: number, held: Partial<Record<string, number>>, gearPrices: number, fortSpent: number): Worth {
+  const mats = Math.round(Object.entries(held).reduce((n, [k, v]) => n + (v ?? 0) * (MATCH.mats[k] ?? 0), 0)), gear = Math.round(gearPrices * MATCH.gear), fort = Math.round(fortSpent * FORT.worth);
+  return { cash, stash, mats, gear, fort, total: cash + stash + mats + gear + fort };
+}
+/** everything that has gone into a fort of this level: the money, and what its materials were worth */
+export function spentOn(level: number): number { let n = 0; for (let l = 1; l < level; l++) n += (FORT.cost[l] ?? 0) + partsWorth(l); return n; }
 export interface Progress { cash: number; level: number; cashOk: boolean; levelOk: boolean; won: boolean; share: number; /** which milestone they have reached (0: none) */ mark: number }
 export function wealthOf(cash: number, level: number): Progress {
   const cashOk = cash >= WEALTH.cash, levelOk = level >= WEALTH.level, share = Math.max(0, Math.min(1, cash / WEALTH.cash));

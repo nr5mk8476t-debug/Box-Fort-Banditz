@@ -4,7 +4,7 @@ import { awards, newTally } from "../sim/tally.js";
 import { LOOT } from "../sim/loot.js";
 import { icon, money } from "./icons.js";
 import { fortPic } from "../render/portraits.js";
-import { lootPic } from "./hud.js";
+import { lootPic } from "../render/portraits.js";
 import { FORT_NAMES } from "../sim/forts.js";
 import { WEALTH } from "../sim/wealth.js";
 import "./results.css";

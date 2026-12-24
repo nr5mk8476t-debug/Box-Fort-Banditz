@@ -1,5 +1,7 @@
 import { ARCH } from "./sim/archi.js";
 import {createBox} from "./box.js";
+import { needsOf, noTrack, readyFor, afterBuild, wanted, type Track } from "./ui/track.js";
+import { portraits } from "./render/portraits.js";
 import { SQUARE, MERCHANTS, merchant, padOf, type Trade } from "./sim/square.js";
 import { Merchants, VOICE } from "./merchants.js";
 import { Newsroom, type Story } from "./tnn.js";
@@ -57,13 +59,13 @@ import "./ui.css";
 import { installSignals } from "./render/signals.js";
 import { cityMap } from "./citymap.js";
 import { haul } from "./haul.js";
-import { Hud, lootCard as lootCardHtml, type HudState } from "./ui/hud.js";
+import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 import { nextStep, helps, type Facts, type Goal } from "./ui/guide.js";
 import { daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/counter.js";
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
-import { WEALTH, partsShort } from "./sim/wealth.js";
+import { payout, WEALTH, partsShort } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { benchmark,seed } from './benchmark.js'
@@ -268,6 +270,7 @@ function freshMatch() {
   for (const o of [cartDraw, pcarDraw] as Record<number, unknown>[]) for (const k of Object.keys(o)) delete o[Number(k)];
   Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); hudUi.reset(); stutter.reset();
   for (const k of Object.keys(did) as (keyof typeof did)[]) did[k] = false;
+  track = noTrack(); wasReady = false; trackLevel = 0;
   warned = readyShown = 99; lastBeat = -1; lastDeposit = lastStart = 0; nightShown = null; clockShown = false; chimed = ""; leader = -1; leadAt = 0; paSaid = -1; kos = 0; lastHits = 0; lastFuse = -1; gearSeen = 0;
   carClock.tick = -1; wheelYaw = null; yawSet = false; spectate = null; ampUntil = 0; ended = ""; acc = 0;
 }
@@ -318,16 +321,19 @@ function fallbackLook(request: number) {
   toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
 }
 document.addEventListener("pointerlockerror", () => fallbackLook(captureRequest));
-const box=createBox(()=>{box.hide();keys.clear();if(playing()&&!paused&&!ended)grabMouse()});
+/** (RB31) what this player is tracking: theirs alone, never sent, forgotten when a new match begins */
+let track: Track = noTrack(), wasReady = false, trackLevel = 0;
+const box=createBox({ close: ()=>{box.hide();keys.clear();if(playing()&&!paused&&!ended)grabMouse()}, track: () => track, setTrack: (t) => { track = t; hudT = -Infinity; }, sound: (what) => { if (what === "page") sfx.paper(); else if (what === "pick") sfx.tick(); else sfx.knock(); } });
 function showBox(look=false){
  if(!session||session.status!=="live"||session.slot<0||session.over||paused||ended||spectate||operating()||lockUi.open)return;
  keys.clear();endCharge(false);++captureRequest;resetFreeLook();openShop(false);
- box.show(look);hudT=-Infinity;if(locked())document.exitPointerLock();
+ box.show(look);sfx.card();hudT=-Infinity;if(locked())document.exitPointerLock();
 }
 addEventListener("keydown",e=>{
  if(!box.open)return;
  e.stopImmediatePropagation();
  if(e.code==="Tab"||e.code==="Escape"){e.preventDefault();if(!e.repeat){box.hide();keys.clear();grabMouse()}}
+ else box.key(e);
 },true);
 function grabMouse() {
   if(box.open||labMouse||resultsOn)return;
@@ -479,6 +485,7 @@ addEventListener("keydown", (e) => {
   if (skyLab && e.code === "KeyT") { freeLabMouse(!labMouse); return; }
   if (skyLab && e.code === "KeyY") { skyLab.toggle(); return; }
   keys.add(e.code);
+  if (e.code === "KeyJ") { if (track.fort || track.goal) { track = { ...track, folded: !track.folded }; hudT = -Infinity; } }
   if (e.code === "KeyE") interact();
   else if (e.code === "KeyX") salvage();
   else if (e.code === "KeyR" && target()?.k === "scrap" && !session?.inv.push && slingAt() >= 0) { const n = slingAt(), i = session!.inv; if (i.gear & SLING) return; if (i.mats.fabric < COST) sfx.full(); else session!.act("spot", n); }
@@ -527,7 +534,7 @@ type Target = { k: "fort"; lv: number; cost: number } | { k: "grab"; item: numbe
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string): string {
-  const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850);
+  const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort);
 }
 /** The thing E would act on right now. */
 function target(): Target {
@@ -743,7 +750,7 @@ function onEvent(e: SimEvent) {
     } else if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (autoPocket(e.kind)) sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
-  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); const v = haul(e.kinds).value; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); toast(`SAFE AT HOME: ${money(v)} · ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f", "fort"); }
+  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); const v = haul(e.kinds).value; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); toast(`LOOT BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " items"} worth ${money(v)}`, "#5fc35f", "fort"); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
@@ -1044,7 +1051,7 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   if (on) {
     const remaining = Math.max(0, Math.ceil((duck ? MATCH.duck : MATCH.bank) - ((s.latest?.tick ?? at) - at)/SIM_HZ));
     const label = bar.querySelector("span")!;
-    const text = (duck ? "HOLD THE DUCK" : "NEXT DEPOSIT") + " · " + remaining + "s";
+    const text = (duck ? "HOLD THE DUCK" : "BANKING LOOT") + ` · ${remaining} second${remaining === 1 ? "" : "s"}`;
     if (label.textContent !== text) label.textContent = text;
   }
   if (s.over && !party && !resultsOn && clockNow() > resultsAt) showResults();
@@ -1089,22 +1096,53 @@ const capOf = (gear: number) => (gear & BIT.backpack ? GEAR_FX.pockets : POCKETS
 function think(s: ClientSession, aiming: boolean) {
   const inv = s.inv, tick = s.latest?.tick ?? 0, tod = timeOfDay(tick), fort = YARD.forts[s.slot], on = carriedKinds(s), home = atHome(s), far = fort ? Math.hypot(fort.x - s.me.x, fort.z - s.me.z) : 0;
   if (!on.length || home) resetUntil = 0; else if (wasBanking && !inv.bankAt) resetUntil = tick + 3 * SIM_HZ; wasBanking = !!inv.bankAt;
-  const f: Facts = { phase: tod.phase, rounds: CLOCK.rounds, lobby: holding(), over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did };
+  const f: Facts = { phase: tod.phase, rounds: CLOCK.rounds, lobby: holding(), over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: payout(inv.bank.map((r) => LOOT[r.kind].cash), s.forts[s.slot] ?? 1, inv.bank.map((r) => LOOT[r.kind].rarity)).total };
   goal = MAP === "city" && !spar && !tour && !skyLab ? nextStep(f) : null; goalAt = null;
   if (goal && tick < resetUntil && goal.id === "home") goal = { ...goal, line: "You stepped out: the count starts again. " + goal.line };
+  if (track.errand === "home" && home) track = { ...track, errand: null };
   if (!goal?.go) return;
   const pad = (id: string) => { const m = SQUARE ? MERCHANTS.find((x) => x.id === id) : null; return m ? padOf(m) : null; };
   if (goal.go === "home" && fort) goalAt = { x: fort.x, z: fort.z, icon: "home" };
   else if (goal.go === "penny") goalAt = { ...(pad("sell") ?? YARD.sellPad), icon: "sell" };
   else if (goal.go === "steve") goalAt = { ...(pad("scrap") ?? YARD.scrapPad ?? fort), icon: "scrap" };
   else if (goal.go === "dave") goalAt = { ...(pad("build") ?? FORT_AT[s.slot].pad), icon: "build" };
+  else if (goal.go === "barry") goalAt = { ...(pad("gear") ?? YARD.buyPad ?? fort), icon: "backpack" };
   else if (goal.go === "duck") { const d = s.items.find((i) => LOOT[i.kind].id === DUCK); if (d) goalAt = { x: d.x, z: d.z, icon: "duck" }; }
   else { // the nearest shop that is open to thieves (and, if they want a material, that has something with it)
-    let best = Infinity; const want = goal.want;
+    let best = Infinity, there = ""; const want = goal.want;
     for (const p of PLACED) { if (p.plan === STATION) continue; const [x, z] = toWorld(p, p.plan.doors[0].at, 1), d = Math.hypot(x - s.me.x, z - s.me.z); if (d > best) continue;
       const stocked = s.items.some((i) => i.state === ItemState.World && (!want || LOOT[i.kind].salvage[want]) && LOOT[i.kind].cash > 0 && (() => { const [u, v] = toPlan(p, i.x, i.z); return inShop(p.plan, u, v); })()); if (!stocked) continue;
-      best = d; goalAt = { x, z, icon: "shop" }; if (goal.id === "find" || want) goal = { ...goal, line: want ? `${goal.line} Try ${p.plan.name}.` : `Try ${p.plan.name}. Look for a coloured outline.` }; }
+      best = d; goalAt = { x, z, icon: "shop" }; there = p.plan.name; }
+    if (there && (goal.id === "find" || goal.id === "errand" || want)) goal = { ...goal, line: want ? `${goal.line} Try ${there}.` : `Try ${there}. Look for a coloured outline.` };
   }
+  // (they asked the way, and they are there: done)
+  if (goal?.id === "errand" && goalAt && Math.hypot((goalAt as { x: number }).x - s.me.x, (goalAt as { z: number }).z - s.me.z) < 3.4) track = { ...track, errand: null };
+}
+/** (RB31) the tracked list for the HUD: the next fort if they're tracking that (the job in hand), else the win itself (the long game) */
+function wishList(s: ClientSession, on: readonly number[]): Wish | null {
+  const lv = s.forts[s.slot] ?? 1, busy = building(s.slot);
+  if (trackLevel && lv > trackLevel) track = afterBuild(track, lv); trackLevel = lv;
+  const list = track.fort ? needsOf(lv, s.inv.cash, s.inv.mats, s.inv.bank.map((r) => r.kind), on) : [], ready = !busy && readyFor(list);
+  if (ready && !wasReady) toast(`UPGRADE READY: ${FORT_NAMES[lv + 1]}. Go and see Dodgy Dave.`, "#ffcf3a", "build"); wasReady = ready;
+  if (list.length && !busy) return { icon: "fort", title: FORT_NAMES[lv + 1], rows: wishRows(list), folded: track.folded, ready };
+  if (!track.goal || !CLOCK.rounds) return null;
+  return { icon: "moneybag", title: "FILTHY RICH", folded: track.folded, ready: false, rows: [{ icon: "fort", name: "Fort level", have: `${lv} / ${WEALTH.level}`, done: lv >= WEALTH.level }, { icon: "cash", name: "Cash", have: `${money(s.inv.cash)} / ${money(WEALTH.cash)}`, done: s.inv.cash >= WEALTH.cash }] };
+}
+/** (RB31) a small gold star over the nearest few things in plain sight that would help the tracked fort (never one over everything in a shop) */
+const STARS = { most: 4, near: 6 }; let starred: { x: number; y: number; z: number }[] = [], starsShown = 0; const starAt = new THREE.Vector3();
+function findStars(s: ClientSession) {
+  starred = []; if (!track.fort || shopOpen || box.open || spectate || party || s.over || s.me.knockT > 0 || jailLeft() > 0) return;
+  const list = needsOf(s.forts[s.slot] ?? 1, s.inv.cash, s.inv.mats); if (!list.some((n) => n.id !== "cash" && !n.done)) return;
+  const near: { d: number; x: number; y: number; z: number; ty: number }[] = [], fx = Math.sin(yaw), fz = Math.cos(yaw);
+  for (const it of s.items) { if (it.state !== ItemState.World || Math.abs(it.y - s.me.y) > 2.4) continue; const dx = it.x - s.me.x, dz = it.z - s.me.z, d = Math.hypot(dx, dz); if (d > STARS.near || dx * fx + dz * fz < d * 0.4 || !wanted(it.kind, list).length) continue; near.push({ d, x: it.x, y: it.y + LOOT[it.kind].size[1] + 0.16, z: it.z, ty: reachPoint(it.kind, it.y) }); }
+  near.sort((a, b) => a.d - b.d); const ey = eyeOf(s.me);
+  for (const n of near.slice(0, 12)) { if (starred.length >= STARS.most) break; if (!sightBlocked(arena, s.me.x, ey, s.me.z, n.x, n.ty, n.z)) starred.push(n); }
+}
+function drawStars() {
+  const el = $("stars"); if (!starred.length && !starsShown) return;
+  while (el.childElementCount < STARS.most) { const i = document.createElement("i"); i.innerHTML = icon("star"); i.style.display = "none"; el.append(i); }
+  let n = 0; for (let i = 0; i < STARS.most; i++) { const w = starred[i], c = el.children[i] as HTMLElement; let on = false; if (w) { starAt.set(w.x, w.y, -w.z).project(view.camera); on = starAt.z < 1 && Math.abs(starAt.x) < 0.97 && Math.abs(starAt.y) < 0.95; } const d = on ? "" : "none"; if (c.style.display !== d) c.style.display = d; if (on) { n++; c.style.transform = `translate(${Math.round((starAt.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((0.5 - starAt.y * 0.5) * innerHeight)}px) translate(-50%, -100%)`; } }
+  starsShown = n;
 }
 const wayAt = new THREE.Vector3(); let wayShown = "";
 /** every frame: the arrow on the card, and the marker over the place itself (when you can see that way, and aren't there yet) */
@@ -1151,7 +1189,7 @@ function hud(now: number) {
     let speed = (tier ? (belt ? 1 - (1 - tier.speed) * (1 - GEAR_FX.beltEase) : tier.speed) : 1) * ((inv.gear & BIT.sack) && inv.pockets.length > POCKETS ? GEAR_FX.sackSlow : 1);
     if (tier && !belt && (inv.gear & SLING)) speed += (1 - speed) * 0.35;
     const heavy = !!tier?.noSprint && !(belt && held && LOOT[held.kind].carry === "heave"), tod = timeOfDay(snap?.tick ?? 0), on = carriedKinds(s!), aim = target();
-    think(s!, aim?.k === "grab");
+    think(s!, aim?.k === "grab"); const wish = wishList(s!, on); findStars(s!);
     const trick = held ? TRICKS.find((x) => x.loot === LOOT[held.kind].id) : undefined; if (trick) showTip(trick.id, trick.name, 0.6);
     const fresh = GEAR.find((_, i) => inv.gear & (1 << i) && !(gearSeen & (1 << i))); gearSeen = inv.gear; void fresh;
     const st: HudState = {
@@ -1160,10 +1198,11 @@ function hud(now: number) {
       stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
       hand: held?.kind ?? 0, pockets: inv.pockets, cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length,
       goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over,
+      lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
     };
     hudUi.draw(st);
     { const wait = holding() && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the match` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
-    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", cap, on, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : ""); }
+    if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, inRing(YARD.sellPad) ? "sell" : atHome(s!) || (YARD.scrapPad && inRing(YARD.scrapPad)) ? "salvage" : "inspect", { cash: inv.cash, level: s!.forts[s!.slot] ?? 1, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, sling: !!(inv.gear & SLING), rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0 && !!inv.bankAt }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : ""); }
   }
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
@@ -1777,7 +1816,7 @@ function frame(now: number) {
   }
   if (forceMood) for (const d of extras) d.pose = { ...d.pose, mood: forceMood as "calm" };
   checkClearance(eye);
-  if (session?.status === "live") pointTheWay(session);
+  if (session?.status === "live") { pointTheWay(session); drawStars(); }
   bench?.beginDraw(); tDraw = performance.now();
   if(operating()&&eye&&session){
     const panel=session.spotAt.find(s=>s.what==="claw");
@@ -2082,7 +2121,7 @@ if (TEST || SHOT) {
     inv: () => session?.inv ?? null,
     roster: () => session?.roster ?? [],
     /** (RB30) the guide's answer, the party (and a jump to a moment in it), the results, and another match */
-    goal: () => (goal ? { ...goal, at: goalAt } : null), hudWrites: () => hudUi.writes, inBox: () => ({ open: box.open, mode: box.mode, tab: box.tab }), openBox: () => showBox(true), party: (t?: number) => { if (party && t !== undefined) party.at = clockNow() - t * 1000; return party ? { t: (clockNow() - party.at) / 1000 } : null; }, skipParty: () => endParty(true), results: () => resultsOn, rematch: (lobby = false) => host?.rematch(lobby), beginMatch: () => host?.begin(), holding,
+    goal: () => (goal ? { ...goal, at: goalAt } : null), hudWrites: () => hudUi.writes, inBox: () => ({ open: box.open, mode: box.mode, tab: box.tab, draws: box.draws }), track: (t?: Partial<Track>) => { if (t) { track = { ...track, ...t }; hudT = -Infinity; } return { ...track }; }, stars: () => starred.length, hudNow: () => { hudT = -Infinity; hud(performance.now()); }, winAt: () => ({ cash: WEALTH.cash, level: WEALTH.level }), kindInfo: (id: string) => LOOT[kindOf(id)], portraits: () => ({ taken: portraits.taken, kept: portraits.kept() }), openBox: () => showBox(true), party: (t?: number) => { if (party && t !== undefined) party.at = clockNow() - t * 1000; return party ? { t: (clockNow() - party.at) / 1000 } : null; }, skipParty: () => endParty(true), results: () => resultsOn, rematch: (lobby = false) => host?.rematch(lobby), beginMatch: () => host?.begin(), holding,
     mats: (slot: number, give: Partial<Record<Material, number>>) => { const p = host?.sim.players.get(slot); if (p) { for (const m of MATERIALS) { p.mats[m] += give[m] ?? 0; p.matsUsed[m] -= give[m] ?? 0; } p.invRev++; } },
     stats: () => (session ? { ...session.stats, kbIn, kbOut } : null),
     drive: (d: Partial<RawInput> | null) => { drive = d; if (d && typeof d.yaw === "number") yaw = d.yaw; },

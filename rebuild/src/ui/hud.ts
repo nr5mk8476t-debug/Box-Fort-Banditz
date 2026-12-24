@@ -1,13 +1,14 @@
 // (RB30) THE HUD: built once, then only ever touched where something has CHANGED (every setter remembers what it last wrote), so a frame in which
 // nothing happens to you costs the page nothing. It is told how things stand; it knows no rules. Layout and look: hud.css.
-import { icon, layIcons, matChip, money, rarityIcon } from "./icons.js";
-import { pic } from "../render/portraits.js";
+import { icon, layIcons, matChip, MAT_LABEL, money, rarityIcon } from "./icons.js";
+import { lootPic } from "../render/portraits.js";
 import { LOOT, MATERIALS, CARRY } from "../sim/loot.js";
 import { RARITY } from "../sim/rarity.js";
 import { WEALTH } from "../sim/wealth.js";
 import { PUNCH } from "../sim/tune.js";
 import { GEAR, TRICKS } from "../sim/gear.js";
 import type { Goal } from "./guide.js";
+import type { Need } from "./track.js";
 import "./hud.css";
 
 export interface Rival { slot: number; name: string; colour: string; cash: number; level: number; me: boolean; away: boolean }
@@ -18,10 +19,13 @@ export interface HudState {
   hand: number; pockets: readonly number[]; cap: number; pushing: string;
   gear: number; sling: boolean; mats: Record<string, number>; stash: number;
   goal: Goal | null; far: number | null; showGuide: boolean;
+  /** (RB31) nobody has started the match yet; the SCORES key is down; what they are tracking (nothing: null) */
+  lobby: boolean; scores: boolean; wish: Wish | null;
 }
+export interface WishRow { icon: string; name: string; have: string; done: boolean }
+export interface Wish { icon: string; title: string; rows: WishRow[]; folded: boolean; ready: boolean }
+export const wishRows = (list: readonly Need[]): WishRow[] => list.map((n) => ({ icon: n.id, name: n.id === "cash" ? "Cash" : MAT_LABEL[n.id], have: n.id === "cash" ? `${money(n.have)} / ${money(n.want)}` : `${n.have} / ${n.want}`, done: n.done }));
 const byId = (id: string) => document.getElementById(id)!;
-const pics = LOOT.length ? Math.ceil(LOOT.length / 16) : 1;
-export const lootPic = (kind: number, cls = "") => pic(kind, pics, cls);
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const mmss = (s: number) => { const n = Math.max(0, Math.ceil(s)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
 
@@ -34,8 +38,9 @@ export class Hud {
     const slot = (n: number, id: string, wrap = "") => `<div class="slot-wrap" ${wrap ? `id="${wrap}"` : ""}><kbd>${n}</kbd><div id="${id}" class="slot"></div></div>`;
     byId("me-card").innerHTML = `<i class="tape"></i><div class="me-top"><span id="me-face">${FACE}</span><b id="me-name"></b><span id="me-level">${icon("fort")}<b></b></span></div>
       <div id="me-cash">${icon("cash")}<b>$0</b><em id="cash-pop"></em></div>
-      <div id="rich"><div class="rich-head">${icon("moneybag")}<b>FILTHY RICH</b><span id="rich-sum"></span></div><div class="rich-bar"><i></i><u style="left:25%"></u><u style="left:50%"></u><u style="left:75%"></u></div><div class="rich-needs"><span id="need-cash"></span><span id="need-fort"></span></div></div>
-      <ul id="roster"></ul><div id="lp-code-row" class="hidden">Room <b id="lp-code"></b> <button id="btn-copy" class="btn btn-tiny">COPY LINK</button></div>`;
+      <div id="rich"><div class="rich-bar"><i></i><u style="left:25%"></u><u style="left:50%"></u><u style="left:75%"></u></div><div class="rich-needs"><span id="need-cash"></span><span id="need-fort"></span></div></div>
+      <div id="lead" class="hidden"><kbd>Z</kbd><span></span></div><div id="lp-code-row" class="hidden">Room <b id="lp-code"></b> <button id="btn-copy" class="btn btn-tiny">COPY LINK</button></div>`;
+    byId("standings").innerHTML = `<i class="tape"></i><h3>${icon("trophy")}SCORES</h3><ul id="roster"></ul><small>Cash and fort level. What everyone is worth is counted up at the end.</small>`;
     byId("timebox").innerHTML = `<span id="time-icon"></span><div><small id="time-round"></small><b id="time-left"></b></div>`;
     byId("goal").innerHTML = `<i class="tape"></i><span id="goal-icon"></span><div><b id="goal-title"></b><span id="goal-line"></span><small id="goal-hint"></small></div><span id="goal-way"><svg class="ic" id="goal-arrow" viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-arrow"/></svg><small id="goal-far"></small></span>`;
     byId("pockets").innerHTML = `<div class="slot-wrap hand-wrap"><div id="slot-hand" class="slot hand"></div></div>` + [0, 1, 2, 3].map((i) => slot(i + 1, "slot-" + i)).join("") + slot(5, "slot-4", "wrap-4") + slot(6, "slot-5", "wrap-5") + slot(5, "slot-sack", "wrap-sack");
@@ -62,13 +67,16 @@ export class Hud {
     this.cls("rich", "hidden", !s.rounds);
     if (s.rounds) {
       this.put("rich", "bar", String(Math.floor(Math.min(1, s.cash / WEALTH.cash) * 200)), (el) => { (el.querySelector(".rich-bar i") as HTMLElement).style.width = Math.min(100, (100 * s.cash) / WEALTH.cash) + "%"; });
-      this.html("need-cash", `${icon(cashOk ? "tick" : "cash")}${cashOk ? "" : money(s.cash) + " / "}${money(WEALTH.cash)}`); this.cls("need-cash", "ok", cashOk);
-      this.html("need-fort", `${icon(levelOk ? "tick" : "fort")}LEVEL ${Math.min(s.level, WEALTH.level)} / ${WEALTH.level}`); this.cls("need-fort", "ok", levelOk);
+      this.html("need-cash", `${icon(cashOk ? "tick" : "moneybag")}${money(WEALTH.cash)}`); this.cls("need-cash", "ok", cashOk);
+      this.html("need-fort", `${levelOk ? icon("tick") : "+ "}fort ${WEALTH.level} to win`); this.cls("need-fort", "ok", levelOk);
       this.cls("rich", "close", s.cash >= WEALTH.cash * 0.75);
     }
     this.html("roster", s.who.map((w) => `<li class="${w.away ? "away" : ""}${w.me ? " me" : ""}"><span class="dot" style="background:${w.colour}"></span><span class="who">${esc(w.name)}${w.me ? ' <span class="tag">YOU</span>' : ""}${w.away ? " (away)" : ""}</span><span class="lv">${icon("fort")}${w.level}</span><span class="cash">${money(w.cash)}</span></li>`).join(""));
-    this.cls("roster", "alone", s.who.length < 2);
-    this.cls("lp-code-row", "hidden", !s.room); this.text("lp-code", s.room);
+    this.cls("standings", "hidden", !s.scores);
+    // (one quiet line instead of a table: who is in front, and the key that shows everybody)
+    const top = s.who[0], alone = s.who.length < 2; this.cls("lead", "hidden", alone || s.lobby);
+    if (!alone) this.put("lead", "who", top.me ? (top.cash > s.who[1].cash ? "me" : "-") : `${top.slot} ${top.cash}`, (el) => { el.querySelector("span")!.textContent = top.cash === s.who[1].cash ? "Nobody is in front" : top.me ? "You have the most cash" : `${top.name}: ${money(top.cash)}`; });
+    this.cls("lp-code-row", "hidden", !s.room || !s.lobby); this.text("lp-code", s.room);
     // ---- top middle: the round and the clock
     this.text("clock", s.clock); this.cls("clock", "hidden", !s.clock);
     this.cls("timebox", "hidden", !s.clock);
@@ -85,6 +93,9 @@ export class Hud {
       this.cls("goal-way", "hidden", s.far === null); if (s.far !== null) this.text("goal-far", Math.round(s.far) + " m");
       if (changed) bump(byId("goal"));
     }
+    // ---- under it: what they are tracking, small, and rolled up if they like
+    const w = s.showGuide ? s.wish : null; this.cls("wish", "hidden", !w);
+    if (w) { this.html("wish", `<h4>${icon("star")}<b>${esc(w.title)}</b><kbd>J</kbd></h4>${w.ready ? `<p>${icon("tick")}UPGRADE READY!</p>` : w.folded ? `<p>${w.rows.filter((r) => r.done).length} of ${w.rows.length} done</p>` : `<ul>${w.rows.map((r) => `<li class="${r.done ? "ok" : ""}">${icon(r.icon)}<span>${r.name}</span><b>${r.done ? icon("tick", "", "done") : r.have}</b></li>`).join("")}</ul>`}`); this.cls("wish", "ready", w.ready); }
     // ---- bottom left: what is wrong with you
     this.html("status", [s.stars ? `<span class="st wanted" title="Wanted">${icon("star").repeat(s.stars)}${icon("starOff").repeat(3 - s.stars)}</span>` : "", s.jail > 0 ? `<span class="st jailed">${icon("cuffs")}${mmss(s.jail)}</span>` : "", s.slow > 0 ? `<span class="st heavy">${icon("slow")}${s.slow}% SLOWER${s.noSprint ? " · NO SPRINT" : ""}</span>` : "", s.pushing ? `<span class="st">${icon("trolley")}${s.pushing}</span>` : ""].join(""));
     this.cls("ko-meter", "hidden", !s.hits); if (s.hits) { this.html("ko-pips", Array.from({ length: PUNCH.count }, (_, i) => `<i class="${i < s.hits ? "hit" : ""}"></i>`).join("")); this.text("ko-count", s.hits >= PUNCH.count - 1 ? "LAST CHANCE" : `HIT ${s.hits} OF ${PUNCH.count}`); this.cls("ko-meter", "danger", s.hits >= PUNCH.count - 1); }
@@ -122,10 +133,11 @@ export function carryWords(kind: number): { icon: string; words: string } {
   return LOOT[kind].carry === "pocket" ? { icon: "pocket", words: "Fits a pocket" } : LOOT[kind].carry === "hands" ? { icon: "hand", words: `One hand · ${pct}% slower` } : LOOT[kind].carry === "heave" ? { icon: "hands2", words: `Two hands · ${pct}% slower · no sprint` } : { icon: "drag", words: `Drag it · ${pct}% slower · no sprint` };
 }
 /** THE CARD for the thing you're looking at. `act`: what the key does (already drawn). `need`: materials it gives that your next fort wants. `more`: they've been looking a while: say the rest. */
-export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean): string {
+export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false): string {
   const k = LOOT[kind], r = RARITY[k.rarity], c = carryWords(kind), wants = Object.keys(need);
-  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(k.cash)}</b></div></div>`
+  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(k.cash)}</b></div></div>`
     + `<div class="lc-row">${MATERIALS.filter((m) => k.salvage[m]).map((m) => matChip(m, "×" + k.salvage[m], need[m] ? "want" : "")).join("")}</div>`
-    + (more ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>${wants.length ? `<div class="lc-row lc-want">${icon("build")}Your next fort needs this</div>` : ""}` : k.carry === "heave" || k.carry === "drag" ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>` : "")
+    + (tracked && wants.length ? `<div class="lc-row lc-need">${icon("star")}NEEDED FOR YOUR FORT</div>` : "")
+    + (more ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>${wants.length && !tracked ? `<div class="lc-row lc-want">${icon("build")}Your next fort needs this</div>` : ""}` : k.carry === "heave" || k.carry === "drag" ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>` : "")
     + `<div class="lc-act">${act}</div></div>`;
 }

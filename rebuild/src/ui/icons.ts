@@ -46,6 +46,7 @@ const S: Record<string, string> = {
   sell: `<path fill="#ff8fc7" d="M8 30c0-14 12-20 26-20 6-5 10-5 13-3l-2 7c6 3 9 8 9 14l6 2v11h-7l-7 6v11H37v-7H25v7H14V46C10 42 8 37 8 30z"/><circle fill="${INK}" cx="46" cy="26" r="2.500" stroke="none"/><path fill="none" stroke-width="5" d="M26 14h11"/><circle fill="#ffcf2e" cx="31" cy="6" r="5" stroke-width="3"/>`,
   scrap: `<path fill="#e8792a" d="M10 6h44l-6 18H16z"/><path fill="#9fb4c4" d="M8 24h48v20H8z"/><path fill="#fff7dc" d="M12 24l5 8 5-8 5 8 5-8 5 8 5-8 5 8 5-8z" stroke-width="3"/><path fill="#59b368" d="M14 48h9v11h-9zM28 48h9v13h-9zM42 48h9v10h-9z" stroke-width="3"/>`,
   build: `<path fill="#ffd12e" d="M8 40c0-28 48-28 48 0z"/><path fill="#ffe88a" d="M26 12h12v20H26z"/><path fill="#ffd12e" d="M3 40h58v9H3z"/>`,
+  crate: `<path fill="#d3a468" d="M6 22h52v36H6z"/><path fill="#e6b97c" d="M6 22 14 8h36l8 14z"/><path fill="#f7efcf" d="M26 8h12v24H26z" stroke-width="3"/>`,
   duck: `<path fill="#ffd838" d="M8 38c2-6 10-4 16-6-8-8-4-24 10-24 11 0 15 9 12 16 12 2 16 12 12 22-4 11-38 13-46 2-3-3-4-7-4-10z"/><path fill="#ff8a2e" d="M22 18 8 20c0 6 8 8 15 6z"/><circle fill="${INK}" cx="33" cy="17" r="2.500" stroke="none"/>`,
   tv: `<path fill="none" stroke-width="5" d="M22 3l10 12L42 3"/><path fill="#7a4a2a" d="M5 15h54v42H5z"/><path fill="#5fb4ee" d="M12 22h32v28H12z"/><circle fill="#ffd838" cx="52" cy="28" r="3.500" stroke-width="2.500"/><circle fill="#ff5a3c" cx="52" cy="40" r="3.500" stroke-width="2.500"/>`,
   walker: `<circle fill="#f0b98a" cx="34" cy="12" r="9"/><path fill="#7a5fc4" d="M24 24h18l3 19-7 1 5 16H33l-4-12-6 12H12l9-20z"/>`,
@@ -81,7 +82,8 @@ const S: Record<string, string> = {
   r1: `<path fill="#429CFF" d="M32 5 59 32 32 59 5 32z"/>`,
   r2: `<path fill="#FF63CF" d="M32 6 61 56H3z"/>`,
   r3: `<path fill="#FF4545" d="M22 5h20v17h17v20H42v17H22V42H5V22h17z"/>`,
-  r4: `<path fill="#FFD438" d="M32 3l9 18 20 3-15 15 4 21-18-10-18 10 4-21L3 24l20-3z"/>`,
+  // (legendary is a crown: a gold star means "your fort needs this", RB31)
+  r4: `<path fill="#FFD438" d="M7 54 3 17l16 13L32 7l13 23 16-13-4 37z"/>`,
 };
 export type IconName = keyof typeof S & string;
 export const ICONS = Object.keys(S);

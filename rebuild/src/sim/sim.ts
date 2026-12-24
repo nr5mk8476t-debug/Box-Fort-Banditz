@@ -11,7 +11,7 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
-import { payout, partsShort, partsWorth, wealthOf } from "./wealth.js";
+import { payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
@@ -1602,11 +1602,8 @@ export class Sim {
   sudden: { tied: number[]; home: number[] } | null = null;
   /** what a player is worth: the cash they hold and what their stash would fetch at the stall */
   scoreOf(p: SimPlayer): Score {
-    const stash = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
-    const mats = Math.round(MATERIALS.reduce((n, m) => n + (p.mats[m] ?? 0) * (MATCH.mats[m] ?? 0), 0));
-    const gear = Math.round(GEAR.reduce((n, g) => n + (p.gear & gearBit(g.id) ? g.price : 0), 0) * MATCH.gear);
-    const fort = Math.round((p.fortSpent + p.fortParts) * FORT.worth);
-    return { slot: p.slot, name: p.name, cash: p.cash, stash, mats, gear, fort, total: p.cash + stash + mats + gear + fort };
+    const w = worthOf(p.cash, p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0), p.mats, GEAR.reduce((n, g) => n + (p.gear & gearBit(g.id) ? g.price : 0), 0), p.fortSpent + p.fortParts);
+    return { slot: p.slot, name: p.name, ...w };
   }
 
   // ------------------------------------------------------------------------------------------------- the forts' levels (RB23.1)
