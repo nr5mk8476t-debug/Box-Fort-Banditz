@@ -27,7 +27,9 @@ import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
 import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
+import { TRICKS } from "../sim/gear.js";
 import { BACK, Hands } from "./hands.js";
+import { holdOf } from "./grips.js";
 import { ARM, HELD, HeldUp, type Prop } from "./held.js";
 import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut, LINE_GONE } from "./geo.js";
 import { Streamer } from "./stream.js";
@@ -182,7 +184,6 @@ export class View {
   /** (RB31.3) the folder or the map in your hands, and what the game wants up now */
   readonly heldUp = new HeldUp(); want: Prop = "none"; /** the arms, for tests */ get arms() { return this.hands; }
   proximity = 0;
-  private tuck = 0;
   private map = new THREE.Group();
   private meSlot = -1;
   /** impact stars: little bits that fly out of a punch, a bonk or a thrown thing landing (one instanced draw) */
@@ -390,7 +391,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), ...(MAP === "city" ? TRICKS.map((t) => kindOf(t.loot)) : []), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
@@ -831,7 +832,7 @@ export class View {
    * `extras` are Bandits that aren't players (keepers, the showcase's posed ones, the stress test's crowd).
    */
   frame(dt: number, eye: Eye | null, players: DrawPlayer[], items: DrawItem[], pratfallOn: boolean, extras: DrawPlayer[] = []) {
-    this.stepGlove(dt);
+    this.stepGlove(dt); this.ran += dt * 1000;
     const now = performance.now();
     this.look.uniforms.uTime.value += dt;
     let nBlob = 0;
@@ -896,14 +897,10 @@ export class View {
       this.hands.update(dt, {
         speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, sliding: !!eye.sliding,
         dip: eye.cam && !eye.still ? eye.cam.hands : 0, k: this.fovK() * 1.6, reduced: !!eye.still, aspect: this.camera.aspect,
-        air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, near: this.tuck, board: up ? this.heldUp.hold : null, grip: meP.held > 0 ? this.gripOf(items, eye) : null,
+        air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, board: up ? this.heldUp.hold : null, ...this.holding(items, eye, now),
       });
-      // Scale camera-relative depth as well as X/Y to preserve projected glove size.
-      // Collapse quickly on approach, ease back out. No extra render pass or change to hit reach.
-      this.tuck += (this.proximity - this.tuck) * (1 - Math.exp(-dt * (this.proximity > this.tuck ? 30 : 9)));
-      // (a board in the hands is drawn just as near, so nothing on it can go through a wall either)
-      // (empty hands too: shrunk toward the eye they look just the same, and can't poke through a shelf. With something in them they stand where it does)
-      const n = up ? HELD.depth / ARM : meP.held > 0 ? 1 - 0.68 * this.tuck : 0.3; this.hands.mesh.scale.multiplyScalar(n); this.hands.mesh.position.z = -BACK * n;
+      // (arms, board and whatever is in the hand are all drawn a third of the way in, shrunk to match: it looks just the same, and nothing on them can go through a wall, a shelf or a counter)
+      const n = up ? HELD.depth / ARM : 0.3; this.hands.mesh.scale.multiplyScalar(n); this.hands.mesh.position.z = -BACK * n; this.hands.mesh.updateMatrixWorld();
     }
     // ---- the beans
     const seen = new Set<number>();
@@ -949,26 +946,19 @@ export class View {
       if (!l && nBox >= this.boxRoom) { this.boxRoom *= 2; this.boxes = lootMesh(this.boxes.geometry, this.lootMat, this.boxRoom, "loot boxes", this.boxes); }
       let x = it.x, y = it.y + this.ground(it.x, it.z), z = it.z, yaw = it.yaw;
       if (it.inMyHands && eye && this.pratfall < 0.5) {
-        // in your hands: between the gloves, in front of the camera (it follows where you look, as the old game's did);
-        // further out the bigger it is, so a washing machine doesn't fill the screen. Winding up a throw: back and up.
-        const big = Math.max(k.size[0], k.size[2]), fk = this.fovK(), ch = Math.max(0, eye.charge ?? -1);
-        const dist = 0.62 + big * 0.6 - 0.1 * ch, shake = eye.cam && eye.cam.reduced ? 0 : Math.sin(now * 0.05) * 0.012 * ch;
-        // (RB31.2) a big thing has a mind of its own: it lags behind as you turn and swings back past the middle; soft ones bounce, metal ones rattle
-        const heavy = (k.carry === "heave" || k.carry === "drag") && !eye.still, go = heavy ? Math.min(1, eye.speed / 4) : 0, sw = this.swing;
-        if (heavy) {
-          const dt = Math.min(0.05, Math.max(0, (now - sw.at) / 1000)); let turn = eye.yaw - sw.yaw; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
-          if (now - sw.at > 400) { sw.a = sw.v = 0; turn = 0; }
-          sw.at = now; sw.yaw = eye.yaw; sw.a -= turn * 0.55; sw.v += (-sw.a * 70 - sw.v * 7) * dt; sw.a = Math.max(-0.5, Math.min(0.5, sw.a + sw.v * dt));
-        }
-        const soft = k.salvage.fabric || k.salvage.rubber ? 1 : 0, wobble = go * Math.sin(this.bob * 0.78), rattle = go * (1 - soft) * Math.sin(now * 0.09) * 0.006, bounce = go * soft * Math.abs(Math.sin(this.bob)) * 0.05;
-        this.v3.set(shake + rattle + wobble * 0.11 + (heavy ? sw.a * 0.5 : 0), (-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + Math.sin(this.bob) * 0.012 + bounce, -dist);
-        // (a board comes up: what you were holding goes down out of the way, and is still yours)
-        this.v3.y -= boardW * (0.5 + k.size[1]) * dist * 1.6; if (boardW > 0.95) continue;
-        this.v3.applyMatrix4(this.camera.matrixWorld);
-        x = this.v3.x; y = Math.max(eye.y + 0.02, this.v3.y); z = rz(this.v3.z); yaw = eye.yaw + wobble * 0.13 + (heavy ? sw.a : 0);
+        // (RB33.1) in your hands: the arms decide where it is (hands.ts), so it can't come away from the glove; this only draws it there
+        if (boardW > 0.95) continue;
+        this.m4.multiplyMatrices(this.hands.mesh.matrixWorld, this.hands.thing); if (!l) this.m4.multiply(this.m5.makeScale(k.size[0], k.size[1], k.size[2]));
+        { const at = l ? l.n++ : nBox++, g = (l ? l.mesh : this.boxes); g.setMatrixAt(at, this.m4); const R = g.geometry.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.geometry.getAttribute("aFx") as THREE.InstancedBufferAttribute; R.setXYZW(at, 0, 0, 0, 0); F.setX(at, 0); R.needsUpdate = F.needsUpdate = true; if (!l) this.boxes.setColorAt(at, this.boxColour[it.kind]); }
+        this.released.world.copy(this.m4);
+        // (and where that is in the street, at its street size: if they let go now, it flies from exactly there)
+        { const r = this.released, sc = this.hands.mesh.scale.x / this.hands.mesh.scale.z; r.id = it.id; r.kind = it.kind; r.at = this.ran; r.m.copy(this.hands.thing); r.p.set(0, 0, 0).applyMatrix4(r.m); r.p.set(r.p.x * sc, r.p.y * sc, r.p.z - BACK).applyMatrix4(this.camera.matrixWorld); r.s = r.m.getMaxScaleOnAxis() * sc; r.q.setFromRotationMatrix(this.m5.extractRotation(this.m4)); }
+        continue;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
       this.q.setFromAxisAngle(this.up, ryaw(yaw));
-      this.v3.set(x, y, rz(z));
+      this.v3.set(x, y, rz(z)); let grow = 1;
+      { const r = this.released, t = (this.ran - r.at) / 170; // (just let go of: from the hand to its own flight, and down to its own size, in a sixth of a second)
+        if (t < 1 && t >= 0 && r.kind === it.kind && (it.id === r.id || it.id === -1)) { const w = t * t * (3 - 2 * t); this.v3.lerpVectors(r.p, this.v3, w); this.q2.copy(this.q); this.q.copy(r.q).slerp(this.q2, w); grow = r.s + (1 - r.s) * w; } }
       // Individual instances bypass Three's whole-mesh culling. Test the actual
       // rotated model, including off-centre models, before writing instance data.
       // Leave ground shadows independent. Held loot always follows the camera.
@@ -992,8 +982,8 @@ export class View {
         const aimed = it.id === this.aimed, fade = it.inMyHands || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
         const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade), shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
         if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
-      if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(1, 1, 1)));
-      else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0], k.size[1], k.size[2]))); }
+      if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(grow, grow, grow)));
+      else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0] * grow, k.size[1] * grow, k.size[2] * grow))); }
     }
     // (RB27.1: the halo's shell is the last third of each model. When every one of a kind is too far off to have a halo it was still sent through, to be thrown away)
     for (const l of this.loot) if (l) { const all = l.mesh.geometry.getAttribute("ink").count, marks = (l.mesh.geometry.userData.marks as number) ?? 0; l.mesh.geometry.setDrawRange(0, l.halo || marks ? Infinity : (all / 3) * 2); l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
@@ -1052,12 +1042,33 @@ export class View {
     this.camera.lookAt(tx, ty, rz(tz));
   }
 
-  private readonly gripAt = { half: 0.2, y: -0.4, z: -0.7 };
-  /** where the thing in your hands is drawn (the same sum as below), as the gloves count it: they go either side of it */
-  private gripOf(items: DrawItem[], eye: Eye) {
-    const it = items.find((i) => i.inMyHands); if (!it) return null; const k = LOOT[it.kind], fk = this.fovK(), kk = fk * 1.6, ch = Math.max(0, eye.charge ?? -1), big = Math.max(k.size[0], k.size[2]), dist = 0.62 + big * 0.6 - 0.1 * ch, g = this.gripAt;
-    g.half = Math.min(k.size[0] / 2, 0.75) / kk; g.z = -dist + Math.min(0.25, k.size[2] * 0.3); g.y = ((-0.37 - k.size[1] * 0.5 + 0.07 * ch) * fk * (dist / 0.62) + k.size[1] * 0.9) / kk; return g;
+  /** the thing last in your hands, and where it was seen, for the moment it leaves them */
+  private readonly released = { world: new THREE.Matrix4(), id: 0, kind: -1, at: -1e9, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, m: new THREE.Matrix4() };
+  /** what you are holding, for the arms: how it is held, and how a heavy thing lags behind as you turn and swings back */
+  private holding(items: DrawItem[], eye: Eye, now: number) {
+    const it = items.find((i) => i.inMyHands && !i.hidden); if (!it) return { hold: null };
+    let l = this.loot[it.kind]; const src = this.lootSrc[it.kind], k = LOOT[it.kind]; if (!l && src) { l = this.loot[it.kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + k.id), n: 0 }; this.scene.add(l.mesh); }
+    const box = this.holdBox; if (l) { const g = l.mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.copy(g.boundingBox!); } else { box.min.set(-k.size[0] / 2, 0, -k.size[2] / 2); box.max.set(k.size[0] / 2, k.size[1], k.size[2] / 2); }
+    const heavy = (k.carry === "heave" || k.carry === "drag") && !eye.still, sw = this.swing;
+    if (heavy) {
+      const dt = Math.min(0.05, Math.max(0, (now - sw.at) / 1000)); let turn = eye.yaw - sw.yaw; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
+      if (now - sw.at > 400) { sw.a = sw.v = 0; turn = 0; }
+      sw.at = now; sw.yaw = eye.yaw; sw.a -= turn * 0.55; sw.v += (-sw.a * 70 - sw.v * 7) * dt; sw.a = Math.max(-0.5, Math.min(0.5, sw.a + sw.v * dt));
+    }
+    return { hold: holdOf(it.kind, box), kind: it.kind, sway: heavy ? sw.a : 0 };
   }
+  /** milliseconds drawn (a test's hand-cranked clock included) */
+  private ran = 0;
+  /** (RB33.1, for the tests) how much of what you're holding you can see: the glove's share taken off, and what is off the edge of the screen; and where its middle and top are (0..1 across and down) */
+  seenShare(): { seen: number; x: number; top: number; bottom: number; left: number; right: number } | null {
+    const r = this.released, l = this.loot[r.kind]; if (!l || r.at !== this.ran) return null; const W = 384, H = Math.round(W / this.camera.aspect), rt = new THREE.WebGLRenderTarget(W, H), flat = (c: number) => new THREE.MeshBasicMaterial({ color: c }), sc = new THREE.Scene();
+    const geo = l.mesh.geometry, m = new THREE.Mesh(geo, flat(0xff0000)); m.matrixAutoUpdate = false; m.matrix.copy(r.world); m.frustumCulled = false; sc.add(m); const count = geo.drawRange.count; geo.setDrawRange(0, geo.getAttribute("position").count / 3);
+    const hands = this.hands.mesh, was = hands.material, home = hands.parent!, clear = this.renderer.getClearColor(new THREE.Color()), alpha = this.renderer.getClearAlpha(), px = new Uint8Array(W * H * 4), box = [1, 0, 1, 0];
+    const see = () => { this.renderer.setRenderTarget(rt); this.renderer.clear(); this.renderer.render(sc, this.camera); this.renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); let n = 0; for (let i = 0; i < W * H; i++) if (px[i * 4] > 128 && px[i * 4 + 1] < 128) { n++; const X = (i % W) / W, Y = 1 - Math.floor(i / W) / H; box[0] = Math.min(box[0], X); box[1] = Math.max(box[1], X); box[2] = Math.min(box[2], Y); box[3] = Math.max(box[3], Y); } return n; };
+    this.renderer.setClearColor(0, 1); const all = see(); const at = [...box]; const shell = new THREE.Group(); shell.matrixAutoUpdate = false; shell.matrix.copy(this.camera.matrixWorld); sc.add(shell); shell.add(hands); hands.material = flat(0x00ff00); const some = see(); home.add(hands); hands.material = was;
+    this.renderer.setRenderTarget(null); this.renderer.setClearColor(clear, alpha); geo.setDrawRange(0, count); rt.dispose(); return { seen: all ? some / all : 0, x: (at[0] + at[1]) / 2, left: at[0], right: at[1], top: at[2], bottom: at[3] };
+  }
+  private readonly holdBox = new THREE.Box3(); private readonly m5 = new THREE.Matrix4(); private readonly q2 = new THREE.Quaternion();
   /** how much narrower (or wider) the view is than the one the hands were placed for */
   private fovK() { return Math.tan(this.camera.fov * Math.PI / 360) / HANDS_TAN; }
 

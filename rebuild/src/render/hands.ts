@@ -6,6 +6,7 @@
 // edge of a wide view would be stretched like a flipper; the mesh is scaled so
 // they land in the same place on screen at any view angle. A place on the screen is given as a share of it: `at(0.78, 0.86, depth)`.
 import { PUNCH } from "../sim/tune.js";
+import type { Hold } from "./grips.js";
 import { extension } from "./haymaker.js";
 import * as THREE from "three";
 import { trs, withInk, join2 } from "./geo.js";
@@ -73,10 +74,8 @@ export interface HandsState {
   reduced: boolean;
   /** off the ground, and how fast up; which way you're steering (-1..1); out of breath; on the floor; hands on a trolley's handle */
   air?: boolean; vy?: number; steer?: number; winded?: boolean; down?: boolean; push?: boolean;
-  /** what you're holding: half its width, and where its middle is (up, ahead), to put a glove either side of it */
-  grip?: { half: number; y: number; z: number } | null;
-  /** how close a wall is (0..1): the arms draw back */
-  near?: number;
+  /** what you're holding and how (grips.ts), which kind it is, and how a heavy thing is swinging as you turn (radians) */
+  hold?: Hold | null; kind?: number; sway?: number;
   /** a board held up in front of you: how much it has the hands (0..1), where each glove's grip is (camera space), and how far the right hand is pulling it open */
   board?: { w: number; l: THREE.Vector3; r: THREE.Vector3; tiltL: number; tiltR: number; pull: number } | null;
 }
@@ -88,13 +87,21 @@ const LOOSE: Fingers = { tl: 1, a: 1.3, b: 1.6, spread: 0.03, tA: [-0.25, -0.8, 
 const OPEN: Fingers = { tl: 1, a: 0.12, b: 0.2, spread: 0.24, tA: [-0.85, -0.12, -0.55], tB: [-0.5, -0.1, -0.85] };
 /** a board between them: the fingers flat behind, the thumb over the front */
 const GRIP: Fingers = { tl: 1.1, a: 0.1, b: 0.24, spread: 0.1, tA: [-0.02, -0.92, -0.42], tB: [0.1, 0.02, -1] };
-/** round a handle or the side of something big */
-const HOLD: Fingers = { tl: 1, a: 0.75, b: 0.95, spread: 0.08, tA: [-0.5, -0.65, -0.6], tB: [0.1, -0.55, -0.85] };
+/** a hand at ease: the fingers just bent, the thumb lying alongside. The left is a little more open than the right */
+const REST_L: Fingers = { tl: 1, a: 0.34, b: 0.62, spread: 0.17, tA: [-0.66, -0.42, -0.62], tB: [0.06, -0.42, -0.9] }, REST_R: Fingers = { tl: 1, a: 0.46, b: 0.72, spread: 0.13, tA: [-0.6, -0.5, -0.62], tB: [0.16, -0.46, -0.88] };
+/** running: loose fists, thumbs on top */
+const JOG: Fingers = { tl: 1, a: 1.2, b: 1.45, spread: 0.02, tA: [-0.42, -0.62, -0.66], tB: [0.5, -0.4, -0.76] };
+/** round a handle */
+const WRAP: Fingers = { tl: 1, a: 1.18, b: 1.5, spread: 0.01, tA: [-0.36, -0.7, -0.62], tB: [0.62, -0.62, -0.48] };
+/** how big a glove with something in it is drawn: smaller, so the thing is what you see */
+const HAND = 0.98, HAND2 = 0.9, REST = 1.12;
+/** an open hand with something sitting on it: the fingers go under and away, the thumb up its side */
+const PALM: Fingers = { tl: 1, a: 0.16, b: 0.5, spread: 0.13, tA: [-0.72, -0.5, -0.5], tB: [-0.2, -0.72, -0.66] };
 /** two fingers and a thumb on the cover's edge */
 const PULL: Fingers = { tl: 1, a: 0.55, b: 0.8, spread: 0.02, tA: [-0.1, -0.95, -0.35], tB: [0.25, -0.2, -0.95] };
 
 /** the glove's place, its turn away from the guard (rx tips the knuckles away from you, ry turns it in, rz rolls it), its size, its fingers; `flat`: 0 = the guard (knuckles up, thumb and fingers toward you), 1 = palm down, knuckles forward */
-interface Arm { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; flat: number; f: Fingers }
+interface Arm { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; flat: number; f: Fingers; /** how much its turn is the grip's, not the pose's, and that turn */ hold: number; hq: THREE.Quaternion }
 /** the gloves are drawn this much bigger than the arms they are on: they are cartoon gloves */
 const BIG = 1.24;
 const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-dt * rate)), smooth = (t: number) => t * t * (3 - 2 * t), clamp = (t: number) => Math.max(0, Math.min(1, t));
@@ -102,7 +109,9 @@ const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - 
 export class Hands {
   readonly mesh: THREE.SkinnedMesh;
   private bones: THREE.Bone[] = [];
-  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private lean = 0; private flail = 0; private rise = 9; private grip = { half: 0.2, y: -0.4, z: -0.7 };
+  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private lean = 0; private flail = 0; private rise = 9;
+  /** (RB33.1) THE THING IN YOUR HAND: this decides where it is, and the glove goes where it is held, so the two are never apart. `thing`: from its model to the arms' space. */
+  readonly thing = new THREE.Matrix4(); private pose = { p: new THREE.Vector3(), q: new THREE.Quaternion(), tilt: new THREE.Quaternion() }; private kind = -1; private drawn = 0; private was: Hold | null = null;
   private heavy = false;
   private punchT = 9; private throwT = 9; private bonkT = 9; private fist = R;
   private t = 0;
@@ -129,7 +138,7 @@ export class Hands {
   /** which fist is (or was last) punching: -1 left, 1 right */
   get side() { return this.fist === R ? 1 : -1; }
 
-  private readonly arm: Arm = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: BIG, flat: 0, f: LOOSE };
+  private readonly arm: Arm = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: BIG, flat: 0, f: LOOSE, hold: 0, hq: new THREE.Quaternion() };
   private readonly m = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
   private readonly v = Array.from({ length: 10 }, () => new THREE.Vector3()); private readonly q = new THREE.Quaternion(); private readonly q2 = new THREE.Quaternion(); private readonly e = new THREE.Euler();
 
@@ -143,30 +152,29 @@ export class Hands {
     this.go = E(this.go, Math.min(1, s.speed / 6), 10); this.run = E(this.run, s.sprint ? Math.min(1.25, s.speed / 7.5) : 0, 9);
     this.airT = s.air ? this.airT + dt : 0; this.tired = E(this.tired, s.winded ? 1 : 0, 4); this.lean = E(this.lean, s.steer ?? 0, 8);
     if (s.down) this.rise = 0; this.flail = E(this.flail, s.down ? 1 : 0, 14);
-    if (s.grip) { this.grip.half = E(this.grip.half, s.grip.half, 16); this.grip.y = s.grip.y; this.grip.z = s.grip.z; }
     this.mesh.scale.set(s.k, s.k, 1);
     const ph = s.phase * 0.5, wide = HIGH * Math.min(2.4, Math.max(1.2, s.aspect)), breath = Math.sin(this.t * (1.5 + this.tired * 3.2)), a = this.arm;
+    this.lay(dt, s, ph, wide, breath, still);
     for (const i of [L, R]) {
-      const x = i === L ? -1 : 1, near = clamp(s.near ?? 0);
-      // ---- at rest: a glove at 22% and 78% of the way across, low, loosely shut, turned in a little; never quite a matching pair
-      const deep = 0.62; let f: Fingers = LOOSE;
-      a.x = x * 0.585 * wide * (deep + BACK); a.y = (-0.69 + (i === L ? -0.012 : 0.008)) * HIGH * (deep + BACK); a.z = -deep; a.rx = 0; a.ry = 0; a.rz = i === L ? 0.06 : -0.03; a.s = BIG; a.flat = 0;
+      const x = i === L ? -1 : 1, held = s.hold ?? this.was, busy = held ? this.up * (held.two || i === R ? 1 : 0) : 0;
+      // ---- at rest: a glove at 22% and 78% of the way across, hanging in the bottom quarter, half open, the backs of the hands to you: arms at ease, not a boxer's guard. Never quite a matching pair
+      const deep = 0.62; let f: Fingers = i === L ? REST_L : REST_R; a.hold = 0;
+      a.x = x * (i === L ? 0.6 : 0.575) * wide * (deep + BACK); a.y = (i === L ? -0.875 : -0.845) * HIGH * (deep + BACK); a.z = -deep; a.rx = 0; a.ry = i === L ? 0.1 : 0.02; a.rz = i === L ? 0.1 : 0; a.s = REST; a.flat = i === L ? 0.86 : 0.78;
       a.y += breath * (0.004 + 0.012 * this.tired) * still + s.dip * 0.05 - 0.07 * this.tired; a.rx += 0.35 * this.tired;
-      a.y -= 0.075 * near; a.z += 0.05 * near;
-      // ---- on foot: the arms take turns, forward as the other goes back; sprinting they really pump, from the elbow
-      { const w = Math.sin(ph + (i === L ? 0 : Math.PI)), walk = this.go * (1 - clamp(this.run)) * still, pump = this.run * still, up = Math.max(0, w), back = Math.max(0, -w), hold = 1 - Math.max(this.up, this.push);
-        a.z -= (w * 0.03 * walk + (up * 0.2 - back * 0.1) * pump) * hold; a.y += (Math.abs(w) * 0.008 * walk + (up * 0.15 - back * 0.11) * pump) * hold; a.x -= x * (up * 0.085 - back * 0.035) * pump * hold;
-        a.rx += (w * 0.05 * walk + (up * 0.18 + back * 0.55) * pump) * hold; if (pump > 0.4) f = FIST; }
+      // ---- on foot (RB33.1): one glove up as the other goes down, once a pair of steps, by the ground you really cover. Walking it is a swing you feel more than see (1.2% of the screen each way);
+      // sprinting the elbows bend and the arms PUMP (3%): up and in as it comes forward, down and back past the hip. The shoulder goes with it (`place`). The camera has almost none of it.
+      { const w = Math.sin(ph + (i === L ? 0 : Math.PI)), l = Math.sin(ph + (i === L ? 0 : Math.PI) - 0.55), run = clamp(this.run), walk = this.go * (1 - run) * still, pump = this.run * still, free = 1 - Math.max(busy, this.push), hi = HIGH * (deep + BACK) * 2;
+        a.y += (w * 0.005 * walk + (w * 0.012 + 0.035) * pump) * hi * free; a.z -= (w * 0.018 * walk + w * 0.07 * pump) * free; /* (a hand going forward climbs the screen by itself: that is most of the rise) */ a.x -= x * ((w * 0.004) * walk + (w * 0.022 + 0.03) * pump) * free;
+        a.rx += (l * 0.05 * walk - l * 0.2 * pump) * free; a.rz += (l * 0.03 * walk + l * 0.07 * pump) * free; a.flat -= (0.42 + 0.12 * l) * pump * free; if (pump > 0.4 && free > 0.5) f = JOG; }
       // ---- in the air: a lift as you leave the ground, fingers spread on a long fall
       if (this.airT > 0 && still) { const lift = clamp(this.airT / 0.12), fall = clamp((this.airT - 0.32) / 0.25) * ((s.vy ?? 0) < 1 ? 1 : 0); a.y += 0.05 * lift + 0.06 * fall; a.x += x * 0.05 * fall; a.rz -= 0.2 * fall; if (fall > 0.3) f = OPEN; }
-      // ---- both hands on something: either side of it, wherever it's drawn
-      if (this.up > 0.01) { const g = this.grip, u = this.up, h = Math.min(0.62 * wide * -g.z, g.half + 0.03), gz = g.z + BACK; a.x += (x * h - a.x) * u; a.y += (g.y - 0.1 - a.y) * u; a.z += (gz + 0.13 - a.z) * u; a.flat += (0.55 - a.flat) * u; a.s += (BIG * 0.78 - a.s) * u; a.rx *= 1 - u; a.rz += (-0.35 - a.rz) * u; if (u > 0.4) f = HOLD; }
       if (this.push > 0.01) { const u = this.push; a.x += (x * 0.25 - a.x) * u; a.y += (-0.4 + Math.sin(ph * 2) * 0.006 * this.go * still - a.y) * u; a.z += (-0.7 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; if (u > 0.4) f = FIST; }
-      // ---- winding up: back and up, shaking more the longer you hold it (a pocket thing, or a fist, is one hand's work)
-      const shake = still * Math.sin(this.t * 47 + i) * 0.006 * this.wind, lead = this.up > 0.5 || i !== this.fist ? 1 : 0.2;
-      a.x += x * 0.03 * this.wind * lead + shake; a.y += 0.13 * this.wind * lead + shake; a.z += 0.1 * this.wind * lead; a.rx -= 0.3 * this.wind * lead; if (this.wind * lead > 0.2 && this.up < 0.4) f = FIST;
-      // ---- letting go: a snap forward, fingers open, then home
-      if (this.throwT < 0.4) { const p = this.throwT, o = p < 0.07 ? p / 0.07 : Math.max(0, 1 - (p - 0.07) / 0.33), e = smooth(o); a.y += 0.12 * e * lead; a.z -= 0.34 * e * lead; a.x -= x * 0.16 * e * lead; a.flat += (0.9 - a.flat) * e * lead; if (p < 0.24 && lead === 1) f = OPEN; }
+      // ---- something in your hand: the glove goes where the thing is held, wherever the thing is (`lay`)
+      if (busy > 0.001 && held) { const g = this.glove(i, x, held); a.x += (g.x - a.x) * busy; a.y += (g.y - a.y) * busy; a.z += (g.z - a.z) * busy; a.s += ((held.two ? HAND2 : HAND) - a.s) * busy; a.hold = busy; a.rx *= 1 - busy; a.ry *= 1 - busy; a.rz *= 1 - busy; if (busy > 0.3) f = held.grip === "tool" || held.grip === "long" ? WRAP : PALM; }
+      // ---- cocking a bare fist, or a pocket thing: one arm's work (with something in the hand, `lay` takes it back and the glove goes along)
+      if (!held && this.wind > 0.01) { const lead = i === this.fist ? 1 : 0.2, w = this.wind * lead; a.x += x * 0.03 * w; a.y += 0.13 * w; a.z += 0.1 * w; a.rx -= 0.3 * w; if (w > 0.2) f = FIST; }
+      // ---- letting go: through where it was let go of, fingers open, a little past, then home
+      if (this.throwT < 0.42) { const p = this.throwT, o = p < 0.06 ? p / 0.06 : Math.max(0, 1 - (p - 0.06) / 0.36), e = smooth(o), lead = this.two || i === R ? 1 : 0.15, mid = this.two ? x * 0.2 : 0.16; a.x += (mid - a.x) * e * lead; a.y += (-0.2 - a.y) * e * lead; a.z += (-1.02 - a.z) * e * lead; a.flat += (1 - a.flat) * e * lead; a.rx += 0.25 * e * lead; if (p < 0.26 && lead === 1) f = OPEN; }
       // ---- the belly slide: both arms out in front, low, like a diver, leaning with the steering; the palms brace as you stop
       if (this.slide > 0.01) { const u = this.slide, wob = still * Math.sin(this.t * 19 + i * 2) * 0.006; a.x += (x * 0.36 + this.lean * 0.09 + wob - a.x) * u; a.y += (-0.45 + this.lean * x * -0.03 + wob - a.y) * u; a.z += (-0.98 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx += (-0.12 - a.rx) * u; a.ry += (0.05 - this.lean * x * 0.3 - a.ry) * u; a.rz *= 1 - u; if (u > 0.35) f = OPEN; }
       // ---- a punch: the fist draws back for a tenth of a second, the shoulder drives it to the middle, it hangs, it comes home. The fist lands when the host says it does
@@ -195,6 +203,39 @@ export class Hands {
     }
   }
 
+  /** the thing you let go of last needed both hands */
+  private two = false;
+  /** WHERE THE THING IS. One in the hand stands low and to the right, clear of the crosshair, the hotbar and the map; one in both arms low in the middle. Everything it does, the glove does too. */
+  private lay(dt: number, s: HandsState, ph: number, wide: number, breath: number, still: number) {
+    const h = s.carrying ? s.hold ?? null : null, P = this.pose; if (h) { if (this.kind !== s.kind) { this.kind = s.kind ?? -1; this.drawn = 0; } this.was = h; this.two = h.two; } else { this.kind = -1; if (this.up < 0.02) this.was = null; }
+    const g = this.was; if (!g) return; this.drawn = Math.min(1, this.drawn + dt / 0.17);
+    const depth = 0.62 + BACK, high = HIGH * depth, w = Math.sin(ph + Math.PI), run = clamp(this.run), walk = this.go * (1 - run) * still, pump = this.run * still, wind = clamp(this.wind), heft = g.grip === "drag" ? 0.55 : 1;
+    // (its top edge is what is fixed: however tall it is, the middle of the screen stays clear)
+    if (g.two) P.p.set(0, (g.grip === "drag" ? -0.26 : -0.18) * high - g.hy, -0.62);
+    else P.p.set((g.grip === "tool" ? 0.28 : g.grip === "long" ? 0.36 : 0.38) * wide * depth, Math.max(-0.12 * high - g.hy, -0.56 * high), -0.62);
+    P.p.y -= (1 - smooth(this.drawn)) * 0.4; // (it comes up from below: out of a pocket, off a shelf, or in place of the last one)
+    P.p.y += (breath * (0.003 + 0.008 * this.tired) + (g.two ? Math.abs(Math.sin(ph)) * 0.012 * heft * this.go : w * 0.009 * walk + w * 0.02 * pump)) * still * (g.two ? 1 : 1.2) + s.dip * 0.05 - 0.05 * this.tired - (this.airT > 0 ? -0.025 * clamp(this.airT / 0.12) * still : 0);
+    P.p.z -= w * 0.03 * pump * (g.two ? 0 : 1); P.p.x += (g.two ? Math.sin(ph) * 0.01 * this.go * still : 0) + Math.sin(s.sway ?? 0) * 0.22;
+    // THE WIND-UP: back, up and out a little, leaning away; never out of sight, never over the crosshair, and only the faintest tremble at the very top
+    const e = smooth(wind), buzz = still * Math.sin(this.t * 38) * 0.0022 * clamp((wind - 0.75) * 4);
+    P.p.x += (g.two ? 0 : 0.015 * e) + buzz; P.p.y += (g.two ? 0.035 : 0.05) * e; P.p.z += (g.two ? 0.1 : 0.13) * e;
+    P.tilt.setFromEuler(this.e.set((g.two ? 0.2 : 0.34) * e + 0.05 * w * pump, (s.sway ?? 0) * 0.8, (g.two ? 0 : -0.2 * e) + 0.03 * w * (walk + pump), "XYZ"));
+    P.q.copy(P.tilt).multiply(g.q);
+    this.thing.compose(P.p, P.q, this.v[9].setScalar(g.scale)); this.thing.multiply(this.m[3].makeTranslation(-g.mid.x, -g.mid.y, -g.mid.z));
+  }
+  private readonly at = new THREE.Vector3();
+  /** where the wrist goes to hold it there, and (in `arm.hq`) how the hand is turned */
+  private glove(i: number, x: number, g: Hold): THREE.Vector3 {
+    const P = this.pose, [, , D, , , U] = this.v, M = this.m[1], o = this.at, fist = g.grip === "tool" || g.grip === "long";
+    if (fist) { D.set(-0.42 * x, 0.12, -0.9).normalize(); U.set(0.9 * x, 0, -0.42).normalize(); } // (a fist, thumb up, seen from behind: the handle goes through it)
+    else if (g.two) { D.set(-0.62 * x, 0.22, -0.75).normalize(); U.set(0.6 * x, -0.78, 0.1).normalize(); } // (a palm under each bottom corner, facing in and up)
+    else { D.set(-0.5 * x, 0.2, -0.84).normalize(); U.set(0.3 * x, -0.94, -0.1).normalize(); } // (a palm under it)
+    this.along(M, o.set(0, 0, 0), D, U); const q = this.arm.hq.setFromRotationMatrix(M); if (g.lean) q.premultiply(this.q2.setFromAxisAngle(D.set(0, 0, 1), g.lean)); q.premultiply(P.tilt);
+    if (fist) o.copy(g.hand).applyQuaternion(P.tilt).add(P.p).sub(D.set(0.004 * x, -0.05, -0.16).multiplyScalar(HAND).applyQuaternion(q));
+    else { o.set(g.two ? x * Math.max(0.13, g.hx * 0.86) : 0.02, g.two ? Math.max(g.hand.y + 0.03, -0.66 * HIGH * 1.24 - P.p.y) : g.hand.y, g.two ? 0.05 : 0.02).applyQuaternion(P.tilt).add(P.p).sub(D.set(0, -0.055, g.two ? -0.1 : -0.1).multiplyScalar(g.two ? HAND2 : HAND).applyQuaternion(q)); }
+    return o;
+  }
+
   private fingers(i: number, to: Fingers, dt: number, rate: number) {
     const c = this.fing[i], k = 1 - Math.exp(-dt * rate); c.a += (to.a - c.a) * k; c.b += (to.b - c.b) * k; c.spread += (to.spread - c.spread) * k; c.tl += (to.tl - c.tl) * k;
     for (let j = 0; j < 3; j++) { c.tA[j] += (to.tA[j] - c.tA[j]) * k; c.tB[j] += (to.tB[j] - c.tB[j]) * k; }
@@ -213,13 +254,14 @@ export class Hands {
     D.set(-0.3 * x, 0.9, -0.42).normalize(); U.set(0.62 * x, 0.18, -0.6).normalize(); this.along(M, P.set(0, 0, 0), D, U); this.q.setFromRotationMatrix(M);
     if (a.flat > 0) { D.set(-0.16 * x, 0.1, -1).normalize(); U.set(0.12 * x, 1, 0.1).normalize(); this.along(M, P, D, U); this.q2.setFromRotationMatrix(M); this.q.slerp(this.q2, Math.min(1, a.flat)); }
     this.q2.setFromEuler(this.e.set(-a.rx, a.ry * x, a.rz * x, "YXZ")); this.q.premultiply(this.q2);
+    if (a.hold > 0) this.q.slerp(a.hq, a.hold);
     if (board > 0) { // (the same turn, mirrored, for each hand: fingers toward the middle and up, the back of the glove away from you)
       D.set(-0.84 * x, 0.5, -0.2).normalize(); U.set(-0.1 * x, 0.12, -1).normalize(); this.along(M, P.set(0, 0, 0), D, U); this.q2.setFromRotationMatrix(M); this.q.slerp(this.q2, board);
       if (tilt) { this.q2.setFromAxisAngle(U.set(0, 1, 0), tilt * board); this.q.premultiply(this.q2); }
     }
     W.set(a.x, a.y, a.z);
     // the shoulder: out of sight below, a little behind; it goes after the wrist when that is more than an arm's length away
-    S.set(x * (0.6 * wide * (0.62 + BACK) + 0.08), -0.86, -0.1); S.x += (a.x - S.x) * 0.45;
+    S.set(x * (0.6 * wide * (0.62 + BACK) + 0.08), -0.86, -0.1); S.x += (a.x - S.x) * 0.45; S.y += (a.y + 0.55) * 0.25; S.z += (a.z + 0.62) * 0.3; // (and it goes a little way with the hand always: a run is in the shoulders too)
     D.subVectors(W, S); let d = D.length(); const most = (UPPER + FORE) * 0.985; if (d > most) { S.addScaledVector(D, (d - most) / d); d = most; D.subVectors(W, S); }
     D.normalize();
     // the elbow: out and down, always the same side

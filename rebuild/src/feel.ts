@@ -56,7 +56,9 @@ export class Feel {
   private breath = 0;
   private stride = 0;
   private lastVy = 0;
-  private stepDist = 0;
+  private stepDist = 0; private steps = 0; private stride1 = 1.9;
+  /** (RB33.1) THE GAIT: half a turn for every footstep you hear, so an arm comes forward as a foot lands, walking or sprinting. (The arms used to run on the head's bob, half as fast again as the feet: a blur, not a run.) */
+  private gait = 0;
   private slideTip = 0;
   /** every player grunts at their own pitch */
   voicePitch = 1;
@@ -120,7 +122,8 @@ export class Feel {
     if (s.grounded && hs > 0.5 && pose !== "slide" && pose !== "knocked" && !this.seated) {
       this.stepDist += hs * SIM_DT;
       const kind = s.crouching ? "sneak" : pose === "sprint" ? "sprint" : "walk";
-      if (this.stepDist > (kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9)) { this.stepDist = 0; sfx.step(kind, this.surface);
+      this.stride1 = kind === "sprint" ? 2.5 : kind === "sneak" ? 1.3 : 1.9;
+      if (this.stepDist > this.stride1) { this.stepDist = 0; this.steps++; sfx.step(kind, this.surface);
         if (kind==="sprint") sfx.fabric();
         if (s.carryHeavy) { if (++this.stride%2) sfx.rattle(); else sfx.strain(); } }
     }
@@ -138,6 +141,7 @@ export class Feel {
     const eyeTarget = down ? 0.35 : pose === "slide" ? PLAYER.slideEyeHeight : s.crouching ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight;
     this.eye += (eyeTarget - this.eye) * ease(12);
 
+    this.gait += (Math.PI * (this.steps + Math.min(1, this.stepDist / this.stride1)) - this.gait) * ease(22);
     // head bob (off with reduced motion)
     if (s.grounded && hs > 0.5 && pose !== "slide") this.headBob += dt * hs * 1.9;
     const bob = Math.sin(this.headBob * 2) * (reduced ? 0 : Math.min(1, hs / PLAYER.sprintSpeed) * (s.crouching ? 0.02 : 0.045));
@@ -170,7 +174,7 @@ export class Feel {
     o.dYaw = n(37, 3) * 0.035 * amt + twist * 0.012 * still;
     o.reduced = reduced;
     o.roll = Math.max(-0.6, Math.min(0.6, this.roll + n(29, 7) * 0.05 * amt));
-    o.phase = this.headBob * 2;
+    o.phase = this.gait * 2;
     o.hands = hands; // (your gloves only, not the view: `stillHands` is the setting for those)
     return o;
   }

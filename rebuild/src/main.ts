@@ -2230,6 +2230,9 @@ if (TEST || SHOT) {
     /** (RB23.1) each fort's level as this machine has it; its fixed places; and (host) set one outright */
     fortLv: () => (session ? [...session.forts] : []),
     fortAt: (slot: number) => FORT_AT[slot],
+    /** (RB33.1) turn what they hold into another thing (to look at how each is held) */
+    seenShare: () => view.seenShare(),
+    heldKind: (id: string, slot = 0) => { const p = host?.sim.players.get(slot), it = p?.held ? host!.sim.item(p.held) : undefined; if (it) { it.kind = kindOf(id); it.moved = host!.sim.tick; } },
     /** (RB33) fit these at that fort, for nothing */
     snareSet: (slot: number, mask: number) => { if (host) { host.sim.snares[slot] = mask; host.sim.fortRev++; } }, snares: () => (session ? [...session.snares] : []),
     fortSet: (slot: number, lv: number) => host?.sim.setFort(slot, lv),

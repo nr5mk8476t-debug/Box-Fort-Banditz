@@ -3,16 +3,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { BACK, Hands, type HandsState } from "../src/render/hands.ts";
+import { holdOf } from "../src/render/grips.ts";
+import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { PUNCH } from "../src/sim/tune.ts";
 // (the board's pictures are painted on a canvas: here, one that swallows paint)
 const swallow: unknown = new Proxy(function () {}, { get: (_, k) => (k === "measureText" ? () => ({ width: 10 }) : k === Symbol.toPrimitive ? () => 0 : swallow), apply: () => swallow, set: () => true });
 Object.assign(globalThis, { document: { createElement: () => ({ width: 1, height: 1, getContext: () => swallow }) }, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, Path2D: class {} });
 const { HeldUp, HELD } = await import("../src/render/held.ts"); const { shapeOf } = await import("../src/render/boardart.ts");
 
+const hold = (id: string) => { const k = LOOT[kindOf(id)], [x, y, z] = k.size; return holdOf(kindOf(id), new THREE.Box3(new THREE.Vector3(-x / 2, 0, -z / 2), new THREE.Vector3(x / 2, y, z / 2))); };
 const base: HandsState = { speed: 0, phase: 0, sprint: false, carrying: false, charge: -1, sliding: false, dip: 0, k: 1.6, aspect: 16 / 9, reduced: false }, hands = () => new Hands(new THREE.MeshBasicMaterial());
 const whole = (h: Hands, say: string) => { for (const i of [0, 1]) { const u = h.shoulder[i].distanceTo(h.elbow[i]), f = h.elbow[i].distanceTo(h.wrist[i]); assert.ok(Math.abs(u - 0.42) < 2e-3, `${say}: upper arm ${u}`); assert.ok(Math.abs(f - 0.4) < 2e-3, `${say}: forearm ${f}`); } for (const b of h.mesh.skeleton.bones) assert.ok(b.matrix.elements.every(Number.isFinite), say); };
 const settle = (h: Hands, o: Partial<HandsState>, n = 60) => { for (let i = 0; i < n; i++) h.update(1 / 60, { ...base, ...o, phase: i * 0.3 }); };
-const poses: [string, Partial<HandsState>][] = [["idle", {}], ["walking", { speed: 5 }], ["sprinting", { speed: 9, sprint: true }], ["falling", { air: true, vy: -8 }], ["tired", { winded: true }], ["sliding", { sliding: true, steer: 1 }], ["carrying", { carrying: true, grip: { half: 0.7, y: -0.4, z: -1.6 } }], ["winding up", { charge: 1 }], ["pushing", { push: true, speed: 4 }], ["down", { down: true }], ["against a shelf", { near: 1 }]];
+const poses: [string, Partial<HandsState>][] = [["idle", {}], ["walking", { speed: 5 }], ["sprinting", { speed: 9, sprint: true }], ["falling", { air: true, vy: -8 }], ["tired", { winded: true }], ["sliding", { sliding: true, steer: 1 }], ["a drill in the hand", { carrying: true, hold: hold("power_drill"), kind: 1 }], ["a telly in both arms", { carrying: true, hold: hold("crt_tv"), kind: 2, sway: 0.4 }], ["throwing a piano", { carrying: true, hold: hold("grand_piano"), kind: 3, charge: 1 }], ["winding up", { charge: 1 }], ["pushing", { push: true, speed: 4 }], ["down", { down: true }]];
 
 test("an arm is always the same length and never comes apart, whatever it's doing, at every frame rate and window", () => {
   for (const aspect of [4 / 3, 16 / 9, 21 / 9, 32 / 9]) for (const hz of [30, 60, 144]) for (const [n, o] of poses) { const h = hands(); for (let i = 0; i < hz; i++) { h.update(1 / hz, { ...base, aspect, phase: i * 0.2, ...o }); whole(h, `${n} at ${hz}`); } h.cue("punch", n === "idle"); for (let i = 0; i < hz * 0.6; i++) { h.update(1 / hz, { ...base, aspect, ...o }); whole(h, `${n}, punching`); } h.cue("throw"); h.cue("bonk"); for (let i = 0; i < hz * 0.6; i++) { h.update(1 / hz, { ...base, aspect, ...o }); whole(h, `${n}, bonked`); } }
@@ -22,8 +25,20 @@ test("at rest the gloves are out of the way: near 22% and 78% across, in the low
 });
 test("sprinting is one arm then the other, never both; and it stops when you do, whatever you're pressing", () => {
   const h = hands(); let both = 0, most = 0; settle(h, { speed: 9, sprint: true }); const rest = hands(); settle(rest, {});
-  for (let i = 0; i < 120; i++) { h.update(1 / 60, { ...base, speed: 9, sprint: true, phase: i * 0.25 }); const a = rest.wrist[0].z - h.wrist[0].z, b = rest.wrist[1].z - h.wrist[1].z; most = Math.max(most, a, b); if (a > 0.05 && b > 0.05) both++; } assert.ok(most > 0.12, `they swing ${most.toFixed(2)}`); assert.equal(both, 0);
+  for (let i = 0; i < 120; i++) { h.update(1 / 60, { ...base, speed: 9, sprint: true, phase: i * 0.25 }); const a = rest.wrist[0].z - h.wrist[0].z, b = rest.wrist[1].z - h.wrist[1].z; most = Math.max(most, a, b); if (a > 0.05 && b > 0.05) both++; } assert.ok(most > 0.07, `they swing ${most.toFixed(2)}`); assert.equal(both, 0);
   settle(h, { speed: 0, sprint: false }, 90); assert.ok(h.wrist[0].distanceTo(rest.wrist[0]) < 0.03);
+});
+test("RB33.1, how much they move, as a share of the screen's height: a walk about one part in a hundred each way, a sprint two to four, sideways always less; one up while the other is down; tired, they hang", () => {
+  const swing = (o: Partial<HandsState>) => { const h = hands(); settle(h, o); const ys: number[] = [], xs: number[] = [], zs: number[] = []; for (let i = 0; i < 240; i++) { h.update(1 / 60, { ...base, ...o, phase: i * 0.2 }); const w = h.wrist, y = (k: number) => w[k].y / (2 * 0.4885 * (BACK - w[k].z)), x = (k: number) => w[k].x / (2 * 0.4885 * (BACK - w[k].z)); ys.push(y(1)); zs.push(y(0)); xs.push(x(1)); } const half = (a: number[]) => (Math.max(...a) - Math.min(...a)) / 2, mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length, my = mean(ys), mz = mean(zs); let opp = 0; ys.forEach((v, i) => { if ((v - my) * (zs[i] - mz) < 0) opp++; }); return { y: half(ys), x: half(xs), opp: opp / ys.length, at: my }; };
+  const walk = swing({ speed: 6.5 }), run = swing({ speed: 10.8, sprint: true }), idle = swing({}), tired = swing({ winded: true });
+  assert.ok(walk.y > 0.008 && walk.y < 0.018, `walk ${walk.y.toFixed(4)}`); assert.ok(run.y > 0.02 && run.y < 0.045, `run ${run.y.toFixed(4)}`); assert.ok(run.x < run.y && walk.x < walk.y, `sideways ${walk.x.toFixed(4)} ${run.x.toFixed(4)}`); assert.ok(run.opp > 0.8 && walk.opp > 0.7, `taking turns ${run.opp} ${walk.opp}`); assert.ok(idle.y < 0.006); assert.ok(tired.at < idle.at - 0.02, "they hang");
+});
+test("RB33.1, WHAT YOU HOLD IS WHAT YOU SEE: clear of the crosshair, on the screen, held where the glove is, through the whole wind-up, for everything there is to hold, at every window", () => {
+  const p = new THREE.Vector3(); for (const aspect of [4 / 3, 16 / 9, 21 / 9]) LOOT.forEach((k, kind) => {
+    const g = hold(k.id), h = hands(); for (const charge of [-1, 0.5, 1]) { for (let i = 0; i < 40; i++) h.update(1 / 60, { ...base, aspect, carrying: true, hold: g, kind, charge });
+      p.set(g.mid.x, g.mid.y, g.mid.z).applyMatrix4(h.thing); const d = BACK - p.z, y = p.y / (0.4885 * d), x = p.x / (0.4885 * aspect * d), top = (p.y + g.hy) / (0.4885 * d), left = (p.x - g.hx) / (0.4885 * aspect * d);
+      assert.ok(y > -1 && Math.abs(x) < 0.75, `${k.id} at ${charge}: its middle is on the screen (${x.toFixed(2)}, ${y.toFixed(2)})`); assert.ok(top < 0.02 || left > 0.03, `${k.id} at ${charge}: off the crosshair (top ${top.toFixed(2)}, left ${left.toFixed(2)})`);
+      assert.ok(h.wrist[1].distanceTo(p) < Math.hypot(g.hx, g.hy) + 0.45, `${k.id}: the glove is at it`); whole(h, k.id); } });
 });
 test("the fist is out when the punch lands, and home before the next one", () => {
   const h = hands(); settle(h, {}); const from = h.wrist[0].clone(), side = () => (h.side < 0 ? 0 : 1); h.cue("punch"); const i = side(), start = h.wrist[i].z; let far = 0, when = 0; for (let t = 0; t < 0.5; t += 1 / 240) { h.update(1 / 240, base); const d = start - h.wrist[i].z; if (d > far) { far = d; when = t; } } void from;
