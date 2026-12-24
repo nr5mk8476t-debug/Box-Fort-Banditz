@@ -2168,10 +2168,10 @@ if (TEST || SHOT) {
     putItem: (kindId: string, x: number, y: number, z: number, yaw = 0) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); const it = sim?.items.find((i) => i.kind === k && i.state === ItemState.World && i.rest && !i.cart && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05); if (!sim || !it) return 0; it.x = x; it.y = y; it.z = z; it.yaw = yaw; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = sim.tick; return it.id; },
     give: (slot: number, kindId: string) => {
       const sim = host?.sim, p = sim?.players.get(slot), who = slot === session?.slot ? session : bots.find((b) => b.s.slot === slot)?.s;
-      if (!sim || !p || !who) return 0;
+      if (!sim || !p) return 0; // (a real friend, in another browser, has to pick it up for themselves)
       const it = sim.addItem(kindOf(kindId), p.move.x + Math.sin(p.move.yaw) * 0.6, p.move.y, p.move.z + Math.cos(p.move.yaw) * 0.6);
       it.moved = sim.tick;
-      who.act("grab", it.id);
+      who?.act("grab", it.id);
       return it.id;
     },
     dropLink: () => session?.drop(),

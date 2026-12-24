@@ -2,6 +2,13 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB31.1: THE CARDBOARD FOLDER (2026-12-24; branch `claude/rb31-cardboard-folder`, not `main`)
+- **TAB is one cardboard folder with three pages:** MY STUFF (pockets, what you hold, gear, banked loot, and a big card for whatever you pick), MY FORT (the next fort, exactly what is missing), HOW TO WIN.
+- **The wishlist:** TRACK UPGRADE keeps a short list on the screen, puts a gold star on loot that helps, and tells Penny's and Steve's tills. FIND PENNY / STEVE / DAVE / BARRY / A SHOP show the way.
+- **A quieter HUD:** cash and level once each; everybody's scores on Z. Banking has its own card.
+- Legendary's mark is a crown now: a gold star means "your fort needs this".
+- Everything, the numbers and what is still unknown: `docs/rebuild/RB31-cardboard-folder.md`. Pictures: `screenshots/rb31/`.
+
 ## RB30.1: "Failed to fetch" when making a room (2026-12-24)
 - The invite server (Render's free plan) sleeps, and turns away callers while it wakes. CREATE ROOM asked once and gave up; JOIN gave up in two seconds.
   Both now keep asking, more and more slowly, for two minutes (`whenAwake` in `rebuild/src/net/rtc.ts`), and the menu knocks once as it opens (`wakeServer`).

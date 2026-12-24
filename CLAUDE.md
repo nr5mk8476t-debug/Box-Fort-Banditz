@@ -552,6 +552,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     (`View.shaders`): after adding a material or a new kind of mesh run `node tests/rb-firstuse.mjs` (it must say none was built in play).
   - `node tests/rb-rich-net.mjs` = a win, rematch and lobby between two browsers. Fort preview: `?tour&solo&map=city`.
 
+- **RB31.1 (done, on `claude/rb31-cardboard-folder`, NOT merged to `main`): THE CARDBOARD FOLDER.** Read `docs/rebuild/RB31-cardboard-folder.md` first. It replaces RB30's inventory tabs.
+  - TAB = exactly three pages (`ui/folder.ts`, pure text from a `Stand`; `box.ts` is the window and the tills). Never add a fourth, or a materials / equipment / stash page. All prices and targets come from
+    the shared rules: never type an example number into a page.
+  - `ui/track.ts` = the wishlist. What is owned, what scrapping COULD give, and what is still to find are never added together. `track` in `main.ts` is private to the player and never sent.
+  - A gold star = "your fort needs this", nowhere else (legendary's mark is a crown). FIND ... buttons only show the way (`track.errand`, `ERRANDS` in `guide.ts`).
+  - `worthOf` in `sim/wealth.ts` is the ONE sum for final worth. Style names inside the folder are scoped under `#lootbox`; the till's `article` has the classes `sell` / `salvage`: don't reuse those names.
+  - After any change: `PART=box|more|counters node tests/rb-ui-shots.mjs <dir>`, `node tests/rb-folder-perf.mjs`, `node tests/rb-folder-net.mjs` (three browsers; both servers). The hooks `__rb.cash` / `mats` ADD.
+  - Blake's three reference pictures and the RB31 economy brief never reached the session that built this: compare when they come.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
