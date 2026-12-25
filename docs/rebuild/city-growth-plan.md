@@ -1,6 +1,6 @@
 # How the city grows without slowing down (RB35.1)
 
-For Blake: the plan for adding about 15 shops, four landmarks and more detail. Read with `budgets.md`, `RB27.1-room-to-grow.md` and `RB29.2-will-it-fit.md`.
+For Blake: the plan for adding about 15 shops, four landmarks and more detail. Read with `rebuild/src/budget.ts`, `RB27.1-room-to-grow.md` and `RB29.2-will-it-fit.md`.
 
 ## The three limits, in the order we will hit them
 1. **Graphics memory** (512 MB): 402 today, 484 with everything packed in. The tightest.

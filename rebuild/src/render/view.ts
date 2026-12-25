@@ -109,7 +109,7 @@ const BEAN_FAR = 24, BEAN_NEAR = 21, /** (RB28) and from here on, no outline */ 
 /** a one-dot picture */
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; };
 /** metres from your eyes at which your own body comes into view */
-const OWN_HEAD = 1.4;
+const OWN_HEAD = 1.4, /** somebody else's, with its outline (m) */ IN_FACE = 0.68;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   claw?: ReturnType<typeof buildClaw>;
@@ -917,7 +917,9 @@ export class View {
     const place = (key: number, p: DrawPlayer) => {
       const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0);
       seen.add(key);
-      const show = !p.me || this.away > OWN_HEAD || !eye;
+      // (RB35.1) bandits can walk through each other. For the moment somebody is where your eyes are, they aren't drawn: you'd see the inside of their head, which is black
+      const cam = this.camera.position, inside = !p.me && !!eye && (cam.x - p.x) ** 2 + (cam.z - rz(p.z)) ** 2 < IN_FACE * IN_FACE && cam.y > p.y - 0.2 && cam.y < p.y + 2.1;
+      const show = p.me ? this.away > OWN_HEAD || !eye : !inside;
       // (RB26.1) your own body isn't in your view, but its shadow is on the ground in front of you
       const ghost = !show && this.sunlit && this.sun.uniforms.uShadowOn.value > 0;
       if (show) c.mesh.layers.enable(0); else c.mesh.layers.disable(0);
@@ -1007,7 +1009,7 @@ export class View {
       if (p.t >= p.life) { this.bits.splice(i, 1); continue; }
       p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (ns >= MAX_STARS) continue;
-      const sc = p.size * (1 - (p.t / p.life) ** 2);
+      const eye3 = this.camera.position, sc = p.size * (1 - (p.t / p.life) ** 2) * Math.min(1, Math.hypot(p.x - eye3.x, p.y - eye3.y, rz(p.z) - eye3.z) / 1.8); // (RB35.1: one that flies past your nose doesn't fill the screen)
       this.q.setFromAxisAngle(this.up, p.t * 14 + i);
       this.stars.setColorAt(ns, p.c);
       this.stars.setMatrixAt(ns++, this.m4.compose(this.v3.set(p.x, p.y, rz(p.z)), this.q, this.s3.set(sc, sc * 1.5, sc)));
