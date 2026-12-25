@@ -106,14 +106,18 @@ export class HostSession {
   rivals: { n: number; skill: Skill } | null = null; crew: Crew | null = null;
   private seatRivals() { if (!this.rivals?.n || this.crew || !this.seats.size || MAP !== "city") return; this.crew = new Crew(this.sim, this.rivals.n, this.rivals.skill); this.roster(); }
 
-  constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
+  /** (RB35.1) WHO GETS WHICH FORT. Two hundred matches between rivals: the first seat's fort (the north-west one, with no shop near it) wins about one match in seven, not one in four, and the first seat was
+   *  always the host's. So the seats are handed out in a shuffled order, and everybody moves round one for a rematch. (Not given, as in most tests: first come, first fort.) */
+  private order: number[] | null;
+  private freeSeat(): number | undefined { return this.order?.find((s) => !this.sim.players.has(s)); }
+  constructor(opts: { /** the order the forts are handed out in */ order?: number[]; seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
     CLOCK.sudden = CLOCK.end = 0;
     CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? 60 : 0; CLOCK.start = mt ? mt.start ?? 5 : 0;
     if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
     this.plan = { rounds: CLOCK.rounds, prep: CLOCK.prep, start: CLOCK.start, stock: opts.stock ?? true };
-    if (mt?.hold) CLOCK.start = HOLD;
+    if (mt?.hold) CLOCK.start = HOLD; this.order = opts.order ?? null;
     this.sim = new Sim(opts.seed ?? 1, undefined, this.plan.stock);
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
   }
@@ -126,6 +130,7 @@ export class HostSession {
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
     this.crew = null;
     this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.hotSent = 1; this.wantedSent = "";
+    if (this.order) for (const seat of this.seats.values()) seat.slot = (seat.slot + 1) % 4;
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
       if (!seat.link) this.sim.setConnected(seat.slot, false);
@@ -182,8 +187,8 @@ export class HostSession {
       back = true;
     } else {
       const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
-      let p = this.sim.addPlayer(name);
-      if (!p && this.crew && this.crew.leave() >= 0) p = this.sim.addPlayer(name); // (a real bandit always gets the seat)
+      let p = this.sim.addPlayer(name, this.freeSeat());
+      if (!p && this.crew && this.crew.leave() >= 0) p = this.sim.addPlayer(name, this.freeSeat()); // (a real bandit always gets the seat)
       if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
       seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [], invSent: 0, needFull: true };
       this.seats.set(seat.token, seat);

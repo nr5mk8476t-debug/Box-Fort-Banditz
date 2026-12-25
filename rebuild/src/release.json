@@ -1,7 +1,35 @@
 {
-  "version": "RB35",
-  "title": "Wanted",
+  "version": "RB35.1",
+  "title": "Properly Held",
   "notes": [
+    [
+      "Arms with some weight in them",
+      "They trail as you turn, swing on when you stop and dip when you land. Miss a punch and you go with it."
+    ],
+    [
+      "Hold it like you mean it",
+      "A hand on the guitar's neck, both on the wheelbarrow's handles. Every single thing, checked."
+    ],
+    [
+      "The wanted thing is where they say it is",
+      "New hands, dropped, nicked: the news says whose and where, straight away. It's on both maps."
+    ],
+    [
+      "What matters most comes first",
+      "If a sale would win you the match, that's what the card says. It leaves whatever you asked for alone."
+    ],
+    [
+      "Rivals with a bit of sense",
+      "They spot a winning sale, lock up the good stuff and look before they cross the road. Mostly."
+    ],
+    [
+      "A map you can read",
+      "Each part of town has its own colour. Merchants have pictures. Your fort is your colour."
+    ],
+    [
+      "A quieter screen",
+      "Things show up when they matter, and one piece of news is told once."
+    ],
     [
       "WANTED!",
       "Once a round the news names a prize and the shop it's in. A gold toilet, say. Get it home for $100, and it's yours to sell. Everybody will know you have it."
@@ -57,38 +85,6 @@
     [
       "Penny goes home at dusk",
       "What you bank at night stays on your shelves till the bell. Guard it, trap it or lock it up."
-    ],
-    [
-      "Forts open at night",
-      "Lift things off a rival's shelf: five seconds, standing still. They hear you. Put your best things in the safe."
-    ],
-    [
-      "Your folder is a scrapbook",
-      "Real photos of you, taped down and scribbled on. Dave writes you a quote. Your loot sticks out of your pockets."
-    ],
-    [
-      "You have arms",
-      "Whole arms, not floating gloves. They pump when you sprint, brace when you slide and hold what you carry."
-    ],
-    [
-      "You hold the folder up",
-      "TAB lifts a battered bit of box and opens it on its taped hinge. You can keep walking while you read."
-    ],
-    [
-      "A folding map",
-      "M unfolds the city. Click a place to pin it: the pin stands in the street and on the small map."
-    ],
-    [
-      "A new economy",
-      "Lower prices, 77 new things to steal, and most small things fit a pocket. Fort level 5 and $2,000 in cash wins."
-    ],
-    [
-      "Track your next fort",
-      "Press TRACK UPGRADE. A short list stays on your screen, and a gold star marks loot that helps."
-    ],
-    [
-      "Steve does the sums",
-      "He shows what scrapping gives you, and tells you when it finishes a line of your list."
     ]
   ]
 }

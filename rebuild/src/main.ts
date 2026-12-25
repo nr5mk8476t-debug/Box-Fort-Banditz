@@ -204,7 +204,9 @@ function startHosting(online: boolean): Promise<void> {
   const practice = spar && !online;
   const rounds = testing || practice || (skyLab && !online) ? 0 : q.has("rounds") ? Number(q.get("rounds")) | 0 : TEST ? 0 : ROUNDS;
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
-  host = new HostSession({ seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, hold: online && !TEST || q.has("lobby"), prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
+  // (RB35.1) which fort is whose is dealt out afresh: the host used to have the same corner every match (net/host.ts, `order`). `?seats=2,0,3,1` for a test
+  const deal = () => { const l = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, seats = q.get("seats")?.split(",").map(Number);
+  host = new HostSession({ order: seats ?? (testing || TEST || MANUAL || !online && spar || MAP !== "city" ? undefined : deal()), seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, hold: online && !TEST || q.has("lobby"), prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
   // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
