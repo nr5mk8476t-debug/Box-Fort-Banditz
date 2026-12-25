@@ -33,15 +33,17 @@ export const STUCK = 1 << 23;
 
 /** a patch of ground in the fort's own frame: its middle, half its width, half its depth */
 export interface Patch { u: number; v: number; hu: number; hv: number }
-const MAT: Patch = { u: 0, v: 6.95, hu: 0.95, hv: 0.5 };
-/** the tape is just inside the door (level 1 has no door; level 2 has no room inside, with the first cardboard box still in the middle of it) */
-const TAPE_V = [0, 2.0, 3.9, 2.3, 2.6, 3.0, 2.4];
-/** the glove's box stands before the shelves and fires toward the door: [u, v] of the box, by level */
-const GLOVE: [number, number][] = [[0, 0], [2.1, -2.3], [0, 1.4], [-1.9, -1.7], [-0.8, -3.1], [-1, -3.7], [-1, -5.0]];
+// (RB34) WHERE THEY STAND comes from a map of every way in: from the street, through the gate, to each thing on show (test/snares.test.ts draws it and holds them to it). Before that the glove, the dearest
+// of the four, was on the way to one thing in ten, and at level 2 nobody ever trod on anything. Now each lies where nearly everybody has to walk: the mat fills the gate, the tape is
+// on the doorstep, and the glove looks out through the door.
+const MAT: Patch = { u: 0, v: 6.95, hu: 1.3, hv: 0.5 };
+const TAPE: [number, number][] = [[0, 0], [1.1, 4.1], [-0.6, 5.7], [0, 5.3], [-0.3, 5.4], [-0.1, 5.6], [0, 5.5]];
+/** the glove's box stands behind its plate and fires toward the gate: [u, v] of the box, by level */
+const GLOVE: [number, number][] = [[0, 0], [1.9, 1.3], [-1.2, 3.3], [-0.1, 1.65], [0, 2.0], [-0.2, 2.5], [-0.2, 2.8]];
 export function patchOf(id: "mat" | "tape" | "glove", level: number): Patch {
   if (id === "mat") return MAT;
-  if (id === "tape") return { u: level === 1 ? 1.4 : 0, v: TAPE_V[level], hu: level === 2 ? 1.2 : 1.5, hv: 0.65 };
-  const [u, v] = GLOVE[level]; return { u, v: v + 1.0, hu: 0.6, hv: 0.65 };
+  if (id === "tape") return { u: TAPE[level][0], v: TAPE[level][1], hu: level === 2 ? 1.2 : 1.4, hv: 0.6 };
+  const [u, v] = GLOVE[level]; return { u, v: v + 1.0, hu: 0.9, hv: 0.65 };
 }
 /** a place on the map in a fort's own frame: `u` to its right, `v` toward the market */
 export function inFrame(f: { x: number; z: number }, x: number, z: number): [number, number] {

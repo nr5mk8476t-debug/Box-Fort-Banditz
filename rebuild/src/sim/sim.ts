@@ -1705,6 +1705,8 @@ export class Sim {
   /** forts being built: each becomes `to` at tick `at` */
   private fortJobs: { slot: number; to: number; at: number }[] = [];
   /** is this player AT HOME? In a match on the city that is anywhere inside their fence (Blake); otherwise on the mat. */
+  /** is that fort going up a level at this moment? */
+  fortBusy(slot: number): boolean { return this.fortJobs.some((j) => j.slot === slot); }
   home(p: SimPlayer): boolean {
     const f = YARD.forts[p.slot];
     return !!f && (this.matchOn && MAP === "city" ? inPlot(f, p.move.x, p.move.z) : inRing(p.move, f.mat));

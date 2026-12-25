@@ -6,7 +6,8 @@ import { MAP, YARD, yardArena, setFortLevel } from "../src/sim/scene.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 import { FORT_MAX, fortFrame, inPlot } from "../src/sim/forts.ts";
 import { SNARES, SNARE_FX, SNARE_ROOM, inFrame, onPatch, patchOf, snareBit, snareCount, snareParts, stuckAt } from "../src/sim/snares.ts";
-import { liftable } from "../src/sim/raid.ts";
+import { inReach, liftable } from "../src/sim/raid.ts";
+import { Nav } from "../src/sim/cops.ts";
 import { kindOf } from "../src/sim/loot.ts";
 import { snareWorth } from "../src/sim/wealth.ts";
 import { HostSession } from "../src/net/host.ts";
@@ -106,3 +107,14 @@ test("RB33.1: wheels are no way round it. The mat throws whoever is pushing a tr
   const a = ride("mat", false); assert.equal(a.hit, 1); assert.equal(a.me.pushing, 0, "hands off the handle"); const b = ride("mat", true); assert.equal(b.hit, 0); assert.ok(b.me.pushing, "too heavy to throw");
   for (const fork of [false, true]) { const g = ride("glove", fork); assert.equal(g.hit, 1); assert.equal(g.me.pushing, 0); assert.ok(g.me.move.knockT > 0); assert.deepEqual(g.t.sim.check(), []); }
 }));
+
+test("RB34: a trap you paid for is ON THE WAY: at every level most of the ways in from the street to something on show cross each of them", { skip }, () => {
+  const kinds = ["power_drill", "guitar", "claw_hammer", "toy_car", "cowbell", "amplifier", "nail_box", "padlock", "cello", "vinyl_record"].map(kindOf);
+  for (let lv = 1; lv <= FORT_MAX; lv++) { const a = yardArena(); setFortLevel(a, 0, lv); const nav = new Nav(a, YARD.half), fr = fortFrame(F), hit = { mat: 0, tape: 0, glove: 0 }; let ways = 0;
+    for (const s of liftable(lv, 0, F, kinds)) for (const from of [[0, 13], [-6, 12], [6, 12]] as const) { let best: [number, number][] = [], bl = Infinity;
+      for (let i = 0; i < 16; i++) for (const r of [0.8, 1.15, 1.5, 1.9]) { const x = s.at.x + Math.sin(i * 0.393) * r, z = s.at.z + Math.cos(i * 0.393) * r; if (!nav.free(x, z) || !inReach(x, 0, z, s.at, s.kind)) continue; let p = fr.at(from[0], from[1]), n = 0; const w = nav.path(p[0], p[1], x, z), pts: [number, number][] = []; if (!w) continue;
+        for (const q of w) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let t = 0; t < d; t += 0.1) pts.push(inFrame(F, p[0] + (q[0] - p[0]) * t / d, p[1] + (q[1] - p[1]) * t / d)); n += d; p = q; } if (n < bl) { bl = n; best = pts; } }
+      if (!best.length) continue; ways++; for (const id of ["mat", "tape", "glove"] as const) if (best.some(([u, v]) => onPatch(patchOf(id, lv), u, v))) hit[id]++; }
+    for (const id of ["mat", "tape", "glove"] as const) assert.ok(hit[id] / ways >= (lv <= 2 ? 0.6 : 0.8), `level ${lv}: the ${id} is on ${hit[id]} of ${ways} ways in`);
+  }
+});

@@ -73,7 +73,7 @@ import { haul } from "./haul.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 import { nextStep, helps, type Facts, type Goal } from "./ui/guide.js";
-import { SNARES, SNARE_ROOM, snareCount } from "./sim/snares.js";
+import { SNARES, SNARE_ROOM, snareCount, patchOf } from "./sim/snares.js";
 import { securityHtml, daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/counter.js";
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
@@ -254,7 +254,9 @@ function startHosting(online: boolean): Promise<void> {
   h.accept(theirs);
   attach(mine);
   // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
-  const nBots = testing ? 3 : online || skyLab ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
+  const foes = testing || online || skyLab || practice || preview || MAP !== "city" ? 0 : q.has("rivals") ? Math.max(0, Math.min(3, Number(q.get("rivals")) || 0)) : TEST || q.has("bots") || !rounds || !settings.rivals ? 0 : 3;
+  if (foes) h.rivals = { n: foes, skill: (["easy", "easy", "usual", "sharp"] as const)[q.has("skill") ? Number(q.get("skill")) & 3 : settings.rivals] }; // (RB34: a proper match on your own)
+  const nBots = foes ? 0 : testing ? 3 : online || skyLab ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
   for (let i = 0; i < nBots; i++) {
     const [a, b] = memoryPair();
     h.accept(b);
@@ -2193,6 +2195,7 @@ function menu() {
   $("skylab-go").classList.toggle("hidden", MAP !== "city");
   $("skylab-go").onclick = go(() => { if (!settings.sunlight) updateSettings({ sunlight: true }); skyLab ??= createSkyLab(() => freeLabMouse(true)); return startHosting(false); }, "solo", "Inflating the clouds...");
   $("spar").onclick = go(() => { spar = true; return startHosting(false); }, "solo", "Loading Dave's pockets...");
+  const soloWho = () => { $("solo-who").textContent = ["the whole city to yourself", "against three easy rivals", "against three rivals", "against three sharp rivals"][settings.rivals] ?? ""; }; soloWho(); addEventListener("change", soloWho);
   $("solo").onclick = go(() => startHosting(false), "solo", "Folding cardboard...");
   $("join").onclick = () => { if (codeEl.value.trim().length < 4) { sfx.error(); say("Type the room code your friend gave you.", true); codeEl.focus(); } else void go(() => join(codeEl.value), "join", "Knocking on the fort...")(); };
   codeEl.addEventListener("keydown", (e) => { if (e.key === "Enter") $("join").click(); });
@@ -2363,6 +2366,10 @@ if (TEST || SHOT) {
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
     /** sell or salvage these records, saying yes to the "are you sure" */
     trade: (k: "sell" | "salvage", ids: number[]) => session?.trade(k, ids, true),
+    /** (RB34) where a trap lies in a fort of that level, in the fort's own frame */
+    patch: (id: "mat" | "tape" | "glove", lv: number) => patchOf(id, lv),
+    /** (RB34) the computer rivals: what each is up to */
+    rivals: () => host?.crew?.rivals.map((r) => ({ slot: r.slot, name: r.person.name, job: r.job.k, deeds: r.deeds })) ?? [],
     /** (RB33.1) knock a player flat (their things fly), or put them straight in a cell */
     floor: (slot: number) => { const p = host?.sim.players.get(slot); if (p) (host!.sim as unknown as { knock(p: unknown, t: number, scatter: boolean): void }).knock(p, 1.2, true); },
     nick: (slot: number) => host?.sim.bust(slot, -1),

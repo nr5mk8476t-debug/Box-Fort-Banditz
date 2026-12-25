@@ -3,6 +3,7 @@
 // dedicated server later.
 import { onShow } from "../sim/raid.js";
 import { SQUARE } from "../sim/square.js";
+import { Crew, type Skill } from "../sim/rival.js";
 import { starsOf } from "../sim/cops.js";
 import { Sim, GRAB_WINDOW, GRAB_WINDOW_MAX, type Action, type Rec, type SimEvent } from "../sim/sim.js";
 import type { Material } from "../sim/loot.js";
@@ -98,6 +99,10 @@ export class HostSession {
   /** events for whoever runs the host (logs, tests) */
   onEvent: (e: SimEvent) => void = () => {};
 
+  /** (RB34) computer rivals in the empty seats: how many are wanted, how good, and the ones in this match. They sit down after the first person has (so you are always bandit 1) */
+  rivals: { n: number; skill: Skill } | null = null; crew: Crew | null = null;
+  private seatRivals() { if (!this.rivals?.n || this.crew || !this.seats.size || MAP !== "city") return; this.crew = new Crew(this.sim, this.rivals.n, this.rivals.skill); this.roster(); }
+
   constructor(opts: { seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
@@ -116,6 +121,7 @@ export class HostSession {
     CLOCK.sudden = CLOCK.end = 0; CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
     const profile = this.sim.profile;
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
+    this.crew = null;
     this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = 1; this.wantedSent = "";
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
@@ -173,7 +179,8 @@ export class HostSession {
       back = true;
     } else {
       const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
-      const p = this.sim.addPlayer(name);
+      let p = this.sim.addPlayer(name);
+      if (!p && this.crew && this.crew.leave() >= 0) p = this.sim.addPlayer(name); // (a real bandit always gets the seat)
       if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
       seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [], invSent: 0, needFull: true };
       this.seats.set(seat.token, seat);
@@ -213,8 +220,9 @@ export class HostSession {
   /** One 60 Hz step of the match. */
   tick() {
     const sim = this.sim;
+    this.seatRivals(); this.crew?.step();
     sim.step();
-    const ev = sim.drainEvents();
+    const ev = sim.drainEvents(); this.crew?.hear(ev);
     if (ev.length) { this.all({ t: "ev", e: ev }); for (const e of ev) this.onEvent(e); }
     for (const seat of [...this.seats.values()]) {
       if (!seat.link && sim.tick - seat.dropTick > this.holdTicks) this.leave(seat);

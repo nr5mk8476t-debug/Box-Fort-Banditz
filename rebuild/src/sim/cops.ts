@@ -199,6 +199,8 @@ export interface Cop {
   /** (RB17) on patrol: seconds left standing and looking about, which way he was facing when he stopped, his own dice */
   pause: number; look: number; seed: number;
 }
+/** (RB34) somebody who can ask the way */
+export interface Walker { x: number; z: number; route: [number, number][]; ri: number; ask: [number, number] | null }
 export type CopEvent =
   /** a cop: is sent after you, has seen you ("oi"), is winding up a grab ("freeze"), missed, lost you, was punched */
   | { t: "cop"; cop: number; p: number; how: "sent" | "oi" | "freeze" | "miss" | "lost" | "down" | "clang" | "aim" }
@@ -304,21 +306,28 @@ export class Cops {
   private plan(c: Cop, x: number, z: number, keep = false) { c.ask = [x, z]; if (!keep) { c.route = []; c.ri = 0; } if (this.finding === c.id) this.finding = -1; }
   /** whose way is being worked out (-1: nobody's), and who had the last turn */
   private finding = -1; private turn = 0;
+  /** (RB34) others who find their way about the same map: the rival bandits. They wait their turn with the cops, so a search costs the same whoever it is for */
+  readonly guests: Walker[] = [];
   private findWays() {
-    let left = COPS.squares; const nav = this.grid(), N = this.list.length;
+    let left = COPS.squares; const nav = this.grid(), C = this.list.length, N = C + this.guests.length, at = (i: number): Walker => (i < C ? this.list[i] : this.guests[i - C]);
+    const may = (i: number) => { if (i >= C) return !!at(i).ask; const c = this.list[i]; return !!c.ask && c.mode !== CopMode.Ride && c.mode !== CopMode.Down; };
     for (let tries = 0; tries <= N && left > 0; tries++) {
-      if (this.finding < 0 || !this.list[this.finding].ask) {
+      if (this.finding < 0 || this.finding >= N || !at(this.finding).ask) {
         this.finding = -1;
-        for (let k = 1; k <= N; k++) { const c = this.list[(this.turn + k) % N]; if (c.ask && c.mode !== CopMode.Ride && c.mode !== CopMode.Down) { this.finding = this.turn = c.id; nav.begin(c.x, c.z, c.ask[0], c.ask[1], true); break; } }
+        for (let k = 1; k <= N; k++) { const i = (this.turn + k) % N; if (may(i)) { const c = at(i); this.finding = this.turn = i; nav.begin(c.x, c.z, c.ask![0], c.ask![1], true); break; } }
         if (this.finding < 0) return;
       }
-      const c = this.list[this.finding], was = nav.looked, r = nav.carryOn(left);
+      const c = at(this.finding), was = nav.looked, r = nav.carryOn(left);
       left -= nav.looked - was + 60; // (and a little for the straightening-out at the end)
       if (r === undefined) return;
       c.route = r ?? []; c.ri = 0; c.ask = null; this.finding = -1;
       while (c.route.length > 1 && c.ri < c.route.length - 1 && nav.clearLine(c.x, c.z, c.route[c.ri + 1][0], c.route[c.ri + 1][1])) c.ri++; // (he has walked on while it was being worked out)
     }
   }
+  /** nothing in the way between here and there, for somebody walking it? */
+  clear(ax: number, az: number, bx: number, bz: number): boolean { return this.grid().clearLine(ax, az, bx, bz); }
+  /** can somebody stand here? */
+  free(x: number, z: number): boolean { return this.grid().free(x, z); }
   /** A horn goes off: cops this near can't grab for a while, and they all know where it came from. Was one near? */
   deafen(h: CopHost, x: number, z: number, r: number, secs: number, slot: number): boolean {
     let any = false;

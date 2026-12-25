@@ -113,7 +113,7 @@ history.replaceState(null,"",launch);
       <h2>PLAY</h2>
       <label class="field"><span>Your bandit name</span><input id="name" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="SneakyRaccoon" /></label>
       <button id="host" class="mbtn mbtn-go">CREATE ROOM<small>up to 4 bandits: you get a code to share</small></button>
-      <button id="solo" class="mbtn">PLAY SOLO<small>the whole city to yourself</small></button>
+      <button id="solo" class="mbtn">PLAY SOLO<small id="solo-who">against three rivals</small></button>
       <div class="play-extras">
         <button id="spar" class="mbtn" title="Practise a three-hit knockout on Dummy Dave">SPARRING</button>
         <button id="skylab-go" class="mbtn" title="Slide the sun from sunrise to duck moon">SKY LAB</button>
@@ -303,6 +303,7 @@ history.replaceState(null,"",launch);
       <label class="check"><input type="checkbox" data-setting="stillHands" /> Still hands (arms don't swing, the folder and map don't unfold)</label>
       <label class="check"><input type="checkbox" data-setting="pratfall" /> Pratfall cam (the camera pops out to watch you fall over)</label>
       <label>Interface size <input type="range" min="0.8" max="1.35" step="0.05" data-setting="uiScale" /></label>
+      <label>When you play solo <select data-setting="rivals"><option value="3">Three sharp rivals</option><option value="2">Three rivals</option><option value="1">Three easy rivals</option><option value="0">The city to yourself</option></select></label>
       <label>The guide (top right) <select data-setting="guide"><option value="2">What to do next, with an arrow and a marker</option><option value="1">What to do next only</option><option value="0">Off</option></select></label>
       <label class="check"><input type="checkbox" data-setting="night" /> Night</label>
       <label class="check"><input type="checkbox" data-setting="showFps" /> Show the numbers (frame time, draws, network: F3)</label>

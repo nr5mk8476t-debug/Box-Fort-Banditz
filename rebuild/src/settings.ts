@@ -27,6 +27,8 @@ export interface Settings {
   playerName: string;
   /** (RB30) how big the interface is drawn (1 = normal), and how much the guide says (2 all of it, 1 the words only, 0 nothing) */
   uiScale: number; guide: number;
+  /** (RB34) who is about when you play on your own: 0 nobody but the dummy, 1 easy rivals, 2 usual, 3 sharp */
+  rivals: number;
 }
 
 const KEY = "bfb.rb.settings.v1", OLD_KEY = "bfb.settings.v1";
@@ -37,7 +39,7 @@ function defaults(): Settings {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, stillHands: prefersReduced, screenShake: prefersReduced ? 0 : 1,
-    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2,
+    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2,
   };
 }
 
