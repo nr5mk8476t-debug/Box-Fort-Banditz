@@ -569,9 +569,9 @@ export class Sim {
         return { shop: i, x, z }; } }
     return null;
   }
-  private hotShops: number[] = []; private hotWhen = 0; private hotDay = 0; /** the last sighting; the last time new hands were announced; who everyone was last told has it (-1: nobody); since when it has lain about */ private hotSeen = 0; private hotTold = 0; private hotWho = -1; private hotLies = 0;
+  private hotShops: number[] = []; private hotWhen = 0; private hotDay = 0; /** the last sighting; the last time new hands were announced; who everyone was last told has it (-1: nobody); since when it has lain about */ private hotSeen = 0; private hotTold = 0; private hotWho = -1; private hotLies = 0; private hotOwed = false;
   /** roughly where it is, now */
-  private hotLook(it: SimItem) { const h = this.hot, at = it.owner >= 0 ? this.players.get(it.owner)!.move : it, a = this.hotDice() * 6.283, d = Math.sqrt(this.hotDice()) * HOT.rough; this.hotSeen = h.at = this.tick; h.x = at.x + Math.sin(a) * d; h.z = at.z + Math.cos(a) * d; }
+  private hotLook(it: SimItem) { const h = this.hot, at = it.owner >= 0 ? this.players.get(it.owner)!.move : it, a = this.hotDice() * 6.283, d = Math.sqrt(this.hotDice()) * HOT.rough; this.hotSeen = h.at = this.tick; this.hotOwed = false; h.x = at.x + Math.sin(a) * d; h.z = at.z + Math.cos(a) * d; }
   private hotStep(tod: TimeOfDay) {
     const it = this.hotItem, h = this.hot; if (!it) return;
     if (tod.phase === "day" && this.hotDay !== tod.day) { this.hotDay = tod.day; this.hotWhen = HOT.after[0] + this.hotDice() * (HOT.after[1] - HOT.after[0]); }
@@ -583,9 +583,10 @@ export class Sim {
     const cart = it.cart ? this.trolleys[it.cart - 1] : undefined, by = it.owner >= 0 ? it.owner : cart ? cart.pusher : -1;
     if (h.state === 1) { if (by < 0) return; h.state = 2; h.by = this.hotWho = by; this.hotTold = this.tick; this.hotLook(it); this.hotSay("taken"); return; }
     // (RB35.1) who has it is always true, at once; so is where it was last seen, near enough. SAYING so waits for the scuffle to settle
-    if (by !== h.by) { h.by = by; this.hotRev++; if (by < 0) this.hotLies = this.tick; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); }
-    if (by >= 0 && by !== this.hotWho && this.tick - this.hotTold >= HOT.hush * SIM_HZ) { this.hotWho = by; this.hotTold = this.tick; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); this.hotSay("taken"); return; }
-    if (by < 0 && this.hotWho >= 0 && it.rest && this.tick - this.hotLies >= HOT.lying * SIM_HZ) { this.hotWho = -1; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); this.hotSay("dropped"); return; }
+    if (by !== h.by) { h.by = by; this.hotRev++; if (by < 0) this.hotLies = this.tick; this.hotOwed = true; }
+    if (this.hotOwed && this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) { this.hotLook(it); this.hotRev++; } // (too soon after the last? Then as soon as it isn't)
+    if (by >= 0 && by !== this.hotWho && this.tick - this.hotTold >= HOT.hush * SIM_HZ) { this.hotWho = by; this.hotTold = this.tick; this.hotSay("taken"); return; }
+    if (by < 0 && this.hotWho >= 0 && it.rest && this.tick - this.hotLies >= HOT.lying * SIM_HZ) { this.hotWho = -1; this.hotSay("dropped"); return; }
     if (this.tick - this.hotSeen >= HOT.every * SIM_HZ) { this.hotLook(it); this.hotSay("seen"); }
   }
   /** it is in somebody's stash: the reward, once */

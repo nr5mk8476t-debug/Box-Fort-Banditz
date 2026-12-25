@@ -40,7 +40,7 @@ test("over the wire: a late joiner knows about it too; and the guide says the ri
 }));
 
 /* RB35.1 (Blake's review, part 3): new hands, dropped, nicked, wheeled, gone: what everyone is told is always so */
-const near = (t: ReturnType<typeof setup>, x: number, z: number) => Math.hypot(t.sim.hot.x - x, t.sim.hot.z - z) <= HOT.rough + 0.01;
+const near = (t: ReturnType<typeof setup>, x: number, z: number) => Math.hypot(t.sim.hot.x - x, t.sim.hot.z - z) <= HOT.rough + 2; // (it falls a step or two from them)
 test("new hands far from the shop: whose it is and roughly where, that instant, not at the next sighting", { skip }, () => clocked(DAY, () => {
   const t = setup(); t.run(HOT.after[1] + 1); assert.ok(t.take(0)); t.put(0, 0, 40); t.run(8); assert.ok(!near(t, 0, 40), "(the last sighting is still the old one)");
   t.sim.shove(0, 1); t.run(0.1); assert.equal(t.sim.hot.by, -1, "dropped: he hasn't got it any more, at once"); assert.ok(near(t, 0, 40)); t.run(1.4); const rev = t.sim.hotRev; assert.ok(t.take(1)); assert.equal(t.sim.hot.by, 1); assert.ok(t.sim.hotRev > rev, "and everyone is sent it"); assert.ok(near(t, 0, 40)); assert.equal(t.how().at(-1), "taken"); assert.equal(t.sim.hot.at <= t.sim.tick, true);
