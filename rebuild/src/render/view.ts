@@ -85,7 +85,7 @@ export interface Eye { x: number; y: number; z: number; yaw: number; pitch: numb
   /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
   sprint?: boolean; sliding?: boolean; charge?: number; /** ... and it's a punch, not a throw */ fist?: boolean;
   /** (RB31.3) ... off the ground and how fast up, which way you're steering, out of breath, hands on a handle or a wheel */
-  air?: boolean; vy?: number; steer?: number; winded?: boolean; push?: boolean; /** the arms and the board keep still (a setting) */ still?: boolean }
+  air?: boolean; vy?: number; steer?: number; winded?: boolean; push?: boolean; /** (RB35.1) something solid this close in front (0 none .. 1 touching) */ near?: number; /** the arms and the board keep still (a setting) */ still?: boolean }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
 export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; held: Held; insides: number; insideMB: number; streamMs: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
@@ -902,7 +902,7 @@ export class View {
       this.hands.update(dt, {
         speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, fist: eye.fist, sliding: !!eye.sliding,
         dip: eye.cam && !eye.still ? eye.cam.hands : 0, k: this.fovK() * 1.6, reduced: !!eye.still, aspect: this.camera.aspect,
-        air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, board: up ? this.heldUp.hold : null, ...this.holding(items, eye, now),
+        air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, near: eye.near, ...this.turning(eye, dt), board: up ? this.heldUp.hold : null, ...this.holding(items, eye, now),
       });
       // (arms, board and whatever is in the hand are all drawn a third of the way in, shrunk to match: it looks just the same, and nothing on them can go through a wall, a shelf or a counter)
       const n = up ? HELD.depth / ARM : 0.3; this.hands.mesh.scale.multiplyScalar(n); this.hands.mesh.position.z = -BACK * n; this.hands.mesh.updateMatrixWorld();
@@ -1023,6 +1023,14 @@ export class View {
   }
 
   /** A one-off move for a player's bean (and, if it's you, your gloves): a punch, a throw, taking a hit, a wall bonk. */
+  /** (RB35.1) how fast you're turning and looking up and down (radians a second), smoothed over two or three frames: a mouse moves in steps */
+  private turned = { yaw: 0, pitch: 0, turn: 0, look: 0 };
+  private turning(eye: Eye, dt: number): { turn: number; look: number } {
+    const t = this.turned; if (dt > 0) { const dy = Math.atan2(Math.sin(eye.yaw - t.yaw), Math.cos(eye.yaw - t.yaw)) / dt, dp = (eye.pitch - t.pitch) / dt, k = 1 - Math.exp(-dt * 40); t.turn += (dy - t.turn) * k; t.look += (dp - t.look) * k; t.yaw = eye.yaw; t.pitch = eye.pitch; }
+    return t;
+  }
+  /** (RB35.1) your punch met something */
+  landed(heavy = false) { this.hands.cue("land", heavy); }
   cue(slot: number, what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
     this.chars.get(slot)?.cue(what, heavy);
     if (slot === this.meSlot && what !== "hit") this.hands.cue(what, heavy);
@@ -1060,7 +1068,7 @@ export class View {
       if (now - sw.at > 400) { sw.a = sw.v = 0; turn = 0; }
       sw.at = now; sw.yaw = eye.yaw; sw.a -= turn * 0.55; sw.v += (-sw.a * 70 - sw.v * 7) * dt; sw.a = Math.max(-0.5, Math.min(0.5, sw.a + sw.v * dt));
     }
-    return { hold: holdOf(it.kind, box), kind: it.kind, sway: heavy ? sw.a : 0 };
+    return { hold: holdOf(it.kind, box, l?.mesh.geometry.getAttribute("position")), kind: it.kind, sway: heavy ? sw.a : 0 };
   }
   /** milliseconds drawn (a test's hand-cranked clock included) */
   private ran = 0;

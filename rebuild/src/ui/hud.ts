@@ -19,6 +19,8 @@ export interface HudState {
   hand: number; pockets: readonly number[]; cap: number; pushing: string;
   gear: number; sling: boolean; mats: Record<string, number>; stash: number; /** (RB33.1) loose things banking on their plot */ lying: number;
   goal: Goal | null; far: number | null; showGuide: boolean;
+  /** (RB35.1) seconds on the page's own clock; at a merchant's counter, or working the bench: the materials matter now */
+  now: number; dealing: boolean;
   /** (RB31) nobody has started the match yet; the SCORES key is down; what they are tracking (nothing: null) */
   lobby: boolean; scores: boolean; wish: Wish | null;
 }
@@ -31,6 +33,8 @@ const mmss = (s: number) => { const n = Math.max(0, Math.ceil(s)); return `${Mat
 
 export class Hud {
   private last = new Map<string, string>(); private cashShown = -1; private goalId = ""; private levelShown = 0;
+  /** (RB35.1) WHAT IS ON SCREEN IS WHAT MATTERS NOW. The longer word for a step goes once it has been read; the six materials come out when one changes, or at a counter (a tracked fort's list has its own) */
+  static READ = 14; static MATS = 7; private read = new Map<string, number>(); private lastNow = 0; private matKey = ""; private matsTill = -1;
   /** how many times the page was really touched (a test watches this) */
   writes = 0;
   constructor() {
@@ -51,9 +55,10 @@ export class Hud {
   private text(id: string, t: string) { return this.put(id, "'", t, (el) => { el.textContent = t; }); }
   private cls(id: string, c: string, on: boolean) { return this.put(id, "." + c, String(on), (el) => { el.classList.toggle(c, on); }); }
   /** (for a new match, or a new page of the test) forget what was shown */
-  reset() { this.last.clear(); this.cashShown = -1; this.goalId = ""; this.levelShown = 0; }
+  reset() { this.last.clear(); this.read.clear(); this.matKey = ""; this.matsTill = -1; this.lastNow = 0; this.cashShown = -1; this.goalId = ""; this.levelShown = 0; }
 
   draw(s: HudState) {
+    const past = Math.max(0, Math.min(1, s.now - this.lastNow)); this.lastNow = s.now;
     const me = s.who.find((w) => w.me);
     // ---- top left: you, your cash, your fort, how near you are to winning; the others under it
     this.text("me-name", me?.name ?? ""); this.put("me-card", "--me", me?.colour ?? "#fff", (el) => el.style.setProperty("--me", me?.colour ?? "#fff"));
@@ -89,7 +94,7 @@ export class Hud {
     const g = s.showGuide ? s.goal : null; this.cls("goal", "hidden", !g);
     if (g) {
       const changed = g.id !== this.goalId; this.goalId = g.id;
-      this.html("goal-icon", icon(g.icon)); this.text("goal-title", g.title); this.text("goal-line", g.line); this.text("goal-hint", g.hint ?? ""); this.cls("goal-hint", "hidden", !g.hint); this.cls("goal", "urgent", !!g.urgent);
+      this.html("goal-icon", icon(g.icon)); this.text("goal-title", g.title); this.text("goal-line", g.line); const seen = g.hint ? (this.read.get(g.id) ?? 0) + past : 0; if (g.hint) this.read.set(g.id, seen); this.text("goal-hint", g.hint ?? ""); this.cls("goal-hint", "hidden", !g.hint || seen > Hud.READ); this.cls("goal", "urgent", !!g.urgent);
       this.cls("goal-way", "hidden", s.far === null); if (s.far !== null) this.text("goal-far", Math.round(s.far) + " m");
       if (changed) bump(byId("goal"));
     }
@@ -108,6 +113,8 @@ export class Hud {
     const worn = GEAR.filter((_, i) => s.gear & (1 << i));
     this.html("kit-gear", worn.map((w) => `<span class="worn" title="${w.name}">${icon(w.id)}</span>`).join("") + (s.sling ? `<span class="worn" title="PADDED SLING">${icon("sling")}</span>` : ""));
     this.html("kit-mats", MATERIALS.map((m) => matChip(m, s.mats[m] ?? 0, s.mats[m] ? "" : "none")).join(""));
+    { const key = MATERIALS.map((m) => s.mats[m] ?? 0).join(); if (key !== this.matKey) { if (this.matKey) this.matsTill = s.now + Hud.MATS; this.matKey = key; } this.cls("kit-mats", "away", !(s.dealing || s.now < this.matsTill)); }
+    this.cls("stash", "away", !s.stash && !s.lying);
     this.html("stash", `<kbd>TAB</kbd>${icon("fort")}<b>${s.stash}</b> in your stash${s.lying ? ` &middot; <b>${s.lying}</b> banking` : ""}`);
   }
   private loot(id: string, kind: number, hand: boolean) {

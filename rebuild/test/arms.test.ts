@@ -41,7 +41,7 @@ test("RB33.1, WHAT YOU HOLD IS WHAT YOU SEE: clear of the crosshair, on the scre
       assert.ok(h.wrist[1].distanceTo(p) < Math.hypot(g.hx, g.hy) + 0.45, `${k.id}: the glove is at it`); whole(h, k.id); } });
 });
 test("the fist is out when the punch lands, and home before the next one", () => {
-  const h = hands(); settle(h, {}); const from = h.wrist[0].clone(), side = () => (h.side < 0 ? 0 : 1); h.cue("punch"); const i = side(), start = h.wrist[i].z; let far = 0, when = 0; for (let t = 0; t < 0.5; t += 1 / 240) { h.update(1 / 240, base); const d = start - h.wrist[i].z; if (d > far) { far = d; when = t; } } void from;
+  const h = hands(); settle(h, {}); const from = h.wrist[0].clone(), side = () => (h.side < 0 ? 0 : 1); h.cue("punch"); const i = side(), start = h.wrist[i].z; let far = 0, when = 0; for (let t = 0; t < 0.5; t += 1 / 240) { h.update(1 / 240, base); if (t >= PUNCH.windup + 0.05 && t < PUNCH.windup + 0.05 + 1 / 240) h.cue("land"); const d = start - h.wrist[i].z; if (d > far) { far = d; when = t; } } void from;
   assert.ok(when >= PUNCH.windup && when < PUNCH.windup + 0.07, `out at ${when.toFixed(3)} s`); assert.ok(far > 0.3); settle(h, {}, 10); assert.ok(Math.abs(h.wrist[i].z - start) < 0.03);
 });
 
@@ -66,4 +66,29 @@ test("RB34, a sprint is in the ARM, not the wrist: the fist stays in line with t
   const h = hands(), f = new THREE.Vector3(), d = new THREE.Vector3(), bend: number[] = [], swing: number[] = []; settle(h, { speed: 10.8, sprint: true });
   for (let i = 0; i < 200; i++) { h.update(1 / 60, { ...base, speed: 10.8, sprint: true, phase: i * 0.2 }); f.subVectors(h.wrist[1], h.elbow[1]).normalize(); d.setFromMatrixColumn(h.mesh.skeleton.bones[13].matrix, 2).negate().normalize(); bend.push(d.angleTo(f) * 57.3); swing.push(Math.atan2(f.y, -f.z) * 57.3); }
   const range = (a: number[]) => Math.max(...a) - Math.min(...a); assert.ok(range(bend) < 4, `the wrist flops ${range(bend).toFixed(1)} degrees`); assert.ok(range(swing) > 12, `the forearm swings ${range(swing).toFixed(1)}`);
+});
+
+/* RB35.1 (Blake's review, part 9): weight */
+const lag = (o: Partial<HandsState>[], hz = 60) => { const h = hands(); settle(h, {}); const at = h.wrist.map((w) => w.clone()), out: number[][] = []; for (const q of o) { h.update(1 / hz, { ...base, ...q }); out.push([h.wrist[1].x - at[1].x, h.wrist[1].y - at[1].y, h.wrist[1].z - at[1].z, h.wrist[0].x - at[0].x]); } return out; };
+const times = (n: number, q: Partial<HandsState>) => Array.from({ length: n }, () => q);
+test("RB35.1: turn and the arms trail after you, stop and they swing back past and settle; the same at 30, 60 and 240 frames a second; keep still means still", () => {
+  const at = (hz: number) => { const l = lag([...times(hz / 2, { turn: 3 }), ...times(hz, {})], hz), mid = l[hz / 2 - 1], after = l.slice(hz / 2), end = l.at(-1)!; return { x: mid[0], over: Math.max(...after.map((v) => v[0])), end: end[0] }; };
+  const a = [30, 60, 240].map(at); for (const r of a) { assert.ok(r.x < -0.02 && r.x > -0.09, `trails ${r.x.toFixed(3)}`); assert.ok(r.over > 0.003, "past the middle"); assert.ok(Math.abs(r.end) < 0.008, `settled ${r.end.toFixed(4)}`); } assert.ok(Math.max(...a.map((r) => r.x)) - Math.min(...a.map((r) => r.x)) < 0.006, `one speed for everybody: ${a.map((r) => r.x.toFixed(3))}`);
+  const s = lag(times(60, { turn: 6, reduced: true })); assert.ok(s.every((v) => Math.abs(v[0]) < 0.012)); // (what's left is the settling from the pose before)
+});
+test("RB35.1: pull up from a sprint and the arms carry on forward, then come back; a landing pushes them down, a big one further", () => {
+  const h = hands(); settle(h, { speed: 10, sprint: true }); let far = 0; const rest = hands(); settle(rest, {}); for (let i = 0; i < 40; i++) { h.update(1 / 60, { ...base, speed: 0 }); far = Math.max(far, rest.wrist[0].z - h.wrist[0].z); } assert.ok(far > 0.02, `forward ${far.toFixed(3)}`); for (let i = 0; i < 90; i++) h.update(1 / 60, base); assert.ok(h.wrist[0].distanceTo(rest.wrist[0]) < 0.03);
+  const land = (vy: number) => Math.min(...lag([...times(30, { air: true, vy }), ...times(20, {})]).slice(30).map((v) => v[1])); assert.ok(land(-9) < land(-3) && land(-9) < -0.02, `${land(-9)} ${land(-3)}`);
+});
+test("RB35.1: a punch into nothing goes further than one that meets somebody, which stops and comes back; both are over in the same time", () => {
+  const go = (hit: boolean) => { const h = hands(); settle(h, {}); h.cue("punch"); const i = h.side < 0 ? 0 : 1, start = h.wrist[i].z; let far = 0, back = 9; for (let t = 0; t < 0.6; t += 1 / 240) { if (hit && Math.abs(t - 0.13) < 1 / 480) h.cue("land"); h.update(1 / 240, base); const d = start - h.wrist[i].z; far = Math.max(far, d); if (t > 0.2 && d < 0.05) back = Math.min(back, t); } return { far, back }; };
+  const hit = go(true), miss = go(false); assert.ok(miss.far > hit.far + 0.03, `${miss.far.toFixed(3)} ${hit.far.toFixed(3)}`); assert.ok(miss.back < PUNCH.cooldown + 0.05 && hit.back <= miss.back, `${miss.back} ${hit.back}`);
+});
+test("RB35.1: nose to a wall, what you hold comes in to you; a load in both arms is never quite still, and still in view", () => {
+  const p = new THREE.Vector3(), mid = (g: ReturnType<typeof hold>, h: Hands) => p.set(g.mid.x, g.mid.y, g.mid.z).applyMatrix4(h.thing).clone(), g = hold("power_drill"), h = hands(); settle(h, { carrying: true, hold: g, kind: 1 }); const free = mid(g, h); settle(h, { carrying: true, hold: g, kind: 1, near: 1 }); assert.ok(mid(g, h).z > free.z + 0.05);
+  const tv = hold("crt_tv"), k = hands(); settle(k, { carrying: true, hold: tv, kind: 2 }); const ys: number[] = []; for (let i = 0; i < 300; i++) { k.update(1 / 60, { ...base, carrying: true, hold: tv, kind: 2, speed: 4, phase: i * 0.15 }); ys.push(mid(tv, k).y); } assert.ok(Math.max(...ys) - Math.min(...ys) > 0.02 && Math.max(...ys) - Math.min(...ys) < 0.09);
+});
+test("RB35.1: how big a thing looks goes by its outline, not its box: a ball is as wide as a ball, and its bottom clears the pockets", () => {
+  const ball = new THREE.SphereGeometry(0.11, 24, 16); ball.computeBoundingBox(); const kind = LOOT.findIndex((k, i) => k.carry === "heave" && i > 40), h = holdOf(kind, ball.boundingBox!, ball.getAttribute("position")); assert.ok(Math.abs(h.hx - h.hy) < 0.02 && Math.abs(h.hy - 0.2) < 0.02, `${h.hx} ${h.hy}`);
+  const a = hands(); settle(a, { carrying: true, hold: h, kind }); const c = new THREE.Vector3(h.mid.x, h.mid.y, h.mid.z).applyMatrix4(a.thing); assert.ok((c.y - h.hy) / (0.4885 * (BACK - c.z)) > -0.86);
 });

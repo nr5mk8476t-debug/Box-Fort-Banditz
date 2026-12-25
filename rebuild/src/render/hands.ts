@@ -74,6 +74,8 @@ export interface HandsState {
   reduced: boolean;
   /** off the ground, and how fast up; which way you're steering (-1..1); out of breath; on the floor; hands on a trolley's handle */
   air?: boolean; vy?: number; steer?: number; winded?: boolean; down?: boolean; push?: boolean;
+  /** (RB35.1) how fast you're turning and looking up (radians a second); how close there is something solid in front of you (0: nothing near, 1: nose to it) */
+  turn?: number; look?: number; near?: number;
   /** what you're holding and how (grips.ts), which kind it is, and how a heavy thing is swinging as you turn (radians) */
   hold?: Hold | null; kind?: number; sway?: number;
   /** a board held up in front of you: how much it has the hands (0..1), where each glove's grip is (camera space), and how far the right hand is pulling it open */
@@ -107,12 +109,26 @@ interface Arm { x: number; y: number; z: number; rx: number; ry: number; rz: num
 const RUN = { reach: 0.075, rise: -0.001, up: 0.05, across: 0.018, sx: -0.06, sy: -0.12, sz: 0.07, lift: 0.11, walk: 0.3 };
 /** the gloves are drawn this much bigger than the arms they are on: they are cartoon gloves */
 const BIG = 1.24;
+/** (RB35.1) WEIGHT: each arm, and whatever is in it, hangs on a spring. Turn and it trails after you; stop and it carries on a moment and swings back; leave the ground, land, get hit, land a punch: it is thrown about
+ *  and settles. Taken in slices of a 240th of a second, so it moves the same at 30 frames a second and at 300. `soft`: a heavy thing is slower to follow and slower to stop */
+export class Weight {
+  readonly p = [0, 0, 0]; readonly v = [0, 0, 0];
+  constructor(private readonly k: number, private readonly d: number) {}
+  kick(x: number, y: number, z: number) { this.v[0] += x; this.v[1] += y; this.v[2] += z; }
+  step(dt: number, fx: number, fy: number, fz: number, soft = 1) {
+    const f = [fx, fy, fz], k = this.k * soft, d = this.d * Math.sqrt(soft); for (let left = Math.min(dt, 0.25); left > 1e-9;) { const h = Math.min(1 / 240, left); left -= h; for (let i = 0; i < 3; i++) { this.v[i] += (f[i] - k * this.p[i] - d * this.v[i]) * h; this.p[i] += this.v[i] * h; } }
+    for (let i = 0; i < 3; i++) if (!Number.isFinite(this.p[i] + this.v[i])) this.p[i] = this.v[i] = 0; else this.p[i] = Math.max(-SWAY.most, Math.min(SWAY.most, this.p[i]));
+  }
+  still() { this.p.fill(0); this.v.fill(0); }
+}
+/** how far turning (per radian a second) and looking up or down drags them; how much of a change of speed, and of a jump or a landing, they feel (m/s each per m/s); the furthest they ever trail (m) */
+const SWAY = { turn: 1.7, look: 1.1, go: 0.1, fall: 0.075, most: 0.085 };
 const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-dt * rate)), smooth = (t: number) => t * t * (3 - 2 * t), clamp = (t: number) => Math.max(0, Math.min(1, t));
 
 export class Hands {
   readonly mesh: THREE.SkinnedMesh;
   private bones: THREE.Bone[] = [];
-  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private lean = 0; private flail = 0; private rise = 9;
+  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private lean = 0; private flail = 0; private rise = 9; private near = 0; private hitT = 9; private lastGo = 0; private lastVy = 0; private readonly sway = [new Weight(112, 9.6), new Weight(140, 10.8)]; private readonly heft = new Weight(120, 10); private readonly fidget: Fingers = structuredClone(LOOSE);
   /** (RB33.1) THE THING IN YOUR HAND: this decides where it is, and the glove goes where it is held, so the two are never apart. `thing`: from its model to the arms' space. */
   readonly thing = new THREE.Matrix4(); private pose = { p: new THREE.Vector3(), q: new THREE.Quaternion(), tilt: new THREE.Quaternion() }; private kind = -1; private drawn = 0; private was: Hold | null = null;
   private heavy = false;
@@ -133,8 +149,9 @@ export class Hands {
   }
 
   /** A punch (the fists take turns), a throw, a bonk off a wall. */
-  cue(what: "punch" | "throw" | "bonk", heavy = false) {
-    if (what === "punch") { this.heavy = heavy; if (heavy) this.wind = 0; this.punchT = 0; this.fist = this.fist === R ? L : R; }
+  cue(what: "punch" | "throw" | "bonk" | "land", heavy = false) {
+    if (what === "land") { this.hitT = 0; this.sway[this.fist].kick(0, 0.25, heavy ? 1.9 : 1.3); this.sway[1 - this.fist].kick(0, -0.2, 0.3); return; } // (RB35.1: it met something: it stops dead and comes back off it)
+    if (what === "punch") { this.hitT = 9; this.heavy = heavy; if (heavy) this.wind = 0; this.punchT = 0; this.fist = this.fist === R ? L : R; }
     else if (what === "throw") this.throwT = 0;
     else this.bonkT = 0;
   }
@@ -158,6 +175,11 @@ export class Hands {
     if (s.charge >= 0) this.cocks = s.fist ? (this.fist === R ? L : R) : R;
     this.airT = s.air ? this.airT + dt : 0; this.tired = E(this.tired, s.winded ? 1 : 0, 4); this.lean = E(this.lean, s.steer ?? 0, 8);
     if (s.down) this.rise = 0; this.flail = E(this.flail, s.down ? 1 : 0, 14);
+    this.hitT += dt; this.near = E(this.near, s.near ?? 0, 14);
+    // (RB35.1) what throws the arms about: turning, speeding up and stopping, leaving the ground and meeting it again
+    { const speed = s.down ? this.lastGo : s.speed, vy = s.air ? s.vy ?? 0 : 0, dv = Math.max(-7, Math.min(7, speed - this.lastGo)), dy = Math.max(-9, Math.min(9, vy - this.lastVy)); this.lastGo = speed; this.lastVy = vy;
+      const T = SWAY, fx = Math.max(-7, Math.min(7, s.turn ?? 0)) * -T.turn, fy = Math.max(-5, Math.min(5, s.look ?? 0)) * -T.look, soft = this.was?.grip === "drag" ? 0.45 : this.was?.two ? 0.55 : 0.85, thump = Math.abs(dy) > 1.2 ? dy : 0;
+      if (still) { for (const w of [...this.sway, this.heft]) { w.kick(0, -thump * T.fall, dv * T.go); } this.sway[L].step(dt, fx, fy, 0); this.sway[R].step(dt, fx, fy, 0); this.heft.step(dt, fx * 0.8, fy * 0.8, 0, soft); } else for (const w of [...this.sway, this.heft]) w.still(); }
     this.mesh.scale.set(s.k, s.k, 1);
     const ph = s.phase * 0.5, wide = HIGH * Math.min(2.4, Math.max(1.2, s.aspect)), breath = Math.sin(this.t * (1.5 + this.tired * 3.2)), a = this.arm;
     this.lay(dt, s, ph, wide, breath, still);
@@ -165,14 +187,17 @@ export class Hands {
       const x = i === L ? -1 : 1, held = s.hold ?? this.was, busy = held ? this.up * (held.two || i === R ? 1 : 0) : 0;
       // ---- at rest: a glove at 22% and 78% of the way across, hanging in the bottom quarter, half open, the backs of the hands to you: arms at ease, not a boxer's guard. Never quite a matching pair
       const deep = 0.62; let f: Fingers = i === L ? REST_L : REST_R; a.hold = 0; a.lock = 0; a.swing = 0;
-      a.x = x * (i === L ? 0.6 : 0.575) * wide * (deep + BACK); a.y = (i === L ? -0.875 : -0.845) * HIGH * (deep + BACK); a.z = -deep; a.rx = 0; a.ry = i === L ? 0.1 : 0.02; a.rz = i === L ? 0.1 : 0; a.s = REST; a.flat = i === L ? 0.86 : 0.78;
+      a.x = x * (i === L ? 0.6 : 0.575) * wide * (deep + BACK); a.y = (i === L ? -0.835 : -0.8) * HIGH * (deep + BACK); a.z = -deep; a.rx = 0; a.ry = i === L ? 0.1 : 0.02; a.rz = i === L ? 0.1 : 0; a.s = REST; a.flat = i === L ? 0.86 : 0.78;
       a.y += breath * (0.004 + 0.012 * this.tired) * still + s.dip * 0.05 - 0.07 * this.tired; a.rx += 0.35 * this.tired;
+      // (RB35.1) nobody stands with two hands in step: each drifts a little by itself, and now and then the fingers close and open
+      { const calm = still * (1 - clamp(this.go * 1.4)) * (1 - busy), o = i * 2.1; a.x += Math.sin(this.t * 0.53 + o) * 0.004 * calm; a.y += Math.sin(this.t * 0.79 + o * 1.7) * 0.0035 * calm; a.rz += Math.sin(this.t * 0.41 + o) * 0.03 * calm; const curl = calm * smooth(clamp((Math.sin(this.t * 0.62 + i * 2.6) - 0.86) / 0.1)); if (curl > 0.01) { const q = this.fidget; q.a = f.a + 0.55 * curl; q.b = f.b + 0.6 * curl; q.spread = f.spread * (1 - 0.7 * curl); q.tl = f.tl; for (let j = 0; j < 3; j++) { q.tA[j] = f.tA[j]; q.tB[j] = f.tB[j]; } f = q; } }
+      { const w = this.sway[i].p; a.x += w[0]; a.y += w[1]; a.z += w[2]; a.rz -= w[0] * x * 1.6; a.rx -= w[1] * 1.8; a.ry += w[0] * x * 1.2; a.z += 0.07 * this.near; a.y -= 0.045 * this.near; }
       // ---- on foot (RB33.1): one glove up as the other goes down, once a pair of steps, by the ground you really cover. Walking it is a swing you feel more than see (1.2% of the screen each way);
       // sprinting the elbows bend and the arms PUMP: up and in as it comes forward, down and back past the hip. (RB34, Blake: "the wrists move a little bit too much. I want to see a bit more arm movement") So the
       // fist is LOCKED in line with the forearm, and it's the forearm, the elbow and the shoulder that do the swinging (`place`). The camera has almost none of it.
       { const w = Math.sin(ph + (i === L ? 0 : Math.PI)), l = Math.sin(ph + (i === L ? 0 : Math.PI) - 0.55), run = clamp(this.run), walk = this.go * (1 - run) * still, pump = this.run * still, free = 1 - Math.max(busy, this.push), hi = HIGH * (deep + BACK) * 2;
-        a.y += (w * 0.005 * walk + (w * RUN.rise + RUN.up) * pump) * hi * free; a.z -= (w * 0.018 * walk + w * RUN.reach * pump) * free; /* (a hand going forward climbs the screen by itself: that is most of the rise) */ a.x += x * (0.585 * wide * 0.8 * (w * 0.018 * walk + w * RUN.reach * pump) - (w * RUN.across + 0.03) * pump) * free;
-        a.rx += l * 0.05 * walk * free; a.rz += l * 0.03 * walk * free; a.lock = clamp(pump * 1.1) * free; a.swing = w * (pump + RUN.walk * walk) * free; if (pump > 0.4 && free > 0.5) f = JOG; }
+        a.y += (w * 0.006 * walk + (w * RUN.rise + RUN.up) * pump) * hi * free; a.z -= (w * 0.0235 * walk + w * RUN.reach * pump) * free; /* (a hand going forward climbs the screen by itself: that is most of the rise) */ a.x += x * (0.585 * wide * 0.8 * (w * 0.0235 * walk + w * RUN.reach * pump) - (w * RUN.across + 0.03) * pump) * free;
+        a.rx += l * 0.07 * walk * free; a.rz += l * 0.045 * walk * free; a.lock = clamp(pump * 1.1) * free; a.swing = w * (pump + RUN.walk * walk) * free; if (pump > 0.4 && free > 0.5) f = JOG; }
       // ---- in the air: a lift as you leave the ground, fingers spread on a long fall
       if (this.airT > 0 && still) { const lift = clamp(this.airT / 0.12), fall = clamp((this.airT - 0.32) / 0.25) * ((s.vy ?? 0) < 1 ? 1 : 0); a.y += 0.05 * lift + 0.06 * fall; a.x += x * 0.05 * fall; a.rz -= 0.2 * fall; if (fall > 0.3) f = OPEN; }
       if (this.push > 0.01) { const u = this.push; a.x += (x * 0.25 - a.x) * u; a.y += (-0.4 + Math.sin(ph * 2) * 0.006 * this.go * still - a.y) * u; a.z += (-0.7 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; if (u > 0.4) f = FIST; }
@@ -191,6 +216,8 @@ export class Hands {
           const p = this.punchT, back = !this.heavy && p < PUNCH.windup ? Math.sin((p / PUNCH.windup) * Math.PI * 0.5) : 0, o = p < PUNCH.windup ? 0 : p < 0.15 ? (p - PUNCH.windup) / 0.05 : p < 0.2 ? 1 : Math.max(0, 1 - (p - 0.2) / 0.28), e = this.heavy ? extension(p) : smooth(o);
           a.x += x * 0.03 * back; a.y -= 0.02 * back; a.z += 0.09 * back;
           a.x += (x * 0.075 - a.x) * e; a.y += (-0.17 - a.y) * e; a.z += (-1.04 - a.z) * e; a.flat += (1 - a.flat) * e; a.rx *= 1 - e; a.rz += (-0.25 - a.rz) * e;
+          { const over = this.hitT > 1 ? smooth(clamp((p - 0.14) / 0.07)) * (1 - smooth(clamp((p - 0.24) / 0.2))) : 0; a.z -= 0.075 * over; a.x -= x * 0.045 * over; a.y -= 0.025 * over; a.rz -= 0.22 * over; } // (RB35.1: nothing there: it goes on past)
+          if (this.hitT < 0.16 && still) { const u = 1 - this.hitT / 0.16; a.x += Math.sin(this.hitT * 95) * 0.012 * u; a.s *= 1 + 0.1 * u; }
           if (this.heavy) { const cocked = Math.max(0, 1 - p / PUNCH.haymakerWindup) ** 2; a.s = BIG * (1 + 0.45 * Math.max(0, e)); a.x += x * 0.03 * cocked; a.y += 0.14 * cocked; a.z += 0.12 * cocked; a.rx -= 0.3 * cocked; }
         } else { const g = Math.max(0, 1 - this.punchT / 0.4); a.x -= x * 0.05 * g; a.y += 0.06 * g; a.z += 0.03 * g; } // (the other one guards)
       }
@@ -218,15 +245,20 @@ export class Hands {
     const g = this.was; if (!g) return; this.drawn = Math.min(1, this.drawn + dt / 0.17);
     const depth = 0.62 + BACK, high = HIGH * depth, w = Math.sin(ph + Math.PI), run = clamp(this.run), walk = this.go * (1 - run) * still, pump = this.run * still, wind = clamp(this.wind), heft = g.grip === "drag" ? 0.55 : 1;
     // (its top edge is what is fixed: however tall it is, the middle of the screen stays clear)
-    if (g.two) P.p.set(0, (g.grip === "drag" ? -0.26 : -0.18) * high - g.hy, -0.62);
+    if (g.two) P.p.set(0, (g.grip === "drag" ? -0.19 : -0.14) * high - g.hy, -0.62); // (RB35.1: its bottom edge clears the row of pockets)
     else P.p.set((g.grip === "tool" ? 0.28 : g.grip === "long" ? 0.36 : 0.38) * wide * depth, Math.max(-0.12 * high - g.hy, -0.56 * high), -0.62);
     P.p.y -= (1 - smooth(this.drawn)) * 0.4; // (it comes up from below: out of a pocket, off a shelf, or in place of the last one)
     P.p.y += (breath * (0.003 + 0.008 * this.tired) + (g.two ? Math.abs(Math.sin(ph)) * 0.012 * heft * this.go : w * 0.009 * walk + w * 0.02 * pump)) * still * (g.two ? 1 : 1.2) + s.dip * 0.05 - 0.05 * this.tired - (this.airT > 0 ? -0.025 * clamp(this.airT / 0.12) * still : 0);
     P.p.z -= w * 0.03 * pump * (g.two ? 0 : 1); P.p.x += (g.two ? Math.sin(ph) * 0.01 * this.go * still : 0) + Math.sin(s.sway ?? 0) * 0.22;
+    { const w = this.heft.p; P.p.x += w[0]; P.p.y += w[1]; P.p.z += w[2]; }
+    // (RB35.1) nose to a wall: you bring it in to your chest, and tip it up
+    const near = this.near * (1 - wind); P.p.z += (g.two ? 0.05 : 0.08) * near; P.p.y -= 0.05 * near;
+    // (RB35.1) A STRUGGLE: something that needs both arms never sits still in them. It rolls from side to side as you go, and every few seconds it slips and you hitch it up again
+    let slip = 0, roll = 0; if (g.two && still) { const w = 0.35 + 0.65 * this.go, hard = g.grip === "drag" ? 1.25 : 1, c = (this.t % 3.9) / 3.9; slip = (c > 0.82 ? Math.sin(((c - 0.82) / 0.18) * Math.PI) : 0) * w * hard; roll = (Math.sin(this.t * 1.9) * 0.6 + Math.sin(this.t * 3.1) * 0.4) * 0.028 * w * hard; P.p.y -= 0.028 * slip; P.p.x += roll * 0.25; }
     // THE WIND-UP: back, up and out a little, leaning away; never out of sight, never over the crosshair, and only the faintest tremble at the very top
     const e = smooth(wind), buzz = still * Math.sin(this.t * 38) * 0.0022 * clamp((wind - 0.75) * 4);
     P.p.x += (g.two ? 0 : 0.015 * e) + buzz; P.p.y += (g.two ? 0.035 : 0.05) * e; P.p.z += (g.two ? 0.1 : 0.13) * e;
-    P.tilt.setFromEuler(this.e.set((g.two ? 0.2 : 0.34) * e + 0.05 * w * pump, (s.sway ?? 0) * 0.8, (g.two ? 0 : -0.2 * e) + 0.03 * w * (walk + pump), "XYZ"));
+    P.tilt.setFromEuler(this.e.set((g.two ? 0.2 : 0.34) * e + 0.05 * w * pump + 0.28 * near - this.heft.p[1] * 1.5, (s.sway ?? 0) * 0.8, (g.two ? 0 : -0.2 * e) + 0.03 * w * (walk + pump) + roll + 0.05 * slip - this.heft.p[0] * 1.3, "XYZ"));
     P.q.copy(P.tilt).multiply(g.q);
     this.thing.compose(P.p, P.q, this.v[9].setScalar(g.scale)); this.thing.multiply(this.m[3].makeTranslation(-g.mid.x, -g.mid.y, -g.mid.z));
   }
@@ -239,7 +271,7 @@ export class Hands {
     else { D.set(-0.5 * x, 0.2, -0.84).normalize(); U.set(0.3 * x, -0.94, -0.1).normalize(); } // (a palm under it)
     this.along(M, o.set(0, 0, 0), D, U); const q = this.arm.hq.setFromRotationMatrix(M); if (g.lean) q.premultiply(this.q2.setFromAxisAngle(D.set(0, 0, 1), g.lean)); q.premultiply(P.tilt);
     if (fist) o.copy(g.hand).applyQuaternion(P.tilt).add(P.p).sub(D.set(0.004 * x, -0.05, -0.16).multiplyScalar(handSize(g)).applyQuaternion(q));
-    else { o.set(g.two ? x * Math.max(0.13, g.hx * 0.86) : 0.02, g.two ? Math.max(g.hand.y + 0.03, -0.66 * HIGH * 1.24 - P.p.y) : g.hand.y, g.two ? 0.05 : 0.02).applyQuaternion(P.tilt).add(P.p).sub(D.set(0, -0.055, g.two ? -0.1 : -0.1).multiplyScalar(g.two ? HAND2 : HAND).applyQuaternion(q)); }
+    else { o.set(g.two ? x * Math.max(0.13, g.hx * 0.86) : 0.02, g.two ? Math.max(g.under[x < 0 ? 0 : 1] + 0.03, -0.66 * HIGH * 1.24 - P.p.y) : g.hand.y, g.two ? 0.05 : 0.02).applyQuaternion(P.tilt).add(P.p).sub(D.set(0, -0.055, g.two ? -0.1 : -0.1).multiplyScalar(g.two ? HAND2 : HAND).applyQuaternion(q)); }
     return o;
   }
 

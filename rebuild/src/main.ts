@@ -24,7 +24,8 @@ import { ClientSession, type RawInput } from "./net/client.js";
 import { memoryPair, type Link } from "./net/transport.js";
 import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
-import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
+import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
+import { rollable } from "./sim/stockroll.js";
 import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
 import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
@@ -49,7 +50,7 @@ import { analyse } from "./sim/shopcheck.js";
 import { HOIST, HOIST_CAR, hoistY, hoistSettled } from "./sim/shops5.js";
 const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
 
-import { sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
+import { clearOf, sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
 import { craneHome, SLING, COST } from "./sim/claw.js";
 import { CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, POCKETS, CARRY, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
@@ -933,7 +934,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "bop") {
     const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff];
     hear(st, () => { sfx.punchPlayer(); sfx.knockdown(); });
-    if (e.by === me) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
+    if (e.by === me) { punchMet(); pop("BOP!", "#ffcf3a"); toast("You floored the staff. That won't last long.", "#ffcf3a"); }
   }
   else if (e.t === "cop") {
     const c = session!.cops.get(e.cop), mine = e.p === me;
@@ -944,7 +945,7 @@ function onEvent(e: SimEvent) {
     else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
     else if (e.how === "aim") { hear(c, () => sfx.slapWindup(), "threat"); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
     else if (e.how === "clang") { hear(c, () => sfx.bonk()); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
-    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
+    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { punchMet(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
   } else if (e.t === "zap") {
     const c = session!.cops.get(e.cop), at = whereP(e.p);
     hear(c, () => sfx.zap(), "threat");
@@ -1059,7 +1060,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "npc") {
     walkers.hit(e.id, e.tick);
     if (hear(e, () => { sfx.punchPlayer(); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, 1, true); })) view.burst(e.x, 1.2, e.z);
-    if (e.by === me) { feel.punchLanded(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
+    if (e.by === me) { punchMet(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
   else if (e.t === "splat") {
     const g = gainAt(whereP(e.p));
@@ -1075,12 +1076,12 @@ function onEvent(e: SimEvent) {
       view.cue(e.hit, "hit", !!e.heavy);
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
       hear(at, () => { if(e.heavy) sfx.haymakerHit(); else sfx.punchPlayer(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
-      if (e.by === me) { feel.punchLanded(!!e.heavy); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
+      if (e.by === me) { punchMet(!!e.heavy); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { if (e.heavy) view.impactCam(); feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
       const at = whereI(e.item);
       if (at) { view.burst(at.x, at.y + 0.2, at.z, 5, 0xffffff, 0.8); hear(at, () => sfx.impact("cardboard", 8)); }
-      if (e.by === me) feel.punchLanded();
+      if (e.by === me) punchMet();
     }
   }
   else if (e.t === "throw") { if (e.by !== me) { view.cue(e.by, "throw"); hear(whereP(e.by), () => sfx.throw(0.3)); } }
@@ -1320,6 +1321,10 @@ function pointTheWay(s: ClientSession) {
   const key = on ? `${goalAt.icon} ${Math.round(d)}` : ""; if (key !== wayShown) { const el = $("way"); if (!!key !== !!wayShown) el.classList.toggle("hidden", !key); if (key) el.innerHTML = `${icon(goalAt.icon)}<span>${Math.round(d)} m</span>`; wayShown = key; }
   if (on) $("way").style.transform = `translate(${Math.round((wayAt.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((0.5 - wayAt.y * 0.5) * innerHeight)}px) translate(-50%, -100%)`;
 }
+/** your punch met something: the view jolts, and so does the arm that threw it */
+const punchMet = (heavy = false) => { feel.punchLanded(heavy); view.landed(heavy); };
+/** (RB35.1) how close is something solid in front of you? For the arms: they come in. (0: nothing within a metre; 1: right there) */
+function nearWall(x: number, y: number, z: number): number { const sx = Math.sin(yaw), sz = Math.cos(yaw); for (const d of [0.5, 0.75, 1]) if (!clearOf(arena, x + sx * d, Math.max(0.2, y - 0.35), z + sz * d, 0.13)) return 1.25 - d; return 0; }
 function hud(now: number) {
   tidyToasts(performance.now()); showTip(null);
   if (now - hudT < 100) return;
@@ -1364,7 +1369,7 @@ function hud(now: number) {
       cash: inv.cash, level: s!.forts[s!.slot] ?? 1, rounds: CLOCK.rounds, room: roomCode, phase: tod.phase, round: tod.day, left: tod.left, night: tod.night, clock: MAP === "city" && (CYCLE || CLOCK.rounds > 0) ? clockText(tod) : "",
       stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
       hand: held?.kind ?? 0, pockets: inv.pockets, cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length, lying: inv.lying ?? 0,
-      goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over,
+      goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over, now: clockNow() / 1000, dealing: !!counterAt() || shopOpen,
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
     };
     hudUi.draw(st);
@@ -1435,7 +1440,7 @@ function vitals() {
     if (fuse !== lastFuse) { lastFuse = fuse; $("ko-time").style.transform = "scaleX(" + fuse / 100 + ")"; }
   }
   const m = session!.me, w = Math.round(m.stamina * 100), ready = m.dodgeCd <= 0 && !m.carryHeavy;
-  if (w !== stamW) { stamW = w; $("stamina-fill").style.width = w + "%"; }
+  if (w !== stamW) { stamW = w; $("stamina-fill").style.width = w + "%"; $("stamina").classList.toggle("full", w >= 100); } // (RB35.1: full, it fades out of the way)
   if (m.winded !== stamWinded) { stamWinded = m.winded; $("stamina").classList.toggle("winded", m.winded); }
   if (ready !== dodgeReady) { dodgeReady = ready; $("dodge-pip").classList.toggle("ready", ready); }
 }
@@ -1731,7 +1736,7 @@ function frame(now: number) {
       $("charge").classList.add("fist");
       stopTone = chargeTone();
     }
-    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge, fist: chargeBy === "fist", air: !m.grounded && m.mantleT <= 0, vy: m.vy, steer: readInput().mx, winded: m.winded, push: s.inv.push > 0, still: settings.stillHands };
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge, fist: chargeBy === "fist", air: !m.grounded && m.mantleT <= 0, vy: m.vy, steer: readInput().mx, winded: m.winded, push: s.inv.push > 0, near: nearWall(at.x, at.y, at.z), still: settings.stillHands };
     vitals();
     if (charge !== chargeShown) { chargeShown = charge; $("charge").style.display = charge >= 0 ? "block" : "none"; ($("charge").firstElementChild as HTMLElement).style.width = `${Math.max(0, charge) * 100}%`; $("charge").classList.toggle("full", charge >= 1); }
     for (const p of v.players) {
@@ -2272,6 +2277,7 @@ if (TEST || SHOT) {
     /** (RB33.1) tonight's raids as this machine has them; ask for a lift straight out; the host: that many have gone; a loose thing dropped there (nobody's hands were on it) */
     lifts: () => session?.lifts ?? [], raided: () => session?.raided ?? [], liftAt: (from: number, n: number, kind: number) => session?.lift(from, n, kind), raidedSet: (slot: number, n: number) => { if (host) { host.sim.raided[slot] = n; host.sim.raidRev++; } }, kindId: (id: string) => kindOf(id),
     dropAt: (id: string, x: number, z: number) => { const it = host?.sim.items.find((i) => i.state === ItemState.World && i.rest && !i.cart && !i.gear && LOOT[i.kind].shop !== "street" && LOOT[i.kind].shop !== "dirty_tricks"); if (it) { it.kind = kindOf(id); it.x = x; it.z = z; it.y = 0.8; it.vx = it.vy = it.vz = 0; it.rest = false; it.moved = host!.sim.tick; } },
+    /** (RB35.1) every kind the shops can put on a shelf */ stocked: () => [...new Set([...rollable(LOOT_SPAWNS), ...HOTS.map((h) => kindOf(h.id))])].map((k) => LOOT[k].id),
     seenShare: () => view.seenShare(),
     heldKind: (id: string, slot = 0) => { const p = host?.sim.players.get(slot), it = p?.held ? host!.sim.item(p.held) : undefined; if (it) { it.kind = kindOf(id); it.moved = host!.sim.tick; } },
     /** (RB33) fit these at that fort, for nothing */

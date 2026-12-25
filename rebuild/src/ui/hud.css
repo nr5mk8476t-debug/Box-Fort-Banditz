@@ -82,3 +82,6 @@ body.boxed #timebox { left: .5em; top: .45em; right: auto; transform: scale(.86)
 @media (max-aspect-ratio: 3 / 2) { body.boxed #timebox { transform: scale(.66); } }
 /* (RB33.1) at a counter, only what the card doesn't say already stays up: the time, your stars, and any message */
 body.shopping #way, body.shopping #kit, body.shopping #pockets, body.shopping #street-map, body.shopping #me-card, body.shopping #standings, body.shopping .stamina, body.shopping #prompt, body.shopping #wish { visibility: hidden; }
+
+/* (RB35.1) what isn't about anything just now isn't there */
+.stamina { transition: opacity .25s; } .stamina.full { opacity: 0; transition: opacity .6s 1.6s; } #kit-mats { transition: opacity .25s; } #kit-mats.away, #hud .stash.away { opacity: 0; transition: opacity .5s; }
