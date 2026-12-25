@@ -26,7 +26,7 @@ import { memoryPair, type Link } from "./net/transport.js";
 import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
 import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
-import { rollable } from "./sim/stockroll.js";
+import { facing, pool, rollable } from "./sim/stockroll.js";
 import { ambient } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
 import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
@@ -2436,6 +2436,9 @@ if (TEST || SHOT) {
     tipCart: (id: number) => { const sim = host?.sim as unknown as { trolleys: { id: number }[]; tip: (t: unknown, by: number) => boolean } | undefined; const t = sim?.trolleys.find((x) => x.id === id); return t ? sim!.tip(t, -1) : false; },
     /** (RB14) what is being drawn, biggest first: every visible mesh in view, its triangles (x its instances) and a name */
     /** (RB22.4b, a test hook) make the `n` things on the ground or shelves nearest you all of one kind: more of one thing than a shop ever stocks */
+    /** (RB36) stand one of these in the first shelf place it can go, and say where: [x, y, z, which way it is turned] */
+    shelve: (kindId: string) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); for (const it of sim?.items ?? []) { if (!it.slot || it.state !== ItemState.World || !it.rest || !pool(it.slot).flat().includes(k)) continue; it.kind = k; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = facing(it.slot, k) ?? 0; it.moved = sim!.tick; return [it.x, it.y, it.z, it.yaw]; } return null; },
+    clear: (x: number, y: number, z: number) => !!host && clearOf(host.sim.arena, x, y, z, 0.12),
     allOf: (kindId: string, n: number) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId), me = session?.me; if (!sim || !me || k < 0) return 0;
       const near = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].cash > 0).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, n);
       for (const it of near) { it.kind = k; it.moved = sim.tick; } return near.length; },

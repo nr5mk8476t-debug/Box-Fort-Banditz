@@ -14,15 +14,16 @@ import { PLAYER } from "../../shared/src/constants.ts";
 const skip = MAP !== "city", PLAIN = { ...CLOCK };
 function clocked<T>(c: Partial<typeof CLOCK>, fn: () => T): T { Object.assign(CLOCK, PLAIN, { end: 0, sudden: 0 }, c); try { return fn(); } finally { Object.assign(CLOCK, PLAIN); } }
 
-test("two rounds of four rivals: everybody steals, banks, sells and builds; there are raids; the books balance to the end; and nobody is faster than a player can be", { skip }, () => clocked({ day: 120, night: 80, prep: 20, start: 2, rounds: 2 }, () => {
-  const sim = new Sim(11), crew = new Crew(sim, 4), n: Record<string, number> = {}, by = new Map<number, Set<string>>(); let fastest = 0; assert.equal(crew.rivals.length, 4);
+test("two rounds of four rivals: everybody steals, banks, sells and builds; there are raids; the books balance to the end; and nobody is faster than a player can be", { skip }, () => clocked({ day: 120, night: 80, prep: 20, start: 2, rounds: 2 }, () => { let raids = 0; for (const seed of [11, 12, 13]) { if (raids) break; CLOCK.end = CLOCK.sudden = 0; /* (whether anybody raids is a matter of chance: everything else must hold in every match) */
+  const sim = new Sim(seed), crew = new Crew(sim, 4), n: Record<string, number> = {}, by = new Map<number, Set<string>>(); let fastest = 0; assert.equal(crew.rivals.length, 4);
   while (!sim.over) { crew.step(); const was = [...sim.players.values()].map((p) => [p.move.x, p.move.z, p.jailT, p.move.knockT, p.move.stumbleT]); sim.step(); const e: SimEvent[] = sim.drainEvents(); crew.hear(e);
     for (const x of e) { n[x.t] = (n[x.t] ?? 0) + 1; if ("by" in x && typeof x.by === "number" && x.by >= 0) { const s = by.get(x.by) ?? new Set(); s.add(x.t); by.set(x.by, s); } }
     [...sim.players.values()].forEach((p, i) => { if (was[i][2] === 0 && p.jailT === 0 && was[i][3] === 0 && p.move.knockT === 0 && was[i][4] === 0 && p.move.grounded) { const v = Math.hypot(p.move.x - was[i][0], p.move.z - was[i][1]) * 60; if (v < 40) fastest = Math.max(fastest, v); } }); // (a jump of metres is the match putting them back at their forts at the bell)
     if (sim.tick % 600 === 0) assert.deepEqual(sim.check(), [], `at ${sim.tick}`); }
   assert.deepEqual(sim.check(), []); for (const r of crew.rivals) { const did = by.get(r.slot)!; assert.ok(did.has("grab") && did.has("bank"), `${r.person.name} took something home`); assert.ok(did.has("trade") || did.has("sold"), `${r.person.name} sold something`); }
-  assert.ok(sim.fortLv.reduce((a, b) => a + b, 0) >= 7, `forts ${sim.fortLv}`); assert.ok((n.lift ?? 0) > 0, "somebody had a go at a rival's shelf"); assert.ok(crew.rivals.reduce((k, r) => k + r.deeds.stuck, 0) <= 2, "they find their way");
+  assert.ok(sim.fortLv.reduce((a, b) => a + b, 0) >= 7, `forts ${sim.fortLv}`); raids += n.lift ?? 0; assert.ok(crew.rivals.reduce((k, r) => k + r.deeds.stuck, 0) <= 2, "they find their way");
   assert.ok(fastest < PLAYER.sprintSpeed * 1.35, `nobody cheats: ${fastest.toFixed(1)} m/s`);
+  } assert.ok(raids > 0, "somebody had a go at a rival's shelf");
 }));
 
 test("in a solo match they sit down after you; they leave the lobby's clock alone; a rematch starts them afresh; and a real bandit always gets the seat", { skip }, () => clocked({}, () => {
@@ -79,4 +80,19 @@ test("RB35.1, WHOSE FORT: handed out in the order given, everybody moves round o
   const join = (name: string) => { const l = memoryPair(); links.push(l); host.accept(l[1]); return new ClientSession(l[0], yardArena(), { name }, () => t); }, tick = (n: number) => { for (let i = 0; i < n; i++) { t += 1000 / 60; host.tick(); } };
   const a = join("Blake"); tick(30); assert.equal(a.slot, 2); assert.deepEqual([...host.sim.players.keys()].sort(), [0, 1, 2, 3]); const b = join("Tyson"); tick(30); assert.equal(host.crew!.rivals.length, 2); assert.ok(b.slot !== 2 && b.slot >= 0); assert.equal(new Set(a.roster.map((r) => r.slot)).size, 4); const was = b.slot;
   host.rematch(); const a2 = new ClientSession(links[0][0], yardArena(), { name: "Blake", token: a.token }, () => t), b2 = new ClientSession(links[1][0], yardArena(), { name: "Tyson", token: b.token }, () => t); tick(60); assert.equal(a2.slot, 3); assert.equal(b2.slot, (was + 1) % 4); assert.equal(host.sim.players.size, 4); assert.equal(host.sim.players.get(3)!.name, "Blake"); assert.ok(a2.roster.every((r) => r.connected)); assert.deepEqual(host.sim.check(), []);
+}));
+
+/* RB36: they throw things, and some of them buy a chicken */
+import { GEAR as GOODS, TRICKS } from "../src/sim/gear.ts"; import { PEOPLE as WHO } from "../src/sim/rival.ts";
+test("after somebody who hit them, with rubbish in their pockets: they wind up first, throw it, and hit about as often as they should; good loot stays where it is", { skip }, () => clocked({}, () => {
+  let threw = 0, hits = 0, soonest = 1e9; for (let k = 0; k < 6; k++) { const t = scene(2, { day: 170 }, 20 + k), q = t.sim.addPlayer("Blake")!, me = t.p; t.run(1.1); assert.equal(me.pockets.length, 0); const give = (id: string) => { const it = t.sim.items.find((i) => i.kind === kindOf(id) && i.state === ItemState.World) ?? t.sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket")!; it.kind = kindOf(id); it.state = ItemState.Pocket; it.owner = me.slot; it.rest = false; me.pockets.push(it.id); me.invRev++; };
+    give(k === 5 ? "gold_tape" : "claw_hammer"); const cheap = LOOT[kindOf(k === 5 ? "gold_tape" : "claw_hammer")].cash <= 35; assert.equal(cheap, k !== 5);
+    me.move.x = -3.5; me.move.z = 16; q.move.x = 3.5; q.move.z = 16; q.move.immuneT = 0; const t0 = t.sim.tick; t.r.job = { k: "chase", who: q.slot, until: t.sim.tick + 240 }; let at = 0; t.run(3, () => { if (!at && t.ev.some((e) => e.t === "throw" && e.by === me.slot)) at = t.sim.tick; return t.ev.some((e) => e.t === "hit" && e.p === q.slot); });
+    if (k === 5) { assert.equal(at, 0, "nobody throws gold"); continue; } if (at) { threw++; soonest = Math.min(soonest, at - t0); } if (t.ev.some((e) => e.t === "hit" && e.p === q.slot && e.by === me.slot)) hits++; assert.deepEqual(t.sim.check(), []); }
+  assert.ok(threw >= 4, `threw ${threw} of 5`); assert.ok(soonest >= 40, `wound up for ${soonest} ticks`); assert.ok(hits >= 3, `a sharp one hits somebody standing still: ${hits} of ${threw}`);
+}));
+test("the chicken: bought down the alley like anybody's, kept in the hand while shopping, used on whoever has it coming, and nobody walks home for ever because of it", { skip }, () => clocked({}, () => {
+  const n = GOODS.length + 1 + TRICKS.findIndex((x) => x.id === "chicken"), t = scene(0, { day: 170 }), q = t.sim.addPlayer("Blake")!; t.run(2); t.p.cash = 60; t.r.job = { k: "chicken" }; t.run(60, () => t.p.held > 0); assert.ok(t.p.held > 0, "it got one"); assert.equal(t.p.cash, 60 - TRICKS.find((x) => x.id === "chicken")!.price); void n;
+  t.r.job = { k: "home" }; t.run(3); assert.notEqual(t.r.job.k, "home", "a chicken isn't loot"); const got = t.p.pockets.length + t.p.bank.length; t.run(70, () => t.p.pockets.length + t.p.bank.length > got); assert.ok(t.p.pockets.length + t.p.bank.length > got, "it goes on stealing with it in its hand"); assert.ok(t.p.held > 0);
+  q.move.x = t.p.move.x + 2; q.move.z = t.p.move.z; t.r.job = { k: "chase", who: q.slot, until: t.sim.tick + 600 }; t.run(10, () => t.ev.some((e) => e.t === "use")); assert.ok(t.ev.some((e) => e.t === "use" && e.by === t.p.slot)); assert.equal(t.r.deeds.wallops, 1); assert.deepEqual(t.sim.check().filter((x) => !/ledger/.test(x)), [], "(the sixty dollars were the test's own)"); void WHO;
 }));

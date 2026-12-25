@@ -1,0 +1,10 @@
+// RB36: goods that only fit a shelf sideways, or with a finger's breadth to spare: how do they look there? node tests/rb-shelved.mjs <dir> [id ...]   (preview on 4183)
+import { chromium } from "playwright"; import { mkdirSync } from "node:fs";
+const [OUT = "shelved", ...ids] = process.argv.slice(2), want = ids.length ? ids : ["tool_set", "combo_kit", "box_of_hinges", "chain_hoist", "bass_guitar", "pinball_table"]; mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 640, height: 480 } })).newPage(); p.setDefaultTimeout(110000);
+await p.goto(`${process.env.BASE ?? "http://localhost:4183"}/?solo&test=1&clock=manual&bots=0&map=city&hour=11&rounds=0&name=B&rare=0`); await p.waitForFunction(() => window.__rb?.status() === "live" && __rb.warmed()); await p.addStyleTag({ content: "#hud,#perf,#banner,#label,#clock,#hint{display:none!important}" });
+for (const id of want) { const at = await p.evaluate((id) => { __rb.advance(2); return __rb.shelve(id); }, id); if (!at) { console.log("  nowhere for", id); continue; } const [x, y, z] = at;
+  // from whichever side has the most room
+  const side = await p.evaluate(([x, y, z]) => { let best = [0, 1], bd = -1; for (let a = 0; a < 16; a++) { const s = Math.sin(a * Math.PI / 8), c = Math.cos(a * Math.PI / 8); let d = 0; while (d < 1.9 && __rb.clear(x + s * (d + 0.4), y + 0.35, z + c * (d + 0.4))) d += 0.1; if (d > bd) { bd = d; best = [s, c]; } } return [...best, bd]; }, at);
+  await p.evaluate(([x, y, z, s, c]) => __rb.spectate([x + s * 1.7, y + 0.75, z + c * 1.7, x, y + 0.2, z, 55]), [x, y, z, side[0], side[1]]); await p.evaluate(() => __rb.advance(4)); await p.screenshot({ path: `${OUT}/${id}.png` }); console.log("  ", id, at.map((v) => v.toFixed(2)).join(" "), "room", side[2].toFixed(1)); }
+await b.close();

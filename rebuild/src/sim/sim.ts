@@ -36,7 +36,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { fillAll, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
+import { facing, fillAll, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -523,7 +523,7 @@ export class Sim {
     const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng) : new Map<(typeof here)[number], number>();
     if (stock) for (const l of here) {
       const it = this.addItem(rolled.get(l) ?? l.kind, l.x, l.y, l.z), slot = rolled.has(l) ? slotOf(l) : null;
-      if (slot) { it.slot = slot; this.places[l.shop] = (this.places[l.shop] ?? 0) + 1; }
+      if (slot) { it.slot = slot; it.yaw = facing(slot, it.kind) ?? 0; this.places[l.shop] = (this.places[l.shop] ?? 0) + 1; }
       if (l.shop === "bearly" && l.centre) this.crane?.stock.push(it);
       if (l.chest) chestLoad.push(it);
       if (l.hoist !== undefined) { // (a wheel on a car on a hoist: it rides with the car)
@@ -1595,7 +1595,7 @@ export class Sim {
       if (!it.sold || it.state !== ItemState.Gone) continue;
       it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
       if (it.slot) it.kind = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.places[it.slot.shop], this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
-      it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
+      it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = it.slot ? facing(it.slot, it.kind) ?? 0 : 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
       n++;
     }
     if (n) this.events.push({ t: "stocked", n });
@@ -1673,7 +1673,7 @@ export class Sim {
         if (it.rest) continue;
         this.stepLoose(it);
       } else if ((it.respawnT -= SIM_DT) <= 0) {
-        it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = true; it.moved = this.tick;
+        it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = it.slot ? facing(it.slot, it.kind) ?? 0 : 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = true; it.moved = this.tick;
         this.events.push({ t: "respawn", item: it.id });
       }
     }

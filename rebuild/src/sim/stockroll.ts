@@ -24,11 +24,18 @@ export function slotOf(s: LootSpawn): Slot | null {
   g = dept && DEPTS[s.shop]?.[dept] ? { shop: s.shop, dept, cls: CLASS[s.shop] ?? "low", fit: d.size.map((x) => x + give) as [number, number, number] } : null;
   slots.set(s, g); return g;
 }
+/** (RB36) how much over a place's size a thing may be (m: the sizes are a guess from what stood there first, with room to spare), and which way round it goes there: 0 as it
+ *  comes, a quarter turn if it only fits sideways, null if it doesn't fit at all */
+const OVER = 0.05, TALL = 0.03; // (shelves have one above them)
+export function facing(s: Slot, kind: number): number | null {
+  const [w, h, d] = LOOT[kind].size, [W, H, D] = s.fit; if (h > H + TALL) return null;
+  return w <= W + OVER && d <= D + OVER ? 0 : d <= W + OVER && w <= D + OVER ? Math.PI / 2 : null;
+}
 const pools = new Map<string, number[][]>();
 /** a place's kinds, sorted into the five rarities (what doesn't fit is left out, unless nothing fits) */
 export function pool(s: Slot): number[][] {
   const key = `${s.shop}/${s.dept}/${s.fit}`; let p = pools.get(key); if (p) return p;
-  const all = DEPTS[s.shop][s.dept].map(kindOf), fits = all.filter((k) => LOOT[k].size.every((x, i) => x <= s.fit[i])), use = fits.length ? fits : all;
+  const all = DEPTS[s.shop][s.dept].map(kindOf), fits = all.filter((k) => facing(s, k) !== null), use = fits.length ? fits : all;
   p = [[], [], [], [], []]; for (const k of use) p[LOOT[k].rarity].push(k); pools.set(key, p); return p;
 }
 /** how many of each rarity a shop with this many places may hold */

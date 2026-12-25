@@ -6,7 +6,7 @@ import { MAP, YARD, LOOT_SPAWNS } from "../src/sim/scene.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { RARITY } from "../src/sim/rarity.ts";
 import { CAPS, LIST } from "../src/sim/economy.ts";
-import { DEPTS, ODDS, capsFor, fillAll, pool, rollRarity, rollSlot, slotOf } from "../src/sim/stockroll.ts";
+import { facing, DEPTS, ODDS, capsFor, fillAll, pool, rollRarity, rollSlot, slotOf } from "../src/sim/stockroll.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 
 test("the odds are his table, and a roll lands where the table says", () => {
@@ -61,4 +61,10 @@ test("a full shop rolls down, never over its cap", { skip: MAP !== "city" }, () 
   const s = slotOf(LOOT_SPAWNS.find((l) => slotOf(l)?.shop === "bass" && pool(slotOf(l)!)[3].length)!)!, epic = pool(s)[3][0];
   for (let i = 0; i < 500; i++) assert.ok(LOOT[rollSlot(s, [epic, epic], 26, makeRng(i))].rarity < 3 || LOOT[rollSlot(s, [epic, epic], 26, makeRng(i))].rarity === 4);
   assert.equal(LIST.length, new Set(LIST.map((g) => g.id)).size, "one line a thing");
+});
+
+test("RB36: a thing may go on a shelf sideways, or a finger's breadth over; never through the shelf above", { skip: MAP !== "city" }, () => {
+  const s = LOOT_SPAWNS.map((l) => slotOf(l)!).filter(Boolean), at = (dept: string) => s.find((q) => q.shop === "rivet" && q.dept === dept)!, k = (id: string) => kindOf(id);
+  assert.equal(facing(at("hand"), k("claw_hammer")), 0); assert.equal(facing(at("hand"), k("tool_set")), Math.PI / 2); assert.equal(facing(at("electrical"), k("cable_reel")), null);
+  for (const q of s) for (const kind of pool(q).flat()) { const f = facing(q, kind); if (f === null) continue; const [w, h, d] = LOOT[kind].size; assert.ok(h <= q.fit[1] + 0.031 && (f ? d : w) <= q.fit[0] + 0.051 && (f ? w : d) <= q.fit[2] + 0.051); }
 });
