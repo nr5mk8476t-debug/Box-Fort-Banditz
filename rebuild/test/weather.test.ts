@@ -18,9 +18,9 @@ for (const [name, jitter, lose] of [["a clear day", 4, 0], ["jitter and 2% of pa
   Object.assign(CLOCK, PLAIN, { end: 0, sudden: 0 });
   try {
     const m = new Match(); m.host = new HostSession({ seed: 5, stock: true, match: { rounds: 2, start: 1, day: 150, night: 60, prep: 20 } }); const sim = m.host.sim, rng = makeRng(77); let silent = 0;
-    const out = rough(80, jitter, lose, 3), lines = [0, rough(30, jitter, lose, 2), () => out() + Math.max(0, silent - m.clock.now), rough(150, jitter, lose, 4)], C = lines.map((l, i) => m.join("ABCD"[i], l)), P = (s: number) => sim.players.get(s)!, dir = [0, 0, 0, 0]; const at = { x: 0, z: 18 }; let grabs = 0, paid = 0, hands = 0;
+    const out = rough(80, jitter, lose, 3), lines = [0, rough(30, jitter, lose, 2), () => out() + Math.max(0, silent - m.clock.now), rough(150, jitter, lose, 4)], C = lines.map((l, i) => m.join("ABCD"[i], l)), P = (s: number) => sim.players.get(s)!, dir = [0, 0, 0, 0]; const at = { x: 0, z: 18 }; let grabs = 0;
     C.forEach((c, i) => { m.brains[i] = () => (rng() < 0.05 && (dir[i] = Math.hypot(P(i).move.x - at.x, P(i).move.z - at.z) > 3 ? Math.atan2(at.x - P(i).move.x, at.z - P(i).move.z) + rng() - 0.5 : rng() * 6.3), { ...idle(dir[i]), mz: rng() < 0.9 ? 1 : 0, sprint: rng() < 0.5, jump: rng() < 0.02, dodge: rng() < 0.008 }); });
-    const bad: string[] = [], step = (s: number) => { for (let i = 0; i < s * 60; i++) { m.clock.advance(TICK_MS); const cash = sim.ledger.length; m.host.tick(); hands += 0; if (sim.ledger.length > cash) paid += sim.ledger.length - cash; C.forEach((c, j) => { if (c.status === "live") c.input(m.brains[j](c, m)); }); if (sim.tick % 30 === 0) for (const b of sim.check()) bad.push(b); } };
+    const bad: string[] = [], step = (s: number) => { for (let i = 0; i < s * 60; i++) { m.clock.advance(TICK_MS); m.host.tick(); C.forEach((c, j) => { if (c.status === "live") c.input(m.brains[j](c, m)); }); if (sim.tick % 30 === 0) for (const b of sim.check()) bad.push(b); } };
     step(HOT.after[1] + 3); assert.ok(C.every((c) => c.status === "live")); assert.equal(sim.hot.state as number, 1);
     // the wanted thing and an armful of loot, in the street, and all four round it
     const pile = [sim.items.find((i) => i.kind === sim.hot.kind && i.state === ItemState.World)!, ...sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && !i.loan).slice(0, 12)], was = C.map((c) => c.stats.corrections);
@@ -32,9 +32,11 @@ for (const [name, jitter, lose] of [["a clear day", 4, 0], ["jitter and 2% of pa
       step(1 / 3); const who = [...sim.players.values()].filter((p) => p.held === pile[0].id || p.pockets.includes(pile[0].id)); assert.ok(who.length <= 1); if (who.length && sim.hot.state === 2) assert.equal(sim.hot.by, who[0].slot, "the news has the right name");
     }
     // everyone home, and what they carry banks: each thing once, the reward once
-    for (let i = 0; i < 4; i++) { m.brains[i] = () => idle(0); const v = P(i).move, f = YARD.forts[i].mat; v.x = f.x; v.z = f.z; v.vx = v.vz = 0; v.knockT = 0; } step(13);
+    for (let i = 0; i < 4; i++) { m.brains[i] = () => idle(0); const v = P(i).move, f = YARD.forts[i].mat; v.x = f.x; v.z = f.z; v.vx = v.vz = 0; v.knockT = 0; } step(0.5);
+    // (and one more each, from the floor at home, so everybody has something to bank however the scrap went)
+    const spare = sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.loan && !i.cart && LOOT[i.kind].carry === "pocket").slice(0, 4); spare.forEach((it, i) => { const v = P(i).move; it.x = v.x + 0.6; it.z = v.z; it.y = 0; it.moved = sim.tick; }); step(1.2); C.forEach((c, i) => c.act("grab", spare[i].id)); step(13);
     for (const c of C) { const ids = P(c.slot).bank.map((r) => r.id); for (const id of [...ids.slice(0, 3), ...ids.slice(0, 3)]) c.trade("salvage", [id], true); } step(3);
-    assert.deepEqual(bad, []); assert.ok(grabs > 40 && paid >= 1, `${grabs} ${paid}`);
+    const paid = sim.ledger.length; assert.deepEqual(bad, []); assert.ok(grabs > 40 && paid >= 3, `${grabs} ${paid}`);
     for (const c of C) { const p = P(c.slot); assert.equal(c.inv.cash, p.cash); assert.deepEqual(c.inv.bank.map((r) => [r.id, r.kind]), p.bank.map((r) => [r.id, r.kind])); assert.deepEqual(c.inv.mats, p.mats); assert.equal(c.hot.state, sim.hot.state); assert.equal(c.hot.by, sim.hot.by); assert.ok(Math.hypot(c.me.x - p.move.x, c.me.z - p.move.z) < 0.02, `${c.slot} is ${Math.hypot(c.me.x - p.move.x, c.me.z - p.move.z).toFixed(3)} m out`); assert.deepEqual(c.items.filter((i) => i.owner >= 0).map((i) => i.id), C[0].items.filter((i) => i.owner >= 0).map((i) => i.id)); }
     console.log(`# ${name}: corrections in half a minute's scrap (each place reset is one): ${C.map((c, i) => c.stats.corrections - was[i]).join(" / ")}; grabs asked for ${grabs}`);
   } finally { Object.assign(CLOCK, PLAIN); }
