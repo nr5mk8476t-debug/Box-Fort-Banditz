@@ -37,9 +37,9 @@ export function cityMap() {
   sites.push({x:0,z:0,name:"CENTRAL SQUARE",land:true});
   sites.sort((a,b)=>Number(a.land)-Number(b.land)||a.name.localeCompare(b.name));
   let last=-Infinity, prevPin="", prevX=NaN, prevZ=NaN, prevYaw=NaN, prevSlot=-1;
-  return (now:number,x:number,z:number,yaw:number,slot:number,pin:{x:number;z:number}|null=null,goal:{x:number;z:number}|null=null)=>{
+  return (now:number,x:number,z:number,yaw:number,slot:number,pin:{x:number;z:number}|null=null,goal:{x:number;z:number}|null=null,hot:{x:number;z:number;r:number}|null=null)=>{
     if (now-last<90) return;
-    const marks=`${pin?.x},${pin?.z},${goal?.x},${goal?.z}`;
+    const marks=`${pin?.x},${pin?.z},${goal?.x},${goal?.z},${hot?.x},${hot?.z}`;
     if (prevPin===marks && prevSlot===slot && prevX===x && prevZ===z && prevYaw===yaw) return;
     prevX=x; prevZ=z; prevYaw=yaw; prevSlot=slot;
     last=now; prevPin=marks;
@@ -65,6 +65,8 @@ export function cityMap() {
       if(px<18||py<38||px>h-18||py>h-42)return;
       tag(px,py,String(i+1),p.land?gold:"#84e9ff",19);
     });
+    // (RB35.1) the wanted thing: a ring as wide as the guess is good, in the news's yellow
+    if(hot && hot.r && Math.abs(X(hot.x)-160)<190 && Math.abs(Y(hot.z)-160)<190){c.beginPath();c.arc(X(hot.x),Y(hot.z),hot.r*scale,0,7);c.fillStyle="rgba(255,214,46,.24)";c.fill();c.lineWidth=3;c.strokeStyle="#ffd62e";c.setLineDash([9,6]);c.stroke();c.setLineDash([]);}
     // (RB31.3) where the guide is sending you (a star) and your own pin (red): at the edge if they're further off
     for(const [m,own] of [[goal,false],[pin,true]] as const){ if(!m)continue; const a=Math.max(20,Math.min(h-20,X(m.x))),b=Math.max(24,Math.min(h-48,Y(m.z)));
       c.beginPath(); if(own){c.arc(a,b-13,10,Math.PI*.85,Math.PI*.15);c.lineTo(a,b+6);c.closePath();}else for(let i=0;i<10;i++){const t=i*Math.PI/5-Math.PI/2,r=i%2?6:13;c.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)} c.closePath();

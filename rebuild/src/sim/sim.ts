@@ -194,7 +194,7 @@ export type SimEvent =
   | { t: "liftoff"; by: number; from: number; kind: number; why: "moved" | "hit" | "gone" | "bell" }
   | { t: "raid"; by: number; from: number; kind: number; left: number }
   /** (RB35) THE WANTED THING: announced, taken (by somebody new), seen about, got home, gone at the bell */
-  | ({ t: "hot"; how: "up" | "taken" | "seen" | "home" | "gone" } & HotNews)
+  | ({ t: "hot"; how: "up" | "taken" | "dropped" | "seen" | "home" | "gone" } & HotNews)
   | { t: "sudden"; tied: number[]; secs: number; x: number; z: number }
   /** (RB31.2) two are FILTHY RICH in the same instant, to the dollar: the next to pull ahead wins */
   | { t: "deadheat"; tied: number[] }
@@ -557,28 +557,37 @@ export class Sim {
   private readonly loans: SimItem[] = [];
   /** (RB35) THE WANTED THING: what everyone has been told (it moves on `hotRev`), the one item it is made of, and the order they come in */
   hot: HotNews = { ...NO_HOT }; hotRev = 1; private hotItem: SimItem | null = null; private hotNext = 0; private hotDice = makeRng(1); private hotOrder: number[] = [];
-  private hotSay(how: "up" | "taken" | "seen" | "home" | "gone") { this.hotRev++; this.events.push({ t: "hot", how, ...this.hot }); }
-  /** clear floor in one of the shops, away from the door and the shelves, that can be walked to */
+  private hotSay(how: "up" | "taken" | "dropped" | "seen" | "home" | "gone") { this.hotRev++; this.events.push({ t: "hot", how, ...this.hot }); }
+  /** clear floor in one of the shops, away from the door and the shelves, that can be walked to, with room round it to be chased. Every shop has its turn before any has another (RB35.1) */
   private hotPlace(): { shop: number; x: number; z: number } | null {
-    const open = PLACED.map((s, i) => ({ s, i })).filter(({ s }) => !s.plan.civic), r = this.hotDice;
-    for (let k = 0; k < 400; k++) { const { s, i } = open[Math.floor(r() * open.length)], fl = floorRects(s.plan), q = fl[Math.floor(r() * fl.length)], u = q.u + 1 + r() * Math.max(0, q.w - 2), v = q.v + 1 + r() * Math.max(0, q.d - 2), d = s.plan.doors[0]; if (Math.hypot(u - d.at, v) < 5) continue;
-      const [x, z] = toWorld(s, u, v), [dx, dz] = toWorld(s, d.at, -1); if (!this.cops.free(x, z) || !clearOf(this.arena, x, 0.9, z, 0.6) || !this.cops.together(x, z, dx, dz) || this.items.some((o) => o.state === ItemState.World && Math.abs(o.x - x) < 0.8 && Math.abs(o.z - z) < 0.8)) continue; return { shop: i, x, z }; }
+    const r = this.hotDice, was = this.hot.shop;
+    if (!this.hotShops.length) { this.hotShops = PLACED.map((_, i) => i).filter((i) => !PLACED[i].plan.civic).map((i) => [r(), i]).sort((a, b) => a[0] - b[0]).map((a) => a[1]); if (this.hotShops.length > 1 && this.hotShops.at(-1) === was) this.hotShops.unshift(this.hotShops.pop()!); }
+    for (let n = this.hotShops.length; n > 0; n--) { const i = this.hotShops.pop()!, s = PLACED[i], fl = floorRects(s.plan), d = s.plan.doors[0], [dx, dz] = toWorld(s, d.at, -1);
+      for (let k = 0; k < 200; k++) { const q = fl[Math.floor(r() * fl.length)], u = q.u + 1 + r() * Math.max(0, q.w - 2), v = q.v + 1 + r() * Math.max(0, q.d - 2); if (Math.hypot(u - d.at, v) < 5) continue;
+        const [x, z] = toWorld(s, u, v); if (!this.cops.free(x, z) || !clearOf(this.arena, x, 0.9, z, 0.6) || !this.cops.together(x, z, dx, dz) || this.items.some((o) => o.state === ItemState.World && Math.abs(o.x - x) < 0.8 && Math.abs(o.z - z) < 0.8)) continue;
+        let room = 0; for (let a = 0; a < 8; a++) if (this.cops.free(x + Math.sin(a * 0.785) * 1.4, z + Math.cos(a * 0.785) * 1.4)) room++; if (room < 4) continue; // (a corner nobody can get round isn't a chase)
+        return { shop: i, x, z }; } }
     return null;
   }
+  private hotShops: number[] = []; private hotWhen = 0; private hotDay = 0; /** the last sighting; the last time new hands were announced; who everyone was last told has it (-1: nobody); since when it has lain about */ private hotSeen = 0; private hotTold = 0; private hotWho = -1; private hotLies = 0;
+  /** roughly where it is, now */
+  private hotLook(it: SimItem) { const h = this.hot, at = it.owner >= 0 ? this.players.get(it.owner)!.move : it, a = this.hotDice() * 6.283, d = Math.sqrt(this.hotDice()) * HOT.rough; this.hotSeen = h.at = this.tick; h.x = at.x + Math.sin(a) * d; h.z = at.z + Math.cos(a) * d; }
   private hotStep(tod: TimeOfDay) {
     const it = this.hotItem, h = this.hot; if (!it) return;
-    if (tod.phase === "day" && this.hotNext !== tod.day && tod.day >= HOT.from && tod.into >= HOT.after) { this.hotNext = tod.day; if (scavengeLeft(tod) < HOT.least || it.state !== ItemState.Gone) return; const at = this.hotPlace(); if (!at) return;
+    if (tod.phase === "day" && this.hotDay !== tod.day) { this.hotDay = tod.day; this.hotWhen = HOT.after[0] + this.hotDice() * (HOT.after[1] - HOT.after[0]); }
+    if (tod.phase === "day" && this.hotNext !== tod.day && tod.day >= HOT.from && tod.into >= this.hotWhen) { this.hotNext = tod.day; if (scavengeLeft(tod) < HOT.least || it.state !== ItemState.Gone) return; const at = this.hotPlace(); if (!at) return;
       if (!this.hotOrder.length) this.hotOrder = HOTS.map((_, i) => i).sort(() => this.hotDice() - 0.5); const w = HOTS[this.hotOrder.pop()!];
       it.kind = kindOf(w.id); it.serial = ++this.serials; it.state = ItemState.World; it.x = it.homeX = at.x; it.z = it.homeZ = at.z; it.y = it.homeY = 0; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = it.owner = it.laidBy = -1; it.rest = true; it.cart = 0; it.fortAt = 0; it.moved = this.tick; this.staff.rehome(it.id, at.shop);
-      this.hot = { state: 1, kind: it.kind, shop: at.shop, by: -1, x: at.x, z: at.z }; this.hotSay("up"); return; }
+      this.hot = { state: 1, kind: it.kind, shop: at.shop, by: -1, x: at.x, z: at.z, at: this.tick }; this.hotWho = -1; this.hotSay("up"); return; }
     if (h.state !== 1 && h.state !== 2) return;
     const cart = it.cart ? this.trolleys[it.cart - 1] : undefined, by = it.owner >= 0 ? it.owner : cart ? cart.pusher : -1;
-    if (h.state === 1) { if (by < 0) return; h.state = 2; h.by = by; this.hotSeen = this.tick; this.hotSay("taken"); return; }
-    if (by >= 0 && by !== h.by) { h.by = by; this.hotSeen = this.tick; this.hotSay("taken"); return; }
-    if (by < 0 && h.by >= 0 && it.rest) h.by = -1; // (it is lying about: the next sighting says so)
-    if (this.tick - this.hotSeen >= HOT.every * SIM_HZ) { this.hotSeen = this.tick; const at = it.owner >= 0 ? this.players.get(it.owner)!.move : it, a = this.hotDice() * 6.283, d = Math.sqrt(this.hotDice()) * HOT.rough; if (by < 0) h.by = -1; h.x = at.x + Math.sin(a) * d; h.z = at.z + Math.cos(a) * d; this.hotSay("seen"); }
+    if (h.state === 1) { if (by < 0) return; h.state = 2; h.by = this.hotWho = by; this.hotTold = this.tick; this.hotLook(it); this.hotSay("taken"); return; }
+    // (RB35.1) who has it is always true, at once; so is where it was last seen, near enough. SAYING so waits for the scuffle to settle
+    if (by !== h.by) { h.by = by; this.hotRev++; if (by < 0) this.hotLies = this.tick; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); }
+    if (by >= 0 && by !== this.hotWho && this.tick - this.hotTold >= HOT.hush * SIM_HZ) { this.hotWho = by; this.hotTold = this.tick; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); this.hotSay("taken"); return; }
+    if (by < 0 && this.hotWho >= 0 && it.rest && this.tick - this.hotLies >= HOT.lying * SIM_HZ) { this.hotWho = -1; if (this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) this.hotLook(it); this.hotSay("dropped"); return; }
+    if (this.tick - this.hotSeen >= HOT.every * SIM_HZ) { this.hotLook(it); this.hotSay("seen"); }
   }
-  private hotSeen = 0;
   /** it is in somebody's stash: the reward, once */
   private hotHome(p: SimPlayer) { const h = this.hot; if (h.state !== 2 && h.state !== 1) return; h.state = 3; h.by = p.slot; p.cash += HOT.bounty; this.ledger.push({ tick: this.tick, slot: p.slot, rec: 700000 + this.hotNext, kind: h.kind, cash: HOT.bounty, salvaged: false }); this.hotSay("home"); }
   /** goes up when somebody starts or stops lifting, or a night's count changes: everyone is told (the `raids` message) */
