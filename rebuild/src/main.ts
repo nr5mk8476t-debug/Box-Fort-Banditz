@@ -1447,6 +1447,8 @@ function vitals() {
 
 // ------------------------------------------------------------------------------------------------ the frame
 const feel = new Feel();
+// (RB35.1) a heavy landing puts up a ring of dust
+feel.onThump = (v) => { const s = session; if (s) view.burst(s.me.x, s.me.y + 0.08, s.me.z, Math.min(9, Math.round(v * 0.7)), 0xcbb79a, 0.75); };
 let chargeShown = -2;
 let lastPrompt = "";
 let lastT = clockNow(), acc = 0;
@@ -1502,7 +1504,7 @@ const merchants = SQUARE ? new Merchants({
   sound: (id, name) => { const m = merchant(id); hear({ x: m.n[0] * 6, z: m.n[1] * 6 }, () => { if (name === "coin") sfx.cash(); else if (name === "zap") sfx.zap(0.35); else if (name === "clang") sfx.impact("metal", 5, 0.7); else if (name === "hammer") sfx.impact("wood", 6, 0.8); else if (name === "ow") { sfx.bonk(); sfx.scream(0.5, 0.7); } else if (name === "saw") sfx.riff("saw", 0.35); else if (name === "thump") { sfx.tumble(); sfx.impact("heavy", 6, 0.7); } else if (name === "creak") sfx.riff("whine", 0.12); else if (name === "puff") sfx.impact("cardboard", 7, 0.8); else if (name === "crunch") sfx.smash("pallet", 0.7); else if (name === "squeak") sfx.squeak(); }, "ambient"); },
 }) : null;
 /** TNN's newsroom: what goes on the tower's screens, and on the small banner everybody gets */
-const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); const el = $("tnn"); el.classList.toggle("hidden", !s || !!s.tower || !session || session.status !== "live"); if (s) { $("tnn-head").textContent = s.head; $("tnn-says").textContent = `Brock B. Boxman: "${s.says}"`; el.classList.toggle("big", !!s.big); if (!s.tower) sfx.tnn(!!s.big); if (session) hear({ x: 0, z: 0 }, () => sfx.npcVoice(0.62, 0.8), "ambient"); } }) : null;
+const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); const el = $("tnn"); el.classList.toggle("hidden", !s || !!s.tower || !session || session.status !== "live"); if (s) { $("tnn-head").textContent = s.head; $("tnn-says").textContent = s.fact ? s.sub + "." : `Brock B. Boxman: "${s.says}"`; el.classList.toggle("big", !!s.big); if (!s.tower) sfx.tnn(!!s.big); if (session) hear({ x: 0, z: 0 }, () => sfx.npcVoice(0.62, 0.8), "ambient"); } }) : null;
 const named = (slot: number) => (session?.roster.find((r) => r.slot === slot)?.name ?? "Someone").toUpperCase().slice(0, 14);
 let leader = -1, leadAt = 0, chimed = "";
 /** (Blake) WHAT happened, and to whom; never where they are, nor exactly what they have */
@@ -1510,11 +1512,11 @@ function reportNews(e: SimEvent) {
   const n = newsroom; if (!n) return; const now = clockNow() / 1000, pick = (l: string[]) => l[((session?.latest?.tick ?? 0) >> 4) % l.length];
   if (e.t === "fortup" && e.level > 1) n.report({ head: `${named(e.slot)} BUILDS ${FORT_NAMES[e.level]}`, sub: e.level >= 5 ? "Neighbours describe it as 'a lot'" : "Council confirms it is technically a building", says: pick(["I'm told it has walls. Several.", "Structural engineers have declined to comment, or go inside.", "And they say cardboard is dead."]), icon: "fort", tag: "PROPERTY NEWS" }, e.level >= 5 ? 2 : 1, now);
   else if (e.t === "hot") { const what = LOOT[e.kind].name;
-    if (e.how === "up") n.report({ head: `WANTED: ${what}`, sub: `It's in ${nice(PLACED[e.shop]?.plan.name ?? "a shop")}. $${HOT.bounty} for getting it home`, says: HOTS.find((h) => h.name === what)?.says ?? "It is wanted.", icon: "loot", tag: "HAVE YOU SEEN THIS?" }, 2, now);
-    else if (e.how === "taken" && e.by >= 0) n.report({ head: `${named(e.by)} HAS IT`, sub: `${nice(what)}. Last seen near ${spotName(e.x, e.z)}`, says: pick(["They are running like somebody carrying something very heavy.", "Do not approach. Unless you want it.", "I can see it from here! No. That was a bin."]), icon: "loot" }, 2, now);
-    else if (e.how === "dropped") n.report({ head: `${what} DROPPED`, sub: `Last seen near ${spotName(e.x, e.z)}`, says: pick(["It is lying in the street, like the rest of us.", "Finders keepers, according to our legal team."]), icon: "loot" }, 1, now);
-    else if (e.how === "home") n.report({ head: `${named(e.by)} GOT IT HOME`, sub: `${nice(what)}. Check their fort tonight`, says: "Well. That's that. Unless somebody robs them.", icon: "crown" }, 2, now);
-    else if (e.how === "gone") n.report({ head: `${what} IS GONE`, sub: "Nobody got it home", says: "Police say it was 'just there a second ago'.", icon: "clock" }, 1, now); }
+    if (e.how === "up") n.report({ fact: true, head: `WANTED: ${what}`, sub: `It's in ${nice(PLACED[e.shop]?.plan.name ?? "a shop")}. $${HOT.bounty} for getting it home`, says: HOTS.find((h) => h.name === what)?.says ?? "It is wanted.", icon: "loot", tag: "HAVE YOU SEEN THIS?" }, 2, now);
+    else if (e.how === "taken" && e.by >= 0) n.report({ fact: true, head: `${named(e.by)} HAS IT`, sub: `${nice(what)}. Last seen near ${spotName(e.x, e.z)}`, says: pick(["They are running like somebody carrying something very heavy.", "Do not approach. Unless you want it.", "I can see it from here! No. That was a bin."]), icon: "loot" }, 2, now);
+    else if (e.how === "dropped") n.report({ fact: true, head: `${what} DROPPED`, sub: `Last seen near ${spotName(e.x, e.z)}`, says: pick(["It is lying in the street, like the rest of us.", "Finders keepers, according to our legal team."]), icon: "loot" }, 1, now);
+    else if (e.how === "home") n.report({ fact: true, head: `${named(e.by)} GOT IT HOME`, sub: `${nice(what)}. Check their fort tonight`, says: "Well. That's that. Unless somebody robs them.", icon: "crown" }, 2, now);
+    else if (e.how === "gone") n.report({ fact: true, head: `${what} IS GONE`, sub: "Nobody got it home", says: "Police say it was 'just there a second ago'.", icon: "clock" }, 1, now); }
   else if (e.t === "grab" && LOOT[e.kind].shop === "hot") { /* (that is the wanted thing: its own news) */ }
   else if (e.t === "grab" && LOOT[e.kind].rarity === 4) n.report({ head: `${named(e.by)} HAS SOMETHING LEGENDARY`, sub: `Witnesses describe ${LOOT[e.kind].name.replace(/ \(.*/, "").toLowerCase()}`, says: pick(["If you see it, do not approach. Actually, do. Good luck.", "Experts value it at 'ooh'.", "It is not nailed down. Repeat: not nailed down."]), icon: "loot" }, 2, now);
   else if (e.t === "raid") n.report({ tower: e.from === session?.slot || e.by === session?.slot, head: `BREAK-IN AT ${named(e.from)}'S`, sub: `${lootName(e.kind)} last seen under somebody's arm`, says: pick(["The owner is said to be furious. The owner is also a thief.", "Police say it was already stolen, so it doesn't count."]), icon: "loot" }, 1, now);
@@ -1525,8 +1527,8 @@ function reportNews(e: SimEvent) {
   else if (e.t === "phase") {
     n.turn(e.to); const last = e.round >= CLOCK.rounds, six = (session?.forts[session.slot] ?? 1) >= PRIVATE_SALE;
     if (e.to === "day") n.report({ when: "day", head: e.round === 1 ? "GOOD MORNING TRASHINGTON" : `ROUND ${e.round}: SHOPS RESTOCKED`, sub: "Residents urged to lock up anything they like", says: pick(["It's a beautiful day for a crime.", "Today's forecast: bits of paper."]), icon: "clock" }, 1, now);
-    else if (e.to === "night") n.report({ when: "night", head: last ? "THE FINAL NIGHT" : "NIGHT RAID", sub: "Rival forts are open. Protect your valuables", says: last ? "Whatever is banked at the bell counts. Whatever isn't, doesn't." : RAID.pennyShuts && !six ? "Penny has gone home. She took her coin with her." : "Lock your doors. If you have doors.", icon: "clock" }, 2, now);
-    else if (e.to === "prep") n.report({ when: "prep", head: "TIME! SCAVENGING IS OVER", sub: "Merchants open. Fighting closed", says: "Do please be civil. We're filming.", icon: "clock" }, 2, now);
+    else if (e.to === "night") n.report({ fact: true, when: "night", head: last ? "THE FINAL NIGHT" : "NIGHT RAID", sub: "Rival forts are open. Protect your valuables", says: last ? "Whatever is banked at the bell counts. Whatever isn't, doesn't." : RAID.pennyShuts && !six ? "Penny has gone home. She took her coin with her." : "Lock your doors. If you have doors.", icon: "clock" }, 2, now);
+    else if (e.to === "prep") n.report({ fact: true, when: "prep", head: "TIME! SCAVENGING IS OVER", sub: "Merchants open. Fighting closed", says: "Do please be civil. We're filming.", icon: "clock" }, 2, now);
   }
   else if (e.t === "sudden") n.report({ head: "SUDDEN DEATH!", sub: "One duck. No rules. Several bruises", says: "I've waited my whole career to say the words 'golden duck'.", icon: "crown" }, 2, now);
   else if (e.t === "rich") { // (each mark is news once, the host sees to that; the small ones only if the desk has nothing better)

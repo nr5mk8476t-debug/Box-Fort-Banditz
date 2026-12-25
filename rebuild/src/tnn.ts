@@ -59,7 +59,7 @@ export class TnnScreen {
   }
 }
 
-export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string; /** (RB33.1) it is only true in this part of the round: when that is over it is pulled, on air or not */ when?: string; /** (RB35.1) you have just been told this yourself: it goes on the tower's screens, not across yours as well */ tower?: boolean }
+export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string; /** (RB33.1) it is only true in this part of the round: when that is over it is pulled, on air or not */ when?: string; /** (RB35.1) you have just been told this yourself: it goes on the tower's screens, not across yours as well */ tower?: boolean; /** the line under the headline is something you need to know: the banner says that, and Brock's remark is left to the tower */ fact?: boolean }
 /** the desk: what goes out, and when */
 export const DESK = { gap: 45, onAir: 9, bigGap: 3, stale: 60 };
 export class Newsroom {

@@ -647,9 +647,13 @@ export class View {
   private fortMesh: (THREE.Mesh | null)[] = [];
   private fortSigns: (THREE.Mesh | null)[] = [];
   /** `fitted`: its home security (snares.ts), part of the same mesh */
+  private readonly settling = new Map<number, number>();
+  /** cardboard has a bit of give: a second of it */
+  private settle(dt: number) { for (const [slot, was] of this.settling) { const t = was + dt, done = t > 1.1, y = done ? 1 : 1 + 0.11 * Math.exp(-4.5 * t) * Math.cos(17 * t + 0.4); for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) m.scale.y = y; if (done) this.settling.delete(slot); else this.settling.set(slot, t); } }
   setFort(slot: number, level: number, fitted = 0) {
     const f = YARD.forts[slot];
     if (!f || !this.signMesh || (this.fortShown[slot] === level && this.snareShown[slot] === fitted)) return;
+    if (this.fortShown[slot] && level > this.fortShown[slot]) this.settling.set(slot, 0); // (RB35.1: a new level drops into place, and wobbles)
     this.fortShown[slot] = level; this.snareShown[slot] = fitted;
     for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
     const built = buildLoose(fitted ? [...fortParts(level, slot, f), ...snareParts(fitted, level, f)] : fortParts(level, slot, f), this.signRect);
@@ -893,6 +897,7 @@ export class View {
       this.bowling.visible=g.boundingSphere!.center.distanceToSquared(this.camera.position)<110*110&&this.shopSeen("bowl")[0];
     }
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
+    if (this.settling.size) this.settle(dt);
     const meP = players.find((p) => p.me);
     this.meSlot = meP ? meP.slot : -1;
     this.hands.mesh.visible = !!eye && !!meP && (this.pratfall < 0.05 || (!want && this.away < OWN_HEAD));

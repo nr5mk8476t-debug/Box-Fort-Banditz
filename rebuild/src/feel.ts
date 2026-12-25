@@ -60,6 +60,8 @@ export class Feel {
   /** (RB33.1) THE GAIT: half a turn for every footstep you hear, so an arm comes forward as a foot lands, walking or sprinting. (The arms used to run on the head's bob, half as fast again as the feet: a blur, not a run.) */
   private gait = 0;
   private slideTip = 0;
+  /** (RB35.1) you came down hard: how fast (m/s) */
+  onThump: (speed: number) => void = () => {};
   /** every player grunts at their own pitch */
   voicePitch = 1;
   readonly out: CamFeel = { eyeY: PLAYER.eyeHeight, fov: 90, dPitch: 0, dYaw: 0, roll: 0, phase: 0, hands: 0, reduced: false };
@@ -104,7 +106,7 @@ export class Feel {
     if (this.wasGrounded && !s.grounded && s.vy > 0 && pose !== "mantle" && pose !== "dodge") sfx.jump();
     if (!this.wasGrounded && s.grounded && last !== "mantle") {
       const impact = Math.abs(this.lastVy);
-      if (impact > 9) { sfx.heavyLand(); this.addTrauma(Math.min(0.7, impact / 25)); } else sfx.land(impact);
+      if (impact > 9) { sfx.heavyLand(); this.onThump(impact); this.addTrauma(Math.min(0.7, impact / 25)); } else sfx.land(impact);
       this.handDip.kick(-Math.min(1.2, impact * 0.08));
       this.camDip.kick(-Math.min(1.6, impact * 0.12));
     }
