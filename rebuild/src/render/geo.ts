@@ -96,6 +96,8 @@ export class Geo {
     if (g !== src) g.dispose();
   }
 
+  /** throw its numbers away (what was built from it has its own) */
+  clear() { for (const f of [this.pos, this.nrm, this.uv, this.col]) { f.a = new Float32Array(0); f.n = 0; } }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), put = (name: string, f: Floats, size: number) => g.setAttribute(name, new THREE.BufferAttribute(f.a.slice(0, f.n), size));
     put("position", this.pos, 3); put("normal", this.nrm, 3); put("uv", this.uv, 2); put("color", this.col, 4);

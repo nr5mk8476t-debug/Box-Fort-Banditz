@@ -216,14 +216,17 @@ export function buildYard(signRect: SignRect, parts: Part[] = ALL_PARTS, whole =
         const cut = (v: number, k: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor(((v - lo[k]) / (hi[k] - lo[k])) * n)));
         for (const i of ids) { const a = cut(parts[i].z, 2, nz) * nx + cut(parts[i].x, 0, nx), l = areas.get(a); if (l) l.push(i); else areas.set(a, [i]); }
         for (const l of areas.values()) {
-          const c: Bins = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: far, far, signs }; // (nothing in a shop is roof or skyline)
+          const spare = new Geo(), c: Bins = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: spare, far: spare, signs: spare }; // (nothing in a shop is roof or skyline)
           for (const i of l) { put(parts[i], i, c); yield; }
           out.push(...yield* tileSteps([[c.main, INK], [c.ground, 0], [c.bold, INK_BOLD]]));
         }
         return out;
       } };
   });
-  return { chunks, reach, signs: signs.build(), roof: [...roofs.values()].filter((g) => g.triangles).map((g) => withInk(g.build(), INK)), far: far.build(), insides, art: [...arts.values()].filter((g) => g.triangles).map((g) => g.build()) };
+  const yard: Yard = { chunks, reach, signs: signs.build(), roof: [...roofs.values()].filter((g) => g.triangles).map((g) => withInk(g.build(), INK)), far: far.build(), insides, art: [...arts.values()].filter((g) => g.triangles).map((g) => g.build()) };
+  // (RB34: the shops' insides are built much later, from this same place, and would keep all this scratch paper alive for the whole match: 37 MB)
+  for (const g of [signs, far, ...fine.values(), ...arts.values(), ...roofs.values()]) g.clear(); fine.clear(); arts.clear(); roofs.clear(); cells.clear();
+  return yard;
 }
 
 /** (RB23.1) a handful of parts as ONE outlined mesh and its signs: something that changes in a match (a fort's level) */

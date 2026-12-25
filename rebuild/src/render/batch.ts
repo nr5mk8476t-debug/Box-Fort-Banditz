@@ -14,7 +14,7 @@ export function layEnd(list: THREE.BufferGeometry[]): { geo: THREE.BufferGeometr
     for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute;
       if (!to[name]) { const K = A.array.constructor as new (n: number) => THREE.TypedArray, arr = (to[name] = new K(total * A.itemSize)); geo.setAttribute(name, (A as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(arr as unknown as number[], A.itemSize) : new THREE.BufferAttribute(arr, A.itemSize, A.normalized)); if ((A as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute) to[name] = (geo.getAttribute(name) as THREE.BufferAttribute).array; }
       to[name].set(A.array as unknown as ArrayLike<number>, at * A.itemSize); }
-    pieces.push({ at, far: g.userData.far ?? n, body: g.userData.body ?? n, all: n, box, ball: box.getBoundingSphere(new THREE.Sphere()), d: 0 }); at += n; g.dispose();
+    pieces.push({ at, far: g.userData.far ?? n, body: g.userData.body ?? n, all: n, box, ball: box.getBoundingSphere(new THREE.Sphere()), d: 0 }); at += n; g.dispose(); for (const name of Object.keys(g.attributes)) g.deleteAttribute(name); // (RB34: copied, so let go of: the originals were 75 MB nobody would ever look at again)
   }
   return { geo, pieces };
 }
