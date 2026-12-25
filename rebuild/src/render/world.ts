@@ -9,7 +9,7 @@ import { DRESS_PARTS, IDENTITY } from "./dress.js";
 
 /** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
 export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
-import { cutOut, Geo, hash3, trs, withInk, tileSteps } from "./geo.js";
+import { cutOut, finish, Geo, hash3, inkSteps, trs, withInk, tileSteps } from "./geo.js";
 import { ARCH } from "../sim/archi.js";
 
 /** Two geometries with the same attributes, as one. */
@@ -175,36 +175,40 @@ function painter(signRect: SignRect) {
 export interface Inside { key: string; room: number; loft: boolean; x: number; z: number; r: number; parts: number; steps: () => Generator<void, THREE.BufferGeometry[]> }
 export interface Yard { chunks: THREE.BufferGeometry[]; reach: number[]; signs: THREE.BufferGeometry; /** the roofs and upper floors, by blocks of the city */ roof: THREE.BufferGeometry[]; far: THREE.BufferGeometry; insides: Inside[]; /** (RB29) the architect's pictures, by blocks */ art: THREE.BufferGeometry[] }
 /** The map as meshes. `whole` = every shop's inside too, straight away (a fort, a handful of props); otherwise they come back as `insides`, to be streamed. */
-export function buildYard(signRect: SignRect, parts: Part[] = ALL_PARTS, whole = false): Yard {
+export const buildYard = (signRect: SignRect, parts: Part[] = ALL_PARTS, whole = false): Yard => finish(yardSteps(signRect, parts, whole));
+/** (RB35.1) the same, a bit at a time: a fort going up in the middle of a match was one lump of 35 ms */
+function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generator<void, Yard> {
   const rooms = ROOMS(), put = painter(signRect), signs = new Geo(), roofs = new Map<string, Geo>(), far = new Geo();
   const over = (p: Part): Geo => { const k = `${Math.floor(p.x / 70)},${Math.floor(p.z / 70)}`; let g = roofs.get(k); if (!g) roofs.set(k, (g = new Geo())); return g; };
   // the map's own pieces, by the square they stand in: [outlined things, flat ground, heavy-lined things]
   const cells = new Map<string, Bins>(), later = new Map<string, number[]>();
   const fine = new Map<string, Geo>(), arts = new Map<string, Geo>(), none = { main: signs, ground: signs, bold: signs, roof: signs, far, signs };
-  parts.forEach((p, idx) => {
-    if (p.hidden) return;
-    if (p.shape === "art") { const k = `${Math.floor(p.x / ART_CELL)},${Math.floor(p.z / ART_CELL)}`; let a = arts.get(k); if (!a) arts.set(k, (a = new Geo())); put(p, idx, { ...none, art: a }); return; }
+  for (let idx = 0; idx < parts.length; idx++) { const p = parts[idx]; if (idx % 48 === 47) yield;
+    if (p.hidden) continue;
+    if (p.shape === "art") { const k = `${Math.floor(p.x / ART_CELL)},${Math.floor(p.z / ART_CELL)}`; let a = arts.get(k); if (!a) arts.set(k, (a = new Geo())); put(p, idx, { ...none, art: a }); continue; }
     let key = cellOf(p, rooms);
-    if (!whole && p.shape !== "sign" && (key.startsWith("shop") || key.startsWith("loft"))) { const l = later.get(key); if (l) l.push(idx); else later.set(key, [idx]); return; }
+    if (!whole && p.shape !== "sign" && (key.startsWith("shop") || key.startsWith("loft"))) { const l = later.get(key); if (l) l.push(idx); else later.set(key, [idx]); continue; }
     // (RB29.2) what stands at street level is a mesh of its own: a far block whose rooftops show over the others needn't bring its pavements and bins
     if (ARCH && !whole && !p.layer && p.shape !== "sign" && /^-?\d/.test(key) && p.y + p.h / 2 + (p.rx || p.rz ? Math.max(p.w, p.d) / 2 : 0) < 3.35) key += ",low";
     let c = cells.get(key); if (!c) cells.set(key, (c = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: far, far, signs }));
     if (p.layer === "roof") c.roof = over(p);
-    if (ARCH && p.noInk && !p.flat && !p.glow && p.h > 0.04 && [p.w, p.h, p.d].sort((a, b) => a - b)[1] < 0.5) { let f = fine.get(key); if (!f) fine.set(key, (f = new Geo())); put(p, idx, { ...c, ground: f }); return; } // (thin strips and little blocks: nothing to see from a long way off)
+    if (ARCH && p.noInk && !p.flat && !p.glow && p.h > 0.04 && [p.w, p.h, p.d].sort((a, b) => a - b)[1] < 0.5) { let f = fine.get(key); if (!f) fine.set(key, (f = new Geo())); put(p, idx, { ...c, ground: f }); continue; } // (thin strips and little blocks: nothing to see from a long way off)
     put(p, idx, c);
-  });
+  }
   // everything standing gets the thick ink outline (in the same mesh); the ground sheets and floor paint don't
   // (RB17: and the big shapes get a HEAVY one: about twice as thick)
   const keys=[...cells.keys()];
-  const chunks = keys.map(key => {
+  const chunks: THREE.BufferGeometry[] = [];
+  for (const key of keys) {
     const { main: m, ground: g, bold: b } = cells.get(key)!;
     // Drop the growable JS buffers as each chunk becomes typed vertex data.
     cells.delete(key);
     if (ARCH) { // (RB29) in the order they can be left off as you get further away: the shapes | heavy outlines and little pieces | thin outlines (see `thinOut`)
-      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, line = withInk(m.build(), INK), n = size(line) / 2, hv = withInk(b.build(), INK_BOLD), k = size(hv) / 2, bits = fine.get(key)?.build();
-      const far = join(join(cutOut(line, 0, n), g.build()), cutOut(hv, 0, k)); let mid = join(far, cutOut(hv, k, k * 2)); if (bits) mid = join(mid, bits); const all = join(mid, cutOut(line, n, n * 2)); all.userData.far = size(far); all.userData.body = size(mid); return all;
+      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, line = yield* inkSteps(m.build(), INK), n = size(line) / 2, hv = yield* inkSteps(b.build(), INK_BOLD), k = size(hv) / 2, bits = fine.get(key)?.build();
+      const far = join(join(cutOut(line, 0, n), g.build()), cutOut(hv, 0, k)); yield; let mid = join(far, cutOut(hv, k, k * 2)); if (bits) mid = join(mid, bits); yield; const all = join(mid, cutOut(line, n, n * 2)); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
     }
-    const thin = join(withInk(m.build(), INK), g.build()), heavy = b.build(); return heavy.getAttribute("position").count ? join(thin, withInk(heavy, INK_BOLD)) : thin; });
+    const thin = join(yield* inkSteps(m.build(), INK), g.build()), heavy = b.build(); chunks.push(heavy.getAttribute("position").count ? join(thin, yield* inkSteps(heavy, INK_BOLD)) : thin); yield;
+  }
   const reach = keys.map((k) => (k.startsWith("show") ? SHOW_REACH : k.startsWith("shop") || k.startsWith("loft") ? INSIDE_REACH : 0));
   const insides = [...later].map(([key, ids]): Inside => {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -230,10 +234,11 @@ export function buildYard(signRect: SignRect, parts: Part[] = ALL_PARTS, whole =
 }
 
 /** (RB23.1) a handful of parts as ONE outlined mesh and its signs: something that changes in a match (a fort's level) */
-export function buildLoose(parts: Part[], signRect: (p: Part) => [number, number, number, number]): { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry } {
-  const y = buildYard(signRect, parts, true);
+export const buildLoose = (parts: Part[], signRect: (p: Part) => [number, number, number, number]): { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry } => finish(looseSteps(parts, signRect));
+export function* looseSteps(parts: Part[], signRect: (p: Part) => [number, number, number, number]): Generator<void, { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry }> {
+  const y = yield* yardSteps(signRect, parts, true);
   let geo = y.chunks[0] ?? new THREE.BufferGeometry();
-  for (let i = 1; i < y.chunks.length; i++) { const g = join(geo, y.chunks[i]); geo.dispose(); y.chunks[i].dispose(); geo = g; }
+  for (let i = 1; i < y.chunks.length; i++) { const g = join(geo, y.chunks[i]); geo.dispose(); y.chunks[i].dispose(); geo = g; yield; }
   for (const g of y.roof) g.dispose(); y.far.dispose();
   return { geo, signs: y.signs };
 }

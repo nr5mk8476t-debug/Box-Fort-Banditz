@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
-import { buildYard, setArt, buildLoose, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
+import { buildYard, setArt, buildLoose, looseSteps, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
 import { snareParts, gloveAt } from "../sim/snares.js";
 import { fortParts, fortFrame, FORT_MAX } from "../sim/forts.js";
 import { P, type Part } from "../sim/parts.js";
@@ -31,7 +31,7 @@ import { TRICKS } from "../sim/gear.js";
 import { BACK, Hands } from "./hands.js";
 import { holdOf } from "./grips.js";
 import { ARM, HELD, HeldUp, type Prop } from "./held.js";
-import { Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut, LINE_GONE } from "./geo.js";
+import { finish, Geo, withInk, withInkHalo, trs, seal, inkLast, farAway, thinOut, LINE_GONE } from "./geo.js";
 import { Streamer } from "./stream.js";
 import { meter, type Held } from "./meter.js";
 import { HOTS } from "../sim/hot.js";
@@ -648,20 +648,35 @@ export class View {
   private fortSigns: (THREE.Mesh | null)[] = [];
   /** `fitted`: its home security (snares.ts), part of the same mesh */
   private readonly settling = new Map<number, number>();
+  /** forts being worked out: which level and fittings, the job, and the result once it's done */
+  private readonly plans = new Map<number, { key: string; job: Generator<void, { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry }>; made?: { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry }; wanted?: boolean }>();
+  private *fortSteps(slot: number, level: number, fitted: number): Generator<void, { geo: THREE.BufferGeometry; signs: THREE.BufferGeometry }> {
+    const f = YARD.forts[slot], b = yield* looseSteps(fitted ? [...fortParts(level, slot, f), ...snareParts(fitted, level, f)] : fortParts(level, slot, f), this.signRect); yield;
+    inkLast(b.geo); yield; seal(b.geo); seal(b.signs); return b; // (RB28: from 70 m its outline is under a pixel, and is left off)
+  }
+  /** somebody has paid DAVE: start working out what it will look like */
+  planFort(slot: number, level: number, fitted = 0) {
+    if (!YARD.forts[slot] || !this.signMesh) return; const key = `${level}/${fitted}`, was = this.plans.get(slot); if (was?.key === key) return; if (was?.made) { was.made.geo.dispose(); was.made.signs.dispose(); }
+    this.plans.set(slot, { key, job: this.fortSteps(slot, level, fitted) });
+  }
+  /** two and a half thousandths of a second a frame, one fort at a time (four, if somebody is waiting to see it) */
+  private workForts() { for (const p of this.plans.values()) { if (p.made) continue; const t0 = performance.now(), ms = p.wanted ? 4 : 2.5; do { const r = p.job.next(); if (r.done) { p.made = r.value; break; } } while (performance.now() - t0 < ms); return; } }
   /** cardboard has a bit of give: a second of it */
   private settle(dt: number) { for (const [slot, was] of this.settling) { const t = was + dt, done = t > 1.1, y = done ? 1 : 1 + 0.11 * Math.exp(-4.5 * t) * Math.cos(17 * t + 0.4); for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) m.scale.y = y; if (done) this.settling.delete(slot); else this.settling.set(slot, t); } }
   setFort(slot: number, level: number, fitted = 0) {
     const f = YARD.forts[slot];
     if (!f || !this.signMesh || (this.fortShown[slot] === level && this.snareShown[slot] === fitted)) return;
+    // (RB35.1) its shape is worked out ahead, a little each frame, while DAVE hammers (`planFort`). If it isn't ready the old one stands a moment longer; the first ones, at load, are made on the spot
+    const first = !this.fortShown[slot]; if (!first) this.planFort(slot, level, fitted); const plan = this.plans.get(slot), ready = plan?.key === `${level}/${fitted}` ? plan : null;
+    if (!first && !ready?.made) { if (plan) plan.wanted = true; return; }
+    const built = ready?.made ?? finish(this.fortSteps(slot, level, fitted)); if (plan) this.plans.delete(slot);
     if (this.fortShown[slot] && level > this.fortShown[slot]) this.settling.set(slot, 0); // (RB35.1: a new level drops into place, and wobbles)
     this.fortShown[slot] = level; this.snareShown[slot] = fitted;
     for (const m of [this.fortMesh[slot], this.fortSigns[slot]]) if (m) { this.scene.remove(m); m.geometry.dispose(); }
-    const built = buildLoose(fitted ? [...fortParts(level, slot, f), ...snareParts(fitted, level, f)] : fortParts(level, slot, f), this.signRect);
     this.sun.paintIndoors(this.fortShown); this.sun.changed();
     const mesh = new THREE.Mesh(built.geo, this.look.material()), words = new THREE.Mesh(built.signs, this.signMesh.material);
     mesh.name = `fort ${slot}`; words.name = `fort ${slot} signs`; words.visible = this.signMesh.visible;
     mesh.layers.enable(CAST_CITY);
-    inkLast(built.geo); seal(built.geo); seal(built.signs); // (RB28: from 70 m its outline is under a pixel, and is left off)
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
   }
@@ -897,7 +912,7 @@ export class View {
       this.bowling.visible=g.boundingSphere!.center.distanceToSquared(this.camera.position)<110*110&&this.shopSeen("bowl")[0];
     }
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
-    if (this.settling.size) this.settle(dt);
+    if (this.plans.size) this.workForts(); if (this.settling.size) this.settle(dt);
     const meP = players.find((p) => p.me);
     this.meSlot = meP ? meP.slot : -1;
     this.hands.mesh.visible = !!eye && !!meP && (this.pratfall < 0.05 || (!want && this.away < OWN_HEAD));

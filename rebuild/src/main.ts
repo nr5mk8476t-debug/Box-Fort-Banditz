@@ -1032,6 +1032,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "fort") {
     // (Blake: "a quick build gag") two seconds of dust and hammering, then the new level stands
     hear(YARD.forts[e.slot],()=>sfx.packingTape());
+    view.planFort(e.slot, e.to, session!.snares[e.slot] ?? 0); // (RB35.1: worked out while he hammers, so it doesn't cost anybody a frame when it stands)
     builds.push({ slot: e.slot, until: clockNow() + FORT.build * 1000, next: 0, knock: 0 });
     if (e.by === me) { openShop(false); toast(`Building ${FORT_NAMES[e.to]}. ${money(e.cost)}: financially questionable.`, "#ffcf3a", "hammer"); }
   } else if (e.t === "fortup") {

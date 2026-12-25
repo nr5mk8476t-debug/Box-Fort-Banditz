@@ -132,23 +132,23 @@ export function finish<T>(job: Generator<void, T>): T { let r = job.next(); whil
  * average normal at each point (so a faceted shape's outline doesn't split at its edges), wound backwards.
  * One mesh, one draw, twice the triangles. Skin weights, if any, are carried over.
  */
-export function withInk(src: THREE.BufferGeometry, width: number): THREE.BufferGeometry {
+export function* inkSteps(src: THREE.BufferGeometry, width: number): Generator<void, THREE.BufferGeometry> {
   const g = src.index ? src.toNonIndexed() : src.clone();
   const names = Object.keys(g.attributes).filter((k) => k !== "ink");
   const P = g.getAttribute("position"), N = g.getAttribute("normal"), count = P.count;
   const plain = (A: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { if (!(A as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && !A.normalized) return A.array; const out = new Float32Array(count * 3); for (let i = 0; i < count; i++) { out[i * 3] = A.getX(i); out[i * 3 + 1] = A.getY(i); out[i * 3 + 2] = A.getZ(i); } return out; };
-  const { of, acc } = finish(outlineSteps(plain(P), plain(N), count));
+  const { of, acc } = yield* outlineSteps(plain(P), plain(N), count);
   const out = new THREE.BufferGeometry();
   for (const name of names) {
     const A = g.getAttribute(name), size = A.itemSize;
     const Ctor = name === "skinIndex" ? Uint16Array : Float32Array;
     const arr = new Ctor(count * 2 * size);
-    for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) arr[i * size + k] = A.getComponent(i, k);
-    for (let t = 0; t < count; t += 3) for (let dstK = 0; dstK < 3; dstK++) {
+    for (let i = 0; i < count; i++) { if (i % 8192 === 8191) yield; for (let k = 0; k < size; k++) arr[i * size + k] = A.getComponent(i, k); }
+    for (let t = 0; t < count; t += 3) { if (t % 6144 === 6141) yield; for (let dstK = 0; dstK < 3; dstK++) {
       const i = t + (dstK === 0 ? 0 : 3 - dstK), o = (count + t + dstK) * size;
       for (let k = 0; k < size; k++) arr[o + k] = A.getComponent(i, k);
       if (name === "position") { const e = of[i] * 3, l = Math.hypot(acc[e], acc[e + 1], acc[e + 2]) || 1; arr[o] += (acc[e] / l) * width; arr[o + 1] += (acc[e + 1] / l) * width; arr[o + 2] += (acc[e + 2] / l) * width; }
-    }
+    } }
     out.setAttribute(name, new THREE.BufferAttribute(arr, size));
   }
   const ink = new Float32Array(count * 2);
@@ -158,6 +158,8 @@ export function withInk(src: THREE.BufferGeometry, width: number): THREE.BufferG
   out.computeBoundingSphere(); out.computeBoundingBox();
   return out;
 }
+/** ... all at once */
+export const withInk = (src: THREE.BufferGeometry, width: number): THREE.BufferGeometry => finish(inkSteps(src, width));
 
 // ---- (RB27.1) PACKING AND SEALING. A mesh that never changes needs its numbers only until they have been sent to the graphics
 // card. three.js keeps them in ordinary memory as well, for ever: that was 216 of the 242 MB the game was measured at.
