@@ -78,6 +78,8 @@ export class Nav {
     }
     return -1;
   }
+  /** can one be walked to from the other? */
+  together(ax: number, az: number, bx: number, bz: number): boolean { if (!this.regions) this.label(); const n = this.n, a = this.region[this.ix(az) * n + this.ix(ax)], b = this.region[this.ix(bz) * n + this.ix(bx)]; return a > 0 && a === b; }
   /** is the straight line between two points clear of everything (for someone walking it)? */
   clearLine(x0: number, z0: number, x1: number, z1: number): boolean {
     const d = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.ceil(d / (this.cell * 0.6)));
@@ -326,6 +328,8 @@ export class Cops {
   }
   /** nothing in the way between here and there, for somebody walking it? */
   clear(ax: number, az: number, bx: number, bz: number): boolean { return this.grid().clearLine(ax, az, bx, bz); }
+  /** can one be walked to from the other? */
+  together(ax: number, az: number, bx: number, bz: number): boolean { return this.grid().together(ax, az, bx, bz); }
   /** can somebody stand here? */
   free(x: number, z: number): boolean { return this.grid().free(x, z); }
   /** A horn goes off: cops this near can't grab for a while, and they all know where it came from. Was one near? */

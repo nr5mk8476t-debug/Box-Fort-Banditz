@@ -19,10 +19,12 @@ export interface Facts {
   /** (RB32) somebody has their hands on your things right now; somebody ran off with one a moment ago; the rival fort most worth a visit tonight */
   /** (RB33) PENNY has gone home till the bell; is there another day to sell on? */ shut?: boolean; last?: boolean;
   robbing?: { who: string; what: string }[]; chase?: { who: string; what: string }; target?: { who: string; worth: number };
+  /** (RB35) the wanted thing: its name, where, who has it (null: nobody), is it mine, has it only just been news? */
+  hot?: { name: string; shop: string; who: string | null; mine: boolean; out: boolean; fresh: boolean; pays: number };
   track?: { fort: boolean; goal: boolean; errand: Place | null }; stashPay?: number;
   did: { grab: boolean; bank: boolean; sell: boolean; scrap: boolean; build: boolean };
 }
-export type Place = "home" | "penny" | "steve" | "dave" | "barry" | "shop" | "duck" | "rival" | "thief";
+export type Place = "home" | "penny" | "steve" | "dave" | "barry" | "shop" | "duck" | "rival" | "thief" | "hot";
 export interface Goal { id: string; icon: string; title: string; line: string; go?: Place; /** a shop that has this */ want?: Material; urgent?: boolean; /** a longer word for someone who has never done it */ hint?: string }
 const $ = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 
@@ -48,7 +50,7 @@ const ERRANDS: Record<Place, Goal> = {
   shop: { id: "errand", icon: "shop", title: "FIND A SHOP", line: "Go in and look for a coloured outline.", go: "shop" },
   home: { id: "errand", icon: "home", title: "HEAD HOME", line: "Ten seconds inside your fence banks your loot.", go: "home" },
   duck: { id: "errand", icon: "duck", title: "FIND THE DUCK", line: "", go: "duck" },
-  rival: { id: "errand", icon: "home", title: "RAID A FORT", line: "", go: "rival" }, thief: { id: "errand", icon: "fist", title: "GET IT BACK", line: "", go: "thief" },
+  rival: { id: "errand", icon: "home", title: "RAID A FORT", line: "", go: "rival" }, hot: { id: "errand", icon: "star", title: "AFTER IT", line: "", go: "hot" }, thief: { id: "errand", icon: "fist", title: "GET IT BACK", line: "", go: "thief" },
 };
 export function nextStep(f: Facts): Goal | null {
   if (f.over) return null;
@@ -65,6 +67,10 @@ export function nextStep(f: Facts): Goal | null {
 
   if (f.robbing?.length && scavenging) return { id: "robbing", icon: "warn", title: "BREAK-IN AT YOUR FORT", line: f.robbing.length === 1 ? `${f.robbing[0].who} has their hands on your ${f.robbing[0].what}. Knock them off it.` : `${f.robbing.length} bandits: ${f.robbing.map((r) => `${r.who}, ${r.what}`).join(". ")}.`, go: "home", urgent: true };
   if (f.chase && scavenging) return { id: "chase", icon: "fist", title: "GET IT BACK", line: `${f.chase.who} has your ${f.chase.what}. Floor them and it falls.`, go: "thief", urgent: true };
+  // (RB35) you have it, and everybody knows
+  if (f.hot?.mine && scavenging && !f.home) return { id: "hotmine", icon: "star", title: "GET IT HOME!", line: `Everyone knows you have ${f.hot.name}. ${$(f.hot.pays)} reward.`, go: "home", urgent: true };
+  const hot: Goal | null = !f.hot || f.hot.mine || !scavenging || f.left < 40 ? null : !f.hot.out ? { id: "hot", icon: "star", title: `WANTED: ${f.hot.name}`, line: `It's in ${f.hot.shop}. ${$(f.hot.pays)} reward for getting it home, and it's yours to sell.`, go: "hot" } : { id: "hot", icon: "star", title: f.hot.who ? `STOP ${f.hot.who.toUpperCase()}` : `${f.hot.name} IS UP FOR GRABS`, line: f.hot.who ? `They have ${f.hot.name}. This is roughly where they were seen.` : "Somebody dropped it. It was seen near here.", go: "hot" };
+  if (hot && f.hot!.fresh && !f.carried.length && f.stars < 2) return hot;
   if (f.carried.length && scavenging) {
     if (f.home) return { id: "bank", icon: "fort", title: "STAY INSIDE YOUR FENCE", line: f.banking > 0 ? `Banks in ${Math.ceil(f.banking)} s` : "Your loot is about to bank.", go: "home", hint: "Drop it here and you needn't wait. Banked loot can still be stolen at night, unless it's in your safe." };
     if (f.rounds && f.left <= Math.max(18, f.walk + MATCH.bank + 6)) return { id: "home", icon: "home", title: "GET HOME NOW", line: `${$(worth)} on you. What isn't banked at the bell is LOST.`, go: "home", urgent: true };
@@ -89,6 +95,7 @@ export function nextStep(f: Facts): Goal | null {
   if (!scavenging) return { id: "wait", icon: "prep", title: "NEARLY MORNING", line: wantsBuild ? `Next: ${next!.name}, ${need.cash ? $(need.cash) + " more" : words(need.parts) + " more"}.` : "The shops are restocking." };
   if (f.building) return { id: "building", icon: "build", title: "UNDER CONSTRUCTION", line: "Dave is hammering at your fort." };
   if (wantsBuild && !need.cash && short.length) return { id: "parts", icon: short[0], title: `STEAL SOMETHING WITH ${short[0] === "luxury" ? "LUXURY SCRAP" : short[0].toUpperCase()}`, line: `${words(need.parts)} more for ${next!.name}.`, go: "shop", want: short[0], hint: "Each thing's card shows what it scraps into." };
+  if (hot && f.did.grab && !f.carried.length) return hot; // (nothing better to do)
   if (!f.did.grab) return f.aiming ? { id: "pick", icon: "hand", title: "PICK IT UP", line: "Press E. It's yours now." } : { id: "find", icon: "shop", title: "FIND SOMETHING TO STEAL", line: "Go into a shop. Look for a coloured outline.", go: "shop", hint: "Small things go in your pockets by themselves." };
   if (f.carried.length) return { id: "more", icon: "bag", title: "GRAB A BIT MORE", line: `${$(worth)} on you. Room for more, or take it home.`, go: "home" };
   if (f.level >= WEALTH.level) return { id: "rich", icon: "moneybag", title: "BUILD YOUR FORTUNE", line: `${$(togo)} to go. Your fort is ready.`, go: "shop" };

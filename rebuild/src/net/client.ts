@@ -1,6 +1,7 @@
 // A player's side of a match (RB1): predicts your own movement the instant you press a key, replays what the host
 // hasn't confirmed yet on top of each answer ("reconciliation"), and shows everyone else a moment in the past, smoothly.
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
+import { NO_HOT, type HotNews } from "../sim/hot.js";
 import { SQUARE } from "../sim/square.js";
 import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import type { ArenaLayout } from "../../../shared/src/arena.js";
@@ -64,6 +65,8 @@ export class ClientSession {
   /** (RB23.2) everyone's stash, by kind (the host's word), and a count that goes up when it changes */
   stash: number[][] = [[], [], [], []]; stashRev = 0;
   /** (RB33.1) tonight, as the host has it: how many things have gone from each fort, and everybody who has their hands on something right now. (State, not a story pieced together from events: two thieves, a dropped line or a late joiner can't confuse it.) */
+  /** (RB35) the wanted thing, as the news has it */
+  hot: HotNews = { ...NO_HOT };
   raided: number[] = [0, 0, 0, 0]; lifts: { by: number; from: number; kind: number; rec: number }[] = [];
   /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
   trolleys = new Map<number, { id: number; state: number; x: number; y: number; z: number; yaw: number; pusher: number; load: number[]; px: number; pz: number; pyaw: number; at: number }>();
@@ -172,7 +175,7 @@ export class ClientSession {
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
-    else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
+    else if (m.t === "hot") this.hot = m.h; else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
       this.snares = m.sn ?? this.snares;

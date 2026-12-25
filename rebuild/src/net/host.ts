@@ -1,6 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
+import type { HotNews } from "../sim/hot.js";
 import { onShow } from "../sim/raid.js";
 import { SQUARE } from "../sim/square.js";
 import { Crew, type Skill } from "../sim/rival.js";
@@ -61,6 +62,8 @@ export type HostMsg =
   | { t: "forts"; lv: number[]; /** (RB33) what security is fitted at each */ sn?: number[]; broken?: number[] }
   /** (RB33.1) the night's raids as they stand: how many things have gone from each fort, and who has their hands on what [thief, whose, kind, which record] */
   | { t: "raids"; n: number[]; l: number[][] }
+  /** (RB35) the wanted thing, as everyone has been told of it */
+  | { t: "hot"; h: HotNews }
   /** (RB23.2) what each bandit has banked, by kind: it is on display in their fort for everyone to see */
   | { t: "stash"; k: number[][] }
   /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
@@ -91,7 +94,7 @@ export class HostSession {
   private hoistSent = 0;
   private spotSent = 1;
   private fortSent = 1;
-  private stashSent = 1; private raidSent = 1;
+  private stashSent = 1; private raidSent = 1; private hotSent = 1;
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
@@ -122,7 +125,7 @@ export class HostSession {
     const profile = this.sim.profile;
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
     this.crew = null;
-    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = 1; this.wantedSent = "";
+    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.hotSent = 1; this.wantedSent = "";
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
       if (!seat.link) this.sim.setConnected(seat.slot, false);
@@ -254,6 +257,7 @@ export class HostSession {
       if (sim.spotRev !== this.spotSent || (everything && sim.spotRev > 1)) { this.spotSent = sim.spotRev; this.all({ t: "dark", s: sim.dark.map((d, i) => (d ? i : -1)).filter((i) => i >= 0) }); }
       if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv, sn: sim.snares, broken: [...sim.smashed] }); }
       if (sim.raidRev !== this.raidSent || (everything && sim.raidRev > 1)) { this.raidSent = sim.raidRev; this.all({ t: "raids", n: sim.raided, l: [...sim.players.values()].filter((p) => p.lift).map((p) => [p.slot, p.lift!.from, p.lift!.kind, p.lift!.rec]) }); }
+      if (sim.hotRev !== this.hotSent || (everything && sim.hotRev > 1)) { this.hotSent = sim.hotRev; this.all({ t: "hot", h: { ...sim.hot, x: r2(sim.hot.x), z: r2(sim.hot.z) } }); }
       if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
       if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }
       { const f = sim.fork; // (RB22.6) the forklift: when it changes, and each second once it has ever stopped (for whoever joined late)

@@ -11,6 +11,7 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
+import { HOT, HOTS, NO_HOT, type HotNews } from "./hot.js";
 import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { snareWorth, PRIVATE_SALE, payout, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
@@ -25,8 +26,8 @@ import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
 import { Crane, contents, type CraneState, COST, SLING } from "./claw.js";
-import { toWorld, toPlan, toYaw } from "./shops.js";
-import { timeOfDay, frozenAt, CLOCK, type Phase } from "./clock.js";
+import { floorRects, toWorld, toPlan, toYaw } from "./shops.js";
+import { timeOfDay, frozenAt, scavengeLeft, CLOCK, type Phase, type TimeOfDay } from "./clock.js";
 import { GEAR, GEAR_FX, BIT, gearBit, TRICKS, TRICK_FX, SHOP_SIZE , TROLLEY, PUSHING, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, DRIVING, LADEN, forkSolids, cartFits } from "./gear.js";
 import { SLIP } from "./rules.js";
 import { newLockRun, lockPress, type LockRun } from "../../../shared/src/lockpick.js";
@@ -192,6 +193,8 @@ export type SimEvent =
   | { t: "lift"; by: number; from: number; kind: number }
   | { t: "liftoff"; by: number; from: number; kind: number; why: "moved" | "hit" | "gone" | "bell" }
   | { t: "raid"; by: number; from: number; kind: number; left: number }
+  /** (RB35) THE WANTED THING: announced, taken (by somebody new), seen about, got home, gone at the bell */
+  | ({ t: "hot"; how: "up" | "taken" | "seen" | "home" | "gone" } & HotNews)
   | { t: "sudden"; tied: number[]; secs: number; x: number; z: number }
   /** (RB31.2) two are FILTHY RICH in the same instant, to the dollar: the next to pull ahead wins */
   | { t: "deadheat"; tied: number[] }
@@ -545,12 +548,39 @@ export class Sim {
     { const d = this.staff.list.find((st) => st.role === "driver");
       if (d && RIVET_SHOP && this.trolleys.length === TROLLEY.pool + 1) { this.driver = d; this.forkT = { id: FORK_ID, fork: true, r: FORK.r, state: 0, x: 0, y: 0, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 }; this.trolleys.push(this.forkT); } }
     if (this.matchOn && MAP === "city") for (let i = 0; i < RAID.pool; i++) { const it = this.addItem(kindOf("power_drill"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; it.loan = true; this.loans.push(it); }
+    if (this.matchOn && MAP === "city") { const it = this.addItem(kindOf(HOTS[0].id), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; it.loan = true; this.hotItem = it; this.hotDice = makeRng(this.seed * 17 + 3); }
     if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
   // ------------------------------------------------------------------------------------------------- NIGHT RAIDS (RB32: sim/raid.ts)
   /** spare things: one is lent out for each thing lifted from a fort, and comes back when that is banked or lost */
   private readonly loans: SimItem[] = [];
+  /** (RB35) THE WANTED THING: what everyone has been told (it moves on `hotRev`), the one item it is made of, and the order they come in */
+  hot: HotNews = { ...NO_HOT }; hotRev = 1; private hotItem: SimItem | null = null; private hotNext = 0; private hotDice = makeRng(1); private hotOrder: number[] = [];
+  private hotSay(how: "up" | "taken" | "seen" | "home" | "gone") { this.hotRev++; this.events.push({ t: "hot", how, ...this.hot }); }
+  /** clear floor in one of the shops, away from the door and the shelves, that can be walked to */
+  private hotPlace(): { shop: number; x: number; z: number } | null {
+    const open = PLACED.map((s, i) => ({ s, i })).filter(({ s }) => !s.plan.civic), r = this.hotDice;
+    for (let k = 0; k < 400; k++) { const { s, i } = open[Math.floor(r() * open.length)], fl = floorRects(s.plan), q = fl[Math.floor(r() * fl.length)], u = q.u + 1 + r() * Math.max(0, q.w - 2), v = q.v + 1 + r() * Math.max(0, q.d - 2), d = s.plan.doors[0]; if (Math.hypot(u - d.at, v) < 5) continue;
+      const [x, z] = toWorld(s, u, v), [dx, dz] = toWorld(s, d.at, -1); if (!this.cops.free(x, z) || !clearOf(this.arena, x, 0.9, z, 0.6) || !this.cops.together(x, z, dx, dz) || this.items.some((o) => o.state === ItemState.World && Math.abs(o.x - x) < 0.8 && Math.abs(o.z - z) < 0.8)) continue; return { shop: i, x, z }; }
+    return null;
+  }
+  private hotStep(tod: TimeOfDay) {
+    const it = this.hotItem, h = this.hot; if (!it) return;
+    if (tod.phase === "day" && this.hotNext !== tod.day && tod.day >= HOT.from && tod.into >= HOT.after) { this.hotNext = tod.day; if (scavengeLeft(tod) < HOT.least || it.state !== ItemState.Gone) return; const at = this.hotPlace(); if (!at) return;
+      if (!this.hotOrder.length) this.hotOrder = HOTS.map((_, i) => i).sort(() => this.hotDice() - 0.5); const w = HOTS[this.hotOrder.pop()!];
+      it.kind = kindOf(w.id); it.serial = ++this.serials; it.state = ItemState.World; it.x = it.homeX = at.x; it.z = it.homeZ = at.z; it.y = it.homeY = 0; it.yaw = 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = it.owner = it.laidBy = -1; it.rest = true; it.cart = 0; it.fortAt = 0; it.moved = this.tick; this.staff.rehome(it.id, at.shop);
+      this.hot = { state: 1, kind: it.kind, shop: at.shop, by: -1, x: at.x, z: at.z }; this.hotSay("up"); return; }
+    if (h.state !== 1 && h.state !== 2) return;
+    const cart = it.cart ? this.trolleys[it.cart - 1] : undefined, by = it.owner >= 0 ? it.owner : cart ? cart.pusher : -1;
+    if (h.state === 1) { if (by < 0) return; h.state = 2; h.by = by; this.hotSeen = this.tick; this.hotSay("taken"); return; }
+    if (by >= 0 && by !== h.by) { h.by = by; this.hotSeen = this.tick; this.hotSay("taken"); return; }
+    if (by < 0 && h.by >= 0 && it.rest) h.by = -1; // (it is lying about: the next sighting says so)
+    if (this.tick - this.hotSeen >= HOT.every * SIM_HZ) { this.hotSeen = this.tick; const at = it.owner >= 0 ? this.players.get(it.owner)!.move : it, a = this.hotDice() * 6.283, d = Math.sqrt(this.hotDice()) * HOT.rough; if (by < 0) h.by = -1; h.x = at.x + Math.sin(a) * d; h.z = at.z + Math.cos(a) * d; this.hotSay("seen"); }
+  }
+  private hotSeen = 0;
+  /** it is in somebody's stash: the reward, once */
+  private hotHome(p: SimPlayer) { const h = this.hot; if (h.state !== 2 && h.state !== 1) return; h.state = 3; h.by = p.slot; p.cash += HOT.bounty; this.ledger.push({ tick: this.tick, slot: p.slot, rec: 700000 + this.hotNext, kind: h.kind, cash: HOT.bounty, salvaged: false }); this.hotSay("home"); }
   /** goes up when somebody starts or stops lifting, or a night's count changes: everyone is told (the `raids` message) */
   raidRev = 1;
   /** how many things have gone from each fort tonight */
@@ -1485,6 +1515,7 @@ export class Sim {
       p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial }); this.stashRev++;
       it.serial = street && !it.loan ? ++this.serials : 0; // (what comes back is another one)
       kinds.push(it.kind); p.took += LOOT[it.kind].cash;
+      if (it === this.hotItem) this.hotHome(p);
     }
     // (weapons stay where they were: on you)
     const gone = new Set(ids);
@@ -1817,6 +1848,7 @@ export class Sim {
     this.events.push({ t: "fortup", slot, level });
   }
   private matchStep(phase: Phase, round: number) {
+    if (phase === "day" || phase === "night") this.hotStep(timeOfDay(this.tick));
     // BANKING: stood in your own fort with loot on you (or on what you push or drive), each thing goes in by itself
     // ten seconds after IT got there (RB23.0.1: one clock for the lot let a thing grabbed at 9.5 s bank at 10).
     // Step out, or get knocked down, and every count starts again.
@@ -1894,6 +1926,7 @@ export class Sim {
         if (it.cart) this.unload(it);
         this.forfeit(it); swept++;
       }
+      if (this.hotItem && (this.hot.state === 1 || this.hot.state === 2)) { if (this.hotItem.state !== ItemState.Gone) this.forfeit(this.hotItem); this.hot = { ...this.hot, state: 4, by: -1 }; this.hotSay("gone"); }
       this.events.push({ t: "phase", to: phase, round, lost, took, swept });
       if (phase === "over") {
         if (was === "sudden") { this.finish(-1); return; } // (nobody got the duck home in time: a draw after all)

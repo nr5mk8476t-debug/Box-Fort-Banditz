@@ -40,6 +40,7 @@ export interface LootKind {
 
 // ---- what is it worth? The open shops' goods are priced one by one in economy.ts. Everything else (shops that aren't open yet) gets a stand-in by how it is
 // carried and how posh its shop is, so nothing in the catalogue is ever priced on another scale.
+import { HOT, HOTS } from "./hot.js";
 import { FINAL, KEPT, LIST, market, priceOf, WORTH } from "./economy.js";
 const BASE: Record<CarryTier, number> = { pocket: 10, hands: 18, heave: 45, drag: 90 }, POSH: Record<ShopTier, number> = { low: 1, mid: 1.6, high: 5 };
 type Raw = { id: string; name: string; carry: CarryTier; salvage: Yield; shop: string; shopTier: ShopTier; centre: boolean; size: number[] };
@@ -50,13 +51,15 @@ const NOT_LOOT = new Set(["dirty_tricks", "police_evidence"]);
 const small = (d: Raw, rarity: number) => d.carry === "pocket" || (d.carry === "hands" && Math.max(...d.size) <= (rarity >= 2 ? 0.5 : 0.7));
 function kind(d: Raw): LootKind {
   const g = goods.get(d.id), free = NOT_LOOT.has(d.shop), old = free ? 0 : Math.min(495, Math.round((BASE[d.carry] * (POSH[d.shopTier] ?? 1) + 30 * (d.salvage.luxury ?? 0)) / 5) * 5);
-  const rarity = (g?.rarity ?? (KEPT[d.id] ? 4 : rarityFor(old))) as Rarity, cash = d.id === "rubber_duck" ? 150 : g?.cash ?? KEPT[d.id] ?? (free ? 0 : Math.max(WORTH[rarity][0], Math.min(WORTH[rarity][1], old)));
-  const k = { id: d.id, name: g?.name ?? d.name, carry: g?.carry ?? (free || d.shop === "street" ? d.carry : small(d, rarity) ? "pocket" : d.carry === "hands" ? "heave" : d.carry), base: cash, cash, salvage: g?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]] as [number, number, number], rarity };
+  const hot = d.shop === "hot", rarity = (g?.rarity ?? (KEPT[d.id] || hot ? 4 : rarityFor(old))) as Rarity, cash = hot ? HOT.worth : d.id === "rubber_duck" ? 150 : g?.cash ?? KEPT[d.id] ?? (free ? 0 : Math.max(WORTH[rarity][0], Math.min(WORTH[rarity][1], old)));
+  const k = { id: d.id, name: g?.name ?? d.name, carry: g?.carry ?? (free || d.shop === "street" || hot ? d.carry : small(d, rarity) ? "pocket" : d.carry === "hands" ? "heave" : d.carry), base: cash, cash, salvage: g?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]] as [number, number, number], rarity };
   // (the price is asked for, not copied: a market event changes it everywhere at once)
   Object.defineProperty(k, "cash", { enumerable: true, get(this: LootKind) { return market.shop || market.material ? priceOf({ cash: this.base, shop: this.shop, salvage: this.salvage }) : this.base; } });
   return k;
 }
-export const LOOT: LootKind[] = [...(data as Raw[]), ...LIST.filter((g) => !known.has(g.id)).map((g) => ({ id: g.id, name: g.name!, carry: g.carry, salvage: g.parts, shop: g.shop, shopTier: "low" as ShopTier, centre: false, size: g.size! }))].map(kind);
+export const LOOT: LootKind[] = [...(data as Raw[]), ...LIST.filter((g) => !known.has(g.id)).map((g) => ({ id: g.id, name: g.name!, carry: g.carry, salvage: g.parts, shop: g.shop, shopTier: "low" as ShopTier, centre: false, size: g.size! })),
+  // (RB35) the wanted things, last, in no shop's stock
+  ...HOTS.map((h) => ({ id: h.id, name: h.name, carry: "heave" as CarryTier, salvage: h.parts, shop: "hot", shopTier: "high" as ShopTier, centre: true, size: h.size }))].map(kind);
 /** what a thing's materials would count for at the end of a match */
 export const partsValue = (k: LootKind): number => MATERIALS.reduce((n, m) => n + (k.salvage[m] ?? 0) * FINAL.mats[m], 0);
 export const LOOT_INDEX = new Map(LOOT.map((k, i) => [k.id, i]));
