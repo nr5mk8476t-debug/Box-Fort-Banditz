@@ -1,0 +1,8 @@
+// RB35.1: the folding map, open, with a pin and the wanted thing on it. node tests/rb-map-shot.mjs <dir>  (preview on 4183) SIZE=1280x720
+import { chromium } from "playwright"; import { mkdirSync } from "node:fs";
+const OUT = process.argv[2] ?? "map", [w, h] = (process.env.SIZE ?? "1280x720").split("x").map(Number); mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.setDefaultTimeout(110000); p.on("pageerror", (e) => console.log("ERR", e.message));
+await p.addInitScript(() => localStorage.setItem("bfb.rb.settings.v1", JSON.stringify({ graphics: 0, sunlight: false })));
+await p.goto(`${process.env.BASE ?? "http://localhost:4183"}/?solo&test=1&clock=manual&bots=0&name=Blake&map=city&hour=11&rounds=6&ready=0`); await p.waitForFunction(() => window.__rb?.status() === "live"); await p.waitForFunction(() => document.documentElement.style.getPropertyValue("--pics"));
+await p.evaluate(() => { __rb.place(0, 24, -6); __rb.look(-2.2, 0); __rb.skip(60 * 58); __rb.advance(12); __rb.chart.open(); __rb.advance(50); }); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/map-1.png` });
+await p.evaluate(() => { const c = __rb.chart.sites().findIndex((s) => s.who === "sell"); document.querySelector(`#fold-map [data-site="${c}"]`).click(); document.querySelector('#fold-map [data-m="me"]').click(); __rb.advance(6); }); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/map-2.png` }); console.log(await p.evaluate(() => JSON.stringify(__rb.hot()))); await b.close();
