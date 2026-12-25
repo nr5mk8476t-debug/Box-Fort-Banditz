@@ -2,6 +2,7 @@
 // them). Run it at normal speed and with LATENCY=110.
 // Needs: the server on 2567 (server/: npx tsx src/index.ts) and the rebuild's preview on 4183 (rebuild/: npx vite preview --port 4183).
 // Usage: OUT_DIR=screenshots/rb1 [LATENCY=110] node tests/rb-e2e.mjs
+// DRAW=0: nothing is drawn (the pictures come out blank): the rules and the network on their own, for a machine that draws in software. LATENCY=110 needs it there.
 // The test box renders in software: frame times are relative only; meshes, draws and triangles are exact.
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -37,7 +38,7 @@ const until = (page, fn, arg, timeout = 60000) => page.waitForFunction(fn, arg, 
 const host = (A) => rb(A, () => window.__rb.hostSim());
 
 console.log(`\nRB1 two-browser e2e, latency ${LAT} ms round trip`);
-const q = `test=1&lag=${LAT}&night=0&square=0&map=yard`; // (the test yard, by name: index.html gives every link without a map the city, with Central Square. RB33.1)
+const q = `test=1&lag=${LAT}&night=0&square=0&map=yard${process.env.DRAW === "0" ? "&draw=0" : ""}`; // (the test yard, by name: index.html gives every link without a map the city, with Central Square. RB33.1)
 const A = await open(`${BASE}/?host=1&name=Ann&${q}`);
 ok(await until(A, () => window.__rb && window.__rb.code && window.__rb.status() === "live"), "the host opens a room and is in the yard");
 const code = await rb(A, () => window.__rb.code);

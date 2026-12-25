@@ -44,3 +44,7 @@ test("level 6 sells at its own fort for exactly what Penny pays; level 5 can't, 
   const k = of("guitar"); assert.equal(go(f[0].mat, PRIVATE_SALE), payout([k.cash], PRIVATE_SALE, [k.rarity]).total); assert.equal(go(YARD.sellPad, 1), k.cash);
   assert.ok(stepOf(6).gives.some((t) => /home/i.test(t)), "and the card says so");
 });
+test("RB34: nothing you can carry off is a plain box: everything the city stocks has a model", () => {
+  const box = new Set(["confiscated_gear"]); // (a bag: only there after somebody has been nicked)
+  for (const k of LOOT) if (k.shop === "police_station" && !box.has(k.id)) assert.ok(procLoot(k.id), `${k.id} has no model`);
+});

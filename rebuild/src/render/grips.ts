@@ -12,13 +12,13 @@ export type Grip = "palm" | "tool" | "long" | "both" | "drag";
 interface Own { grip?: Grip; /** turn it (degrees): about its own upright, toward you, and in the plane of the screen */ yaw?: number; pitch?: number; roll?: number; /** how big it looks: 1 = the usual for its grip */ size?: number;
   /** where the fist goes, as shares of its box from the middle (-0.5 to 0.5: across, up, along) */ at?: [number, number, number]; /** a long thing whose head is at the other end */ flip?: boolean }
 const OWN: Record<string, Own> = {
-  power_drill: { grip: "tool", at: [0, -0.2, -0.22] }, impact_driver: { grip: "tool", at: [0, -0.2, -0.22] }, nail_gun: { grip: "tool", at: [0, -0.15, -0.2] }, heat_gun: { grip: "tool", at: [0, -0.2, -0.2] },
+  power_drill: { grip: "tool", at: [0, -0.29, -0.2] }, impact_driver: { grip: "tool", at: [0, -0.2, -0.22] }, nail_gun: { grip: "tool", at: [0, -0.15, -0.2] }, heat_gun: { grip: "tool", at: [0, -0.2, -0.2] },
   paint_sprayer: { grip: "tool", at: [0, 0.1, -0.2] }, megaphone: { grip: "tool", at: [0, -0.3, -0.05] }, leaf_blower: { grip: "palm", yaw: -108, pitch: 14, size: 1.35 }, rubber_chicken: { flip: true }, guitar: { size: 1.3 }, bass_guitar: { size: 1.3 }, cello: { size: 1.3 }, saxophone: { size: 1.2 }, hand_saw: { size: 1.1 }, trick_peel: { size: 0.9 }, trick_horn: { size: 1.1 },
 };
 /** a thing ready to be held: its turn and size, how far it reaches each way on the screen, and where the gloves go (all in the arms' own space, measured from its middle) */
 export interface Hold { grip: Grip; two: boolean; q: THREE.Quaternion; scale: number; mid: THREE.Vector3; hx: number; hy: number; /** the point a fist closes on, or the bottom of it */ hand: THREE.Vector3; /** which way the shaft runs, for a fist */ lean: number }
 /** the size each grip aims for: the longest it looks, across or up (the arms' space: the screen is about 1.2 high where a held thing is) */
-const AIM: Record<Grip, number> = { palm: 0.36, tool: 0.44, long: 0.56, both: 0.74, drag: 0.86 }, D = Math.PI / 180;
+const AIM: Record<Grip, number> = { palm: 0.36, tool: 0.5, long: 0.56, both: 0.74, drag: 0.86 }, D = Math.PI / 180;
 export function gripOf(kind: number): Grip {
   const k = LOOT[kind], [x, y, z] = k.size, own = OWN[k.id]?.grip; if (own) return own;
   if (k.carry === "drag") return "drag"; if (k.carry === "heave") return "both";

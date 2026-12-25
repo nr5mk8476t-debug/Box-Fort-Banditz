@@ -319,6 +319,7 @@ const keys = new Set<string>();
 let yaw = 0, pitch = 0, yawSet = false;
 let paused = false;
 let drive: Partial<RawInput> | null = null; // tests steer with this instead of the keyboard
+view.blind = TEST && q.get("draw") === "0";
 const canvas = view.renderer.domElement;
 const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
@@ -1706,7 +1707,7 @@ function frame(now: number) {
       $("charge").classList.add("fist");
       stopTone = chargeTone();
     }
-    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge, air: !m.grounded && m.mantleT <= 0, vy: m.vy, steer: readInput().mx, winded: m.winded, push: s.inv.push > 0, still: settings.stillHands };
+    eye = { x: at.x, y: at.y, z: at.z, yaw, pitch, knocked, speed, cam: feel.frame(dt, m, readInput().mx, settings.pratfall), sprint: m.grounded && speed > PLAYER.walkSpeed + 0.4 && m.slideT <= 0, sliding: m.slideT > 0, charge, fist: chargeBy === "fist", air: !m.grounded && m.mantleT <= 0, vy: m.vy, steer: readInput().mx, winded: m.winded, push: s.inv.push > 0, still: settings.stillHands };
     vitals();
     if (charge !== chargeShown) { chargeShown = charge; $("charge").style.display = charge >= 0 ? "block" : "none"; ($("charge").firstElementChild as HTMLElement).style.width = `${Math.max(0, charge) * 100}%`; $("charge").classList.toggle("full", charge >= 1); }
     for (const p of v.players) {

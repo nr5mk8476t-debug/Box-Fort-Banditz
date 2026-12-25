@@ -65,8 +65,8 @@ function geometry(): THREE.BufferGeometry {
 export interface HandsState {
   /** how fast you're going (m/s), the walk cycle's phase (it moves with the ground you cover), whether you're sprinting */
   speed: number; phase: number; sprint: boolean;
-  /** something in your hands; winding up a throw (0..1, or -1 = not); belly-sliding */
-  carrying: boolean; charge: number; sliding: boolean;
+  /** something in your hands; winding up (0..1, or -1 = not), and whether it is a punch being wound up, not a throw; belly-sliding */
+  carrying: boolean; charge: number; fist?: boolean; sliding: boolean;
   /** the landing jolt (a spring, about -1..1) */
   dip: number;
   /** the view's scale against the one the hands were placed for; the window's shape */
@@ -94,14 +94,17 @@ const JOG: Fingers = { tl: 1, a: 1.2, b: 1.45, spread: 0.02, tA: [-0.42, -0.62, 
 /** round a handle */
 const WRAP: Fingers = { tl: 1, a: 1.18, b: 1.5, spread: 0.01, tA: [-0.36, -0.7, -0.62], tB: [0.62, -0.62, -0.48] };
 /** how big a glove with something in it is drawn: smaller, so the thing is what you see */
-const HAND = 0.98, HAND2 = 0.9, REST = 1.12;
+const HAND = 0.98, HAND2 = 0.9, REST = 1.12, HANDT = 0.84; /* (RB34: round a pistol grip the fist covers what you're showing: smaller still) */
+const handSize = (g: Hold) => (g.two ? HAND2 : g.grip === "tool" || g.grip === "long" ? HANDT : HAND);
 /** an open hand with something sitting on it: the fingers go under and away, the thumb up its side */
 const PALM: Fingers = { tl: 1, a: 0.16, b: 0.5, spread: 0.13, tA: [-0.72, -0.5, -0.5], tB: [-0.2, -0.72, -0.66] };
 /** two fingers and a thumb on the cover's edge */
 const PULL: Fingers = { tl: 1, a: 0.55, b: 0.8, spread: 0.02, tA: [-0.1, -0.95, -0.35], tB: [0.25, -0.2, -0.95] };
 
 /** the glove's place, its turn away from the guard (rx tips the knuckles away from you, ry turns it in, rz rolls it), its size, its fingers; `flat`: 0 = the guard (knuckles up, thumb and fingers toward you), 1 = palm down, knuckles forward */
-interface Arm { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; flat: number; f: Fingers; /** how much its turn is the grip's, not the pose's, and that turn */ hold: number; hq: THREE.Quaternion }
+interface Arm { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; flat: number; f: Fingers; /** how much its turn is the grip's, not the pose's, and that turn */ hold: number; hq: THREE.Quaternion; /** (RB34) running: how much the fist is locked in line with the forearm (0..1), and where the swing has the shoulder (-1 back .. 1 forward) */ lock: number; swing: number }
+/** (RB34) a sprint: how far the fist goes forward and back (m), climbs and sits (shares of the screen's height), comes across (m); and how far the shoulder goes, which is what tips the forearm */
+const RUN = { reach: 0.075, rise: -0.001, up: 0.05, across: 0.018, sx: -0.06, sy: -0.12, sz: 0.07, lift: 0.11, walk: 0.3 };
 /** the gloves are drawn this much bigger than the arms they are on: they are cartoon gloves */
 const BIG = 1.24;
 const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-dt * rate)), smooth = (t: number) => t * t * (3 - 2 * t), clamp = (t: number) => Math.max(0, Math.min(1, t));
@@ -137,8 +140,10 @@ export class Hands {
   }
   /** which fist is (or was last) punching: -1 left, 1 right */
   get side() { return this.fist === R ? 1 : -1; }
+  /** (RB34) which arm draws back for what is being wound up: a punch is thrown by the fist whose turn is NEXT (`cue` moves on to it), a thing out of a pocket always by the right. The arm you see cocked is the arm that goes */
+  private cocks = R;
 
-  private readonly arm: Arm = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: BIG, flat: 0, f: LOOSE, hold: 0, hq: new THREE.Quaternion() };
+  private readonly arm: Arm = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: BIG, flat: 0, f: LOOSE, hold: 0, hq: new THREE.Quaternion(), lock: 0, swing: 0 };
   private readonly m = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
   private readonly v = Array.from({ length: 10 }, () => new THREE.Vector3()); private readonly q = new THREE.Quaternion(); private readonly q2 = new THREE.Quaternion(); private readonly e = new THREE.Euler();
 
@@ -150,6 +155,7 @@ export class Hands {
     this.wind = E(this.wind, s.charge >= 0 ? Math.max(0.15, s.charge) : 0, s.charge >= 0 ? 14 : 30);
     // (how fast you ARE going, not how fast you're trying to: against a wall the arms stop)
     this.go = E(this.go, Math.min(1, s.speed / 6), 10); this.run = E(this.run, s.sprint ? Math.min(1.25, s.speed / 7.5) : 0, 9);
+    if (s.charge >= 0) this.cocks = s.fist ? (this.fist === R ? L : R) : R;
     this.airT = s.air ? this.airT + dt : 0; this.tired = E(this.tired, s.winded ? 1 : 0, 4); this.lean = E(this.lean, s.steer ?? 0, 8);
     if (s.down) this.rise = 0; this.flail = E(this.flail, s.down ? 1 : 0, 14);
     this.mesh.scale.set(s.k, s.k, 1);
@@ -158,21 +164,22 @@ export class Hands {
     for (const i of [L, R]) {
       const x = i === L ? -1 : 1, held = s.hold ?? this.was, busy = held ? this.up * (held.two || i === R ? 1 : 0) : 0;
       // ---- at rest: a glove at 22% and 78% of the way across, hanging in the bottom quarter, half open, the backs of the hands to you: arms at ease, not a boxer's guard. Never quite a matching pair
-      const deep = 0.62; let f: Fingers = i === L ? REST_L : REST_R; a.hold = 0;
+      const deep = 0.62; let f: Fingers = i === L ? REST_L : REST_R; a.hold = 0; a.lock = 0; a.swing = 0;
       a.x = x * (i === L ? 0.6 : 0.575) * wide * (deep + BACK); a.y = (i === L ? -0.875 : -0.845) * HIGH * (deep + BACK); a.z = -deep; a.rx = 0; a.ry = i === L ? 0.1 : 0.02; a.rz = i === L ? 0.1 : 0; a.s = REST; a.flat = i === L ? 0.86 : 0.78;
       a.y += breath * (0.004 + 0.012 * this.tired) * still + s.dip * 0.05 - 0.07 * this.tired; a.rx += 0.35 * this.tired;
       // ---- on foot (RB33.1): one glove up as the other goes down, once a pair of steps, by the ground you really cover. Walking it is a swing you feel more than see (1.2% of the screen each way);
-      // sprinting the elbows bend and the arms PUMP (3%): up and in as it comes forward, down and back past the hip. The shoulder goes with it (`place`). The camera has almost none of it.
+      // sprinting the elbows bend and the arms PUMP: up and in as it comes forward, down and back past the hip. (RB34, Blake: "the wrists move a little bit too much. I want to see a bit more arm movement") So the
+      // fist is LOCKED in line with the forearm, and it's the forearm, the elbow and the shoulder that do the swinging (`place`). The camera has almost none of it.
       { const w = Math.sin(ph + (i === L ? 0 : Math.PI)), l = Math.sin(ph + (i === L ? 0 : Math.PI) - 0.55), run = clamp(this.run), walk = this.go * (1 - run) * still, pump = this.run * still, free = 1 - Math.max(busy, this.push), hi = HIGH * (deep + BACK) * 2;
-        a.y += (w * 0.005 * walk + (w * 0.012 + 0.035) * pump) * hi * free; a.z -= (w * 0.018 * walk + w * 0.07 * pump) * free; /* (a hand going forward climbs the screen by itself: that is most of the rise) */ a.x += x * (0.585 * wide * 0.8 * (w * 0.018 * walk + w * 0.07 * pump) - (w * 0.006 + 0.03) * pump) * free;
-        a.rx += (l * 0.05 * walk - l * 0.2 * pump) * free; a.rz += (l * 0.03 * walk + l * 0.07 * pump) * free; a.flat -= (0.42 + 0.12 * l) * pump * free; if (pump > 0.4 && free > 0.5) f = JOG; }
+        a.y += (w * 0.005 * walk + (w * RUN.rise + RUN.up) * pump) * hi * free; a.z -= (w * 0.018 * walk + w * RUN.reach * pump) * free; /* (a hand going forward climbs the screen by itself: that is most of the rise) */ a.x += x * (0.585 * wide * 0.8 * (w * 0.018 * walk + w * RUN.reach * pump) - (w * RUN.across + 0.03) * pump) * free;
+        a.rx += l * 0.05 * walk * free; a.rz += l * 0.03 * walk * free; a.lock = clamp(pump * 1.1) * free; a.swing = w * (pump + RUN.walk * walk) * free; if (pump > 0.4 && free > 0.5) f = JOG; }
       // ---- in the air: a lift as you leave the ground, fingers spread on a long fall
       if (this.airT > 0 && still) { const lift = clamp(this.airT / 0.12), fall = clamp((this.airT - 0.32) / 0.25) * ((s.vy ?? 0) < 1 ? 1 : 0); a.y += 0.05 * lift + 0.06 * fall; a.x += x * 0.05 * fall; a.rz -= 0.2 * fall; if (fall > 0.3) f = OPEN; }
       if (this.push > 0.01) { const u = this.push; a.x += (x * 0.25 - a.x) * u; a.y += (-0.4 + Math.sin(ph * 2) * 0.006 * this.go * still - a.y) * u; a.z += (-0.7 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; if (u > 0.4) f = FIST; }
       // ---- something in your hand: the glove goes where the thing is held, wherever the thing is (`lay`)
-      if (busy > 0.001 && held) { const g = this.glove(i, x, held); a.x += (g.x - a.x) * busy; a.y += (g.y - a.y) * busy; a.z += (g.z - a.z) * busy; a.s += ((held.two ? HAND2 : HAND) - a.s) * busy; a.hold = busy; a.rx *= 1 - busy; a.ry *= 1 - busy; a.rz *= 1 - busy; if (busy > 0.3) f = held.grip === "tool" || held.grip === "long" ? WRAP : PALM; }
+      if (busy > 0.001 && held) { const g = this.glove(i, x, held); a.x += (g.x - a.x) * busy; a.y += (g.y - a.y) * busy; a.z += (g.z - a.z) * busy; a.s += (handSize(held) - a.s) * busy; a.hold = busy; a.rx *= 1 - busy; a.ry *= 1 - busy; a.rz *= 1 - busy; if (busy > 0.3) f = held.grip === "tool" || held.grip === "long" ? WRAP : PALM; }
       // ---- cocking a bare fist, or a pocket thing: one arm's work (with something in the hand, `lay` takes it back and the glove goes along)
-      if (!held && this.wind > 0.01) { const lead = i === this.fist ? 1 : 0.2, w = this.wind * lead; a.x += x * 0.03 * w; a.y += 0.13 * w; a.z += 0.1 * w; a.rx -= 0.3 * w; if (w > 0.2) f = FIST; }
+      if (!held && this.wind > 0.01) { const lead = i === this.cocks ? 1 : 0.2, w = this.wind * lead; a.x += x * 0.03 * w; a.y += 0.13 * w; a.z += 0.1 * w; a.rx -= 0.3 * w; if (w > 0.2) f = FIST; }
       // ---- letting go: through where it was let go of, fingers open, a little past, then home
       if (this.throwT < 0.42) { const p = this.throwT, o = p < 0.06 ? p / 0.06 : Math.max(0, 1 - (p - 0.06) / 0.36), e = smooth(o), lead = this.two || i === R ? 1 : 0.15, mid = this.two ? x * 0.2 : 0.16; a.x += (mid - a.x) * e * lead; a.y += (-0.2 - a.y) * e * lead; a.z += (-1.02 - a.z) * e * lead; a.flat += (1 - a.flat) * e * lead; a.rx += 0.25 * e * lead; if (p < 0.26 && lead === 1) f = OPEN; }
       // ---- the belly slide: both arms out in front, low, like a diver, leaning with the steering; the palms brace as you stop
@@ -231,7 +238,7 @@ export class Hands {
     else if (g.two) { D.set(-0.62 * x, 0.22, -0.75).normalize(); U.set(0.6 * x, -0.78, 0.1).normalize(); } // (a palm under each bottom corner, facing in and up)
     else { D.set(-0.5 * x, 0.2, -0.84).normalize(); U.set(0.3 * x, -0.94, -0.1).normalize(); } // (a palm under it)
     this.along(M, o.set(0, 0, 0), D, U); const q = this.arm.hq.setFromRotationMatrix(M); if (g.lean) q.premultiply(this.q2.setFromAxisAngle(D.set(0, 0, 1), g.lean)); q.premultiply(P.tilt);
-    if (fist) o.copy(g.hand).applyQuaternion(P.tilt).add(P.p).sub(D.set(0.004 * x, -0.05, -0.16).multiplyScalar(HAND).applyQuaternion(q));
+    if (fist) o.copy(g.hand).applyQuaternion(P.tilt).add(P.p).sub(D.set(0.004 * x, -0.05, -0.16).multiplyScalar(handSize(g)).applyQuaternion(q));
     else { o.set(g.two ? x * Math.max(0.13, g.hx * 0.86) : 0.02, g.two ? Math.max(g.hand.y + 0.03, -0.66 * HIGH * 1.24 - P.p.y) : g.hand.y, g.two ? 0.05 : 0.02).applyQuaternion(P.tilt).add(P.p).sub(D.set(0, -0.055, g.two ? -0.1 : -0.1).multiplyScalar(g.two ? HAND2 : HAND).applyQuaternion(q)); }
     return o;
   }
@@ -262,6 +269,7 @@ export class Hands {
     W.set(a.x, a.y, a.z);
     // the shoulder: out of sight below, a little behind; it goes after the wrist when that is more than an arm's length away
     S.set(x * (0.6 * wide * (0.62 + BACK) + 0.08), -0.86, -0.1); S.x += (a.x - S.x) * 0.45; S.y += (a.y + 0.55) * 0.25; S.z += (a.z + 0.62) * 0.3; // (and it goes a little way with the hand always: a run is in the shoulders too)
+    if (a.swing) { S.x += x * RUN.sx * a.swing; S.y += RUN.sy * a.swing + RUN.lift * a.lock; S.z += RUN.sz * a.swing; }
     D.subVectors(W, S); let d = D.length(); const most = (UPPER + FORE) * 0.985; if (d > most) { S.addScaledVector(D, (d - most) / d); d = most; D.subVectors(W, S); }
     D.normalize();
     // the elbow: out and down, always the same side
@@ -269,6 +277,7 @@ export class Hands {
     E.copy(S).addScaledVector(D, c * UPPER).addScaledVector(P, k);
     this.wrist[i].copy(W); this.elbow[i].copy(E); this.shoulder[i].copy(S);
     U.set(0, 1, 0); D.subVectors(E, S); this.along(bone(B.upper), S, D, U); D.subVectors(W, E); this.along(bone(B.fore), E, D, U);
+    if (a.lock > 0) { D.subVectors(W, E).normalize(); this.along(M, P.set(0, 0, 0), D, this.v[9].set(0.55 * x, 0.8, -0.1)); this.q2.setFromRotationMatrix(M); this.q.slerp(this.q2, Math.min(1, a.lock) * (1 - board)); } // (thumb up and in, the knuckles where the arm is pointing)
     H.compose(W, this.q, D.setScalar(a.s)); bone(B.hand).copy(H);
     // the thumb and the fingers, joint by joint, in the glove's own space
     const f = this.fing[i], UPV = U.set(0, 1, 0);

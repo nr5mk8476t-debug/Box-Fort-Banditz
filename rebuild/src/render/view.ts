@@ -82,7 +82,7 @@ export interface DrawItem { id: number; kind: number; x: number; y: number; z: n
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
   /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
-  sprint?: boolean; sliding?: boolean; charge?: number;
+  sprint?: boolean; sliding?: boolean; charge?: number; /** ... and it's a punch, not a throw */ fist?: boolean;
   /** (RB31.3) ... off the ground and how fast up, which way you're steering, out of breath, hands on a handle or a wheel */
   air?: boolean; vy?: number; steer?: number; winded?: boolean; push?: boolean; /** the arms and the board keep still (a setting) */ still?: boolean }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
@@ -146,6 +146,8 @@ export class View {
   }
   readonly camera = new THREE.PerspectiveCamera(76, 1, 0.08, 800);
   night = false;
+  /** (tests only, `?draw=0`) work everything out and draw nothing: what is left is the game and the network, without this machine's slow drawing */
+  blind = false;
   /** 0 = first person .. 1 = the pratfall cam (third person) */
   pratfall = 0;
   /** how far the camera is from your own eyes. Nearer than OWN_HEAD it would be inside your head: your body isn't drawn (it was a third of a second of black after every knock-down). RB33.1 */
@@ -897,7 +899,7 @@ export class View {
     if (this.hands.mesh.visible && eye && meP) {
       this.hands.mesh.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
       this.hands.update(dt, {
-        speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, sliding: !!eye.sliding,
+        speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, fist: eye.fist, sliding: !!eye.sliding,
         dip: eye.cam && !eye.still ? eye.cam.hands : 0, k: this.fovK() * 1.6, reduced: !!eye.still, aspect: this.camera.aspect,
         air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, board: up ? this.heldUp.hold : null, ...this.holding(items, eye, now),
       });
@@ -1014,7 +1016,7 @@ export class View {
       this.look.uniforms.uIndoor.value = this.lightsOff ? 0 : 1 - 0.18 * this.hourNow.night;
       this.light(); this.shadows(dt);
     }
-    this.renderer.render(this.scene, this.camera);
+    if (!this.blind) this.renderer.render(this.scene, this.camera);
     this.frames.push(now);
     if (this.frames.length > 400) this.frames.shift();
   }
