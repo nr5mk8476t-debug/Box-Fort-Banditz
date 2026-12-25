@@ -6,6 +6,7 @@ import type { Scene } from "../ui/party.js";
 import { photographLoot, photographForts } from "./portraits.js";
 import { Batch, layEnd } from "./batch.js";
 import { Sight, roomsOf } from "./sight.js";
+import { Picture } from "./picture.js";
 import { bowlArt } from "./bowlArt.js";
 import { rollable } from "../sim/stockroll.js";
 import { RARITY } from "../sim/rarity.js";
@@ -379,7 +380,7 @@ export class View {
   /** how to make each sealed mesh again, if the graphics card is lost: [the one in use, a new one like it] */
   private remakes: (() => [THREE.BufferGeometry, THREE.BufferGeometry][])[] = [];
   private restore() {
-    this.stream.clear();
+    this.stream.clear(); for (const p of Picture.all) p.drop();
     const swap = ([old, fresh]: [THREE.BufferGeometry, THREE.BufferGeometry]) => { seal(fresh); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); };
     for (const f of this.remakes) f().forEach(swap);
     this.loot.forEach((l, kind) => { const src = this.lootSrc[kind]; if (l && src) swap([l.mesh.geometry, src()]); });
@@ -452,7 +453,6 @@ export class View {
     if(alley) {
       await document.fonts.load("32px Bungee").catch(()=>[]);
       v.bowling=bowlArt(alley); v.scene.add(v.bowling);
-      v.textureBytes+=Math.round(2048*1024*4*4/3);
     }
 
     // ---- (RB28) the clock tower in the middle of the square, and the park's furniture
@@ -746,6 +746,7 @@ export class View {
   /** how long each part of getting ready took (in the stutter report) */
   readonly readyMs: Record<string, number> = {};
   async warm(outfits: Outfit[]) {
+    this.sun.ready(this.renderer); // (RB36: the shadow maps first. Every material looks at them, and the card refuses a draw that looks at one that isn't there yet)
     let mark = performance.now(); const done = (what: string) => { const t = performance.now(); this.readyMs[what] = Math.round(t - mark); mark = t; };
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0)), WARM = 5, eye = new THREE.PerspectiveCamera(), tiny = new THREE.WebGLRenderTarget(4, 4); eye.layers.set(WARM);
     let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
@@ -904,7 +905,7 @@ export class View {
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
       this.sight?.look(c, this.roofs.visible); const S = this.sight; this.batches(c); if (S) { { let n = 0; for (const f of YARD.forts) { this.plot.min.set(f.x - 8, 0, rz(f.z) - 8); this.plot.max.set(f.x + 8, 8, rz(f.z) + 8); if (this.clip.intersectsBox(this.plot) && S.box(this.plot)) this.cardboard!.setMatrixAt(n++, this.m4.makeTranslation(f.x, 0, rz(f.z))); } this.cardboard!.count = n; this.cardboard!.visible = n > 0; this.cardboard!.instanceMatrix.needsUpdate = true; } [this.fortMesh, this.fortSigns].forEach((l) => l.forEach((m, i) => { if (m) { const f = YARD.forts[i]; m.visible = S.box(this.plot.min.set(f.x - 15, 0, rz(f.z) - 15) && this.plot.max.set(f.x + 15, 16, rz(f.z) + 15) && this.plot); } })); }
-      this.stream.update(this.renderer, c, this.touring); this.tower?.update(c, this.parkView); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > LINE_GONE * LINE_GONE); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
+      this.stream.update(this.renderer, c, this.touring); for (const p of Picture.all) p.update(this.renderer, c); this.tower?.update(c, this.parkView); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > LINE_GONE * LINE_GONE); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
       for (const m of this.map.children) { const g0 = (m as THREE.Mesh).geometry; if (g0.userData.far) thinOut(g0, g0.boundingBox!.distanceToPoint(c)); const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!S || S.box(g0.boundingBox!) && (!m.userData.inside || !this.roofs.visible || S.into(m.userData.inside.room, g0.boundingBox!.min.x, g0.boundingBox!.max.x, g0.boundingBox!.min.z, g0.boundingBox!.max.z))) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
       const g=this.bowling.geometry;
@@ -1121,7 +1122,7 @@ export class View {
     return {
       fps: d.length ? 1000 / (d.reduce((a, b) => a + b, 0) / d.length) : 0, p50: q(0.5), p99: q(0.99),
       draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
-      programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: this.textureBytes / 1048576,
+      programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: (this.textureBytes + Picture.bytes) / 1048576,
       shadowDraws: this.sunlit ? this.sun.cost.draws : 0, shadowTriangles: this.sunlit ? this.sun.cost.triangles : 0, cityShadow: { ...this.sun.cost },
       held: { buffers: this.held.buffers / 1048576, pictures: this.held.pictures / 1048576, surfaces: this.held.surfaces / 1048576 }, insides: this.stream.loaded, insideMB: this.stream.bytes / 1048576, streamMs: this.stream.frameMs,
       yardTris: this.yardTris, charTris, assetLoadMs: this.loadMs, buildMs: this.buildMs, lootModels: this.lootModels,

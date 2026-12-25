@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {Picture} from "./picture.js";
 import {toWorld,type PlacedShop} from "../sim/shops.js";
 
 // Single batched decal mesh. Coordinates are in metres in the shop's local plan.
@@ -107,9 +108,9 @@ export function bowlArt(shop:PlacedShop) {
     for(let k=0;k<9;k++)if(row[k]==="1")rect(1644+i*124+k*12,828+y*12,12,12,[hot,blue,gold][i]);
   text("INSERT COIN",1822,953,30,328,cream,0);
   for(const [u,face,n] of [[.84,-1,5],[4.61,1,4],[6.19,-1,4]])for(let i=0;i<n;i++)panel(1622,754,400,246,u,(n===5?1.9:2.65)+i*(n===5?1:.9)+face*.36,1.074,.72,.52,face);
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   const geom=new THREE.BufferGeometry();
   geom.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geom.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
-  const mesh=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({map,alphaTest:.45,side:THREE.DoubleSide}));
+  const mat=new THREE.MeshBasicMaterial({alphaTest:.45,side:THREE.DoubleSide}),mesh=new THREE.Mesh(geom,mat);
+  const [cx,cz]=toWorld(shop,12,11);new Picture(c,mat,cx,-cz);
   mesh.name="Bowl Movement artwork";return mesh;
 }

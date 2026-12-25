@@ -16,6 +16,7 @@ import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
 import * as THREE from "three";
+import { Picture } from "./render/picture.js";
 import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js";
 import { HOT, HOTS } from "./sim/hot.js";
 import { placeNear } from "./sim/places.js";
@@ -2317,6 +2318,7 @@ if (TEST || SHOT) {
     made: () => ({ programs: (view.renderer.info.programs ?? []).map((p) => `${(p as unknown as { id: number }).id} ${p.name} ${p.cacheKey.slice(-230).replace(/\s+/g, " ")}`), geometries: view.renderer.info.memory.geometries, textures: view.renderer.info.memory.textures }),
     /** (RB27.1) the shops' insides: what is loaded, what has come and gone, and the memory of each kind */
     stream: () => ({ zones: view.stream.zones.map((z) => ({ key: z.of.key, room: PLACED[z.of.room].plan.id, state: z.state, triangles: z.triangles, bytes: z.bytes, parts: z.of.parts, x: z.of.x, z: z.of.z, r: z.of.r })), log: [...view.stream.log], frameMs: view.stream.frameMs }),
+    pictures: () => Picture.all.map((p) => ({ x: p.x, z: p.z, state: p.state, mb: p.bytes / 1048576, loads: p.loads, worst: p.worst })),
     /** one frame of streaming for an eye at this spot, without drawing the city (a test can run miles of it) */
     streamAt: (x: number, z: number) => view.stream.update(view.renderer, new THREE.Vector3(x, 1.6, -z), false),
     held: () => ({ ...view.held }), sight: (on?: boolean) => { const s = view.sight; if (!s) return null; if (on !== undefined) { s.enabled = on; s.look(new THREE.Vector3(1e6, 0, 0)); } return { ms: s.ms, looks: s.looks, share: s.share }; }, sites: () => PLACED.map((s) => ({ id: s.plan.id, x: toWorld(s, s.plan.W / 2, s.plan.D / 2)[0], z: toWorld(s, s.plan.W / 2, s.plan.D / 2)[1], door: toWorld(s, s.plan.doors[0].at, -3) })),

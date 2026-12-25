@@ -2,6 +2,7 @@ import * as T from "three";
 import {Geo,trs,withInk,inkLast,farAway,LINE_GONE} from "./geo.js";
 import {DECK as H, shelves, rails, slabs} from "../sim/toy.js";
 import {toWorld,type PlacedShop} from "../sim/shops.js";
+import {Picture} from "./picture.js";
 import type {CraneState} from "../sim/claw.js";
 
 const red=0xc32238, scarlet=0xf03a36, ink=0x251927, gold=0xffb632, butter=0xffedaf, aqua=0x18898a, green=0x65bd55, cream=0xffedd3, navy=0x19334c;
@@ -52,9 +53,8 @@ function artwork(){
    ctx.restore();
    const slot=[(x+2)/2048,1-(y+h-2)/2048,(x+w-2)/2048,1-(y+2)/2048];slots.set(key,slot);return slot;
  }
- const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});
- return {mat,label};
+ const mat=new T.MeshBasicMaterial({side:T.DoubleSide});
+ return {mat,label,done:(x:number,z:number)=>new Picture(canvas,mat,x,z)}; // (once every label is painted)
 }
 export function buildClaw(scene:T.Scene,shop:PlacedShop,paint:T.Material){
  const [x,z]=toWorld(shop,0,0),root=new T.Group();root.position.set(x,0,-z);scene.add(root);
@@ -335,8 +335,9 @@ export function buildClaw(scene:T.Scene,shop:PlacedShop,paint:T.Material){
  }
  const ring=new T.Mesh(new T.RingGeometry(.46,.53,36),new T.MeshBasicMaterial({color:0xfff466,side:T.DoubleSide,depthTest:false,transparent:true,opacity:.9}));
  ring.rotation.x=-pi/2;ring.renderOrder=99;aim.add(ring);
+ const [cx,cz]=toWorld(shop,11,10),picture=atlas.done(cx,-cz);
  let last=0;
- return {frame(tick:number,camera:T.Camera,state:CraneState,me:number,seen:[boolean,boolean]=[true,true]){
+ return {picture,frame(tick:number,camera:T.Camera,state:CraneState,me:number,seen:[boolean,boolean]=[true,true]){
    const d=(x-11-camera.position.x)**2+(-z+10-camera.position.z)**2;
    root.visible=d<160*160&&seen[0];if(!root.visible)return;
    for(const m of outside.children)farAway((m as T.Mesh).geometry,d>LINE_GONE*LINE_GONE); // (RB29.2: its outlines are under a pixel from there)
