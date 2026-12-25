@@ -172,3 +172,17 @@ test("RB33.1: nine seconds in when the bell goes is not ten; a banana peel on th
   assert.deepEqual(P0.bank.map((r) => r.kind), [it[0].kind]); assert.equal(cart.load.length, 0); assert.equal(it[0].cart, 0); assert.deepEqual(t.sim.check(), []);
   while (t.sim.phase !== "night" || t.sim.tick < 60 * (30 + 20 - 9)) t.run(1); put(it[1]); while (t.sim.phase === "night") t.run(1); t.run(120); assert.equal(P0.bank.length, 1, "swept away at the bell");
 }));
+
+test("RB33.1: nicked mid-theft gets nothing; hands on it when the bell goes gets nothing; and what was theirs before is still theirs, once", { skip }, () => clocked({ ...NIGHT, night: 12 }, () => {
+  const t = setup([drill, tape]); t.lift(1, 0); t.run(60); assert.ok(t.P(1).lift); t.sim.bust(1, -1); t.run(RAID.secs * 60);
+  assert.equal(t.P(1).lift, null); assert.equal(t.P(0).bank.length, 2, "nothing left the shelf"); assert.equal(t.of("raid").length, 0); assert.equal(t.sim.raided[0], 0, "and it doesn't use up one of the night's three"); assert.deepEqual(t.sim.check(), []);
+  while (t.sim.phase === "night" && t.sim.tick < 60 * (NIGHT.day + 12) - 90) t.run(1); t.lift(2, 1); t.run(5); assert.ok(t.P(2).lift, "a second and a half to go");
+  while (t.sim.phase === "night") t.run(1); t.run(RAID.secs * 60); assert.equal(t.P(2).lift, null); assert.equal(t.P(0).bank.length, 2); assert.equal(t.P(2).pockets.length + t.P(2).held, 0); assert.deepEqual(t.sim.check(), []);
+}));
+
+test("RB33.1, PENNY's shutter comes down mid-sale: what was sold is paid for once, what wasn't is still yours", { skip }, () => clocked({ ...NIGHT, day: 5 }, () => {
+  const t = setup([drill, drill, drill], { night: false }), P0 = t.P(0), ids = P0.bank.map((r) => r.id), pad = YARD.sellPad;
+  const sell = (id: number) => { P0.move.x = pad.x; P0.move.z = pad.z; t.act(0, "sell", id); };
+  while (t.sim.tick < 5 * 60 - 3) t.run(1); sell(ids[0]); sell(ids[0]); t.run(1); const paid = P0.cash; assert.ok(paid > 0); assert.equal(P0.bank.length, 2, "asked twice, sold once");
+  while (t.sim.phase !== "night") t.run(1); sell(ids[1]); t.run(5); assert.equal(P0.cash, paid, "shut is shut"); assert.deepEqual(P0.bank.map((r) => r.id), ids.slice(1)); assert.deepEqual(t.sim.check(), []);
+}));

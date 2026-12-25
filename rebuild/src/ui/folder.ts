@@ -99,7 +99,7 @@ const BLURB: Record<string, string> = { bowling_ball: "Hold CLICK to throw it. I
 function says(k: number): string {
   const d = LOOT[k], t = TRICKS.find((x) => x.loot === d.id); if (t) { const o = tradeOffs(t.id); return `${o.good}. ${o.how}`; }
   if (BLURB[d.id]) return BLURB[d.id];
-  return d.carry === "pocket" ? "" : d.carry === "hands" ? "Hold CLICK to throw it at somebody." : d.carry === "heave" ? "" : "Drag it home. A trolley or a padded sling makes it easier.";
+  return d.carry === "pocket" ? "" : d.carry === "hands" ? "Hold CLICK to throw it at somebody. Right click if you change your mind." : d.carry === "heave" ? "" : "Drag it home. A trolley or a padded sling makes it easier.";
 }
 const CARRYING: Record<string, string> = { pocket: "Fits in a pocket.", hands: "Takes one hand.", heave: "Takes both hands.", drag: "Has to be dragged." };
 /** (RB33.1) one thing into the safe, one thing out: two buttons and a count, because three drills are three things and take three places */

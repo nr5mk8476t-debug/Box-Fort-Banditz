@@ -583,6 +583,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   test checks each is clear of every wall), look (`snareParts`, part of the fort's one mesh). Host: `Sim.snareStep`; the tape is the `STUCK` bit to `stepPlayer`, so both machines predict it. Action `snare` (1 to 4) at DAVE's; events `fitted`,
   `snare`. PENNY shuts at night in a match (`RAID.pennyShuts`, `pennyShut()`; Blake hasn't agreed to it yet): tests that sell must do it by day or at the bell. "Trap" in the code still means a thrown peel or marbles. `node tests/rb-snare-shots.mjs <dir>`; hooks `__rb.snareSet(slot, bits)`, `snares()`.
 
+- **RB33.1 (done, on `claude/rb33-1-polish`, on top of RB33; NOT merged): HOLD IT PROPERLY.** Read `docs/rebuild/RB33.1-refinement.md`.
+  - `render/grips.ts` = how each thing is held (looks only). A new loot kind gets a grip by its shape; add to `OWN` only if it looks wrong. Check: `ONLY=hold,throw THINGS=<id> node tests/rb-held-things.mjs <dir>` (it prints how much of it you can see).
+  - Loose loot banks for whoever's fence it is inside (`Sim.strays`). A theft is tied to a RECORD (`Lift.rec`), never a shelf place. Future fort prices are never shown: only the next level's.
+  - `__rb.skip` runs the host without the player's own inputs, so a knock-down never wears off under it: use `advance`.
+  - `rb-e2e.mjs` runs on the YARD by name (`map=yard&square=0`): index.html gives any link without a map the city. `SIZE=240x135` on a machine that draws in software.
+  - After a change: `rb-windup.mjs`, `rb-raid3-net.mjs` (needs the server), `test/raid.test.ts`, `test/arms.test.ts`. Raid numbers: `tools/economy-lab.ts raids`. Films: `rb-polish-clip.mjs`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

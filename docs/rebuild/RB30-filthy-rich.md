@@ -108,5 +108,6 @@ This machine draws in SOFTWARE: the frame times only compare the two versions wi
   (14 on each map) are real and need mending; the city map's other 18 are yard or old-roundabout tests run on a map they weren't written for.
 - Browser, all passing: `rb-ui-shots` (five parts at 1280 x 720, 1366 x 768, 1920 x 1080, 2560 x 1440 and 3440 x 1440), `rb-mainmenu` (now `PART=signs|rooms`), `rb-match-shots`, `rb-rich-net` (also at 110 ms),
   `rb-stream-net`, `rb-firstuse`, `rb-again`.
+- (RB33.1: the next line was wrong. The test had been given the city instead of the yard. It passes again.)
 - **Says nothing either way:** `rb-e2e`. On this machine it fails the same four checks on RB29.2 and RB30 and then runs out of time: two browsers drawing in software are too slow for it.
 - Found by these runs and mended: the PLAY card ran off the bottom of the screen; the new pictures made starting a match 10 s slower here; the celebration's camera began inside your own head.

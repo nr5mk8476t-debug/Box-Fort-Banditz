@@ -107,6 +107,8 @@ const RARE_RGB = RARITY.map((r) => { const c = new THREE.Color(r.colour); return
 const BEAN_FAR = 24, BEAN_NEAR = 21, /** (RB28) and from here on, no outline */ BEAN_SPECK = 60;
 /** a one-dot picture */
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; };
+/** metres from your eyes at which your own body comes into view */
+const OWN_HEAD = 1.4;
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   claw?: ReturnType<typeof buildClaw>;
@@ -146,6 +148,8 @@ export class View {
   night = false;
   /** 0 = first person .. 1 = the pratfall cam (third person) */
   pratfall = 0;
+  /** how far the camera is from your own eyes. Nearer than OWN_HEAD it would be inside your head: your body isn't drawn (it was a third of a second of black after every knock-down). RB33.1 */
+  private away = 0;
   cameraBlocked?: (x:number,y:number,z:number,tx:number,ty:number,tz:number)=>boolean;
   private readonly camStart = new THREE.Vector3();
   private readonly camRotation = new THREE.Quaternion();
@@ -855,6 +859,7 @@ export class View {
       const fov = c ? 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) / this.camera.aspect) * 180 / Math.PI : 76;
       if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
       this.camera.rotation.set(eye.pitch + (c ? c.dPitch : 0), -eye.yaw - (c ? c.dYaw : 0), c ? c.roll : 0, "YXZ");
+      this.away = 0;
       if (this.pratfall > 0) {
         const k = this.pratfall * this.pratfall * (3 - 2 * this.pratfall);
         const q1 = this.camRotation.copy(this.camera.quaternion), p1 = this.camStart.copy(this.camera.position);
@@ -866,6 +871,7 @@ export class View {
           while (travel > .02 && this.cameraBlocked(p1.x,p1.y,rz(p1.z),
               p1.x+(end.x-p1.x)*travel,p1.y+(end.y-p1.y)*travel,rz(p1.z+(end.z-p1.z)*travel))) travel *= .6;
         }
+        this.away = p1.distanceTo(end) * travel; // (before the next line moves `end`, which is the camera itself)
         this.camera.position.lerpVectors(p1, end, travel);
         this.camera.quaternion.slerpQuaternions(q1, this.camera.quaternion, k);
       }
@@ -886,7 +892,7 @@ export class View {
     // ---- your hands: in view in first person; they come up when you carry, and bob as you walk
     const meP = players.find((p) => p.me);
     this.meSlot = meP ? meP.slot : -1;
-    this.hands.mesh.visible = !!eye && !!meP && this.pratfall < 0.05;
+    this.hands.mesh.visible = !!eye && !!meP && (this.pratfall < 0.05 || (!want && this.away < OWN_HEAD));
     const up = this.heldUp.update(dt, this.hands.mesh.visible ? this.want : "none", this.camera, !!eye?.still), boardW = up ? this.heldUp.hold.w : 0;
     if (this.hands.mesh.visible && eye && meP) {
       this.hands.mesh.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
@@ -903,7 +909,7 @@ export class View {
     const place = (key: number, p: DrawPlayer) => {
       const c = this.character(key, p.outfit ? "#ffffff" : PLAYER_COLORS[p.slot % 4], p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0);
       seen.add(key);
-      const show = !p.me || this.pratfall > 0.03 || !eye;
+      const show = !p.me || this.away > OWN_HEAD || !eye;
       // (RB26.1) your own body isn't in your view, but its shadow is on the ground in front of you
       const ghost = !show && this.sunlit && this.sun.uniforms.uShadowOn.value > 0;
       if (show) c.mesh.layers.enable(0); else c.mesh.layers.disable(0);

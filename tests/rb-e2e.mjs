@@ -25,7 +25,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 async function open(url) {
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: (([width, height]) => ({ width, height }))((process.env.SIZE ?? "960x540").split("x").map(Number)) /* (RB33.1: SIZE=240x135 on a machine that draws in software) */, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|ERR_CONNECTION|WebSocket/.test(m.text())) errors.push(m.text()); });
@@ -37,7 +37,7 @@ const until = (page, fn, arg, timeout = 60000) => page.waitForFunction(fn, arg, 
 const host = (A) => rb(A, () => window.__rb.hostSim());
 
 console.log(`\nRB1 two-browser e2e, latency ${LAT} ms round trip`);
-const q = `test=1&lag=${LAT}&night=0`;
+const q = `test=1&lag=${LAT}&night=0&square=0&map=yard`; // (the test yard, by name: index.html gives every link without a map the city, with Central Square. RB33.1)
 const A = await open(`${BASE}/?host=1&name=Ann&${q}`);
 ok(await until(A, () => window.__rb && window.__rb.code && window.__rb.status() === "live"), "the host opens a room and is in the yard");
 const code = await rb(A, () => window.__rb.code);
@@ -66,16 +66,17 @@ await sleep(1200 + LAT * 2);
   ok(Math.hypot(seen.x - h.x, seen.z - h.z) < 0.3, "the host's screen shows the friend where they are");
 }
 
+let price = 0; // (what the duck fetched: prices live in sim/economy.ts, never typed here)
 // ---- the grab race: both press E at the same moment; the closer hand wins whatever the latency
 const duck = (await host(A)).items[0];
 async function race(aDist, bDist) {
   await rb(A, ([x, z, a, b]) => { window.__rb.place(0, x + a, z); window.__rb.place(1, x - b, z); }, [duck.x, duck.z, aDist, bDist]);
-  await until(B, ([x, b]) => Math.abs(window.__rb.me().x - (x - b)) < 0.05, [duck.x, bDist]);
-  await until(A, ([x, a]) => Math.abs(window.__rb.me().x - (x + a)) < 0.05, [duck.x, aDist]);
-  await until(B, () => window.__rb.target()?.k === "grab");
-  await until(A, () => window.__rb.target()?.k === "grab");
+  await until(B, ([x, b]) => Math.abs(window.__rb.me().x - (x - b)) < 0.05, [duck.x, bDist], 8000);
+  await until(A, ([x, a]) => Math.abs(window.__rb.me().x - (x + a)) < 0.05, [duck.x, aDist], 8000);
+  await until(B, () => window.__rb.target()?.k === "grab", null, 8000);
+  await until(A, () => window.__rb.target()?.k === "grab", null, 8000);
   await Promise.all([rb(A, () => window.__rb.act("grab", 1)), rb(B, () => window.__rb.act("grab", 1))]);
-  await until(A, () => window.__rb.hostSim().items[0].state === 1);
+  await until(A, () => window.__rb.hostSim().items[0].state === 1, null, 8000);
   await sleep(400 + LAT * 2);
   return host(A);
 }
@@ -102,11 +103,11 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(B, () => window.__rb.canSalvage() >= 0), "at the fort, G offers to salvage it instead");
   await rb(A, (m) => window.__rb.place(1, m.x, m.z), map.sellPad);
   ok(await until(B, () => window.__rb.target()?.k === "sell"), "at the SELL stall, E offers to sell it");
-  await rb(B, () => { for (let i = 0; i < 6; i++) window.__rb.act("sell"); });
+  const id = await rb(B, () => window.__rb.inv().bank[0].id); await rb(B, (id) => { for (let i = 0; i < 6; i++) window.__rb.trade("sell", [id]); }, id);
   await sleep(500 + LAT * 2);
   const h = await host(A);
-  ok(h.players[1].cash === 150 && h.ledger.length === 1 && h.players[1].bank === 0, `six sell presses pay once ($${h.players[1].cash}, ${h.ledger.length} sale in the ledger)`);
-  ok(await until(A, () => window.__rb.snap().players.find((p) => p.slot === 1).cash === 150), "the host's screen shows the friend's $150");
+  ok((price = h.players[1].cash) > 0 && h.ledger.length === 1 && h.ledger[0].cash === price && h.players[1].bank === 0, `six sell presses pay once ($${h.players[1].cash}, ${h.ledger.length} sale in the ledger)`);
+  ok(await until(A, () => window.__rb.snap().players.find((p) => p.slot === 1).cash > 0), "the host's screen shows the friend's money");
   ok(await until(A, () => window.__rb.hostSim().items[0].state === 0, null, 15000), "the duck comes back to its plinth");
 }
 {
@@ -122,11 +123,12 @@ const map = await rb(A, () => window.__rb.map());
 
 // ---- rob a shop: pocket a watch in TICKED OFF, get it home, salvage it
 {
-  const h0 = await host(A), watch = h0.items.find((i) => i.kind === "rolecks_watch");
+  const h0 = await host(A), watch = h0.items.find((i) => Math.hypot(i.x - 31.8, i.z + 34.7) < 0.3); /* whatever is on TICKED OFF's watch island this morning */
   ok(h0.items.length > 30 && !!watch, `the shops are stocked (${h0.items.length} things in the world)`);
   ok(await until(B, (n) => window.__rb.items().length === n, h0.items.length), "the friend's machine knows about every one of them");
-  await rb(A, (w) => window.__rb.place(0, w.x, w.z + 1.1), watch);
-  ok(await until(A, (id) => { const t = window.__rb.target(); return t?.k === "grab" && t.item === id; }, watch.id), "standing at the watch island, E offers the nearest watch");
+  if (watch) console.log(`  (${watch.kind})`);
+  await rb(A, (w) => { window.__watch = w.kind; window.__rb.place(0, w.x, w.z + 1.1); window.__rb.look(Math.PI, -0.45); }, watch);
+  ok(await until(A, (id) => { const t = window.__rb.target(); return t?.k === "grab" && t.item === id; }, watch.id, 15000), "standing at the watch island, E offers the nearest watch");
   // (the picture is taken BEFORE the watch is: the guard runs at 7.6 m/s and a screenshot on this machine takes about
   //  three quarters of a second, so taking it afterwards was a race the guard sometimes won)
   await rb(A, () => { window.__rb.look(Math.PI, -0.35); });
@@ -140,8 +142,8 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(A, () => window.__rb.target()?.k === "bank"), "home: E offers to bank");
   await rb(A, () => window.__rb.interact());
   ok(await until(A, () => window.__rb.inv().bank.length === 1 && window.__rb.canSalvage() >= 0), "banked; G offers to salvage");
-  await rb(A, () => { for (let i = 0; i < 4; i++) window.__rb.act("salvage"); });
-  ok(await until(A, () => window.__rb.inv().mats.luxury === 2 && window.__rb.inv().mats.metal === 1 && window.__rb.inv().bank.length === 0), "salvaged once: 2 luxury scrap and 1 metal, and the record is gone (it can't be sold as well)");
+  await rb(A, () => { const id = window.__rb.inv().bank[0].id; for (let i = 0; i < 4; i++) window.__rb.trade("salvage", [id]); });
+  ok(await until(A, () => window.__rb.inv().bank.length === 0 && Object.entries(window.__rb.kindInfo(window.__watch).salvage).every(([m, n]) => window.__rb.inv().mats[m] === n)), "salvaged once: exactly what it scraps into, and the record is gone (it can't be sold as well)");
   const h = await host(A);
   ok(h.players[0].cash === 0 && h.ledger.length === 2 && h.problems.length === 0, "no cash for it; two rewards in the ledger (one sale, one salvage)");
 }
@@ -168,7 +170,7 @@ const map = await rb(A, () => window.__rb.map());
   ok(await until(B, () => window.__rb.status() === "live" && !window.__rb.reconnecting, null, 60000), "the friend reconnects by themselves");
   const h = await host(A);
   ok((await rb(B, () => window.__rb.slot())) === 1 && h.players.length === 2, "into the same seat (still two players)");
-  ok(h.players[1].cash === 150 && h.players[1].connected, "with their $150");
+  ok(h.players[1].cash === price && h.players[1].connected, "with their money");
   ok(Math.hypot(h.players[1].x - before.x, h.players[1].z - before.z) < 0.5, "where they were standing");
   const z0 = (await rb(B, () => window.__rb.me())).z;
   await rb(B, () => window.__rb.drive({ mz: 1, yaw: 0 }));
@@ -178,9 +180,9 @@ const map = await rb(A, () => window.__rb.map());
   await B.reload();
   ok(await until(B, () => window.__rb && window.__rb.status() === "live", null, 90000), "after reloading the page, the friend is back in");
   const h2 = await host(A);
-  ok((await rb(B, () => window.__rb.slot())) === 1 && h2.players.length === 2 && h2.players[1].cash === 150, "in the same seat with the same cash");
+  ok((await rb(B, () => window.__rb.slot())) === 1 && h2.players.length === 2 && h2.players[1].cash === price, "in the same seat with the same cash");
   ok(h2.problems.length === 0 && h2.ledger.length === 2, "ownership rules still hold; still two rewards in the ledger");
-  ok(await until(B, (n) => window.__rb.items().length === n && window.__rb.inv().cash === 150, h2.items.length), "and their machine has the whole map's stock and their own inventory again");
+  ok(await until(B, ([n, c]) => window.__rb.items().length === n && window.__rb.inv().cash === c, [h2.items.length, price]), "and their machine has the whole map's stock and their own inventory again");
 }
 
 // ---- RB5: punching, throwing and the belly slide, between two real browsers
@@ -205,11 +207,12 @@ const map = await rb(A, () => window.__rb.map());
   await rb(A, () => { window.__rb.place(0, 6, -4); window.__rb.place(1, 6, 4); });
   await sleep(600 + LAT * 2);
   const toaster = await rb(A, () => window.__rb.give(0, "toaster"));
+  await until(A, (id) => window.__rb.inv().held === id || window.__rb.inv().pockets.includes(id), toaster, 10000); await rb(A, (id) => { if (window.__rb.inv().held !== id) window.__rb.act("pocket", 1); }, toaster);
   ok(await until(A, (id) => window.__rb.inv().held === id, toaster, 10000), "the host picks up a toaster");
   await rb(A, (y) => window.__rb.look(y, 0.15), EAST);
   const before = await rb(A, () => window.__rb.me());
-  ok(await rb(A, () => window.__rb.throwIt(1)), "and throws it");
-  const first = await rb(A, (id) => { const v = window.__rb.view().items.find((i) => i.id === id); return v && { state: v.state, x: v.x, z: v.z, held: window.__rb.inv().held }; }, toaster);
+  const first = await rb(A, (id) => { if (!window.__rb.throwIt(1)) return null; const v = window.__rb.view().items.find((i) => i.id === id); return v && { state: v.state, x: v.x, z: v.z, held: window.__rb.inv().held }; }, toaster);
+  ok(!!first, "and throws it"); // (looked at in the same breath as the throw: a second call can be half a second later on a slow machine)
   ok(first && first.state === 0 && first.held === 0 && Math.hypot(first.x - before.x, first.z - before.z) < 2, "on the thrower's own screen it has left their hands the same instant (no waiting for the host)");
   await sleep(3500 + LAT * 2);
   const hs = await host(A), hi = hs.items.find((i) => i.id === toaster);

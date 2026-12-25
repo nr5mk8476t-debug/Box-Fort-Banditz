@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB33.1: HOLD IT PROPERLY (2026-12-25; branch `claude/rb33-1-polish`, on top of RB33, not `main`)
+- **You can see what you're holding.** Each kind of thing has its own grip, and stays in view through the whole wind-up. The bowling ball is all there. **Right click cancels a throw** (you couldn't change your mind before).
+- **Arms:** low and relaxed at rest; they swing in step with your feet (they had been going half as fast again); one, then the other. Hands and elbows no longer come through things.
+- **Loot thrown or left inside your fence banks itself** after ten seconds, wherever you are. A rival who picks it up starts it again.
+- **Thefts:** a thief has hold of one particular thing, not a place on the shelf. Two break-ins at once both show. After three in a night the fort says so instead of offering E.
+- **The safe** counts identical things one at a time: Protected 1 / 3, with a button for one more or one fewer.
+- **The folder:** plain slots instead of denim; prices only for the NEXT fort level; the map lists merchants, tiers and what each shop has.
+- **PENNY** gives twenty seconds' warning, and nothing sends you to her once she's shut. TNN no longer talks about night in the daytime. DAVE's security page has photographs of the four.
+- **Traps and wheels:** the mat throws whoever is pushing a trolley, can't shift the forklift; the glove has a driver out of the seat.
+- Raids were simulated (800 matches a row): fair as they are, worth about half what shopping is. Nothing changed; 4 seconds instead of 5 is suggested.
+- Fixed: a third of a second of black after every knock-down (the camera came back through your own head), and the news card over the banking bar on small windows.
+- `tests/rb-e2e.mjs` works again: it had been failing since RB28 because it was given the wrong map, not because the machine was slow.
+- Performance: the same as RB33 on this machine (software drawing; `docs/rebuild/RB33.1-refinement.md`). Budgets unchanged.
+- `node tests/rb-raid3-net.mjs` (three browsers), `rb-windup.mjs`, `rb-held-things.mjs`, `rb-polish-clip.mjs`, `rb-fortwar-bench.mjs`; pictures and films in `screenshots/rb33_1/`.
+
 ## RB33: HOME SECURITY (2026-12-24; branch `claude/rb33-home-security`, on top of RB32, not `main`)
 - **Four things DODGY DAVE can fit at your fort** (press 2 at his counter). They work at night, on everyone but you, all match:
   THE UNWELCOME MAT (throws people back out of the gate; hop it), THE DIVORCE BELL (tells you who's in; creep past it crouched), THE STICKY SITUATION (stuck feet; jump it), THE BOXING DAY SPECIAL

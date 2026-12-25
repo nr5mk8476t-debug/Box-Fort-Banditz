@@ -468,6 +468,7 @@ function punchNow(heavy = false) {
 canvas.addEventListener("mousedown", (e) => {
   if (party) { if ((clockNow() - party.at) / 1000 > PARTY.grace) endParty(true); return; }
   if(operating())return;
+  if (e.button === 2 && chargeAt) { endCharge(false); return; } // (RB33.1: changed your mind? Right click, and you keep hold of it)
   if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   if (shopOpen && shopAt !== "tricks" && SQUARE) return; // (RB28: a click while you're shopping never throws a punch)
@@ -2342,7 +2343,7 @@ if (TEST || SHOT) {
     bots: () => bots.map((b) => ({ slot: b.s.slot, x: b.s.me.x, z: b.s.me.z, knockT: b.s.me.knockT })),
     /** take a dummy over: it does exactly this every tick (null = back to strolling) */
     botScript: (i: number, script: Partial<RawInput> | null) => { if (bots[i]) bots[i].script = script; },
-    botAct: (i: number, what: "punch" | "throw" | "grab", arg?: number) => { const b = bots[i]?.s; if (!b) return; if (what === "punch") b.punch(b.me.yaw); else if (what === "throw") b.throwIt(arg ?? 1, b.me.yaw, 0.1); else b.act("grab", arg); },
+    botAct: (i: number, what: "punch" | "throw" | "grab" | "lift", arg?: number) => { const b = bots[i]?.s; if (!b) return; if (what === "lift") return void b.lift(0, arg!, shelves[0].lay.shown[arg!].kind); if (what === "punch") b.punch(b.me.yaw); else if (what === "throw") b.throwIt(arg ?? 1, b.me.yaw, 0.1); else b.act("grab", arg); },
     /** a new thing at a player's feet, which they then pick up themselves (slot = you or a dummy) */
     /** (RB22.3, for pictures) stand one thing of this kind at a spot: an existing item of that kind is moved there */
     putItem: (kindId: string, x: number, y: number, z: number, yaw = 0) => { const sim = host?.sim, k = LOOT.findIndex((l) => l.id === kindId); const it = sim?.items.find((i) => i.kind === k && i.state === ItemState.World && i.rest && !i.cart && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05) ?? sim?.items.find((i) => i.slot && i.state === ItemState.World && i.rest && !i.cart); if (!sim || !it || k < 0) return 0; it.kind = k; it.x = x; it.y = y; it.z = z; it.yaw = yaw; it.vx = it.vy = it.vz = 0; it.rest = true; it.moved = sim.tick; return it.id; },
@@ -2359,6 +2360,11 @@ if (TEST || SHOT) {
     pratfall: () => view.pratfall,
     map: () => ({ forts: YARD.forts, sellPad: YARD.sellPad, buyPad: YARD.buyPad, scrapPad: YARD.scrapPad, buildPad: YARD.buildPad, buyKeeper: YARD.buyKeeper, tricksPad: YARD.tricksPad, tricksKeeper: YARD.tricksKeeper, peels: YARD.peels, duckHome: YARD.duckHome, shops: PLACED.map((s) => ({ id: s.plan.id, door: toWorld(s, s.plan.doors[0].at, -1.5), centre: toWorld(s, s.plan.centre.u, s.plan.centre.v) })) }),
     hostSim: () => (host ? { tick: host.sim.tick, grabWindow: host.sim.grabWindow, players: [...host.sim.players.values()].map((p) => ({ slot: p.slot, x: p.move.x, z: p.move.z, held: p.held, pockets: p.pockets.length, bank: p.bank.length, mats: p.mats, cash: p.cash, connected: p.connected })), items: host.sim.items.map((i) => ({ id: i.id, kind: LOOT[i.kind].id, state: i.state, owner: i.owner, x: i.x, z: i.z })), ledger: host.sim.ledger, problems: host.sim.check() } : null),
+    /** sell or salvage these records, saying yes to the "are you sure" */
+    trade: (k: "sell" | "salvage", ids: number[]) => session?.trade(k, ids, true),
+    /** (RB33.1) knock a player flat (their things fly), or put them straight in a cell */
+    floor: (slot: number) => { const p = host?.sim.players.get(slot); if (p) (host!.sim as unknown as { knock(p: unknown, t: number, scatter: boolean): void }).knock(p, 1.2, true); },
+    nick: (slot: number) => host?.sim.bust(slot, -1),
     /** (RB15) the BUY stall: give a player cash (through the books), open or shut the shop card */
     cash: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.cash += n; p.invRev++; host!.sim.ledger.push({ tick: host!.sim.tick, slot, rec: 900000 + host!.sim.ledger.length, kind: 0, cash: n, salvaged: false }); } },
     shop: (on: boolean, at: "buy" | "tricks" = "buy") => openShop(on, at),

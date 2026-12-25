@@ -364,6 +364,7 @@ body.reduced .mm *, body.reduced .menu-fade { animation: none !important; transi
 .tnn > b { display: grid; place-items: center; padding: 0 11px; background: #1f3fb5; color: #ffd62e; font: 400 24px "Bungee", sans-serif; transform: skewX(-6deg) scale(1.06); } .tnn.big > b { background: #c8261e; color: #fff; }
 .tnn > div { padding: 6px 12px 7px 14px; background: #f4e4bc; color: #211923; } .tnn strong { display: block; font: 400 16px/1.1 "Bungee", sans-serif; } .tnn span { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; opacity: .82; }
 .speech.hidden, .tnn.hidden { display: none; }
+@media (max-width: 1150px) { .tnn { max-width: 330px; zoom: .76; bottom: 122px; } } /* (RB33.1: on a small window it was over the banking bar and whatever you were holding) */
 @keyframes tnnin { from { transform: translateX(-40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tnn { animation: none; } }
 
