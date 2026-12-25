@@ -24,7 +24,7 @@ These are not to be spent all at once. Buildings hide each other, and a shop's i
 **New: pictures.** Bowl Movement and Bearly Legal each keep big pictures of their own on the graphics card all match (32 MB the two together). Two shops can. Fifteen can't: that alone would be about 240 MB. So from now on:
 - signs, labels and posters go on the city's one shared sheet, or in the shop's own colours with no picture at all;
 - a shop that must have its own gets one small sheet, loaded and dropped with its inside;
-- these two move over when the next shop is built. I left them now because loading a big picture mid-run is a hitch, and we have the room today.
+- **(RB36) done for these two:** `render/picture.ts` keeps a quarter-size copy everywhere and brings the full one in, a slice a frame, near the shop.
 
 ## Rules that keep it cheap
 - **Share.** One paint for the whole city, one mesh for each kind of loot however many there are. A new material is a new shader: ask why first.

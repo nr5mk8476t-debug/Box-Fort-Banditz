@@ -309,14 +309,16 @@ export class Cops {
   /** whose way is being worked out (-1: nobody's), and who had the last turn */
   private finding = -1; private turn = 0;
   /** (RB34) others who find their way about the same map: the rival bandits. They wait their turn with the cops, so a search costs the same whoever it is for */
-  readonly guests: Walker[] = [];
+  readonly guests: Walker[] = []; private sought: [number, number] = [0, 0];
   private findWays() {
     let left = COPS.squares; const nav = this.grid(), C = this.list.length, N = C + this.guests.length, at = (i: number): Walker => (i < C ? this.list[i] : this.guests[i - C]);
     const may = (i: number) => { if (i >= C) return !!at(i).ask; const c = this.list[i]; return !!c.ask && c.mode !== CopMode.Ride && c.mode !== CopMode.Down; };
     for (let tries = 0; tries <= N && left > 0; tries++) {
+      // (RB36: a rival who has changed their mind since the search began: that way leads to where they no longer want to go. A few steps' difference is only somebody walking)
+      if (this.finding >= C && this.finding < N) { const w = at(this.finding).ask; if (w && Math.hypot(w[0] - this.sought[0], w[1] - this.sought[1]) > 4) this.finding = -1; }
       if (this.finding < 0 || this.finding >= N || !at(this.finding).ask) {
         this.finding = -1;
-        for (let k = 1; k <= N; k++) { const i = (this.turn + k) % N; if (may(i)) { const c = at(i); this.finding = this.turn = i; nav.begin(c.x, c.z, c.ask![0], c.ask![1], true); break; } }
+        for (let k = 1; k <= N; k++) { const i = (this.turn + k) % N; if (may(i)) { const c = at(i); this.finding = this.turn = i; nav.begin(c.x, c.z, c.ask![0], c.ask![1], true); this.sought = [c.ask![0], c.ask![1]]; break; } }
         if (this.finding < 0) return;
       }
       const c = at(this.finding), was = nav.looked, r = nav.carryOn(left);

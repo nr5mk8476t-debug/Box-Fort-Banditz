@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB36: ROOM, AND RUDER RIVALS (2026-12-25; branch `claude/rb36-room-and-rivals`, on top of RB35.1, not `main`)
+- **Rivals throw things at you**, and some of them buy a rubber chicken. By your rules: they wind up, they pay.
+- **Six more goods can turn up:** tool set, combo kit, box of hinges, chain hoist, bass guitar, pinball table.
+- **30 MB less on the graphics card in the square:** a shop's own picture is only there when you're near it.
+- **"Running slowly?"** The game tells a struggling computer which setting to change. It changes nothing by itself.
+- **Rivals really come after you now:** hit on the way to a shop, they used to carry on to the shop.
+- Fixed: 67 refused drawing calls while loading.
+- Tests: `rb-pictures-near.mjs`, `rb-shelved.mjs`, `test/slow.test.ts`, three more in `rival` and `stockroll`.
+- `docs/rebuild/RB36-room-and-rivals.md`.
+
 ## RB35.1: REFINEMENT, POLISH AND STABILITY (2026-12-25; branch `claude/rb35-1-refine`, on top of RB35, not `main`)
 - **The wanted thing is where they say it is.** New hands, dropped, nicked or in a trolley: whose it is and roughly where, at once. Both maps mark it. It comes at a different moment each round and every shop has its turn.
 - **What matters most comes first on the card.** A sale that wins the match beats everything; what you asked for is never pushed out by the news.

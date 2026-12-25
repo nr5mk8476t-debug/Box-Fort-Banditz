@@ -25,7 +25,7 @@ for (const [name, jitter, lose] of [["a clear day", 4, 0], ["jitter and 2% of pa
     // the wanted thing and an armful of loot, in the street, and all four round it
     const pile = [sim.items.find((i) => i.kind === sim.hot.kind && i.state === ItemState.World)!, ...sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && !i.loan).slice(0, 12)], was = C.map((c) => c.stats.corrections);
     pile.forEach((it, k) => { it.x = at.x + Math.cos(k * 1.9) * (1 + (k % 4)); it.z = at.z + Math.sin(k * 1.9) * (1 + (k % 4)); it.y = 0; it.rest = true; it.moved = sim.tick; }); step(0.3);
-    for (let s = 0; s < 90; s++) {
+    for (let s = 0; s < 110; s++) {
       if (s === 36) silent = m.clock.now + 3000;
       if (s % 30 === 0) for (let i = 0; i < 4; i++) { const v = P(i).move; v.x = at.x + (i - 1.5) * 1.3; v.z = at.z + 1.5; v.vx = v.vz = 0; }
       C.forEach((c, i) => { const near = c.items.filter((t) => t.state === ItemState.World && Math.hypot(t.x - c.me.x, t.z - c.me.z) < 2).sort((a, b) => Math.hypot(a.x - c.me.x, a.z - c.me.z) - Math.hypot(b.x - c.me.x, b.z - c.me.z))[0]; if (near && rng() < 0.8) { grabs++; c.act("grab", near.id); if (rng() < 0.4) c.act("grab", near.id); } else if (rng() < 0.12 && c.canPunch()) c.punch(rng() * 6.3); else if (rng() < 0.06) c.act("drop"); void i; });

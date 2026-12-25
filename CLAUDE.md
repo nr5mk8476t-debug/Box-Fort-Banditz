@@ -608,6 +608,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Arms: `Weight` (springs) and `SWAY` in `hands.ts`. A thing's size and grip come from its real points (`holdOf`). After a change: `test/arms.test.ts`, `rb-held-all.mjs`.
   - Anything built mid-match is built in slices (`planFort`, `looseSteps`, `inkSteps`). After a change that builds things: `node tests/rb-cpu.mjs <out.json> 14400` must show no frame over 16.7 ms that comes back at the same place every run.
 
+- **RB36 (done, on `claude/rb36-room-and-rivals`, on top of RB35.1; NOT merged): ROOM, AND RUDER RIVALS.** Read `docs/rebuild/RB36-room-and-rivals.md`.
+  - A place with a picture of its own hands its canvas to `Picture` (`render/picture.ts`), once everything on it is painted: never a `CanvasTexture` that stays all match. `node tests/rb-pictures-near.mjs <dir>` (`OLD=` another build).
+  - Rivals: `lob`, `heckle`, `armed` in `rival.ts`. A dirty trick in the hand isn't loot: any new rule that asks "is `p.held` set?" must ask `armed` too, or they stand about for ever.
+  - `facing` in `stockroll.ts` says which way round a thing goes on a shelf. `src/slow.ts` tells a struggling computer what to change; never lower anybody's graphics for them.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

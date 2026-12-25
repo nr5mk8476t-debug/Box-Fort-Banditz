@@ -16,6 +16,7 @@ import "@fontsource/permanent-marker/latin-400.css";
 import "@fontsource/nunito/latin-900.css";
 // The rebuild's prototype client: boot, menu, the host or join wiring, the frame loop, the HUD and the numbers.
 import * as THREE from "three";
+import { SlowWatch } from "./slow.js";
 import { Picture } from "./render/picture.js";
 import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js";
 import { HOT, HOTS } from "./sim/hot.js";
@@ -797,6 +798,7 @@ let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0, sq
 /** (RB30) WORDS ON THE SCREEN, with a sense of priority: at most three; bad news (red) stays longest and is never pushed off by good; the same thing twice is said once; a long line keeps its first sentence. */
 const notes: { el: HTMLElement; weight: number; text: string; until: number }[] = [];
 const RED = /^#(ff5a3c|c8351f|ff765a)$/i;
+const slowWatch = new SlowWatch(); let slowAt = 0;
 function toast(text: string, colour = "#1b1420", ic = "") {
   if (party || resultsOn) return;
   if (text.length > 96) { const m = /^.{18,96}?[.!?](?=\s)/.exec(text); if (m) text = m[0]; }
@@ -1679,6 +1681,8 @@ async function copyStutters() {
 }
 function frame(now: number) {
   stutter.frame(now, whereNow);
+  // (RB36) is this computer struggling? Only while playing, never in the menu, a pause, a benchmark or a hidden window
+  if (playing() && !paused && !document.hidden && !(bench && !bench.done) && (!TEST || q.has("slow"))) { const say = slowWatch.frame(now - slowAt, settings.graphics); if (say) { toast(say, "#ffcf3a", "slow"); const n = notes.find((m) => m.text === say); if (n) n.until = now + 8000; } } else slowWatch.reset(); slowAt = now;
   const benchStart=bench?performance.now():0
   if(bench){
     if(bench.done)return

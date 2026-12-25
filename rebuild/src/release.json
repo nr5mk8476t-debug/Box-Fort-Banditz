@@ -1,7 +1,19 @@
 {
-  "version": "RB35.1",
-  "title": "Properly Held",
+  "version": "RB36.0",
+  "title": "Ruder Rivals",
   "notes": [
+    [
+      "They throw things now",
+      "Hit a rival, or walk past one with your arms full, and mind the back of your head. Some of them have bought a chicken."
+    ],
+    [
+      "New on the shelves",
+      "Pinball tables, bass guitars, tool sets, a chain hoist. They were always meant to be there. They didn't fit."
+    ],
+    [
+      "Running slowly?",
+      "If your computer is struggling, the game says which setting to change."
+    ],
     [
       "Arms with some weight in them",
       "They trail as you turn, swing on when you stop and dip when you land. Miss a punch and you go with it."
@@ -17,74 +29,6 @@
     [
       "What matters most comes first",
       "If a sale would win you the match, that's what the card says. It leaves whatever you asked for alone."
-    ],
-    [
-      "Rivals with a bit of sense",
-      "They spot a winning sale, lock up the good stuff and look before they cross the road. Mostly."
-    ],
-    [
-      "A map you can read",
-      "Each part of town has its own colour. Merchants have pictures. Your fort is your colour."
-    ],
-    [
-      "A quieter screen",
-      "Things show up when they matter, and one piece of news is told once."
-    ],
-    [
-      "WANTED!",
-      "Once a round the news names a prize and the shop it's in. A gold toilet, say. Get it home for $100, and it's yours to sell. Everybody will know you have it."
-    ],
-    [
-      "Rivals when you play solo",
-      "Three computer bandits rob, build, raid and hold grudges, by your rules. Settings has easy, sharp, or nobody."
-    ],
-    [
-      "The fist you cock is the fist you throw",
-      "Wind up on the left, punch with the left."
-    ],
-    [
-      "Arms, not wrists",
-      "When you sprint, the whole arm works and the fist stays firm."
-    ],
-    [
-      "Traps where thieves walk",
-      "Dave has moved the mat, the tape and the present. They work now."
-    ],
-    [
-      "The police station's shelves",
-      "Doughnuts, a riot shield, a cold pot of coffee. They were plain boxes."
-    ],
-    [
-      "You can see what you're holding",
-      "One glove, on the handle. It stays in view while you wind up, and flies from your hand."
-    ],
-    [
-      "Running feels like running",
-      "Your arms swing in step with your feet, and hang when you're worn out."
-    ],
-    [
-      "Throw it over the fence",
-      "Loose loot inside your fence banks in ten seconds, wherever you've gone."
-    ],
-    [
-      "Clean pockets",
-      "No more denim. The whole thing, in its own square."
-    ],
-    [
-      "Dave keeps his plans to himself",
-      "You only see the price of your next fort. Remember the rest."
-    ],
-    [
-      "A better map",
-      "Merchants, shop classes, who's shut. Click a place to go there."
-    ],
-    [
-      "Dave does home security",
-      "A mat that throws people out, a bell that tells on them, a floor of sticky tape and a present with a fist in it. Press 2 at Dave's."
-    ],
-    [
-      "Penny goes home at dusk",
-      "What you bank at night stays on your shelves till the bell. Guard it, trap it or lock it up."
     ]
   ]
 }
