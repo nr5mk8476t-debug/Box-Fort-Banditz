@@ -5,7 +5,7 @@ import { Sim } from "../src/sim/sim.js"; import { CLOCK } from "../src/sim/clock
 const [n = 1, seed = 1] = process.argv.slice(2, 4).map(Number), how = (process.argv[4] ?? "usual"), opt = Object.fromEntries(process.argv.slice(5).map((a) => a.split("="))) as Record<string, string>;
 if (opt.secs) (RAID as { secs: number }).secs = Number(opt.secs); if (opt.safe === "small") [0, 1, 1, 2, 2, 3, 3].forEach((v, i) => { SAFE[i] = v; }); if (opt.room === "small") [0, 1, 1, 1, 2, 2, 3].forEach((v, i) => { SNARE_ROOM[i] = v; }); if (opt.traps === "0") SNARE_ROOM.fill(0);
 if (opt.hot === "0") (HOT as { from: number }).from = 99; if (opt.bounty) (HOT as { bounty: number }).bounty = Number(opt.bounty);
-const people = PEOPLE.map((p) => ({ ...p, raid: opt.raid ? Number(opt.raid) : p.raid }));
+const people = PEOPLE.map((p) => ({ ...p, raid: opt.raid ? Number(opt.raid) : p.raid, safe: opt.lock ? Number(opt.lock) : p.safe })); // (lock=0: everybody locks up everything they can; lock=9999: nobody bothers)
 for (let g = 0; g < n; g++) {
   Object.assign(CLOCK, { day: 180, night: 90, prep: 60, start: 5, rounds: Number(opt.rounds ?? 6), end: 0, sudden: 0 });
   const sim = new Sim(seed + g), crew = new Crew(sim, 4, how === "mixed" ? "usual" : (how as Skill), people.map((_, i) => people[(i + g) % 4])), t0 = performance.now(), ev: Record<string, number> = {}, soft = new Set(["thud", "swing", "scare", "drop", "npc"]); let crewMs = 0;

@@ -11,11 +11,13 @@ import { toWorld } from "./shops.js";
 import { LOOT, MATERIALS, autoPocket, type Material } from "./loot.js";
 import { fortFrame, inPlot, FORT_MAX } from "./forts.js";
 import { FORT, PUNCH } from "./tune.js";
-import { partsShort, WEALTH } from "./wealth.js";
+import { partsShort, payout, PRIVATE_SALE, WEALTH } from "./wealth.js";
 import { inReach, liftable, onShow, pennyShut, RAID, SAFE } from "./raid.js";
 import { inFrame, patchOf, snareBit, snareCount, SNARES, SNARE_ROOM, type SnareId } from "./snares.js";
-import { BIT, GEAR } from "./gear.js";
-import { scavengeLeft, timeOfDay } from "./clock.js";
+import { BIT, GEAR, GEAR_FX } from "./gear.js";
+import { CAR_COUNT, CARS, type CarAt } from "./cars.js";
+import { Squad } from "./squad.js";
+import { CLOCK, scavengeLeft, timeOfDay } from "./clock.js";
 
 /** how good they are: seconds to look something over before taking it; how long to notice being hit; how often they remember the way past a trap, throw a punch when they could, and keep running; how well they choose */
 export const SKILL = {
@@ -24,18 +26,25 @@ export const SKILL = {
   sharp: { look: 0.4, notice: 0.2, trap: 0.8, punch: 0.9, run: 1, wits: 1 },
 };
 export type Skill = keyof typeof SKILL;
-/** who they are: how keen on raiding, on staying in to guard, on security, on getting their own back; whether they like a bag */
-export interface Person { name: string; raid: number; guard: number; security: number; temper: number; bag: number }
+/** who they are: how keen on raiding, on staying in to guard, on security, on getting their own back; whether they like a bag.
+ *  (RB35.1) `greed`: how much more they think of a dear thing than of what it'd fetch; `build`: how much more of what the next fort wants; `enough`: loot worth this much on them and they go home ($);
+ *  `early`: seconds they leave spare before the bell; `hot`: how likely they are to go for the wanted thing;
+ *  `safe`: they bother to lock up anything worth this much ($). Everybody locks up a good thing; only the careful lock up a paintbrush */
+export interface Person { name: string; raid: number; guard: number; security: number; temper: number; bag: number; greed: number; build: number; enough: number; early: number; hot: number; safe: number }
 export const PEOPLE: Person[] = [
-  { name: "Sticky Vicky", raid: 0.9, guard: 0.05, security: 0.35, temper: 0.35, bag: 0.6 },
-  { name: "Greedy Greg", raid: 0.3, guard: 0.15, security: 0.6, temper: 0.3, bag: 1 },
-  { name: "Mad Mavis", raid: 0.5, guard: 0.45, security: 0.9, temper: 0.9, bag: 0.2 },
-  { name: "Nervous Nigel", raid: 0.2, guard: 0.6, security: 1, temper: 0.2, bag: 0.8 }, // (three rivals and you make four: he only gets a game in the lab)
+  // THE TROUBLEMAKER: other people's shelves, other people's loot, other people's evening
+  { name: "Sticky Vicky", raid: 0.95, guard: 0.05, security: 0.3, temper: 0.6, bag: 0.6, greed: 0.2, build: 0.2, enough: 1e9, early: 17, hot: 0.7, safe: 110 },
+  // THE GREEDY ONE: walks past ten good things for one dear one, and cuts it fine
+  { name: "Greedy Greg", raid: 0.3, guard: 0.1, security: 0.5, temper: 0.3, bag: 1, greed: 1, build: 0, enough: 1e9, early: 13, hot: 0.95, safe: 85 },
+  // THE BUILDER: everything is for the fort, and heaven help whoever touches it
+  { name: "Mad Mavis", raid: 0.35, guard: 0.45, security: 0.9, temper: 0.95, bag: 0.2, greed: 0, build: 1, enough: 1e9, early: 18, hot: 0.4, safe: 50 },
+  // THE CAREFUL ONE: little and often, everything in the safe, home before dark
+  { name: "Nervous Nigel", raid: 0.15, guard: 0.6, security: 1, temper: 0.15, bag: 0.8, greed: 0, build: 0.4, enough: 170, early: 28, hot: 0.2, safe: 0 }, // (three rivals and you make four: he only gets a game in the lab)
 ];
 type Job =
   | { k: "wait"; until: number }
   | { k: "shop"; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; until: number }
-  | { k: "home" } | { k: "sell" } | { k: "scrap" } | { k: "build" } | { k: "bag" } | { k: "secure"; what: number }
+  | { k: "home" } | { k: "stow"; until: number } | { k: "sell" } | { k: "scrap" } | { k: "build" } | { k: "bag" } | { k: "secure"; what: number }
   | { k: "raid"; from: number; n: number; kind: number; spot: [number, number]; got: number; inside: boolean; tricks: Partial<Record<SnareId, boolean>>; until: number; asked: number }
   | { k: "guard"; until: number } | { k: "chase"; who: number; until: number };
 /** what they did, for the tests and the balance report */
@@ -79,12 +88,26 @@ export class Rival {
     if (this.side && this.moving) mx = this.side * 0.8; if (this.hop > 0) { this.hop--; jump = this.hop === 10; }
     if (this.job.k === "raid" && this.moving) { const t = this.tricks(sim, p, this.job); crouch = t.crouch; jump ||= t.jump; }
     const far = this.to ? Math.hypot(this.to[0] - m.x, this.to[1] - m.z) : 0, hurry = this.job.k === "chase" || p.heat >= 1 || (p.pockets.length > 0 && this.job.k === "home");
+    // (RB35.1) a car is coming: wait for it, or if we are already in its way, don't stop
+    if (this.moving && mz === 1 && this.careful(sim, m)) { mz = 0; mx = 0; jump = false; this.jam = Math.max(0, this.jam - 1); }
     this.puff = m.winded || m.stamina < 0.15 ? true : m.stamina > 0.75 ? false : this.puff;
     const sprint = mz === 1 && !crouch && !this.slow && !this.puff && (hurry || far > 9) && (hurry || this.pace > 0);
     if (sim.tick % 240 === this.slot * 17) this.pace = this.rng() < SKILL[this.skill].run ? 1 : 0;
     sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint, jump, crouch, dodge: false });
   }
-  private puff = false; private pace = 1;
+  private puff = false; private pace = 1; private waits = 0; private yet = false; private static readonly CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+  /** would the next second of walking put us under a car? (Asked ten times a second. A second and a half of waiting is the most: a jam isn't worth a night) */
+  private careful(sim: Sim, m: SimPlayer["move"]): boolean {
+    if (sim.tick % 6 === this.slot) {
+      this.yet = false; const dx = this.aim[0] - m.x, dz = this.aim[1] - m.z, l = Math.hypot(dx, dz) || 1, sp = Math.max(3.5, Math.hypot(m.vx, m.vz)), vx = (dx / l) * sp, vz = (dz / l) * sp, c = Rival.CAR;
+      const all = CAR_COUNT + sim.squad.cars.length; for (let i = 0; i < all && !this.yet; i++) { const pc = i >= CAR_COUNT ? sim.squad.cars[i - CAR_COUNT] : null; if (pc) { if (!Squad.rolling(pc)) continue; c.x = pc.x; c.z = pc.z; c.yaw = pc.yaw; } else sim.cars.at(i, sim.tick, c); const rx = c.x - m.x, rz = c.z - m.z; if (rx * rx + rz * rz > 200) continue; const v = pc ? CARS.speed * 1.4 : CARS.speed * sim.cars.v[i], sx = Math.sin(c.yaw), sz = Math.cos(c.yaw); if (v < 1) continue;
+        const hit = (x: number, z: number, t: number) => { const ax = x - (c.x + sx * v * t), az = z - (c.z + sz * v * t), along = ax * sx + az * sz, side = Math.abs(ax * sz - az * sx); return side < CARS.halfW + 0.75 && along > -CARS.halfLen - 0.6 && along < CARS.halfLen + 1; };
+        const stay = [0.2, 0.5, 0.8, 1.1, 1.4].some((t) => hit(m.x, m.z, t)); if (stay) continue; // (in its way already: keep going)
+        if ([0.15, 0.35, 0.55, 0.75, 0.95].some((t) => hit(m.x + vx * t, m.z + vz * t, t))) this.yet = true; }
+      this.waits = this.yet ? this.waits + 1 : 0; if (this.waits > 25) { this.yet = false; if (this.waits > 45) this.waits = 0; }
+    }
+    return this.yet;
+  }
   private drop() { this.job = { k: "wait", until: 0 }; this.to = null; this.body.route = []; this.body.ask = null; }
   private give(sim: Sim) { const j = this.job; if (j.k === "shop" && j.item) this.bad.set(j.item, sim.tick + 3600); if (j.k === "raid") { this.deeds.spoiled++; this.nextRaid = sim.tick + 1800; } this.drop(); this.job = { k: "wait", until: sim.tick + 20 }; }
 
@@ -106,16 +129,21 @@ export class Rival {
     if (this.grudge >= 0 && sim.tick >= this.hitAt) { const w = sim.players.get(this.grudge); this.grudge = -1; if (w && !p.held && this.job.k !== "chase" && p.heat < 2) { this.drop(); this.job = { k: "chase", who: w.slot, until: sim.tick + (360 + 360 * this.person.temper | 0) }; } }
     const j = this.job, f = YARD.forts[this.slot], loaded = p.pockets.length + Number(!!p.held), out = tod.phase === "day" || tod.phase === "night" || tod.phase === "sudden" || !sim.matchOn, left = sim.matchOn ? scavengeLeft(tod) : 999;
     // the bell is coming: whatever they're doing, what they carry has to be home ten seconds before it
-    if (loaded && out && j.k !== "home" && left < Math.hypot(f.x - p.move.x, f.z - p.move.z) / 6 + 17) { this.drop(); this.job = { k: "home" }; return; }
+    if (loaded && out && j.k !== "home" && left < Math.hypot(f.x - p.move.x, f.z - p.move.z) / 6 + this.person.early) { this.drop(); this.job = { k: "home" }; return; }
     if (sim.hot.state === 2 && sim.hot.by < 0 && out && (j.k === "wait" || j.k === "guard" || (j.k === "shop" && !loaded)) && this.wantHot(sim, p, left)) return;
     if (j.k !== "wait" || sim.tick < j.until) return;
+    // (RB35.1) something of theirs, or anybody's, lying in the street right here
+    if (out && p.heat < 2 && left > 25 && this.loose(sim, p)) return;
     if (loaded && out) { this.job = { k: "home" }; return; }
+    if (p.bank.length && sim.home(p) && this.stowable(sim, p)) { this.job = { k: "stow", until: sim.tick + 240 }; return; }
     const biz = this.business(sim, p, tod.phase); if (biz) { this.job = biz; return; }
     if (!out) { this.job = { k: "guard", until: sim.tick + 240 }; return; }
     if (tod.phase === "night") {
       const raid = sim.tick >= this.nextRaid && left > 26 && this.rng() < this.person.raid ? this.pickRaid(sim, p) : null; if (raid) { this.deeds.raids++; this.job = raid; return; }
       if (p.bank.some((r) => !r.safe) && this.rng() < this.person.guard) { this.job = { k: "guard", until: sim.tick + 1200 }; return; }
     }
+    // (RB35.1) wanted, with nothing to lose yet: stay in till it blows over
+    if (p.heat >= 1.2 && sim.home(p)) { this.job = { k: "guard", until: sim.tick + 240 }; return; }
     // (RB35) the thing on the news: go and get it, if it's still there and there's time to carry it home
     if (this.wantHot(sim, p, left)) return;
     if (left > 45) { const s = this.pickShop(sim, p, left); if (s >= 0) { this.job = { k: "shop", shop: s, item: 0, spot: null, ready: 0, asked: 0, until: sim.tick + 60 * 75 }; return; } }
@@ -124,28 +152,55 @@ export class Rival {
   private wantHot(sim: Sim, p: SimPlayer, left: number): boolean {
     const h = sim.hot, day = timeOfDay(sim.tick).day; if ((h.state !== 1 && h.state !== 2) || left < 40 || p.held || p.heat >= 2 || sim.tick < this.hotAgain) return false; this.hotAgain = sim.tick + 300;
     const it = sim.items.find((i) => i.state === ItemState.World && i.kind === h.kind && i.rest && !i.cart); if (!it || (this.bad.get(it.id) ?? 0) > sim.tick) return false;
-    if (h.state === 1) { if (this.hotFor === day || this.rng() > 0.35 + 0.5 * this.person.raid) { this.hotFor = day; return false; } }
+    if (h.state === 1) { if (this.hotFor === day || this.rng() > this.person.hot) { this.hotFor = day; return false; } }
     else if (Math.hypot(it.x - p.move.x, it.z - p.move.z) > 40 && Math.hypot(h.x - p.move.x, h.z - p.move.z) > 25) return false; // (dropped somewhere: only if it was near them, or they were near where it was last seen)
     const spot = this.standBy(sim, it.x, it.y, it.z, it.kind, (x, z) => Math.hypot(x - it.x, z - it.z) < GRAB_REACH - 0.3); if (!spot) return false;
     this.drop(); this.job = { k: "shop", shop: h.shop, item: it.id, spot, ready: 0, asked: 0, until: sim.tick + 60 * 60 }; return true;
   }
-  /** at the counters and the workbench: what is worth doing now, if anything */
+  /** WHAT PENNY WOULD REALLY PAY (RB35.1): the counter's own sum, fort bonus and all. There is no second set of prices for rivals */
+  private pays(sim: Sim, p: SimPlayer, keep?: Set<number>): number { const rows = keep?.size ? p.bank.filter((r) => !keep.has(r.id)) : p.bank; return payout(rows.map((r) => LOOT[r.kind].cash), sim.fortLv[this.slot], rows.map((r) => LOOT[r.kind].rarity)).total; }
+  /** at the counters and the workbench: what is worth doing now, if anything. In order: win; build; scrap for the build; sell; and only then, with money to spare, buy something */
   private business(sim: Sim, p: SimPlayer, phase: string): Job | null {
-    const lv = sim.fortLv[this.slot], cost = lv < FORT_MAX ? FORT.cost[lv] : Infinity, need = lv < WEALTH.level ? partsShort(lv, p.mats) : {}, short = Object.keys(need).length > 0, worth = p.bank.reduce((n, r) => n + LOOT[r.kind].cash, 0);
-    const open = !pennyShut(phase, sim.matchOn), scrap = short && this.toScrap(p, need).length > 0;
-    if (scrap) return { k: "scrap" };
-    if (lv < WEALTH.level && p.cash >= cost && !short) return { k: "build" };
-    if (this.person.bag > 0.5 && !(p.gear & BIT.backpack) && lv >= 2 && p.cash >= GEAR[0].price && sim.stock[0] > 0 && p.cash - GEAR[0].price > cost * 0.25) return { k: "bag" };
-    const snare = this.pickSnare(sim, p, lv, cost); if (snare) return { k: "secure", what: snare };
-    if (open && p.bank.length && (worth >= 90 || p.cash + worth >= (lv < WEALTH.level ? cost : WEALTH.cash))) return { k: "sell" };
+    const lv = sim.fortLv[this.slot], cost = lv < FORT_MAX ? FORT.cost[lv] : Infinity, ready = lv >= WEALTH.level, need = ready ? {} : partsShort(lv, p.mats), short = Object.keys(need).length > 0, tod = timeOfDay(sim.tick);
+    const open = lv >= PRIVATE_SALE || !pennyShut(phase, sim.matchOn), all = open && p.bank.length ? this.pays(sim, p) : 0, togo = WEALTH.cash - p.cash;
+    if (ready && togo > 0 && all >= togo) return { k: "sell" }; // (that's the match)
+    if (!ready && p.cash >= cost && !short) return { k: "build" };
+    if (short && this.toScrap(p, need).length) return { k: "scrap" };
+    const worth = all && !ready ? this.pays(sim, p, short ? new Set(this.toScrap(p, need)) : undefined) : all, dusk = sim.matchOn && lv < PRIVATE_SALE && phase === "day" && tod.left < 45, goal = ready ? WEALTH.cash : cost;
+    if (worth > 0 && (worth >= 90 || p.cash + worth >= goal || (dusk && worth >= 35) || phase === "prep")) return { k: "sell" };
+    if (this.spare(sim, p, tod)) {
+      // a bag pays for itself in trips: two more pockets of ordinary loot each time out
+      if (this.person.bag > 0.5 && !(p.gear & BIT.backpack) && lv >= 2 && sim.stock[0] > 0 && this.affords(p, GEAR[0].price, goal) && this.trips(sim) * (GEAR_FX.pockets - 4) * 28 > GEAR[0].price * 1.5) return { k: "bag" };
+      const snare = this.pickSnare(sim, p, lv, goal); if (snare) return { k: "secure", what: snare };
+    }
     return null;
   }
-  private pickSnare(sim: Sim, p: SimPlayer, lv: number, cost: number): number {
+  /** trips to a shop there is still time for, roughly */
+  private trips(sim: Sim): number { if (!sim.matchOn) return 99; const tod = timeOfDay(sim.tick), len = CLOCK.day + CLOCK.night; return ((CLOCK.rounds - tod.day) * len + scavengeLeft(tod)) / 75; }
+  /** is this a time to be buying things at all? Not with the win in reach, nor on the last night */
+  private spare(sim: Sim, p: SimPlayer, tod: ReturnType<typeof timeOfDay>): boolean { return !(sim.matchOn && tod.day >= CLOCK.rounds) && !(sim.fortLv[this.slot] >= WEALTH.level && p.cash >= WEALTH.cash * 0.6); }
+  /** can they buy it and still be on their way to what they're saving for? */
+  private affords(p: SimPlayer, price: number, goal: number): boolean { const near = goal - p.cash; return p.cash >= price && (near > price || p.cash - price >= goal) && p.cash - price >= Math.min(60, goal * 0.1); }
+  private pickSnare(sim: Sim, p: SimPlayer, lv: number, goal: number): number {
     if (snareCount(sim.snares[this.slot]) >= SNARE_ROOM[lv] || timeOfDay(sim.tick).day < 2 || this.rng() > this.person.security) return 0;
     const order: SnareId[] = this.person.temper > 0.6 ? ["glove", "bell", "mat", "tape"] : ["bell", "mat", "glove", "tape"];
-    for (const id of order) { const n = SNARES.findIndex((s) => s.id === id), w = SNARES[n]; if (sim.snares[this.slot] & snareBit(id) || p.cash < w.price + Math.min(60, cost * 0.1)) continue; if (Object.entries(w.parts).every(([k, v]) => p.mats[k as Material] >= v!)) return n + 1; }
+    for (const id of order) { const n = SNARES.findIndex((s) => s.id === id), w = SNARES[n]; if (sim.snares[this.slot] & snareBit(id) || !this.affords(p, w.price, goal)) continue; if (Object.entries(w.parts).every(([k, v]) => p.mats[k as Material] >= v!)) return n + 1; }
     return 0;
   }
+  /** THE SAFE (RB35.1): the dearest things go in, and something cheaper comes out for them. The next thing to do about it: a record, in or out; null when it's as it should be */
+  private stowable(sim: Sim, p: SimPlayer): { id: number; into: boolean } | null {
+    const room = SAFE[sim.fortLv[this.slot]], v = (r: { kind: number }) => LOOT[r.kind].cash; let best: SimPlayer["bank"][number] | null = null, worst: SimPlayer["bank"][number] | null = null, n = 0;
+    for (const r of p.bank) if (r.safe) { n++; if (!worst || v(r) < v(worst)) worst = r; } else if (v(r) >= this.person.safe && (!best || v(r) > v(best))) best = r;
+    if (!best) return null; if (n < room) return { id: best.id, into: true }; return worst && v(best) > v(worst) ? { id: worst.id, into: false } : null;
+  }
+  /** something worth having on the ground close by (spilled, thrown, dropped by a thief), not on a shelf where it belongs */
+  private loose(sim: Sim, p: SimPlayer): boolean {
+    if (sim.tick < this.looked) return false; this.looked = sim.tick + 45; const m = p.move; let best: SimItem | null = null, bs = 25;
+    for (const i of sim.items) { if (i.state !== ItemState.World || !i.rest || i.cart || i.gear) continue; const dx = i.x - m.x, dz = i.z - m.z; if (dx * dx + dz * dz > 100 || Math.abs(i.y - m.y) > 1.5 || Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 1 || (this.bad.get(i.id) ?? 0) > sim.tick || LOOT[i.kind].shop === "dirty_tricks" || inPlot(YARD.forts[this.slot], i.x, i.z) || !sim.canTake(p, i)) continue; const v = LOOT[i.kind].cash; if (v > bs) { bs = v; best = i; } }
+    if (!best) return false; const it = best, spot = this.standBy(sim, it.x, it.y, it.z, it.kind, (x, z) => Math.hypot(x - it.x, z - it.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(it.id, sim.tick + 1200); return false; }
+    this.drop(); this.job = { k: "shop", shop: -1, item: it.id, spot, ready: 0, asked: 0, until: sim.tick + 60 * 12 }; return true;
+  }
+  private looked = 0;
   /** the cheapest of their own things that give what the next fort is short of */
   private toScrap(p: SimPlayer, need: Partial<Record<Material, number>>): number[] {
     const want = { ...need }, out: number[] = [], rows = p.bank.filter((r) => LOOT[r.kind].rarity < 4).sort((a, b) => LOOT[a.kind].cash - LOOT[b.kind].cash);
@@ -153,7 +208,8 @@ export class Rival {
     return out;
   }
   /** what one thing is worth to them now: its price, and more for what the next fort wants */
-  private value(p: SimPlayer, lv: number, kind: number): number { const k = LOOT[kind], need = lv < WEALTH.level ? partsShort(lv, p.mats) : {}; let v = k.cash; for (const m of MATERIALS) if (need[m] && k.salvage[m]) v += 30 * Math.min(need[m]!, k.salvage[m]!); return v; }
+  private onMe(sim: Sim, p: SimPlayer): number { let n = p.held ? LOOT[sim.item(p.held)!.kind].cash : 0; for (const id of p.pockets) n += LOOT[sim.item(id)!.kind].cash; return n; }
+  private value(p: SimPlayer, lv: number, kind: number): number { const k = LOOT[kind], need = lv < WEALTH.level ? partsShort(lv, p.mats) : {}; let v = k.cash * (1 + this.person.greed * Math.min(1, k.cash / 200)); for (const m of MATERIALS) if (need[m] && k.salvage[m]) v += (26 + 24 * this.person.build) * Math.min(need[m]!, k.salvage[m]!); return v; }
   private stockOf(sim: Sim, p: SimPlayer, shop: number): SimItem[] {
     const s = PLACED[shop], a = toWorld(s, 0, 0), b = toWorld(s, s.plan.W, s.plan.D), x0 = Math.min(a[0], b[0]) - 0.5, x1 = Math.max(a[0], b[0]) + 0.5, z0 = Math.min(a[1], b[1]) - 0.5, z1 = Math.max(a[1], b[1]) + 0.5;
     return sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.cart && !i.loan && i.x > x0 && i.x < x1 && i.z > z0 && i.z < z1 && i.y < 2 && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "hot" && (LOOT[i.kind].carry === "pocket" || LOOT[i.kind].carry === "heave") && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i));
@@ -182,11 +238,12 @@ export class Rival {
   // ------------------------------------------------------------------------------------------------------ working
   private work(sim: Sim, p: SimPlayer, tod: ReturnType<typeof timeOfDay>) {
     const j = this.job, m = p.move, f = YARD.forts[this.slot], fr = fortFrame(f), done = (wait = 0) => { this.drop(); this.job = { k: "wait", until: sim.tick + wait }; };
-    const counter = (pad: { x: number; z: number; r: number } | undefined, then: () => void) => { if (!pad) return done(); if (this.go(sim, p, pad.x, pad.z, pad.r * 0.55)) { then(); done(18 + this.rng() * 30 | 0); } };
+    const counter = (pad: { x: number; z: number; r: number } | undefined, then: () => void, home = false) => { if (home) { const [x, z] = fr.at(1.5, 5.5); pad = { x, z, r: 1.5 }; } if (!pad) return done(); if (this.go(sim, p, pad.x, pad.z, pad.r * 0.55)) { then(); done(18 + this.rng() * 30 | 0); } };
     switch (j.k) {
       case "wait": return;
-      case "home": { if (!p.pockets.length && !p.held) return done(10); const [x, z] = fr.at(1.3 * (this.slot % 2 ? 1 : -1), 5.4); if (this.go(sim, p, x, z, 0.6)) { this.face = fr.yaw; const best = [...p.bank].filter((r) => !r.safe).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash)[0]; if (best && sim.tick % 30 === 0 && p.bank.filter((r) => r.safe).length < SAFE[sim.fortLv[this.slot]]) this.act(sim, "safe", { item: best.id }); } return; }
-      case "sell": return counter(YARD.sellPad, () => { const need = sim.fortLv[this.slot] < WEALTH.level ? partsShort(sim.fortLv[this.slot], p.mats) : {}, keep = new Set(Object.keys(need).length ? this.toScrap(p, need) : []), ids = p.bank.filter((r) => !keep.has(r.id)).map((r) => r.id).slice(0, 64); if (ids.length) this.act(sim, "sell", { ids, confirm: true }); });
+      case "home": { if (!p.pockets.length && !p.held) return done(2); const [x, z] = fr.at(1.3 * (this.slot % 2 ? 1 : -1), 5.4); if (this.go(sim, p, x, z, 0.6)) { this.face = fr.yaw; this.stow(sim, p); } return; }
+      case "stow": { if (sim.tick > j.until || !sim.home(p)) return done(); if (!this.stowable(sim, p)) return done(); this.stow(sim, p); return; }
+      case "sell": return counter(YARD.sellPad, () => { const need = sim.fortLv[this.slot] < WEALTH.level ? partsShort(sim.fortLv[this.slot], p.mats) : {}, keep = new Set(Object.keys(need).length ? this.toScrap(p, need) : []), ids = p.bank.filter((r) => !keep.has(r.id)).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash).map((r) => r.id).slice(0, 64); if (ids.length) this.act(sim, "sell", { ids, confirm: true }); }, sim.fortLv[this.slot] >= PRIVATE_SALE);
       case "scrap": { const go = () => { const ids = this.toScrap(p, partsShort(sim.fortLv[this.slot], p.mats)); if (ids.length) this.act(sim, "salvage", { ids, confirm: true }); }; if (sim.home(p) || !YARD.scrapPad) { const [x, z] = fr.at(1.5, 5.5); if (this.go(sim, p, x, z, 1)) { go(); done(30); } return; } return counter(YARD.scrapPad, go); }
       case "build": return counter(YARD.buildPad ?? fr.pad, () => this.act(sim, "fortUp"));
       case "secure": return counter(YARD.buildPad ?? fr.pad, () => this.act(sim, "snare", { item: j.what }));
@@ -201,13 +258,15 @@ export class Rival {
       case "raid": return this.raiding(sim, p, j, done);
     }
   }
+  /** at home, twice a second: one thing in or out of the safe */
+  private stow(sim: Sim, p: SimPlayer) { if (sim.tick % 24 !== 0) return; const s = this.stowable(sim, p); if (s) this.act(sim, s.into ? "safe" : "unsafe", { item: s.id }); }
   private shopping(sim: Sim, p: SimPlayer, j: Extract<Job, { k: "shop" }>, done: (w?: number) => void) {
     const m = p.move, S = SKILL[this.skill]; if (sim.tick > j.until || p.heat >= 2) return done();
     const it = j.item ? sim.item(j.item) : undefined;
     if (it && it.owner === this.slot) { j.item = 0; j.ready = sim.tick + S.look * (0.5 + this.rng()) * 60 | 0; return; }
     if (it && (it.state !== ItemState.World || !it.rest)) j.item = 0;
     if (!j.item) {
-      if (sim.tick < j.ready) return; const full = p.pockets.length >= sim.pocketsOf(p), lv = sim.fortLv[this.slot];
+      if (sim.tick < j.ready) return; if (j.shop < 0 || this.onMe(sim, p) >= this.person.enough) return done(); const full = p.pockets.length >= sim.pocketsOf(p), lv = sim.fortLv[this.slot];
       let best: SimItem | null = null, bs = 0; for (const i of this.stockOf(sim, p, j.shop)) { const heavy = !autoPocket(i.kind); if (heavy !== full || (heavy && LOOT[i.kind].cash < 110)) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()); if (s > bs) { bs = s; best = i; } }
       if (!best || p.held) return done(); const spot = this.standBy(sim, best.x, best.y, best.z, best.kind, (x, z) => Math.hypot(x - best!.x, z - best!.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(best.id, sim.tick + 7200); return; }
       j.item = best.id; j.spot = spot; j.asked = 0; return;

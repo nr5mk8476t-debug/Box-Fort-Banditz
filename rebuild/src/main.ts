@@ -852,20 +852,20 @@ function onEvent(e: SimEvent) {
     if(LOOT[e.kind].rarity===4){
       sfx.lootChime(4);
       if (e.by === me) pop("LEGENDARY!", "#ffd438");
-      toast((e.by===me?"GET HOME! ":who(e.by)+" grabbed ")+n+" · "+money(LOOT[e.kind].cash),"#ffd438","star");
+      toast((e.by===me?"Get it home: ":who(e.by)+" grabbed ")+n+" · "+money(LOOT[e.kind].cash),"#ffd438","star");
     } else if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (autoPocket(e.kind)) sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
-  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); const v = haul(e.kinds).value; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); toast(`LOOT BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " items"} worth ${money(v)}`, "#5fc35f", "fort"); }
+  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); const v = haul(e.kinds).value; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); toast(`Banked ${e.kinds.length === 1 ? the(LOOT[e.kinds[0]].name) : e.kinds.length + " things"}, worth ${money(v)}.`, "#5fc35f", "fort"); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
-    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); toast(`Round ${e.round} of ${CLOCK.rounds}: the shops have restocked. Bank it at your fort before the night ends.`, "#ffcf3a"); }
+    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
     else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
-      const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT RAID", "#9fb4ff"); toast("Rival forts are open. Protect your valuables.", "#9fb4ff", "lock");
-      if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Final night. Banked loot counts towards your net worth." : "Penny has closed until the bell. Banked loot can be stolen.", "#9fb4ff", "moon");
+      const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT RAID", "#9fb4ff"); if (!newsroom) toast("Rival forts are open. Protect your valuables.", "#9fb4ff", "lock");
+      if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until the bell. Loot on your shelves can be stolen.", "#9fb4ff", "moon");
       if (box.open && box.mode === "sell" && !cousin(session!)) toast("Penny shut the till. Nothing was sold.", "#ff5a3c", "warn");
     }
-    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and LOST ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); toast(SQUARE ? "PREPARE: sell to PENNY, scrap at STEVE's, buy from BARRY, build with DAVE. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
+    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and lost ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); if (e.round === 1 || !newsroom) toast(SQUARE ? "Sell to Penny, scrap with Steve, buy from Barry, build with Dave. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
   }
   // (RB32) NIGHT RAIDS. Its owner hears at once, wherever they are; everybody near the fort hears its alarm.
   else if (e.t === "lift") {
@@ -891,13 +891,13 @@ function onEvent(e: SimEvent) {
     else if (e.from === me) { sfx.whistle(0.8); pop("ROBBED!", "#ff5a3c"); toast(`${who(e.by)} has your ${what}. Knock it out of their hands and bring it back.`, "#ff5a3c", "warn"); }
   }
   else if (e.t === "hot") { const what = nice(LOOT[e.kind].name), mine = e.by === me;
-    if (e.how === "up") { hotAt = clockNow(); sfx.tnn(true); pop("WANTED!", "#ffd438"); toast(`${what} is in ${nice(PLACED[e.shop]?.plan.name ?? "a shop")}. $${HOT.bounty} for getting it home.`, "#ffd438", "star"); }
-    else if (e.how === "taken") { hotAt = clockNow(); if (mine) { sfx.tnn(true); toast(`You have ${what.replace(/^The /, "the ")}. Everyone has been told.`, "#ff4545", "star"); } else toast(`${who(e.by)} has ${what.replace(/^The /, "the ")}. Last seen near ${spotName(e.x, e.z)}.`, "#ffd438", "star"); }
-    else if (e.how === "dropped") { hotAt = clockNow(); toast(`${what} has been dropped near ${spotName(e.x, e.z)}.`, "#ffd438", "star"); }
-    else if (e.how === "home") { if (mine) { sfx.cash(); pop(`+$${HOT.bounty}`, "#5fc35f"); toast(`${what} is in your stash. $${HOT.bounty} reward.`, "#5fc35f", "star"); } else toast(`${who(e.by)} banked ${what.replace(/^The /, "the ")}. Check their fort tonight.`, "#ffcf3a", "star"); } }
+    if (e.how === "up") { hotAt = clockNow(); sfx.tnn(true); pop("WANTED!", "#ffd438"); if (!newsroom) toast(`${what} is in ${nice(PLACED[e.shop]?.plan.name ?? "a shop")}. $${HOT.bounty} for getting it home.`, "#ffd438", "star"); }
+    else if (e.how === "taken") { hotAt = clockNow(); if (mine) { sfx.tnn(true); toast(`You have ${what.replace(/^The /, "the ")}. Everyone has been told.`, "#ff4545", "star"); } else if (!newsroom) toast(`${who(e.by)} has ${what.replace(/^The /, "the ")}. Last seen near ${spotName(e.x, e.z)}.`, "#ffd438", "star"); }
+    else if (e.how === "dropped") { hotAt = clockNow(); if (!newsroom) toast(`${what} has been dropped near ${spotName(e.x, e.z)}.`, "#ffd438", "star"); }
+    else if (e.how === "home") { if (mine) { sfx.cash(); pop(`+$${HOT.bounty}`, "#5fc35f"); toast(`${what} is in your stash. $${HOT.bounty} reward.`, "#5fc35f", "star"); } else if (!newsroom) toast(`${who(e.by)} banked ${what.replace(/^The /, "the ")}. Check their fort tonight.`, "#ffcf3a", "star"); } }
   else if (e.t === "over") { box.hide(); openShop(false); closeLock(); endCharge(false); if (e.how === "rich") startParty(e.winner, e.levels[e.winner] ?? 5, e.scores.find((x) => x.slot === e.winner)?.name ?? "SOMEBODY"); else { sfx.bigShot(); pop(e.winner === me ? "YOU WIN!" : e.winner < 0 ? "A DRAW!" : "TIME'S UP!", e.winner === me ? "#ffcf3a" : "#fff7dc"); resultsAt = clockNow() + 2200; } }
   else if (e.t === "rich") { if (e.slot === me) { const share = [0, 25, 50, 75, 90, 100][e.mark]; sfx.lootChime(Math.min(4, e.mark)); if (e.mark === 5 && e.level < WEALTH.level) toast(`You have the money. Now build a level ${WEALTH.level} fort without spending it.`, "#ffd438", "moneybag"); else if (e.mark < 5) toast(`${share}% of the way to FILTHY RICH.`, "#ffd438", "moneybag"); } }
-  else if (e.t === "deadheat") { sfx.lootChime(4); pop("DEAD HEAT!", "#ffcf3a"); toast(e.tied.includes(me) ? "Two of you got rich in the same instant. Whoever gets a dollar ahead first WINS." : `${e.tied.map(who).join(" and ")} got rich in the same instant. First to get a dollar ahead wins.`, "#ffcf3a", "crown"); }
+  else if (e.t === "deadheat") { sfx.lootChime(4); pop("DEAD HEAT!", "#ffcf3a"); toast(e.tied.includes(me) ? "Two of you got rich in the same instant. Whoever gets a dollar ahead first wins." : `${e.tied.map(who).join(" and ")} got rich in the same instant. First to get a dollar ahead wins.`, "#ffcf3a", "crown"); }
   else if (e.t === "sudden") {
     sfx.raidAlarm(); pop("SUDDEN DEATH!", "#ffcf3a");
     toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
@@ -916,7 +916,7 @@ function onEvent(e: SimEvent) {
     hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); }, "threat");
     if (e.p === me) {
       pop(e.how === "chase" ? "OI!" : e.how === "call" ? "SPOTTED!" : "ALARM!", "#ff5a3c");
-      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "call" ? "They saw that and called it in. HEAT +1." : "The alarm's gone off and the guard is coming. HEAT +2.", "#ff5a3c");
+      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "The alarm's gone off and the guard is coming. The police want you a lot more.", "#ff5a3c");
     } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "nab") {
     hear(whereP(e.p), () => sfx.bonk());
@@ -944,7 +944,7 @@ function onEvent(e: SimEvent) {
     else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
     else if (e.how === "aim") { hear(c, () => sfx.slapWindup(), "threat"); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
     else if (e.how === "clang") { hear(c, () => sfx.bonk()); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
-    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. You are VERY wanted.", "#ff5a3c"); } }
+    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { feel.punchLanded(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
   } else if (e.t === "zap") {
     const c = session!.cops.get(e.cop), at = whereP(e.p);
     hear(c, () => sfx.zap(), "threat");
@@ -1053,7 +1053,7 @@ function onEvent(e: SimEvent) {
     if (e.p === me) {
       sfx.whistle(0.6);
       pop(e.by === "cop" ? "OI!" : "SOMEBODY SAW THAT!", "#3f8fff");
-      toast(e.why === "fork" ? (e.by === "cop" ? "A cop saw you take the forklift. WANTED." : e.by === "staff" ? "The staff saw you take the forklift and called the police. WANTED." : "Somebody saw you take the forklift and called the police. WANTED.") : e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit them. WANTED." : e.by === "staff" ? "The staff saw you hit one of their own and called the police. WANTED." : "Somebody saw you hit them and called the police. WANTED.") : "A cop saw you rob them. WANTED.", "#1f6fb5");
+      toast(e.why === "fork" ? (e.by === "cop" ? "A cop saw you take the forklift." : e.by === "staff" ? "The staff saw you take the forklift and called the police." : "Somebody saw you take the forklift and called the police.") : e.why === "hit" ? (e.by === "cop" ? "A cop saw you hit them." : e.by === "staff" ? "The staff saw you hit one of their own and called the police." : "Somebody saw you hit them and called the police.") : "A cop saw you rob them. WANTED.", "#1f6fb5");
     }
   }
   else if (e.t === "npc") {
@@ -1177,8 +1177,8 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const left = scavengeLeft(tod);
   if (tod.phase !== "day" && tod.phase !== "night") warned = 99;
   // (RB33.1) twenty seconds before dusk, once: last chance at PENNY's
-  if (RAID.pennyShuts && MAP === "city" && tod.phase === "day" && CLOCK.day > 40 && tod.left <= 20 && tod.left > 0 && dusk !== tod.day && !s.over) { dusk = tod.day; if (left > 0) { sfx.shopBell(); toast("PENNY IS CLOSING SOON. Last chance to sell before nightfall.", "#ffcf3a", "sell"); newsroom?.report({ when: "day", head: "PENNY IS CLOSING SOON", sub: "Last chance to sell before nightfall", says: "She says it's not personal. It's her knees.", icon: "clock" }, 2, clockNow() / 1000); } }
-  else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. Whatever you are still carrying at the bell is LOST.`, "#ff5a3c"); } }
+  if (RAID.pennyShuts && MAP === "city" && tod.phase === "day" && CLOCK.day > 40 && tod.left <= 20 && tod.left > 0 && dusk !== tod.day && !s.over) { dusk = tod.day; if (left > 0) { sfx.shopBell(); toast(cousin(s) ? "Penny is closing soon. Her cousin at your fort stays open." : "Penny is closing soon. Sell now, or guard it tonight.", "#ffcf3a", "sell"); newsroom?.report({ tower: true, when: "day", head: "PENNY IS CLOSING SOON", sub: "Last chance to sell before nightfall", says: "She says it's not personal. It's her knees.", icon: "clock" }, 2, clockNow() / 1000); } }
+  else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. What you're still carrying at the bell is lost.`, "#ff5a3c"); } }
   // the banking bar
   const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && atHome(s) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
   // (RB32) lifting something off a rival's shelf: the same bar, the other way round
@@ -1290,7 +1290,7 @@ function wishList(s: ClientSession, on: readonly number[]): Wish | null {
   const lv = s.forts[s.slot] ?? 1, busy = building(s.slot);
   if (trackLevel && lv > trackLevel) track = afterBuild(track, lv); trackLevel = lv;
   const list = track.fort ? needsOf(lv, s.inv.cash, s.inv.mats, s.inv.bank.map((r) => r.kind), on) : [], ready = !busy && readyFor(list);
-  if (ready && !wasReady) toast(`UPGRADE READY: ${FORT_NAMES[lv + 1]}. Go and see Dodgy Dave.`, "#ffcf3a", "build"); wasReady = ready;
+  if (ready && !wasReady) toast(`You can build ${FORT_NAMES[lv + 1]}. Go and see Dodgy Dave.`, "#ffcf3a", "build"); wasReady = ready;
   if (list.length && !busy) return { icon: "fort", title: FORT_NAMES[lv + 1], rows: wishRows(list), folded: track.folded, ready };
   if (!track.goal || !CLOCK.rounds) return null;
   return { icon: "moneybag", title: "FILTHY RICH", folded: track.folded, ready: false, rows: [{ icon: "fort", name: "Fort level", have: `${lv} / ${WEALTH.level}`, done: lv >= WEALTH.level }, { icon: "cash", name: "Cash", have: `${money(s.inv.cash)} / ${money(WEALTH.cash)}`, done: s.inv.cash >= WEALTH.cash }] };
@@ -1497,7 +1497,7 @@ const merchants = SQUARE ? new Merchants({
   sound: (id, name) => { const m = merchant(id); hear({ x: m.n[0] * 6, z: m.n[1] * 6 }, () => { if (name === "coin") sfx.cash(); else if (name === "zap") sfx.zap(0.35); else if (name === "clang") sfx.impact("metal", 5, 0.7); else if (name === "hammer") sfx.impact("wood", 6, 0.8); else if (name === "ow") { sfx.bonk(); sfx.scream(0.5, 0.7); } else if (name === "saw") sfx.riff("saw", 0.35); else if (name === "thump") { sfx.tumble(); sfx.impact("heavy", 6, 0.7); } else if (name === "creak") sfx.riff("whine", 0.12); else if (name === "puff") sfx.impact("cardboard", 7, 0.8); else if (name === "crunch") sfx.smash("pallet", 0.7); else if (name === "squeak") sfx.squeak(); }, "ambient"); },
 }) : null;
 /** TNN's newsroom: what goes on the tower's screens, and on the small banner everybody gets */
-const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); const el = $("tnn"); el.classList.toggle("hidden", !s || !session || session.status !== "live"); if (s) { $("tnn-head").textContent = s.head; $("tnn-says").textContent = `Brock B. Boxman: "${s.says}"`; el.classList.toggle("big", !!s.big); sfx.tnn(!!s.big); if (session) hear({ x: 0, z: 0 }, () => sfx.npcVoice(0.62, 0.8), "ambient"); } }) : null;
+const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); const el = $("tnn"); el.classList.toggle("hidden", !s || !!s.tower || !session || session.status !== "live"); if (s) { $("tnn-head").textContent = s.head; $("tnn-says").textContent = `Brock B. Boxman: "${s.says}"`; el.classList.toggle("big", !!s.big); if (!s.tower) sfx.tnn(!!s.big); if (session) hear({ x: 0, z: 0 }, () => sfx.npcVoice(0.62, 0.8), "ambient"); } }) : null;
 const named = (slot: number) => (session?.roster.find((r) => r.slot === slot)?.name ?? "Someone").toUpperCase().slice(0, 14);
 let leader = -1, leadAt = 0, chimed = "";
 /** (Blake) WHAT happened, and to whom; never where they are, nor exactly what they have */
@@ -1505,14 +1505,14 @@ function reportNews(e: SimEvent) {
   const n = newsroom; if (!n) return; const now = clockNow() / 1000, pick = (l: string[]) => l[((session?.latest?.tick ?? 0) >> 4) % l.length];
   if (e.t === "fortup" && e.level > 1) n.report({ head: `${named(e.slot)} BUILDS ${FORT_NAMES[e.level]}`, sub: e.level >= 5 ? "Neighbours describe it as 'a lot'" : "Council confirms it is technically a building", says: pick(["I'm told it has walls. Several.", "Structural engineers have declined to comment, or go inside.", "And they say cardboard is dead."]), icon: "fort", tag: "PROPERTY NEWS" }, e.level >= 5 ? 2 : 1, now);
   else if (e.t === "hot") { const what = LOOT[e.kind].name;
-    if (e.how === "up") n.report({ head: `WANTED: ${what}`, sub: `Last seen in ${PLACED[e.shop]?.plan.name ?? "a shop"}`, says: HOTS.find((h) => h.name === what)?.says ?? "It is wanted.", icon: "loot", tag: "HAVE YOU SEEN THIS?" }, 2, now);
-    else if (e.how === "taken" && e.by >= 0) n.report({ head: `${named(e.by)} HAS IT!`, sub: `${what}. Last seen near ${spotName(e.x, e.z)}`, says: pick(["They are running like somebody carrying something very heavy.", "Do not approach. Unless you want it.", "I can see it from here! No. That was a bin."]), icon: "loot" }, 2, now);
+    if (e.how === "up") n.report({ head: `WANTED: ${what}`, sub: `It's in ${nice(PLACED[e.shop]?.plan.name ?? "a shop")}. $${HOT.bounty} for getting it home`, says: HOTS.find((h) => h.name === what)?.says ?? "It is wanted.", icon: "loot", tag: "HAVE YOU SEEN THIS?" }, 2, now);
+    else if (e.how === "taken" && e.by >= 0) n.report({ head: `${named(e.by)} HAS IT`, sub: `${nice(what)}. Last seen near ${spotName(e.x, e.z)}`, says: pick(["They are running like somebody carrying something very heavy.", "Do not approach. Unless you want it.", "I can see it from here! No. That was a bin."]), icon: "loot" }, 2, now);
     else if (e.how === "dropped") n.report({ head: `${what} DROPPED`, sub: `Last seen near ${spotName(e.x, e.z)}`, says: pick(["It is lying in the street, like the rest of us.", "Finders keepers, according to our legal team."]), icon: "loot" }, 1, now);
-    else if (e.how === "home") n.report({ head: `${named(e.by)} GOT IT HOME`, sub: `${what} was banked at their fort`, says: "Well. That's that. Unless somebody robs them.", icon: "crown" }, 2, now);
+    else if (e.how === "home") n.report({ head: `${named(e.by)} GOT IT HOME`, sub: `${nice(what)}. Check their fort tonight`, says: "Well. That's that. Unless somebody robs them.", icon: "crown" }, 2, now);
     else if (e.how === "gone") n.report({ head: `${what} IS GONE`, sub: "Nobody got it home", says: "Police say it was 'just there a second ago'.", icon: "clock" }, 1, now); }
   else if (e.t === "grab" && LOOT[e.kind].shop === "hot") { /* (that is the wanted thing: its own news) */ }
   else if (e.t === "grab" && LOOT[e.kind].rarity === 4) n.report({ head: `${named(e.by)} HAS SOMETHING LEGENDARY`, sub: `Witnesses describe ${LOOT[e.kind].name.replace(/ \(.*/, "").toLowerCase()}`, says: pick(["If you see it, do not approach. Actually, do. Good luck.", "Experts value it at 'ooh'.", "It is not nailed down. Repeat: not nailed down."]), icon: "loot" }, 2, now);
-  else if (e.t === "raid") n.report({ head: `BREAK-IN AT ${named(e.from)}'S`, sub: `${lootName(e.kind)} last seen under somebody's arm`, says: pick(["The owner is said to be furious. The owner is also a thief.", "Police say it was already stolen, so it doesn't count."]), icon: "loot" }, 1, now);
+  else if (e.t === "raid") n.report({ tower: e.from === session?.slot || e.by === session?.slot, head: `BREAK-IN AT ${named(e.from)}'S`, sub: `${lootName(e.kind)} last seen under somebody's arm`, says: pick(["The owner is said to be furious. The owner is also a thief.", "Police say it was already stolen, so it doesn't count."]), icon: "loot" }, 1, now);
   else if (e.t === "bust") n.report({ head: `${named(e.p)} NICKED BY POLICE`, sub: "Officers celebrate with a sit down", says: pick(["Justice has been served. It was lukewarm.", "The suspect asked for a lawyer. He was given a leaflet."]), icon: "cops", tag: "CRIME, PROBABLY" }, 1, now);
   else if (e.t === "free" && e.how === "picked") n.report({ head: `JAILBREAK! ${named(e.p)} IS OUT`, sub: "Police blame 'a really good lock-picker, or the lock'", says: "The cell door was found open, and the guard was found asleep.", icon: "cops" }, 2, now);
   else if (e.t === "fork" && e.how === "stolen") n.report({ head: `${named(e.by)} STEALS A FORKLIFT`, sub: "Kev from RIVET HARDWARE 'gutted'", says: "Drivers are advised to look both ways. And up.", icon: "fork" }, 2, now);
