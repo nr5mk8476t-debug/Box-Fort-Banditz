@@ -2292,6 +2292,7 @@ if (TEST || SHOT) {
     stashGive: (slot: number, what: string[] | number) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const real = LOOT.filter((k) => k.cash > 0 && k.shop !== "dirty_tricks"), kindIds = typeof what === "number" ? Array.from({ length: what }, (_, i) => real[(i * 7 + slot * 3) % real.length].id) : what; for (const id of kindIds) { const kind = LOOT.findIndex((k) => k.id === id); if (kind >= 0) p.bank.push({ id: 800000 + p.bank.length + slot * 10000, kind, serial: 0 }); } p.invRev++; sim.stashRev++; return p.bank.length; },
     /** (RB32) what stands on a fort's shelves as this machine has it, and what E would act on */
     /** the host's books (nothing in two places, nothing paid twice) */ check: () => host?.sim.check() ?? [],
+    /** (RB35.1) that bandit puts a hand on something on this fort's shelf, by the rules (for pictures of a break-in) */ robAs: (by: number, from: number, n = 0) => { const s = shelves[from]?.lay.shown[n], p = host?.sim.players.get(by); if (!s || !p) return false; host!.sim.action(by, { seq: p.actSeq + 1, k: "lift", ids: [from, n, s.kind] }); return !!p.lift; },
     shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     sfx, surfaceAt, addTestClip, fileState, useRecorded, fromFile,

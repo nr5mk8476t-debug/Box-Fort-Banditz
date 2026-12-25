@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB35.1: REFINEMENT, POLISH AND STABILITY (2026-12-25; branch `claude/rb35-1-refine`, on top of RB35, not `main`)
+- **The wanted thing is where they say it is.** New hands, dropped, nicked or in a trolley: whose it is and roughly where, at once. Both maps mark it. It comes at a different moment each round and every shop has its turn.
+- **What matters most comes first on the card.** A sale that wins the match beats everything; what you asked for is never pushed out by the news.
+- **Rivals have money sense:** they win when they can, count their fort's bonus, lock up the good things, look before crossing. Four different characters.
+- **Whose fort is dealt out**, and moves round for a rematch. In 500 test matches the host's old corner won one in seven.
+- **Arms with weight:** they trail as you turn, swing on as you stop, dip as you land. A punch that lands stops dead; a miss goes on past. Heavy things are a struggle.
+- **Everything you can hold is held by its real shape** (158 things looked at).
+- **No more hitch when somebody upgrades a fort** (35 ms for everybody, every time).
+- Fixed: the screen going black when somebody walks through you; a backpack and shoes drawn on top of each other in My Stuff; one event announced three times.
+- **A map with districts you can tell apart**, merchants as pictures. The HUD shows stamina and materials only when they matter.
+- No prices changed. 600 whole matches: about 26 minutes in the middle; a good player wins in round 4 or 5.
+- Tests: `test/weather.test.ts` (four players, up to 150 ms, lost packets), `rb-seats-net.mjs`, `rb-cpu.mjs`, `rb-held-all.mjs`, `rb-pictures.mjs`, `rb-map-shot.mjs`.
+- `docs/rebuild/RB35.1-refinement.md`, `docs/rebuild/city-growth-plan.md`; pictures and films `screenshots/rb35_1/`.
+
 ## RB34 and RB35: RIVALS, AND THE WANTED THING (2026-12-25; branch `claude/rb34-arms-and-room`, on top of RB33.1, not `main`)
 - **WANTED:** one prize a round. The news says what and where; it takes both arms; everybody hears who has it. $100 for getting it home, and $250 when sold.
 - **Solo is a proper match:** three rival bandits rob, bank, build, raid, guard and hold grudges by the player's own rules. Settings: sharp, usual, easy or nobody.

@@ -29,6 +29,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB33.1** | Fort Wars refinement, arms, held things, folder and map (`RB33.1-refinement.md`) | done on its own branch; wants a match with friends |
 | **RB34** | Arms, memory halved, rival bandits for solo, traps moved (`RB34-35-rivals-and-wanted.md`) | done on its own branch; wants Blake's play |
 | **RB26.1 = RB35** | The citywide WANTED item | done, same branch as RB34 |
+| **RB35.1** | Refinement: arms, rivals, the wanted thing, the map, the hitch on upgrades (`RB35.1-refinement.md`) | done on its own branch; **next: a playtest with friends, then a low-end shop in the north-west** |
 | RB26.2 | Random events (one or two a round) | then |
 | RB26.3 | Aura and bought challenges | then |
 | **RB27.0** | Central Square, a walkable grey-box (its own branch; `RB27-central-square.md`) | waiting on Blake's walk |

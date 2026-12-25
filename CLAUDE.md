@@ -599,6 +599,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Memory: `node tests/rb-heap.mjs` says who holds what. Anything copied into a batch must be let go of; `Geo.clear()` scratch that a closure would keep.
   - `DRAW=0` on `rb-e2e`, `rb-folder-net`, `rb-raid-net`, `rb-raid3-net`, `rb-rich-net`: run them so on a machine that draws in software.
 
+- **RB35.1 (done, on `claude/rb35-1-refine`, on top of RB35; NOT merged): REFINEMENT.** Read `docs/rebuild/RB35.1-refinement.md`, and `docs/rebuild/city-growth-plan.md` before adding any place.
+  - What the card says goes by ONE written order (`nextStep` in `ui/guide.ts`). A new kind of step gets a place in that order and a line in `test/guide.test.ts`. Never promise an outcome that isn't certain.
+  - One event is told ONCE. If the news banner says it, there is no note as well; `Story.fact` = the banner shows the line you need, `tower` = the tower's screens only.
+  - The host decides who has the wanted thing and where it was seen (`hotStep`, `hotLook`); places in words are `sim/places.ts`.
+  - `HostSession` `order` = who gets which fort (dealt out for people, not in tests). Never assume the host is slot 0. The north-west fort has no shop near it: the next low-end shop goes there.
+  - Rivals use the players' own sums (`payout`). `PEOPLE` in `rival.ts` is their character.
+  - Arms: `Weight` (springs) and `SWAY` in `hands.ts`. A thing's size and grip come from its real points (`holdOf`). After a change: `test/arms.test.ts`, `rb-held-all.mjs`.
+  - Anything built mid-match is built in slices (`planFort`, `looseSteps`, `inkSteps`). After a change that builds things: `node tests/rb-cpu.mjs <out.json> 14400` must show no frame over 16.7 ms that comes back at the same place every run.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

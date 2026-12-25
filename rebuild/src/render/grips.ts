@@ -12,7 +12,7 @@ export type Grip = "palm" | "tool" | "long" | "both" | "drag";
 interface Own { grip?: Grip; /** turn it (degrees): about its own upright, toward you, and in the plane of the screen */ yaw?: number; pitch?: number; roll?: number; /** how big it looks: 1 = the usual for its grip */ size?: number;
   /** where the fist goes, as shares of its box from the middle (-0.5 to 0.5: across, up, along) */ at?: [number, number, number]; /** a long thing whose head is at the other end */ flip?: boolean }
 const OWN: Record<string, Own> = {
-  power_drill: { grip: "tool", at: [0, -0.29, -0.2], size: 1.14 }, impact_driver: { grip: "tool", at: [0, -0.2, -0.22] }, nail_gun: { grip: "tool", at: [0, -0.15, -0.2] }, heat_gun: { grip: "tool", at: [0, -0.2, -0.2] },
+  power_drill: { grip: "tool", at: [0, -0.29, -0.2], size: 1.22 }, ukulele: { size: 1.14 }, silver_spanner: { size: 1.1 }, impact_driver: { grip: "tool", at: [0, -0.2, -0.22] }, nail_gun: { grip: "tool", at: [0, -0.15, -0.2] }, heat_gun: { grip: "tool", at: [0, -0.2, -0.2] },
   paint_sprayer: { grip: "tool", at: [0, 0.1, -0.2] }, megaphone: { grip: "tool", at: [0, -0.3, -0.05] }, leaf_blower: { grip: "palm", yaw: -108, pitch: 14, size: 1.35 }, rubber_chicken: { flip: true }, guitar: { yaw: -8, pitch: 8, roll: 76, size: 1.15 }, bass_guitar: { yaw: -8, pitch: 8, roll: 76, size: 1.15 }, cello: { yaw: -8, pitch: 8, roll: 76, size: 1.15 }, saxophone: { size: 1.05 }, stealth_tuba: { size: 1.12 }, hand_saw: { size: 1.1 }, trick_peel: { size: 0.9 }, trick_horn: { size: 1.1 },
 };
 /** a thing ready to be held: its turn and size, how far it reaches each way on the screen, and where the gloves go (all in the arms' own space, measured from its middle) */
