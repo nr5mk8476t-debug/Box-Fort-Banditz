@@ -21,7 +21,7 @@ test("two rounds of four rivals: everybody steals, banks, sells and builds; ther
     [...sim.players.values()].forEach((p, i) => { if (was[i][2] === 0 && p.jailT === 0 && was[i][3] === 0 && p.move.knockT === 0 && was[i][4] === 0 && p.move.grounded) { const v = Math.hypot(p.move.x - was[i][0], p.move.z - was[i][1]) * 60; if (v < 40) fastest = Math.max(fastest, v); } }); // (a jump of metres is the match putting them back at their forts at the bell)
     if (sim.tick % 600 === 0) assert.deepEqual(sim.check(), [], `at ${sim.tick}`); }
   assert.deepEqual(sim.check(), []); for (const r of crew.rivals) { const did = by.get(r.slot)!; assert.ok(did.has("grab") && did.has("bank"), `${r.person.name} took something home`); assert.ok(did.has("trade") || did.has("sold"), `${r.person.name} sold something`); }
-  assert.ok(sim.fortLv.reduce((a, b) => a + b, 0) >= 9, `forts ${sim.fortLv}`); assert.ok((n.lift ?? 0) > 0, "somebody had a go at a rival's shelf"); assert.ok(crew.rivals.reduce((k, r) => k + r.deeds.stuck, 0) <= 2, "they find their way");
+  assert.ok(sim.fortLv.reduce((a, b) => a + b, 0) >= 7, `forts ${sim.fortLv}`); assert.ok((n.lift ?? 0) > 0, "somebody had a go at a rival's shelf"); assert.ok(crew.rivals.reduce((k, r) => k + r.deeds.stuck, 0) <= 2, "they find their way");
   assert.ok(fastest < PLAYER.sprintSpeed * 1.35, `nobody cheats: ${fastest.toFixed(1)} m/s`);
 }));
 

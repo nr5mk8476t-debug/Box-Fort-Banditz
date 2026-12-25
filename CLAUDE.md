@@ -590,6 +590,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `rb-e2e.mjs` runs on the YARD by name (`map=yard&square=0`): index.html gives any link without a map the city. `SIZE=240x135` on a machine that draws in software.
   - After a change: `rb-windup.mjs`, `rb-raid3-net.mjs` (needs the server), `test/raid.test.ts`, `test/arms.test.ts`. Raid numbers: `tools/economy-lab.ts raids`. Films: `rb-polish-clip.mjs`.
 
+- **RB34 and RB35 (done, on `claude/rb34-arms-and-room`, on top of RB33.1; NOT merged): RIVALS, AND THE WANTED THING.** Read `docs/rebuild/RB34-35-rivals-and-wanted.md`.
+  - `sim/rival.ts` = computer bandits for solo (`HostSession.rivals`, `Crew`; link `?rivals=0..3&skill=1..3`; setting `rivals`). A rival only ever sends inputs and actions: never give one anything a player hasn't got. A new thing to do in a match = teach them it.
+  - **Balance questions: play matches, don't argue.** `bash`-parallel `BFB_MAP=city BFB_SQUARE=1 npx tsx tools/rival-lab.ts <matches> <seed> usual [secs=4 traps=0 raid=0 hot=0 ...]` (about 11 s a match).
+  - Traps: `TAPE` and `GLOVE` in `snares.ts` are placed from a map of the ways in. If a fort's walls or shelves move, `test/snares.test.ts` says which trap is no longer on the way.
+  - `sim/hot.ts` = the wanted thing (`HOT`, `HOTS`); `Sim.hotStep`; a `hot` message; event `hot`. Its kinds have shop `hot` and are in no shop's stock.
+  - The arms: `RUN` in `hands.ts`; the fist is locked to the forearm in a sprint (Blake: less wrist, more arm). `node tests/rb-run-frames.mjs <png> [run|walk]`.
+  - Memory: `node tests/rb-heap.mjs` says who holds what. Anything copied into a batch must be let go of; `Geo.clear()` scratch that a closure would keep.
+  - `DRAW=0` on `rb-e2e`, `rb-folder-net`, `rb-raid-net`, `rb-raid3-net`, `rb-rich-net`: run them so on a machine that draws in software.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

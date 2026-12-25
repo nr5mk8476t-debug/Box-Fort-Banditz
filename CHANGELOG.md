@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB34 and RB35: RIVALS, AND THE WANTED THING (2026-12-25; branch `claude/rb34-arms-and-room`, on top of RB33.1, not `main`)
+- **WANTED:** one prize a round. The news says what and where; it takes both arms; everybody hears who has it. $100 for getting it home, and $250 when sold.
+- **Solo is a proper match:** three rival bandits rob, bank, build, raid, guard and hold grudges by the player's own rules. Settings: sharp, usual, easy or nobody.
+- **Blake's notes:** the fist you wind up is the fist that flies; in a sprint the fist stays firm and the arm does the work.
+- **Memory:** the game holds 117 MB in the square; it held 240. Peak in the stress tour 235 MB, was 363.
+- **The traps stand where thieves walk.** The boxing glove had been on the way to almost nothing.
+- Ten models for the police station's things. The drill shows more of itself.
+- Tests: `DRAW=0` runs the browser tests without drawing: the lagged match test passes 65 of 65.
+- `docs/rebuild/RB34-35-rivals-and-wanted.md`; pictures and films `screenshots/rb35/`.
+
 ## RB33.1: HOLD IT PROPERLY (2026-12-25; branch `claude/rb33-1-polish`, on top of RB33, not `main`)
 - **You can see what you're holding.** Each kind of thing has its own grip, and stays in view through the whole wind-up. The bowling ball is all there. **Right click cancels a throw** (you couldn't change your mind before).
 - **Arms:** low and relaxed at rest; they swing in step with your feet (they had been going half as fast again); one, then the other. Hands and elbows no longer come through things.

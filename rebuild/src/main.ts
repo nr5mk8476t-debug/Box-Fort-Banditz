@@ -2329,6 +2329,8 @@ if (TEST || SHOT) {
     act: (k: "grab" | "drop" | "bank" | "sell" | "salvage" | "buy" | "push" | "hoist" | "spot" | "fortUp", item?: number) => session?.act(k, item),
     target, interact, canSalvage,
     punch: () => punchNow(),
+    /** wind a bare fist up, and let it go */
+    fist: (on: boolean) => { if (on) startFist(); else endCharge(true); },
     /** wind up for `c` (0..1) and throw: from the hands, or (empty hands) the last pocketed thing */
     throwIt: (c = 1) => { const s = session; if (!s) return false; const ok = s.throwIt(c, yaw, pitch, true); if (ok) { view.cue(s.slot, "throw"); feel.threw(c); } return ok; },
     charge: (on: boolean) => { if (on) startCharge("key"); else endCharge(true); },

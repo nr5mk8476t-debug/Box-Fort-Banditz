@@ -1,7 +1,31 @@
 {
-  "version": "RB33.1",
-  "title": "Hold It Properly",
+  "version": "RB35",
+  "title": "Wanted",
   "notes": [
+    [
+      "WANTED!",
+      "Once a round the news names a prize and the shop it's in. A gold toilet, say. Get it home for $100, and it's yours to sell. Everybody will know you have it."
+    ],
+    [
+      "Rivals when you play solo",
+      "Three computer bandits rob, build, raid and hold grudges, by your rules. Settings has easy, sharp, or nobody."
+    ],
+    [
+      "The fist you cock is the fist you throw",
+      "Wind up on the left, punch with the left."
+    ],
+    [
+      "Arms, not wrists",
+      "When you sprint, the whole arm works and the fist stays firm."
+    ],
+    [
+      "Traps where thieves walk",
+      "Dave has moved the mat, the tape and the present. They work now."
+    ],
+    [
+      "The police station's shelves",
+      "Doughnuts, a riot shield, a cold pot of coffee. They were plain boxes."
+    ],
     [
       "You can see what you're holding",
       "One glove, on the handle. It stays in view while you wind up, and flies from your hand."
@@ -65,18 +89,6 @@
     [
       "Steve does the sums",
       "He shows what scrapping gives you, and tells you when it finishes a line of your list."
-    ],
-    [
-      "A clearer screen",
-      "Hold Z for everybody's scores. Press J to roll up your list."
-    ],
-    [
-      "Making a room is reliable",
-      "The invite server naps when nobody is playing. The game now waits for it to wake up. It used to say \"Failed to fetch\"."
-    ],
-    [
-      "Six new forts",
-      "From THE SHOEBOX to THE CARDBOARD TYCOON. Better forts make Penny pay you more. Dave wants cash and a few materials."
     ]
   ]
 }
