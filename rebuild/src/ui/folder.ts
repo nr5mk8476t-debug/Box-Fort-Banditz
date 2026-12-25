@@ -25,7 +25,7 @@ export interface Sel { from: From; id: number | string }
 export interface Stand {
   cash: number; level: number; /** (RB33) home security fitted (snares.ts) */ snares?: number; building: boolean; mats: Partial<Record<string, number>>;
   pockets: readonly number[]; cap: number; /** the kind in your hands (0: nothing) */ held: number; /** what you're pushing, and what is on it */ cart: { name: string; kinds: readonly number[] } | null;
-  bank: readonly Rec[]; gear: number; sling: boolean; track: Track; rounds: number; /** (RB33.1) PENNY has gone home till the bell; loose things banking on their plot */ pennyShut?: boolean; lying?: number; /** inside their own fence: what they carry is banking */ home?: boolean;
+  bank: readonly Rec[]; gear: number; sling: boolean; track: Track; rounds: number; /** (RB33.1) PENNY has gone home till the bell; loose things banking on their plot */ pennyShut?: boolean; lying?: number; /** inside their own fence: what they carry is banking */ home?: boolean; /** (RB35.1) ... and the next of it is in, in this many seconds (0: nothing is on its way) */ banking?: number;
 }
 /** a name without its small print: "MECHANIC'S TOOL SET (247 pieces, 3 missing)" won't fit a card */
 export const short = (k: number) => nice(LOOT[k].name.replace(/\s*\(.*$/, ""));
@@ -74,6 +74,8 @@ export function sorted(m: Map<number, Rec[]>, sort: string, list: readonly Need[
   const newest = (k: number) => Math.max(...m.get(k)!.map((r) => r.id)), size: Record<string, number> = { pocket: 0, hands: 1, heave: 2, drag: 3 };
   return [...m.keys()].sort((p, q) => { const x = LOOT[p], y = LOOT[q]; return (sort === "rarity" ? y.rarity - x.rarity : sort === "need" ? wanted(q, list).length - wanted(p, list).length : sort === "type" ? size[x.carry] - size[y.carry] : sort === "new" ? newest(q) - newest(p) : 0) || y.cash - x.cash || x.name.localeCompare(y.name); });
 }
+/** (RB35.1) said again every second while you watch, without the page being made again (box.ts) */
+export const bankingText = (secs = 0): string => (secs > 0 ? `Banked in ${Math.ceil(secs)} s. Stay inside.` : `${MATCH.bank} seconds inside your fence.`);
 const value = (kinds: readonly number[]) => kinds.reduce((n, k) => n + LOOT[k].cash, 0);
 
 export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {
@@ -84,7 +86,7 @@ export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {
   const row = (k: number, f: From, says: string) => `<div class="big-one ${at(f, k) ? "focus" : ""}" style="--rare:${RARITY[LOOT[k].rarity].css}" data-do="see:${f}:${k}" data-kind="${k}" tabindex="0" role="button" aria-label="${esc(LOOT[k].name)}">${lootPic(k)}<div><small>${says}</small><b>${esc(short(k))}</b></div>${want(k) ? star() : ""}</div>`;
   const heavy = s.held || s.cart?.kinds.length ? `<section class="hv">${s.held ? row(s.held, "held", LOOT[s.held].carry === "drag" ? "Dragging" : LOOT[s.held].carry === "heave" ? "In both hands" : "In your hand") : ""}${(s.cart?.kinds ?? []).map((k) => row(k, "cart", nice(s.cart!.name))).join("")}</section>` : "";
   const gear = `<section class="eq"><h3 class="hd"><b>Wearing</b></h3><div class="worns">${worn.map((w) => `<div class="gearcard ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, equipped">${icon(w.id)}<b>${nice(w.name)}</b></div>`).join("")}${worn.length < 2 ? `<div class="gearcard none">${icon(worn.some((w) => w.slot === "carry") ? "shoes" : "backpack")}<b>${worn.some((w) => w.slot === "carry") ? "Ordinary shoes" : "No bag yet"}</b></div>` : ""}</div></section>`;
-  const line = risk ? `<p class="risk ${s.home ? "ok" : ""}">${icon(s.home ? "home" : "warn")}<span>${s.home ? `Banking ${money(risk)} of loot. Ten seconds inside your fence.` : `Carrying ${money(risk)} of loot. Lost if you're caught with it.`}</span></p>` : "";
+  const line = risk ? `<p class="risk ${s.home ? "ok" : ""}">${icon(s.home ? "home" : "warn")}<span>${s.home ? `Banking ${money(risk)} of loot. <b data-banking>${bankingText(s.banking)}</b>` : `Carrying ${money(risk)} of loot. Lost if you're caught with it.`}</span></p>` : "";
   const m = group(s.bank), order = sorted(m, sort, list);
   const bank = `<section class="bk">${head("Banked", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">${icon("lock")}Protected ${s.bank.filter((r) => r.safe).length}/${SAFE[s.level]} · <b title="What PENNY would pay for all of it">${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
     ${s.bank.length ? `<div class="bins">${order.map((k) => { const a = m.get(k)!; return thing(k, { op: `see:bank:${k}`, on: at("bank", k), many: a.length, star: want(k), fav: a.some((r) => r.favourite), safe: a.filter((r) => r.safe).length, price: false }); }).join("")}</div>`

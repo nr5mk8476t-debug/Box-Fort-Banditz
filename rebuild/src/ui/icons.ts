@@ -103,6 +103,8 @@ export function layIcons() {
 export const icon = (name: string, cls = "", label = ""): string => `<svg class="ic ${cls}" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`}><use href="#ic-${S[name] ? name : "warn"}"/></svg>`;
 /** a material and how many: the same everywhere. `state`: enough of it, or short */
 export const matChip = (m: Material | string, n: number | string, state = ""): string => `<span class="mat ${state}" title="${MAT_LABEL[m] ?? m}">${icon(m)}<b>${n}</b></span>`;
+/** (RB35.1) the same drawing as a picture's address, for something painted on a canvas (the map) */
+export const iconUrl = (name: string): string => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128"><g stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">${S[name] ?? S.warn}</g></svg>`);
 export const MAT_LABEL: Record<string, string> = { wood: "Wood", metal: "Metal", electronics: "Electronics", rubber: "Rubber", fabric: "Fabric", luxury: "Luxury scrap" };
 export const rarityIcon = (r: number) => icon("r" + r);
 export const money = (n: number): string => "$" + Math.round(n).toLocaleString("en-AU");

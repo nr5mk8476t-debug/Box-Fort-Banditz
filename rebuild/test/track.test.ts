@@ -33,7 +33,7 @@ test("the guide follows what is tracked and the way asked for, but danger comes 
   assert.equal(nextStep({ ...base, track: tr({ errand: "barry" }) })!.go, "barry"); assert.equal(nextStep({ ...base, jail: 5, track: tr({ errand: "barry" }) })!.id, "jail"); assert.equal(nextStep({ ...base, stars: 3, track: tr({ errand: "penny" }) })!.id, "hide");
   assert.equal(nextStep({ ...base, carried: [drill], left: 12, track: tr({ errand: "shop" }) })!.urgent, true);
   assert.equal(nextStep({ ...base, level: 2, stash: [drill], mats: { wood: 3 }, did: { ...base.did, scrap: true } })!.id, "sell"); assert.equal(nextStep({ ...base, level: 2, stash: [drill], mats: { wood: 3 }, track: tr({ fort: true }) })!.id, "scrap", "tracked: what the fort needs isn't sold");
-  const near = { ...base, level: WEALTH.level }; assert.match(nextStep({ ...near, cash: WEALTH.cash - 350 })!.title, /ONLY \$350 TO GO/); assert.equal(nextStep({ ...near, cash: WEALTH.cash - 350, stash: [gold], stashPay: 3000 })!.id, "winning");
+  const near = { ...base, level: WEALTH.level }; assert.match(nextStep({ ...near, cash: WEALTH.cash - 350 })!.title, /\$350 TO GO/); assert.equal(nextStep({ ...near, cash: WEALTH.cash - 350, stash: [gold], stashPay: 3000 })!.id, "winning");
 });
 test("what you're worth: the folder counts as the host does", () => {
   const sim = new Sim(5), q = sim.addPlayer("T")!; q.cash = 700; q.mats.metal = 4; q.gear = 1; const mine = sim.scoreOf(q), w = worthNow(at({ cash: 700, mats: { ...q.mats }, gear: 1 }));
@@ -53,4 +53,16 @@ test("the three pages, everywhere a match can stand: no NaN, no undefined, nothi
 test("the small print: names read as you'd say them, and every line is about a real thing", () => {
   assert.equal(nice("PENNY PINCHER'S PALACE"), "Penny Pincher’s Palace"); assert.equal(nice("REEL OF CABLE"), "Reel of Cable"); assert.equal(nice("PORTABLE CD PLAYER"), "Portable CD Player"); assert.equal(nice("Sir Honks-a-Lot"), "Sir Honks-a-Lot");
   const ids = new Set(LOOT.map((k) => k.id)); for (const id of QUIPPED) assert.ok(ids.has(id), id); for (let k = 0; k < LOOT.length; k++) assert.ok(quip(k).length < 64, LOOT[k].id); assert.equal(FORT_LINE.length, 7);
+});
+
+/* RB35.1 (Blake's review, part 14): what a later fort costs is said nowhere */
+import { inspect, needs as needList } from "../src/ui/folder.ts"; import { daveHtml } from "../src/ui/counter.ts"; import { WIN } from "../src/sim/economy.ts";
+test("RB35.1: at every level, on every page, at Dave's and in the guide: the next fort's price and list, and never a word of the ones after", () => {
+  const cost = (l: number) => FORT.cost[l], text = (h: string) => h.replace(/<[^>]+>/g, " "), stash = LOOT.map((_, i) => i).filter((i) => LOOT[i].cash > 0).slice(0, 24).map((kind, i) => ({ id: i + 1, kind, serial: i }));
+  for (let level = 1; level < 6; level++) for (const fort of [true, false]) for (const building of [true, false]) {
+    const s: Stand = { cash: 7, level, building, mats: {}, pockets: [], cap: 4, held: 0, cart: null, bank: stash, gear: 0, sling: false, track: { fort, goal: true, folded: false, errand: null }, rounds: 6 };
+    const said = [stuffPage(s, null, "need"), ...stash.map((r) => inspect(s, { from: "bank", id: r.kind }, needList(s))), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true), daveHtml({ cash: 7, level, building, mats: {}, gear: 0, hands: true, pushing: false, stock: [], snares: 0 })].map(text).join(" | ");
+    for (let later = level + 1; later < 6; later++) { const n = cost(later); if (n === cost(level) || n === WIN.cash) continue; assert.ok(!new RegExp(`\\$${n.toLocaleString("en-AU")}(?!\\d)`).test(said), `level ${level} is told that level ${later + 1} costs $${n}`); }
+    const g = nextStep({ phase: "day", rounds: 6, left: 200, walk: 5, cash: 7, level, building, mats: {}, carried: [], stash: stash.map((r) => r.kind), full: false, home: false, banking: 0, jail: 0, stars: 0, did: { grab: true, bank: true, sell: true, scrap: true, build: true }, track: { fort, goal: true, errand: null } }); for (let later = level + 1; later < 6; later++) assert.ok(!g || !(g.title + g.line).includes("$" + cost(later).toLocaleString("en-AU")));
+  }
 });

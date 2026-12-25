@@ -13,7 +13,7 @@ import { bigPic, lootPic } from "./render/portraits.js";
 import type { Place } from "./ui/guide.js";
 import { shapeOf, tabPath, TABS_AT } from "./render/boardart.js";
 import { sums, wanted, type Track } from "./ui/track.js";
-import { btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, pict, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
+import { bankingText, btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, pict, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
 import { nice } from "./ui/quips.js";
 import "./box.css";
 
@@ -172,7 +172,7 @@ export function createBox(desk: Desk) {
       const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
       current = s; stand = { ...st, track: t };
       if (pending && performance.now() - pending > 2400) { pending = 0; flash("That didn't go through. Try again."); }
-      if (!changed) return;
+      if (!changed) { const b = el.querySelector<HTMLElement>("[data-banking]"); if (b) { const say = bankingText(st.banking); if (b.textContent !== say) b.textContent = say; } return; }
       lastInv = s.inv; last = signature; if (where !== mode) { chosen.clear(); mode = where; armed = false; view = 0; }
       draw();
     },
