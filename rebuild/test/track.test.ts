@@ -36,7 +36,7 @@ test("the guide follows what is tracked and the way asked for, but danger comes 
   const near = { ...base, level: WEALTH.level }; assert.match(nextStep({ ...near, cash: WEALTH.cash - 350 })!.title, /\$350 TO GO/); assert.equal(nextStep({ ...near, cash: WEALTH.cash - 350, stash: [gold], stashPay: 3000 })!.id, "winning");
 });
 test("what you're worth: the folder counts as the host does", () => {
-  const sim = new Sim(5), q = sim.addPlayer("T")!; q.cash = 700; q.mats.metal = 4; q.gear = 1; const mine = sim.scoreOf(q), w = worthNow(at({ cash: 700, mats: { ...q.mats }, gear: 1 }));
+  const sim = new Sim(5), q = sim.addPlayer("T")!; q.cash = 700; q.mats.metal = 4; q.gear = q.owned = 1; const mine = sim.scoreOf(q), w = worthNow(at({ cash: 700, mats: { ...q.mats }, gear: 1 }));
   assert.equal(w.total, mine.total); assert.equal(w.gear, mine.gear); assert.equal(spentOn(1), 0); assert.ok(spentOn(3) >= FORT.cost[1] + FORT.cost[2]); assert.equal(worthOf(1, 2, {}, 0, 0).total, 3);
 });
 test("the three pages, everywhere a match can stand: no NaN, no undefined, nothing below nothing, no level seven", () => {
@@ -61,7 +61,7 @@ test("RB35.1: at every level, on every page, at Dave's and in the guide: the nex
   const cost = (l: number) => FORT.cost[l], text = (h: string) => h.replace(/<[^>]+>/g, " "), stash = LOOT.map((_, i) => i).filter((i) => LOOT[i].cash > 0).slice(0, 24).map((kind, i) => ({ id: i + 1, kind, serial: i }));
   for (let level = 1; level < 6; level++) for (const fort of [true, false]) for (const building of [true, false]) {
     const s: Stand = { cash: 7, level, building, mats: {}, pockets: [], cap: 4, held: 0, cart: null, bank: stash, gear: 0, sling: false, track: { fort, goal: true, folded: false, errand: null }, rounds: 6 };
-    const said = [stuffPage(s, null, "need"), ...stash.map((r) => inspect(s, { from: "bank", id: r.kind }, needList(s))), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true), daveHtml({ cash: 7, level, building, mats: {}, gear: 0, hands: true, pushing: false, stock: [], snares: 0 })].map(text).join(" | ");
+    const said = [stuffPage(s, null, "need"), ...stash.map((r) => inspect(s, { from: "bank", id: r.kind }, needList(s))), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true), daveHtml({ cash: 7, level, building, mats: {}, gear: 0, owned: 0, hands: true, pushing: false, stock: [], snares: 0 })].map(text).join(" | ");
     for (let later = level + 1; later < 6; later++) { const n = cost(later); if (n === cost(level) || n === WIN.cash) continue; assert.ok(!new RegExp(`\\$${n.toLocaleString("en-AU")}(?!\\d)`).test(said), `level ${level} is told that level ${later + 1} costs $${n}`); }
     const g = nextStep({ phase: "day", rounds: 6, left: 200, walk: 5, cash: 7, level, building, mats: {}, carried: [], stash: stash.map((r) => r.kind), full: false, home: false, banking: 0, jail: 0, stars: 0, did: { grab: true, bank: true, sell: true, scrap: true, build: true }, track: { fort, goal: true, errand: null } }); for (let later = level + 1; later < 6; later++) assert.ok(!g || !(g.title + g.line).includes("$" + cost(later).toLocaleString("en-AU")));
   }

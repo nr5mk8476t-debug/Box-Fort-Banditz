@@ -3,7 +3,8 @@
 // box.ts owns the window itself: opening, clicking, keys and the tills.
 import { CARRY, LOOT, MATERIALS } from "../sim/loot.js";
 import { RARITY } from "../sim/rarity.js";
-import { GEAR, TRICKS } from "../sim/gear.js";
+import { GEAR, TRICKS, wearNo } from "../sim/gear.js";
+import { COST, SLING } from "../sim/claw.js";
 import { FORT, MATCH } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
 import { SAFE } from "../sim/raid.js";
@@ -12,6 +13,7 @@ import { payout, PRIVATE_SALE, snareWorth, spentOn, stepOf, WEALTH, worthOf } fr
 import type { Rec } from "../sim/sim.js";
 import { bigPic, lootPic } from "../render/portraits.js";
 import { icon, MAT_LABEL, money, rarityIcon } from "./icons.js";
+export const SEW = COST;
 import { tradeOffs } from "./counter.js";
 import { victory, words, type Place } from "./guide.js";
 import { bestScrap, needsOf, readyFor, wanted, type Need, type Track } from "./track.js";
@@ -25,7 +27,7 @@ export interface Sel { from: From; id: number | string }
 export interface Stand {
   cash: number; level: number; /** (RB33) home security fitted (snares.ts) */ snares?: number; building: boolean; mats: Partial<Record<string, number>>;
   pockets: readonly number[]; cap: number; /** the kind in your hands (0: nothing) */ held: number; /** what you're pushing, and what is on it */ cart: { name: string; kinds: readonly number[] } | null;
-  bank: readonly Rec[]; gear: number; sling: boolean; track: Track; rounds: number; /** (RB33.1) PENNY has gone home till the bell; loose things banking on their plot */ pennyShut?: boolean; lying?: number; /** inside their own fence: what they carry is banking */ home?: boolean; /** (RB35.1) ... and the next of it is in, in this many seconds (0: nothing is on its way) */ banking?: number;
+  bank: readonly Rec[]; gear: number; /** (RB37) every piece of gear that is theirs, on or off */ owned?: number; sling: boolean; /** at STEVE's, who could sew them a sling */ sew?: boolean; track: Track; rounds: number; /** (RB33.1) PENNY has gone home till the bell; loose things banking on their plot */ pennyShut?: boolean; lying?: number; /** inside their own fence: what they carry is banking */ home?: boolean; /** (RB35.1) ... and the next of it is in, in this many seconds (0: nothing is on its way) */ banking?: number;
 }
 /** a name without its small print: "MECHANIC'S TOOL SET (247 pieces, 3 missing)" won't fit a card */
 export const short = (k: number) => nice(LOOT[k].name.replace(/\s*\(.*$/, ""));
@@ -59,15 +61,19 @@ export function group(bank: readonly Rec[]): Map<number, Rec[]> { const m = new 
 
 // ------------------------------------------------------------------------------------------------- MY STUFF
 export const isTrick = (kind: number) => LOOT[kind].shop === "dirty_tricks";
+/** what gear does, in two or three words, for its card */
+const BRIEF: Record<string, string> = { backpack: "+2 pockets", sack: "+4 pockets", belt: "Quicker with big loot", shoes: "Sprint for longer", springs: "Jump higher", pads: "Better belly slide", skates: "Quick on roads", sling: "Hauling tires you less" };
 export interface Worn { id: string; name: string; slot: string }
 export const wornOf = (s: Stand): Worn[] => [...GEAR.filter((_, i) => s.gear & (1 << i)).map((g) => ({ id: g.id, name: g.name, slot: g.slot as string })), ...(s.sling ? [{ id: "sling", name: "PADDED SLING", slot: "sling" }] : [])];
+/** (RB37) theirs, but not on: it waits in the bag drawer and costs nothing to put back on */
+export const spareOf = (s: Stand): Worn[] => { const own = (s.owned ?? s.gear) & ~s.gear; return [...GEAR.filter((_, i) => own & (1 << i)).map((g) => ({ id: g.id, name: g.name, slot: g.slot as string })), ...(own & SLING ? [{ id: "sling", name: "PADDED SLING", slot: "sling" }] : [])]; };
 /** the first thing worth looking at */
 export function firstSel(s: Stand): Sel | null {
   if (s.held) return { from: "held", id: s.held }; if (s.cart?.kinds.length) return { from: "cart", id: s.cart.kinds[0] }; if (s.pockets.length) return { from: "pocket", id: s.pockets[0] };
   if (s.bank.length) return { from: "bank", id: [...group(s.bank).keys()].sort((a, b) => LOOT[b].cash - LOOT[a].cash)[0] }; const w = wornOf(s)[0]; return w ? { from: "gear", id: w.id } : null;
 }
 /** is it still there to be looked at? */
-export const still = (s: Stand, x: Sel): boolean => x.from === "gear" ? wornOf(s).some((w) => w.id === x.id) : x.from === "bank" ? s.bank.some((r) => r.kind === x.id) : x.from === "held" ? s.held === x.id : x.from === "cart" ? !!s.cart?.kinds.includes(x.id as number) : s.pockets.includes(x.id as number);
+export const still = (s: Stand, x: Sel): boolean => x.from === "gear" ? [...wornOf(s), ...spareOf(s)].some((w) => w.id === x.id) : x.from === "bank" ? s.bank.some((r) => r.kind === x.id) : x.from === "held" ? s.held === x.id : x.from === "cart" ? !!s.cart?.kinds.includes(x.id as number) : s.pockets.includes(x.id as number);
 
 export const SORTS: [string, string][] = [["cash", "Dearest first"], ["rarity", "Rarest first"], ["need", "Useful first"], ["type", "How it's carried"], ["new", "Newest first"]];
 export function sorted(m: Map<number, Rec[]>, sort: string, list: readonly Need[]): number[] {
@@ -85,7 +91,9 @@ export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {
     <div class="slots n${n}">${Array.from({ length: n }, (_, i) => { const k = s.pockets[i]; return k ? thing(k, { op: `see:pocket:${k}`, on: at("pocket", k), star: want(k), price: false, key: i + 1 }) : `<div class="bin empty" aria-label="Empty pocket"><kbd>${i + 1}</kbd></div>`; }).join("")}</div></section>`;
   const row = (k: number, f: From, says: string) => `<div class="big-one ${at(f, k) ? "focus" : ""}" style="--rare:${RARITY[LOOT[k].rarity].css}" data-do="see:${f}:${k}" data-kind="${k}" tabindex="0" role="button" aria-label="${esc(LOOT[k].name)}">${lootPic(k)}<div><small>${says}</small><b>${esc(short(k))}</b></div>${want(k) ? star() : ""}</div>`;
   const heavy = s.held || s.cart?.kinds.length ? `<section class="hv">${s.held ? row(s.held, "held", LOOT[s.held].carry === "drag" ? "Dragging" : LOOT[s.held].carry === "heave" ? "In both hands" : "In your hand") : ""}${(s.cart?.kinds ?? []).map((k) => row(k, "cart", nice(s.cart!.name))).join("")}</section>` : "";
-  const gear = `<section class="eq"><h3 class="hd"><b>Wearing</b></h3><div class="worns">${worn.map((w) => `<div class="gearcard ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, equipped">${icon(w.id)}<b>${nice(w.name)}</b></div>`).join("")}${worn.length < 2 ? `<div class="gearcard none">${icon(worn.some((w) => w.slot === "carry") ? "shoes" : "backpack")}<b>${worn.some((w) => w.slot === "carry") ? "Ordinary shoes" : "No bag yet"}</b></div>` : ""}</div></section>`;
+  // (RB37) EQUIPMENT: one place each for a bag or belt, for your feet, and over your shoulder; under them, what is yours and not on
+  const spare = spareOf(s), place = (slot: string, pic: string, none: string) => { const w = worn.find((x) => x.slot === slot); return w ? `<div class="gearcard ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, wearing it. ${tradeOffs(w.id).good}">${icon(w.id)}<b>${nice(w.name)}</b><small>${BRIEF[w.id] ?? ""}</small></div>` : `<div class="gearcard none">${icon(pic)}<b>${none}</b></div>`; };
+  const gear = `<section class="eq"><h3 class="hd"><b>Equipment</b></h3><div class="worns">${place("carry", "backpack", "No bag")}${place("move", "shoes", "Own shoes")}${place("sling", "sling", "No sling")}</div>${spare.length ? `<div class="spares"><small>In your bag drawer</small>${spare.map((w) => `<div class="spare ${at("gear", w.id) ? "focus" : ""}" data-do="see:gear:${w.id}" tabindex="0" role="button" aria-label="${nice(w.name)}, yours, not on" title="${nice(w.name)}">${icon(w.id)}</div>`).join("")}</div>` : ""}</section>`;
   const line = risk ? `<p class="risk ${s.home ? "ok" : ""}">${icon(s.home ? "home" : "warn")}<span>${s.home ? `Banking ${money(risk)} of loot. <b data-banking>${bankingText(s.banking)}</b>` : `Carrying ${money(risk)} of loot. Lost if you're caught with it.`}</span></p>` : "";
   const m = group(s.bank), order = sorted(m, sort, list);
   const bank = `<section class="bk">${head("Banked", "crate", s.bank.length ? `<em>${s.bank.length}</em><span class="safe">${icon("lock")}Protected ${s.bank.filter((r) => r.safe).length}/${SAFE[s.level]} · <b title="What PENNY would pay for all of it">${money(pays(s.bank.map((r) => r.kind), s.level).total)}</b></span><select data-sort aria-label="Sort banked loot">${SORTS.map(([k, t]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${t}</option>`).join("")}</select>` : "")}
@@ -101,7 +109,7 @@ const BLURB: Record<string, string> = { bowling_ball: "Hold CLICK to throw it. I
 function says(k: number): string {
   const d = LOOT[k], t = TRICKS.find((x) => x.loot === d.id); if (t) { const o = tradeOffs(t.id); return `${o.good}. ${o.how}`; }
   if (BLURB[d.id]) return BLURB[d.id];
-  return d.carry === "pocket" ? "" : d.carry === "hands" ? "Hold CLICK to throw it at somebody. Right click if you change your mind." : d.carry === "heave" ? "" : "Drag it home. A trolley or a padded sling makes it easier.";
+  return d.carry === "pocket" ? "" : d.carry === "hands" ? "Hold CLICK to throw it at somebody. Right click if you change your mind." : d.carry === "heave" ? "" : "Drag it home. A trolley makes it easier. A padded sling saves your breath.";
 }
 const CARRYING: Record<string, string> = { pocket: "Fits in a pocket.", hands: "Takes one hand.", heave: "Takes both hands.", drag: "Has to be dragged." };
 /** (RB33.1) one thing into the safe, one thing out: two buttons and a count, because three drills are three things and take three places */
@@ -112,9 +120,12 @@ function safeRow(s: Stand, mine: readonly Rec[]): string {
 /** the right-hand side: one thing, big, and what it's worth to you */
 export function inspect(s: Stand, sel: Sel, list: readonly Need[]): string {
   if (sel.from === "gear") {
-    const id = String(sel.id), w = wornOf(s).find((x) => x.id === id), t = tradeOffs(id); if (!w) return emptyCard(s);
-    return `<div class="portrait gearshot">${icon(id)}</div><h2>${nice(w.name)}</h2><p class="kind">Equipped</p><div class="does"><p class="good">${icon("up")}${t.good}</p>${t.bad ? `<p class="bad">${icon("warn")}${t.bad}</p>` : ""}<p>${t.how}</p></div>
-      <p class="quip">${id === "sling" ? "Steve sews it out of fabric. It lasts all match." : `One ${w.slot === "carry" ? "bag or belt" : "pair"} at a time. Get nicked and it goes to the evidence room.`}</p><div class="acts">${id === "sling" ? "" : find(s, "barry")}</div>`;
+    const id = String(sel.id), on = wornOf(s).find((x) => x.id === id), w = on ?? spareOf(s).find((x) => x.id === id), t = tradeOffs(id); if (!w) return emptyCard(s);
+    // (what is on now in the same place, side by side with this one)
+    const rival = on ? undefined : wornOf(s).find((x) => x.slot === w.slot), r = rival ? tradeOffs(rival.id) : null, no = wearNo(s.gear, s.pockets.length, id, !on);
+    return `<div class="portrait gearshot">${icon(id)}</div><h2>${nice(w.name)}</h2><p class="kind">${on ? "Wearing it" : "Yours. Not on"}</p><div class="does"><p class="good">${icon("up")}${t.good}</p>${t.bad ? `<p class="bad">${icon("warn")}${t.bad}</p>` : ""}<p>${t.how}</p></div>
+      ${r ? `<div class="versus"><small>You have on: ${nice(rival!.name)}</small><p class="good">${icon("up")}${r.good}</p>${r.bad ? `<p class="bad">${icon("warn")}${r.bad}</p>` : ""}</div>` : ""}
+      ${no ? `<p class="helps no">${icon("warn")}<span>${no}</span></p>` : ""}<p class="quip">${on ? "Get nicked and what you're wearing goes to the evidence room." : "Safe at home until you put it on."}</p><div class="acts">${btn(on ? `unwear:${id}` : `wear:${id}`, `<span>${on ? "Unequip" : rival ? "Swap" : "Equip"}</span>`, "main", !!no)}${on && spareOf(s).some((x) => x.slot === w.slot) ? link(`see:gear:${spareOf(s).find((x) => x.slot === w.slot)!.id}`, "Compare") : ""}</div>`;
   }
   const k = Number(sel.id), d = LOOT[k], pay = pays([k], s.level), use = wanted(k, list), slow = Math.round((1 - CARRY[d.carry].speed) * 100), mine = s.bank.filter((r) => r.kind === k), fav = mine.find((r) => r.favourite), trick = isTrick(k), talk = says(k), joke = quip(k);
   const big = bigPic(k, (url) => { for (const el of document.querySelectorAll<HTMLElement>(`.portrait [data-big="${k}"]`)) { el.style.backgroundImage = `url(${url})`; el.classList.add("sharp"); } });
@@ -161,7 +172,7 @@ function richRows(s: Stand): string {
   return `<div class="rich2">${row(w.cashOk, "banknote", "Cash", `${money(s.cash)} / ${money(WEALTH.cash)}`, `<div class="meter"><i style="clip-path:inset(0 ${(100 - Math.max(w.share > 0 ? 4 : 0, Math.min(100, w.share * 100))).toFixed(1)}% 0 0)"></i></div>`)}${row(w.levelOk, "castle", "Fort level", `${s.level} / ${WEALTH.level}`, `<div class="meter seg">${Array.from({ length: WEALTH.level }, (_, i) => `<span><i class="${i < s.level ? "on" : ""}"></i></span>`).join("")}</div>`)}</div>`;
 }
 const SOON: [string, string, string, string][] = [["Cardboard", "Empire", "Build a ridiculous rocket and escape Trashington.", "rocket"], ["Mayor of", "Trashington", "Build your campaign and win over the crowd.", "podium"], ["Ultimate", "Collector", "Find six unique treasures hidden across Trashington.", "chest"]];
-export const worthNow = (s: Stand) => worthOf(s.cash, value(s.bank.map((r) => r.kind)), s.mats, GEAR.reduce((n, g, i) => n + (s.gear & (1 << i) ? g.price : 0), 0), spentOn(s.level) + snareWorth(s.snares ?? 0));
+export const worthNow = (s: Stand) => worthOf(s.cash, value(s.bank.map((r) => r.kind)), s.mats, GEAR.reduce((n, g, i) => n + ((s.owned ?? s.gear) & (1 << i) ? g.price : 0), 0), spentOn(s.level) + snareWorth(s.snares ?? 0));
 export function winPage(s: Stand, more: boolean): string {
   const w = victory(s.cash, s.level), v = worthNow(s), line = (name: string, n: number, how: string) => `<li><b>${name}</b><small>${how}</small><span>${money(n)}</span></li>`;
   const goal = `<h2 class="under">Filthy Rich</h2><p class="goal">Reach fort level ${WEALTH.level} and hold ${money(WEALTH.cash)}.</p>${richRows(s)}<div class="acts">${tracker("trackgoal", s.track.goal, "Track goal")}${s.level < WEALTH.level ? link("tab:fort", "Next fort") : w.cashOk ? "" : s.bank.length ? find(s, "penny") : find(s, "shop")}</div>${link("ends", "How scoring works", "tiny")}`;

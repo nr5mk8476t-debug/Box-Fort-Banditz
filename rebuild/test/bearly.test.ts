@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {Sim} from "../src/sim/sim.ts";
 import {MAP,PLACED,YARD} from "../src/sim/scene.ts";
 import {toWorld} from "../src/sim/shops.ts";
-import {SLING} from "../src/sim/claw.ts";
-import {kindOf} from "../src/sim/loot.ts";
+import {SLING,COST} from "../src/sim/claw.ts";
+import {kindOf,LOOT} from "../src/sim/loot.ts";
 const skip=MAP!=="city";
 function setup(){
  const sim=new Sim(241,undefined,true,false),p=sim.addPlayer("Tester")!;
@@ -63,14 +63,14 @@ test("Bounce lane launches a grounded player",{skip},()=>{
 
 test("Two banked cubs salvage into exactly one sling",{skip},()=>{
  const {sim,p,at,press}=setup();
- const mat=YARD.forts[p.slot].mat;
+ const mat=YARD.scrapPad??YARD.forts[p.slot].mat; // (RB37: STEVE scraps)
  p.move.x=mat.x;p.move.z=mat.z;
  for(const id of [10001,10002]){
    p.bank.push({kind:kindOf("cuddle_cub"),serial:id,id});
    sim.action(p.slot,{seq:p.actSeq+1,k:"salvage",item:id});
  }
- assert.equal(p.mats.fabric,4);
- press("sling");assert.equal(p.mats.fabric,4);
+ const soft=2*LOOT[kindOf("cuddle_cub")].salvage.fabric!; assert.equal(p.mats.fabric,soft); p.move.x+=20; // (away from STEVE, who sews too)
+ press("sling");assert.equal(p.mats.fabric,soft);
  at(19.7,4.7);press("sling");
- assert.equal(p.mats.fabric,0);assert.equal(p.gear&SLING,SLING);
+ assert.equal(p.mats.fabric,soft-COST);assert.equal(p.gear&SLING,SLING);
 });

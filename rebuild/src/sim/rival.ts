@@ -199,7 +199,7 @@ export class Rival {
     if (worth > 0 && (worth >= 90 || p.cash + worth >= goal || (dusk && worth >= 35) || phase === "prep")) return { k: "sell" };
     if (this.spare(sim, p, tod)) {
       // a bag pays for itself in trips: two more pockets of ordinary loot each time out
-      if (this.person.bag > 0.5 && !(p.gear & BIT.backpack) && lv >= 2 && sim.stock[0] > 0 && this.affords(p, GEAR[0].price, goal) && this.trips(sim) * (GEAR_FX.pockets - 4) * 28 > GEAR[0].price * 1.5) return { k: "bag" };
+      if (this.person.bag > 0.5 && !(p.owned & BIT.backpack) && lv >= 2 && sim.stock[0] > 0 && this.affords(p, GEAR[0].price, goal) && this.trips(sim) * (GEAR_FX.pockets - 4) * 28 > GEAR[0].price * 1.5) return { k: "bag" };
       const snare = this.pickSnare(sim, p, lv, goal); if (snare) return { k: "secure", what: snare };
       // (RB36) and for the evening: once a day, late in the afternoon, some of them fancy a chicken
       if (sim.matchOn && phase === "day" && tod.day >= 2 && tod.left < 75 && tod.left > 25 && this.dirtyFor !== tod.day && !p.held && YARD.tricksPad) { this.dirtyFor = tod.day; if (this.rng() < this.person.dirty && sim.stock[CHICKEN - 1] > 0 && this.affords(p, TRICKS[CHICKEN - GEAR.length - 1].price, goal)) return { k: "chicken" }; }
@@ -275,7 +275,7 @@ export class Rival {
       case "home": { if (!p.pockets.length && (!p.held || this.armed(sim, p))) return done(2); const [x, z] = fr.at(1.3 * (this.slot % 2 ? 1 : -1), 5.4); if (this.go(sim, p, x, z, 0.6)) { this.face = fr.yaw; this.stow(sim, p); } return; }
       case "stow": { if (sim.tick > j.until || !sim.home(p)) return done(); if (!this.stowable(sim, p)) return done(); this.stow(sim, p); return; }
       case "sell": return counter(YARD.sellPad, () => { const need = sim.fortLv[this.slot] < WEALTH.level ? partsShort(sim.fortLv[this.slot], p.mats) : {}, keep = new Set(Object.keys(need).length ? this.toScrap(p, need) : []), ids = p.bank.filter((r) => !keep.has(r.id)).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash).map((r) => r.id).slice(0, 64); if (ids.length) this.act(sim, "sell", { ids, confirm: true }); }, sim.fortLv[this.slot] >= PRIVATE_SALE);
-      case "scrap": { const go = () => { const ids = this.toScrap(p, partsShort(sim.fortLv[this.slot], p.mats)); if (ids.length) this.act(sim, "salvage", { ids, confirm: true }); }; if (sim.home(p) || !YARD.scrapPad) { const [x, z] = fr.at(1.5, 5.5); if (this.go(sim, p, x, z, 1)) { go(); done(30); } return; } return counter(YARD.scrapPad, go); }
+      case "scrap": { const go = () => { const ids = this.toScrap(p, partsShort(sim.fortLv[this.slot], p.mats)); if (ids.length) this.act(sim, "salvage", { ids, confirm: true }); }; if (!YARD.scrapPad) { const [x, z] = fr.at(1.5, 5.5); if (this.go(sim, p, x, z, 1)) { go(); done(30); } return; } return counter(YARD.scrapPad, go); }
       case "build": return counter(YARD.buildPad ?? fr.pad, () => this.act(sim, "fortUp"));
       case "secure": return counter(YARD.buildPad ?? fr.pad, () => this.act(sim, "snare", { item: j.what }));
       case "bag": return counter(YARD.buyPad, () => this.act(sim, "buy", { item: 1 }));

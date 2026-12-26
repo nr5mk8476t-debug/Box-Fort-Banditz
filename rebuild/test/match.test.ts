@@ -253,7 +253,7 @@ test("sudden death with nobody getting the duck home is a draw after ninety seco
 test("net worth: parts and worn gear count, so salvaging and buying are not mistakes", () => clocked({ ...SHORT, rounds: 1 }, () => {
   const t = setup(); t.until("day");
   const p = t.P(0);
-  p.cash = 100; p.mats.wood = 10; p.mats.luxury = 2; p.gear = gearBit("backpack");
+  p.cash = 100; p.mats.wood = 10; p.mats.luxury = 2; p.owned = gearBit("backpack"); /* (in the drawer or on your back: it is yours) */
   const sc = t.sim.scoreOf(p), bag = GEAR.find((g) => g.id === "backpack")!.price;
   assert.equal(sc.mats, 10 * MATCH.mats.wood + 2 * MATCH.mats.luxury);
   assert.equal(sc.gear, Math.round(bag * MATCH.gear));

@@ -16,7 +16,7 @@ test("trade IDs are seat-bound, atomic and never fall back to the first row",()=
  assert.equal(sim.ledger.length,0);assert.equal(other.cash,0);
  send("sell",[1,4],true);send("sell",[1,4],true);
  assert.deepEqual(p.bank.map(r=>r.id),[2,3]);assert.equal(p.cash,LOOT[kinds[0]].cash+LOOT[kinds[3]].cash);
- const home=YARD.forts[0].mat;Object.assign(p.move,{x:home.x,z:home.z});
+ const home=YARD.scrapPad??YARD.forts[0].mat;Object.assign(p.move,{x:home.x,z:home.z});
  send("sell",[2]);send("salvage",[1,2]);send("salvage",[2,3]);assert.equal(p.bank.length,2);
  p.move.knockT=1;send("salvage",[2],true);assert.equal(p.bank.length,2);p.move.knockT=0;
  send("salvage",[2,3],true);send("salvage",[3],true);

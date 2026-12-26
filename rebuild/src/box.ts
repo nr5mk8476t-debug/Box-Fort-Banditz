@@ -13,7 +13,7 @@ import { bigPic, lootPic } from "./render/portraits.js";
 import type { Place } from "./ui/guide.js";
 import { shapeOf, tabPath, TABS_AT } from "./render/boardart.js";
 import { sums, wanted, type Track } from "./ui/track.js";
-import { bankingText, btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, pict, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
+import { bankingText, SEW, btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, pict, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
 import { nice } from "./ui/quips.js";
 import "./box.css";
 
@@ -27,7 +27,7 @@ export function quote(rows: Rec[], level = 1) {
   return { cash: pay.base, pay, parts, guard };
 }
 /** what the folder needs from the game round it */
-export interface Desk { close(): void; track(): Track; setTrack(t: Track): void; /** a page turned, a thing looked at, something pressed */ sound(what: "page" | "pick" | "track"): void }
+export interface Desk { close(): void; /** (RB37) put gear on or take it off ("" = asked; else why not); have STEVE sew a sling */ wear(id: string, on: boolean): string; sew(): void; track(): Track; setTrack(t: Track): void; /** a page turned, a thing looked at, something pressed */ sound(what: "page" | "pick" | "track"): void }
 
 /** the drawings, fetched and unpacked while the menu is up, so the first TAB never shows a gap where one should be */
 const DRAWINGS = import.meta.glob<string>("./art/{fort[1-6],broke,page,quote,squared,pocket,ticket,card-green,card-gold,duct,backpack,castle,trophy,banknote,rocket,podium,chest,crate}.webp", { eager: true, import: "default", query: "?url" }), kept: HTMLImageElement[] = [];
@@ -37,7 +37,7 @@ const quietPage = () => settings.stillHands;
 export function createBox(desk: Desk) {
   const el = document.createElement("section"); el.id = "lootbox"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "My stuff"); document.body.append(el);
   const chosen = new Set<number>();
-  let flip = false, on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
+  let on = false, sel: Sel | null = null, view = 0, peek = 0, more = false, only = false, sort = "cash", armed = false, armedAt = 0, mode: Mode = "inspect", tab: Tab = "stuff";
   let current: ClientSession | undefined, stand: Stand | undefined, pending = 0, notice = "", timer = 0, shutting = 0, place = "", last = "", lastInv: ClientSession["inv"] | undefined, looking = false, draws = 0;
 
   /** the board in the bandit's hands, in the window's pixels: this page lies exactly on it */
@@ -48,7 +48,7 @@ export function createBox(desk: Desk) {
     if (!current || !stand || !on) return; draws++;
     const s = stand, trading = mode !== "inspect", bins = el.querySelector(".bins")?.scrollTop ?? 0, side = el.querySelector("aside")?.scrollTop ?? 0, had = (document.activeElement as HTMLElement | null)?.dataset?.do;
     const money$ = `<span class="purse" title="Cash you can spend">${icon("cash")}<b>${money(s.cash)}</b></span>`;
-    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1" style="${where()}"><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "Penny's Cousin" : "Penny Pincher") : place === "steve" ? "Scrappy Steve" : "Fort workbench"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${place === "cousin" ? btn("flip", mode === "sell" ? `${icon("scrap")}Scrap instead` : `${icon("sell")}Sell instead`, "quiet") : ""}${money$}</header><div class="sheet">${counter()}</div>${btn("exit", "<kbd>TAB</kbd> Close", "shut", false, "Close")}${stamp()}</article>`;
+    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1" style="${where()}"><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "Penny's Cousin" : "Penny Pincher") : "Scrappy Steve"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${mode === "salvage" && s.sew ? btn("sew", `${icon("sling")}Sew a padded sling <b>${Math.min(s.mats.fabric ?? 0, SEW)}/${SEW} fabric</b>`, "quiet", (s.mats.fabric ?? 0) < SEW) : ""}${money$}</header><div class="sheet">${counter()}</div>${btn("exit", "<kbd>TAB</kbd> Close", "shut", false, "Close")}${stamp()}</article>`;
     else {
       if (sel && !still(s, sel)) sel = null; if (!sel && tab === "stuff") sel = firstSel(s);
       const S = shape, tab$ = (i: number) => { const [a, z] = TABS_AT[i], w = (z - a) * S.w, h = S.top + 8; return `style="left:${a * S.w}px;width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${tabPath(w, h)}"/></svg`; };
@@ -96,7 +96,8 @@ export function createBox(desk: Desk) {
     const button = (e.target as HTMLElement).closest<HTMLElement>("[data-do]"); if (!button || !current || !stand || (button as HTMLButtonElement).disabled) return;
     const [op, a, c] = button.dataset.do!.split(":"), t = desk.track();
     if (op === "exit") { desk.close(); return; }
-    if (op === "flip") { flip = !flip; last = ""; desk.sound("page"); return; }
+    if (op === "sew") { desk.sew(); return; }
+    if (op === "wear" || op === "unwear") { const no = desk.wear(a, op === "wear"); if (!no) desk.sound("track"); return; }
     if (op === "tab") { if (tab !== a) desk.sound("page"); tab = a as Tab; peek = 0; more = false; draw(); el.querySelector(".sheet")?.classList.add("turned"); return; }
     if (op === "soon") return; // (a path to come: its line shows while it has the focus)
     if (op === "see") { sel = { from: a as From, id: a === "gear" ? c : Number(c) }; desk.sound("pick");
@@ -147,7 +148,7 @@ export function createBox(desk: Desk) {
     get open() { return on; }, get mode() { return mode; }, get tab() { return tab; }, /** how often the page has been rebuilt (a test watches this) */ get draws() { return draws; }, key,
     /** `look`: only looking (TAB), even beside a till or your own workbench */
     show(look = false, first: Tab = "stuff") {
-      clearTimeout(shutting); looking = look; flip = false; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
+      clearTimeout(shutting); looking = look; chosen.clear(); view = 0; sel = null; peek = 0; more = only = false; last = ""; armed = false; pending = 0; notice = ""; lastInv = undefined; tab = first; on = true;
       el.hidden = false; el.className = quietPage() ? "still" : ""; el.style.opacity = "0"; shape = shapeOf(innerWidth, innerHeight);
     },
     hide() {
@@ -168,8 +169,8 @@ export function createBox(desk: Desk) {
     refresh() { last = ""; },
     update(s: ClientSession, where: Mode, st: Omit<Stand, "track">, at = "") {
       if (!on) return;
-      if (at === "cousin" && flip) where = "salvage"; if (looking) where = "inspect"; place = at;
-      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
+      if (looking) where = "inspect"; place = at;
+      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.owned, st.sew, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
       current = s; stand = { ...st, track: t };
       if (pending && performance.now() - pending > 2400) { pending = 0; flash("That didn't go through. Try again."); }
       if (!changed) { const b = el.querySelector<HTMLElement>("[data-banking]"); if (b) { const say = bankingText(st.banking); if (b.textContent !== say) b.textContent = say; } return; }

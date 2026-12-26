@@ -29,12 +29,12 @@ test("PENNY buys and nobody else does; a thing is sold once, however often you p
   at(pad("sell")); act({ k: "sell", ids: [id] }); act({ k: "sell", ids: [id] }); act({ k: "sell", item: id }); run();
   assert.equal(p.cash, LOOT[plain].cash); assert.equal(p.bank.length, 0);
 });
-test("STEVE scraps for exactly what your own workbench gives, and only he does", { skip }, () => {
+test("RB37: STEVE scraps, and nobody else: not PENNY, not your own fort", { skip }, () => {
   const { p, at, act, run, give } = make(), a = give(plain), b = give(plain);
   at(pad("sell")); act({ k: "salvage", ids: [a] }); run(); assert.equal(p.bank.length, 2, "not at the till");
   at(pad("scrap")); act({ k: "salvage", ids: [a] }); act({ k: "salvage", ids: [a] }); run(); const once = { ...p.mats }; assert.equal(p.bank.length, 1);
   for (const [m, n] of Object.entries(LOOT[plain].salvage)) assert.equal(once[m as never], n);
-  at(YARD.forts[0].mat); act({ k: "salvage", ids: [b] }); run(); for (const [m, n] of Object.entries(LOOT[plain].salvage)) assert.equal(p.mats[m as never], n! * 2, "the same at home");
+  at(YARD.forts[0].mat); act({ k: "salvage", ids: [b] }); run(); assert.deepEqual({ ...p.mats }, once, "not at home"); assert.equal(p.bank.length, 1); at(pad("scrap")); act({ k: "salvage", ids: [b] }); run(); for (const [m, n] of Object.entries(LOOT[plain].salvage)) assert.equal(p.mats[m as never], n! * 2);
 });
 test("STEVE sews the padded sling for the arcade's price, once", { skip }, () => {
   const { sim, p, at, act, run } = make(), n = sim.spotAt.findIndex((s) => s.what === "sling"); assert.ok(n >= 0);

@@ -7,6 +7,7 @@ import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
 import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
+import { SLING } from "./claw.js";
 import { STUCK, SNARE_FX } from "./snares.js";
 import { surfaceAt, type Surface } from "./surface.js";
 import { SLIDE } from "./tune.js";
@@ -122,7 +123,7 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   }
 
   // ---- gear that changes the step itself (RB15)
-  const stamina0 = s.stamina, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
+  const stamina0 = s.stamina, winded0 = s.winded, vx0 = s.vx, vz0 = s.vz, carry0 = s.carryMul, skates = (gear & BIT.skates) !== 0;
   if (skates) s.carryMul = carry0 * (soft(s.x, s.z) ? GEAR_FX.skateSlow : GEAR_FX.skateFast);
   if (pushing) s.carryMul *= soft(s.x, s.z) ? TROLLEY.soft : TROLLEY.speed; // (wheels: fine on tarmac, hopeless on grass)
   if (taped) s.carryMul *= SNARE_FX.tapeSlow;
@@ -150,6 +151,8 @@ export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gea
   }
   // RUNNING SHOES: some of what the sprint cost comes back
   if (gear & BIT.shoes && s.stamina < stamina0) s.stamina += (stamina0 - s.stamina) * GEAR_FX.shoesSave;
+  // (RB37) THE PADDED SLING: hauling a big thing tires you as you walk (stepMovement); most of that comes back. You're no quicker for it
+  if (gear & SLING && s.carryHeavy && !pushing && !driving && s.stamina < stamina0) { s.stamina += (stamina0 - s.stamina) * GEAR_FX.slingSave; if (s.stamina > 0 && !winded0) s.winded = false; }
   // SPRING BOOTS: a jump leaves the ground faster
   if (gear & BIT.springs && wasGrounded && !s.grounded && inp.jump && s.vy > PLAYER.jumpSpeed * 0.9 && s.vy < PLAYER.jumpSpeed * 1.05) s.vy *= GEAR_FX.jump;
   // ROLLER SKATES: stop pushing and you roll on

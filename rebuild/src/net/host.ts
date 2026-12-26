@@ -45,7 +45,7 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; /** (RB33.1) loose things banking on your plot */ lying?: number; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
+  | { t: "inv"; own?: number; /** (RB33.1) loose things banking on your plot */ lying?: number; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
   /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
@@ -290,7 +290,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, push: p.pushing, bankAt: p.bankAt, ...(p.lying ? { lying: p.lying } : {}), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
+          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, own: p.owned, push: p.pushing, bankAt: p.bankAt, ...(p.lying ? { lying: p.lying } : {}), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
         }
       }
     }

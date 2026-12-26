@@ -6,10 +6,11 @@
 // (sim/rules.ts) is given it on the host AND on the player's own machine, so what the gear does is predicted.
 
 import { GEAR_PRICE, TRICK_PRICE } from "./economy.js";
+import { CARRY, POCKETS, type CarryTier } from "./loot.js";
 export interface GearKind { id: string; name: string; slot: "carry" | "move"; price: number; stock: number; blurb: string }
 export const GEAR: GearKind[] = [
   { id: "backpack", name: "BACKPACK", slot: "carry", price: GEAR_PRICE.backpack, stock: 2, blurb: "Two more pockets: six, not four." },
-  { id: "sack", name: "SWAG SACK", slot: "carry", price: GEAR_PRICE.sack, stock: 2, blurb: "A fifth pocket for smaller loot. A little slower with it full." },
+  { id: "sack", name: "SWAG SACK", slot: "carry", price: GEAR_PRICE.sack, stock: 2, blurb: "Four more pockets. The more you stuff in it, the slower you go." },
   { id: "belt", name: "LIFTING BELT", slot: "carry", price: GEAR_PRICE.belt, stock: 2, blurb: "Heavy loot slows you half as much, and you can sprint with a heave." },
   { id: "shoes", name: "RUNNING SHOES", slot: "move", price: GEAR_PRICE.shoes, stock: 2, blurb: "Sprint for longer before you're puffed." },
   { id: "springs", name: "SPRING BOOTS", slot: "move", price: GEAR_PRICE.springs, stock: 2, blurb: "Jump nearly twice as high: fences, dumpsters, low roofs." },
@@ -24,8 +25,10 @@ export const BIT = { backpack: gearBit("backpack"), sack: gearBit("sack"), belt:
 export const GEAR_FX = {
   /** backpack: pockets */
   pockets: 6,
-  /** sack: how much slower with something in it */
-  sackSlow: 0.92,
+  /** (RB37) the sack is the BIG bag: this many pockets, and this much slower for each thing past the fourth */
+  sackPockets: 8, sackSlow: 0.03,
+  /** (RB37) the padded sling: hauling a big thing tires you, and this much of that is taken away. It doesn't make you any quicker: that is the belt's job */
+  slingSave: 0.7,
   /** belt: how much of a load's slowing is taken away */
   beltEase: 0.5,
   /** shoes: how much of the stamina a sprint costs is given back */
@@ -37,6 +40,19 @@ export const GEAR_FX = {
   /** skates: speed on tarmac and paving, and on grass and dirt; how much of your speed you keep each tick when you stop pushing */
   skateFast: 1.22, skateSlow: 0.72, coast: 0.988,
 };
+
+/** how many pockets this gear gives you: the ONE sum for the host, the HUD and the folder */
+export const pocketsWith = (gear: number): number => (gear & BIT.sack ? GEAR_FX.sackPockets : gear & BIT.backpack ? GEAR_FX.pockets : POCKETS);
+/** how fast you go with this in your hands and this many things in your pockets (1 = as ever), and whether you can sprint: the ONE sum */
+export function loadOn(tier: CarryTier | null, gear: number, pockets: number): { speed: number; heavy: boolean } {
+  const c = tier ? CARRY[tier] : null, belt = (gear & BIT.belt) !== 0;
+  const speed = (c ? (belt ? 1 - (1 - c.speed) * (1 - GEAR_FX.beltEase) : c.speed) : 1) * (gear & BIT.sack ? 1 - GEAR_FX.sackSlow * Math.max(0, pockets - POCKETS) : 1);
+  return { speed, heavy: !!c?.noSprint && !(belt && tier === "heave") };
+}
+/** put this on (one of each sort): what is worn afterwards */
+export function wearing(gear: number, bit: number): number {
+  let g = gear | bit; const w = GEAR.findIndex((_, i) => bit === 1 << i); if (w >= 0) GEAR.forEach((k, i) => { if (i !== w && k.slot === GEAR[w].slot) g &= ~(1 << i); }); return g;
+}
 
 // ---------------------------------------------------------------------------------------------- DIRTY TRICKS (RB15 stage 2)
 // Blake: a separate, shady stall down a back alley for weapons; "It goes in your hands"; "One each, very cheap"; they
@@ -143,3 +159,10 @@ export function forkSolids(t: { x: number; z: number; yaw: number }, out: { x: n
 }
 /** how much higher things ride on it than in a trolley's basket (on its lid) */
 export const CHEST_LIFT = 0.62;
+
+/** (RB37) why this can't go on (or come off) just now, in words; "" = it can. The host asks the same sum (Sim.wear) and simply says no */
+export function wearNo(gear: number, pockets: number, id: string, on: boolean): string {
+  const bit = gearBit(id), next = bit ? (on ? wearing(gear, bit) : gear & ~bit) : gear, over = pockets - pocketsWith(next); if (over <= 0) return "";
+  const off = GEAR.find((g, i) => gear & (1 << i) && !(next & (1 << i)));
+  return `Empty ${over} pocket${over === 1 ? "" : "s"} before ${on ? "swapping" : "removing"} your ${(off?.name ?? "bag").toLowerCase()}.`;
+}

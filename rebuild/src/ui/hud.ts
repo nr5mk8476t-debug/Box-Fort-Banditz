@@ -47,7 +47,7 @@ export class Hud {
     byId("standings").innerHTML = `<i class="tape"></i><h3>${icon("trophy")}SCORES</h3><ul id="roster"></ul><small>Cash and fort level. What everyone is worth is counted up at the end.</small>`;
     byId("timebox").innerHTML = `<span id="time-icon"></span><div><small id="time-round"></small><b id="time-left"></b></div>`;
     byId("goal").innerHTML = `<i class="tape"></i><span id="goal-icon"></span><div><b id="goal-title"></b><span id="goal-line"></span><small id="goal-hint"></small></div><span id="goal-way"><svg class="ic" id="goal-arrow" viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-arrow"/></svg><small id="goal-far"></small></span>`;
-    byId("pockets").innerHTML = `<div class="slot-wrap hand-wrap"><div id="slot-hand" class="slot hand"></div></div>` + [0, 1, 2, 3].map((i) => slot(i + 1, "slot-" + i)).join("") + slot(5, "slot-4", "wrap-4") + slot(6, "slot-5", "wrap-5") + slot(5, "slot-sack", "wrap-sack");
+    byId("pockets").innerHTML = `<div class="slot-wrap hand-wrap"><div id="slot-hand" class="slot hand"></div></div>` + [0, 1, 2, 3].map((i) => slot(i + 1, "slot-" + i)).join("") + [4, 5, 6, 7].map((i) => slot(i + 1, "slot-" + i, "wrap-" + i)).join("");
     byId("ko-meter").innerHTML = `<div class="ko-row">${icon("fist")}<span id="ko-pips"></span><b id="ko-count"></b></div><div class="fuse"><i id="ko-time"></i></div>`;
   }
   private put(id: string, key: string, value: string, fn: (el: HTMLElement) => void) { const k = id + key; if (this.last.get(k) === value) return false; this.last.set(k, value); this.writes++; fn(byId(id)); return true; }
@@ -106,9 +106,8 @@ export class Hud {
     this.cls("ko-meter", "hidden", !s.hits); if (s.hits) { this.html("ko-pips", Array.from({ length: PUNCH.count }, (_, i) => `<i class="${i < s.hits ? "hit" : ""}"></i>`).join("")); this.text("ko-count", s.hits >= PUNCH.count - 1 ? "LAST CHANCE" : `HIT ${s.hits} OF ${PUNCH.count}`); this.cls("ko-meter", "danger", s.hits >= PUNCH.count - 1); }
     // ---- bottom middle: your hands and your pockets
     this.loot("slot-hand", s.hand, true);
-    for (let i = 0; i < 6; i++) this.loot("slot-" + i, s.pockets[i] ?? 0, false);
-    this.loot("slot-sack", s.pockets[4] ?? 0, false);
-    const pack = s.cap > 5, sack = s.cap === 5; this.cls("wrap-4", "hidden", !pack); this.cls("wrap-5", "hidden", !pack); this.cls("wrap-sack", "hidden", !sack);
+    for (let i = 0; i < 8; i++) this.loot("slot-" + i, s.pockets[i] ?? 0, false);
+    for (let i = 4; i < 8; i++) this.cls("wrap-" + i, "hidden", s.cap <= i);
     // ---- bottom right: what you wear, and what is in your fort
     const worn = GEAR.filter((_, i) => s.gear & (1 << i));
     this.html("kit-gear", worn.map((w) => `<span class="worn" title="${w.name}">${icon(w.id)}</span>`).join("") + (s.sling ? `<span class="worn" title="PADDED SLING">${icon("sling")}</span>` : ""));

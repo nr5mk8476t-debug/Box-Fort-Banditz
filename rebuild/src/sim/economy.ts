@@ -232,7 +232,7 @@ export const WIN = { cash: 2000, level: 5 };
 export const FINAL = { mats: { wood: 5, metal: 5, electronics: 7, rubber: 5, luxury: 28, fabric: 6 } as Record<Material, number>, gear: 0.4, fort: 1 };
 
 // ------------------------------------------------------------------------------------------------- what the merchants charge
-export const GEAR_PRICE: Record<string, number> = { sack: 60, pads: 60, shoes: 80, backpack: 130, springs: 110, skates: 110, belt: 140, trolley: 450 };
+export const GEAR_PRICE: Record<string, number> = { pads: 100, shoes: 150, springs: 175, backpack: 225, skates: 250, belt: 325, sack: 400, trolley: 550 };
 export const TRICK_PRICE: Record<string, number> = { peel: 5, marbles: 10, chicken: 10, horn: 10 };
 
 // ------------------------------------------------------------------------------------------------- the market (ready for events: nothing changes it yet)

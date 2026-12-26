@@ -1,9 +1,9 @@
 // RB15: the BUY stall's gear. Runs on the city (BFB_MAP=city): the yard has no BUY stall.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Sim, ItemState, sightBlocked, eyeOf, reachPoint, clearOf } from "../src/sim/sim.ts";
+import { WEAR_SLING, Sim, ItemState, sightBlocked, eyeOf, reachPoint, clearOf } from "../src/sim/sim.ts";
 import { yardArena, MAP, YARD } from "../src/sim/scene.ts";
-import { GEAR, BIT, GEAR_FX, gearBit } from "../src/sim/gear.ts";
+import { GEAR, BIT, GEAR_FX, gearBit, pocketsWith, wearNo } from "../src/sim/gear.ts";
 import { LOOT, POCKETS } from "../src/sim/loot.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 import { stepPlayer } from "../src/sim/rules.ts";
@@ -32,7 +32,7 @@ const make = (cash = 0) => {
 const N = (id: string) => GEAR.findIndex((g) => g.id === id) + 1;
 
 test("buying: at the stall, with the cash, while stock lasts; the books balance", { skip }, () => {
-  const { sim, p, at, act, run } = make(500), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 500;
+  const { sim, p, at, act, run } = make(1100), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 1100;
   act("buy", N("backpack")); run(0.1);
   assert.equal(p.gear, 0, "not at the stall: nothing happens");
   at(pad.x, pad.z);
@@ -42,13 +42,13 @@ test("buying: at the stall, with the cash, while stock lasts; the books balance"
   assert.ok(sim.drainEvents().some((e) => e.t === "buy"));
   act("buy", N("backpack")); run(0.1);
   assert.equal(p.cash, left, "you can't buy what you have");
-  // one carrying item: the belt replaces the backpack; one movement item beside it
+  // one carrying item ON at a time: the belt goes on instead of the backpack, which is still yours; one movement item beside it
   act("buy", N("belt")); act("buy", N("springs")); run(0.1);
-  assert.equal(p.gear, BIT.belt | BIT.springs);
+  assert.equal(p.gear, BIT.belt | BIT.springs); assert.equal(p.owned, BIT.backpack | BIT.belt | BIT.springs);
   assert.equal(p.cash, (left -= cost("belt") + cost("springs")));
   act("buy", N("shoes")); run(0.1); // the shoes replace the springs
-  assert.equal(p.gear, BIT.belt | BIT.shoes); assert.equal(p.cash, (left -= cost("shoes"))); assert.ok(left < cost("pads"));
-  act("buy", N("pads")); run(0.1);
+  assert.equal(p.gear, BIT.belt | BIT.shoes); assert.equal(p.cash, (left -= cost("shoes"))); act("buy", N("backpack")); run(0.1); assert.equal(p.cash, left, "what is in your drawer isn't for sale to you again"); assert.ok(left < cost("skates"));
+  act("buy", N("skates")); run(0.1);
   assert.equal(p.gear, BIT.belt | BIT.shoes, "not enough cash left: nothing happens");
   assert.deepEqual(sim.check(), []);
 });
@@ -67,33 +67,33 @@ test("stock runs out, and comes back in the morning", { skip }, () => {
   assert.deepEqual(sim.check(), []);
 });
 
-test("BACKPACK: six pockets. SWAG SACK: a fifth pocket, a little slower when full", { skip }, () => {
+test("BACKPACK: six pockets. SWAG SACK: eight, and slower for each thing past the fourth", { skip }, () => {
   const { sim, p, act, run } = make();
   const small = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(0, 7);
   const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(7, 10);
   const take = (it: (typeof small)[number]) => { it.y = Math.min(it.y, 1.5); standBy(sim, p, it); act("grab", it.id); run(0.6); };
   for (const it of small.slice(0, 5)) take(it);
   assert.equal(p.pockets.length, POCKETS, "four without the backpack");
-  p.gear = BIT.backpack;
+  p.gear = p.owned = BIT.backpack;
   for (const it of small.slice(4, 7)) take(it);
   assert.equal(p.pockets.length, GEAR_FX.pockets, "six with it");
   assert.deepEqual(sim.check(), []);
   // the sack
-  p.gear = BIT.sack; // (swapping gear by hand here: put the extra two back)
+  p.gear = p.owned = BIT.sack; // (swapping gear by hand here: put the extra two back)
   while (p.pockets.length > POCKETS) { const id = p.pockets.pop()!, it = sim.item(id)!; it.state = ItemState.World; it.owner = -1; it.rest = true; }
   { const it = sim.item(p.held)!; it.state = ItemState.World; it.owner = -1; it.rest = true; p.held = 0; }
   take(hands[0]); assert.equal(p.held, 0);
   assert.ok(p.pockets.includes(hands[0].id) && p.pockets.length === POCKETS + 1, "a fifth went in the sack");
-  assert.ok(Math.abs(p.move.carryMul - GEAR_FX.sackSlow) < 1e-9, "a little slower");
+  assert.ok(Math.abs(p.move.carryMul - (1 - GEAR_FX.sackSlow)) < 1e-9, "a little slower");
   take(hands[1]);
-  assert.ok(!p.pockets.includes(hands[1].id), "the sack holds one");
+  assert.ok(Math.abs(p.move.carryMul - (1 - GEAR_FX.sackSlow * 2)) < 1e-9, "and a little slower again"); assert.equal(pocketsWith(p.gear), GEAR_FX.sackPockets);
   assert.deepEqual(sim.check(), []);
 });
 
 test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with a heave", { skip }, () => {
   for (const belt of [false, true]) {
     const { sim, p, act, run } = make();
-    if (belt) p.gear = BIT.belt;
+    if (belt) p.gear = p.owned = BIT.belt;
     const heave = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave")!;
     standBy(sim, p, heave, 0.7); act("grab", heave.id); run(0.6);
     assert.equal(p.held, heave.id);
@@ -137,4 +137,30 @@ test("nicked: your gear is bagged up on the evidence shelf, and whoever takes th
   assert.equal(b.held, 0); assert.equal(bag.state, ItemState.Gone);
   assert.ok(sim.drainEvents().some((e) => e.t === "regear" && e.by === b.slot));
   assert.deepEqual(sim.check(), []);
+});
+
+// ---------------------------------------------------------------------------------------------- RB37: ON AND OFF
+const loot = (sim: Sim, p: { slot: number; pockets: number[]; invRev: number }, n: number) => { for (const it of sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && LOOT[i.kind].cash > 0).slice(0, n)) { it.state = ItemState.Pocket; it.owner = p.slot; it.rest = false; p.pockets.push(it.id); } p.invRev++; };
+test("RB37: gear comes off and goes back on, for nothing, for ever; and is never doubled", { skip }, () => {
+  const { sim, p, at, run } = make(2000), pad = YARD.buyPad!; let seq = 500; const wear = (k: "wear" | "unwear" | "buy", item: number) => { sim.action(0, { seq: ++seq, k, item }); run(0.05); };
+  wear("wear", N("backpack")); assert.equal(p.gear, 0, "not yours"); at(pad.x, pad.z); wear("buy", N("backpack")); wear("buy", N("shoes")); const cash = p.cash, at0 = [sim.stock.join()];
+  for (let i = 0; i < 12; i++) { wear("unwear", N("backpack")); assert.equal(p.gear, BIT.shoes); assert.equal(sim.pocketsOf(p), POCKETS); wear("unwear", N("backpack")); wear("wear", N("backpack")); assert.equal(p.gear, BIT.shoes | BIT.backpack); }
+  assert.equal(p.cash, cash); assert.equal(p.owned, BIT.shoes | BIT.backpack); assert.deepEqual([sim.stock.join()], at0); wear("buy", N("belt")); assert.equal(p.gear, BIT.shoes | BIT.belt); wear("wear", N("backpack")); assert.equal(p.gear, BIT.shoes | BIT.backpack, "one bag or belt on at a time"); assert.ok(p.owned & BIT.belt);
+  p.move.knockT = 1; sim.action(0, { seq: ++seq, k: "unwear", item: N("shoes") }); sim.step(); assert.ok(p.gear & BIT.shoes, "not flat on your back"); assert.deepEqual(sim.check(), []);
+});
+test("RB37: a bag won't come off with more in it than you have pockets for: nothing is dropped, lost or doubled, and it says how many to empty", { skip }, () => {
+  const { sim, p, at, run } = make(2000), pad = YARD.buyPad!; let seq = 500; const wear = (k: "wear" | "unwear" | "buy", item: number) => { sim.action(0, { seq: ++seq, k, item }); run(0.05); };
+  at(pad.x, pad.z); wear("buy", N("backpack")); loot(sim, p, 6); const had = [...p.pockets]; wear("unwear", N("backpack")); assert.deepEqual(p.pockets, had); assert.ok(p.gear & BIT.backpack);
+  assert.equal(wearNo(p.gear, 6, "backpack", false), "Empty 2 pockets before removing your backpack."); assert.equal(wearNo(p.gear, 5, "belt", true), "Empty 1 pocket before swapping your backpack."); assert.equal(wearNo(p.gear, 4, "backpack", false), "");
+  wear("buy", N("belt")); assert.ok(p.owned & BIT.belt && !(p.gear & BIT.belt), "bought, and waiting: the pockets are too full to change over"); assert.deepEqual(p.pockets, had);
+  wear("buy", N("sack")); assert.ok(p.gear & BIT.sack, "a bigger bag goes on"); wear("wear", N("backpack")); assert.ok(p.gear & BIT.backpack, "six still fit"); assert.deepEqual(p.pockets, had); assert.deepEqual(sim.check(), []);
+});
+test("RB37: the sling saves your breath and nothing else, so over a long way it wins; the belt is the quick one", { skip }, () => {
+  const walk = (gear: number, secs: number) => { const s = makeMoveState(process.env.BFB_SQUARE ? -148 : -120, -2, Math.PI / 2), x = s.x, belt = (gear & BIT.belt) !== 0; s.carryMul = belt ? 0.89 : 0.78; s.carryHeavy = !belt; for (let i = 0; i < secs * 60; i++) stepPlayer(s, { seq: i + 1, mx: 0, mz: 1, yaw: Math.PI / 2, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false } as never, arena!, gear); return { left: s.stamina, far: s.x - x, winded: s.winded }; }, SL = 1 << 10;
+  const bare = walk(0, 8), sling = walk(SL, 8), belt = walk(BIT.belt, 8); assert.ok(bare.left < 0.6 && bare.left > 0.3, `${bare.left}`); assert.ok(sling.left > 0.8 && Math.abs(sling.far - bare.far) < 0.3, "no quicker"); assert.ok(belt.far > bare.far + 3, "quicker"); assert.equal(belt.left, 1);
+  const long = walk(0, 22), longSling = walk(SL, 22); assert.ok(long.winded && !longSling.winded && longSling.far > long.far + 4, `${long.far} ${longSling.far}`); void WEAR_SLING;
+});
+test("RB37: nicked, you lose what you had ON; what was in the drawer is safe", { skip }, () => {
+  const { sim, p, at, run } = make(2000), pad = YARD.buyPad!; let seq = 500; at(pad.x, pad.z); for (const id of ["belt", "backpack", "shoes"]) { sim.action(0, { seq: ++seq, k: "buy", item: N(id) }); run(0.05); }
+  sim.bust(0, 0); run(0.1); assert.equal(p.gear, 0); assert.equal(p.owned, BIT.belt); assert.deepEqual(sim.check(), []);
 });

@@ -131,7 +131,7 @@ test("RB33.1, WHICH ONE: a thief has hands on one particular drill. The others c
   t.home(0); t.act(0, "safe", ids[1]); t.run(1); assert.ok(!t.P(0).bank[1].safe, "not from under a thief's hands");
   t.act(0, "safe", ids[0]); t.act(0, "safe", ids[2]); t.run(1); assert.ok(t.P(0).bank[0].safe && t.P(0).bank[2].safe, "the other two are fair"); assert.equal(hands(), ids[1]);
   t.run(RAID.secs * 60 + 5); assert.deepEqual(t.P(0).bank.map((r) => r.id), [ids[0], ids[2]], "exactly that one went"); assert.deepEqual(t.sim.check(), []);
-  const u = setup([drill, drill, drill]), k = u.P(0).bank.map((r) => r.id); u.lift(1, 0); u.run(30); u.home(0); u.act(0, "salvage", k[0]); u.run(3);
+  const u = setup([drill, drill, drill]), k = u.P(0).bank.map((r) => r.id); u.lift(1, 0); u.run(30); if (YARD.scrapPad) { u.P(0).move.x = YARD.scrapPad.x; u.P(0).move.z = YARD.scrapPad.z; u.P(0).move.y = 0; } else u.home(0); u.act(0, "salvage", k[0]); u.run(3);
   assert.equal(u.of("liftoff").at(-1)?.why, "gone", "scrapped under their nose"); u.run(RAID.secs * 60); assert.equal(u.P(0).bank.length, 2); assert.equal(u.of("raid").length, 0); assert.deepEqual(u.sim.check(), []);
 }));
 
