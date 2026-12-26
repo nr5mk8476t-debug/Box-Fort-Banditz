@@ -37,7 +37,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { facing, fillAll, staples, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
+import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -1696,6 +1696,8 @@ export class Sim {
   /** (RB37) what the forts want whole is always about: an ordinary thing or two on the hardware shop's shelves becomes one, before anybody is in to see */
   private topUp() {
     const at = this.items.filter((i) => i.slot && i.state === ItemState.World && !i.sold && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.05), wants = (level: number, kind: number) => goodsOf(level).some((w) => fitsWant(w, kind));
+    // (the pile up north always has one of each: that is what it is for)
+    { const pile = at.filter((i) => i.slot!.drop); for (const s of STAPLES) { if (pile.some((i) => wants(s.level, i.kind))) continue; const i = pile.filter((x) => !STAPLES.some((q) => wants(q.level, x.kind)) && x.slot!.dept === "power")[0] ?? pile.find((x) => !STAPLES.some((q) => wants(q.level, x.kind))); if (i) { i.kind = kindOf(s.stock[Math.floor(this.stockRng() * 2)]); i.yaw = 0; i.moved = this.tick; } } }
     for (const [n, kind] of staples(at.map((i) => ({ slot: i.slot!, kind: i.kind })), (level) => this.items.filter((i) => i.state === ItemState.World && !i.sold && wants(level, i.kind)).length, wants, this.stockRng)) { const it = at[n]; it.kind = kind; it.yaw = facing(it.slot!, kind) ?? 0; it.moved = this.tick; }
   }
 

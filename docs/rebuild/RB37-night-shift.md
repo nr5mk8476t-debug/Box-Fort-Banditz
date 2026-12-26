@@ -81,16 +81,87 @@ Penny counts coins and hates a big payout; Steve inspects things; Dave has the p
 - **Six goods with nowhere to stand** have places on the floor at the end of their aisles (the giraffe has a corner). A test now fails if any good can't be stocked.
 
 ## 11. How a match goes now
-@@MATCH@@
+208 whole matches between four computer bandits, on the finished rules (`tools/rival-lab.ts`, `usual`). **Computer players, not people.**
+
+| | |
+|---|---|
+| Won with level 5 and $2,000 | 190 of 208 (91%). The other 18 went to time |
+| Length | 26.6 minutes in the middle; quickest 17.4; the longest a match can be is 32 |
+| Won in round | 4: 4, 5: 77, 6: 127 |
+| Fort levels, middle minute reached | level 2 at 2.7 (everybody), 3 at 8.7 (97%), 4 at 14.8 (81%), 5 at 21.2 (53%), 6 never |
+| Sold by day / by night, a bandit | $3,269 / $1,755: about $182 and $195 a minute, after what the police took |
+| Lost to the police, a match | 33 things, 14 arrests, between four |
+| Break-ins, a match | 2.2 started, 2.0 opened, 1.6 things lifted |
+| Spent, a bandit | $422 on gear, $187 on security |
+| Whoever led after round 3 | won 59 of 208 |
+| The books | never wrong once |
+
+- Night pays about the same a minute as day, once the arrests are counted. It isn't free money. A person who dodges the police better than a computer bandit does will make more.
+- Nobody builds level 6. It costs more than winning does. That is a choice Blake still has to make (`RB31.2-economy.md`).
+- Robbery is rare: under half a theft per player a match. Computer bandits only pick a lock when the shelf behind it is worth it. People may be ruder.
+- One character, Mad Mavis, wins half of all matches (105 of 208). It is her way of playing, not her seat. The other three need sharpening.
 
 ## 12. The north-west fort
-@@FAIR@@
+Which fort won, four computer bandits, characters shared out evenly between the seats:
+
+| | matches | north-west | north-east | south-east | south-west |
+|---|---:|---:|---:|---:|---:|
+| Dave's new list, nothing done about it | 104 | 15 | 23 | 34 | 32 |
+| Five things up north each morning | 104 | 20 | 22 | 40 | 22 |
+| **Eight things (what's in the game)** | 208 | **44** | **61** | **50** | **53** |
+| Its middle minute for level 3, before / now | | 11.7 / 9.2 | 12.2 / 9.0 | 8.2 / 8.4 | 8.1 / 8.3 |
+| Sold in the first round, now | | $437 | $509 | $459 | $409 |
+
+- Why it was lopsided: every drill and all the building gear Dave asks for is in RIVET HARDWARE, in the south: 56 m from the southern forts, 67 and 72 m from the northern two. Wanting things WHOLE had made that matter more than ever.
+- **What fixed it: FELL OFF A LORRY.** Two pallets on the pavement by the basketball court, up north, nearest the north-west fort. Eight of RIVET's things every morning, always a drill and something for level 4 among them. No door, no shopkeeper,
+  nothing solid. It's on the folding map. Rivals know about it. `DROP` in `stockroll.ts`, `test/drop.test.ts`.
+- An even share of 208 is 52 each. What is left (44 to 61) is within what luck does.
+- Which fort is yours is still dealt out, and moves round for a rematch.
+- **Still the better answer for good:** one low-end shop in the north-west quarter (a pawnbroker's or a second-hand tool shop), about 50 m from that fort. Not built: the brief said to report the place, not build it. When it opens, the pile can shrink.
+- Measured with `tools/fair-report.ts` and `tools/rival-lab.ts`.
 
 ## 13. What it costs
-@@PERF@@
+This machine draws in SOFTWARE. Draws, triangles, memory and what the host does are real measurements. Frame rates here say nothing about anybody's PC, so none are given. "Before" is the build just before the forts were redone.
+
+| Drawing | before | now | limit |
+|---|---:|---:|---:|
+| Stress tour, worst view: triangles | 599,000 | 629,000 | 700,000 |
+| Stress tour, worst view: draws | 119 | 132 | 250 |
+| Browser memory, peak | 253 MB | 222 MB | 400 MB |
+| Graphics card, peak | 379 MB | 385 MB | 512 MB |
+| The square, four level 6 forts | 515,000 / 71 | 544,000 / 78 | |
+| ... with sixty things in each | 560,000 / 127 | 591,000 / 138 | |
+| The same at night | 546,000 / 123 | 579,000 / 134 | |
+| A level 6 fort from its gate | 330,000 / 69 | 338,000 / 72 | |
+| Inside level 6 / level 5 | 341,000 / 325,000 | 349,000 / 336,000 | |
+| A night street with police | 8 about | 18 about, 407,000 / 83 | |
+
+| The host, a step (it has 16.7 ms) | before | now |
+|---|---:|---:|
+| Day | 0.08 ms | 0.08 ms |
+| Night | 0.08 ms | 0.08 ms |
+| Night, all four on three stars: 99th of 100 | 0.40 ms | 0.61 ms |
+| A night of Fort Wars: 99th of 100 | 0.44 ms | 0.48 ms |
+| Sent to each player, standing about | 8.7 kB/s | 9.0 kB/s |
+
+- **The bigger city is over the limit.** With fifteen more shops and four landmarks standing in (`?future=1`): 750,000 triangles (712,000 before) against 700,000, and 486 MB of browser memory (512 before) against 400, in software with
+  uncollected rubbish counted. 169 draws and 471 MB on the card are inside. This isn't today's game, but it is the plan. No limit has been raised. Fences are the first place to save: a level 6 fort is 30,500 triangles, up from 24,300.
+- The scenes and the bigger city were measured before the pile up north went in; the stress tour after.
+- Dave's counter opened and shut a hundred times, both pages: memory the same to within half a megabyte. No leak.
+- `node tests/rb-scenes.mjs <out>` (scenes), `tools/night-bench.ts`, `tools/fortwar-bench.ts`, `tools/net-report.ts` (host and wire), `node tests/rb-stress.mjs <out>`.
 
 ## 14. Tests
-@@TESTS@@
+All on the finished code, on this machine. Browsers here are automated.
+
+| | |
+|---|---|
+| Unit tests | yard 236, square 97, city 254: all pass. TypeScript clean |
+| `rb-e2e` | 64 of 64; with 110 ms of lag 65 of 65 |
+| Two and three browsers in one match, drawing off | `rb-rich-net`, `rb-raid-net`, `rb-raid3-net`, `rb-folder-net`, `rb-seats-net`: all pass |
+| The new things, drawn | `rb-gate-shots`, `rb-dave-shots` (both parts), `rb-tnn-shots`, `rb-fort37-shots`, `rb-counter-click`, `rb-square-play`, `rb-snare-shots`, `rb-ui-shots` (all parts), `rb-rivals`, `rb-windup`, `rb-firstuse`: all pass |
+
+- Some older tests expected the old rules (an open gate, level 3 for cash alone, four things on Dave's security page). They were brought up to the new rules, not removed or loosened.
+- Not run this time: `rb-shop-shots` and `rb-fort-shots`. They are from before the clock tower and the new prices; `rb-counter-click` and `rb-fort37-shots` do their job now.
 
 ## 15. Not done, and not known
 - **RIVET's outside only.** Its inside is still painted block, and no other shop has been touched. Art phases C, D and E haven't started. `art-audit.md` has the order.
@@ -98,3 +169,5 @@ Penny counts coins and hates a big payout; Steve inspects things; Dave has the p
 - Four real people on four real computers: never tried. Nor Blake's PC, nor the weakest friend's, for this version.
 - The mouse at counters was tested with real clicks, but a real browser's mouse capture isn't something these tests can hold.
 - Sounds: the gate, the lock and the flash use sounds the game had. Nobody has listened to them in place.
+
+Pictures: `screenshots/rb37/` (RIVET: now on the left, before on the right).

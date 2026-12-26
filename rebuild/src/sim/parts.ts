@@ -51,7 +51,7 @@ export interface Part {
 export interface Pool { x: number; z: number; r: number }
 
 export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean; /** (RB22.5) */ role?: "cashier" | "manager" | "driver" }
-export interface LootSpawn { /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
+export interface LootSpawn { /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB37) not in the shop at all: on the pavement up north, where it fell off the lorry (`DROP`) */ drop?: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
 
 export const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
   ({ shape, x, y, z, w, h, d, mat, ...o });
@@ -63,6 +63,8 @@ export interface MapMeta {
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];
   sellPad: { x: number; z: number; r: number };
+  /** (RB37) FELL OFF A LORRY: the pile of deliveries on the north side */
+  drop?: { x: number; z: number };
   /** (RB28) Central Square: SCRAPPY STEVE's and DODGY DAVE's counters */
   scrapPad?: { x: number; z: number; r: number }; buildPad?: { x: number; z: number; r: number };
   /** (RB15) the BUY stall: where you stand to buy, and where its keeper stands (none on the yard map) */

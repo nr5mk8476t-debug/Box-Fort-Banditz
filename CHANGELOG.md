@@ -11,9 +11,10 @@ Every update to Box Fort Banditz, newest first. Each round has its screenshots i
 - **Banking you can read:** one card, one thing at a time, with a ring that fills. No bar you can't see the end of.
 - **BROCK COASTER** breaks into your screen with the big stories; the small ones stay on the tower.
 - **RIVET HARDWARE's outside is the first building in the new art direction** (Gilded Age American industry). The rest of the city is not done: the audit and the order are in `art-audit.md`.
+- **FELL OFF A LORRY:** eight of RIVET's things on the pavement up north every morning. The two northern forts used to win half as often; in 208 test matches the four now win 44, 61, 50 and 53.
 - Scrapping is only at SCRAPPY STEVE's. What you own and what you wear are two things.
 - Rivals pick locks, fetch what Dave wants, and stop fighting after one knock-down instead of brawling all match.
-- Tests: `test/gates`, `goods`, `night`; `rb-gate-shots`, `rb-dave-shots`, `rb-tnn-shots`, `rb-fort37-shots`; `tools/block-lab.ts`, `fair-report.ts`.
+- Tests: `test/gates`, `goods`, `drop`, `night`; `rb-gate-shots`, `rb-dave-shots`, `rb-tnn-shots`, `rb-fort37-shots`; `tools/block-lab.ts`, `fair-report.ts`.
 - `docs/rebuild/RB37-night-shift.md` (what's done, what isn't, what nobody has checked); `docs/rebuild/art-direction.md`; pictures `screenshots/rb37/`.
 
 ## RB36: ROOM, AND RUDER RIVALS (2026-12-25; branch `claude/rb36-room-and-rivals`, on top of RB35.1, not `main`)

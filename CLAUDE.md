@@ -621,6 +621,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `sim/fortyard.ts`: fences by level, each owner's emblem and flag shape, the gate's leaves (`View.setGates` swings them). TEAM = `PLAYER_COLORS`. The starter box is level 1's only. Never put a fort inside a fort again.
   - `owned` (yours) and `gear` (on) are different; `wear` / `unwear`. Scrapping only at STEVE's (`YARD.scrapPad`); the old maps with no Steve still do it at home.
   - `FORT_GOODS` (`economy.ts`): things Dave wants WHOLE; `goodsFrom` is the one rule for which of yours it would be. `STAPLES` in `stockroll.ts` keeps them in the shops each morning.
+  - FELL OFF A LORRY (`DROP` in `stockroll.ts`, `YARD.drop`): eight of RIVET's things on the pavement up north, put there so the four forts win evenly. After anything that moves loot or prices, check the seats again: `tools/rival-lab.ts` (about 200 matches).
   - NIGHT: `SimItem.taken` / `night`, `Rec.night`, set once by the host; every price goes through `saleValue` / `paysFor` in `wealth.ts`. Never multiply by two anywhere else.
   - The night shift of police: `COPS.nights` (`Cops.clockOn`). TNN flashes: `ui/brock.ts`, a story with `tower: true` is on the tower only. Banking card: `ui/bankq.ts`. Dave's model: `render/fortview.ts`.
   - After a change: `test/gates`, `goods`, `night`; `rb-gate-shots.mjs`, `rb-dave-shots.mjs` (`PART=dave|night`), `rb-tnn-shots.mjs`, `rb-fort37-shots.mjs`; `tools/rival-lab.ts` (`recipe=old|soft|half|brief`), `tools/block-lab.ts`

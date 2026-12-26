@@ -4,6 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
+import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
@@ -744,9 +745,20 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; add(P("box", px + Math.cos(an) * 2.2, 0.034, pz + Math.sin(an) * 2.2, 0.6, 0.012, 0.12, i % 2 ? "black" : "peel", { ry: -an + Math.PI / 2, flat: true, wonk: 0 })); }
   }
 
+  // ---------------------------------------------------------------- FELL OFF A LORRY (RB37, Blake: "correct obvious geographical disadvantages through existing shop access, stock distribution"). Everything Dave
+  // asks for whole is in RIVET HARDWARE, in the south, and the two northern forts won half as often. So a little of RIVET's stock never gets there: every morning eight things of theirs are on the pavement
+  // up north, nearer the north-west fort. Nothing about it is solid.
+  const drop = SQUARE ? { x: DROP.x, z: DROP.z } : undefined;
+  if (drop) { const { x, z } = drop;
+    for (const [dz, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + (k - 2) * 0.25, 0.13, z + dz, 0.17, 0.04, 1.3, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x, 0.06, z + dz + e, 1.18, 0.1, 0.1, "woodDark", { ry })); }
+    add(P("box", x - 0.05, 0.42, z + 2.15, 0.8, 0.84, 0.8, "cardboard", { ry: 0.25 })); add(P("box", x - 0.05, 0.42, z + 2.15, 0.82, 0.86, 0.14, "tape", { ry: 0.25, noInk: true })); add(P("box", x + 0.1, 0.2, z - 2.2, 0.7, 0.4, 0.55, "cardboardDark", { ry: -0.4 }));
+    add(P("box", x - 0.42, 0.95, z + 1.72, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x - 0.36, 1.62, z + 1.72, 1.5, 0.62, Math.PI / 2, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
+    DROP.places.forEach(([dx, dz, dept], i) => out.loot.push({ kind: kindOf(DROP.first[i]), x: x + dx, y: 0.15, z: z + dz, shop: "rivet", centre: false, cls: "low", dept, drop: true }));
+  }
+
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
+    ...(drop ? { drop } : {}), sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

@@ -1,0 +1,13 @@
+// RB37: FELL OFF A LORRY, the pile of RIVET's goods on the pavement up north. City with the square only.
+import { test } from "node:test"; import assert from "node:assert/strict";
+import { Sim, ItemState } from "../src/sim/sim.ts"; import { MAP, YARD, yardArena } from "../src/sim/scene.ts"; import { SQUARE } from "../src/sim/square.ts"; import { goodsOf, fitsWant } from "../src/sim/wealth.ts"; import { DROP } from "../src/sim/stockroll.ts";
+const skip = MAP !== "city" || !SQUARE, pile = (sim: Sim) => sim.items.filter((i) => i.slot?.drop && i.state === ItemState.World), has = (sim: Sim, level: number) => pile(sim).some((i) => goodsOf(level).some((w) => fitsWant(w, i.kind)));
+test("the pile is nearest the north-west fort, out in the open, and full every match, with a drill and something for level 4 in it", { skip }, () => {
+  const d = YARD.forts.map((f) => Math.hypot(f.x - DROP.x, f.z - DROP.z)); assert.equal(d.indexOf(Math.min(...d)), 0); assert.ok(d[1] < d[2] && d[1] < d[3]);
+  for (let seed = 1; seed <= 20; seed++) { const sim = new Sim(seed * 17, yardArena()); assert.equal(pile(sim).length, DROP.places.length); assert.ok(has(sim, 2) && has(sim, 3), `seed ${seed}`); for (const i of pile(sim)) assert.ok(sim.cops.free(i.x + 0.9, i.z), "somewhere to stand"); }
+});
+test("picked up like anything else, no shop to mind it; what was banked is replaced in the morning, the wanted things first", { skip }, () => {
+  const sim = new Sim(5, yardArena()); const p = sim.addPlayer("A")!; sim.step(); const it = pile(sim).find((i) => goodsOf(2).some((w) => fitsWant(w, i.kind)))!; Object.assign(p.move, { x: it.x + 0.9, z: it.z, y: 0 }); sim.step(); sim.action(p.slot, { seq: 1, k: "grab", item: it.id }); for (let i = 0; i < 40; i++) sim.step();
+  assert.equal(it.owner, p.slot); assert.equal(p.heat, 0, "nobody's shop, nobody's business");
+  for (const i of pile(sim)) { i.sold = true; i.state = ItemState.Gone; } assert.equal(pile(sim).length, 0); sim.restockShops(); assert.equal(pile(sim).length, DROP.places.length - 1, "all but the one still in a pocket"); assert.ok(has(sim, 2) && has(sim, 3));
+});

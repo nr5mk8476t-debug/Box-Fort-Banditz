@@ -259,12 +259,13 @@ export class Rival {
   private dark = false; // (RB37: is it the night shift? Then what is on the shelves is worth double to sell)
   private value(p: SimPlayer, lv: number, kind: number): number { const k = { ...LOOT[kind], cash: LOOT[kind].cash * (this.dark ? 2 : 1) }, need = lv < WEALTH.level ? partsShort(lv, p.mats) : {}; let v = k.cash * (1 + this.person.greed * Math.min(1, k.cash / 200)); for (const m of MATERIALS) if (need[m] && k.salvage[m]) v += (26 + 24 * this.person.build) * Math.min(need[m]!, k.salvage[m]!); if (lv < WEALTH.level && goodsFrom(lv, p.bank).some((g) => !g.rec && fitsWant(g.want, kind))) v += 240 + 80 * this.person.build; /* (RB37: it goes straight to the shop that has one, as you would) */ return v; }
   private stockOf(sim: Sim, p: SimPlayer, shop: number): SimItem[] {
+    if (shop === PLACED.length) return sim.items.filter((i) => i.slot?.drop && i.state === ItemState.World && i.rest && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.1 && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i)); // (RB37: FELL OFF A LORRY, a shop with no walls)
     const s = PLACED[shop], a = toWorld(s, 0, 0), b = toWorld(s, s.plan.W, s.plan.D), x0 = Math.min(a[0], b[0]) - 0.5, x1 = Math.max(a[0], b[0]) + 0.5, z0 = Math.min(a[1], b[1]) - 0.5, z1 = Math.max(a[1], b[1]) + 0.5;
     return sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.cart && !i.loan && i.x > x0 && i.x < x1 && i.z > z0 && i.z < z1 && i.y < 2 && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "hot" && (LOOT[i.kind].carry === "pocket" || LOOT[i.kind].carry === "heave") && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i));
   }
   private pickShop(sim: Sim, p: SimPlayer, left: number): number {
     let best = -1, bs = 0; const lv = sim.fortLv[this.slot], S = SKILL[this.skill];
-    PLACED.forEach((s, i) => { if (s.plan.civic) return; const [x, z] = toWorld(s, s.plan.doors[0].at, -1), d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if ((d + home) / 6 + 30 > left) return;
+    [...PLACED, ...(YARD.drop ? [null] : [])].forEach((s, i) => { if (s?.plan.civic) return; const [x, z] = s ? toWorld(s, s.plan.doors[0].at, -1) : [YARD.drop!.x, YARD.drop!.z], d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if ((d + home) / 6 + 30 > left) return;
       const v = this.stockOf(sim, p, i).map((t) => this.value(p, lv, t.kind)).sort((a, b) => b - a).slice(0, sim.pocketsOf(p)).reduce((a, b) => a + b, 0), crowd = [...sim.players.values()].filter((q) => q.slot !== this.slot && Math.hypot(q.move.x - x, q.move.z - z) < 25).length;
       const score = (v / ((d + home) / 6.5 + 22)) * (1 - 0.2 * crowd) * (1 - (1 - S.wits) * this.rng()); if (score > bs) { bs = score; best = i; } });
     return best;

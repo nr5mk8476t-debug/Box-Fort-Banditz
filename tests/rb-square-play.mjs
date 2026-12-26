@@ -23,7 +23,7 @@ if (PART === "all" || PART === "stash") {
   const c = await inv(); check("scrapped: parts up, cash the same", Object.values(c.mats).some((n) => n > 0) && c.cash === a.cash, JSON.stringify(c.mats)); await key("Tab"); await adv(20); await shot("play-3-shredder");
 }
 if (PART === "all" || PART === "shops") {
-  await open("rounds=0&hour=10"); const slot = await ev(() => window.__rb.slot()); await ev((s) => { window.__rb.cash(s, 5000); window.__rb.mats(s, { wood: 9 }); }, slot); await adv(12);
+  await open("rounds=0&hour=10"); const slot = await ev(() => window.__rb.slot()); await ev((s) => { window.__rb.cash(s, 5000); window.__rb.mats(s, { wood: 9, metal: 9 }); }, slot); await adv(12);
   await stand(...AT.build); check("DAVE's prompt: BUILD WITH DAVE and the price", /BUILD WITH DAVE/.test(await prompt()) && /next:/.test(await prompt()), await prompt());
   await key("e"); await shot("play-4-build"); const cash0 = (await inv()).cash; await key("1"); await key("1"); const cash1 = (await inv()).cash; check("paid Dave once, for two presses", cash1 < cash0, `$${cash0 - cash1}`);
   await adv(200); const lv = await ev(() => window.__rb.fortLv()); check("the fort went up one level", (Array.isArray(lv) ? lv[slot] : lv) === 2, JSON.stringify(lv)); check("one bill only", (await inv()).cash === cash1);

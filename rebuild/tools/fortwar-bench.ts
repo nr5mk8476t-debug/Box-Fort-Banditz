@@ -8,7 +8,7 @@ for (const [name, busy] of [["an empty night", false], ["Fort Wars", true]] as c
   if (busy) for (let s = 0; s < 4; s++) { sim.setFort(s, 6); (sim.snares as number[])[s] = 15; for (let i = 0; i < 60; i++) P(s).bank.push({ id: ++rec, kind: KINDS[i % KINDS.length], serial: ++sim.serials }); } sim.stashRev++;
   const loose = sim.items.filter((i) => i.state === 0 && !i.cart && LOOT[i.kind].shop === "rivet").slice(0, 32), ms: number[] = [];
   for (let t = 0; t < 60 * 40; t++) {
-    if (busy && t > 80) {
+    if (busy && t > 80) { if (t % 600 === 81) for (const s of [1, 2, 3]) (sim as unknown as { grant?(a: number, b: number, c: number): void }).grant?.(s, 0, 60); // (RB37: a fort is locked)
       if (t % 20 === 0) { const it = loose[(t / 20) % loose.length], f = YARD.forts[(t / 20) % 4]; if (it.state === 0) { it.x = f.mat.x + ((t / 20) % 5) * 0.3; it.z = f.mat.z; it.y = 1.5; it.rest = false; it.moved = sim.tick; } }
       if (t % 330 === 1) for (const s of [1, 2]) { sim.raided.fill(0); const show = liftable(6, 0, YARD.forts[0], onShow(P(0).bank)), at = show[s]; const m = P(s).move; m.x = at.at.x + 0.9; m.z = at.at.z; m.y = 0; m.knockT = m.immuneT = 0; sim.action(s, { seq: ++seq, k: "lift", ids: [0, s, at.kind] } as never); }
       if (t % 200 === 7) { const m = P(3).move, [x, z] = fortFrame(YARD.forts[0]).at(0, 9); m.x = x; m.z = z; m.y = 0; m.knockT = m.immuneT = 0; }

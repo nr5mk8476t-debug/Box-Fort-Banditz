@@ -15,13 +15,13 @@ const deptOf = new Map<string, string>();
 for (const g of LIST) { ((DEPTS[g.shop] ??= {})[g.dept] ??= []).push(g.id); deptOf.set(g.shop + "/" + g.id, g.dept); }
 
 /** one place on a shelf or a floor */
-export interface Slot { shop: string; dept: string; cls: ShopClass; /** the biggest thing that fits here */ fit: [number, number, number]; /** (the claw machine's prizes and the like never change) */ }
+export interface Slot { /** (RB37) on the pavement, not in the shop */ drop?: boolean; shop: string; dept: string; cls: ShopClass; /** the biggest thing that fits here */ fit: [number, number, number]; /** (the claw machine's prizes and the like never change) */ }
 const slots = new WeakMap<LootSpawn, Slot | null>();
 /** which place this is, or null for a fixed thing (the police's evidence, the claw machine's king cub, a shop that isn't open) */
 export function slotOf(s: LootSpawn): Slot | null {
   let g = slots.get(s); if (g !== undefined) return g;
   const id = LOOT[s.kind].id, dept = s.shop === "bearly" && s.centre ? undefined : s.dept && DEPTS[s.shop]?.[s.dept] ? s.dept : deptOf.get(s.shop + "/" + id), d = LOOT[s.kind], give = d.carry === "pocket" ? 0.2 : 0.35;
-  g = dept && DEPTS[s.shop]?.[dept] ? { shop: s.shop, dept, cls: CLASS[s.shop] ?? "low", fit: d.size.map((x) => x + give) as [number, number, number] } : null;
+  g = dept && DEPTS[s.shop]?.[dept] ? { shop: s.shop, dept, cls: CLASS[s.shop] ?? "low", ...(s.drop ? { drop: true } : {}), fit: d.size.map((x) => x + give) as [number, number, number] } : null;
   slots.set(s, g); return g;
 }
 /** (RB36) how much over a place's size a thing may be (m: the sizes are a guess from what stood there first, with room to spare), and which way round it goes there: 0 as it
@@ -62,7 +62,7 @@ export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();
-  for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
+  for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
   for (const l of shops.values()) for (let i = l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
   return empty;
 }
@@ -78,6 +78,8 @@ export function fillAll(spawns: readonly LootSpawn[], rnd: () => number): Map<Lo
 
 /** (RB37) THE STAPLES: what a fort needs whole is always about, whoever has been in. At least this many of each stand in the shops every morning (the count is of anything on that want's list) */
 export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun", "timber_plank"] }];
+/** (RB37) FELL OFF A LORRY: where the pile is, what sort of thing lies in each place, and what stood there first */
+export const DROP = { x: -6.9, z: 50, places: [[0.3, -1.3, "power"], [-0.3, -1.25, "hand"], [0.28, -0.62, "hand"], [-0.28, -0.6, "electrical"], [0.3, 0.62, "power"], [-0.3, 0.66, "hand"], [0.3, 1.26, "power"], [-0.28, 1.28, "electrical"]] as [number, number, string][], first: ["power_drill", "hand_saw", "toolbox", "extension_lead", "angle_grinder", "hand_saw", "power_drill", "extension_lead"] };
 /** the places to change, and to what: ordinary things in the wanted thing's own shop and department first, then anywhere else in that shop it fits. `list`: what stands in each open place now */
 export function staples(list: readonly { slot: Slot; kind: number }[], count: (level: number) => number, fits: (level: number, kind: number) => boolean, rnd: () => number): Map<number, number> {
   const out = new Map<number, number>(); for (const s of STAPLES) { let n = count(s.level), turn = Math.floor(rnd() * s.stock.length);

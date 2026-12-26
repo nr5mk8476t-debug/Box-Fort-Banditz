@@ -347,7 +347,7 @@ function dressShed(s: PlacedShop, id: Identity) {
   // ---- the end wall by the roundabout: the name painted big on it
   sign(a1 + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#6d3226", "#e2c8a0");
   // ---- the ring-street side: the name again, the trade door under its canopy, and the yard's gantry over the gate
-  sign(-WALL_T - 0.03, 6.4, 5.45, 6.4, 0.6, Math.PI / 2, "RIVET HARDWARE", "#c8581f", "#f4efe2");
+  sign(-WALL_T - 0.05, 6.4, 5.24, 3.5, 0.44, Math.PI / 2, "RIVET HARDWARE", "#c8581f", "#f4efe2"); // (between two piers and under the cornice: the whole name)
   { const d = p.doors[1]; pb(s, -WALL_T - 1.3, d.at - d.w / 2 - 0.3, 1.3, d.w + 0.6, 2.45, 0.16, ORANGE, { bold: true });
     for (const k of [-1, 1]) pb(s, -WALL_T - 0.1, d.at + k * (d.w / 2 + 0.08) - 0.08, 0.14, 0.16, 0, 2.45, ORANGE);
     sign(-WALL_T - 1.32, d.at, 2.53, 1.5, 0.4, Math.PI / 2, "LOADING", "#3a3640", "#f4efe2"); }
