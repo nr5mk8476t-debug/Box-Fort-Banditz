@@ -58,8 +58,8 @@ both builds differ in less than one pixel in a thousand.
 | Draws | 132 | 136 | 250 |
 | Graphics card | 385 MB | 393 MB | 512 |
 | Browser memory after a clean-up, in the square | 118 MB | 123 MB | 400 at the peak (295 seen) |
-| The bigger city still to come (`?future=1`), triangles | 750,000 (over) | **691,000** | 700,000 |
-| ... draws, card, browser | 169, 471, 486 | 175, 474, 470 | 250, 512, 400 (**still over**) |
+| The bigger city still to come (`?future=1`), triangles | 750,000 (over) | **694,000** | 700,000 |
+| ... draws, card, browser | 169, 471, 486 | 174, 472, 470 to 524 | 250, 512, 400 (**still over**) |
 
 This machine draws in SOFTWARE. Triangles, draws and memory are real. Frame rates here mean nothing, so none are given.
 
@@ -112,10 +112,21 @@ round is a real living, with no risk in it by day. Bots don't play that way; a p
 9. **How many more:** by drawing, plenty: another ten would add under 20,000 triangles to the city, and only the one or two you can see into cost more. Money is the limit: each one makes matches shorter and the forts dearer. I'd stop at six until people have played.
 10. **What RB38 added:** the worst view is 32,000 triangles LIGHTER than before because of the forts; 4 more draws; 5 to 7 MB in the browser; about 8 MB on the graphics card. The host's work is unchanged (0.3 ms a step of its 16.7). To each player, 9.7 kB a second.
 11. **Four players online:** the rules, yes: tested between automated browsers. Four real computers: still never tried.
-12. **Before the city grows again:** play this with friends; send the first RB38 brief so knock-downs and big merchandise can be done; bring browser memory down for the bigger city (470 MB in the packed test against a limit of 400).
+12. **Before the city grows again:** play this with friends; send the first RB38 brief so knock-downs and big merchandise can be done; bring browser memory down for the bigger city (470 to 524 MB in the packed test against a limit of 400).
 
 ## 6. Tests
-TESTS
+All on the finished code, on this machine. Browsers here are automated.
+
+| | |
+|---|---|
+| Unit tests | yard 236, square 105, city 282: all pass. TypeScript clean |
+| `rb-e2e` | 64 of 64; with 110 ms of lag 65 of 65 |
+| Two and three browsers in one match, drawing off | `rb-find-net` (new; also at 110 ms), `rb-rich-net`, `rb-raid-net`, `rb-raid3-net`, `rb-folder-net`, `rb-seats-net`: all pass |
+| Drawn | `rb-find-shots` (new), `rb-nook-shots` (new), `rb-ui-shots` (all parts), `rb-held-shots`, `rb-rivals`, `rb-windup`, `rb-firstuse`: all pass |
+| Nothing hidden that you could see | `rb-sight`: at worst 20 pixels of 230,400 |
+| Same look with the lighter forts and streets | `rb-same-look`: under 0.06% of pixels differ in the square, the plan and the street |
+
+- Five older tests had to be brought up to date: two had fort prices typed in, three leaned on where a particular pedestrian or policeman happened to be. What they check is unchanged.
 
 ## 7. Not done, and not known
 - **Stages A to C.** They need the first brief.
