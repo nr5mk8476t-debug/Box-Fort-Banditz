@@ -105,3 +105,5 @@ body.boxed #bankq, body.shopping #bankq, body.ended #bankq { visibility: hidden;
 #tnn strong { display: block; margin-top: .22em; font: 400 1.3em/1.02 "Bungee", sans-serif; } #tnn-says { display: block; margin-top: .22em; font: 800 .98em/1.15 "Nunito", sans-serif; } #tnn-pic { flex: none; display: grid; place-items: center; width: 5em; border-left: .16em solid rgba(27, 20, 32, .22); background: var(--who, transparent); } #tnn-pic:empty { display: none; } #tnn-pic .pic { width: 4.2em; height: 4.2em; } #tnn-pic .ic { width: 3em; height: 3em; }
 body.boxed #tnn, body.shopping #tnn, body.ended #tnn, body.picking #tnn { visibility: hidden; } body:has(#tnn:not(.hidden)) #toasts { top: 13.2em; } body:has(#tnn:not(.hidden)) #gatebar { top: 13em; } body:has(#gatebar:not(.hidden)) #toasts { top: 9.4em; }
 @media (prefers-reduced-motion: reduce) { #tnn { animation-duration: .01s; } }
+/* (with the folder up it goes beside the tabs, not over the page) */
+body.boxed #gatebar { left: auto; right: 1em; top: 1em; transform: none; }

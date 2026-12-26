@@ -34,11 +34,11 @@ const job = { async look() {
   const at = await ev(() => { const p = window.__rb.map().buildPad; return { x: p.x, z: p.z, yaw: Math.atan2(-p.x, -p.z) }; }); await ev((a) => window.__rb.place(0, a.x, a.z, 0), at); await ev((a) => window.__rb.look(a.yaw, 0), at); await go(20);
   await page.keyboard.press("KeyE"); await go(6); await page.keyboard.press("Digit2"); await go(40); await page.waitForTimeout(700); await shot("dave-security");
   const fits = await ev(() => { const s = document.querySelector("#shop"), r = s.getBoundingClientRect(); return { h: s.scrollHeight - s.clientHeight, top: r.top, bottom: innerHeight - r.bottom, text: s.innerText }; });
-  check("the page fits the screen", fits.h <= 1 && fits.top >= 0 && fits.bottom >= 0, JSON.stringify([fits.h, fits.top, fits.bottom])); check("all four are on it", /Unwelcome/.test(fits.text) && /Divorce/.test(fits.text) && /Sticky/.test(fits.text) && /Boxing Day/.test(fits.text));
+  check("the page fits the screen", fits.h <= 1 && fits.top >= 0 && fits.bottom >= 0, JSON.stringify([fits.h, fits.top, fits.bottom])); check("all five are on it", /Unwelcome/.test(fits.text) && /Divorce/.test(fits.text) && /Sticky/.test(fits.text) && /Boxing Day/.test(fits.text) && /Padlock/.test(fits.text));
   await page.keyboard.press("Digit1"); await go(20); await page.keyboard.press("Digit3"); await go(30);
   check("the mat is fitted and the tape isn't (no fabric)", (await ev(() => window.__rb.snares()[0])) === 1); await page.keyboard.press("Digit4"); await go(30);
   check("the glove goes on too", (await ev(() => window.__rb.snares()[0])) === 9); await page.keyboard.press("Digit2"); await go(20); check("and that's all there is room for at level 3", (await ev(() => window.__rb.snares()[0])) === 9); await shot("dave-fitted");
-  check("the books balance", (await ev(() => window.__rb.check())).length === 0); await page.keyboard.press("Digit5"); await go(5); check("5 goes back to the fort", /Next/.test(await ev(() => document.querySelector("#shop").innerText)));
+  check("the books balance", (await ev(() => window.__rb.check())).length === 0); await page.keyboard.press("Digit6"); await go(5); check("6 goes back to the fort", /Next/.test(await ev(() => document.querySelector("#shop").innerText)));
 }, async penny() {
   const { page, ev, go, shot } = await open("&prep=20"); await ev(() => window.__rb.stashGive(0, ["guitar", "power_drill"]));
   const at = await ev(() => { const p = window.__rb.map().sellPad; return { x: p.x, z: p.z, yaw: Math.atan2(-p.x, -p.z) }; }); await ev((a) => { window.__rb.place(0, a.x * 1.12, a.z * 1.12, 0); window.__rb.look(a.yaw, 0.02); }, at); await go(20);

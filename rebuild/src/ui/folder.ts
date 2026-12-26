@@ -10,7 +10,7 @@ import { FORT, MATCH } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
 import { SAFE } from "../sim/raid.js";
 import { SNARE_ROOM, snareCount } from "../sim/snares.js";
-import { paysFor, stashValue, PRIVATE_SALE, snareWorth, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
+import { goodsFrom, paysFor, stashValue, PRIVATE_SALE, snareWorth, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
 import type { Rec } from "../sim/sim.js";
 import { bigPic, lootPic } from "../render/portraits.js";
 import { icon, MAT_LABEL, money, rarityIcon } from "./icons.js";
@@ -158,11 +158,11 @@ export function fortPage(s: Stand, peek: number): string {
   if (top && show === FORT_MAX) right = `${over(`Level ${FORT_MAX}. As high as it goes.`)}<h2>Maximum fort level</h2>${gives}<p class="then">Now finish getting Filthy Rich.</p>${richRows(s)}<div class="acts">${tracker("trackgoal", s.track.goal, "Track goal")}${s.bank.length ? find(s, "penny") : find(s, "shop")}</div>`;
   else if (!next) right = `${over(show === lv ? `Level ${lv}. This one's yours.` : show < lv ? `Level ${show}. Built over.` : `Level ${show}. Build level ${show - 1} first.`)}<h2>${nice(step.name)}</h2>${gives}${show > lv ? `<p class="secret">${icon("lock")}${show === lv + 2 ? "Plans available after your next upgrade." : "Dave hasn't worked out the price yet."}</p>` : show === lv ? fitted(s) : ""}<div class="acts">${top ? "" : link("peek:0", "What's next")}</div>`;
   else {
-    const miss = list.filter((n) => !n.done), inStash = s.bank.map((r) => r.kind).filter((k) => !s.bank.find((r) => r.kind === k)?.favourite), k = miss.some(isMat) ? bestScrap(list, inStash) : -1, on = k < 0 ? bestScrap(list, [...s.pockets, ...(s.held ? [s.held] : []), ...(s.cart?.kinds ?? [])]) : -1, cash = list[0];
-    const tip = s.building || ready ? "" : k >= 0 ? `Scrap your ${title(k)}! That's ${words(gets(k, list))}.` : on >= 0 ? `It's in your pockets! Scrap the ${title(on)} for ${words(gets(on, list))}.` : !cash.done && s.bank.length ? `Your stash is worth ${money(paysFor(s.bank, lv).total)} at Penny's.` : "";
+    const miss = list.filter((n) => !n.done), inStash = s.bank.map((r) => r.kind).filter((k) => !s.bank.find((r) => r.kind === k)?.favourite), k = miss.some(isMat) ? bestScrap(list, inStash) : -1, on = k < 0 ? bestScrap(list, [...s.pockets, ...(s.held ? [s.held] : []), ...(s.cart?.kinds ?? [])]) : -1, cash = list[0], kept = new Set(goodsFrom(lv, s.bank).flatMap((g) => (g.rec ? [g.rec.id] : []))), spare = s.bank.filter((r) => !kept.has(r.id)); // (RB37: what Dave wants whole is never offered to Penny)
+    const tip = s.building || ready ? "" : k >= 0 ? `Scrap your ${title(k)}! That's ${words(gets(k, list))}.` : on >= 0 ? `It's in your pockets! Scrap the ${title(on)} for ${words(gets(on, list))}.` : !cash.done && spare.length ? `${kept.size ? "The rest of your" : "Your"} stash is worth ${money(paysFor(spare, lv).total)} at Penny's.` : "";
     right = `${over(`Level ${lv} ${icon("go")} ${lv + 1}`)}<h2>${nice(step.name)}</h2>${gives}<ul class="list">${list.map(needRow).join("")}</ul>
       ${s.building ? `<p class="ready">${icon("hammer")}Dave is building it now.</p>` : ready ? `<p class="ready">${icon("tick")}Upgrade ready! Dave will do the rest.</p>` : tip ? `<p class="tip">${tip}</p>` : ""}
-      <div class="acts">${s.building ? "" : ready ? find(s, "dave", "go") + btn("trackfort", `<span>${s.track.fort ? "Tracking" : "Track upgrade"}</span>${s.track.fort ? icon("tick") : ""}`, `link ${s.track.fort ? "on" : ""}`) : tracker("trackfort", s.track.fort, "Track upgrade") + (k >= 0 ? find(s, "steve") : !cash.done && s.bank.length ? find(s, "penny") : find(s, "shop"))}</div>`;
+      <div class="acts">${s.building ? "" : ready ? find(s, "dave", "go") + btn("trackfort", `<span>${s.track.fort ? "Tracking" : "Track upgrade"}</span>${s.track.fort ? icon("tick") : ""}`, `link ${s.track.fort ? "on" : ""}`) : tracker("trackfort", s.track.fort, "Track upgrade") + (k >= 0 ? find(s, "steve") : !cash.done && spare.length ? find(s, "penny") : find(s, "shop"))}</div>`;
   }
   return `<div class="two fortpg">${left}<aside><p class="dave"><b>Dodgy Dave</b> Building, mostly<span>Quote No. ${String(show * 7 + 100).padStart(5, "0")}</span></p>${right}</aside></div>`;
 }
