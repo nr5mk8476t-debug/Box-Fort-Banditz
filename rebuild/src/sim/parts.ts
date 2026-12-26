@@ -3,6 +3,7 @@
 // No engine imports here: the headless tests use this file too.
 import { solids, floorRects, inYard, toWorld, toYaw, unturned, swing, swingPart, WALL_H, WALL_T, PACK_COLOUR, type PlacedShop, type ShopPlan } from "./shops.js";
 import { kindOf } from "./loot.js";
+import type { FindSpot } from "./finds.js";
 
 /** A surface, by name. The renderer decides what a name looks like. */
 export type Mat =
@@ -16,7 +17,7 @@ export type Mat =
   | "wallLow" | "wallMid" | "wallHigh" | "floor" | "staffFloor" | "shelf" | "counter" | "bench" | "island" | "machine" | "seat" | "crate";
 
 export interface Part {
-  shape: /** (RB29) a flat picture off the architect's sheet (render/archiart.ts): `art` names it, `ry` is the way it faces, `color` tints it, `glow` = its glass is lit after dark */ "art" | /** (RB29) a cheap ball, 64 triangles: shrubs, bin bags */ "blob" | "box" | "cyl" | "cone" | "ball" | "sign" | "prism" | /** (RB19.1) a six-sided cylinder: a tin, a bottle, a coil. A quarter of a `cyl`'s triangles. */ "hex";
+  shape: /** (RB29) a flat picture off the architect's sheet (render/archiart.ts): `art` names it, `ry` is the way it faces, `color` tints it, `glow` = its glass is lit after dark */ "art" | /** (RB29) a cheap ball, 64 triangles: shrubs, bin bags */ "bead" | "blob" | "box" | "cyl" | "cone" | "ball" | "sign" | "prism" | /** (RB19.1) a six-sided cylinder: a tin, a bottle, a coil. A quarter of a `cyl`'s triangles. */ "hex";
   x: number; y: number; z: number; // centre
   w: number; h: number; d: number; // full sizes
   rx?: number; ry?: number; rz?: number;
@@ -59,6 +60,8 @@ export const P = (shape: Part["shape"], x: number, y: number, z: number, w: numb
 
 /** Where a map's fixed places are: the same for the yard and the city. */
 export interface MapMeta {
+  /** (RB38) every bin, dumpster, box, crate and vending machine you can search (finds.ts) */
+  finds?: FindSpot[];
   half: number;
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];
@@ -113,12 +116,18 @@ function buildShop(s: PlacedShop, out: Out) {
       const y0 = f.y ?? 0;
       // (RB21) a front wall with display windows in it: all of it is solid, but only the piers, the wall under each sill
       //  and the wall over each head are drawn
-      if (f.kind === "wall" && p.windows && f.v === -WALL_T && !y0 && f.h >= WALL_H) {
+      if (f.kind === "wall" && p.windows && f.v === -WALL_T && (f.w > f.d || !p.windows.some((w) => w.side)) && !y0 && f.h >= WALL_H) {
         add(P("box", x, f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
         const piece = (a: number, b: number, lo: number, hi: number) => { if (b - a < 0.02 || hi - lo < 0.02) return; const [px, pz] = toWorld(s, (a + b) / 2, f.v + f.d / 2); add(P("box", px, (lo + hi) / 2, pz, b - a, hi - lo, f.d, mat, { wonk: 0, tag: p.id, ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) })); };
         let a = f.u;
-        for (const w of [...p.windows].sort((m, n) => m.at - n.at)) { const w0 = Math.max(f.u, w.at - w.w / 2), w1 = Math.min(f.u + f.w, w.at + w.w / 2); if (w1 <= w0) continue; piece(a, w0, 0, f.h); piece(w0, w1, 0, w.sill); piece(w0, w1, w.head, f.h); a = w1; }
+        for (const w of p.windows.filter((q) => !q.side).sort((m, n) => m.at - n.at)) { const w0 = Math.max(f.u, w.at - w.w / 2), w1 = Math.min(f.u + f.w, w.at + w.w / 2); if (w1 <= w0) continue; piece(a, w0, 0, f.h); piece(w0, w1, 0, w.sill); piece(w0, w1, w.head, f.h); a = w1; }
         piece(a, f.u + f.w, 0, f.h);
+        continue;
+      }
+      if (f.kind === "wall" && f.u === -WALL_T && !y0 && f.d > f.w && p.windows?.some((w) => w.side === "left")) { // (RB38: a corner shop's other glass)
+        add(P("box", x, f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
+        const piece = (a: number, b: number, lo: number, hi: number) => { if (b - a < 0.02 || hi - lo < 0.02) return; const [px, pz] = toWorld(s, f.u + f.w / 2, (a + b) / 2); add(P("box", px, (lo + hi) / 2, pz, f.w, hi - lo, b - a, mat, { wonk: 0, tag: p.id, ...(p.paint !== undefined ? { color: p.paint } : {}) })); };
+        let a = f.v; for (const w of p.windows.filter((q) => q.side === "left").sort((m, n) => m.at - n.at)) { const w0 = Math.max(f.v, w.at - w.w / 2), w1 = Math.min(f.v + f.d, w.at + w.w / 2); if (w1 <= w0) continue; piece(a, w0, 0, f.h); piece(w0, w1, 0, w.sill); piece(w0, w1, w.head, f.h); a = w1; } piece(a, f.v + f.d, 0, f.h);
         continue;
       }
       // (a cell's bars and the like: solid, drawn by the dressing. RB19.1: in a shed (the hardware store, the mechanic's)
@@ -127,7 +136,7 @@ function buildShop(s: PlacedShop, out: Out) {
         || (!!p.shed && (f.kind === "shelf" || f.kind === "rack" || f.kind === "case" || f.kind === "crate" || f.kind === "bench" || f.kind === "counter"));
       if (drawn) add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
       else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
-      if (p.id!=="bowl" && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
+      if (p.id!=="bowl" && !p.nook && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         const bd = p.shed && tall ? p.sign?.board ?? "#f4efe2" : "#f4efe2", ik = p.shed && tall ? p.sign?.ink ?? "#3a3640" : "#3a3640", sh = p.shed && tall ? 0.46 : 0.32;
         if (alongU) { sign(x, y + (sh - 0.32) / 2, z + off, len, sh, 0, f.label, bd, ik); sign(x, y + (sh - 0.32) / 2, z - off, len, sh, Math.PI, f.label, bd, ik); }
@@ -171,7 +180,7 @@ function buildShop(s: PlacedShop, out: Out) {
     if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
     for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver]) {
-      if (!post) continue;
+      if (!post || p.unmanned) continue;
       const [x, z] = toWorld(s, post.u, post.v);
       keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand || post === p.driver ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : post === p.driver ? { role: "driver" as const } : {}) });
     }

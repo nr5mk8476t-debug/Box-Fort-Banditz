@@ -22,6 +22,7 @@ import { SHOP_SIZE, BIT, GEAR, GEAR_FX, TRICK_FX, TRICKS } from "./gear.js";
 import { CAR_COUNT, CARS, type CarAt } from "./cars.js";
 import { Squad } from "./squad.js";
 import { CLOCK, scavengeLeft, timeOfDay } from "./clock.js";
+import { FINDS } from "./finds.js";
 
 /** how good they are: seconds to look something over before taking it; how long to notice being hit; how often they remember the way past a trap, throw a punch when they could, and keep running; how well they choose */
 export const SKILL = {
@@ -47,6 +48,7 @@ export const PEOPLE: Person[] = [
   { name: "Nervous Nigel", raid: 0.15, guard: 0.6, security: 1, temper: 0.15, bag: 0.8, greed: 0, build: 0.4, enough: 170, early: 28, hot: 0.2, dirty: 0, safe: 0 }, // (three rivals and you make four: he only gets a game in the lab)
 ];
 type Job =
+  /** (RB38) hitting a bin */ | { k: "rummage"; n: number; until: number }
   | { k: "wait"; until: number }
   | { k: "shop"; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; until: number }
   | { k: "home" } | { k: "stow"; until: number } | { k: "sell" } | { k: "scrap" } | { k: "build" } | { k: "bag" } | { k: "chicken" } | { k: "secure"; what: number }
@@ -54,7 +56,7 @@ type Job =
   | { k: "raid"; from: number; n: number; kind: number; spot: [number, number]; got: number; inside: boolean; tricks: Partial<Record<SnareId, boolean>>; until: number; asked: number }
   | { k: "guard"; until: number } | { k: "chase"; who: number; until: number };
 /** what they did, for the tests and the balance report */
-export interface Deeds { taken: number; raids: number; lifted: number; spoiled: number; snared: Record<SnareId, number>; passed: Record<SnareId, number>; punches: number; /** (RB36) things thrown at somebody, and wallops with the chicken */ throws: number; wallops: number; stuck: number }
+export interface Deeds { /** (RB38) */ bins: number; taken: number; raids: number; lifted: number; spoiled: number; snared: Record<SnareId, number>; passed: Record<SnareId, number>; punches: number; /** (RB36) things thrown at somebody, and wallops with the chicken */ throws: number; wallops: number; stuck: number }
 /** the chicken's number at the counter */
 const CHICKEN = GEAR.length + 1 + TRICKS.findIndex((t) => t.id === "chicken");
 const V: [number, number][] = Array.from({ length: 16 }, (_, i) => [Math.sin(i * Math.PI / 8), Math.cos(i * Math.PI / 8)]);
@@ -63,7 +65,7 @@ const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Rival {
   readonly body: Walker = { x: 0, z: 0, route: [], ri: 0, ask: null };
   job: Job = { k: "wait", until: 0 };
-  readonly deeds: Deeds = { taken: 0, raids: 0, lifted: 0, spoiled: 0, snared: { mat: 0, bell: 0, tape: 0, glove: 0, lock: 0 }, passed: { mat: 0, bell: 0, tape: 0, glove: 0, lock: 0 }, punches: 0, throws: 0, wallops: 0, stuck: 0 };
+  readonly deeds: Deeds = { bins: 0, taken: 0, raids: 0, lifted: 0, spoiled: 0, snared: { mat: 0, bell: 0, tape: 0, glove: 0, lock: 0 }, passed: { mat: 0, bell: 0, tape: 0, glove: 0, lock: 0 }, punches: 0, throws: 0, wallops: 0, stuck: 0 };
   private yaw = 0; private to: [number, number] | null = null; private rng: () => number; private seq = 0; private acts = 0;
   private hotFor = 0; private hotAgain = 0; private bad = new Map<number, number>(); private nextRaid = 0; private grudge = -1; private hitAt = 0; private punchAt = 0;
   private jam = 0; private jamX = 0; private jamZ = 0; private side = 0; private hop = 0; private slow = false; private moving = false;
@@ -242,7 +244,14 @@ export class Rival {
     if (!best) return false; const it = best, spot = this.standBy(sim, it.x, it.y, it.z, it.kind, (x, z) => Math.hypot(x - it.x, z - it.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(it.id, sim.tick + 1200); return false; }
     this.drop(); this.job = { k: "shop", shop: -1, item: it.id, spot, ready: 0, asked: 0, until: sim.tick + 60 * 12 }; return true;
   }
-  private looked = 0;
+  private looked = 0; private hitBin = 0;
+  /** (RB38) a bin on the way: with a pocket free, somebody walking past one nobody has been through gives it a wallop. A few steps out of their way at most; the ones who like their loot go further for it. What comes out is `loose`'s business */
+  private rummage(sim: Sim, p: SimPlayer): boolean {
+    if (sim.tick < this.sniff || (this.job.k === "shop" && this.job.spot && Math.hypot(this.job.spot[0] - p.move.x, this.job.spot[1] - p.move.z) < 9) || p.held || p.pushing || p.heat >= 1 || p.pockets.length >= sim.pocketsOf(p)) return false; this.sniff = sim.tick + 40; const m = p.move, r = 5 + 7 * this.person.greed; let n = -1, bd = r;
+    for (let i = 0; i < sim.finds.length; i++) { if (sim.searched[i]) continue; const f = sim.finds[i], d = Math.hypot(f.x - m.x, f.z - m.z); if (d >= bd || (this.shunned.get(i) ?? 0) > sim.tick) continue; if (f.kind === "vending" && sim.cops.anySees(sim, p) >= 0) continue; bd = d; n = i; }
+    if (n < 0) return false; this.was = this.job; this.to = null; this.body.route = []; this.body.ask = null; this.job = { k: "rummage", n, until: sim.tick + 60 * 7 }; return true;
+  }
+  private sniff = 0; private was: Job | null = null; private readonly shunned = new Map<number, number>();
   /** the cheapest of their own things that give what the next fort is short of */
   /** (RB37) what the next fort wants whole: the ones they'd hand over, and is anything still missing? */
   private goods(p: SimPlayer, lv: number): { keep: Set<number>; lacks: boolean } { const g = lv < WEALTH.level ? goodsFrom(lv, p.bank) : [], used = new Set(g.map((x) => x.rec?.id)), next = lv + 1 < WEALTH.level ? goodsFrom(lv + 1, p.bank.filter((r) => !used.has(r.id))) : []; /* (and for the one after, if they happen to have it: what it will take is Dave's secret, but anybody who has played before remembers) */ return { keep: new Set([...g, ...next].filter((x) => x.rec).map((x) => x.rec!.id)), lacks: g.some((x) => !x.rec) }; }
@@ -290,7 +299,7 @@ export class Rival {
     const counter = (pad: { x: number; z: number; r: number } | undefined, then: () => void, home = false) => { if (home) { const [x, z] = fr.at(1.5, 5.5); pad = { x, z, r: 1.5 }; } if (!pad) return done(); if (this.go(sim, p, pad.x, pad.z, pad.r * 0.55)) { then(); done(18 + this.rng() * 30 | 0); } };
     switch (j.k) {
       case "wait": return;
-      case "home": { if (!p.pockets.length && (!p.held || this.armed(sim, p))) return done(2); const [x, z] = fr.at(1.3 * (this.slot % 2 ? 1 : -1), 5.4); if (this.go(sim, p, x, z, 0.6)) { this.face = fr.yaw; this.stow(sim, p); } return; }
+      case "home": { if (this.rummage(sim, p)) return; if (!p.pockets.length && (!p.held || this.armed(sim, p))) return done(2); const [x, z] = fr.at(1.3 * (this.slot % 2 ? 1 : -1), 5.4); if (this.go(sim, p, x, z, 0.6)) { this.face = fr.yaw; this.stow(sim, p); } return; }
       case "stow": { if (sim.tick > j.until || !sim.home(p)) return done(); if (!this.stowable(sim, p)) return done(); this.stow(sim, p); return; }
       case "sell": return counter(YARD.sellPad, () => { const need = sim.fortLv[this.slot] < WEALTH.level ? partsShort(sim.fortLv[this.slot], p.mats) : {}, at = sim.fortLv[this.slot], keep = new Set([...this.goods(p, at).keep, ...(Object.keys(need).length ? this.toScrap(p, need, at) : [])]), ids = p.bank.filter((r) => !keep.has(r.id)).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash).map((r) => r.id).slice(0, 64); if (ids.length) this.act(sim, "sell", { ids, confirm: true }); }, sim.fortLv[this.slot] >= PRIVATE_SALE);
       case "scrap": { const go = () => { const ids = this.toScrap(p, partsShort(sim.fortLv[this.slot], p.mats), sim.fortLv[this.slot]); if (ids.length) this.act(sim, "salvage", { ids, confirm: true }); }; if (!YARD.scrapPad) { const [x, z] = fr.at(1.5, 5.5); if (this.go(sim, p, x, z, 1)) { go(); done(30); } return; } return counter(YARD.scrapPad, go); }
@@ -307,7 +316,10 @@ export class Rival {
         if (this.armed(sim, p)) { const y = Math.atan2(q.move.x - m.x, q.move.z - m.z); if (d < PUNCH.reach * TRICK_FX.chickenReach - 0.25 && sim.tick >= this.punchAt && Math.abs(turn(y - this.yaw)) < 0.4) { this.punchAt = sim.tick + 40; this.deeds.wallops++; this.act(sim, "use", { yaw: this.yaw }); } return; }
         this.lob(sim, p, q, d);
         if (d < PUNCH.reach - 0.15 && sim.tick >= this.punchAt && !p.held) { const y = Math.atan2(q.move.x - m.x, q.move.z - m.z); if (Math.abs(turn(y - this.yaw)) < 0.5) { this.punchAt = sim.tick + (PUNCH.cooldown + 0.1 + (1 - SKILL[this.skill].punch) * this.rng()) * 60 | 0; this.deeds.punches++; this.act(sim, "punch", { yaw: this.yaw, at: this.seq }); } } return; }
-      case "shop": return this.shopping(sim, p, j, done);
+      case "rummage": { const s = sim.finds[j.n], back = () => { const w = this.was; this.drop(); if (w) this.job = w; this.sniff = sim.tick + 30; if (this.loose(sim, p)) return; };
+        if (sim.searched[j.n]) { if (sim.tick > (this.hitBin || sim.tick) + 50) { this.hitBin = 0; back(); } return; } if (sim.tick > j.until) { this.shunned.set(j.n, sim.tick + 3600); back(); return; }
+        const d = FINDS[s.kind].r + 0.7, x = s.x + Math.sin(s.yaw) * d, z = s.z + Math.cos(s.yaw) * d; if (this.go(sim, p, x, z, 0.4)) { this.face = Math.atan2(s.x - m.x, s.z - m.z); if (Math.abs(turn(this.face - this.yaw)) < 0.25 && sim.tick > this.hitBin + 40) { this.hitBin = sim.tick; this.deeds.bins++; this.act(sim, "punch", { yaw: this.face }); } } return; }
+      case "shop": if (this.rummage(sim, p)) return; return this.shopping(sim, p, j, done);
       case "raid": return this.raiding(sim, p, j, done);
     }
   }

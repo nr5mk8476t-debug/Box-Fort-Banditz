@@ -74,7 +74,10 @@ export function fortBuild(level: number, slot: number, f: { x: number; z: number
   if (!hit) built.set(key, (hit = make(level, slot, f)));
   return hit;
 }
-export const fortParts = (level: number, slot: number, f: { x: number; z: number }): Part[] => fortBuild(level, slot, f).parts;
+export const fortParts = (level: number, slot: number, f: { x: number; z: number }): Part[] => {
+  // (RB38, "fort geometry optimisation") a third of a mansion was its lightbulbs. A small round thing is drawn with fewer sides; its size, its place and its colour don't change
+  const l = fortBuild(level, slot, f).parts; for (const p of l) { const m = Math.max(p.w, p.h, p.d); if (p.shape === "ball") p.shape = m < 0.36 ? "bead" : m < 1.2 ? "blob" : "ball"; else if (p.shape === "cyl" && m < 0.36) p.shape = "hex"; } return l;
+};
 
 function make(level: number, slot: number, f: { x: number; z: number }): FortBuild {
   const out: Part[] = [], solids: Box[] = [], fr = fortFrame(f), { fx, fz, rx, rz, yaw } = fr, team = TEAM[slot % 4];

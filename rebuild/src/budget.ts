@@ -29,6 +29,8 @@ export const BUDGET = {
  */
 export const ALLOW = {
   low: { triangles: 90_000, mb: 10 }, mid: { triangles: 90_000, mb: 10 }, high: { triangles: 110_000, mb: 12 },
+  /** (RB38) a small business: one room (Blake: ten to thirty thousand triangles) */
+  small: { triangles: 30_000, mb: 4 },
   landmark: { triangles: 220_000, mb: 24 }, // (as several insides, room by room, so no more than about half is ever in view)
   /** one merchant's pavilion and its goods; one fort at level 6; TNN's tower (all always loaded: they are in the middle of everything) */
   merchant: { triangles: 7_000, mb: 0.8 }, fort: { triangles: 40_000, mb: 4.5 }, tnn: { triangles: 20_000, mb: 2.2 },
@@ -38,5 +40,5 @@ export const ALLOW = {
   meshesMB: 240,
 };
 /** which allowance each shop that exists today comes under */
-const TIER: Record<string, "low" | "mid" | "high"> = { rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
+const TIER: Record<string, "low" | "mid" | "high" | "small"> = { pawn: "small", suds: "small", reel: "small", grind: "small", battery: "small", cheap: "small", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
 export const allowanceOf = (id: string) => ALLOW[TIER[id] ?? "low"];

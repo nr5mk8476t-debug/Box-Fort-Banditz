@@ -217,7 +217,7 @@ export function analyse(p: ShopPlan): ShopReport {
   const entrance = p.doors[0], ep = doorPoints(p, entrance), start = cellOf(g, ep.outside[0], ep.outside[1]);
   const lootReport = (s: LootSpot): LootReport => {
     const kind = LOOT[kindOf(s.item)], st = standFor(g, s), eyeY = (s.y ?? 0) + kind.size[1] * 0.75;
-    const r: LootReport = { spot: s, name: kind.name, carry: kind.carry, reachable: false, width: 0, length: 0, secondWay: false, seenByKeeper: sees(p, p.keeper, s.u, s.v, eyeY), seenByGuard: !!p.guard && sees(p, p.guard, s.u, s.v, eyeY), stand: st < 0 ? null : posOf(g, st) };
+    const r: LootReport = { spot: s, name: kind.name, carry: kind.carry, reachable: false, width: 0, length: 0, secondWay: false, seenByKeeper: !p.unmanned && sees(p, p.keeper, s.u, s.v, eyeY), seenByGuard: !!p.guard && sees(p, p.guard, s.u, s.v, eyeY), stand: st < 0 ? null : posOf(g, st) };
     if (st < 0) { problems.push(`${kind.name}: nowhere to stand within reach`); return r; }
     const w = widest(g, start, st, 1.3);
     if (!w.ok) { problems.push(`${kind.name}: can't be reached from the entrance`); return r; }
@@ -225,7 +225,7 @@ export function analyse(p: ShopPlan): ShopReport {
     // a second way: with someone standing in the middle of the shortest route, can you still get there?
     const short = path(g, start, st, BODY), mid = short.cells[Math.floor(short.cells.length * 0.5)], [mu, mv] = posOf(g, mid);
     r.secondWay = short.length < 5 || path(g, start, st, BODY, { u: mu, v: mv, r: 0.6 }).ok;
-    if (!r.secondWay && !s.optional && !behindTheCounter(p, r.stand!)) problems.push(`${kind.name}: only one way in (a dead end on a required route)`);
+    if (!p.nook && !r.secondWay && !s.optional && !behindTheCounter(p, r.stand!)) problems.push(`${kind.name}: only one way in (a dead end on a required route)`);
     if (w.width < BODY * 2 + 0.3) problems.push(`${kind.name}: the way there is only ${w.width.toFixed(2)} m wide`);
     return r;
   };
@@ -239,7 +239,7 @@ export function analyse(p: ShopPlan): ShopReport {
     if (!route.ok) problems.push(`the ${door.name} can't be reached from the entrance`);
     return { door, route, bulkyWidth: cStand < 0 ? 0 : widest(g, out, cStand, 1.3).width };
   });
-  if (p.doors.length < 2) problems.push("only one door: no second route");
+  if (p.doors.length < 2 && !p.nook) problems.push("only one door: no second route");
   if (!exits.some((e) => e.bulkyWidth >= bulkyNeeds)) problems.push(`the ${LOOT[kindOf(p.centre.item)].name} (needs ${bulkyNeeds.toFixed(1)} m) can't be carried out by any door`);
   const mainAisle = centre.width;
   if (mainAisle < TWO_ABREAST) problems.push(`the main aisle is ${mainAisle.toFixed(2)} m at its tightest: two players can't pass (${TWO_ABREAST.toFixed(2)} m)`);

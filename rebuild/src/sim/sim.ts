@@ -14,6 +14,7 @@
 import { HOT, HOTS, NO_HOT, type HotNews } from "./hot.js";
 import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
 import { GATES, LOCKPICK, atGate, gateLock, lockedTo, overLine, putOut, type Pass } from "./gates.js";
+import { FIND, FINDS, findFace, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
@@ -102,6 +103,8 @@ export interface SimItem {
   stolen?: { from: number; by: number; at: number };
   /** (RB32) a thing lifted from somebody's fort: lent out of the raid's own pool, so it never goes back on a shop's shelf */
   loan?: boolean;
+  /** (RB38) it came out of a bin (finds.ts): out of a pool too, but the first hand on it counts as the first hand on anything */
+  find?: boolean;
   /** the last tick anything about it changed (what the host needs to send) */
   moved: number;
 }
@@ -186,7 +189,9 @@ export type SimEvent =
   | { t: "lockr"; p: number; r: "guard" | "solved" }
   /** (RB13) passers-by take fright (every machine starts them running at the same tick); a crime was seen and reported */
   | { t: "scare"; ids: number[]; tick: number }
-  | { t: "seen"; p: number; why: "hit" | "rob" | "fork"; by: "cop" | "walker" | "staff" }
+  /** (RB38) somebody hit something you can search: `n` in the map's list. `loot` a kind or -1, `coins` in their hand, `gag` which surprise or -1; `again`: it was empty already */
+  | { t: "find"; n: number; by: number; loot: number; coins: number; gag: number; again: boolean }
+  | { t: "seen"; p: number; why: "hit" | "rob" | "fork" | "vandal"; by: "cop" | "walker" | "staff" }
   /** (RB15) the BUY stall: somebody bought something (its number in GEAR); the morning's restock */
   | { t: "buy"; by: number; gear: number }
   | { t: "restock" }
@@ -461,7 +466,7 @@ export class Sim {
   /** (the staff's `shove`) */
   shove(slot: number, secs: number): boolean { const p = this.players.get(slot); return !!p && this.knock(p, secs); }
   /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
-  private report(p: SimPlayer, heat: number, why: "hit" | "rob" | "fork", by: "cop" | "walker" | "staff") {
+  private report(p: SimPlayer, heat: number, why: "hit" | "rob" | "fork" | "vandal", by: "cop" | "walker" | "staff") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
     p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
     p.heat = Math.min(COPS.heatMax, p.heat + heat); p.invRev++;
@@ -566,12 +571,45 @@ export class Sim {
       if (d && RIVET_SHOP && this.trolleys.length === TROLLEY.pool + 1) { this.driver = d; this.forkT = { id: FORK_ID, fork: true, r: FORK.r, state: 0, x: 0, y: 0, z: 0, yaw: 0, pusher: -1, tipT: 0, vx: 0, vz: 0, load: [], moved: 0 }; this.trolleys.push(this.forkT); } }
     if (this.matchOn && MAP === "city") for (let i = 0; i < RAID.pool; i++) { const it = this.addItem(kindOf("power_drill"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; it.loan = true; this.loans.push(it); }
     if (this.matchOn && MAP === "city") { const it = this.addItem(kindOf(HOTS[0].id), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; it.loan = true; this.hotItem = it; this.hotDice = makeRng(this.seed * 17 + 3); }
+    if (this.finds.length) { this.findDice = makeRng(this.seed * 41 + 13); for (let i = 0; i < FIND.pool; i++) { const it = this.addItem(kindOf("lonely_sock"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; it.loan = it.find = true; this.found.push(it); } }
     if (YARD.tricksPad) for (const t of TRICKS) for (let i = 0; i < t.stock + 2; i++) { const it = this.addItem(kindOf(t.loot), YARD.tricksPad.x, -20, YARD.tricksPad.z); it.state = ItemState.Gone; it.respawnT = Infinity; this.tricks.push(it); }
   }
 
   // ------------------------------------------------------------------------------------------------- NIGHT RAIDS (RB32: sim/raid.ts)
   /** spare things: one is lent out for each thing lifted from a fort, and comes back when that is banked or lost */
   private readonly loans: SimItem[] = [];
+  // ------------------------------------------------------------------------------------------------- WHAT'S IN THERE? (RB38; the rules' reasons are in finds.ts)
+  /** (for the simulator) where each banked thing came from: a shop, "street" (a bin) or "lorry" */ readonly origin = new Map<number, string>();
+  readonly finds = YARD.finds ?? []; readonly searched: boolean[] = this.finds.map(() => false); findRev = 1; private findDice: () => number = () => 0; private readonly found: SimItem[] = []; private findAt: number[] = this.finds.map(() => -1e6); private findSerial = 800000;
+  private rigged: { loot: number; coins: number; gag: number } | null = null; /** (tests and pictures) what the next one has in it */ rig(what: string | number) { this.rigged = typeof what === "number" ? { loot: -1, coins: 0, gag: what } : { loot: kindOf(what), coins: 0, gag: -1 }; }
+  /** a fist lands: is there something here to search? The host's word on what comes out, once, for whoever's fist it was. (Two fists in one step: the first is served, the second hits an empty one) */
+  private search(p: SimPlayer): boolean {
+    if (!this.finds.length) return false; const m = p.move; let n = -1, best = Infinity;
+    for (let i = 0; i < this.finds.length; i++) { const s = this.finds[i]; if (Math.abs(s.x - m.x) > 3 || Math.abs(s.z - m.z) > 3) continue; const [x, z] = findFace(s, m.x, m.z), sc = this.inFist(p, x, m.y, z); if (sc >= 0 && sc < best) { best = sc; n = i; } }
+    if (n < 0) return false; const s = this.finds[n], f = FINDS[s.kind], shut = this.matchOn && this.phase !== "day" && this.phase !== "night";
+    if (this.searched[n] || shut) { if (this.tick - this.findAt[n] > FIND.again * SIM_HZ) { this.findAt[n] = this.tick; this.events.push({ t: "find", n, by: p.slot, loot: -1, coins: 0, gag: -1, again: true }); } return true; }
+    this.searched[n] = true; this.findAt[n] = this.tick; this.findRev++; const got = this.rigged ?? rollFind(s.kind, this.findDice); this.rigged = null; let loot = got.loot;
+    if (loot >= 0) { const it = this.findRoom(); if (!it) loot = -1; else { const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), side = this.findDice() - 0.5, big = isBig(loot), a = big ? Math.sign(side) * 2.5 : side * 1.6; // (a big thing goes off to one side: straight out, it went through whoever had hit it)
+      it.kind = loot; it.serial = ++this.serials; it.state = ItemState.World; it.owner = it.by = it.laidBy = -1; it.cart = 0; it.fortAt = 0; it.taken = it.night = false; it.stolen = undefined; it.x = s.x + fx * (f.r + LOOT[loot].size[2] / 2); it.z = s.z + fz * (f.r + LOOT[loot].size[2] / 2); it.y = f.h; it.yaw = s.yaw;
+      it.vx = fx * FIND.out + fz * a; it.vz = fz * FIND.out - fx * a; it.vy = big ? FIND.up * 0.9 : FIND.up; it.spin = (this.findDice() * 2 - 1) * 7; it.air = 0; it.rebounded = false; it.rest = false; it.respawnT = Infinity; it.moved = this.tick; } }
+    if (got.coins) { p.cash += got.coins; p.invRev++; this.ledger.push({ tick: this.tick, slot: p.slot, rec: ++this.findSerial, kind: 0, cash: got.coins, salvaged: false }); }
+    this.events.push({ t: "find", n, by: p.slot, loot, coins: got.coins, gag: got.gag, again: false });
+    // the police: one who SEES you break into a vending machine minds; one who only hears the bang (after dark, or any time for a vending machine) comes to look
+    const cop = f.minds ? this.cops.anySees(this, p) : -1; if (cop >= 0) { const c = this.cops.list.find((q) => q.id === cop)!; if (Math.hypot(c.x - m.x, c.z - m.z) < f.minds) this.report(p, 1, "vandal", "cop"); }
+    if (f.hears && (f.minds || this.phase === "night")) this.cops.hearken(s.x, s.z, f.hears);
+    return true;
+  }
+  /** (RB38, StaffHost) a shop's bell: the nearest policeman on his beat comes to see */
+  bell(x: number, z: number): boolean { return this.cops.hearken(x, z, 70); }
+  /** somewhere to put it: a spare one, or the oldest that has lain about untouched with nobody near */
+  private findRoom(): SimItem | null {
+    const free = this.found.find((i) => i.state === ItemState.Gone); if (free) return free; let old: SimItem | null = null;
+    for (const i of this.found) if (i.state === ItemState.World && i.rest && !i.cart && !i.fortAt && this.tick - i.moved > FIND.keep * SIM_HZ && LOOT[i.kind].rarity < 2 && (!old || i.moved < old.moved) && ![...this.players.values()].some((q) => Math.hypot(q.move.x - i.x, q.move.z - i.z) < 12)) old = i;
+    return old;
+  }
+  /** morning: most of what was searched has been filled again */
+  private refillFinds() { let n = 0; for (let i = 0; i < this.searched.length; i++) if (this.searched[i] && this.findDice() < FIND.refill) { this.searched[i] = false; n++; } if (n) this.findRev++; }
+  get findBits(): string { return packBits(this.searched); }
   /** (RB35) THE WANTED THING: what everyone has been told (it moves on `hotRev`), the one item it is made of, and the order they come in */
   hot: HotNews = { ...NO_HOT }; hotRev = 1; private hotItem: SimItem | null = null; private hotNext = 0; private hotDice = makeRng(1); private hotOrder: number[] = [];
   private hotSay(how: "up" | "taken" | "dropped" | "seen" | "home" | "gone") { this.hotRev++; this.events.push({ t: "hot", how, ...this.hot }); }
@@ -1337,7 +1375,7 @@ export class Sim {
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     it.laidBy = w.slot; it.armAt = 0;
-    if (!it.taken && !it.loan && LOOT[it.kind].cash > 0) { it.taken = true; it.night = this.matchOn && this.phase === "night"; }
+    if (!it.taken && (!it.loan || it.find) && LOOT[it.kind].cash > 0) { it.taken = true; it.night = this.matchOn && this.phase === "night" && !(it.find && LOOT[it.kind].rarity === 4); } // (RB38: a LEGENDARY out of a bin is never doubled: at two thousand dollars one punch would win the match)
     if (LOOT[it.kind].rarity >= 3 && it.slot && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) this.events.push({ t: "prize", by: w.slot, kind: it.kind, shop: it.slot.shop }); // (an epic or better, off its shelf: news)
     this.unload(it);
     if (LOOT[it.kind].id === LOCKPICK) { // (RB37) not loot: a tool. Straight onto your belt
@@ -1538,6 +1576,7 @@ export class Sim {
       for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 3 || Math.abs(w.z - m.z) > 3) continue; const sc = this.inFist(p, w.x, m.y, w.z); if (sc >= 0 && sc < s3) { s3 = sc; hit = i; } }
       if (hit >= 0) { this.floor(hit, p.slot, "punch"); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
     }
+    if (!best && this.search(p)) { this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
     if (!best) {
       // nobody there: boot the nearest loose thing in front of you (not the big stuff)
       let bit: SimItem | null = null; score = Infinity;
@@ -1613,6 +1652,7 @@ export class Sim {
       //  gone until the shops restock in the morning; a street thing turns up again in a moment, as before
       const street = LOOT[it.kind].shop === "street";
       it.respawnT = street && !it.loan ? RESPAWN_S : Infinity; it.sold = !street && !it.loan;
+      this.origin.set(this.nextRec, it.find ? "street" : it.slot?.drop ? "lorry" : it.slot?.shop ?? LOOT[it.kind].shop);
       p.bank.push({ id: this.nextRec++, kind: it.kind, serial: it.serial, ...(it.night ? { night: true } : {}) }); this.stashRev++;
       it.serial = street && !it.loan ? ++this.serials : 0; // (what comes back is another one)
       kinds.push(it.kind); p.took += LOOT[it.kind].cash;
@@ -1789,7 +1829,7 @@ export class Sim {
     if (this.matchOn && !this.over) this.matchStep(tod.phase, tod.day);
     this.wealthCheck();
     this.night = MAP === "city" && tod.night;
-    if (tod.day !== this.stockDay) { if (this.stockDay) this.restockAt = this.tick + 1;
+    if (tod.day !== this.stockDay) { if (this.stockDay) { this.restockAt = this.tick + 1; this.refillFinds(); }
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.stock[SHOP_SIZE + 1] = GATES.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     const tPolice=this.profile?performance.now():0;
     this.cops.step(this);

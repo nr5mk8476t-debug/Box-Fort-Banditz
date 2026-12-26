@@ -5,7 +5,7 @@ import { Sim, ItemState, makeRng } from "../src/sim/sim.ts";
 import { MAP, YARD, LOOT_SPAWNS } from "../src/sim/scene.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { RARITY } from "../src/sim/rarity.ts";
-import { CAPS, LIST } from "../src/sim/economy.ts";
+import { CAPS, CLASS, LIST } from "../src/sim/economy.ts";
 import { facing, DEPTS, ODDS, capsFor, fillAll, pool, rollRarity, rollSlot, slotOf } from "../src/sim/stockroll.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 
@@ -31,7 +31,7 @@ test("a place gets only what belongs there and fits there; the shop never holds 
     const m = fillAll(LOOT_SPAWNS, makeRng(s * 7919)), have: Record<string, number[]> = {}, places: Record<string, number> = {};
     for (const [at, k] of m) { const g = slotOf(at)!; assert.ok(DEPTS[g.shop][g.dept].includes(LOOT[k].id), `${LOOT[k].id} in ${g.shop}/${g.dept}`); assert.ok(pool(g).flat().includes(k), `${LOOT[k].id} doesn't fit`);
       (have[g.shop] ??= [0, 0, 0, 0, 0])[LOOT[k].rarity]++; (seen[g.shop] ??= [0, 0, 0, 0, 0])[LOOT[k].rarity]++; places[g.shop] = (places[g.shop] ?? 0) + 1; }
-    for (const [shop, h] of Object.entries(have)) { const cls = shop === "rivet" ? "low" as const : "mid" as const, cap = capsFor(cls, places[shop]); for (const r of [2, 3, 4]) assert.ok(h[r] <= cap[r], `${shop} held ${h[r]} ${RARITY[r].id} (at most ${cap[r]})`); }
+    for (const [shop, h] of Object.entries(have)) { const cls = CLASS[shop] ?? "low", cap = capsFor(cls, places[shop]); for (const r of [2, 3, 4]) assert.ok(h[r] <= cap[r], `${shop} held ${h[r]} ${RARITY[r].id} (at most ${cap[r]})`); }
     epics += have.rivet[3] ? 1 : 0;
   }
   for (const [shop, h] of Object.entries(seen)) { const t = h.reduce((a, b) => a + b, 0); console.log(`  ${shop}: ` + h.map((c, r) => `${RARITY[r].id} ${(c / t * 100).toFixed(1)}%`).join(", ")); }

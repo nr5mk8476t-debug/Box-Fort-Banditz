@@ -1,4 +1,7 @@
 import { FUTURE } from "./future.js";
+import { NOOKS, SMALL_SHOPS, type Facing } from "./shops7.js";
+/** how deep a small shop's lot is: its room, its walls, and a hand's breadth */
+const nookDepth = (id: string): number => { const p = SMALL_SHOPS.find((q) => q.id === id)!; return p.D + 0.85; };
 import { SQUARE, SQ, SQ_ROAD, SQ_OUT, CORNER, fortSpot } from "./square.js";
 // TRASHINGTON 350: the plan of the whole city, as DATA (RB6, Blake 2026-12-07). Not yet the map the game loads: this
 // is the layout to measure, look at and agree before any of it is built (as the shops' plans were).
@@ -40,9 +43,9 @@ export const CITY = {
 export type Tier = "low" | "mid" | "high";
 export type Pt = [number, number];
 /** what a lot is: a shop to rob, a landmark, somewhere people live or work (solid), or an open PLACE you can cross */
-export type LotKind = "shop" | "landmark" | "terrace" | "flats" | "shut" | "garage" | "works" | "arcade" | "carpark" | "green" | "allotments" | "playground" | "yard" | "court" | "station";
+export type LotKind = "shop" | "landmark" | "terrace" | "flats" | "shut" | "garage" | "works" | "arcade" | "carpark" | "green" | "allotments" | "playground" | "yard" | "court" | "station" | "nook";
 export const OPEN: ReadonlySet<LotKind> = new Set<LotKind>(["carpark", "green", "allotments", "playground", "yard", "court", "arcade"]);
-export interface Plot {
+export interface Plot { /** (RB38) a small shop's lot: which way its front looks */ face?: Facing;
   id: string; name: string; kind: LotKind; tier?: Tier; quarter: string;
   /** its outline (a convex shape, corners in order), its middle and its area (m2) */
   poly: Pt[]; cx: number; cz: number; area: number;
@@ -499,6 +502,16 @@ export function buildCity(seed = 350): CityPlan {
     // (its corner by the roundabout is cut off, as the block's always was: the pavement curves in there)
     const poly: Pt[] = [[R.x0, R.z0], [R.x1, R.z0], [R.x1, -45.6], [-19, R.z1], [R.x0, R.z1]], [cx, cz] = centre(poly);
     plots.push({ id: RIVET_AT.id, name: RIVET_AT.name, kind: "shop", tier: "low", quarter: "SW", poly, cx, cz, area: areaOf(poly), door: { x: -6.2, z: -53.6 }, floors: 2, faceX: true, cls: "low" }); }
+  // ---- (RB38) the small businesses' lots, each cut out of the building that stands there (shops7.ts): its flats stay over it, and what is left of the building beside and behind it goes on being a building
+  for (const n of NOOKS) {
+    const i = plots.findIndex((p) => inside(p.poly, n.at[0], n.at[1])), p = plots[i]; if (!p || p.poly.length !== 4) throw new Error(`no building for ${n.name}`);
+    const xs = p.poly.map((c) => c[0]), zs = p.poly.map((c) => c[1]), b = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }, alongX = n.face === "N" || n.face === "S", d = nookDepth(n.id), lot = { ...b };
+    if (n.end) { if (alongX) { if (n.end < 0) lot.x1 = b.x0 + n.w; else lot.x0 = b.x1 - n.w; } else if (n.end < 0) lot.z1 = b.z0 + n.w; else lot.z0 = b.z1 - n.w; }
+    const deep = (alongX ? b.z1 - b.z0 : b.x1 - b.x0) - d > 4; if (deep) { if (n.face === "N") lot.z0 = b.z1 - d; else if (n.face === "S") lot.z1 = b.z0 + d; else if (n.face === "E") lot.x0 = b.x1 - d; else lot.x1 = b.x0 + d; }
+    const box = (x0: number, z0: number, x1: number, z1: number): Pt[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], rest = [...(alongX ? [box(b.x0, b.z0, lot.x0, b.z1), box(lot.x1, b.z0, b.x1, b.z1), box(lot.x0, b.z0, lot.x1, lot.z0), box(lot.x0, lot.z1, lot.x1, b.z1)] : [box(b.x0, b.z0, b.x1, lot.z0), box(b.x0, lot.z1, b.x1, b.z1), box(b.x0, lot.z0, lot.x0, lot.z1), box(lot.x1, lot.z0, b.x1, lot.z1)])].filter((q) => q[1][0] - q[0][0] > 1.5 && q[2][1] - q[1][1] > 1.5);
+    const mk = (poly: Pt[]) => { const [cx, cz] = centre(poly); return { ...p, poly, cx, cz, area: areaOf(poly) }; };
+    plots.splice(i, 1, { ...mk(box(lot.x0, lot.z0, lot.x1, lot.z1)), id: n.id, name: n.name, kind: "nook", face: n.face, door: { x: alongX ? (lot.x0 + lot.x1) / 2 : n.face === "E" ? lot.x1 + 1.8 : lot.x0 - 1.8, z: alongX ? (n.face === "N" ? lot.z1 + 1.8 : lot.z0 - 1.8) : (lot.z0 + lot.z1) / 2 } }, ...rest.map((q, k) => ({ ...mk(q), id: `${p.id}-${n.id}${k}` })));
+  }
   // Retired stores use the same solid residential facades as neighbouring blocks.
   for (const [index, plot] of plots.entries()) {
     if (plot.kind !== "shop" || BUILT.has(plot.id)) continue;

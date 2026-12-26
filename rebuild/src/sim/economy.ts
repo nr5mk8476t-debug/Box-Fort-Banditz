@@ -25,7 +25,7 @@ export const CAPS: Record<ShopClass, { rare: number; epic: number; legendary: nu
 };
 /** In a place made for something BIG an uncommon thing is this much less likely: nobody should have to drag home a disappointment */
 export const BIG_UNCOMMON = 0.45;
-export const CLASS: Record<string, ShopClass> = { rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
+export const CLASS: Record<string, ShopClass> = { pawn: "low", suds: "low", reel: "mid", grind: "low", battery: "low", cheap: "low", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
 
 /**
  * THE GOODS of the shops that are open: one line a thing.
@@ -206,8 +206,127 @@ const GOODS: Record<string, Record<string, string>> = {
       tax_goose||h|l|900|f4 l8|`,
     prize: `king_cub||d|e|490|f16|`,
   },
+  // (RB38) DESPERATE MEASURES: these, and other shops' things that somebody has pledged (`ALSO`)
+  pawn: {
+    gadgets: `pawn_radio|WIRELESS (NO WIRES)|p|u|58|w1 e3|.3 .22 .16
+      flat_iron|IRON (HEAVY)|p|c|20|m2|.12 .14 .24`,
+    shiny: `gold_tooth|ONE GOLD TOOTH|p|u|60|l1|.1 .08 .1
+      brass_trumpet|TRUMPET (DENTED)|p|u|75|m4|.18 .16 .46
+      wedding_ring|A RING (NEVER MIND)|p|r|180|l2|.1 .12 .1
+      odd_cutlery|SILVER-ISH SPOONS|p|c|26|m2|.2 .06 .22`,
+  },
+  // (RB38) SUDS & DUDS: cloth
+  suds: {
+    wash: `wash_towel|TOWEL (DAMP)|p|c|14|f2|.34 .12 .26
+      sock_bag|BAG OF ODD SOCKS|p|c|18|f3|.26 .3 .24
+      laundry_basket|LAUNDRY BASKET|p|c|20|r2 f1|.46 .3 .34
+      best_shirt|SOMEBODY'S BEST SHIRT|p|u|45|f4|.32 .08 .36
+      wool_blanket|WOOL BLANKET|p|u|55|f5|.44 .16 .34`,
+    soap: `soap_box|DETERGENT (DON'T INHALE)|p|c|12|r1|.2 .28 .1
+      peg_bag|BAG OF PEGS|p|c|12|w1 f1|.2 .22 .14
+      steam_iron|STEAM IRON|p|u|62|m2 e2|.13 .16 .28`,
+    best: `fur_coat|FAKE FUR COAT|p|r|130|f7|.5 .2 .36
+      silk_dress|A VERY NICE DRESS|p|r|165|f6 l1|.44 .12 .34
+      work_apron|LEATHER APRON|p|u|50|f3 r1|.36 .1 .34
+      mayors_trousers|THE MAYOR'S BEST TROUSERS|p|e|300|f6 l2|.36 .12 .34`,
+  },
+  // (RB38) REEL TROUBLE
+  reel: {
+    tapes: `vhs_tape|"THE GOOSE IDENTITY" (VIDEO)|p|c|13|r1|.12 .04 .2
+      vhs_box|"DUCK HARD" 1 TO 4|p|u|46|r2|.16 .2 .12
+      disc_set|"CRUMBS" SEASON ONE|p|u|52|r1 e1|.14 .06 .19
+      popcorn_tub|POPCORN (OLD)|p|c|15|w1|.18 .24 .18`,
+    machines: `video_player|VIDEO PLAYER (HUNGRY)|p|u|72|e4|.4 .12 .28
+      spare_remotes|A BAG OF REMOTES|p|c|30|e2|.2 .18 .16
+      tiny_telly|PORTABLE TELLY|p|r|130|e6|.34 .34 .3
+      film_projector|PROJECTOR|p|r|175|e4 m2|.3 .3 .4`,
+    films: `signed_poster|SIGNED POSTER (BY SOMEBODY)|p|r|110|w1 l1|.1 .1 .34
+      lost_reel|THE LOST ENDING OF "CRUMBS"|p|r|150|m1 l2|.34 .1 .34
+      gold_award|BEST SUPPORTING DUCK|h|e|330|l3|.14 .36 .14`,
+  },
+  // (RB38) THE DAILY GRIND
+  grind: {
+    cups: `stolen_mug|MUG (NOT YOURS)|p|c|11|w1|.12 .12 .09
+      cup_tower|TOWER OF CUPS|p|c|19|w2|.14 .4 .14
+      milk_jug|MILK JUG|p|c|18|m2|.16 .16 .11
+      cake_stand|CAKE STAND (LICKED)|p|u|48|m2|.3 .26 .3`,
+    beans: `coffee_beans|SACK OF BEANS|p|c|24|f2|.28 .34 .2
+      bean_grinder|BEAN GRINDER|p|u|64|m3 e1|.18 .36 .2
+      very_old_scone|SCONE (LOAD-BEARING)|p|c|12|w1|.14 .1 .14`,
+    till: `tip_jar|THE TIP JAR|p|u|50|m2|.16 .2 .16
+      cash_tin|CASH TIN|p|u|85|m3|.26 .12 .18`,
+    machine: `gold_spoon|SPOON OF THE MONTH|p|r|115|l2|.06 .05 .26
+      coffee_robot|COFFEE MACHINE (ANGRY)|h|r|125|m5 e3|.6 .56 .46`,
+  },
+  // (RB38) BATTERY INCLUDED
+  battery: {
+    gadgets: `old_mobile|MOBILE PHONE (A BRICK)|p|c|22|e2|.08 .06 .24
+      music_brick|POCKET STEREO|p|u|62|e4|.3 .16 .1
+      games_pad|GAMES PAD (STICKY)|p|c|26|e2|.18 .06 .13
+      web_camera|LITTLE CAMERA ON A STALK|p|u|54|e3|.1 .2 .1`,
+    bits: `green_board|A GREEN BIT WITH BITS ON|p|c|24|e3|.26 .05 .2
+      hot_solder|SOLDERING IRON (HOT)|p|u|46|e2 m1|.06 .06 .26
+      cable_knot|CABLES (ONE KNOT)|p|c|20|r1 e1|.26 .16 .24`,
+    big: `crt_monitor|MONITOR (WEIGHS A TON)|h|r|135|e7|.5 .48 .5
+      beige_tower|BEIGE COMPUTER|h|r|115|e6 m1|.22 .5 .5`,
+    best: `robot_dog|ROBOT DOG (BITES)|p|r|185|e6 l1|.18 .28 .36
+      brain_chip|THE CHIP THAT KNOWS|p|e|300|e6 l2|.14 .06 .14
+      laptop_slab|LAPTOP (THICK)|p|u|88|e5|.36 .08 .28`,
+  },
+  // (RB38) CHEAP THRILLS
+  cheap: {
+    tat: `cheap_duck|RUBBER DUCK (NOT GOLD)|p|c|10|r1|.14 .14 .17
+      toy_sword|SWORD (PLASTIC)|p|c|14|r2|.14 .04 .5
+      pink_flamingo|FLAMINGO (ONE LEG)|p|u|45|r3|.18 .62 .3
+      mystery_tin|TIN (NO LABEL)|p|c|12|m1|.12 .14 .12
+      feather_duster|FEATHER DUSTER|p|c|15|w1 f1|.14 .14 .46
+      storage_tub|TUB FOR PUTTING TUBS IN|p|c|18|r2|.36 .22 .26
+      wall_clock|CLOCK (TELLS LIES)|p|u|42|w1 e1|.3 .3 .06`,
+    luck: `lava_lamp|LAVA LAMP|p|u|58|e2|.14 .4 .14
+      singing_fish|A FISH THAT SINGS|p|u|68|e3|.42 .2 .1
+      mirror_ball|DISCO BALL (BALD)|p|r|120|r2 l1|.3 .32 .3
+      real_vase|VASE (ACTUALLY REAL)|h|e|340|l3|.22 .42 .22`,
+  },
+  // (RB38) WHAT TURNS UP IN BINS (finds.ts): in no shop. `any` can be in all of them; the others only where they'd be. A funny name isn't a price: they sit in the same bands as everything else
+  finds: {
+    any: `lonely_sock|A SINGLE SUSPICIOUS SOCK|p|c|11|f1|.12 .05 .26
+      dead_remote|REMOTE (NO BUTTONS)|p|c|14|e1|.07 .04 .2
+      old_alarm|ALARM CLOCK (FURIOUS)|p|c|22|m1 e1|.18 .2 .1
+      fake_trophy|TROPHY (PLASTIC)|p|c|16|r1|.16 .3 .16
+      lost_phone|SOMEBODY'S PHONE|p|u|66|e3|.08 .03 .17
+      loud_shades|DESIGNER-ISH SUNGLASSES|p|u|52|r1 f1|.16 .06 .15
+      tape_player|TAPE PLAYER (EATS TAPES)|p|u|58|e3|.14 .05 .2
+      good_watch|A RATHER GOOD WATCH|p|r|165|m1 l1|.09 .05 .1
+      sealed_console|GAME CONSOLE (STILL SEALED)|p|r|150|e5|.36 .14 .28
+      old_camera|A VERY OLD CAMERA|p|r|140|m2 e2|.2 .16 .16
+      jewel_box|SOMEBODY'S JEWELLERY BOX|p|r|205|w1 l2|.24 .16 .18
+      gold_gnome|GOLD-PLATED GARDEN GNOME|h|e|360|m3 l2|.46 .86 .44
+      heavy_case|BRIEFCASE (DON'T ASK)|p|e|320|f2 l2|.42 .32 .13
+      diamond_shades|DIAMOND SUNGLASSES|p|e|290|l3|.16 .06 .15
+      mayors_watch|THE MAYOR'S MISSING WATCH|p|l|800|m1 l6|.12 .07 .14
+      diamond_teeth|DIAMOND DENTURES|p|l|900|l7|.16 .12 .14
+      posh_sandwich|THE WORLD'S DEAREST SANDWICH|p|l|700|l5|.3 .18 .26
+      first_figure|THE ORIGINAL BANDIT FIGURE|p|l|1000|r2 l7|.26 .46 .18`,
+    dumpster: `bent_pan|BENT SAUCEPAN|p|c|18|m2|.24 .12 .4
+      odd_blanket|A BLANKET (WASH IT)|p|c|24|f2|.4 .12 .3
+      old_kettle|KETTLE (WORKS, SOMEHOW)|p|u|48|m2 e1|.24 .26 .2
+      golden_bag|24-CARAT RUBBISH BAG|h|l|1150|l10|.8 .86 .74`,
+    bin: `bent_pan2|DENTED TIN|p|c|12|m1|.12 .16 .12`,
+    vending: `warm_can|CAN OF FIZZ (WARM)|p|c|10|m1|.07 .13 .07
+      crisps|CRISPS (MOSTLY AIR)|p|c|11|f1|.2 .26 .08`,
+    washer: `ruined_sock|A RUINED SOCK|p|c|10|f1|.12 .05 .24
+      lost_wallet|SOMEBODY'S WALLET|p|u|70|f2|.12 .05 .16`,
+  },
 };
 
+/** (RB38) what else a small shop may stock: other shops' things, second hand. The thing is the same thing: same price, same parts, same model */
+export const ALSO: Record<string, Record<string, string[]>> = {
+  pawn: { tools: ["claw_hammer", "screwdriver_set", "tape_measure", "pliers", "hand_saw", "big_wrench", "toolbox", "power_drill", "impact_driver", "angle_grinder", "circular_saw", "nail_gun", "laser_level", "tool_set"],
+    gadgets: ["tape_player", "lost_phone", "old_alarm", "dead_remote", "old_camera", "sealed_console", "battery_pack", "extension_lead"], shiny: ["good_watch", "jewel_box", "gold_tape", "loud_shades", "fake_trophy"] },
+  reel: { tapes: ["dead_remote"], machines: ["tape_player", "sealed_console", "loud_shades"], films: ["vhs_box", "disc_set", "popcorn_tub"] }, grind: { beans: ["old_kettle", "odd_cutlery"], cups: ["odd_cutlery"], machine: ["old_kettle", "milk_jug", "cash_tin"] },
+  battery: { gadgets: ["battery_pack", "lost_phone", "tape_player", "old_camera", "pawn_radio"], bits: ["battery_charger", "extension_lead", "dead_remote"], big: ["extension_lead", "music_brick"] },
+  cheap: { tat: ["toy_car", "tiny_cub", "board_game", "fake_trophy", "old_alarm", "bent_pan", "lonely_sock", "peg_bag", "soap_box", "squeak_bean"], luck: ["old_kettle", "steam_iron", "loud_shades", "collector_figure", "good_watch"] },
+};
 export interface Good { id: string; name?: string; shop: string; dept: string; carry: CarryTier; rarity: Rarity; cash: number; parts: Yield; size?: [number, number, number] }
 const MAT: Record<string, Material> = { w: "wood", m: "metal", e: "electronics", r: "rubber", f: "fabric", l: "luxury" };
 export const LIST: Good[] = Object.entries(GOODS).flatMap(([shop, depts]) => Object.entries(depts).flatMap(([dept, text]) => text.split("\n").map((line) => {
@@ -220,8 +339,9 @@ export const KEPT: Record<string, number> = { golden_plunger: 750, golden_spanne
 // ------------------------------------------------------------------------------------------------- forts
 /** cash for each level, from the one before (index: the level you are AT), and the materials with it. Two shops' worth of errands from level 3 on */
 // (RB37) Blake's proposal was 150/300/500/750 and about four times the old materials. Played out by the computer bandits, nobody won in any of 20 matches; halfway there most matches end in a win at about half an hour.
-export const FORT_COST = [0, 100, 250, 425, 700, 1100];
-export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 3, metal: 2 }, { wood: 4, metal: 4, fabric: 2 }, { wood: 4, metal: 5, fabric: 3, electronics: 3 }, { wood: 5, metal: 6, fabric: 4, electronics: 4, rubber: 2 }, { metal: 6, electronics: 6, luxury: 4 }];
+// (RB38) Six more shops and 149 bins brought half as much again to steal, and matches fell from 26 minutes to 21. A little further towards his proposal puts them back (docs/rebuild/RB38-every-street.md).
+export const FORT_COST = [0, 125, 300, 500, 800, 1200];
+export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 4, metal: 3 }, { wood: 6, metal: 5, fabric: 3 }, { wood: 7, metal: 7, fabric: 5, electronics: 4 }, { wood: 8, metal: 9, fabric: 6, electronics: 6, rubber: 3 }, { metal: 8, electronics: 8, luxury: 5 }];
 /** (RB37) and THINGS: from level 2 on Dave wants something you have to go and find, and hand over whole. Any ONE of the list will do, so somebody else taking the last drill never stops you.
  *  These ids, or anything at least this rare, or anything at least this dear. (test/goods.test.ts counts how many are in the shops each morning) */
 export interface Wanted { name: string; /** what else will do, or where to look */ hint: string; ids?: readonly string[]; rare?: number; /** or anything with at least this price (its day price) */ worth?: number }

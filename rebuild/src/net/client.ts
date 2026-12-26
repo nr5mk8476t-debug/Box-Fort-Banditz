@@ -9,6 +9,7 @@ import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Sna
 import { wireBytes, type Link } from "./transport.js";
 import { lockedTo } from "../sim/gates.js";
 import { STUCK, stuckAt } from "../sim/snares.js";
+import { unpackBits } from "../sim/finds.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
 import { CLOCK, frozenAt, timeOfDay } from "../sim/clock.js";
 import type { Over } from "../sim/sim.js";
@@ -90,6 +91,8 @@ export class ClientSession {
   }
   /** (RB19) the car hoists: where each stands, and which way each was last sent (the host's word) */
   readonly hoistAt = hoistsIn(PLACED);
+  /** (RB38) the bins that have been searched this round (the map's list, `YARD.finds`) */
+  findRev = 0; finds: boolean[] = (YARD.finds ?? []).map(() => false);
   hoists: HoistState[] = this.hoistAt.map((h) => ({ up: h.up0, at: -1e6 }));
   private hoistMoving = false;
   /** (RB20) the things you can use (instruments, the amp, the lights), and the shops whose lights are off */
@@ -191,6 +194,7 @@ export class ClientSession {
         this.smashed.add(id); removeProp(this.arena,id);
       }
        (m.lv as number[]).forEach((lv, slot) => { if (this.forts[slot] !== lv) { this.forts[slot] = lv; setFortLevel(this.arena, slot, lv); } }); }
+    else if (m.t === "finds") this.findRev++, this.finds = unpackBits(m.b as string, YARD.finds?.length ?? 0);
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "fork") { const [mode, lag, x, z, yaw] = m.f; this.fork = { mode, lag, x, z, yaw }; if (mode === 0) this.trolleys.delete(FORK_ID); }

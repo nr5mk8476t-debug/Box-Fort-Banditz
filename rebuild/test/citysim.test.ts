@@ -18,9 +18,10 @@ test("the city map: 350 m, four forts and a SELL pad in the middle, four working
   for (const f of YARD.forts) assert.ok(Math.hypot(f.x, f.z) < 33, "a fort is on the roundabout");
   assert.ok(Math.hypot(YARD.sellPad.x, YARD.sellPad.z) < 12, "the SELL pad is on the market plaza");
   const shops = ["bass","bearly","bowl","rivet"];
-  assert.deepEqual(PLACED.map(s=>s.plan.id).sort(), [...shops,"police"].sort());
+  const small = PLACED.filter((s) => s.plan.nook).map((s) => s.plan.id); assert.deepEqual([...small].sort(), ["battery", "cheap", "grind", "pawn", "reel", "suds"]); // (RB38: and six small ones)
+  assert.deepEqual(PLACED.filter((s) => !s.plan.nook).map(s=>s.plan.id).sort(), [...shops,"police"].sort());
   assert.deepEqual(buildCity().plots.filter(p=>p.kind==="shop").map(p=>p.id).sort(), shops);
-  assert.deepEqual([...new Set(LOOT_SPAWNS.filter(p=>p.shop!=="police").map(p=>p.shop))].sort(), shops);
+  assert.deepEqual([...new Set(LOOT_SPAWNS.filter(p=>p.shop!=="police" && !small.includes(p.shop)).map(p=>p.shop))].sort(), shops);
   assert.ok(PLACED.some(s=>s.plan.id==="bearly" && s.xEast>0 && s.zFront<0));
   assert.ok(LOOT_SPAWNS.length >= 100, `${LOOT_SPAWNS.length} things on shelves`);
   const arena = yardArena();

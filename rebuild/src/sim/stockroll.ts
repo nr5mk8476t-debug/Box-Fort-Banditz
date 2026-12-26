@@ -5,7 +5,7 @@
 import { LOOT, kindOf } from "./loot.js";
 import type { LootSpawn } from "./parts.js";
 import type { Rarity } from "./rarity.js";
-import { BIG_UNCOMMON, CAPS, CLASS, LIST, ODDS, type ShopClass } from "./economy.js";
+import { ALSO, BIG_UNCOMMON, CAPS, CLASS, LIST, ODDS, type ShopClass } from "./economy.js";
 export type { ShopClass } from "./economy.js";
 export { ODDS } from "./economy.js";
 
@@ -13,6 +13,8 @@ export { ODDS } from "./economy.js";
 export const DEPTS: Record<string, Record<string, string[]>> = {};
 const deptOf = new Map<string, string>();
 for (const g of LIST) { ((DEPTS[g.shop] ??= {})[g.dept] ??= []).push(g.id); deptOf.set(g.shop + "/" + g.id, g.dept); }
+
+for (const [shop, depts] of Object.entries(ALSO)) for (const [dept, ids] of Object.entries(depts)) ((DEPTS[shop] ??= {})[dept] ??= []).push(...ids); // (RB38: second hand)
 
 /** one place on a shelf or a floor */
 export interface Slot { /** (RB37) on the pavement, not in the shop */ drop?: boolean; shop: string; dept: string; cls: ShopClass; /** the biggest thing that fits here */ fit: [number, number, number]; /** (the claw machine's prizes and the like never change) */ }
@@ -59,11 +61,13 @@ export function rollRarity(cls: ShopClass, r: number): Rarity {
 /** every kind any open place can roll (so their models are loaded) */
 export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(spawns.flatMap((s) => { const g = slotOf(s); return g ? pool(g).flat() : []; }))];
 
+/** (RB38) the small shops: a third of their places are bare, so what is in one is worth a look and never a living */
+const THIN = new Set(["pawn", "suds", "reel", "grind", "battery", "cheap"]);
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();
   for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
-  for (const l of shops.values()) for (let i = l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
+  for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
   return empty;
 }
 /** A whole morning's stock for these places (the match's opening, and the simulator's) */

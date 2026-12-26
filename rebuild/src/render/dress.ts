@@ -9,6 +9,7 @@ import { hash3 } from "./geo.js";
 import { bowlDress } from "./bowl.js";
 import { musicFixture, bassDress } from "./music.js";
 import { rivetFixture, rivetDress } from "./rivet.js";
+import { nookDress, nookFixture } from "./nook.js";
 import { BRICK, rivetWarehouse } from "./rivetfront.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
 
@@ -64,6 +65,7 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
   // (RB19.1) in a shed the shelving, dump bins and counters are real furniture with real stock: render/stock.ts
   if (s.plan.id === "bass" && musicFixture(toolsFor(s), s, f, n)) return;
   if (s.plan.id === "rivet" && rivetFixture(toolsFor(s), s, f)) return;
+  if (s.plan.nook && nookFixture(toolsFor(s), s, f, n)) return;
   if (s.plan.shed && stockFixture(toolsFor(s), s, f, n, id.trim)) return;
   if (s.plan.shed && (f.kind === "bench" || f.kind === "table")) { // a workbench: a steel frame, a thick top, a shelf underneath with boxes on
     for (const [a, b] of [[0.04, 0.04], [f.w - 0.12, 0.04], [0.04, f.d - 0.12], [f.w - 0.12, f.d - 0.12]]) pb(s, f.u + a, f.v + b, 0.08, 0.08, 0, f.h - 0.06, 0x3f4652);
@@ -238,6 +240,7 @@ function dressShop(s: PlacedShop) {
   p.fixtures.forEach((f, n) => { if (f.kind !== "wall" && f.kind !== "step" && !f.unseen) { lift = f.y ?? 0; dressFixture(s, f, id, n); lift = 0; } });
   for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, // (a carpet or a painted line: lifted clear of the tiles)
     d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(p.shed && d.y > 3 ? { layer: "loft" as const } : d.y >= WALL_H ? { layer: "roof" as const } : {}) });
+  if (p.nook) { nookDress(toolsFor(s), s, (u, v, y, w, h, ry, text, board, ink, glow = false) => { const [x, z] = toWorld(s, u, v); parts.push({ shape: "sign", x, y, z, w, h, d: 0.02, mat: "sign", ry, text, board, ink, ...(glow ? { glow: true } : {}) }); }, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); }); return; }
   if (p.shed) { dressShed(s, id); return; }
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;

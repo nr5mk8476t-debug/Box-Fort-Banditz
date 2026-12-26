@@ -42,6 +42,7 @@ import { HOTS } from "../sim/hot.js";
 import { procLoot, procMarks, hoistCar, hoistArms, toolChest } from "./proc.js";
 import { FLAG } from "../net/codec.js";
 import { YARD, PLACED, LOOT_SPAWNS, MAP } from "../sim/scene.js";
+import { findKinds } from "../sim/finds.js"; import { Rummage } from "./rummage.js";
 import { toWorld } from "../sim/shops.js";
 import { viewFan } from "../sim/shopcheck.js";
 import { LOOT, DUCK, kindOf, mainMaterial, type Material } from "../sim/loot.js";
@@ -307,6 +308,9 @@ export class View {
     m.visible = !!at && Math.hypot(at.x - c.x, rz(at.z) - c.z) < 90;
     if (at && m.visible) { m.position.set(at.x, this.ground(at.x, at.z) + (at.y ?? 0), rz(at.z)); m.rotation.y = ryaw(at.yaw); }
   }
+  /** (RB38) the bins, dumpsters, boxes, crates and vending machines */
+  rummage: Rummage | null = null;
+  drawFinds(dt: number, now: number, open: readonly boolean[], rev: string) { this.rummage?.update(dt, now, this.camera.position, open, (x, z) => this.seen(x, z), rev); }
   private crates!: THREE.InstancedMesh;
   /** (A3) the menu's cardboard boxes: one draw for up to sixteen. `roll` tumbles one about its own axis. */
   private party?: PartyProps;
@@ -403,7 +407,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...(MAP === "city" ? [...TRICKS.map((t) => kindOf(t.loot)), ...HOTS.map((h) => kindOf(h.id))] : []), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), ...(MAP === "city" ? [...TRICKS.map((t) => kindOf(t.loot)), ...HOTS.map((h) => kindOf(h.id)), ...(YARD.finds ? findKinds() : [])] : []), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),
@@ -559,6 +563,7 @@ export class View {
       m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "cardboard boxes";
       for (let i = 0; i < 16; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.crates = m;
+      if (YARD.finds) { v.rummage = new Rummage(YARD.finds, v.look.material(), v.scene, (x, z) => v.ground(x, z)); for (const k of ["dumpster", "lid", "vending", "soldout", "bin", "crate", "box"] as const) v.rummage.meshes[k].layers.enable(CAST_MOVING); }
     }
     // ---- the mechanic's roller tool chest (RB19): red, six drawers, a black lid, a push bar at the back. It faces +Z; you push from -Z.
     { const m = new THREE.Mesh(withInk(toolChest(), 0.035), v.look.material()); m.frustumCulled = false; m.visible = false; m.name = "tool chest"; v.scene.add(m); v.chest = m; }

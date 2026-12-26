@@ -1,0 +1,17 @@
+// RB38: the bins, dumpsters, boxes, crates and vending machines in the page: each closed, hit and empty, a legendary one going off, and a play check (prompt, one punch, one thing, empty after).
+// Usage: node tests/rb-find-shots.mjs <dir>   (preview on 4183, or BASE=)  ONLY=dumpster,bin,...  HOUR=13
+import { chromium } from "playwright"; import { mkdirSync } from "node:fs"; import { join } from "node:path";
+const OUT = process.argv[2] ?? "finds", BASE = process.env.BASE ?? "http://localhost:4183", ONLY = (process.env.ONLY ?? "dumpster,bin,box,crate,vending").split(","); mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }); let bad = 0; const errs = [], ok = (what, good, more = "") => { console.log(`${good ? "ok  " : "FAIL"} ${what} ${more}`); if (!good) bad++; };
+const page = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); page.setDefaultTimeout(90000); page.on("pageerror", (e) => errs.push(String(e)));
+await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&rivals=0&name=Blake&rounds=2&ready=0&day=${process.env.HOUR === "night" ? 1 : 900}&dark=900`); await page.waitForFunction(() => window.__rb?.status() === "live");
+const ev = (f, a) => page.evaluate(f, a), go = (n) => ev((n) => __rb.advance(n), n), shot = async (n) => { await go(1); await page.screenshot({ path: join(OUT, n + ".png") }); }; await go(120);
+const RIG = { dumpster: "golden_bag", bin: 1, box: "gold_gnome", crate: "power_drill", vending: "warm_can" };
+for (const kind of ONLY) {
+  const f = await ev((k) => { const l = __rb.finds().filter((f) => f.kind === k && !f.empty); return l.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[k === "dumpster" ? 2 : 1]; }, kind), at = async (d, side = 0, pitch = -0.12) => { await ev(([f, d, side, pitch]) => { const x = f.x + Math.sin(f.yaw) * d + Math.cos(f.yaw) * side, z = f.z + Math.cos(f.yaw) * d - Math.sin(f.yaw) * side; __rb.place(0, x, z); __rb.look(Math.atan2(f.x - x, f.z - z), pitch); }, [f, d, side, pitch]); await go(40); };
+  await at(3.2, 1.6); await shot(`${kind}-1-closed`); await at(1.35, 0, -0.3); const prompt = await ev(() => document.querySelector("#prompt").textContent); ok(`${kind}: it says what to do`, /PUNCH THE/.test(prompt), prompt);
+  await ev((w) => __rb.findRig(w), RIG[kind]); await ev(() => __rb.wallop()); await go(14); await shot(`${kind}-2-bang`); await go(12); await shot(`${kind}-3-out`); await go(90); await at(3.2, 1.6, -0.2); await shot(`${kind}-4-after`);
+  ok(`${kind}: searched, for everybody`, await ev((n) => __rb.finds()[n].empty, f.n)); if (typeof RIG[kind] === "string") ok(`${kind}: ${RIG[kind]} is lying there`, await ev(([id, f]) => __rb.items().some((i) => i.kind === __rb.kindId(id) && i.state === 0 && Math.hypot(i.x - f.x, i.z - f.z) < 9), [RIG[kind], f]));
+  await at(1.35, 0, -0.3); ok(`${kind}: and it says it's empty`, /EMPTY/.test(await ev(() => document.querySelector("#prompt").textContent)));
+}
+const c = await ev(() => __rb.perf()); console.log("  the last view:", c.draws, "draws,", c.triangles, "triangles"); ok("the books balance", (await ev(() => __rb.check())).length === 0); ok("no page errors", !errs.length, errs.slice(0, 3).join(" | ")); console.log(bad ? `${bad} FAILED` : "ALL OK"); await b.close(); process.exit(bad ? 1 : 0);

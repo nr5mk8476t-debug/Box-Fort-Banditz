@@ -9,6 +9,7 @@ await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb
 await page.addStyleTag({ content: "#hud,#perf,#banner,#label,#clock,#hint{display:none!important}" });
 const S = { rivet: [], bass: [], bowl: [], bearly: [] }, views = [["square", [0, 40, -58, 0, 2, -2, 60]], ["plan", [0, 92, 0, 0, 0, 0, 58]], ["street", [45, 5.6, -2.5, 95, 2, 3, 56]]];
 for (const id of Object.keys(S)) { const s = await page.evaluate((id) => window.__rb.shopSite(id), id), at = (u, v) => [s.x0 + s.ux * u + s.vx * v, s.z0 + s.uz * u + s.vz * v]; const [ax, az] = at(3, 1.2), [bx, bz] = at(8, 9), [cx, cz] = at(6, -9), [dx, dz] = at(6, 4); views.push([id + "-in", [ax, 1.7, az, bx, 1.2, bz, 75]], [id + "-front", [cx, 2, cz, dx, 1.8, dz, 65]]); }
-await page.evaluate(() => window.__rb.advance(30));
+for (let i = 0; i < 12; i++) { await page.evaluate(() => window.__rb.advance(30)); await page.waitForTimeout(60); } // (the four forts go up a few thousandths of a second at a time, and wobble for a second when they land)
+if (process.env.VIEWS) views.splice(0, views.length, ...views.filter(([n]) => process.env.VIEWS.split(",").includes(n)));
 for (const [n, c] of views) { await page.evaluate((c) => { window.__rb.spectate(c); }, c); await page.evaluate(() => window.__rb.advance(1)); await page.screenshot({ path: join(OUT, n + ".png") }); }
 console.log(views.length, "views", bad.length ? "ERRORS " + [...new Set(bad)].slice(0, 4).join(" | ") : "no errors"); await b.close();

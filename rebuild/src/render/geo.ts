@@ -253,3 +253,30 @@ export function hash3(x: number, y: number, z: number, s = 0): number {
 export function trs(x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): THREE.Matrix4 {
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ")), new THREE.Vector3(sx, sy, sz));
 }
+
+/** (RB38) a box something can be buried in: its middle, half sizes, and which way it is turned (drawn coordinates; `c`, `s` = the cosine and sine of the turn) */
+export interface Lump { x: number; y: number; z: number; w: number; h: number; d: number; c: number; s: number }
+/**
+ * (RB38) A mesh without the triangles nobody can ever see: the undersides of what stands on the ground, and the ends of planks that are inside a post. A triangle goes only if all of it, moved 2 mm out from its own
+ * surface, is inside ONE thing (or under the ground). Its outline goes by the same rule, separately, so a line that shows is never lost. Nothing looks different; there is just less of it.
+ */
+export function* unbury(g: THREE.BufferGeometry, lumps: readonly Lump[] = []): Generator<void, THREE.BufferGeometry> {
+  const P = g.getAttribute("position"), N = g.getAttribute("normal"), I = g.getAttribute("ink"), count = P.count, keep: number[] = [], cells = new Map<string, Lump[]>(), C = 1.5;
+  for (const l of lumps) { const r = Math.hypot(l.w, l.d); for (let i = Math.floor((l.x - r) / C); i <= Math.floor((l.x + r) / C); i++) for (let k = Math.floor((l.z - r) / C); k <= Math.floor((l.z + r) / C); k++) { const at = i + "," + k, q = cells.get(at); if (q) q.push(l); else cells.set(at, [l]); } }
+  const within = (l: Lump, x: number, y: number, z: number) => { if (Math.abs(y - l.y) > l.h) return false; const dx = x - l.x, dz = z - l.z; return Math.abs(dx * l.c + dz * l.s) <= l.w && Math.abs(dz * l.c - dx * l.s) <= l.d; };
+  const px = [0, 0, 0], py = [0, 0, 0], pz = [0, 0, 0];
+  for (let t = 0; t < count; t += 3) {
+    if ((t & 4095) < 3) yield;
+    const line = I.getX(t) > 0.5, out = line ? 0 : 0.002; let low = true;
+    for (let j = 0; j < 3; j++) { px[j] = P.getX(t + j) + N.getX(t + j) * out; py[j] = P.getY(t + j) + N.getY(t + j) * out; pz[j] = P.getZ(t + j) + N.getZ(t + j) * out; }
+    // (level, and either facing down at the ground, or the line round such a face, just under the pavement or just under the road, which lies 14 cm lower)
+    if (Math.abs(py[0] - py[1]) < 0.004 && Math.abs(py[0] - py[2]) < 0.004) low = line ? (py[0] < -0.03 && py[0] > -0.1) || py[0] < -0.17 : py[0] < -0.0005 && N.getY(t) < -0.5; else low = false;
+    if (low) continue;
+    const near = lumps.length ? cells.get(Math.floor(px[0] / C) + "," + Math.floor(pz[0] / C)) : undefined;
+    if (near && near.some((l) => within(l, px[0], py[0], pz[0]) && within(l, px[1], py[1], pz[1]) && within(l, px[2], py[2], pz[2]))) continue;
+    keep.push(t);
+  }
+  if (keep.length * 3 === count) return g;
+  for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute, k = A.itemSize, from = A.array, to = new (from.constructor as Float32ArrayConstructor)(keep.length * 3 * k); keep.forEach((t, i) => { for (let j = 0; j < 3 * k; j++) to[i * 3 * k + j] = from[t * k + j]; }); g.setAttribute(name, new THREE.BufferAttribute(to, k, A.normalized)); }
+  return g;
+}

@@ -16,7 +16,7 @@ const DAY = { day: 120, night: 40, prep: 6, start: 0, rounds: 3 };
 function setup(seed = 5) {
   const sim = new Sim(seed); sim.addPlayer("A"); sim.addPlayer("B"); const ev: Extract<SimEvent, { t: "hot" }>[] = []; let seq = 0;
   const run = (s: number) => { for (let i = 0; i < s * 60; i++) { seq++; for (const p of sim.players.values()) sim.pushInput(p.slot, { seq, mx: 0, mz: 0, yaw: 0, pitch: 0 } as never); sim.step(); for (const e of sim.drainEvents()) if (e.t === "hot") ev.push(e); } };
-  const P = (s: number) => sim.players.get(s)!, it = () => sim.items.find((i) => i.kind === sim.hot.kind && i.state !== ItemState.Gone)!, put = (s: number, x: number, z: number) => { const m = P(s).move; m.x = x; m.z = z; m.y = 0; m.vx = m.vz = 0; m.knockT = m.immuneT = 0; };
+  const P = (s: number) => sim.players.get(s)!, it = () => sim.items.find((i) => i.kind === sim.hot.kind && i.state !== ItemState.Gone)!, put = (s: number, x: number, z: number) => { P(s).jailT = 0; /* (a policeman may have had him meanwhile: this lifts him straight out of the cell) */ const m = P(s).move; m.x = x; m.z = z; m.y = 0; m.vx = m.vz = 0; m.knockT = m.immuneT = 0; };
   const take = (s: number) => { const i = it(); for (let a = 0; a < 12 && P(s).held !== i.id; a++) { put(s, i.x + Math.sin(a * 0.52) * 1.1, i.z + Math.cos(a * 0.52) * 1.1); sim.action(s, { seq: ++seq + 100000, k: "grab", item: i.id } as never); run(0.4); } return P(s).held === i.id; };
   return { sim, ev, run, P, it, put, take, how: () => ev.map((e) => e.how).filter((h) => h !== "seen") };
 }

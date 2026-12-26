@@ -9,7 +9,7 @@ import { DRESS_PARTS, IDENTITY } from "./dress.js";
 
 /** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
 export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
-import { cutOut, finish, Geo, hash3, inkSteps, trs, withInk, tileSteps } from "./geo.js";
+import { cutOut, finish, Geo, hash3, inkSteps, trs, withInk, tileSteps, unbury, type Lump } from "./geo.js";
 import { ARCH } from "../sim/archi.js";
 
 /** Two geometries with the same attributes, as one. */
@@ -110,7 +110,7 @@ interface Bins { art?: Geo; main: Geo; ground: Geo; bold: Geo; roof: Geo; far: G
 function painter(signRect: SignRect) {
   const col = new THREE.Color();
   const cube=new THREE.BoxGeometry().toNonIndexed(), noBack=cutOut(cube,0,30), noFront=join(cutOut(cube,0,24),cutOut(cube,30,36)), local=new THREE.Vector3(), scale=new THREE.Vector3();
-  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), blob = new THREE.SphereGeometry(0.5, 8, 5), plane = new THREE.PlaneGeometry(1, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cone = new THREE.ConeGeometry(0.5, 1, 8), ball = new THREE.SphereGeometry(0.5, 10, 6), blob = new THREE.SphereGeometry(0.5, 8, 5), /** (RB38) a bulb, a knob: nothing over a foot across */ bead = new THREE.SphereGeometry(0.5, 7, 4), plane = new THREE.PlaneGeometry(1, 1);
   return (p: Part, idx: number, { art, main, ground, bold, roof, far, signs }: Bins) => {
     if (p.hidden) return;
     if (p.shape === "art") { if (art && ART_AT) { const r = ART_AT(p.art!); if (r) art.add(plane, trs(p.x, p.y, rz(p.z), 0, Math.PI - (p.ry ?? 0), 0).scale(new THREE.Vector3(p.w, p.h, 1)), { color: col.setHex(p.color ?? 0xffffff), alpha: p.glow ? 0 : 1, ownUv: r, flat: true }); } return; }
@@ -168,7 +168,7 @@ function painter(signRect: SignRect) {
       if(WONK) g.dispose();
       return;
     }
-    (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : p.shape === "blob" ? blob : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "blob" && p.shape !== "cyl" });
+    (flat ? ground : geo).add(p.shape === "cyl" ? cyl : p.shape === "hex" ? hex : p.shape === "cone" ? cone : p.shape === "blob" ? blob : p.shape === "bead" ? bead : ball, m.clone().scale(new THREE.Vector3(p.w, p.h, p.d)), { ...base, flat: p.shape !== "ball" && p.shape !== "blob" && p.shape !== "bead" && p.shape !== "cyl" });
   };
 }
 /** (RB27.1) One shop's inside, not built yet: which of the map's parts it is, and how to build it a bit at a time. */
@@ -204,8 +204,8 @@ function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generato
     // Drop the growable JS buffers as each chunk becomes typed vertex data.
     cells.delete(key);
     if (ARCH) { // (RB29) in the order they can be left off as you get further away: the shapes | heavy outlines and little pieces | thin outlines (see `thinOut`)
-      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, line = yield* inkSteps(m.build(), INK), n = size(line) / 2, hv = yield* inkSteps(b.build(), INK_BOLD), k = size(hv) / 2, bits = fine.get(key)?.build();
-      const far = join(join(cutOut(line, 0, n), g.build()), cutOut(hv, 0, k)); yield; let mid = join(far, cutOut(hv, k, k * 2)); if (bits) mid = join(mid, bits); yield; const all = join(mid, cutOut(line, n, n * 2)); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
+      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, line = yield* inkSteps(m.build(), INK), n = size(line) / 2, hv = yield* inkSteps(b.build(), INK_BOLD), k = size(hv) / 2, bits = fine.get(key)?.build(), low = /^-?\d/.test(key), trim = function* (x: THREE.BufferGeometry) { return low ? yield* unbury(x) : x; }; // (RB38: what stands on the pavement has an underside nobody will ever see)
+      const far = yield* trim(join(join(cutOut(line, 0, n), g.build()), cutOut(hv, 0, k))); yield; let mid = join(far, yield* trim(cutOut(hv, k, k * 2))); if (bits) mid = join(mid, yield* trim(bits)); yield; const all = join(mid, yield* trim(cutOut(line, n, n * 2))); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
     }
     const thin = join(yield* inkSteps(m.build(), INK), g.build()), heavy = b.build(); chunks.push(heavy.getAttribute("position").count ? join(thin, yield* inkSteps(heavy, INK_BOLD)) : thin); yield;
   }
@@ -240,6 +240,9 @@ export function* looseSteps(parts: Part[], signRect: (p: Part) => [number, numbe
   let geo = y.chunks[0] ?? new THREE.BufferGeometry();
   for (let i = 1; i < y.chunks.length; i++) { const g = join(geo, y.chunks[i]); geo.dispose(); y.chunks[i].dispose(); geo = g; yield; }
   for (const g of y.roof) g.dispose(); y.far.dispose();
+  // (RB38) and nothing of it that is inside something else of it
+  const lumps: Lump[] = []; for (const p of parts) if (p.shape === "box" && !p.hidden && !p.rx && !p.rz && Math.min(p.w, p.h, p.d) > 0.05) { const tilt = p.wonk === 0 || p.flat ? 0 : LEAN * (p.wonk ?? 1) * Math.max(p.w, p.h, p.d) * 0.5, k = 0.003 + tilt, a = p.ry ?? 0; if (Math.min(p.w, p.h, p.d) / 2 > k) lumps.push({ x: p.x, y: p.y, z: rz(p.z), w: p.w / 2 - k, h: p.h / 2 - k, d: p.d / 2 - k, c: Math.cos(a), s: Math.sin(a) }); }
+  geo = yield* unbury(geo, lumps); yield;
   return { geo, signs: y.signs };
 }
 

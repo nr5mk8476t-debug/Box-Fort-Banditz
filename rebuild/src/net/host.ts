@@ -58,6 +58,8 @@ export type HostMsg =
   | { t: "hoists"; c: number[][] }
   /** (RB20) the shops whose lights are off */
   | { t: "dark"; s: number[] }
+  /** (RB38) which of the bins have been searched, a bit each */
+  | { t: "finds"; b: string }
   /** (RB23.1) each fort's level */
   | { t: "forts"; lv: number[]; /** (RB33) what security is fitted at each */ sn?: number[]; broken?: number[] }
   /** (RB33.1) the night's raids as they stand: how many things have gone from each fort, and who has their hands on what [thief, whose, kind, which record] */
@@ -96,7 +98,7 @@ export class HostSession {
   private hoistSent = 0;
   private spotSent = 1;
   private fortSent = 1;
-  private stashSent = 1; private raidSent = 1; private gateSent = 1; private hotSent = 1;
+  private stashSent = 1; private raidSent = 1; private gateSent = 1; private hotSent = 1; private findSent = 1;
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
@@ -131,7 +133,7 @@ export class HostSession {
     const profile = this.sim.profile;
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
     this.crew = null;
-    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = 1; this.wantedSent = "";
+    this.findSent = this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = 1; this.wantedSent = "";
     if (this.order) for (const seat of this.seats.values()) seat.slot = (seat.slot + 1) % 4;
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
@@ -264,6 +266,7 @@ export class HostSession {
       if (sim.spotRev !== this.spotSent || (everything && sim.spotRev > 1)) { this.spotSent = sim.spotRev; this.all({ t: "dark", s: sim.dark.map((d, i) => (d ? i : -1)).filter((i) => i >= 0) }); }
       if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv, sn: sim.snares, broken: [...sim.smashed] }); }
       if (sim.gateRev !== this.gateSent || (everything && sim.gateRev > 1)) { this.gateSent = sim.gateRev; const ps = [...sim.players.values()]; this.all({ t: "gates", p: ps.filter((p) => p.pass).map((p) => [p.slot, p.pass!.fort, p.pass!.until]), w: ps.filter((p) => p.lockOn).map((p) => [p.slot, p.lockOn!.fort]) }); }
+      if (sim.finds.length && (sim.findRev !== this.findSent || (everything && sim.findRev > 1))) { this.findSent = sim.findRev; this.all({ t: "finds", b: sim.findBits }); }
       if (sim.raidRev !== this.raidSent || (everything && sim.raidRev > 1)) { this.raidSent = sim.raidRev; this.all({ t: "raids", n: sim.raided, l: [...sim.players.values()].filter((p) => p.lift).map((p) => [p.slot, p.lift!.from, p.lift!.kind, p.lift!.rec]) }); }
       if (sim.hotRev !== this.hotSent || (everything && sim.hotRev > 1)) { this.hotSent = sim.hotRev; this.all({ t: "hot", h: { ...sim.hot, x: r2(sim.hot.x), z: r2(sim.hot.z) } }); }
       if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }

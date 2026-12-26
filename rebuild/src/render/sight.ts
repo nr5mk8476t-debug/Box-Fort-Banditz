@@ -22,7 +22,7 @@ export function roomsOf(placed: readonly PlacedShop[]): Room[] {
     const open = (u0: number, v0: number, u1: number, v1: number, du: number, dv: number) => { const [ax, az] = toWorld(s, u0, v0), [bx, bz] = toWorld(s, u1, v1), [ox, oz] = toWorld(s, 0, 0), [nx, nz] = toWorld(s, du, dv); ops.push({ ax, az, bx, bz, nx: nx - ox, nz: nz - oz }); };
     const side = (w: string, a: number, b: number) => w === "front" ? open(a, 0, b, 0, 0, -1) : w === "back" ? open(a, p.D, b, p.D, 0, 1) : w === "left" ? open(0, a, 0, b, -1, 0) : open(p.W, a, p.W, b, 1, 0);
     for (const d of p.doors) side(d.side, d.at - d.w / 2 - m, d.at + d.w / 2 + m);
-    for (const w of p.windows ?? []) side("front", w.at - w.w / 2 - m, w.at + w.w / 2 + m);
+    for (const w of p.windows ?? []) side(w.side ?? "front", w.at - w.w / 2 - m, w.at + w.w / 2 + m);
     for (const w of GLASSY[p.id] ?? []) side(w, -m, (w === "front" || w === "back" ? p.W : p.D) + m);
     for (const y of [...(p.yards ?? []), ...(p.cuts ?? [])]) { open(y.u, y.v, y.u + y.w, y.v, 0, 0); open(y.u, y.v + y.d, y.u + y.w, y.v + y.d, 0, 0); open(y.u, y.v, y.u, y.v + y.d, 0, 0); open(y.u + y.w, y.v, y.u + y.w, y.v + y.d, 0, 0); } // (a yard is open to the sky, and its fence is only wire)
     return { x0: Math.min(c[0][0], c[1][0]), x1: Math.max(c[0][0], c[1][0]), z0: Math.min(c[0][1], c[1][1]), z1: Math.max(c[0][1], c[1][1]), high: GLASSY[p.id] ? 9 : 3.3, ops };

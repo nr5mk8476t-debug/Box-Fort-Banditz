@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
+import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
@@ -14,7 +14,7 @@ import { ARCH, RESTYLED, floorsFor, newTown, restyle } from "./archi.js";
 export const restyled: { cls: string; kind: string; fronts: number; shops: number; escapes: number; balconies: number; turrets: number }[] = [];
 /** what each ordinary building was dealt (for the tests and the report) */
 export const designs: { roof: number; front: number; extras: string[] }[] = [];
-import { buildCity, clip, inside, onRoad, CITY, OPEN, BUILT, RIVET_AT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
+import { buildCity, classAt, clip, inside, onRoad, CITY, OPEN, BUILT, RIVET_AT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
 import { STATION } from "./station.js";
@@ -213,7 +213,13 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     add(P("ball", x, 3.0 * s, z, 3.0 * s, 2.3 * s, 3.0 * s, "leaf"));
     add(P("ball", x + 0.8 * s, 3.9 * s, z + 0.3 * s, 2.0 * s, 1.7 * s, 2.0 * s, "leafDark"));
   };
-  const bin = (x: number, z: number) => { add(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, "leafDark", { solid: true })); add(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, "roof")); };
+  // (RB38) THINGS YOU CAN SEARCH (finds.ts). With the square they are drawn by the renderer, because a lid that flies open can't be part of the street's one mesh; what is solid about them stays here.
+  const oldLook = new Set<Part>(), newLook: Part[] = [], indoors = new Set<FindSpot>(), finds: FindSpot[] = [], findBox = new Map<FindSpot, Part>(), walls: { a: Pt; b: Pt; l: number; mx: number; mz: number; nx: number; nz: number; cls: Plot["cls"] }[] = [];
+  const find = (kind: FindKind, x: number, z: number, yaw: number, solid?: [number, number]): boolean => {
+    if (!SQUARE) return false; const cls = classAt(x, z); finds.push({ kind, x, z, yaw, cls });
+    if (solid) { const b = P("box", x, FINDS[kind].h / 2, z, solid[0], FINDS[kind].h, solid[1], "metal", { solid: true, hidden: true }); add(b); findBox.set(finds[finds.length - 1], b); } return true;
+  };
+  const bin = (x: number, z: number) => { if (find("bin", x, z, Math.abs(x) > Math.abs(z) ? (z > 0 ? Math.PI : 0) : x > 0 ? -Math.PI / 2 : Math.PI / 2, [0.6, 0.6])) return; add(P("cyl", x, 0.5, z, 0.62, 1.0, 0.62, "leafDark", { solid: true })); add(P("cyl", x, 1.03, z, 0.7, 0.08, 0.7, "roof")); };
   for (const s of [1, -1]) for (let d = 54; d < 120; d += 24) { // down both sides of both avenues
     const side = (Math.round(d / 24) % 2 ? 1 : -1) * 4.45;
     lamp(side, s * d); lamp(s * d, side);
@@ -248,6 +254,14 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   for (let a = 0; a < (SQUARE ? 0 : 360); a += 12) { const off = Math.min(a % 90, 90 - (a % 90)); if (off < 8) continue; const r = CITY.kerb - 1.5 + (a % 24 ? 0.25 : -0.2), x = Math.cos(a * R) * r, z = Math.sin(a * R) * r; if (a % 36 === 0) flowers(x, z); else add(P("ball", x, 0.4, z, 1.5, 0.95, 1.3, a % 24 ? "leafDark" : "leaf", {solid:true,smash:++propId})); }
   for (let i = 0; i < (SQUARE ? 0 : 4); i++) { const a = (i + 0.5) * Math.PI / 2; tree(Math.cos(a) * 30.5, Math.sin(a) * 30.5 + (Math.sin(a) > 0 ? 2 : 0), 1); }
 
+  /** (RB38) the floors over a small shop: the same kit as every other building, from the first floor up, solid */
+  function upstairs(pl: Plot, body: Pt[], F: number) {
+    let seed = (Math.imul(Math.round(pl.cx * 10) + 7919, 2654435761) ^ Math.round(pl.cz * 10)) >>> 0; const dice = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, [cx, cz] = mid(body), y0 = 3.4, H = F * 3 + 0.4 - y0;
+    const walls = body.map((a, i) => { const b = body[(i + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; let nx = -ez / l, nz = ex / l; if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; } const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, next = neighbour(mx + nx * 0.7, mz + nz * 0.7, pl);
+      return { i, a, b, l, nx, nz, mx, mz, ry: Math.atan2(-ez, ex), face: Math.atan2(nx, nz), over: next ? Math.max(2, (OPEN.has(next.kind) || next.kind === "shop" ? next.floors : floorsFor(next.cls, next.floors)) + 1) : 0, street: !next && !walledIn(mx + nx * 2.2, mz + nz * 2.2, pl), alley: [2, 3.2, 4.6, 6].some((d) => !!neighbour(mx + nx * d, mz + nz * d, pl)) }; }).filter((w) => w.l > 1 && w.over < F);
+    const got: Part[] = [], did = restyle({ walls, body, floors: F, h: F * 3 + 0.4, cls: pl.cls, industrial: false, arcade: true, rng: dice, add: (p) => got.push(p), prism, inset, pool: () => {} });
+    add(prism(body, y0, H, "townBrick", { solid: true, hue: did.hue })); { const lid = inset(body, 0.22); if (lid.length >= 3) add(prism(lid, F * 3 + 0.4, 0.06, "roof", { flat: true })); } add(...got);
+  }
   // ---------------------------------------------------------------- every lot: a building, a place, a shop or a landmark
   const placed: PlacedShop[] = [];
   const solidPlots = plan.plots.filter((p) => !OPEN.has(p.kind));
@@ -337,6 +351,18 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       const s: PlacedShop = pl.faceX ? (pl.cx > 0 ? { plan: sp, xEast: b.x0 + 1.1 + WALL_T, zFront: mz + sp.W / 2, turn: 1 } : { plan: sp, xEast: b.x1 - 1.1 - WALL_T, zFront: mz - sp.W / 2, turn: 3 }) : pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
       emitShop(s, out);
+      continue;
+    }
+    // (RB38) A SMALL BUSINESS: its room on the ground, brick round what is left of the lot, and the flats that were always over it
+    if (pl.kind === "nook") {
+      const plan = SMALL_SHOPS.find((q) => q.id === pl.id)!, b = bounds(pl.poly), T = WALL_T, M = 0.12, mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2;
+      const s: PlacedShop = pl.face === "N" ? { plan, xEast: plan.windows?.some((w) => w.side) ? b.x1 - M - T : mx + plan.W / 2, // (a corner shop stands right on its corner)
+        zFront: b.z1 - M - T } : pl.face === "S" ? { plan, xEast: mx - plan.W / 2, zFront: b.z0 + M + T, turn: 2 } : pl.face === "W" ? { plan, xEast: b.x0 + M + T, zFront: mz + plan.W / 2, turn: 1 } : { plan, xEast: b.x1 - M - T, zFront: mz - plan.W / 2, turn: 3 };
+      placed.push(s); emitShop(s, out);
+      const [ax, az] = toWorld(s, -T, -T - M), [bx, bz] = toWorld(s, plan.W + T, plan.D + T), r = { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
+      for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]]) if (x1 - x0 > 0.13 - (plan.windows?.some((w) => w.side) ? 0 : 0.1) && z1 - z0 > 0.03) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
+      upstairs(pl, pl.poly.map(([x, z]) => [x, z] as Pt), Math.max(2, floorsFor(pl.cls, Math.max(2, Math.round(pl.floors)))));
+      if (pl.id === "suds" && SQUARE) for (const k of WASHERS.open) { const [x, z] = toWorld(s, WASHERS.u + k * WASHERS.pitch + 0.39, WASHERS.v + 0.33); finds.push({ kind: "washer", x, z, yaw: toYaw(0, -1, s), cls: pl.cls }); indoors.add(finds[finds.length - 1]); }
       continue;
     }
     // (RB17 stage C) the benchmark block: BELL DELI, LAST STOP VIDEO and RIVET HARDWARE, in the new art direction
@@ -476,19 +502,22 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       if (cls === "low" && r < 0.4) { const t = TAGS[Math.floor(rng() * TAGS.length)], col = (["#ff5a8a", "#7dff5a", "#2fb6ff", "#ffe14a"] as const)[Math.floor(rng() * 4)]; sign(sd.mx + sd.nx * 0.15, 1.5, sd.mz + sd.nz * 0.15, Math.min(sd.l - 1, 0.6 + t.length * 0.3), 0.8, sd.face, t, col, "#1b1420"); }
       else if (cls !== "high" && r < 0.62) { const t = POSTERS[Math.floor(rng() * POSTERS.length)]; sign(sd.mx + sd.nx * 0.15 + (sd.b[0] - sd.a[0]) / sd.l * 1.4, 1.7, sd.mz + sd.nz * 0.15 + (sd.b[1] - sd.a[1]) / sd.l * 1.4, 1.2, 1.5, sd.face, t, "#f7efdc", "#c8351f"); }
       if (rng() < (cls === "high" ? 0.12 : 0.34)) { const t = (rng() - 0.5) * (sd.l - 2), x = sd.mx + sd.nx * 0.55 + (sd.b[0] - sd.a[0]) / sd.l * t, z = sd.mz + sd.nz * 0.55 + (sd.b[1] - sd.a[1]) / sd.l * t;
-        if (rng() < 0.5) { add(P("cyl", x, 0.5, z, 0.6, 1.0, 0.6, cls === "low" ? "black" : "leafDark", { tint: 1.3 })); add(P("cyl", x, 1.03, z, 0.66, 0.07, 0.66, "roof")); }
+        const what = rng() < 0.5; if (SQUARE) { const c = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; if (!what) rng(); find(what ? "bin" : c < 0.42 ? "crate" : "box", x, z, Math.atan2(sd.nx, sd.nz)); }
+        else if (what) { add(P("cyl", x, 0.5, z, 0.6, 1.0, 0.6, cls === "low" ? "black" : "leafDark", { tint: 1.3 })); add(P("cyl", x, 1.03, z, 0.66, 0.07, 0.66, "roof")); }
         else { add(P("box", x, 0.3, z, 0.6, 0.6, 0.6, "crate")); if (rng() < 0.5) add(P("box", x + 0.1, 0.85, z, 0.5, 0.5, 0.5, "cardboard")); } }
     }
+    if (SQUARE && !arcade) for (const sd of sides.slice(shopSide >= 0 ? 1 : 0, 3)) if (sd.l >= 5 && (Math.abs(sd.nx) < 0.05 || Math.abs(sd.nz) < 0.05)) walls.push({ ...sd, cls }); // (RB38: for what stands against a wall, once the doors and windows are known)
     if (f >= 3 && rng() < 0.3) { const c = spot(body, 2.2); if (c) { for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) add(P("cyl", c[0] + dx, y0 + h + 0.9, c[1] + dz, 0.12, 1.2, 0.12, "woodDark", { noInk: true })); add(P("cyl", c[0], y0 + h + 2.4, c[1], 1.8, 1.9, 1.8, "wood")); add(P("cone", c[0], y0 + h + 3.6, c[1], 2.0, 0.6, 2.0, "roof")); } } // a water tank
     if (rng() < 0.35) { const c = spot(body, 1.2); if (c) { add(P("cyl", c[0], y0 + h + 1.6, c[1], 0.06, 2.6, 0.06, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.5, c[1], 1.0, 0.04, 0.04, "black", { noInk: true })); add(P("box", c[0], y0 + h + 2.1, c[1], 0.7, 0.04, 0.04, "black", { noInk: true })); } } // an aerial
     windows(body, f, 0, cls === "low" ? 0.16 : cls === "mid" ? 0.4 : 0.55, arcade ? "open" : cls === "low" || pl.kind === "shut" || pl.kind === "garage" ? "shut" : "door", cls === "high", pl, shopSide);
-    if (fresh) {
-      const mine = parts.splice(mark), arc = pl.kind === "arcade"; pools.length = poolMark; const base = mine[0]; // (its solid walls: the first thing it added)
+    if (fresh || SQUARE) { // (RB38: with the old look on, the new one is still worked out and kept to one side, only so that a bin stands in the same place whichever look a player has)
+      const mine = fresh ? parts.splice(mark) : parts.slice(mark), arc = pl.kind === "arcade"; if (fresh) pools.length = poolMark; for (const p of mine) if (!p.solid) oldLook.add(p); const base = mine[0]; // (its solid walls: the first thing it added)
       const F = floorsFor(cls, f); let seed = (Math.imul(Math.round(pl.cx * 10) + 7919, 2654435761) ^ Math.round(pl.cz * 10)) >>> 0; const dice = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // (its own dice, from where it stands)
       const [cx, cz] = mid(body), walls = body.map((a, i) => { const b = body[(i + 1) % body.length], ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; let nx = -ez / l, nz = ex / l; if (nx * (cx - a[0]) + nz * (cz - a[1]) > 0) { nx = -nx; nz = -nz; }
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, next = neighbour(mx + nx * 0.7, mz + nz * 0.7, pl);
         return { i, a, b, l, nx, nz, mx, mz, ry: Math.atan2(-ez, ex), face: Math.atan2(nx, nz), over: next ? (next.kind === "landmark" ? 99 : Math.max(2, (OPEN.has(next.kind) || next.kind === "shop" || !RESTYLED(next.cx, next.cz) ? next.floors : floorsFor(next.cls, next.floors)) + 1)) : 0, street: !next && !walledIn(mx + nx * 2.2, mz + nz * 2.2, pl), alley: [2, 3.2, 4.6, 6].some((d) => !!neighbour(mx + nx * d, mz + nz * d, pl)) }; }).filter((w) => w.l > 1 && w.over < F);
-      const got: Part[] = [], H = F * 3 + 0.4 - y0, did = restyle({ walls, body, floors: F, h: F * 3 + 0.4, cls, industrial: pl.kind === "works" || pl.kind === "garage", arcade: arc, rng: dice, add: (p) => got.push(p), prism, inset, pool: (x, z, r) => pools.push({ x, z, r }) });
+      const got: Part[] = [], H = F * 3 + 0.4 - y0, did = restyle({ walls, body, floors: F, h: F * 3 + 0.4, cls, industrial: pl.kind === "works" || pl.kind === "garage", arcade: arc, rng: dice, add: (p) => got.push(p), prism, inset, pool: (x, z, r) => { if (fresh) pools.push({ x, z, r }); } });
+      for (const p of got) if (!p.solid && p.y < 3) newLook.push(p); if (!fresh) continue;
       restyled.push({ cls, kind: pl.kind, ...did });
       if (arc) { add(...mine.filter((p) => p.y < 3.5)); pools.push({ x: cx, z: cz, r: 4 }); }
       for (const p of mine) if (p.solid && p !== base && !(arc && p.y < 3.5)) add(p);
@@ -528,11 +557,12 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     for (let t = -ll / 2 + 4, k = 0; t < ll / 2 - 3; t += 5.5 + rng() * 3.5, k++) {
       const o = (k % 2 ? 1 : -1) * Math.max(0.3, side - 0.25), [x, z] = at(t, o), roll = rng();
       if (roll < 0.45) { // a dumpster, lid up
+        const [ox, oz] = at(t, 0); if (find("dumpster", x, z, Math.atan2(ox - x, oz - z), alongX ? [1.9, 1.1] : [1.1, 1.9])) continue;
         add(P("box", x, 0.6, z, alongX ? 1.9 : 1.1, 1.2, alongX ? 1.1 : 1.9, k % 3 ? "leafDark" : "island", { solid: true, tint: 0.8 }));
         add(P("box", x, 1.3, z - (alongX ? 0 : 0), alongX ? 1.95 : 1.15, 0.1, alongX ? 1.15 : 1.95, "black", { rx: alongX ? 0.25 : 0, rz: alongX ? 0 : 0.25 }));
       } else if (roll < 0.75) { // bin bags and a crate
         for (let i = 0; i < 3; i++) add(P("ball", x + (rng() - 0.5) * 0.9, 0.3, z + (rng() - 0.5) * 0.9, 0.7, 0.6, 0.7, "black", { tint: 1.4 }));
-        add(P("box", x + (alongX ? 1.1 : 0), 0.3, z + (alongX ? 0 : 1.1), 0.6, 0.6, 0.6, "crate"));
+        { const bx = x + (alongX ? 1.1 : 0), bz = z + (alongX ? 0 : 1.1), [ox, oz] = at(t, 0); if (!find(k % 2 ? "crate" : "box", bx, bz, Math.atan2(ox - x, oz - z))) add(P("box", bx, 0.3, bz, 0.6, 0.6, 0.6, "crate")); }
       } else { // a stack of pallets and a puddle
         for (let i = 0; i < 3; i++) add(P("box", x, 0.09 + i * 0.17, z, 1.1, 0.14, 1.0, "wood", { ry: i * 0.12 }));
         const [px, pz] = at(t + 2, -o * 0.4); add(prism(disc(px, pz, 0.8, 9), 0.018, 0.012, "window", { flat: true, tint: 1.3 }));
@@ -756,9 +786,21 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     DROP.places.forEach(([dx, dz, dept], i) => out.loot.push({ kind: kindOf(DROP.first[i]), x: x + dx, y: 0.15, z: z + dz, shop: "rivet", centre: false, cls: "low", dept, drop: true }));
   }
 
+  // (RB38) The last of what you can search, now that every door, window and lamp-post is where it is. Nothing stands in front of a door or a shop window, in anything else, or where nobody could get a fist to it.
+  if (SQUARE) { const hard = parts.filter((p) => p.solid && p.y - p.h / 2 < 1.6 && p.y + p.h / 2 > 0.4), gone = new Set<Part>(), about = [...new Set([...parts.filter((p) => !oldLook.has(p)), ...newLook])], fronts = about.filter((p) => p.shape === "art" && p.y < 3 && /^(door|shop|shutter)/.test(p.art ?? "")), low = about.filter((p) => !p.solid && p.y < 1.3 && p.h > 0.3 && p.w < 1.3 && p.d < 1.3 && p.shape !== "art" && p.shape !== "sign");
+    const reach = (kind: FindKind, x: number, z: number, yaw: number, self?: Part) => { const d = FINDS[kind].r + 0.75, fx = x + Math.sin(yaw) * d, fz = z + Math.cos(yaw) * d; return !walledIn(fx, fz) && !onRoad(x, z) && !hard.some((p) => p !== self && !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - fx) < p.w / 2 + 0.46 && Math.abs(p.z - fz) < p.d / 2 + 0.46); };
+    const tidy = (x: number, z: number, r: number, self?: FindSpot) => !low.some((p) => Math.hypot(p.x - x, p.z - z) < r + Math.max(p.w, p.d) / 2) && !finds.some((q) => q !== self && Math.hypot(q.x - x, q.z - z) < r + 0.35);
+    for (let i = finds.length - 1; i >= 0; i--) { const f = finds[i], b = findBox.get(f); if (indoors.has(f)) continue; if (!b && !tidy(f.x, f.z, 0.3, f)) { const s = [1.1, -1.1, 1.9, -1.9].find((t) => tidy(f.x + Math.cos(f.yaw) * t, f.z - Math.sin(f.yaw) * t, 0.3, f)); if (s) { f.x += Math.cos(f.yaw) * s; f.z -= Math.sin(f.yaw) * s; } else { finds.splice(i, 1); continue; } }
+      if (reach(f.kind, f.x, f.z, f.yaw, b)) continue; finds.splice(i, 1); if (b) { gone.add(b); parts.splice(parts.indexOf(b), 1); } }
+    // vending machines on plain walls, and dumpsters on the worn streets
+    for (const w of walls) { const c = Math.abs(Math.sin(w.mx * 7.13 + w.mz * 31.7) * 9631.7) % 1, kind: FindKind | null = c < 0.36 ? "vending" : w.cls === "low" && c < 0.9 ? "dumpster" : null; if (!kind) continue; const v = kind === "vending", half = v ? 0.5 : 0.95, off = v ? 0.52 : 0.76, ax = Math.abs(w.nx) > 0.5;
+      for (let k = 0; k < 9; k++) { const t = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) / 4) * (w.l / 2 - half - 0.3), x = w.mx + w.nx * off + ((w.b[0] - w.a[0]) / w.l) * t, z = w.mz + w.nz * off + ((w.b[1] - w.a[1]) / w.l) * t, yaw = Math.atan2(w.nx, w.nz);
+        if (fronts.some((p) => Math.abs((p.x - x) * w.nx + (p.z - z) * w.nz) < 1.6 && Math.hypot(p.x - x, p.z - z) < p.w / 2 + half + 0.1) || finds.some((q) => q.kind === kind && Math.hypot(q.x - x, q.z - z) < 24) || !tidy(x, z, half) || hard.some((p) => !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - x) < p.w / 2 + half && Math.abs(p.z - z) < p.d / 2 + half) || !reach(kind, x, z, yaw)) continue;
+        find(kind, x, z, yaw, v ? (ax ? [0.8, 1.0] : [1.0, 0.8]) : ax ? [1.1, 1.9] : [1.9, 1.1]); hard.push(parts[parts.length - 1]); break; } } }
+
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
-    ...(drop ? { drop } : {}), sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
+    ...(drop ? { drop } : {}), ...(finds.length ? { finds } : {}), sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
     // (the yard map's street lines: not used here)
     streetN: 0, shopFront: 0, laneN: 0, south: -H, east: H,
   };

@@ -358,6 +358,11 @@ export class Cops {
     if (k) { k.x = x; k.z = z; k.seen = h.tick; }
     return any;
   }
+  /** (RB38) a bang down the road: the nearest one on his beat, if he's this near, goes to have a look. (He walks there by the pavements like anywhere else: nothing is worked out on the big map) */
+  hearken(x: number, z: number, r: number): boolean {
+    let c: Cop | null = null, bd = r; for (const q of this.list) { if (q.mode !== CopMode.Beat || q.car >= 0) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; c = q; } }
+    if (!c || !this.walks) return false; const w = this.walks; c.beat = w.route(w.near(c.x, c.z), w.near(x, z)).map((n) => [w.nodes[n].x, w.nodes[n].z] as [number, number]); c.bi = c.beat.length > 1 ? 1 : 0; c.pause = 0; return true;
+  }
   /** can any cop who is on his feet see this player right now? (his id, or -1) */
   anySees(h: CopHost, p: { move: { x: number; y: number; z: number } }): number {
     for (const c of this.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && this.sees(h, c, p)) return c.id;

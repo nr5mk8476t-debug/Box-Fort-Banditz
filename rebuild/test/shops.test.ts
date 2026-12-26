@@ -17,7 +17,7 @@ for (const plan of PLACED.map((s) => s.plan)) {
     assert.ok(rep.mainAisle >= TWO_ABREAST, `main aisle ${rep.mainAisle.toFixed(2)} m`);
   });
   test(`${plan.name}: a second door, reachable from the entrance; the centrepiece fits out of at least one`, () => {
-    assert.ok(plan.doors.length >= 2);
+    assert.ok(plan.doors.length >= (plan.nook ? 1 : 2)); // (RB38, Blake: a small business has "one entrance": you can see the door from everywhere in it)
     for (const e of rep.exits) assert.ok(e.route.ok, e.door.name);
     const need = carryRadius(LOOT[kindOf(plan.centre.item)]) * 2;
     assert.ok(rep.exits.some((e) => e.bulkyWidth >= need), `needs ${need} m; exits give ${rep.exits.map((e) => e.bulkyWidth.toFixed(2))}`);
@@ -38,7 +38,7 @@ for (const plan of PLACED.map((s) => s.plan)) {
     }
     assert.ok(outs >= 1);
   });
-  test(`${plan.name}: the keeper can see the centrepiece's way out or the counter stock, but not everything`, () => {
+  test(`${plan.name}: the keeper can see the centrepiece's way out or the counter stock, but not everything`, { skip: plan.unmanned && "nobody minds it (RB38)" }, () => {
     const all = [...rep.loot, rep.centre], seen = all.filter((l) => l.seenByKeeper || l.seenByGuard);
     assert.ok(seen.length >= 2, `staff see ${seen.length} of ${all.length}`);
     assert.ok(seen.length < all.length, "something is out of sight (a reason to sneak)");

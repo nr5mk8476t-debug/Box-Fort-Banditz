@@ -48,11 +48,13 @@ export interface StaffHost {
   nab(slot: number): void;
   /** (RB22.5) put this player on the floor for a moment (false: they can't be, just now) */
   shove(slot: number, secs: number): boolean;
+  /** (RB38) the bell under a counter: does a policeman on his beat near enough to hear it come? */
+  bell?(x: number, z: number): boolean;
   /** (RB20) the shops whose lights are off */
   dark?: boolean[];
 }
 export type StaffEvent =
-  | { t: "spotted"; staff: number; p: number; how: "chase" | "call" | "alarm"; shop: string }
+  | { t: "spotted"; staff: number; p: number; how: "chase" | "call" | "alarm" | "bell"; shop: string }
   | { t: "nab"; staff: number; p: number; /** (RB22.5) the manager's handsaw */ saw?: boolean }
   | { t: "duck"; staff: number }
   | { t: "outrage"; staff: number; p: number; shop: string }
@@ -128,9 +130,16 @@ export class Staff {
     if (p.move.y > 2.4) return; // (RB20) up on a mezzanine: out of sight from the shop floor
     const far = h.dark?.[shop] ? DARK.sight : 1; // (and with the lights off they see less far)
     const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(st, p.move.x, p.move.z, far));
+    const mind = this.rooms[shop].s.plan.minds, till = mind ? crew.find((st) => st.role === "keeper") : undefined;
+    if (mind === "camera" && till && !h.dark?.[shop] && !seen.length) seen.push(till); // (the camera never blinks. Whoever is on the till has to be on their feet to do anything about it)
     if (!seen.length) return;
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
     const plan = this.rooms[shop].s.plan, cls = plan.tier;
+    if (mind && till) {
+      till.yaw = Math.atan2(p.move.x - till.x, p.move.z - till.z); till.moved = h.tick;
+      if (mind === "camera") { p.heat = Math.min(STAFF.heatMax, p.heat + STAFF.heatCall); p.invRev++; } else h.bell?.(till.x, till.z);
+      h.emit({ t: "spotted", staff: till.id, p: slot, how: mind === "camera" ? "call" : "bell", shop: plan.id }); this.trouble(h, shop, slot, p.move.x, p.move.z, null); return;
+    }
     // who goes after them: the guard if there is one, else (a low shop) the keeper
     const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" || plan.id==="bearly" ? seen.find((st) => !st.guard && st.role !== "manager") : undefined)
       ?? (plan.handChases ? crew.find((st) => st.yard) : undefined); // (the mechanic: the police are called AND he comes after you)

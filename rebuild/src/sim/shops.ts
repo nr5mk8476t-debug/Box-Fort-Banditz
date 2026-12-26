@@ -49,7 +49,7 @@ export interface ShopPlan {
   /** (RB21) the floor is timber boards (drawn in `ground`'s colour) */
   boards?: boolean;
   /** (RB21) display windows in the FRONT wall: open to the eye (you see the stock from the street), still solid */
-  windows?: { at: number; w: number; sill: number; head: number }[];
+  windows?: { at: number; w: number; sill: number; head: number; /** (RB38) in the LEFT wall instead (a corner shop): `at` runs into the shop */ side?: "left" }[];
   /** (RB20) things you can USE with E: play an instrument (`what`), turn the big amp up (it blasts along `face`), flick the lights */
   spots?: { u: number; v: number; y?: number; kind: "amp" | "lights" | "play"; what?: string; face?: [number, number] }[];
   hoists?: { u: number; v: number; up: boolean; colour: number; face: number }[];
@@ -58,6 +58,10 @@ export interface ShopPlan {
   /** (RB11) things drawn that are never solid: painted floors (a bowling lane, a runway carpet), neon, wall art. A box
    *  from height `y`, `h` tall; `ink` gives it an outline; `glow` lights it at night. */
   decor?: Decor[];
+  /** (RB38) a small business: one room under somebody else's flats, one door (shops7.ts); and one with nobody minding it */
+  nook?: boolean; unmanned?: boolean;
+  /** (RB38) how a small shop minds its stock, if not the way its class does: `camera` = whoever is on the till rings the police about anything the camera sees go, looking or not (one star); `bell` = they never leave the counter, but the bell under it brings the nearest policeman on his beat to have a look (no star) */
+  minds?: "camera" | "bell";
   /** (RB12) the name board's own colours, and a plain civic front: no awning or window display */
   sign?: { board: string; ink: string }; civic?: boolean;
   /** (RB12 stage 3) an upper floor you can walk on: how high its floor is, the rooms' outline (plan rectangles) for the

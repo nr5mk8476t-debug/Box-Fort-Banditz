@@ -23,7 +23,7 @@ export const CROWD = {
   /** (RB22.5, Blake: "npcs from the streets who sometimes just path in, browse a bit then exit") the shops whose
    *  customers walk round the shelves (the rest still stand inside the door); how many shelves they look at, how long
    *  at each (s), and how much of all shop visits go to these shops */
-  browse: ["rivet"] as string[], shelves: [2, 4], look: [5, 12], share: 0.3,
+  browse: ["rivet", "pawn", "suds", "reel", "grind", "battery", "cheap"] as string[], shelves: [2, 4], look: [5, 12], share: 0.3,
   /** (RB13) hit one where another passer-by this near can see, and it's reported: heat +1, at most once every so many seconds */
   witness: 14, heat: 1, heatEvery: 4,
 };
@@ -50,12 +50,12 @@ function days(): Day[] {
   // (RB18, Blake: "avoid pedestrians stopping on roads": nobody starts, ends or pauses at a place that's on the tarmac)
   const live = walks.live.filter((n) => !onRoad(N[n].x, N[n].z));
   // the shops a pedestrian can pop into: a spot outside the door, a spot inside, and the pavement they're reached from
-  const shops: { node: number; out: [number, number]; in: [number, number]; /** (RB22.5) where to stand to look at each shelf, and the shelf */ at?: [number, number, number, number][] }[] = [];
+  const shops: { node: number; out: [number, number]; in: [number, number]; /** (RB38) the other places to stand just inside: everybody used to stand on the one spot, and two of them could be the same person */ ins: [number, number][]; /** (RB22.5) where to stand to look at each shelf, and the shelf */ at?: [number, number, number, number][] }[] = [];
   for (const s of PLACED) {
     if (s.plan.civic) continue;
     const d = s.plan.doors[0], out = toWorld(s, d.at, -1.7) as [number, number];
-    let inn: [number, number] | null = null;
-    for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn = q; break; } }
+    let inn: [number, number] | null = null; const ins: [number, number][] = [];
+    for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn ??= q; ins.push(q); } }
     if (!inn || !nav.free(out[0], out[1])) continue;
     const node = live.slice().sort((a, b) => Math.hypot(N[a].x - out[0], N[a].z - out[1]) - Math.hypot(N[b].x - out[0], N[b].z - out[1])).slice(0, 6).find((n) => nav.clearLine(N[n].x, N[n].z, out[0], out[1]));
     if (node === undefined) continue;
@@ -68,10 +68,10 @@ function days(): Day[] {
         const c = standFor(g, spot); if (c < 0 || (spot.y ?? 0) > 1.9) continue;
         const stand = posOf(g, c); if (inYard(s.plan, stand[0], stand[1])) continue;
         const [x, z] = toWorld(s, stand[0], stand[1]), [tx, tz] = toWorld(s, spot.u, spot.v);
-        if (nav.free(x, z) && Math.hypot(x - inn[0], z - inn[1]) > 3) at.push([x, z, tx, tz]);
+        if (nav.free(x, z) && Math.hypot(x - inn[0], z - inn[1]) > (s.plan.nook ? 0.7 : 3)) at.push([x, z, tx, tz]);
       }
     }
-    shops.push({ node, out, in: inn, ...(at?.length ? { at } : {}) });
+    shops.push({ node, out, in: inn, ins, ...(at?.length ? { at } : {}) });
   }
   const browsing = shops.filter((s) => s.at);
   const make = (i: number, side: number, chatty: boolean): Day => {
@@ -99,14 +99,14 @@ function days(): Day[] {
       cur = to;
     };
     /** across a shop floor to a spot, round the shelves (false: no way there) */
-    const stroll = (bx: number, bz: number): boolean => {
-      const way = nav.path(x, z, bx, bz, 60000);
-      if (!way) return false;
-      // (straight lines between the corners that matter: the furthest point of the way still in a clear line, each time)
-      let k = 0;
-      while (k < way.length) { let far = k; for (let j = way.length - 1; j > k; j--) if (nav.clearLine(x, z, way[j][0], way[j][1])) { far = j; break; } walkTo(way[far][0], way[far][1]); k = far + 1; }
-      return true;
+    const wayTo = (ax: number, az: number, bx: number, bz: number): [number, number][] | null => {
+      const way = nav.path(ax, az, bx, bz, 60000), out: [number, number][] = []; if (!way) return null;
+      // (straight lines between the corners that matter: the furthest point of the way still in a clear line, each time. RB38: in a tight little shop there may be none, and then nobody goes)
+      let k = 0, px = ax, pz = az;
+      while (k < way.length) { let far = -1; for (let j = way.length - 1; j >= k; j--) if (nav.clearLine(px, pz, way[j][0], way[j][1])) { far = j; break; } if (far < 0) return null; [px, pz] = way[far]; out.push([px, pz]); k = far + 1; }
+      return out;
     };
+    const stroll = (bx: number, bz: number): boolean => { const l = wayTo(x, z, bx, bz); if (l) for (const [a, b] of l) walkTo(a, b); return !!l; };
     const errands = 4 + Math.floor(rnd() * 3);
     for (let e = 0; e < errands; e++) {
       const r = rnd();
@@ -117,11 +117,11 @@ function days(): Day[] {
           const n = CROWD.shelves[0] + Math.floor(rnd() * (CROWD.shelves[1] - CROWD.shelves[0] + 1));
           for (let k = 0; k < n; k++) {
             const [bx, bz, tx, tz] = sh.at[Math.floor(rnd() * sh.at.length)];
-            if (!stroll(bx, bz)) continue;
+            if (!wayTo(bx, bz, sh.in[0], sh.in[1]) || !stroll(bx, bz)) continue; // (never anywhere they can't get back from)
             stop(CROWD.look[0] + rnd() * (CROWD.look[1] - CROWD.look[0]), Doing.Shop, Math.atan2(tx - x, tz - z));
           }
           stroll(sh.in[0], sh.in[1]);
-        } else stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2);
+        } else { const q = sh.ins[(i * 3 + e) % sh.ins.length]; if (q !== sh.in && nav.clearLine(x, z, q[0], q[1])) walkTo(q[0], q[1]); stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2); walkTo(sh.in[0], sh.in[1]); }
         walkTo(sh.out[0], sh.out[1]); walkTo(N[sh.node].x, N[sh.node].z);
       } else {
         let to = cur;

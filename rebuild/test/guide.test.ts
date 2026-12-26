@@ -19,7 +19,7 @@ test("the urgent things come first, and nothing sends you out when you can't tak
   assert.equal(id({ stars: 2, did: did("grab") }), "hide"); assert.equal(id({ phase: "sudden", tied: true }), "duck"); assert.equal(nextStep({ ...base, over: true }), null); assert.equal(id({ lobby: true, phase: "ready" }), "lobby");
 });
 test("the sums are done for them", () => {
-  assert.deepEqual(missing({ cash: FORT_COST[3] - 250, level: 3, mats: { ...all, electronics: 1 }, stash: [plank] }), { cash: 250, parts: { electronics: 2 }, goods: [], ok: false, max: false }); assert.equal(missing({ cash: 0, level: 6, mats: {} }).max, true);
+  assert.deepEqual(missing({ cash: FORT_COST[3] - 250, level: 3, mats: { ...all, electronics: 1 }, stash: [plank] }), { cash: 250, parts: { electronics: FORT_PARTS[3].electronics! - 1 }, goods: [], ok: false, max: false }); assert.equal(missing({ cash: 0, level: 6, mats: {} }).max, true);
   assert.deepEqual(helps([drill], 2, { wood: 9 }), { metal: Math.min(FORT_PARTS[2].metal!, LOOT[drill].salvage.metal ?? 0) }, "only what is needed, no more than is needed"); assert.equal(words({ wood: 3, metal: 2, luxury: 1 }), "3 wood, 2 metal and 1 luxury scrap");
   assert.match(victory(WIN.cash, 4).line, /reach fort level 5/); assert.match(victory(WIN.cash - 500, 5).line, /\$500 to go/); assert.equal(victory(WIN.cash, 5).line, "FILTHY RICH!");
   const f = { ...base, cash: 5000, level: 4, mats: { wood: 9, metal: 9, fabric: 9 }, stash: [], did: did("grab", "sell") }; assert.equal(nextStep(f)!.want, "electronics");
