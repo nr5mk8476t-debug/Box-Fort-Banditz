@@ -32,6 +32,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB35.1** | Refinement: arms, rivals, the wanted thing, the map, the hitch on upgrades (`RB35.1-refinement.md`) | done on its own branch; **next: a playtest with friends, then a low-end shop in the north-west** |
 | **RB36** | Room on the graphics card, rivals who throw things, six more goods, a hint for slow computers (`RB36-room-and-rivals.md`) | done on its own branch; next: Blake's playtest, and his yes or no to the north-west shop |
 | **RB37** | Private forts, lockpicks, Dave's new counter, the night shift, Brock's flashes, and the permanent art direction started on RIVET's outside (`RB37-night-shift.md`, `art-direction.md`, `art-audit.md`) | done on its own branch, except art phases C to E; next: a playtest with real people, then the art of the city's streets |
+| **RB38 (D to H)** | Bins you can punch, six small shops, lighter forts (`RB38-every-street.md`, `RB38-amendment-brief.md`) | done on its own branch; **stages A to C (knock-downs, TNN round reports, full-size merchandise) wait for the first RB38 brief, which never arrived** |
 | RB26.2 | Random events (one or two a round) | then |
 | RB26.3 | Aura and bought challenges | then |
 | **RB27.0** | Central Square, a walkable grey-box (its own branch; `RB27-central-square.md`) | waiting on Blake's walk |

@@ -276,7 +276,16 @@ export function* unbury(g: THREE.BufferGeometry, lumps: readonly Lump[] = []): G
     if (near && near.some((l) => within(l, px[0], py[0], pz[0]) && within(l, px[1], py[1], pz[1]) && within(l, px[2], py[2], pz[2]))) continue;
     keep.push(t);
   }
-  if (keep.length * 3 === count) return g;
+  return only(g, keep);
+}
+/** (RB38) an outlined mesh (its triangles, then the same again as its line) without the faces that lie flat on the ground, nor the line round those: the shapes, and the lines, apart */
+export function skim(g: THREE.BufferGeometry, ground: boolean): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const P = g.getAttribute("position"), N = g.getAttribute("normal"), n = P.count / 2, keep: number[] = []; for (let t = 0; t < n; t += 3) { const y = P.getY(t); if (!(ground && y < 0.0015 && N.getY(t) < -0.5 && Math.abs(P.getY(t + 1) - y) < 0.004 && Math.abs(P.getY(t + 2) - y) < 0.004)) keep.push(t); }
+  return [only(cutOut(g, 0, n), keep), only(cutOut(g, n, n * 2), keep)];
+}
+/** just these triangles of it (each named by its first corner) */
+function only(g: THREE.BufferGeometry, keep: number[]): THREE.BufferGeometry {
+  if (keep.length * 3 === g.getAttribute("position").count) return g;
   for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute, k = A.itemSize, from = A.array, to = new (from.constructor as Float32ArrayConstructor)(keep.length * 3 * k); keep.forEach((t, i) => { for (let j = 0; j < 3 * k; j++) to[i * 3 * k + j] = from[t * k + j]; }); g.setAttribute(name, new THREE.BufferAttribute(to, k, A.normalized)); }
   return g;
 }

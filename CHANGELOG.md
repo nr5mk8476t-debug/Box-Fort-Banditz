@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB38: EVERY STREET HAS A STORY (2026-12-26; branch `claude/rb38-every-street`, on top of RB37, not `main`)
+- **Punch a bin.** 157 bins, dumpsters, cardboard boxes, crates and vending machines, each once a round. Usually rubbish. Sometimes a phone. One dumpster in five hundred: something legendary, thrown up in the air for whoever gets to it first.
+- **Six small shops you can walk into**, in buildings that were already there: DESPERATE MEASURES (pawnbroker), SUDS & DUDS (laundromat, and look in the machines), THE DAILY GRIND (corner coffee), BATTERY INCLUDED (phones), REEL TROUBLE (videos),
+  CHEAP THRILLS (everything). Each is minded differently: a keeper who runs, a bell, a camera, a phone, or nobody.
+- **Each costs next to nothing to draw:** 3,300 to 10,000 triangles and two draws; RIVET is 88,600 and 14.
+- **Forts are a quarter lighter** to draw, and look the same. The busiest view is 597,000 triangles (629,000 before), and the bigger city still to come fits under the limit for the first time.
+- **Fairer forts:** in 104 test matches the four won 25, 26, 29 and 24. Four of the six small shops stand in the west, which had the poorer pickings.
+- **90 new things to steal.** Forts cost a little more, so a match still takes about half an hour.
+- Fixed while testing: a pedestrian's way round a small shop could cut through a shelf; a big find could land on its finder.
+- NOT done: longer knock-downs, TNN's round reports, full-size merchandise. They are in an earlier RB38 brief that never arrived.
+- Tests: `test/finds`, `rb-find-shots`, `rb-find-net` (two browsers), `rb-nook-shots`; `tools/nook-report.ts`.
+- `docs/rebuild/RB38-every-street.md`; pictures `screenshots/rb38/`.
+
 ## RB37: FORTS, FORTUNE & NIGHT SHIFT (2026-12-26; branch `claude/rb37-night-shift`, on top of RB36, not `main`)
 - **Your fort is private, day and night.** Nobody walks in through your gate. They need a LOCKPICK (used up on opening), and you're told by name. Walking out always works. In sudden death every gate stands open.
 - **A new fifth thing from DAVE: THE PROPER PADLOCK**, five pins instead of three.

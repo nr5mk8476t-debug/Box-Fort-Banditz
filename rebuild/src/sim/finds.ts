@@ -30,7 +30,7 @@ export const FINDS: Record<FindKind, FindRule> = {
 };
 export const FIND_KINDS = Object.keys(FINDS) as FindKind[];
 /** things out in the world at once, at most (the oldest nobody has touched makes room); how long one is left alone first (s); how it is thrown (m/s: out, up); a second search by the same fist (s) */
-export const FIND = { pool: 28, keep: 40, out: 2.6, up: 5.4, again: 0.5,
+export const FIND = { pool: 28, keep: 40, out: 0.7, up: 6.2, again: 0.5,
   /** (RB38, "consider allowing only a proportion of previously searched objects to contain merchandise next round") the chance one searched last round has been filled again by morning */ refill: 0.7 };
 /** the harmless surprises, some of the times there is nothing in it */
 export const GAGS = ["duck", "fumes", "papers", "smaller", "clock", "bag", "packing"] as const;

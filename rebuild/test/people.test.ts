@@ -184,7 +184,7 @@ test("a punch in the shop frightens the customers, and one who saw it is a witne
   // find a moment when a pedestrian is browsing in sight of the counter
   const c = new Crowd(), w: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }, s = PLACED.find((p) => p.plan.id === "rivet")!;
   let at = -1;
-  for (let tick = 600; tick < 60 * 60 * 20 && at < 0; tick += 60) for (let i = 0; i < CROWD_COUNT; i++) { c.at(i, tick, w); const [u, v] = toPlan(s, w.x, w.z); if (inShop(RIVET, u, v) && !inYard(RIVET, u, v) && w.doing === Doing.Shop) { at = tick; break; } }
+  for (let tick = 600; tick < 60 * 60 * 20 && at < 0; tick += 60) for (let i = 0; i < CROWD_COUNT; i++) { c.at(i, tick, w); const [u, v] = toPlan(s, w.x, w.z); if (inShop(RIVET, u, v) && !inYard(RIVET, u, v) && w.doing === Doing.Shop && Math.hypot(u - RIVET.keeper.u, v - RIVET.keeper.v) < 6) { at = tick; break; } } // (RB38: near the keeper, as this always said: which customer comes first changes whenever a shop opens)
   assert.ok(at > 0, "somebody browses in the first twenty minutes");
   const t = setup(); t.sim.tick = at - 20; t.run(20);
   // the yard hand is the staff member furthest from the other staff: but the customer indoors must be near, so use the keeper

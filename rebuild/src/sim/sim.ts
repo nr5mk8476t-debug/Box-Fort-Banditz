@@ -589,7 +589,7 @@ export class Sim {
     if (n < 0) return false; const s = this.finds[n], f = FINDS[s.kind], shut = this.matchOn && this.phase !== "day" && this.phase !== "night";
     if (this.searched[n] || shut) { if (this.tick - this.findAt[n] > FIND.again * SIM_HZ) { this.findAt[n] = this.tick; this.events.push({ t: "find", n, by: p.slot, loot: -1, coins: 0, gag: -1, again: true }); } return true; }
     this.searched[n] = true; this.findAt[n] = this.tick; this.findRev++; const got = this.rigged ?? rollFind(s.kind, this.findDice); this.rigged = null; let loot = got.loot;
-    if (loot >= 0) { const it = this.findRoom(); if (!it) loot = -1; else { const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), side = this.findDice() - 0.5, big = isBig(loot), a = big ? Math.sign(side) * 2.5 : side * 1.6; // (a big thing goes off to one side: straight out, it went through whoever had hit it)
+    if (loot >= 0) { const it = this.findRoom(); if (!it) loot = -1; else { const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), side = this.findDice() - 0.5, big = isBig(loot), a = big ? Math.sign(side) * 2.1 : side * 2.2; // (a big thing goes off to one side: straight out, it went through whoever had hit it)
       it.kind = loot; it.serial = ++this.serials; it.state = ItemState.World; it.owner = it.by = it.laidBy = -1; it.cart = 0; it.fortAt = 0; it.taken = it.night = false; it.stolen = undefined; it.x = s.x + fx * (f.r + LOOT[loot].size[2] / 2); it.z = s.z + fz * (f.r + LOOT[loot].size[2] / 2); it.y = f.h; it.yaw = s.yaw;
       it.vx = fx * FIND.out + fz * a; it.vz = fz * FIND.out - fx * a; it.vy = big ? FIND.up * 0.9 : FIND.up; it.spin = (this.findDice() * 2 - 1) * 7; it.air = 0; it.rebounded = false; it.rest = false; it.respawnT = Infinity; it.moved = this.tick; } }
     if (got.coins) { p.cash += got.coins; p.invRev++; this.ledger.push({ tick: this.tick, slot: p.slot, rec: ++this.findSerial, kind: 0, cash: got.coins, salvaged: false }); }
@@ -2311,7 +2311,7 @@ export class Sim {
       return;
     }
     // (RB20) a heavy thing coming DOWN fast flattens whoever is under it, whoever let go of it
-    if (it.vy < -CRUSH.speed) { const tier = LOOT[it.kind].carry; if (tier === "drag" || tier === "heave") this.crush(it, b.y + r); }
+    if (it.vy < -CRUSH.speed && !(it.find && it.by < 0)) { /* (RB38: not a thing leaping out of a bin: nobody is flattened for looking) */ const tier = LOOT[it.kind].carry; if (tier === "drag" || tier === "heave") this.crush(it, b.y + r); }
     if (it.by < 0) return;
     const sp = Math.sqrt(it.vx * it.vx + it.vy * it.vy + it.vz * it.vz);
     if (sp < THROW.hitSpeed) { if (it.air > 20) it.by = -1; return; } // too slow to hurt anyone now

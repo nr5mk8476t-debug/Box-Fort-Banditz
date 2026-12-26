@@ -1,7 +1,7 @@
 // RB38: WHAT'S IN THERE? The bins, dumpsters, boxes, crates and vending machines (sim/finds.ts). City with the square only.
 import { test } from "node:test"; import assert from "node:assert/strict";
 import { Sim, ItemState, type SimEvent } from "../src/sim/sim.ts"; import { MAP, YARD, yardArena } from "../src/sim/scene.ts"; import { SQUARE } from "../src/sim/square.ts"; import { CLOCK } from "../src/sim/clock.ts"; import { LOOT, kindOf } from "../src/sim/loot.ts"; import { makeRng } from "@bfb/shared";
-import { FIND, FINDS, FIND_KINDS, GAGS, findPool, findWorth, packBits, rollFind, unpackBits } from "../src/sim/finds.ts"; import { saleValue } from "../src/sim/wealth.ts"; import { Match } from "./harness.ts"; import { HostSession } from "../src/net/host.ts";
+import { FIND, FINDS, FIND_KINDS, GAGS, findKinds, findPool, findWorth, packBits, rollFind, unpackBits } from "../src/sim/finds.ts"; import { saleValue } from "../src/sim/wealth.ts"; import { Match } from "./harness.ts"; import { HostSession } from "../src/net/host.ts";
 const skip = MAP !== "city" || !SQUARE, PLAIN = { ...CLOCK };
 function clocked<T>(c: Partial<typeof CLOCK>, fn: () => T): T { Object.assign(CLOCK, PLAIN, c); try { return fn(); } finally { Object.assign(CLOCK, PLAIN); } }
 const C = { day: 60, night: 60, prep: 4, start: 0, rounds: 3 }, finds = YARD.finds ?? [];
@@ -25,6 +25,12 @@ test("one punch, one thing, once: thrown out in front, then lying there for anyb
   t.run(120); const out = t.sim.items.filter((i) => i.find && i.state === ItemState.World); assert.equal(out.length, made); for (const i of out) { assert.ok(i.rest || i.moved > t.sim.tick - 200); assert.ok(!i.taken && !i.night && i.owner === -1); }
   const n = first[0].n; for (let k = 0; k < 6; k++) t.hit(1, n); assert.equal(t.got().filter((e) => e.n === n && !e.again).length, 1); assert.ok(t.got().some((e) => e.n === n && e.again)); assert.equal(t.sim.items.filter((i) => i.find && i.state === ItemState.World).length, made);
   t.hit(0, 40, false); t.hit(1, 40, false); { const f = finds[40], sx = Math.cos(f.yaw), sz = -Math.sin(f.yaw); for (const [s, k] of [[0, -0.6], [1, 0.6]]) { t.P(s).move.x += sx * k; t.P(s).move.z += sz * k; t.P(s).punchYaw = Math.atan2(f.x - t.P(s).move.x, f.z - t.P(s).move.z); } } t.run(30); assert.equal(t.got().filter((e) => e.n === 40 && !e.again).length, 1); assert.deepEqual(t.sim.check(), []);
+}));
+test("what comes out never knocks down whoever looked, not even the big things", { skip }, () => clocked({ ...C, day: 900 }, () => {
+  const sim = new Sim(77); sim.addPlayer("A"); let seq = 0; const step = (yaw: number) => { seq++; sim.pushInput(0, { seq, mx: 0, mz: 0, yaw, pitch: 0 } as never); sim.step(); sim.drainEvents(); }; for (let i = 0; i < 30; i++) step(0);
+  const big = findKinds().filter((k) => LOOT[k].carry !== "pocket"); assert.ok(big.length); let n = 0; const m = sim.players.get(0)!.move;
+  for (const [i, f] of YARD.finds!.entries()) { if (f.kind !== "dumpster" && f.kind !== "box") continue; m.x = f.x + Math.sin(f.yaw) * 1.4; m.z = f.z + Math.cos(f.yaw) * 1.4; m.y = m.vx = m.vz = m.knockT = m.immuneT = 0; const yaw = Math.atan2(f.x - m.x, f.z - m.z); for (let k = 0; k < 4; k++) step(yaw);
+    sim.rig(LOOT[big[n++ % big.length]].id); sim.action(0, { seq: ++seq + 100000, k: "punch", yaw, at: seq } as never); for (let k = 0; k < 100; k++) { step(yaw); assert.equal(m.knockT > 0, false, `${f.kind} ${i}`); } }
 }));
 test("coins go straight in your hand, and the books know; a morning later most are full again; not in the preparation", { skip }, () => clocked({ ...C, day: 30, night: 5 }, () => {
   const t = setup(9); t.until("day"); finds.forEach((f, n) => { if (f.kind === "vending") t.hit(0, n); }); const paid = t.got().reduce((a, e) => a + e.coins, 0); assert.ok(paid > 0); assert.equal(t.P(0).cash, paid); assert.deepEqual(t.sim.check(), []);

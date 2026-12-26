@@ -61,8 +61,9 @@ export function rollRarity(cls: ShopClass, r: number): Rarity {
 /** every kind any open place can roll (so their models are loaded) */
 export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(spawns.flatMap((s) => { const g = slotOf(s); return g ? pool(g).flat() : []; }))];
 
-/** (RB38) the small shops: a third of their places are bare, so what is in one is worth a look and never a living */
-const THIN = new Set(["pawn", "suds", "reel", "grind", "battery", "cheap"]);
+/** (RB38) the two small shops in the EAST: a third of their places are bare. The big shops worth the most are over there too, and with every small shop alike the two western forts won 38 matches in 100 between them, not 50.
+ *  The four in the west are stocked like any other shop (docs/rebuild/RB38-every-street.md) */
+const THIN = new Set(["suds", "grind"]);
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();

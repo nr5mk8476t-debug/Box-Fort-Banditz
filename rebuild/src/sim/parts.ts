@@ -175,9 +175,9 @@ function buildShop(s: PlacedShop, out: Out) {
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it
     const [jx, jz] = toWorld(s, p.centre.u, p.centre.v);
-    const jy = p.jokeY ?? ((p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55); // (RB20: a centrepiece upstairs has its board upstairs)
-    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz, 0.5 + p.joke.length * 0.17, 0.42, 0, p.joke, "#ffe27a", "#2a2622");
-    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, 0.5 + p.joke.length * 0.17, 0.42, Math.PI, p.joke, "#ffe27a", "#2a2622");
+    const js = p.nook ? 0.72 : 1, jy = p.jokeY ?? ((p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55); // (RB20: a centrepiece upstairs has its board upstairs)
+    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, 0, p.joke, "#ffe27a", "#2a2622");
+    if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
     for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver]) {
       if (!post || p.unmanned) continue;

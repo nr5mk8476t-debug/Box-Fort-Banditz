@@ -15,12 +15,13 @@ const FIRST_NOOKS: NookSite[] = [
 type G7 = { location?: { search?: string }; process?: { env?: Record<string, string | undefined> } };
 /** for measuring only: `?nooks=0` (none), `2` (the first two) */
 const HOW_MANY = Number((() => { const g = globalThis as unknown as G7; return typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("nooks") : g.process?.env?.BFB_NOOKS; })() ?? 6);
-/** the other four: only once the first two had been measured (RB38, Blake: "Build and measure the first two before multiplying the system") */
+/** (four of the six stand west of the square: the three big mid-range shops are all in the east, and with the small ones shared out evenly the two western forts won far less than their share)
+ *  the other four: only once the first two had been measured (RB38, Blake: "Build and measure the first two before multiplying the system") */
 const MORE_NOOKS: NookSite[] = [
   { id: "reel", name: "REEL TROUBLE", at: [-84, -13], face: "N", w: 10.5, end: 0 },
   { id: "grind", name: "THE DAILY GRIND", at: [56, -17], face: "N", w: 10.2, end: 1 },
   { id: "battery", name: "BATTERY INCLUDED", at: [-58, -18], face: "N", w: 7.9, end: -1 },
-  { id: "cheap", name: "CHEAP THRILLS", at: [59, -58], face: "S", w: 9.0, end: 1 },
+  { id: "cheap", name: "CHEAP THRILLS", at: [-55, 18], face: "S", w: 9.0, end: 1 },
 ];
 export const NOOKS: NookSite[] = [...FIRST_NOOKS, ...MORE_NOOKS].slice(0, HOW_MANY);
 /** what an `inst` fixture is, in a small shop */

@@ -260,13 +260,13 @@ const GOODS: Record<string, Record<string, string>> = {
   },
   // (RB38) BATTERY INCLUDED
   battery: {
-    gadgets: `old_mobile|MOBILE PHONE (A BRICK)|p|c|22|e2|.08 .06 .24
-      music_brick|POCKET STEREO|p|u|62|e4|.3 .16 .1
+    gadgets: `old_mobile|MOBILE PHONE (A BRICK)|p|c|28|e2|.08 .06 .24
+      music_brick|POCKET STEREO|p|u|75|e4|.3 .16 .1
       games_pad|GAMES PAD (STICKY)|p|c|26|e2|.18 .06 .13
-      web_camera|LITTLE CAMERA ON A STALK|p|u|54|e3|.1 .2 .1`,
-    bits: `green_board|A GREEN BIT WITH BITS ON|p|c|24|e3|.26 .05 .2
-      hot_solder|SOLDERING IRON (HOT)|p|u|46|e2 m1|.06 .06 .26
-      cable_knot|CABLES (ONE KNOT)|p|c|20|r1 e1|.26 .16 .24`,
+      web_camera|LITTLE CAMERA ON A STALK|p|u|66|e3|.1 .2 .1`,
+    bits: `green_board|A GREEN BIT WITH BITS ON|p|c|30|e3|.26 .05 .2
+      hot_solder|SOLDERING IRON (HOT)|p|u|58|e2 m1|.06 .06 .26
+      cable_knot|CABLES (ONE KNOT)|p|c|26|r1 e1|.26 .16 .24`,
     big: `crt_monitor|MONITOR (WEIGHS A TON)|h|r|135|e7|.5 .48 .5
       beige_tower|BEIGE COMPUTER|h|r|115|e6 m1|.22 .5 .5`,
     best: `robot_dog|ROBOT DOG (BITES)|p|r|185|e6 l1|.18 .28 .36

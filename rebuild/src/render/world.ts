@@ -9,7 +9,7 @@ import { DRESS_PARTS, IDENTITY } from "./dress.js";
 
 /** everything drawn as part of the map: the plans' own pieces, and the dressing on top of them */
 export const ALL_PARTS: Part[] = [...YARD_PARTS, ...DRESS_PARTS];
-import { cutOut, finish, Geo, hash3, inkSteps, trs, withInk, tileSteps, unbury, type Lump } from "./geo.js";
+import { cutOut, finish, Geo, hash3, inkSteps, skim, trs, withInk, tileSteps, unbury, type Lump } from "./geo.js";
 import { ARCH } from "../sim/archi.js";
 
 /** Two geometries with the same attributes, as one. */
@@ -204,8 +204,8 @@ function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generato
     // Drop the growable JS buffers as each chunk becomes typed vertex data.
     cells.delete(key);
     if (ARCH) { // (RB29) in the order they can be left off as you get further away: the shapes | heavy outlines and little pieces | thin outlines (see `thinOut`)
-      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, line = yield* inkSteps(m.build(), INK), n = size(line) / 2, hv = yield* inkSteps(b.build(), INK_BOLD), k = size(hv) / 2, bits = fine.get(key)?.build(), low = /^-?\d/.test(key), trim = function* (x: THREE.BufferGeometry) { return low ? yield* unbury(x) : x; }; // (RB38: what stands on the pavement has an underside nobody will ever see)
-      const far = yield* trim(join(join(cutOut(line, 0, n), g.build()), cutOut(hv, 0, k))); yield; let mid = join(far, yield* trim(cutOut(hv, k, k * 2))); if (bits) mid = join(mid, yield* trim(bits)); yield; const all = join(mid, yield* trim(cutOut(line, n, n * 2))); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
+      const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, street = /^-?\d/.test(key), [shapes, lines] = skim(yield* inkSteps(m.build(), INK), street); yield; const [big, heavy] = skim(yield* inkSteps(b.build(), INK_BOLD), street), bits = fine.get(key)?.build(); yield; // (RB38: and nothing that lies face down on the ground)
+      const far = join(join(shapes, g.build()), big); yield; let mid = join(far, heavy); if (bits) mid = join(mid, bits); yield; const all = join(mid, lines); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
     }
     const thin = join(yield* inkSteps(m.build(), INK), g.build()), heavy = b.build(); chunks.push(heavy.getAttribute("position").count ? join(thin, yield* inkSteps(heavy, INK_BOLD)) : thin); yield;
   }
