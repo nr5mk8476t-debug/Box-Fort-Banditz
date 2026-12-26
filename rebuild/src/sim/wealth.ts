@@ -67,7 +67,7 @@ export function partsShort(level: number, mats: Partial<Record<string, number>>)
 }
 /** (RB37) the THINGS the next level wants */
 export const goodsOf = (level: number): readonly Wanted[] => FORT_GOODS[level] ?? [];
-export const fitsWant = (w: Wanted, kind: number): boolean => (w.rare !== undefined ? LOOT[kind].rarity >= w.rare && LOOT[kind].cash > 0 : w.ids!.includes(LOOT[kind].id));
+export const fitsWant = (w: Wanted, kind: number): boolean => (w.worth !== undefined ? LOOT[kind].cash >= w.worth : w.rare !== undefined ? LOOT[kind].rarity >= w.rare && LOOT[kind].cash > 0 : w.ids!.includes(LOOT[kind].id));
 /** WHICH of these things would go into it: for each want, the cheapest that isn't locked up or marked not for sale, else the cheapest that is; null where there's nothing. The host takes exactly these, and Dave shows exactly these */
 export function goodsFrom<R extends { id: number; kind: number; safe?: boolean; favourite?: boolean }>(level: number, bank: readonly R[]): { want: Wanted; rec: R | null }[] {
   const left = [...bank].sort((a, b) => Number(!!(a.safe || a.favourite)) - Number(!!(b.safe || b.favourite)) || LOOT[a.kind].cash - LOOT[b.kind].cash || a.id - b.id);

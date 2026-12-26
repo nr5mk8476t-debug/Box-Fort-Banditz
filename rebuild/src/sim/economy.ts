@@ -223,12 +223,12 @@ export const KEPT: Record<string, number> = { golden_plunger: 750, golden_spanne
 export const FORT_COST = [0, 100, 250, 425, 700, 1100];
 export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 3, metal: 2 }, { wood: 4, metal: 4, fabric: 2 }, { wood: 4, metal: 5, fabric: 3, electronics: 3 }, { wood: 5, metal: 6, fabric: 4, electronics: 4, rubber: 2 }, { metal: 6, electronics: 6, luxury: 4 }];
 /** (RB37) and THINGS: from level 2 on Dave wants something you have to go and find, and hand over whole. Any ONE of the list will do, so somebody else taking the last drill never stops you.
- *  `fits`: these ids, or anything at least this rare. (test/goods.test.ts counts how many are in the shops each morning) */
-export interface Wanted { name: string; /** what else will do, or where to look */ hint: string; ids?: readonly string[]; rare?: number }
+ *  These ids, or anything at least this rare, or anything at least this dear. (test/goods.test.ts counts how many are in the shops each morning) */
+export interface Wanted { name: string; /** what else will do, or where to look */ hint: string; ids?: readonly string[]; rare?: number; /** or anything with at least this price (its day price) */ worth?: number }
 export const FORT_GOODS: Wanted[][] = [[], [],
-  [{ name: "Power Drill", hint: "or an Impact Driver, a Tool Set or a Combo Kit", ids: ["power_drill", "impact_driver", "tool_set", "combo_kit"] }],
+  [{ name: "A Power Drill", hint: "or an Impact Driver, a Tool Set or a Combo Kit", ids: ["power_drill", "impact_driver", "tool_set", "combo_kit"] }],
   [{ name: "Building Gear", hint: "a grinder, nail gun, circular saw, chainsaw, plank or cement mixer", ids: ["angle_grinder", "nail_gun", "circular_saw", "chainsaw", "timber_plank", "hardwood_board", "cement_mixer"] }],
-  [{ name: "A Treasure", hint: "anything EPIC or LEGENDARY", rare: 3 }],
+  [{ name: "Something Valuable", hint: "any one thing priced $150 or more by day", worth: 150 }],
   [{ name: "A Treasure", hint: "anything EPIC or LEGENDARY", rare: 3 }, { name: "Another Treasure", hint: "the tycoon has two", rare: 3 }]];
 /** what Penny pays on top by fort level: the whole of it, not added to the one before (index 0 is not used); and level 6's extra on epic and legendary things */
 export const BONUS = [0, 0, 0, 0.05, 0.1, 0.15, 0.2], PREMIUM = 0.25;

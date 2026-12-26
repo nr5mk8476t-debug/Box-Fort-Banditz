@@ -613,6 +613,19 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - Rivals: `lob`, `heckle`, `armed` in `rival.ts`. A dirty trick in the hand isn't loot: any new rule that asks "is `p.held` set?" must ask `armed` too, or they stand about for ever.
   - `facing` in `stockroll.ts` says which way round a thing goes on a shelf. `src/slow.ts` tells a struggling computer what to change; never lower anybody's graphics for them.
 
+- **RB37 (on `claude/rb37-night-shift`, on top of RB36; NOT merged): FORTS, FORTUNE & NIGHT SHIFT.** Read `docs/rebuild/RB37-night-shift.md`; Blake's brief is `RB37-brief.md`.
+  - **THE ART DIRECTION is permanent: `docs/rebuild/art-direction.md`** (Gilded Age American industrial city; NOT steampunk, NOT Victorian London). The audit, palette and order of work: `art-audit.md`. RIVET's outside
+    (`render/rivetfront.ts`) is the pattern.
+  - `sim/gates.ts`: forts are PRIVATE in a match, day and night. `keepOut` runs inside `stepPlayer` on both machines (bits 26 to 29 = locked to you); going out is never stopped. `Sim.letIn` / `canPick` / `gateStep`; `picks` is
+    a count, not an item; a pass is ten seconds. Tests that put a thief in a fort must call `sim.grant(slot, fort, secs)`. `raided` counts a whole ROUND now.
+  - `sim/fortyard.ts`: fences by level, each owner's emblem and flag shape, the gate's leaves (`View.setGates` swings them). TEAM = `PLAYER_COLORS`. The starter box is level 1's only. Never put a fort inside a fort again.
+  - `owned` (yours) and `gear` (on) are different; `wear` / `unwear`. Scrapping only at STEVE's (`YARD.scrapPad`); the old maps with no Steve still do it at home.
+  - `FORT_GOODS` (`economy.ts`): things Dave wants WHOLE; `goodsFrom` is the one rule for which of yours it would be. `STAPLES` in `stockroll.ts` keeps them in the shops each morning.
+  - NIGHT: `SimItem.taken` / `night`, `Rec.night`, set once by the host; every price goes through `saleValue` / `paysFor` in `wealth.ts`. Never multiply by two anywhere else.
+  - The night shift of police: `COPS.nights` (`Cops.clockOn`). TNN flashes: `ui/brock.ts`, a story with `tower: true` is on the tower only. Banking card: `ui/bankq.ts`. Dave's model: `render/fortview.ts`.
+  - After a change: `test/gates`, `goods`, `night`; `rb-gate-shots.mjs`, `rb-dave-shots.mjs` (`PART=dave|night`), `rb-tnn-shots.mjs`, `rb-fort37-shots.mjs`; `tools/rival-lab.ts` (`recipe=old|soft|half|brief`), `tools/block-lab.ts`
+    (what holds forts up).
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

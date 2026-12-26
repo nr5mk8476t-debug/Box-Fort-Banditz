@@ -171,7 +171,7 @@ export function createBox(desk: Desk) {
     update(s: ClientSession, where: Mode, st: Omit<Stand, "track">, at = "") {
       if (!on) return;
       if (looking) where = "inspect"; place = at;
-      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.owned, st.sew, st.bend, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
+      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.owned, st.sew, st.bend, st.pockets.join("."), st.home, st.queue?.join("."), st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
       current = s; stand = { ...st, track: t };
       if (pending && performance.now() - pending > 2400) { pending = 0; flash("That didn't go through. Try again."); }
       if (!changed) { const b = el.querySelector<HTMLElement>("[data-banking]"); if (b) { const say = bankingText(st.banking); if (b.textContent !== say) b.textContent = say; } return; }

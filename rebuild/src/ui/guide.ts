@@ -97,7 +97,7 @@ export function nextStep(f: Facts): Goal | null {
   if (wantsBuild && short.length && Object.keys(stashHelps).length && (tracking || need.cash === 0 || (f.did.sell && !f.did.scrap))) return { id: "scrap", icon: "scrap", title: "VISIT SCRAPPY STEVE", line: `Scrap for ${words(stashHelps)}: it's for your next fort.`, go: "steve", hint: "Selling makes cash. Scrapping makes materials." };
   const sell: Goal = { id: "sell", icon: "sell", title: private6 ? "SELL AT YOUR FORT" : f.did.sell ? "SELL YOUR LOOT" : "VISIT PENNY PINCHER", line: `${buyer} will pay ${$(pay)} for what you've banked.`, go: "penny", hint: private6 ? undefined : "She's the one at the pink counter. Pick what to sell." };
   if (toSell && worthIt) return sell;
-  if (!scavenging) return { id: "wait", icon: "prep", title: "NEARLY MORNING", line: wantsBuild ? `Next: ${next!.name}, ${need.cash ? $(need.cash) + " more" : short.length ? words(need.parts) + " more" : need.goods.length ? "one " + need.goods[0].name : "ready to build"}.` : "The shops are restocking." };
+  if (!scavenging) return { id: "wait", icon: "prep", title: "NEARLY MORNING", line: wantsBuild ? `Next: ${next!.name}, ${need.cash ? $(need.cash) + " more" : short.length ? words(need.parts) + " more" : need.goods.length ? need.goods[0].name.toLowerCase() : "ready to build"}.` : "The shops are restocking." };
   // 7: about town. (Night, empty-handed, with time to get there and back: somebody's shelves are worth more than another trip to a shop)
   if (hotGo && !f.carried.length && (f.hot!.fresh || f.did.grab)) return hotGo;
   // (RB37: only for somebody who has gone and got a lockpick. It is a thing you can do, day or night, not what the night is for)

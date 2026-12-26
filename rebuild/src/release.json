@@ -1,34 +1,34 @@
 {
-  "version": "RB36.0",
-  "title": "Ruder Rivals",
+  "version": "RB37.0",
+  "title": "Forts, Fortune & Night Shift",
   "notes": [
     [
-      "They throw things now",
-      "Hit a rival, or walk past one with your arms full, and mind the back of your head. Some of them have bought a chicken."
+      "Your fort is private now",
+      "A real fence and a gate that knows you. Rivals need a lockpick, and then they get ten seconds."
     ],
     [
-      "New on the shelves",
-      "Pinball tables, bass guitars, tool sets, a chain hoist. They were always meant to be there. They didn't fit."
+      "Night shift",
+      "What you take off a shelf after dark sells for double. So the police have hired more police."
     ],
     [
-      "Running slowly?",
-      "If your computer is struggling, the game says which setting to change."
+      "Whose fort is that?",
+      "Four proper colours, four badges, and your name over the gate. The old box in the middle has finally been thrown out."
     ],
     [
-      "Arms with some weight in them",
-      "They trail as you turn, swing on when you stop and dip when you land. Miss a punch and you go with it."
+      "Dave wants things",
+      "From level 3 he wants something whole. A power drill, for a start. Don't sell it. Don't scrap it."
     ],
     [
-      "Hold it like you mean it",
-      "A hand on the guitar's neck, both on the wheelbarrow's handles. Every single thing, checked."
+      "Put it on, take it off",
+      "Your gear is yours. Swap it in My Stuff. A mouse works at every counter."
     ],
     [
-      "The wanted thing is where they say it is",
-      "New hands, dropped, nicked: the news says whose and where, straight away. It's on both maps."
+      "Scrapping is Steve's job",
+      "Only at the clock tower. He has missed you."
     ],
     [
-      "What matters most comes first",
-      "If a sale would win you the match, that's what the card says. It leaves whatever you asked for alone."
+      "Breaking news, less often",
+      "Brock has his own corner under the clock, and opinions."
     ]
   ]
 }

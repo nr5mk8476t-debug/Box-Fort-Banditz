@@ -9,6 +9,7 @@ import { hash3 } from "./geo.js";
 import { bowlDress } from "./bowl.js";
 import { musicFixture, bassDress } from "./music.js";
 import { rivetFixture, rivetDress } from "./rivet.js";
+import { BRICK, rivetWarehouse } from "./rivetfront.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
 
 interface Identity { wall: number; trim: number; awning: [number, number]; floor: [number, number]; tile: number; upper: number; stock: number[]; body: number }
@@ -35,7 +36,7 @@ export const IDENTITY: Record<string, Identity> = {
   // (RB12: the old game's station: pale walls, blue trim)
   police: { wall: 0x56607a, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0x4a546c, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
   // (RB18: teal, burnt orange and steel; the aisle signs are blue)
-  rivet: { wall: 0x2f6b6e, trim: 0xe8792a, awning: [0xe8792a, 0xf4efe2], floor: [0x8b8e94, 0x8b8e94], tile: 3, upper: 0x2f6b6e, stock: [0xe8792a, 0xf2bd2c, 0x1f4fa8, 0x34323c, 0xd0342c, 0xf4efe2, 0x2f9e8f], body: 0x5a6068 },
+  rivet: { wall: BRICK, trim: 0xe8792a, awning: [0xe8792a, 0xf4efe2], floor: [0x8b8e94, 0x8b8e94], tile: 3, upper: BRICK, stock: [0xe8792a, 0xf2bd2c, 0x1f4fa8, 0x34323c, 0xd0342c, 0xf4efe2, 0x2f9e8f], body: 0x5a6068 },
   tickedoff: { wall: 0x3f2a48, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0x35233d, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
 };
 
@@ -281,7 +282,7 @@ function dressShop(s: PlacedShop) {
  *  bare steel trusses with skylights and strip lights (Blake's photos); the avenue front keeps the stepped parapet,
  *  the orange sign and the giant spanner he approved; the ring-street side gets the trade door and the yard's gantry. */
 function dressShed(s: PlacedShop, id: Identity) {
-  const p = s.plan, H = p.shed!, R = { layer: "roof" as const }, TEAL = id.wall, TEAL_D = shade(TEAL, 0.74), ORANGE = 0xc8581f, INKY = 0x1b1420, STEEL = 0x8a8f98, DARK = 0x3a3e46;
+  const p = s.plan, H = p.shed!, R = { layer: "roof" as const }, TEAL = id.wall, TEAL_D = p.id === "rivet" ? 0xa98c68 : shade(TEAL, 0.74), ORANGE = 0xc8581f, INKY = 0x1b1420, STEEL = 0x8a8f98, DARK = 0x3a3e46;
   const sign = (u: number, v: number, y: number, w: number, h: number, ry: number, text: string, board: string, ink: string, glow = false) => { const [x, z] = toWorld(s, u, v); parts.push({ shape: "sign", x, y, z, w, h, d: 0.02, mat: "sign", ry, text, board, ink, ...(glow ? { glow: true } : {}) }); };
   const cyl = (u: number, v: number, y: number, r: number, t: number, color: number, o: Partial<Part> = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P("cyl", x, y, z, r, t, r, color, o)); };
   // ---- the walls, on up to the roof (and over the doorways)
@@ -315,6 +316,7 @@ function dressShed(s: PlacedShop, id: Identity) {
   if (p.id === "bass") bassDress(toolsFor(s), s, sign, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); });
   if (p.id === "rivet") rivetDress(toolsFor(s), s, sign, (shape, u, v, y, w, h, d, mat, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(typeof mat === "string" ? { shape, x, y, z, w, h, d, mat: mat as Part["mat"], wonk: 0, ...o } : P(shape, x, y, z, w, h, d, mat, o)); }); // (a material's NAME keeps its painted pattern: block, tin)
   if (p.id === "rivet") {
+  rivetWarehouse(s, (u, v, w, d, y0, h, color, o) => pb(s, u, v, w, d, y0, h, color, o), sign, cyl, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(o.mat ? { shape, x, y, z, w, h, d, mat: o.mat, wonk: 0, ...o } : P(shape as "box", x, y, z, w, h, d, color, o)); });
   // ---- the avenue front: the stepped parapet with a dark coping on each step, the sign, the roller door, the window, THE GIANT SPANNER
   const door = p.doors[0], zm = door.at, a0 = -WALL_T, a1 = (p.cuts?.find((c) => c.v === 0 && c.u > 0)?.u ?? p.W) + WALL_T, O = -WALL_T;
   pb(s, a0 - 0.05, O - 0.2, a1 - a0 + 0.1, 1.4, H, 0.5, TEAL, { ...R, bold: true });
@@ -332,6 +334,7 @@ function dressShed(s: PlacedShop, id: Identity) {
     pb(s, u0 - 0.12, O - 0.14, u1 - u0 + 0.24, 0.14, y1, 0.16, TEAL_D); pb(s, u0 - 0.14, O - 0.3, u1 - u0 + 0.28, 0.3, y0 - 0.14, 0.14, 0x9a9488);
     for (let k = 0; k <= bars; k++) pb(s, u0 + ((u1 - u0) * k) / bars - 0.04, O - 0.16, 0.08, 0.08, y0, y1 - y0, 0x2a2e36, { noInk: true });
     for (let k = 1; k < 3; k++) pb(s, u0, O - 0.16, u1 - u0, 0.08, y0 + ((y1 - y0) * k) / 3 - 0.04, 0.08, 0x2a2e36, { noInk: true }); }
+  for (const q of parts) if (q.color === TEAL && q.mat !== "sign") { q.color = undefined; q.mat = "brick"; q.hue = TEAL; } // (RB37: real brickwork: the pattern goes on by the material)
   // hanging over each aisle as you come in: its number on a blue board
   [2.1, 6.1, 11.0, 16.2].forEach((u, k) => { pb(s, u - 0.8, 5.0, 1.6, 0.06, 3.45, 0.6, 0x1f4fa8, R); for (const e of [-0.6, 0.6]) pb(s, u + e - 0.01, 5.02, 0.02, 0.02, 4.05, H - 5.15, INKY, { ...R, noInk: true });
     sign(u, 4.98, 3.75, 1.4, 0.46, 0, "AISLE " + (k + 1), "#1f4fa8", "#f4efe2"); sign(u, 5.08, 3.75, 1.4, 0.46, Math.PI, "AISLE " + (k + 1), "#1f4fa8", "#f4efe2"); });
@@ -342,9 +345,9 @@ function dressShed(s: PlacedShop, id: Identity) {
     pb(s, su - 1.02, sv - 0.07, 0.22, 0.14, sy - 0.4, 0.8, ORANGE, { bold: true });
     cyl(su + 1.22, sv, sy, 0.78, 0.14, ORANGE, { rx: Math.PI / 2, bold: true }); cyl(su + 1.22, sv, sy, 0.36, 0.16, TEAL_D, { rx: Math.PI / 2, noInk: true }); }
   // ---- the end wall by the roundabout: the name painted big on it
-  sign(a1 + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
+  sign(a1 + 0.03, 5.4, 2.6, 6.4, 1.25, -Math.PI / 2, "RIVET HARDWARE", "#6d3226", "#e2c8a0");
   // ---- the ring-street side: the name again, the trade door under its canopy, and the yard's gantry over the gate
-  sign(-WALL_T - 0.03, 15.0, 4.5, 6.4, 1.25, Math.PI / 2, "RIVET HARDWARE", "#234f52", "#f4efe2");
+  sign(-WALL_T - 0.03, 6.4, 5.45, 6.4, 0.6, Math.PI / 2, "RIVET HARDWARE", "#c8581f", "#f4efe2");
   { const d = p.doors[1]; pb(s, -WALL_T - 1.3, d.at - d.w / 2 - 0.3, 1.3, d.w + 0.6, 2.45, 0.16, ORANGE, { bold: true });
     for (const k of [-1, 1]) pb(s, -WALL_T - 0.1, d.at + k * (d.w / 2 + 0.08) - 0.08, 0.14, 0.16, 0, 2.45, ORANGE);
     sign(-WALL_T - 1.32, d.at, 2.53, 1.5, 0.4, Math.PI / 2, "LOADING", "#3a3640", "#f4efe2"); }

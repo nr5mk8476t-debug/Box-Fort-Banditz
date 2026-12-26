@@ -69,6 +69,11 @@ export const artReady = Promise.all([document.fonts?.load('20px "Lilita One"'), 
 export interface View { x: number; z: number; k: number }
 /** where the map's own window is on the board, and the notes beside it (px from the board picture's corner) */
 export function panes(s: Shape) { const r = Math.round(s.rim * 1.45), W = s.w - r * 2, H = s.bh - r * 2; return { x: r, y: s.top + r, w: W, h: H, mapW: Math.round(W * 0.7) }; }
+/** (RB37) an owner's mark on their colour: a crown, a diamond, a clover, a bolt (sim/fortyard.ts `EMBLEMS`, the same as over their gate) */
+export function emblemOn(c: CanvasRenderingContext2D, slot: number, x: number, y: number, r: number) {
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = PLAYER_COLORS[slot % 4]; c.fill(); c.strokeStyle = INK; c.lineWidth = r * 0.24; c.stroke(); c.fillStyle = slot % 4 === 3 ? INK : "#fff3d6"; const p = (l: number[]) => { c.beginPath(); for (let i = 0; i < l.length; i += 2) c.lineTo(x + l[i] * r, y + l[i + 1] * r); c.closePath(); c.fill(); }, o = (a: number, b: number, q: number) => { c.beginPath(); c.arc(x + a * r, y + b * r, q * r, 0, 7); c.fill(); };
+  switch (slot % 4) { case 0: p([-0.58, 0.42, -0.62, -0.36, -0.28, 0, 0, -0.52, 0.28, 0, 0.62, -0.36, 0.58, 0.42]); break; case 1: p([0, -0.62, 0.5, 0, 0, 0.62, -0.5, 0]); break; case 2: o(-0.3, 0.02, 0.3); o(0.3, 0.02, 0.3); o(0, -0.36, 0.3); p([-0.1, 0, 0.1, 0, 0.18, 0.62, -0.18, 0.62]); break; default: p([0.16, -0.66, -0.44, 0.1, -0.04, 0.1, -0.16, 0.66, 0.46, -0.14, 0.04, -0.14]); }
+}
 /** the paper and everything on it that stays put. `live`: what moves, if this is the real thing and not the picture on the folding board */
 export function paint(c: CanvasRenderingContext2D, w: number, h: number, v: View, sites: readonly Site[], live: MapNow | null, over = -1) {
   const k = (h / (HALF * 2)) * v.k, X = (x: number) => w / 2 + (x - v.x) * k, Y = (z: number) => h / 2 - (z - v.z) * k, plan = CITY_PLAN!;
@@ -77,7 +82,7 @@ export function paint(c: CanvasRenderingContext2D, w: number, h: number, v: View
   for (const d of plan.districts) { const x = X(d.sx * 74), y = Y(d.sz * 160); if (x > 0 && x < w && y > 0 && y < h) { c.globalAlpha = 0.86; tag(d.name, x, y, 19 * u, "#8a3b22"); c.globalAlpha = 1; } }
   if (live) { const f = YARD.forts[live.slot]; if (f) { c.beginPath(); c.arc(X(f.x), Y(f.z), 27 * u * Math.min(1.5, Math.sqrt(v.k)), 0, 7); c.globalAlpha = 0.5; c.fillStyle = PLAYER_COLORS[live.slot % 4]; c.fill(); c.globalAlpha = 1; c.lineWidth = 3 * u; c.strokeStyle = INK; c.stroke(); } }
   for (const [i, f] of YARD.forts.entries()) { const mine = live ? i === live.slot : false, z = (mine ? 38 : 25) * u * Math.min(1.5, Math.sqrt(v.k)), a = A.fort; if (a.complete && a.width) { c.globalAlpha = mine || !live ? 1 : 0.72; c.drawImage(a, X(f.x) - z / 2, Y(f.z) - z / 2, z, z * (a.height / a.width)); c.globalAlpha = 1; } 
-    { const r = (mine ? 0 : 5.2) * u * Math.min(1.5, Math.sqrt(v.k)); if (r) { c.beginPath(); c.arc(X(f.x) + z * 0.36, Y(f.z) - z * 0.34, r, 0, 7); c.fillStyle = PLAYER_COLORS[i % 4]; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.8 * u; c.stroke(); } } // (a rival's: a spot of their colour)
+    { const r = 8.2 * u * Math.min(1.5, Math.sqrt(v.k)); emblemOn(c, i, X(f.x) + z * 0.4, Y(f.z) - z * 0.36, r); } // (RB37: whose it is, by colour AND by their mark)
     if (mine) tag("HOME", X(f.x), Y(f.z) + z * 0.72, 14 * u, INK, PLAYER_COLORS[i % 4]); }
   { const a = A.tower, z = 46 * u * Math.min(1.7, Math.sqrt(v.k)); if (SQUARE && a.complete && a.width) c.drawImage(a, X(0) - (z * a.width) / a.height / 2, Y(0) - z * 0.72, (z * a.width) / a.height, z); }
   const close = v.k > 1.7;
