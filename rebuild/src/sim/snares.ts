@@ -6,13 +6,14 @@ import { fortFrame } from "./forts.js";
 import { P, type Part, type Mat } from "./parts.js";
 import type { Material } from "./loot.js";
 
-export type SnareId = "mat" | "bell" | "tape" | "glove";
+export type SnareId = "mat" | "bell" | "tape" | "glove" | "lock";
 export interface Snare { id: SnareId; name: string; price: number; parts: Partial<Record<Material, number>>; /** what it does, and how a careful thief gets past it */ does: string; past: string }
 export const SNARES: Snare[] = [
   { id: "mat", name: "The Unwelcome Mat", price: 60, parts: { rubber: 1 }, does: "Throws them back out of your gate", past: "They can hop over it" },
-  { id: "bell", name: "The Divorce Bell", price: 40, parts: { metal: 1 }, does: "Tells you who's in, the second they're in", past: "They can creep in crouched" },
+  { id: "bell", name: "The Divorce Bell", price: 40, parts: { metal: 1 }, does: "Names whoever is at your gate or inside", past: "They can creep in crouched" },
   { id: "tape", name: "The Sticky Situation", price: 70, parts: { fabric: 1 }, does: "Slow, stuck feet. In and out", past: "They can jump it" },
   { id: "glove", name: "The Boxing Day Special", price: 110, parts: { rubber: 1, metal: 1 }, does: "Flat on their back, loot everywhere", past: "They can duck under it" },
+  { id: "lock", name: "The Proper Padlock", price: 90, parts: { metal: 2 }, does: "Five pins on your gate, not three", past: "They can still pick it. Slowly" },
 ];
 export const snareBit = (id: SnareId): number => 1 << SNARES.findIndex((s) => s.id === id);
 /** how many a fort has room for, by its level: a choice at first, all four by the time you can win */
@@ -39,7 +40,7 @@ export interface Patch { u: number; v: number; hu: number; hv: number }
 const MAT: Patch = { u: 0, v: 6.95, hu: 1.3, hv: 0.5 };
 const TAPE: [number, number][] = [[0, 0], [1.1, 4.1], [-0.6, 5.7], [0, 5.3], [-0.3, 5.4], [-0.1, 5.6], [0, 5.5]];
 /** the glove's box stands behind its plate and fires toward the gate: [u, v] of the box, by level */
-const GLOVE: [number, number][] = [[0, 0], [1.9, 1.3], [-1.2, 3.3], [-0.1, 1.65], [0, 2.0], [-0.2, 2.5], [-0.2, 2.8]];
+const GLOVE: [number, number][] = [[0, 0], [1.9, 1.3], [-1.0, 2.8], [-0.1, 1.65], [0, 2.0], [-0.2, 2.5], [-0.2, 2.8]];
 export function patchOf(id: "mat" | "tape" | "glove", level: number): Patch {
   if (id === "mat") return MAT;
   if (id === "tape") return { u: TAPE[level][0], v: TAPE[level][1], hu: level === 2 ? 1.2 : 1.4, hv: 0.6 };
@@ -82,6 +83,10 @@ export function snareParts(mask: number, level: number, f: { x: number; z: numbe
     c(u, 0, v, 0.055, 1.95, "woodDark"); b(u - 0.24, 1.82, v, 0.62, 0.08, 0.08, "woodDark", { rz: 0.08 });
     c(u - 0.44, 1.48, v, 0.17, 0.12, "gold", { bold: true }); c(u - 0.44, 1.58, v, 0.12, 0.16, "gold"); ball(u - 0.44, 1.41, v, 0.05, "metal"); c(u - 0.44, 1.72, v, 0.025, 0.12, "metal", { noInk: true });
     sign(u, 1.18, v + 0.07, 0.5, 0.3, "SHE KNOWS", "#f1d9a0", "#7a2430", { rz: 0.07 });
+  }
+  if (mask & snareBit("lock")) { // a padlock the size of a dinner plate, on a chain, on the right-hand gatepost
+    const u = -1.96, v = 7.92; for (let k = 0; k < 4; k++) b(u + (k % 2 ? 0.04 : -0.04), 1.42 + k * 0.1, v - 0.1, 0.09, 0.09, 0.06, "metal", { rz: 0.78 });
+    b(u, 0.86, v, 0.46, 0.4, 0.16, "gold", { bold: true }); for (const s of [-1, 1]) b(u + s * 0.14, 1.24, v, 0.07, 0.2, 0.07, "metal"); b(u, 1.42, v, 0.35, 0.07, 0.07, "metal"); c(u, 1.0, v + 0.05, 0.05, 0.1, "metal", { rx: Math.PI / 2, color: 0x1d1420, noInk: true });
   }
   if (mask & snareBit("tape")) { // parcel tape, sticky side up, by somebody who used the whole roll
     const p = patchOf("tape", level), y = 0.075;

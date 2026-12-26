@@ -45,7 +45,7 @@ export type HostMsg =
   | { t: "ev"; e: SimEvent[] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
-  | { t: "inv"; own?: number; /** (RB33.1) loose things banking on your plot */ lying?: number; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
+  | { t: "inv"; /** (RB37) which pockets hold something taken at night (bits) */ pn?: number; own?: number; /** (RB37) lockpicks; the tick they may try a gate again; what is banking: [item, kind, the tick it goes in] */ picks?: number; pickAt?: number; bq?: [number, number, number][]; /** (RB33.1) loose things banking on your plot */ lying?: number; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
   /** the BUY stall's stock today, by GEAR's order: sent when it changes */
   | { t: "shop"; stock: number[] }
   /** what gear every player wears, by slot (so it can be drawn on them): sent when it changes */
@@ -62,6 +62,8 @@ export type HostMsg =
   | { t: "forts"; lv: number[]; /** (RB33) what security is fitted at each */ sn?: number[]; broken?: number[] }
   /** (RB33.1) the night's raids as they stand: how many things have gone from each fort, and who has their hands on what [thief, whose, kind, which record] */
   | { t: "raids"; n: number[]; l: number[][] }
+  /** (RB37) who may go into whose fort, and until when; who is working on whose gate */
+  | { t: "gates"; p: number[][]; w: number[][] }
   /** (RB35) the wanted thing, as everyone has been told of it */
   | { t: "hot"; h: HotNews }
   /** (RB23.2) what each bandit has banked, by kind: it is on display in their fort for everyone to see */
@@ -94,7 +96,7 @@ export class HostSession {
   private hoistSent = 0;
   private spotSent = 1;
   private fortSent = 1;
-  private stashSent = 1; private raidSent = 1; private hotSent = 1;
+  private stashSent = 1; private raidSent = 1; private gateSent = 1; private hotSent = 1;
   private staffSent = 0;
   private wantedSent = "";
   private shopSent = 0;
@@ -129,7 +131,7 @@ export class HostSession {
     const profile = this.sim.profile;
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
     this.crew = null;
-    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.hotSent = 1; this.wantedSent = "";
+    this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = 1; this.wantedSent = "";
     if (this.order) for (const seat of this.seats.values()) seat.slot = (seat.slot + 1) % 4;
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
@@ -261,6 +263,7 @@ export class HostSession {
       if (sim.shopRev !== this.shopSent || everything) { this.shopSent = sim.shopRev; this.all({ t: "shop", stock: sim.stock }); }
       if (sim.spotRev !== this.spotSent || (everything && sim.spotRev > 1)) { this.spotSent = sim.spotRev; this.all({ t: "dark", s: sim.dark.map((d, i) => (d ? i : -1)).filter((i) => i >= 0) }); }
       if (sim.fortRev !== this.fortSent || (everything && sim.fortRev > 1)) { this.fortSent = sim.fortRev; this.all({ t: "forts", lv: sim.fortLv, sn: sim.snares, broken: [...sim.smashed] }); }
+      if (sim.gateRev !== this.gateSent || (everything && sim.gateRev > 1)) { this.gateSent = sim.gateRev; const ps = [...sim.players.values()]; this.all({ t: "gates", p: ps.filter((p) => p.pass).map((p) => [p.slot, p.pass!.fort, p.pass!.until]), w: ps.filter((p) => p.lockOn).map((p) => [p.slot, p.lockOn!.fort]) }); }
       if (sim.raidRev !== this.raidSent || (everything && sim.raidRev > 1)) { this.raidSent = sim.raidRev; this.all({ t: "raids", n: sim.raided, l: [...sim.players.values()].filter((p) => p.lift).map((p) => [p.slot, p.lift!.from, p.lift!.kind, p.lift!.rec]) }); }
       if (sim.hotRev !== this.hotSent || (everything && sim.hotRev > 1)) { this.hotSent = sim.hotRev; this.all({ t: "hot", h: { ...sim.hot, x: r2(sim.hot.x), z: r2(sim.hot.z) } }); }
       if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
@@ -290,7 +293,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, own: p.owned, push: p.pushing, bankAt: p.bankAt, ...(p.lying ? { lying: p.lying } : {}), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
+          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, own: p.owned, push: p.pushing, bankAt: p.bankAt, ...((n) => (n ? { pn: n } : {}))(p.pockets.reduce((n, id, i) => n | (sim.item(id)!.night ? 1 << i : 0), 0)), ...(p.picks ? { picks: p.picks } : {}), ...(p.pickAt > sim.tick ? { pickAt: p.pickAt } : {}), ...(p.banking.length ? { bq: p.banking } : {}), ...(p.lying ? { lying: p.lying } : {}), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
         }
       }
     }

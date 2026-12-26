@@ -16,7 +16,7 @@ void main() {
   gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }`;
 export const PIC = { size: 128, cols: 16 }, FORT_PIC = { w: 640, h: 480, cols: 3 };
-const material = () => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG });
+export const material = () => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG });
 
 /** draw into a picture nobody sees, and give back the address of what came out */
 async function sheet(r: THREE.WebGLRenderer, w: number, h: number, draw: (tile: (x: number, y: number, tw: number, th: number, scene: THREE.Scene, cam: THREE.Camera) => void) => void) {

@@ -3807,5 +3807,6 @@
 {"id":"tiny_trophy","name":"World's Tiniest Trophy","carry":"pocket","size":[0.21,0.24,0.16],"salvage":{"luxury":3},"shop":"collectibles","shopTier":"mid","centre":false},
 {"id":"panic_button","name":"Emergency Panic Button","carry":"pocket","size":[0.18,0.12,0.18],"salvage":{"metal":1},"shop":"collectibles","shopTier":"mid","centre":false},
 {"id":"spy_bug","name":"Undercover Ladybug","carry":"pocket","size":[0.19,0.13,0.18],"salvage":{"electronics":2},"shop":"collectibles","shopTier":"mid","centre":false},
-{"id":"mystery_egg","name":"Suspicious Egg","carry":"pocket","size":[0.16,0.21,0.16],"salvage":{"rubber":2},"shop":"collectibles","shopTier":"mid","centre":false}
+{"id":"mystery_egg","name":"Suspicious Egg","carry":"pocket","size":[0.16,0.21,0.16],"salvage":{"rubber":2},"shop":"collectibles","shopTier":"mid","centre":false},
+{"id":"lockpick","name":"LOCKPICK","carry":"pocket","salvage":{"metal":1},"shop":"police_evidence","shopTier":"low","centre":false,"size":[0.34,0.08,0.2],"model":false,"tris":0}
 ]

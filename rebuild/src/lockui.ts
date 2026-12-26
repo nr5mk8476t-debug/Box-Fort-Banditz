@@ -7,6 +7,7 @@ import {
   type LockRun, type LockResult,
 } from "../../shared/src/lockpick.js";
 import { sfx } from "./audio.js";
+import { gateLock } from "./sim/gates.js";
 
 const W = 640, H = 380;
 
@@ -88,9 +89,11 @@ export class LockpickUI {
   /** Seconds on the lock clock (smooth between frames). */
   now() { return this.clock + Math.min(0.2, (performance.now() - this.lastWall) / 1000); }
 
-  start(seed: number, lockT: number) {
-    this.seed = seed;
-    this.run = newLockRun(seed);
+  /** (RB37) a fort's gate instead of the cell: whose, and has it a proper padlock? */ gate: { who: string; tough: boolean } | null = null;
+  start(seed: number, lockT: number, gate: { who: string; tough: boolean } | null = null) {
+    this.seed = seed; this.gate = gate; this.root.classList.toggle("atgate", !!gate);
+    this.root.querySelector(".jail-title")!.innerHTML = gate ? `${gate.who}'S GATE <span>${gate.tough ? "A proper padlock: five pins" : "Three pins. You've picked worse"}</span>` : "NICKED! <span>You're in the Trashington Police holding cell</span>";
+    this.run = gate ? gateLock(seed, gate.tough) : newLockRun(seed);
     this.sel = 0; this.history = []; this.msg = ""; this.shake = 0;
     this.cx = W / 2; this.cy = 200;
     // the lock clock started when you were busted; we find out a little later than the server
@@ -141,7 +144,7 @@ export class LockpickUI {
       case "solved": sfx.unlock(); this.say("IT OPENED! GO GO GO!", "#7dff9a"); break;
       case "slip": sfx.pickSlip(); this.say("MISSED THE GREEN! a pin dropped", "#ffb14a"); this.shake = 0.25; break;
       case "wrong": sfx.pickSlip(); this.say("THAT PIN'S LOOSE! find the STUCK one", "#ffb14a"); this.shake = 0.25; break;
-      case "guard": sfx.guard(); this.say("GUARD: \"HEY! KNOCK IT OFF!\"", "#ff5a5a"); this.shake = 0.5; break;
+      case "guard": if (this.gate) sfx.pickDrop(); else sfx.guard(); this.say(this.gate ? "JAMMED! Let it settle" : "GUARD: \"HEY! KNOCK IT OFF!\"", "#ff5a5a"); this.shake = 0.5; break;
       case "locked": this.say("Wait for the guard to walk off...", "#ff5a5a"); break;
     }
   }
@@ -151,8 +154,9 @@ export class LockpickUI {
   update(dt: number, jailT: number, lockT: number) {
     const r = this.run;
     if (!r) return;
-    this.timerEl.textContent = jailT > 0 ? `Released in ${Math.ceil(jailT)} s  ·  or pick the lock and bust out the back` : "";
-    this.timerEl.classList.toggle("urgent", jailT <= 8);
+    if (this.gate) { this.timerEl.textContent = `Stand still. Three slips and they'll hear it.   Give up: S or ESC`; this.timerEl.classList.remove("urgent"); }
+    else this.timerEl.textContent = jailT > 0 ? `Released in ${Math.ceil(jailT)} s  ·  or pick the lock and bust out the back` : "";
+    if (!this.gate) this.timerEl.classList.toggle("urgent", jailT <= 8);
     this.clock += Math.min(dt, 0.25);
     this.lastWall = performance.now();
     // never run ahead of the server's lock clock (synced; a little behind because of the network)

@@ -13,8 +13,8 @@ const skip = MAP === "city" ? false : "the city map only";
 const arena = MAP === "city" ? yardArena() : undefined;
 /** stand a player where they can reach a thing: on ITS side of whatever shelf it's on (RB22.4b: not through the shelf) */
 const standBy = (sim: Sim, p: { move: { x: number; y: number; z: number } }, it: { x: number; y: number; z: number; kind: number }, r = 0.65) => {
-  for (const k of [1, 1.3, 1.6, 2, 2.4]) for (let a = 0; a < 8; a++) {
-    p.move.x = it.x + Math.sin(a * Math.PI / 4) * r * k; p.move.z = it.z + Math.cos(a * Math.PI / 4) * r * k; p.move.y = 0;
+  for (const k of [1, 1.3, 1.6, 2, 2.4]) for (let a = 0; a < 24; a++) {
+    p.move.x = it.x + Math.sin(a * Math.PI / 12) * r * k; p.move.z = it.z + Math.cos(a * Math.PI / 12) * r * k; p.move.y = 0;
     if (clearOf(sim.arena, p.move.x, 0.9, p.move.z, 0.36) && !sightBlocked(sim.arena, p.move.x, eyeOf(p.move as never), p.move.z, it.x, reachPoint(it.kind, it.y), it.z)) return;
   }
   throw new Error("nowhere to reach it from");
@@ -94,7 +94,7 @@ test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with
   for (const belt of [false, true]) {
     const { sim, p, act, run } = make();
     if (belt) p.gear = p.owned = BIT.belt;
-    const heave = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave")!;
+    const heave = sim.items.find((i) => i.state === ItemState.World && i.y < 1.5 && LOOT[i.kind].carry === "heave")!; /* (not one up on the music shop's mezzanine) */
     standBy(sim, p, heave, 0.7); act("grab", heave.id); run(0.6);
     assert.equal(p.held, heave.id);
     assert.ok(Math.abs(p.move.carryMul - (belt ? 0.89 : 0.78)) < 1e-9, `carry ${p.move.carryMul}`);

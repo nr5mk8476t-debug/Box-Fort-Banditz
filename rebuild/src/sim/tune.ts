@@ -124,7 +124,7 @@ export const STAFF = {
 /** The police (RB12, sim/cops.ts). Speeds are the old game's: your walk 6.67 < a cop's run 7.48 < your sprint 10.81. */
 export const COPS = {
   /** how many there are, and how many of them walk a beat (the rest wait outside the station) */
-  count: 8, beat: 4,
+  count: 8, beat: 4, /** (RB37) and this many more on foot at night */ nights: 10,
   walk: 2.0, jog: 4.4, run: 7.48,
   /** how far they see by day and by night, how wide (radians), and how near they notice you whatever way they face */
   sight: 24, sightNight: 30, fov: (Math.PI * 200) / 180, near: 3,

@@ -14,9 +14,12 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
+import { FortView } from "./fortview.js";
+import { material } from "./portraits.js";
+import { GATE, gateLeaf } from "../sim/fortyard.js";
 import { buildYard, setArt, buildLoose, looseSteps, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
 import { snareParts, gloveAt } from "../sim/snares.js";
-import { fortParts, fortFrame, FORT_MAX } from "../sim/forts.js";
+import { fortParts, fortFrame, FORT_MAX, TEAM } from "../sim/forts.js";
 import { P, type Part } from "../sim/parts.js";
 import type { CamFeel } from "../feel.js";
 import { Hour, buildDome } from "./sky.js";
@@ -121,7 +124,7 @@ export class View {
   private boards = new Map<string, { mesh: THREE.Mesh; ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; text: string }>();
   /** put a painted card away (`board` with the same id brings it back) */
   hideBoard(id: string) { const b = this.boards.get(id); if (b) b.mesh.visible = false; }
-  board(id: string, x: number, y: number, z: number, yaw: number, w: number, h: number, title: string, lines: string[]) {
+  board(id: string, x: number, y: number, z: number, yaw: number, w: number, h: number, title: string, lines: string[], /** (RB37) a painted plate instead of paper: its board, its lettering, one line filling it */ plate?: { board: string; ink: string }) {
     let b = this.boards.get(id);
     if (!b) {
       const cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.round((512 * h) / w);
@@ -137,6 +140,7 @@ export class View {
     if (text === b.text) return;
     b.text = text;
     const g = b.ctx, W = g.canvas.width, H = g.canvas.height;
+    if (plate) { g.fillStyle = plate.board; g.fillRect(0, 0, W, H); g.strokeStyle = plate.ink; g.lineWidth = H * 0.05; g.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H - H * 0.18); g.fillStyle = plate.ink; g.textAlign = "center"; g.textBaseline = "middle"; let px = H * 0.56; g.font = `${px}px "Bungee", "Arial Black", sans-serif`; const wide = g.measureText(title).width; if (wide > W - H * 0.5) { px *= (W - H * 0.5) / wide; g.font = `${px}px "Bungee", "Arial Black", sans-serif`; } g.fillText(title, W / 2, H * 0.54); b.tex.needsUpdate = true; return; }
     g.fillStyle = "#f1e2b6"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#c8351f"; g.fillRect(0, 0, W, 54);
     g.textAlign = "center"; g.textBaseline = "middle";
@@ -680,6 +684,36 @@ export class View {
     this.fortMesh[slot] = mesh; this.fortSigns[slot] = words;
     this.scene.add(mesh, words);
   }
+  // (RB37) DODGY DAVE'S MODEL of the fort you could build (render/fortview.ts)
+  private model: FortView | null = null;
+  fortModel(cv: HTMLCanvasElement, level: number, slot: number) {
+    const f = YARD.forts[slot]; if (!f || !this.signMesh || !this.cardboard) return;
+    if (!this.model) { const box = new THREE.Mesh(this.cardboard.geometry, material()); box.frustumCulled = false; this.model = new FortView(this.renderer, () => this.signMesh!.material as THREE.Material, [box]); }
+    this.model.want(`${level}/${slot}`, level, () => looseSteps([...fortParts(level, slot, f), ...this.shutGate(level, slot)], this.signRect), f.x, rz(f.z), -Math.sign(rz(f.z))); this.model.step(cv);
+  }
+  turnFort(by: number) { this.model?.turn(by); }
+  dropFortView() { this.model?.drop(); }
+  get fortDrawn() { return this.model?.drawn ?? 0; }
+  /** the gate, shut, as parts in the fort's own place */
+  private shutGate(level: number, slot: number): Part[] {
+    const fr = fortFrame(YARD.forts[slot]); return [-1, 1].flatMap((e) => { const [x, z] = fr.at(e * (GATE.half - 0.04), 7.6), dx = -e * fr.rx, dz = -e * fr.rz, a = Math.atan2(-dz, dx), c = Math.cos(a), s = Math.sin(a); return gateLeaf(level, slot, TEAM[slot % 4]).map((p) => ({ ...p, x: x + p.x * c + p.z * s, z: z - p.x * s + p.z * c, ry: (p.ry ?? 0) + a })); });
+  }
+  // (RB37) THE GATES: two leaves a fort, swung here. Drawing only: who may walk through is the rules' business (sim/gates.ts)
+  private leaves: { level: number; a: THREE.Mesh; b: THREE.Mesh; open: number }[] = [];
+  /** `wide[n]`: should fort n's gate be standing open? Returns the forts whose gate has just started to move */
+  setGates(wide: readonly boolean[], dt: number): number[] {
+    const stirred: number[] = []; if (!this.signMesh) return stirred;
+    YARD.forts.forEach((f, n) => {
+      const level = this.fortShown[n]; if (!level) return; let g = this.leaves[n];
+      if (!g || g.level !== level) { if (g) { this.scene.remove(g.a, g.b); g.a.geometry.dispose(); } const geo = buildLoose(gateLeaf(level, n, TEAM[n % 4]), this.signRect).geo, mk = () => { const m = new THREE.Mesh(geo, this.look.material()); m.name = `gate ${n}`; m.layers.enable(CAST_CITY); this.scene.add(m); return m; }; g = this.leaves[n] = { level, a: mk(), b: mk(), open: g?.open ?? 0 }; g.open += 1e-4; }
+      const want = wide[n] ? 1 : 0, was = g.open; if (was !== want) { if (want ? was < 0.02 : was > 0.98) stirred.push(n); g.open = want ? Math.min(1, was + dt * 3.6) : Math.max(0, was - dt * 2.2); }
+      g.a.visible = g.b.visible = this.fortMesh[n]?.visible ?? true;
+      const fr = fortFrame(f), k = g.open * g.open * (3 - 2 * g.open) * 1.72, c = Math.cos(k), s = Math.sin(k);
+      for (const [m, e] of [[g.a, -1], [g.b, 1]] as const) { const [x, z] = fr.at(e * (GATE.half - 0.04), 7.6), dx = -e * fr.rx * c - fr.fx * s, dz = -e * fr.rz * c - fr.fz * s; m.position.set(x, 0, rz(z)); m.rotation.y = -Math.atan2(-dz, dx); }
+      if (was !== g.open && (g.open === 0 || g.open === 1)) this.sun.changed();
+    });
+    return stirred;
+  }
   // THE BOXING DAY SPECIAL going off: a fist on a spring out of the box, there and back in under a second. One mesh, wherever it was last wanted.
   private glove: THREE.Mesh | null = null; private gloveT = -1;
   popGlove(slot: number, level: number) {
@@ -904,7 +938,7 @@ export class View {
     this.camera.updateMatrixWorld();
     this.clip.setFromProjectionMatrix(this.projectionView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     { const far = (this.scene.fog as THREE.Fog).far + 12, c = this.camera.position;
-      this.sight?.look(c, this.roofs.visible); const S = this.sight; this.batches(c); if (S) { { let n = 0; for (const f of YARD.forts) { this.plot.min.set(f.x - 8, 0, rz(f.z) - 8); this.plot.max.set(f.x + 8, 8, rz(f.z) + 8); if (this.clip.intersectsBox(this.plot) && S.box(this.plot)) this.cardboard!.setMatrixAt(n++, this.m4.makeTranslation(f.x, 0, rz(f.z))); } this.cardboard!.count = n; this.cardboard!.visible = n > 0; this.cardboard!.instanceMatrix.needsUpdate = true; } [this.fortMesh, this.fortSigns].forEach((l) => l.forEach((m, i) => { if (m) { const f = YARD.forts[i]; m.visible = S.box(this.plot.min.set(f.x - 15, 0, rz(f.z) - 15) && this.plot.max.set(f.x + 15, 16, rz(f.z) + 15) && this.plot); } })); }
+      this.sight?.look(c, this.roofs.visible); const S = this.sight; this.batches(c); if (S) { { let n = 0; for (const f of YARD.forts) { this.plot.min.set(f.x - 8, 0, rz(f.z) - 8); this.plot.max.set(f.x + 8, 8, rz(f.z) + 8); if ((this.fortShown[YARD.forts.indexOf(f)] ?? 1) === 1 && this.clip.intersectsBox(this.plot) && S.box(this.plot)) this.cardboard!.setMatrixAt(n++, this.m4.makeTranslation(f.x, 0, rz(f.z))); } this.cardboard!.count = n; this.cardboard!.visible = n > 0; this.cardboard!.instanceMatrix.needsUpdate = true; } [this.fortMesh, this.fortSigns].forEach((l) => l.forEach((m, i) => { if (m) { const f = YARD.forts[i]; m.visible = S.box(this.plot.min.set(f.x - 15, 0, rz(f.z) - 15) && this.plot.max.set(f.x + 15, 16, rz(f.z) + 15) && this.plot); } })); }
       this.stream.update(this.renderer, c, this.touring); for (const p of Picture.all) p.update(this.renderer, c); this.tower?.update(c, this.parkView); this.cullCars(); this.fortMesh.forEach((m, i) => { if (m) { const f = YARD.forts[i]; farAway(m.geometry, (f.x - c.x) ** 2 + (rz(f.z) - c.z) ** 2 + c.y * c.y > LINE_GONE * LINE_GONE); } }); this.tnn?.draw(c.x * c.x + c.z * c.z < 75 * 75);
       for (const m of this.map.children) { const g0 = (m as THREE.Mesh).geometry; if (g0.userData.far) thinOut(g0, g0.boundingBox!.distanceToPoint(c)); const s = (m as THREE.Mesh).geometry.boundingSphere!, of = m.userData.inside as { x: number; z: number; r: number } | undefined; m.visible = (of ? (of.x-c.x)**2 + (-of.z-c.z)**2 < (INSIDE_REACH+of.r)**2 : (s.center.x-c.x)**2 + (s.center.z-c.z)**2 < ((m.userData.reach || far)+s.radius)**2) && this.clip.intersectsBox((m as THREE.Mesh).geometry.boundingBox!) && (!S || S.box(g0.boundingBox!) && (!m.userData.inside || !this.roofs.visible || S.into(m.userData.inside.room, g0.boundingBox!.min.x, g0.boundingBox!.max.x, g0.boundingBox!.min.z, g0.boundingBox!.max.z))) && (!m.userData.inside?.loft || this.roofs.visible); } }
     if(this.bowling){
@@ -1054,9 +1088,9 @@ export class View {
   }
   /** (RB35.1) your punch met something */
   landed(heavy = false) { this.hands.cue("land", heavy); }
-  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
+  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk" | "cheer", heavy = false) {
     this.chars.get(slot)?.cue(what, heavy);
-    if (slot === this.meSlot && what !== "hit") this.hands.cue(what, heavy);
+    if (slot === this.meSlot && what !== "hit" && what !== "cheer") this.hands.cue(what, heavy);
   }
   /** which of your fists is punching (-1 left, 1 right) */
   get fistSide() { return this.hands.side; }

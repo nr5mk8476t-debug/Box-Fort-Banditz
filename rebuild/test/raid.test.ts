@@ -13,7 +13,7 @@ function clocked<T>(c: Partial<typeof CLOCK>, fn: () => T): T { Object.assign(CL
 const NIGHT = { day: 2, night: 60, prep: 6, start: 0, rounds: 2 };
 const drill = kindOf("power_drill"), tape = kindOf("gold_tape"), piano = kindOf("grand_piano");
 function setup(stash: number[] = [drill, tape], o: { night?: boolean } = {}) {
-  const sim = new Sim(5); sim.addPlayer("Owner"); sim.addPlayer("Thief"); sim.addPlayer("Third");
+  const sim = new Sim(5); sim.addPlayer("Owner"); sim.addPlayer("Thief"); sim.addPlayer("Third"); sim.grant(1, 0, 1e5); sim.grant(2, 0, 1e5); /* (RB37: past the gate; the gates have a test of their own) */
   const events: SimEvent[] = []; let seq = 0;
   const run = (n: number) => { for (let i = 0; i < n; i++) { seq++; for (const p of sim.players.values()) sim.pushInput(p.slot, { seq, mx: 0, mz: 0, yaw: 0, pitch: 0 }); sim.step(); events.push(...sim.drainEvents()); } };
   const P = (s: number) => sim.players.get(s)!;
@@ -55,8 +55,8 @@ test("moving off, being knocked over, or the bell: nothing changes hands", { ski
   t.run(3); assert.equal(t.P(1).lift, null, "nobody has their hands on anything after the bell");
 }));
 
-test("not by day, not your own, not from across the fence, not a thing that isn't there, and never two thieves on one thing", { skip }, () => {
-  clocked({ ...NIGHT, day: 60 }, () => { const t = setup(undefined, { night: false }); t.run(3); assert.equal(t.sim.phase, "day"); t.lift(1, 0); t.run(3); assert.ok(!t.P(1).lift, "forts are shut by day"); });
+test("by day too since RB37, but not your own, not from across the fence, not a thing that isn't there, and never two thieves on one thing", { skip }, () => {
+  clocked({ ...NIGHT, day: 60 }, () => { const t = setup(undefined, { night: false }); t.run(3); assert.equal(t.sim.phase, "day"); t.lift(1, 0); t.run(3); assert.ok(t.P(1).lift, "whoever is past the gate may, at any hour"); });
   clocked(NIGHT, () => {
     const t = setup(); t.lift(0, 0); t.run(3); assert.ok(!t.P(0).lift);
     t.stand(1, 0); t.P(1).move.x += 9; t.sim.action(1, { seq: 99999, k: "lift", ids: [0, 0, t.show()[0].kind] } as never); t.run(3); assert.ok(!t.P(1).lift, "too far");

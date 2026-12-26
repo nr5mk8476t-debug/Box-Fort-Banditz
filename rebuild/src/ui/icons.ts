@@ -67,6 +67,8 @@ const S: Record<string, string> = {
   peel: `<path fill="#ffd838" d="M28 8h9l1 14c10 4 18 14 21 27-9-5-15-7-19-7 0 6-2 12-6 17-5-4-8-9-9-16-6 1-13 4-20 9 1-14 9-25 21-30z"/><path fill="#7a5a1e" d="M28 4h9v9h-9z"/>`,
   marbles: `<circle fill="#3f8fff" cx="20" cy="24" r="14"/><circle fill="#ff5a3c" cx="46" cy="30" r="12"/><circle fill="#59d36a" cx="28" cy="49" r="11"/><path fill="none" stroke="#fff" stroke-width="3.500" d="M13 20c2-4 5-5 8-5M40 27c1-3 3-4 6-4M22 46c1-3 3-4 5-4"/>`,
   chicken: `<path fill="#ffd838" d="M22 26c-3-12 16-14 17-3 7 6 16 8 21 4-1 16-10 27-25 28-11 0-17-8-16-16z"/><path fill="#ff5a3c" d="M22 16c-2-9 5-9 6-5 2-7 9-6 8 1 5-2 7 4 3 7z"/><path fill="#ff8a2e" d="M22 25 9 28l12 6z"/><circle fill="${INK}" cx="30" cy="23" r="2.500" stroke="none"/><path fill="none" stroke-width="4" d="M33 54v8M42 53l3 8"/>`,
+  lockpick: `<path fill="none" stroke-width="13" stroke-linecap="round" d="M16 48 50 14"/><path fill="none" stroke="#c9d6df" stroke-width="6" stroke-linecap="round" d="M20 44 50 14l6 5"/><path fill="#ff5a3c" d="M5 50l9-9 10 10-9 9z"/>`,
+  gate: `<path fill="#9c5f3c" d="M4 12h11v46H4zM49 12h11v46H49z"/><path fill="none" stroke-width="5" d="M15 22h34M15 48h34M23 20v32M32 17v35M41 20v32"/><path fill="#ffcf2e" d="M26 32h12v11H26z"/>`,
   horn: `<path fill="#ff5a3c" d="M24 24 56 8v44L24 38z"/><path fill="#fff7dc" d="M52 7h8v46h-8z"/><path fill="#c9d6df" d="M8 22h17v36H8z"/><path fill="#3f6fd0" d="M8 32h17v14H8z"/>`,
   bag: `<path fill="none" stroke-width="5" d="M21 20c0-20 22-20 22 0"/><path fill="#e8792a" d="M9 18h46l4 40H5z"/><circle fill="${INK}" cx="21" cy="26" r="2.500" stroke="none"/><circle fill="${INK}" cx="43" cy="26" r="2.500" stroke="none"/>`,
   // ---- small marks

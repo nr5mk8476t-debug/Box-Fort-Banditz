@@ -75,3 +75,13 @@ export function fillAll(spawns: readonly LootSpawn[], rnd: () => number): Map<Lo
   for (const s of order) { const k = rollSlot(slotOf(s)!, (there[s.shop] ??= []), places[s.shop], rnd); there[s.shop].push(k); out.set(s, k); }
   return out;
 }
+
+/** (RB37) THE STAPLES: what a fort needs whole is always about, whoever has been in. At least this many of each stand in the shops every morning (the count is of anything on that want's list) */
+export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun", "timber_plank"] }];
+/** the places to change, and to what: ordinary things in the wanted thing's own shop and department first, then anywhere else in that shop it fits. `list`: what stands in each open place now */
+export function staples(list: readonly { slot: Slot; kind: number }[], count: (level: number) => number, fits: (level: number, kind: number) => boolean, rnd: () => number): Map<number, number> {
+  const out = new Map<number, number>(); for (const s of STAPLES) { let n = count(s.level), turn = Math.floor(rnd() * s.stock.length);
+    for (let guard = 0; n < s.least && guard < 40; guard++) { const id = s.stock[turn++ % s.stock.length], kind = kindOf(id), g = LIST.find((x) => x.id === id)!, spare = list.map((x, i) => ({ x, i })).filter(({ x, i }) => !out.has(i) && x.slot.shop === g.shop && LOOT[x.kind].rarity <= 1 && !STAPLES.some((t) => fits(t.level, x.kind)) && facing(x.slot, kind) !== null), own = spare.filter(({ x }) => x.slot.dept === g.dept), from = own.length ? own : spare;
+      if (!from.length) continue; out.set(from[Math.floor(rnd() * from.length)].i, kind); n++; } }
+  return out;
+}

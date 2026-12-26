@@ -32,14 +32,14 @@ test("the way there: a cop can get from the station to every fort and into every
 test("nobody wanted: four cops walk their beats, four wait at the station, nobody is chased", { skip }, () => {
   const { sim, run } = make(true);
   // (RB16: and two more ride in each police car, out of the world)
-  assert.equal(sim.cops.list.length, COPS.count + SQUAD.cars * SQUAD.crew);
+  assert.equal(sim.cops.list.length, COPS.count + COPS.nights + SQUAD.cars * SQUAD.crew); // (RB37: and the night shift, at home by day)
   const from = sim.cops.list.map((c) => [c.x, c.z]);
   run(45); // (long enough that one who stopped twice to look about has still got somewhere)
-  assert.ok(sim.cops.list.every((c) => (c.car >= 0 ? c.mode === CopMode.Ride : c.mode === CopMode.Beat) && c.target === -1));
+  assert.ok(sim.cops.list.every((c) => (c.car >= 0 || (c.id >= COPS.count && c.id < COPS.count + COPS.nights) ? c.mode === CopMode.Ride : c.mode === CopMode.Beat) && c.target === -1));
   const moved = sim.cops.list.filter((c, i) => Math.hypot(c.x - from[i][0], c.z - from[i][1]) > 10).length;
   assert.equal(moved, COPS.count, "every cop on foot is out on patrol (RB17): none stands at the station");
   // and no two are walking the same round
-  assert.equal(new Set(sim.cops.list.filter((c) => c.car < 0).map((c) => c.beat.map((p) => p.join(",")).join(";"))).size, COPS.count);
+  assert.equal(new Set(sim.cops.list.filter((c) => c.car < 0 && c.id < COPS.count).map((c) => c.beat.map((p) => p.join(",")).join(";"))).size, COPS.count);
   assert.deepEqual(sim.check(), []);
 });
 

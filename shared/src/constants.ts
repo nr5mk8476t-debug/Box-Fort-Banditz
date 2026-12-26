@@ -73,7 +73,7 @@ export const PLAYER = {
 } as const;
 
 /** Distinct, colourblind-friendlier player colours (hex). Index = player slot. */
-export const PLAYER_COLORS = ["#ff5a3c", "#2fb6ff", "#ffd23c", "#9b5cff"] as const;
-export const PLAYER_COLOR_NAMES = ["Hot Sauce", "Pool Blue", "Mustard", "Grape Soda"] as const;
+export const PLAYER_COLORS = ["#e8402f", "#2f74e8", "#25b565", "#f7b916"] as const;
+export const PLAYER_COLOR_NAMES = ["Hot Sauce", "Royal Blue", "Emerald", "Mustard"] as const;
 
 export const NAME_MAX_LENGTH = 16;

@@ -1,9 +1,16 @@
 // (RB34) REAL MATCHES, played by rivals (src/sim/rival.ts) through the match's own code: every step walked, every trap trodden on, every cop dodged. Not a sum like economy-lab: a match.
 //   BFB_MAP=city BFB_SQUARE=1 npx tsx tools/rival-lab.ts [matches] [first seed] [skill|mixed] [option=value ...]     options: secs (a lift), safe=small, room=small, traps=0, raid=0..1 (everybody as keen as that), rounds
 // Four rivals, nobody human. It says how the RULES play out for somebody competent and patient; it can't say what is fun.
+import { FORT_GOODS } from "../src/sim/economy.ts"; import { FORT } from "../src/sim/tune.ts";
 import { Sim } from "../src/sim/sim.js"; import { CLOCK } from "../src/sim/clock.js"; import { Crew, PEOPLE, type Skill } from "../src/sim/rival.js"; import { HOT } from "../src/sim/hot.js"; import { LOOT } from "../src/sim/loot.js"; import { RAID, SAFE } from "../src/sim/raid.js"; import { SNARES, SNARE_ROOM } from "../src/sim/snares.js";
 const [n = 1, seed = 1] = process.argv.slice(2, 4).map(Number), how = (process.argv[4] ?? "usual"), opt = Object.fromEntries(process.argv.slice(5).map((a) => a.split("="))) as Record<string, string>;
 if (opt.secs) (RAID as { secs: number }).secs = Number(opt.secs); if (opt.safe === "small") [0, 1, 1, 2, 2, 3, 3].forEach((v, i) => { SAFE[i] = v; }); if (opt.room === "small") [0, 1, 1, 1, 2, 2, 3].forEach((v, i) => { SNARE_ROOM[i] = v; }); if (opt.traps === "0") SNARE_ROOM.fill(0);
+// (RB37) recipe=brief (Blake's proposal), half (between), old (RB36's); goods=0: no whole things
+{ const R: Record<string, [number[], Record<string, number>[]]> = { old: [[0, 75, 200, 400, 700, 1000], [{}, { wood: 3 }, { wood: 3, metal: 3 }, { metal: 4, electronics: 4 }, { fabric: 4, rubber: 4 }, { electronics: 4, luxury: 2 }]],
+  half: [[0, 100, 250, 425, 700, 1100], [{}, { wood: 3, metal: 2 }, { wood: 4, metal: 4, fabric: 2 }, { wood: 4, metal: 5, fabric: 3, electronics: 3 }, { wood: 5, metal: 6, fabric: 4, electronics: 4, rubber: 2 }, { metal: 6, electronics: 6, luxury: 4 }]],
+  soft: [[0, 100, 225, 400, 650, 1000], [{}, { wood: 3, metal: 2 }, { wood: 3, metal: 4, fabric: 1 }, { wood: 3, metal: 5, fabric: 2, electronics: 3 }, { wood: 4, metal: 5, fabric: 3, electronics: 4, rubber: 2 }, { metal: 6, electronics: 6, luxury: 4 }]],
+  brief: [[0, 150, 300, 500, 750, 1200], [{}, { wood: 6, metal: 3, fabric: 3 }, { wood: 8, metal: 6, fabric: 4, electronics: 2 }, { wood: 10, metal: 8, fabric: 6, electronics: 4, rubber: 2 }, { wood: 12, metal: 10, fabric: 8, electronics: 6, luxury: 2 }, { metal: 10, electronics: 10, luxury: 6 }]] }, r = R[opt.recipe];
+  if (r) { r[0].forEach((v, i) => { FORT.cost[i] = v; }); r[1].forEach((v, i) => { (FORT.parts as Record<string, number>[])[i] = v; }); } if (opt.goods === "0") FORT_GOODS.forEach((g) => { g.length = 0; }); }
 if (opt.hot === "0") (HOT as { from: number }).from = 99; if (opt.bounty) (HOT as { bounty: number }).bounty = Number(opt.bounty);
 const people = PEOPLE.map((p) => ({ ...p, raid: opt.raid ? Number(opt.raid) : p.raid, safe: opt.lock ? Number(opt.lock) : p.safe })); // (lock=0: everybody locks up everything they can; lock=9999: nobody bothers)
 for (let g = 0; g < n; g++) {

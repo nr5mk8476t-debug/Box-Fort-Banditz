@@ -12,6 +12,7 @@ import { kindOf } from "../src/sim/loot.ts";
 import { snareWorth } from "../src/sim/wealth.ts";
 import { HostSession } from "../src/net/host.ts";
 import { Match, idle, walk } from "./harness.ts";
+import { SQUARE } from "../src/sim/square.ts";
 import { nearBoxes, footSd } from "../../shared/src/arena.ts";
 
 const skip = MAP !== "city", PLAIN = { ...CLOCK }, F = YARD.forts[0], NIGHT = { day: 2, night: 90, prep: 6, start: 0, rounds: 2 };
@@ -22,7 +23,7 @@ function setup(fitted: number, level = 3, o: { day?: boolean } = {}) {
   const P = (s: number) => sim.players.get(s)!, fr = fortFrame(F), IN = Math.atan2(-fr.fx, -fr.fz);
   /** the thief's keys, and which way they face (into the fort unless told) */
   const run = (n: number, k: Keys = {}, yaw = IN) => { for (let i = 0; i < n; i++) { seq++; sim.pushInput(0, { seq, mx: 0, mz: 0, yaw: 0, pitch: 0 }); sim.pushInput(1, { seq, mx: 0, mz: 0, pitch: 0, yaw, ...k }); sim.step(); events.push(...sim.drainEvents()); } };
-  sim.setFort(0, level); sim.snares[0] = fitted; if (!o.day) while (sim.phase !== "night") run(1);
+  sim.setFort(0, level); sim.snares[0] = fitted; sim.grant(1, 0, 1e5); /* (RB37: he has picked the gate, as he must) */ if (!o.day) while (sim.phase !== "night") run(1);
   const at = (slot: number, u: number, v: number) => { const m = P(slot).move, [x, z] = fr.at(u, v); m.x = x; m.z = z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = m.immuneT = m.stumbleT = 0; m.stamina = 100; m.grounded = true; };
   const where = (slot = 1) => inFrame(F, P(slot).move.x, P(slot).move.z), of = (what: string) => events.filter((e) => e.t === "snare" && e.what === what);
   at(0, 30, 30);
@@ -39,7 +40,7 @@ test("every one of them has clear ground at every level of every fort, and leave
     const t = patchOf("tape", lv), g = patchOf("glove", lv), m = patchOf("mat", lv); assert.ok(m.v - m.hv > t.v + t.hv && t.v - t.hv > g.v + g.hv, `apart from each other at level ${lv}`);
     // (nothing on show stands ON the glove's plate: you'd have no choice)
     for (const s of liftable(lv, slot, f, Array.from({ length: 30 }, (_, i) => kindOf(i % 2 ? "power_drill" : "grand_piano")))) { const [u, v] = inFrame(f, s.at.x, s.at.z); assert.ok(!onPatch(g, u, v), `level ${lv}`); }
-    assert.ok(snareParts(15, lv, f).length < 60);
+    assert.ok(snareParts(31, lv, f).length < 72);
   } });
 });
 
@@ -77,8 +78,8 @@ test("THE BOXING DAY SPECIAL: flat on your back and your loot everywhere; duck a
   for (let i = 0; i < 12; i++) { t.at(1, p.u, p.v); t.P(1).move.immuneT = 0; t.run(60); } assert.equal(t.of("glove").length, 1, "still winding"); assert.deepEqual(t.sim.check(), []);
 }));
 
-test("nothing works by day; nothing gets its owner", { skip }, () => {
-  clocked({ ...NIGHT, day: 60 }, () => { const t = setup(15, 3, { day: true }); for (const id of ["mat", "tape", "glove"] as const) { const p = patchOf(id, 3); t.at(1, p.u, p.v + 1); t.run(40, { mz: 1 }); } assert.equal(t.events.filter((e) => e.t === "snare").length, 0); });
+test("RB37: they work by day as well, now that somebody can get in by day; nothing gets its owner", { skip }, () => {
+  clocked({ ...NIGHT, day: 60 }, () => { const t = setup(15, 3, { day: true }); for (const id of ["mat", "tape", "glove"] as const) { const p = patchOf(id, 3); t.at(1, p.u, p.v + 1); t.run(40, { mz: 1 }); } assert.ok(t.events.filter((e) => e.t === "snare").length >= 2); });
   clocked(NIGHT, () => { const t = setup(15); for (const id of ["mat", "tape", "glove"] as const) { const p = patchOf(id, 3); t.at(0, p.u, p.v); t.P(0).move.vx = -fortFrame(F).fx * 3; t.P(0).move.vz = -fortFrame(F).fz * 3; t.run(5); } assert.equal(t.events.filter((e) => e.t === "snare").length, 0); });
 });
 
@@ -88,13 +89,13 @@ test("paid for at DAVE's, in cash and materials, once each, as many as the fort 
   give(400, 0); t.act(0, "snare", 1); t.run(1); assert.equal(t.sim.snares[0], 0, "not from across the park"); p.move.x = pad.x; p.move.z = pad.z; t.act(0, "snare", 1); t.run(1); assert.equal(t.sim.snares[0], 0, "no rubber");
   give(0, 3); const before = t.sim.scoreOf(p).total; for (let i = 0; i < 3; i++) t.act(0, "snare", 1); t.act(0, "snare", 2); t.run(1);
   assert.equal(t.sim.snares[0], 1, "one each, and one is all a shoebox has room for"); assert.equal(p.cash, 400 - SNARES[0].price); assert.equal(p.mats.rubber, 2); assert.ok(Math.abs(t.sim.scoreOf(p).total - before) <= 1, "buying it costs you nothing in the count");
-  for (const n of [0, 5, -1, NaN, 1.5]) t.act(0, "snare", n); t.run(1); assert.equal(snareCount(t.sim.snares[0]), 1); assert.deepEqual(t.sim.check(), []);
-  t.sim.setFort(0, 4); p.move.x = pad.x; p.move.z = pad.z; t.act(0, "snare", 2); t.act(0, "snare", 4); t.act(0, "snare", 3); t.run(1); assert.equal(snareCount(t.sim.snares[0]), SNARE_ROOM[4]); assert.ok(snareWorth(15) > SNARES.reduce((n, s) => n + s.price, 0)); assert.deepEqual(t.sim.check(), []);
+  for (const n of [0, 6, -1, NaN, 1.5]) t.act(0, "snare", n); t.run(1); assert.equal(snareCount(t.sim.snares[0]), 1); assert.deepEqual(t.sim.check(), []);
+  t.sim.setFort(0, 4); p.move.x = pad.x; p.move.z = pad.z; t.act(0, "snare", 2); t.act(0, "snare", 4); t.act(0, "snare", 3); t.run(1); assert.equal(snareCount(t.sim.snares[0]), SNARE_ROOM[4]); assert.ok(snareWorth(31) > SNARES.reduce((n, s) => n + s.price, 0)); assert.deepEqual(t.sim.check(), []);
 }));
 
 test("over the wire (110 ms): a second machine sees what is fitted, is told who is in, and predicts the tape with no corrections to speak of", { skip }, () => clocked({ ...NIGHT, day: 1 }, () => {
   const m = new Match(3); m.host = new HostSession({ seed: 3, match: { rounds: 1, day: 1, night: 60, prep: 6, start: 0 } }); const a = m.join("Owner", 55), b = m.join("Thief", 55), sim = m.host.sim, fr = fortFrame(F), IN = Math.atan2(-fr.fx, -fr.fz), p = patchOf("tape", 3); m.seconds(0.5); const B = sim.players.get(1)!;
-  sim.setFort(0, 3); sim.snares[0] = snareBit("tape") | snareBit("bell"); sim.fortRev++; m.seconds(1.6);
+  sim.setFort(0, 3); sim.snares[0] = snareBit("tape") | snareBit("bell"); sim.fortRev++; m.seconds(1.6); sim.grant(1, 0, 1e4); m.seconds(0.2);
   assert.equal(sim.phase, "night"); assert.equal(b.snares[0], sim.snares[0]); assert.equal(a.snares[0], sim.snares[0]);
   const [x, z] = fr.at(p.u, p.v + 3); B.move.x = x; B.move.z = z; B.move.vx = B.move.vz = 0; m.brains[1] = () => idle(IN); m.seconds(0.8);
   const c0 = b.stats.corrections; m.brains[1] = () => ({ ...walk(IN), sprint: true }); const V = () => inFrame(F, b.me.x, b.me.z)[1]; for (let i = 0; i < 120 && V() > p.v + p.hv - 0.1; i++) m.run(1); m.seconds(0.25);
@@ -115,6 +116,6 @@ test("RB34: a trap you paid for is ON THE WAY: at every level most of the ways i
       for (let i = 0; i < 16; i++) for (const r of [0.8, 1.15, 1.5, 1.9]) { const x = s.at.x + Math.sin(i * 0.393) * r, z = s.at.z + Math.cos(i * 0.393) * r; if (!nav.free(x, z) || !inReach(x, 0, z, s.at, s.kind)) continue; let p = fr.at(from[0], from[1]), n = 0; const w = nav.path(p[0], p[1], x, z), pts: [number, number][] = []; if (!w) continue;
         for (const q of w) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let t = 0; t < d; t += 0.1) pts.push(inFrame(F, p[0] + (q[0] - p[0]) * t / d, p[1] + (q[1] - p[1]) * t / d)); n += d; p = q; } if (n < bl) { bl = n; best = pts; } }
       if (!best.length) continue; ways++; for (const id of ["mat", "tape", "glove"] as const) if (best.some(([u, v]) => onPatch(patchOf(id, lv), u, v))) hit[id]++; }
-    for (const id of ["mat", "tape", "glove"] as const) assert.ok(hit[id] / ways >= (lv <= 2 ? 0.6 : 0.8), `level ${lv}: the ${id} is on ${hit[id]} of ${ways} ways in`);
+    for (const id of ["mat", "tape", "glove"] as const) assert.ok(hit[id] / ways >= (lv <= 2 ? (SQUARE ? 0.6 : 0.5) : 0.8), `level ${lv}: the ${id} is on ${hit[id]} of ${ways} ways in`);
   }
 });

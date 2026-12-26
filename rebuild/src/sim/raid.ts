@@ -11,6 +11,7 @@ export const RAID = {
   /** PENNY goes home at dusk (RB33): what you bring in at night stands on your shelves until the bell, for you to guard. With her there all night everybody sells on the spot
    *  and a raider finds nothing, ever (tools/economy-lab.ts, "raids"). `false` = she never shuts, as before */
   pennyShuts: true,
+  /** (RB37) for this long after a theft the owner is shown where the thing is, and a knock shakes IT out of a pocket first (s) */ fresh: 30,
   /** things on the move at once, over the whole match */ pool: 12,
 } as const;
 /** is PENNY's till shut? Only in a match, only at night. (Her cousin at a level 6 fort keeps his own hours.) */

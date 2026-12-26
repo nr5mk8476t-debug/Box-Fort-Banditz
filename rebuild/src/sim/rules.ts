@@ -9,6 +9,7 @@ import { CITY } from "./city.js";
 import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
 import { SLING } from "./claw.js";
 import { STUCK, SNARE_FX } from "./snares.js";
+import { keepOut } from "./gates.js";
 import { surfaceAt, type Surface } from "./surface.js";
 import { SLIDE } from "./tune.js";
 
@@ -91,6 +92,11 @@ export function bellyDrag(surface: Surface): number {
 
 /** `solids`: the trolleys in your way (not the one you push). You're eased out of them: the host and your own machine agree, since both know where they stand. */
 export function stepPlayer(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear = 0, solids: Solid[] = NO_SOLIDS): StepEvent {
+  const x0 = s.x, z0 = s.z, ev = stepBody(s, inp, arena, gear, solids);
+  keepOut(s, x0, z0, gear); // (RB37) PRIVATE PROPERTY: the last word on where that step ended (gates.ts)
+  return ev;
+}
+function stepBody(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear: number, solids: Solid[]): StepEvent {
   const startHeight = s.y;
   const wasSliding = s.slideT > SIM_DT, slideLeft = s.slideT, wasGrounded = s.grounded;
   const sp0 = Math.sqrt(s.vx * s.vx + s.vz * s.vz), dx0 = sp0 > 1e-6 ? s.vx / sp0 : Math.sin(inp.yaw), dz0 = sp0 > 1e-6 ? s.vz / sp0 : Math.cos(inp.yaw);

@@ -1,18 +1,19 @@
 // THE CARDBOARD FOLDER (RB31; the box of RB30 before it). TAB opens it: MY STUFF, MY FORT, HOW TO WIN (ui/folder.ts). At PENNY's or a shredder the same
 // folder has a till in it. The host decides every trade: this only asks. The page is rebuilt only when what is IN it changes; picking things at a till
 // just flips a class and redraws the receipt, so a stash of a hundred stays quick. One listener for the whole window, however often it is redrawn.
+import { GATES } from "./sim/gates.js";
 import { LOOT, MATERIALS, type Yield } from "./sim/loot.js";
 import { RARITY } from "./sim/rarity.js";
 import type { Rec } from "./sim/sim.js";
 import type { ClientSession } from "./net/client.js";
-import { payout } from "./sim/wealth.js";
+import { paysFor } from "./sim/wealth.js";
 import { settings } from "./settings.js";
 import { SLING } from "./sim/claw.js";
 import { icon, matChip, MAT_LABEL, money, rarityIcon } from "./ui/icons.js";
 import { bigPic, lootPic } from "./render/portraits.js";
 import type { Place } from "./ui/guide.js";
 import { shapeOf, tabPath, TABS_AT } from "./render/boardart.js";
-import { sums, wanted, type Track } from "./ui/track.js";
+import { costsFort, starry, sums, wanted, type Track } from "./ui/track.js";
 import { bankingText, SEW, btn, esc, firstSel, short, fortPage, group, inspect, needs, sorted, SORTS, still, stuffPage, TABS, thing, pict, title, winPage, type From, type Sel, type Stand, type Tab } from "./ui/folder.js";
 import { nice } from "./ui/quips.js";
 import "./box.css";
@@ -23,11 +24,11 @@ type Mode = "sell" | "salvage" | "inspect";
 export function quote(rows: Rec[], level = 1) {
   const parts: Yield = {}; let guard = false;
   for (const r of rows) { const d = LOOT[r.kind]; guard ||= !!r.favourite || d.rarity === 4; for (const m of MATERIALS) if (d.salvage[m]) parts[m] = (parts[m] ?? 0) + d.salvage[m]!; }
-  const pay = payout(rows.map((r) => LOOT[r.kind].cash), level, rows.map((r) => LOOT[r.kind].rarity));
-  return { cash: pay.base, pay, parts, guard };
+  const pay = paysFor(rows, level);
+  return { cash: pay.base, pay, parts, guard, kinds: rows.map((r) => r.kind) };
 }
 /** what the folder needs from the game round it */
-export interface Desk { close(): void; /** (RB37) put gear on or take it off ("" = asked; else why not); have STEVE sew a sling */ wear(id: string, on: boolean): string; sew(): void; track(): Track; setTrack(t: Track): void; /** a page turned, a thing looked at, something pressed */ sound(what: "page" | "pick" | "track"): void }
+export interface Desk { close(): void; /** (RB37) put gear on or take it off ("" = asked; else why not); have STEVE sew a sling */ wear(id: string, on: boolean): string; sew(): void; craft(): void; track(): Track; setTrack(t: Track): void; /** a page turned, a thing looked at, something pressed */ sound(what: "page" | "pick" | "track"): void }
 
 /** the drawings, fetched and unpacked while the menu is up, so the first TAB never shows a gap where one should be */
 const DRAWINGS = import.meta.glob<string>("./art/{fort[1-6],broke,page,quote,squared,pocket,ticket,card-green,card-gold,duct,backpack,castle,trophy,banknote,rocket,podium,chest,crate}.webp", { eager: true, import: "default", query: "?url" }), kept: HTMLImageElement[] = [];
@@ -48,7 +49,7 @@ export function createBox(desk: Desk) {
     if (!current || !stand || !on) return; draws++;
     const s = stand, trading = mode !== "inspect", bins = el.querySelector(".bins")?.scrollTop ?? 0, side = el.querySelector("aside")?.scrollTop ?? 0, had = (document.activeElement as HTMLElement | null)?.dataset?.do;
     const money$ = `<span class="purse" title="Cash you can spend">${icon("cash")}<b>${money(s.cash)}</b></span>`;
-    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1" style="${where()}"><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "Penny's Cousin" : "Penny Pincher") : "Scrappy Steve"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${mode === "salvage" && s.sew ? btn("sew", `${icon("sling")}Sew a padded sling <b>${Math.min(s.mats.fabric ?? 0, SEW)}/${SEW} fabric</b>`, "quiet", (s.mats.fabric ?? 0) < SEW) : ""}${money$}</header><div class="sheet">${counter()}</div>${btn("exit", "<kbd>TAB</kbd> Close", "shut", false, "Close")}${stamp()}</article>`;
+    if (trading) el.innerHTML = `<article class="till-open ${mode}" tabindex="-1" style="${where()}"><header>${icon(mode === "sell" ? "sell" : "scrap")}<div><h2>${mode === "sell" ? (place === "cousin" ? "Penny's Cousin" : "Penny Pincher") : "Scrappy Steve"}</h2><p>${mode === "sell" ? (place === "cousin" ? "Definitely not Penny. Ignore the moustache. Pays what she pays." : "Pick what to sell. She pays at once.") : "Pick what to shred. You get its materials, not its price."}</p></div>${mode === "salvage" && s.sew ? btn("sew", `${icon("sling")}Sew a padded sling <b>${Math.min(s.mats.fabric ?? 0, SEW)}/${SEW} fabric</b>`, "quiet", (s.mats.fabric ?? 0) < SEW) : ""}${mode === "salvage" && s.bend ? btn("craft", `${icon("lockpick")}Make a lockpick <b>${Math.min(s.mats.metal ?? 0, GATES.craft.metal)}/${GATES.craft.metal} metal, ${Math.min(s.mats.electronics ?? 0, GATES.craft.electronics)}/${GATES.craft.electronics} electronics</b>`, "quiet", (s.mats.metal ?? 0) < GATES.craft.metal || (s.mats.electronics ?? 0) < GATES.craft.electronics) : ""}${money$}</header><div class="sheet">${counter()}</div>${btn("exit", "<kbd>TAB</kbd> Close", "shut", false, "Close")}${stamp()}</article>`;
     else {
       if (sel && !still(s, sel)) sel = null; if (!sel && tab === "stuff") sel = firstSel(s);
       const S = shape, tab$ = (i: number) => { const [a, z] = TABS_AT[i], w = (z - a) * S.w, h = S.top + 8; return `style="left:${a * S.w}px;width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${tabPath(w, h)}"/></svg`; };
@@ -64,10 +65,10 @@ export function createBox(desk: Desk) {
 
   // ---- the two tills
   function counter(): string {
-    const s = stand!, list = needs(s), m = group(s.bank), kinds = sorted(m, sort, list).filter((k) => !only || wanted(k, list).length), useful = [...m.keys()].some((k) => wanted(k, list).length);
+    const s = stand!, list = needs(s), m = group(s.bank), kinds = sorted(m, sort, list).filter((k) => !only || starry(k, list)), useful = [...m.keys()].some((k) => starry(k, list));
     if (only && !useful) only = false;
     return `<div class="two"><main><div class="tools"><select data-sort aria-label="Sort">${SORTS.map(([k, n]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${n}</option>`).join("")}</select>${btn("all", "Pick all unprotected", "quiet")}${btn("clear", "Put back", "quiet")}${useful ? btn("only", `${icon("star")}${only ? "Showing what your fort needs" : "What my fort needs"}`, `quiet ${only ? "on" : ""}`) : ""}</div>
-      <div class="bins">${kinds.length ? kinds.map((k) => { const a = m.get(k)!; return thing(k, { op: `view:${k}`, many: a.length, star: wanted(k, list).length > 0, fav: a.some((r) => r.favourite), extra: `<button type="button" data-do="pick:${k}" class="tick" aria-label="Pick ${esc(LOOT[k].name)}">${icon("tick")}<b></b></button>` }); }).join("") : `<p class="none">${icon("fort")}<b>Nothing in your stash.</b>Carry loot home and stay inside your fence for ten seconds.</p>`}</div></main><aside class="receipt"></aside></div>`;
+      <div class="bins">${kinds.length ? kinds.map((k) => { const a = m.get(k)!; return thing(k, { op: `view:${k}`, many: a.length, star: starry(k, list), fav: a.some((r) => r.favourite), nights: a.filter((r) => r.night).length, extra: `<button type="button" data-do="pick:${k}" class="tick" aria-label="Pick ${esc(LOOT[k].name)}">${icon("tick")}<b></b></button>` }); }).join("") : `<p class="none">${icon("fort")}<b>Nothing in your stash.</b>Carry loot home and stay inside your fence for ten seconds.</p>`}</div></main><aside class="receipt"></aside></div>`;
   }
   /** the right-hand side of a till: the thing you're looking at, and what the lot comes to. Only this and the ticks change as you pick. */
   function receipt() {
@@ -83,9 +84,9 @@ export function createBox(desk: Desk) {
         ${use.length && mode === "sell" ? `<p class="quest">${icon("star")}<span><b>Your fort needs this</b>This ${title(k)} has ${use.map((m) => MAT_LABEL[m]).join(" and ")} in it. Steve would scrap it.</span></p>` : ""}
         <div class="tools">${btn("star", `${icon(fav ? "heart" : "heartOff")}${fav ? "Not for sale" : "Mark not for sale"}`, "quiet")}${mine.length > 1 ? btn("one", "+1", "quiet") + btn("less", "−1", "quiet") : ""}</div>`;
     } else h = `<p class="none">${icon("eye")}<b>Click a card to pick it.</b></p>`;
-    if (mode === "sell") h += `<div class="till"><p><span>${rows.length} thing${rows.length === 1 ? "" : "s"}</span><b>${money(q.pay.base)}</b></p><p class="${q.pay.rate ? "good" : "dim"}"><span>${icon("bonus")}Fort bonus ${q.pay.rate ? "+" + Math.round(q.pay.rate * 100) + "%" : ""}</span><b>${q.pay.rate ? "+" + money(q.pay.bonus) : "from fort level 3"}</b></p>${q.pay.premium ? `<p class="good"><span>${icon("star")}Premium trade</span><b>+${money(q.pay.premium)}</b></p>` : ""}<p class="sum"><span>She pays</span><b>${money(q.pay.total)}</b></p></div>`;
+    if (mode === "sell") { const night = q.pay.base - rows.reduce((n, r) => n + LOOT[r.kind].cash, 0); h += `<div class="till"><p><span>${rows.length} thing${rows.length === 1 ? "" : "s"}</span><b>${money(q.pay.base - night)}</b></p>${night ? `<p class="good"><span>${icon("moon")}Night bonus</span><b>+${money(night)}</b></p>` : ""}<p class="${q.pay.rate ? "good" : "dim"}"><span>${icon("bonus")}Fort bonus ${q.pay.rate ? "+" + Math.round(q.pay.rate * 100) + "%" : ""}</span><b>${q.pay.rate ? "+" + money(q.pay.bonus) : "from fort level 3"}</b></p>${q.pay.premium ? `<p class="good"><span>${icon("star")}Premium trade</span><b>+${money(q.pay.premium)}</b></p>` : ""}<p class="sum"><span>She pays</span><b>${money(q.pay.total)}</b></p></div>`; }
     else { const l = sums(s.mats, q.parts, list); h += `<div class="till sums">${l.length ? l.map((x) => `<p class="${x.finishes ? "good" : x.want ? "" : "dim"}">${icon(x.id)}<span>${MAT_LABEL[x.id]}</span><b>${x.have} + ${x.plus} = ${x.total}</b><small>${x.finishes ? `${icon("tick")}that's all you need` : x.want > x.total ? `${x.want} needed` : x.want ? "enough already" : "spare"}</small></p>`).join("") : `<p class="dim"><span>You get: nothing yet</span></p>`}${rows.length ? `<p class="dim given"><span>Price given up</span><b>${money(q.cash)}</b></p>` : ""}</div>`; }
-    h += (q.guard ? `<p class="warnline">${icon("warn")}Something not for sale, or a legendary, is in there.</p>` : "") + btn("trade", rows.length ? (armed ? "Really? " : "") + (mode === "sell" ? `Sell for ${money(q.pay.total)}` : `Scrap ${rows.length}`) : "Pick something", armed ? "main wide danger" : "main wide", !rows.length || pending > 0);
+    h += (rows.length && costsFort(rows.map((r) => r.kind), s.bank.map((r) => r.kind), s.level) ? `<p class="warnline">${icon("fort")}Dave needs one of those WHOLE for your next fort.</p>` : "") + (q.guard ? `<p class="warnline">${icon("warn")}Something not for sale, or a legendary, is in there.</p>` : "") + btn("trade", rows.length ? (armed ? "Really? " : "") + (mode === "sell" ? `Sell for ${money(q.pay.total)}` : `Scrap ${rows.length}`) : "Pick something", armed ? "main wide danger" : "main wide", !rows.length || pending > 0);
     side.innerHTML = h;
   }
   function flash(msg: string) { clearTimeout(timer); notice = msg; draw(); timer = window.setTimeout(() => { notice = ""; el.querySelector(".stamp")?.remove(); }, 1500); }
@@ -96,7 +97,7 @@ export function createBox(desk: Desk) {
     const button = (e.target as HTMLElement).closest<HTMLElement>("[data-do]"); if (!button || !current || !stand || (button as HTMLButtonElement).disabled) return;
     const [op, a, c] = button.dataset.do!.split(":"), t = desk.track();
     if (op === "exit") { desk.close(); return; }
-    if (op === "sew") { desk.sew(); return; }
+    if (op === "sew") { desk.sew(); return; } if (op === "craft") { desk.craft(); return; }
     if (op === "wear" || op === "unwear") { const no = desk.wear(a, op === "wear"); if (!no) desk.sound("track"); return; }
     if (op === "tab") { if (tab !== a) desk.sound("page"); tab = a as Tab; peek = 0; more = false; draw(); el.querySelector(".sheet")?.classList.add("turned"); return; }
     if (op === "soon") return; // (a path to come: its line shows while it has the focus)
@@ -111,7 +112,7 @@ export function createBox(desk: Desk) {
     // (FIND ...: the way is on the HUD, so the folder shuts and off they go. Pressed again, it stops.)
     if (op === "go") { const p = a as Place, off = t.errand === p; desk.setTrack({ ...t, errand: off ? null : p }); desk.sound("track"); if (!off) desk.close(); return; }
     if (pending) return;
-    const stash = stand.bank, rows = (kind: number) => stash.filter((r) => r.kind === kind).sort((a, b) => Number(!!a.safe) - Number(!!b.safe)), /* (what is loose goes to the till before what is locked up) */ k = Number(a);
+    const stash = stand.bank, rows = (kind: number) => stash.filter((r) => r.kind === kind).sort((a, b) => Number(!!a.safe) - Number(!!b.safe) || (Number(!!b.night) - Number(!!a.night)) * (mode === "sell" ? 1 : -1)), /* (RB37: night loot is the first sold and the last scrapped) */ /* (what is loose goes to the till before what is locked up) */ k = Number(a);
     if (op !== "trade") armed = false;
     const add = (list: readonly Rec[]) => { for (const r of list) { if (chosen.size >= 64) { flash("64 things at a time"); return; } chosen.add(r.id); } };
     if (op === "only") { only = !only; draw(); return; }
@@ -125,7 +126,7 @@ export function createBox(desk: Desk) {
     if (op === "star") { const l = rows(mode === "inspect" ? Number(sel?.id) : view), f = l.find((r) => r.favourite) ?? l[0]; if (f) current.act("favourite", f.id); }
     if (op === "trade" && mode !== "inspect" && chosen.size) {
       const list = stash.filter((r) => chosen.has(r.id)), q = quote(list, stand.level); if (list.length !== chosen.size) return;
-      if (q.guard && !armed) { armedAt = performance.now(); armed = true; receipt(); return; }
+      if ((q.guard || costsFort(q.kinds, stand!.bank.map((r) => r.kind), stand!.level)) && !armed) { armedAt = performance.now(); armed = true; receipt(); return; }
       if (armed && performance.now() - armedAt < 350) return; // (a double click isn't a decision)
       pending = performance.now(); current.trade(mode, [...chosen], armed); armed = false;
     }
@@ -170,7 +171,7 @@ export function createBox(desk: Desk) {
     update(s: ClientSession, where: Mode, st: Omit<Stand, "track">, at = "") {
       if (!on) return;
       if (looking) where = "inspect"; place = at;
-      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.owned, st.sew, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
+      const t = desk.track(), signature = [at, where, st.held, st.level, st.building, st.cap, st.gear, st.owned, st.sew, st.bend, st.pockets.join("."), st.home, st.cart?.kinds.join("."), t.fort, t.goal, t.errand].join("/"), changed = current !== s || last !== signature || lastInv !== s.inv;
       current = s; stand = { ...st, track: t };
       if (pending && performance.now() - pending > 2400) { pending = 0; flash("That didn't go through. Try again."); }
       if (!changed) { const b = el.querySelector<HTMLElement>("[data-banking]"); if (b) { const say = bankingText(st.banking); if (b.textContent !== say) b.textContent = say; } return; }

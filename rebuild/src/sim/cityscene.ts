@@ -150,12 +150,11 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   forts.forEach((f, i) => {
     if (!SQUARE) { const mid = Math.atan2(f.z, f.x), n = 10, half = 29 * R; // its slice of the green: from near the plaza out to near the kerb
       for (let k = 0; k < n; k++) { const a0 = mid - half + (2 * half * k) / n, a1 = mid - half + (2 * half * (k + 1)) / n, r0 = CITY.plaza + 3.5, r1 = CITY.kerb - 3.5; add(prism([[Math.cos(a0) * r0, Math.sin(a0) * r0], [Math.cos(a0) * r1, Math.sin(a0) * r1], [Math.cos(a1) * r1, Math.sin(a1) * r1], [Math.cos(a1) * r0, Math.sin(a1) * r0]], 0, 0.06, "dirt", { flat: true })); } }
-    add(P("box", f.x, 0.725, f.z, 1.6, 1.45, 2.1, "cardboard", { solid: true, hidden: true }));
-    add(P("box", f.x + 0.1, 1.84, f.z + 0.42, 0.74, 0.78, 0.8, "cardboard", { solid: true, hidden: true }));
+    // (RB37: the starter box is part of level 1 now, solid walls and all: forts.ts)
     pools.push({ x: f.x - 0.86, z: f.z - 1.7, r: 2.6 });
     // (RB23.1) the fence, the gate, the building and the taped ring are drawn PER LEVEL by sim/forts.ts: here is only what never changes
     const old = (_p: Part) => {}; // (the old fence's planks: still rolled, so the rest of the city's dice fall as they did)
-    if (SQUARE) { // (its low fence's collision: straight sides, open at the gateway)
+    if (SQUARE) { // (RB37: a new plot has a real fence from the start, by level: forts.ts. This low kerb of a wall stays under it, so what people walk round never changes)
       const b = plotBox(f), front = f.z < 0 ? b.z1 : b.z0, back = f.z < 0 ? b.z0 : b.z1, w = (x0: number, z0: number, x1: number, z1: number) => add(P("box", (x0 + x1) / 2, 0.42, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.14, 0.85, Math.abs(z1 - z0) + 0.14, "wood", { solid: true, hidden: true }));
       w(b.x0, back, b.x1, back); w(b.x0, front, b.x0, back); w(b.x1, front, b.x1, back); w(b.x0, front, f.x - 1.96, front); w(f.x + 1.96, front, b.x1, front);
     } else { // a really trashy little fence round its land (Blake): scrap planks, waist high, no two alike, a gateway to the market

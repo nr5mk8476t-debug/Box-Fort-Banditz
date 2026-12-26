@@ -78,6 +78,9 @@ export const RIVET: ShopPlan = {
     ...[[17.65, 15.0], [18.15, 16.8], [17.65, 18.6]].map(([u, v]) => S("garden", u, v, "garden_hose")),
     // paint, down the right wall, and by the brushes
     ...[12.4, 14.6, 16.6].map((v) => S("paint", 21.65, v, "paint_tin")), S("paint", 18.35, 6.0, "paint_tin"),
+    // (RB37) too big for a shelf, so it stands on the floor at the end of its own aisle: six goods had models and prices and no place in the shop they could ever stand
+    { ...S("hand", 0.4, 9.1, "toolbox"), y: 0 }, { ...S("electrical", 8.1, 13.45, "cable_reel"), y: 0 }, { ...S("plumbing", 13.9, 11.8, "plunger"), y: 0 }, { ...S("plumbing", 13.7, 12.95, "copper_pipe"), y: 0 }, { ...S("plumbing", 14.75, 11.75, "shower_set"), y: 0 },
+    { ...S("power", 8.1, 11.8, "power_drill"), y: 0 }, { ...S("power", 8.1, 3.9, "power_drill"), y: 0 },
     // the TOOL OF THE WEEK, and whatever is in the bargain bin
     { ...S("power", 4.9, 2.9, "power_drill"), y: 0.95 }, { u: 4.1, v: 4.8, item: "traffic_cone", y: 0.95 },
     // on the floor at the back of the hall: the heavy stuff

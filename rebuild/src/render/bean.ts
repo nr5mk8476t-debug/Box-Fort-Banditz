@@ -21,7 +21,7 @@ const FACE = { eyeX: 0.082, eyeY: 1.462, browY: 1.535, mouthY: 1.352, z: 0.186 }
 const REST: [number, number, number][] = [[0, 0, 0], [0, 0.5, 0], [0, 1.25, 0], [0.33, 1.1, 0], [-0.33, 1.1, 0], [0.13, 0.5, 0], [-0.13, 0.5, 0],
   [FACE.eyeX, FACE.browY, FACE.z], [-FACE.eyeX, FACE.browY, FACE.z], [0, FACE.eyeY, FACE.z], [0, FACE.mouthY, FACE.z], [0, FACE.mouthY - 0.004, FACE.z]];
 /** how a face looks (everyone but the players, who wear a mask and a grin) */
-export type Mood = "calm" | "scared" | "angry" | "dizzy";
+export type Mood = "calm" | "scared" | "angry" | "dizzy" | /** (RB37) */ "pleased" | "shifty";
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
@@ -281,7 +281,7 @@ export function remakeBeans() { for (const [key, old] of [...cache]) { const fre
 
 export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood }
 /** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */
-const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7] };
+const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7], pleased: [0.026, 0.12, 1.12, 1.35, 0], shifty: [-0.012, -0.28, 0.5, 0.35, 0] };
 
 export class Bean {
   readonly mesh: THREE.SkinnedMesh;
@@ -295,11 +295,14 @@ export class Bean {
   private heavy = false;
   private heavyHit = false;
   private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
+  /** (RB37) a bit of character: nobody's head sits quite straight; and somebody standing about looks over a shoulder, scratches, or puts their hands on their hips, once in a while and each in their own time */
+  private cheerT = 9; private readonly crook = (Math.random() - 0.5) * 0.17; private still = 0; private fidget = -1; private fidgetT = 9; private nextFidget = 3 + Math.random() * 6;
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
 
   /** Start a one-off move: a punch (fists alternate), a throw, taking a hit, a bonk off a wall. */
-  cue(what: "punch" | "throw" | "hit" | "bonk", heavy = false) {
+  cue(what: "punch" | "throw" | "hit" | "bonk" | "cheer", heavy = false) {
+    if (what === "cheer") { this.cheerT = 0; return; }
     if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = -this.fist; }
     else if (what === "throw") this.throwT = 0;
     else if (what === "hit") { this.hitT = 0; this.heavyHit = heavy; }
@@ -368,6 +371,18 @@ export class Bean {
       b[arm].rotation.x = sw * sgn * 1.1 * free - 1.35 * this.carry - 2.7 * this.belly + (s.mantling ? -2.8 : 0) + Math.sin(t * 23) * 0.03 * this.carry;
       b[arm].rotation.z = sgn * (0.12 * free + 2.3 * this.air * free * (0.8 + 0.2 * Math.sin(t * 12 + sgn)) + this.down * (1.5 + 0.2 * Math.sin(t * 19 + sgn)) - 0.25 * this.carry + Math.sin(t * 1.7 + sgn) * 0.04);
     }
+    // (RB37) STANDING ABOUT, near enough to be seen
+    this.cheerT += dt; this.fidgetT += dt; const idle = s.speed < 0.25 && !s.crouching && !s.carrying && s.grounded && free > 0.95 && !this.far; this.still = idle ? this.still + dt : 0;
+    if (this.still > this.nextFidget) { this.still = 0; this.nextFidget = 5 + Math.random() * 8; this.fidget = Math.floor(Math.random() * 3); this.fidgetT = 0; }
+    b[B.head].rotation.z += this.crook * k * (1 - 0.6 * run);
+    if (idle && this.fidgetT < 2.4) { const p = this.fidgetT / 2.4, e = Math.sin(Math.min(1, p * 5) * Math.PI / 2) * Math.sin(Math.min(1, (1 - p) * 5) * Math.PI / 2);
+      if (this.fidget === 0) { b[B.head].rotation.y += (p < 0.5 ? 1 : -1) * 0.85 * Math.min(1, Math.abs(p - 0.5) * 8) * e; b[B.body].rotation.y += b[B.head].rotation.y * 0.25; } // both ways, like somebody with something to hide
+      else if (this.fidget === 1) { b[B.armR].rotation.x = -2.5 * e; b[B.armR].rotation.z = (-0.55 + Math.sin(this.fidgetT * 22) * 0.12) * e; b[B.head].rotation.z += 0.16 * e; } // a scratch
+      else { for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.z += sgn * 0.75 * e; b[arm].rotation.x += 0.35 * e; } b[B.body].rotation.x -= 0.1 * e; b[B.head].rotation.x -= 0.12 * e; } } // hands on hips: very pleased with this fort
+    // under something heavy: it is winning
+    if (this.carry > 0.5 && move > 0.1) { b[B.body].rotation.z += Math.sin(ph * 0.5) * 0.07 * this.carry; b[B.head].rotation.y += Math.sin(t * 9) * 0.05 * this.carry; }
+    // built it, bought it, picked it: both arms up and a hop
+    if (this.cheerT < 1.1 && this.down < 0.3) { const p = this.cheerT / 1.1, e = Math.sin(Math.min(1, p * 4) * Math.PI / 2) * Math.min(1, (1 - p) * 5); if (!s.carrying) for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x = -2.75 * e; b[arm].rotation.z = sgn * (0.35 + Math.sin(t * 20) * 0.15) * e; } b[B.body].position.y += Math.abs(Math.sin(p * Math.PI * 3)) * 0.16 * e; b[B.head].rotation.x -= 0.2 * e; }
     const land = Math.sin(Math.min(1, this.down) * Math.PI) * 0.28;
     b[B.root].rotation.x = -this.down * (Math.PI / 2) + this.belly * 1.42;
     b[B.root].position.y = this.down * 0.27 + this.belly * 0.2;

@@ -7,6 +7,7 @@ import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type Move
 import type { ArenaLayout } from "../../../shared/src/arena.js";
 import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Snapshot, type SnapItem, type SnapPlayer } from "./codec.js";
 import { wireBytes, type Link } from "./transport.js";
+import { lockedTo } from "../sim/gates.js";
 import { STUCK, stuckAt } from "../sim/snares.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
 import { CLOCK, frozenAt, timeOfDay } from "../sim/clock.js";
@@ -30,7 +31,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { /** (RB37) every piece of gear that is yours, on or off */ owned: number; /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
+export interface Inventory { /** (RB37) which pockets hold something taken at night (bits) */ nights: number; /** (RB37) lockpicks; the tick you may try a gate again; what is on its way into your stash: [item, kind, the tick it goes in] */ picks: number; pickAt: number; banking: [number, number, number][]; /** (RB37) every piece of gear that is yours, on or off */ owned: number; /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
@@ -50,7 +51,7 @@ export class ClientSession {
   roster: RosterEntry[] = [];
   events: SimEvent[] = [];
   /** what you carry and own (sent by the host when it changes) */
-  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0, fabric: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, gear: 0, owned: 0, push: 0 };
+  inv: Inventory = { held: 0, pockets: [], bank: [], mats: { wood: 0, metal: 0, electronics: 0, rubber: 0, luxury: 0, fabric: 0 }, cash: 0, heat: 0, jail: 0, jailAt: 0, nights: 0, picks: 0, pickAt: 0, banking: [], gear: 0, owned: 0, push: 0 };
   /** the BUY stall's stock today, by GEAR's order */
   stock: number[] = [];
   /** what gear every player wears, by slot */
@@ -61,7 +62,14 @@ export class ClientSession {
   /** (RB33) the home security fitted at each fort */
   snares: number[] = YARD.forts.map(() => 0);
   /** on a rival's tape? (the host works it out the same way) */
-  private stuck(s: { x: number; y: number; z: number }): number { return MAP === "city" && this.snares.some((m) => m) && timeOfDay(this.latest?.tick ?? 0).phase === "night" && stuckAt(YARD.forts, this.forts, this.snares, this.slot, s.x, s.y, s.z) ? STUCK : 0; }
+  /** (RB37) who may go into whose fort, and until when; who is working on whose gate */
+  passes: { p: number; fort: number; until: number }[] = []; atGates: { p: number; fort: number }[] = [];
+  /** are the forts private? (the host's own rule: Sim.locksOn) */
+  get locksOn(): boolean { return SQUARE && MAP === "city" && CLOCK.rounds > 0 && !this.over; }
+  /** may you go into that fort, and take things there, now? */
+  letIn(fort: number): boolean { const t = this.latest?.tick ?? 0; return fort === this.slot || !this.locksOn || this.passes.some((p) => p.p === this.slot && p.fort === fort && t < p.until); }
+  private get locks(): number { if (!this.locksOn) return 0; const t = this.latest?.tick ?? 0, mine = this.passes.find((p) => p.p === this.slot && t < p.until); return lockedTo(this.slot, mine ? mine.fort : -1); }
+  private stuck(s: { x: number; y: number; z: number }): number { return MAP === "city" && this.snares.some((m) => m) && timeOfDay(this.latest?.tick ?? 0).phase !== "prep" && stuckAt(YARD.forts, this.forts, this.snares, this.slot, s.x, s.y, s.z) ? STUCK : 0; }
   /** (RB23.2) everyone's stash, by kind (the host's word), and a count that goes up when it changes */
   stash: number[][] = [[], [], [], []]; stashRev = 0;
   /** (RB33.1) tonight, as the host has it: how many things have gone from each fort, and everybody who has their hands on something right now. (State, not a story pieced together from events: two thieves, a dropped line or a late joiner can't confuse it.) */
@@ -170,12 +178,12 @@ export class ClientSession {
     else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; }
     else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
+    else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, nights: m.pn ?? 0, picks: m.picks ?? 0, pickAt: m.pickAt ?? 0, banking: m.bq ?? [], push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
     else if (m.t === "over") { if (m.end) CLOCK.end = m.end; const { t: _t, end: _e, ...o } = m; this.over = o; }
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
-    else if (m.t === "hot") this.hot = m.h; else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
+    else if (m.t === "hot") this.hot = m.h; else if (m.t === "gates") { this.passes = m.p.map(([p, fort, until]) => ({ p, fort, until })); this.atGates = m.w.map(([p, fort]) => ({ p, fort })); } else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
       this.snares = m.sn ?? this.snares;
@@ -255,7 +263,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.stuck(s), this.solids);
+    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.locks | this.stuck(s), this.solids);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -295,7 +303,7 @@ export class ClientSession {
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
     if (this.hoistMoving) this.resolid();
-    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.stuck(this.me), this.solids);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.locks | this.stuck(this.me), this.solids);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;
@@ -358,7 +366,7 @@ export class ClientSession {
   }
 
   /** Ask the host for something. Each ask has its own number, so the host can never apply it twice. */
-  trade(k:"sell"|"salvage",ids:number[],confirm:boolean) {
+  trade(k:"sell"|"salvage"|"fortUp",ids:number[],confirm:boolean) {
     if(this.status==="live")this.sendRaw(JSON.stringify({t:"a",s:++this.actSeq,k,ids,confirm}));
   }
   /** (RB32) hands on the thing at place `n` on show in fort `from` */

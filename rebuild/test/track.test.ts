@@ -15,16 +15,16 @@ const rec = (kind: number, id: number) => ({ id, kind, serial: id });
 
 import { FORT_LINE, nice, quip, QUIPPED } from "../src/ui/quips.js";
 test("a drill in the stash is not metal: it could be, and it says so", () => {
-  const n = needsOf(2, FORT.cost[2], { wood: 3, metal: 1 }, [drill], [plank]), metal = n.find((x) => x.id === "metal")!;
-  assert.deepEqual([metal.have, metal.want, metal.left, metal.done], [1, 3, 2, false]); assert.equal(metal.stash, Math.min(2, D.metal!)); assert.equal(metal.carried, 0); assert.equal(readyFor(n), false);
-  assert.equal(readyFor(needsOf(2, FORT.cost[2], { wood: 3, metal: 3 })), true); assert.equal(needsOf(2, 99999, { wood: 9, metal: 9 }).every((x) => x.left === 0), true, "never less than nothing");
+  const P = FORT.parts[2] as Record<string, number>, n = needsOf(2, FORT.cost[2], { ...P, metal: 1 }, [drill], [plank]), metal = n.find((x) => x.id === "metal")!;
+  assert.deepEqual([metal.have, metal.want, metal.left, metal.done], [1, P.metal, P.metal - 1, false]); assert.equal(metal.stash, Math.min(P.metal - 1, D.metal!)); assert.equal(metal.carried, 0); assert.equal(readyFor(n), false);
+  assert.equal(readyFor(needsOf(2, FORT.cost[2], P, [drill])), true); assert.equal(needsOf(2, 99999, { wood: 9, metal: 9, fabric: 9 }, [drill, drill]).every((x) => x.left === 0), true, "never less than nothing");
   assert.deepEqual(needsOf(6, 0, {}), []); assert.equal(readyFor([]), false, "nothing to build isn't ready to build");
 });
 test("which thing to scrap: what covers most, the cheapest of those, and never a legendary", () => {
-  const n = needsOf(2, 0, { wood: 3 }); assert.equal(bestScrap(n, [plank, drill]), drill); assert.equal(bestScrap(n, []), -1); assert.equal(bestScrap(needsOf(5, 0, {}), [gold]), -1);
-  assert.deepEqual(wanted(drill, n), ["metal"]); assert.deepEqual(wanted(drill, needsOf(2, 0, { wood: 3, metal: 3 })), [], "enough of it: no star");
+  const n = needsOf(2, 0, { wood: 9, fabric: 9 }); assert.equal(bestScrap(n, [plank, drill]), drill); assert.equal(bestScrap(n, []), -1); assert.equal(bestScrap(needsOf(5, 0, {}), [gold]), -1);
+  assert.deepEqual(wanted(drill, n), ["metal"]); assert.deepEqual(wanted(drill, needsOf(2, 0, { wood: 9, metal: 9, fabric: 9 })), [], "enough of it: no star");
 });
-test("Steve's sums", () => { const s = sums({ metal: 1 }, { metal: 3, electronics: 2 }, needsOf(2, 0, { metal: 1 })); assert.deepEqual(s[0], { id: "metal", have: 1, plus: 3, total: 4, want: 3, finishes: true }); assert.equal(s[1].finishes, false); });
+test("Steve's sums", () => { const s = sums({ metal: 1 }, { metal: 4, electronics: 2 }, needsOf(2, 0, { metal: 1 })); assert.deepEqual(s[0], { id: "metal", have: 1, plus: 4, total: 5, want: FORT.parts[2]!.metal!, finishes: true }); assert.equal(s[1].finishes, false); });
 test("tracking carries on to the next fort, and turns to the money once the winning level is up", () => {
   const t = { ...noTrack(), fort: true }; assert.equal(afterBuild(t, 3).fort, true); assert.deepEqual([afterBuild(t, WEALTH.level).fort, afterBuild(t, WEALTH.level).goal], [false, true]); assert.equal(afterBuild(noTrack(), 5).goal, false);
 });
@@ -44,8 +44,8 @@ test("the three pages, everywhere a match can stand: no NaN, no undefined, nothi
     const s = at({ level, cash, bank, pockets: bank.length ? [drill] : [], held: bank.length ? kindOf("grand_piano") : 0, gear: 1, mats: { metal: 2 } });
     for (const h of [stuffPage(s, null, "cash"), stuffPage(s, { from: "bank", id: drill }, "need"), stuffPage(s, { from: "gear", id: "backpack" }, "cash"), ...[0, 1, 2, 3, 4, 5, 6].map((p) => fortPage(s, p)), winPage(s, false), winPage(s, true)]) { assert.doesNotMatch(h, /NaN|undefined|null|>-\d|\$-|LEVEL 7/i); }
   }
-  assert.match(fortPage(at({ level: 6 }), 0), /Maximum fort level/); assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 3, metal: 3 } }), 0), /Upgrade ready!/);
-  assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 3, metal: 1 }, bank: [rec(drill, 1)] }), 0), /Scrap your Power Drill/);
+  assert.match(fortPage(at({ level: 6 }), 0), /Maximum fort level/); assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 9, metal: 9, fabric: 9 }, bank: [rec(drill, 1)] }), 0), /Upgrade ready!/);
+  assert.match(fortPage(at({ level: 2, cash: 600, mats: { wood: 9, metal: 1, fabric: 9 }, bank: [rec(drill, 1), rec(drill, 2)] }), 0), /Scrap your Power Drill/);
   assert.match(winPage(at(), false), new RegExp("\\$" + WEALTH.cash.toLocaleString("en-AU"))); assert.equal((winPage(at(), false).match(/data-do="soon"/g) ?? []).length, 3);
   assert.match(stuffPage(at(), null, "cash"), /that's embarrassing/); assert.equal(pays([drill], 3).total, Math.floor(LOOT[drill].cash * 1.05));
 });

@@ -1,6 +1,8 @@
 // RB23.1: THE SIX FORT LEVELS, built (Blake: "Build the forts"). His answers: pay cash at your fort to level up;
 // banking counts anywhere inside your fence; the gate is always open; everyone starts at level 1; ONE fence, on the
 // plot's own line, upgraded with the fort; a room you walk into from level 3. Runs on the city (BFB_MAP=city).
+import { kindOf } from "../src/sim/loot.ts";
+import { SQUARE } from "../src/sim/square.ts";
 import { partsWorth } from "../src/sim/wealth.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,7 +30,7 @@ function setup() {
   return { sim, events, run, P, act, put, input, of: <T extends SimEvent["t"]>(t: T) => events.filter((e) => e.t === t) as Extract<SimEvent, { t: T }>[] };
 }
 
-test("six levels, each bigger than the last, with names; the first two have nothing taller than the old fence", { skip }, () => {
+test("six levels, each bigger than the last, with names; every one of them fits its plot", { skip }, () => {
   assert.equal(FORT_NAMES.length, FORT_MAX + 1); assert.equal(FORT.cost.length, FORT_MAX);
   for (let lv = 2; lv < FORT_MAX; lv++) assert.ok(FORT.cost[lv] > FORT.cost[lv - 1], "each level costs more");
   for (let slot = 0; slot < 4; slot++) {
@@ -36,13 +38,13 @@ test("six levels, each bigger than the last, with names; the first two have noth
     for (let lv = 1; lv <= FORT_MAX; lv++) {
       const b = fortBuild(lv, slot, YARD.forts[slot]);
       assert.ok(b.parts.length > 20, `level ${lv} is drawn`);
-      assert.ok(b.parts.length < 900, `level ${lv} is ${b.parts.length} parts: keep it cheap`);
+      assert.ok(b.parts.length < 1010, /* (RB37: 900 before the fence and gateway were part of the fort; 24,000 triangles at level 6 then, 30,500 now) */ `level ${lv} is ${b.parts.length} parts: keep it cheap`);
       assert.ok(b.solids.length >= last || lv <= 2, `level ${lv} has at least as much that is solid`);
       last = b.solids.length;
       // every solid thing stands on its own plot (the fence is ON its edge)
       for (const s of b.solids) assert.ok(inPlot(YARD.forts[slot], s.x, s.z, -1.2), `level ${lv}: a solid at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} is off the plot`);
     }
-    assert.equal(fortBuild(1, slot, YARD.forts[slot]).solids.length, 0, "a box and a mattress: nothing new to walk into");
+    assert.ok(fortBuild(1, slot, YARD.forts[slot]).solids.filter((s) => !s.poly).length <= 4, "the first box, its lid, and the pile: nothing else to walk into (RB37: the box is level 1's own now, the fence is every level's)");
   }
 });
 
@@ -113,7 +115,7 @@ test("E at your board: it costs cash, takes two seconds of hammering, and what y
   put(1, pay(1).x, pay(1).z); act(1, "fortUp"); run(Math.round(FORT.build * 60) + 4);
   assert.equal(sim.fortLv[1], 2); assert.equal(sim.fortLv[0], 2);
   // all the way up
-  P(0).cash = 99999; put(0, pay(0).x, pay(0).z);
+  P(0).cash = 99999; put(0, pay(0).x, pay(0).z); ["power_drill", "angle_grinder", "tool_set", "gold_tape", "combo_kit"].forEach((id, k) => P(0).bank.push({ id: 7000 + k, kind: kindOf(id), serial: 7000 + k })); // (RB37: the things Dave wants whole)
   for (let lv = 2; lv < FORT_MAX; lv++) { act(0, "fortUp"); run(Math.round(FORT.build * 60) + 4); assert.equal(sim.fortLv[0], lv + 1); assert.ok(YARD.buildPad || Math.hypot(P(0).move.x - fr.pad.x, P(0).move.z - fr.pad.z) < 1.6, `level ${lv + 1} did not move its builder off the board`); }
   const cash = P(0).cash; act(0, "fortUp"); run(200);
   assert.equal(P(0).cash, cash, "nothing above the mansion"); assert.equal(sim.fortLv[0], FORT_MAX);
@@ -156,6 +158,7 @@ test("sight and reach go by a wall's real outline: across the yard is clear, thr
   const [ox, oz] = fr.at(4, 10.5);
   assert.equal(sightBlocked(arena, ox, 1.6, oz, fr.pad.x, 1.3, fr.pad.z), true, "the tin fence is 1.8 m: no reaching over it");
   const a1 = yardArena();
+  if (SQUARE) assert.equal(sightBlocked(a1, ox, 1.6, oz, fr.pad.x, 1.3, fr.pad.z), true, "RB37: on the square every level's fence is over head height"); else
   assert.equal(sightBlocked(a1, ox, 1.6, oz, fr.pad.x, 1.3, fr.pad.z), false, "the scrap fence is waist high: you can reach over it");
   assert.equal(sightBlocked(a1, ox, 1.6, oz, fr.pad.x, 0.2, fr.pad.z), true, "but not through it to something on the ground behind it");
 });

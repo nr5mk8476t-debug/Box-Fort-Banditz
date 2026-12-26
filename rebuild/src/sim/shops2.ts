@@ -205,7 +205,8 @@ export const BEARLY: ShopPlan = {
   fixtures: toyFixtures,
   loot:[...[2.7,3.6,4.35].map(u=>({u,v:5.4,y:DECK+1,item:"cuddle_cub"})), ...[17.5,18.5,19.5].map(u=>({u,v:16.95,y:DECK+1,item:"windup_buddy"})),...[1.5,2.5,3.5].map(u=>({u,v:4.5,y:.6,item:"cuddle_cub"})),
     ...[17.5,18.5,19.5].map(u=>({u,v:16.5,y:.6,item:"cuddle_cub"})),
-    ...[8.5,9.5,10.5,11.5,12.5].map(u=>({u,v:18.9,y:.65,item:"cuddle_cub"}))],
+    ...[8.5,9.5,10.5,11.5,12.5].map(u=>({u,v:18.9,y:.65,item:"cuddle_cub"})),
+    {u:1.15,v:11.6,y:0,item:"giant_giraffe"}], // (RB37: too tall for any shelf: he has the corner)
   centre:{u:8,v:7.6,item:"king_cub"},joke:"NO REFUNDS. NO HUGS.",jokeY:5.7,
   keeper:{u:14,v:7.7,face:[-1,-.4],name:"Grizzly Gus"},staff:[{u:16,v:1,w:4,d:2}],
   spots:[{u:11,v:3.72,y:DECK,kind:"play",what:"claw"},{u:19.7,v:4.7,kind:"play",what:"sling"}],

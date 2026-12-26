@@ -4,6 +4,7 @@
 // Blake's rules: at least 45 s between stories, but BIG news jumps the queue and small news is dropped while the desk is
 // busy; everyone gets a small banner too; it says WHAT happened, never where, nor exactly how much anybody has.
 import * as THREE from "three";
+import type { Mood } from "./ui/brock.js";
 const W = 640, H = 296, INK = "#211923", FONT = 'Bungee, Impact, "Arial Black", sans-serif', TEXT = 'Nunito, "Trebuchet MS", sans-serif';
 
 export class TnnScreen {
@@ -59,9 +60,9 @@ export class TnnScreen {
   }
 }
 
-export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string; /** (RB33.1) it is only true in this part of the round: when that is over it is pulled, on air or not */ when?: string; /** (RB35.1) you have just been told this yourself: it goes on the tower's screens, not across yours as well */ tower?: boolean; /** the line under the headline is something you need to know: the banner says that, and Brock's remark is left to the tower */ fact?: boolean }
+export interface Story { head: string; sub: string; /** what Brock says with it (his voice is noise: this is the caption) */ says: string; icon: "fort" | "crown" | "loot" | "cops" | "fork" | "van" | "clock"; big?: boolean; tag?: string; /** (RB37) the look on Brock's face; the thing itself, or whose doing it was, in the picture */ mood?: Mood; kind?: number; who?: number; /** (RB33.1) it is only true in this part of the round: when that is over it is pulled, on air or not */ when?: string; /** (RB35.1) you have just been told this yourself: it goes on the tower's screens, not across yours as well */ tower?: boolean; /** the line under the headline is something you need to know: the banner says that, and Brock's remark is left to the tower */ fact?: boolean }
 /** the desk: what goes out, and when */
-export const DESK = { gap: 45, onAir: 9, bigGap: 3, stale: 60 };
+export const DESK = { gap: 38, onAir: 6, bigGap: 3, stale: 60 };
 export class Newsroom {
   private queue: { s: Story; at: number }[] = []; private endsAt = 0; private lastEnd = -1e9; onAir: Story | null = null;
   constructor(private readonly show: (s: Story | null) => void) {}

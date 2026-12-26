@@ -248,7 +248,23 @@ export class Cops {
       const n = this.walks.nodes[live[(i * 37 + 11) % live.length]];
       this.list.push({ id: i, x: n.x, z: n.z, yaw: i * 1.3, mode: CopMode.Beat, target: -1, t: 0, route: [], ri: 0, repath: 0, ask: null, beat: [[n.x, n.z]], bi: 1, homeX: n.x, homeZ: n.z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1, pause: 0, look: 0, seed: (i * 2654435761 + 12345) >>> 0 });
     }
+    for (let k = 0; k < COPS.nights; k++) { const i = COPS.count + k, n = this.walks.nodes[live[0]];
+      this.list.push({ id: i, x: n.x, z: n.z, yaw: i * 1.3, mode: CopMode.Ride, target: -1, t: 0, route: [], ri: 0, repath: 0, ask: null, beat: [[n.x, n.z]], bi: 1, homeX: n.x, homeZ: n.z, homeYaw: 0, blind: 0, rest: 0, moved: 0, riot: false, armor: 0, zapCd: 0, ducked: false, car: -1, pause: 0, look: 0, seed: (i * 2654435761 + 12345) >>> 0 }); this.shift.push(i); }
   }
+  /** (RB37) THE NIGHT SHIFT. By day these are off home (not in the world, like a car's crew). At dusk each turns up somewhere on the pavements well out of anybody's sight; after dawn each slips off
+   *  once nobody is near and they have nobody to chase. Between them the streets have a bit over twice the police after dark */
+  private readonly shift: number[] = []; private onDuty = false;
+  private clockOn(h: CopHost) {
+    if (h.tick % 15 !== 3 || (!h.night && !this.onDuty)) return; const near = (x: number, z: number, r: number) => { for (const p of h.players.values()) if (p.connected && Math.hypot(p.move.x - x, p.move.z - z) < r) return true; return false; };
+    let out = 0; const live = this.walks!.live;
+    for (const id of this.shift) { const c = this.list[id];
+      if (h.night && c.mode === CopMode.Ride) { const n = this.walks!.nodes[live[(id * 53 + (h.tick / 15 | 0) * 7) % live.length]]; if (!near(n.x, n.z, 42) && this.free(n.x, n.z)) { c.x = c.homeX = n.x; c.z = c.homeZ = n.z; c.beat = [[n.x, n.z]]; c.bi = 1; c.mode = CopMode.Beat; c.target = -1; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick; } }
+      else if (!h.night && c.mode === CopMode.Beat && c.target < 0 && !near(c.x, c.z, 45)) { c.mode = CopMode.Ride; c.route = []; c.ask = null; c.moved = h.tick; }
+      if (c.mode !== CopMode.Ride) out++; }
+    this.onDuty = h.night || out > 0;
+  }
+  /** how many are about on foot now */
+  get about(): number { return this.list.reduce((n, c) => n + Number(c.mode !== CopMode.Ride), 0); }
   /** A cop who rides in a police car (RB16): he isn't in the world until the car stops and he gets out. His id. */
   enlist(car: number, x: number, z: number): number {
     const id = this.list.length;
@@ -382,6 +398,7 @@ export class Cops {
 
   step(h: CopHost) {
     if (!this.list.length) return;
+    this.clockOn(h);
     // ---- heat: a fresh report says where you are; unseen for long enough, it cools
     for (const p of h.players.values()) {
       const k = this.known[p.slot];

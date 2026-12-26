@@ -1,7 +1,7 @@
 // (RB30) WHAT NEXT? One clear thing to do, worked out from how the match really stands (never a script to be followed in order). Pure: the page gives
 // it the facts and draws the answer; test/guide.test.ts walks it through a first match.
 import { FORT, MATCH } from "../sim/tune.js";
-import { PRIVATE_SALE, WEALTH, partsShort, stepOf } from "../sim/wealth.js";
+import { goodsFrom, PRIVATE_SALE, WEALTH, partsShort, stepOf } from "../sim/wealth.js";
 import { LOOT, MATERIALS, type Material } from "../sim/loot.js";
 import type { Phase } from "../sim/clock.js";
 
@@ -18,10 +18,10 @@ export interface Facts {
   /** (RB31) what they have asked to track, and the way they have asked for; and what PENNY would really pay for the whole stash */
   /** (RB32) somebody has their hands on your things right now; somebody ran off with one a moment ago; the rival fort most worth a visit tonight */
   /** (RB33) PENNY has gone home till the bell; is there another day to sell on? */ shut?: boolean; last?: boolean;
-  robbing?: { who: string; what: string }[]; chase?: { who: string; what: string }; target?: { who: string; worth: number };
+  robbing?: { who: string; what: string }[]; chase?: { who: string; what: string; /** it was dropped, and lies here */ lies?: string }; target?: { who: string; worth: number };
   /** (RB35) the wanted thing: its name, where, who has it (null: nobody), is it mine, has it only just been news? */
   hot?: { name: string; shop: string; who: string | null; mine: boolean; out: boolean; fresh: boolean; pays: number; /** (RB35.1) where it was last seen, in words, and how long ago (s) */ near?: string; ago?: number };
-  track?: { fort: boolean; goal: boolean; errand: Place | null }; stashPay?: number;
+  track?: { fort: boolean; goal: boolean; errand: Place | null }; stashPay?: number; /** (RB37) what all of it on you would sell for */ onMe?: number;
   did: { grab: boolean; bank: boolean; sell: boolean; scrap: boolean; build: boolean };
 }
 export type Place = "home" | "penny" | "steve" | "dave" | "barry" | "shop" | "duck" | "rival" | "thief" | "hot";
@@ -29,10 +29,10 @@ export interface Goal { id: string; icon: string; title: string; line: string; g
 const $ = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 
 /** what the next level still wants: the money and the materials that are missing */
-export function missing(f: Pick<Facts, "cash" | "level" | "mats">): { cash: number; parts: Partial<Record<Material, number>>; ok: boolean; max: boolean } {
-  if (f.level >= 6) return { cash: 0, parts: {}, ok: false, max: true };
-  const cash = Math.max(0, FORT.cost[f.level] - f.cash), parts = partsShort(f.level, f.mats);
-  return { cash, parts, ok: !cash && !Object.keys(parts).length, max: false };
+export function missing(f: Pick<Facts, "cash" | "level" | "mats"> & { stash?: readonly number[] }): { cash: number; parts: Partial<Record<Material, number>>; /** (RB37) the things Dave wants whole that aren't banked */ goods: { name: string; hint: string }[]; ok: boolean; max: boolean } {
+  if (f.level >= 6) return { cash: 0, parts: {}, goods: [], ok: false, max: true };
+  const cash = Math.max(0, FORT.cost[f.level] - f.cash), parts = partsShort(f.level, f.mats), goods = goodsFrom(f.level, (f.stash ?? []).map((kind, id) => ({ id, kind }))).filter((g) => !g.rec).map((g) => g.want);
+  return { cash, parts, goods, ok: !cash && !Object.keys(parts).length && !goods.length, max: false };
 }
 /** Does scrapping these give any of the materials the next level is short of? How many of which. */
 export function helps(kinds: readonly number[], level: number, mats: Partial<Record<string, number>>): Partial<Record<Material, number>> {
@@ -66,7 +66,7 @@ export function nextStep(f: Facts): Goal | null {
   if (f.jail > 0) return { id: "jail", icon: "cuffs", title: "YOU'RE NICKED", line: `E picks the lock. Or wait ${Math.ceil(f.jail)} s.` };
   if (f.phase === "sudden") return f.tied ? { id: "duck", icon: "duck", title: "GET THE GOLDEN DUCK HOME", line: `Hold it in your fort for ${MATCH.duck} seconds to win.`, go: "duck", urgent: true } : { id: "duck", icon: "duck", title: "SUDDEN DEATH", line: "First of them to get the duck home wins. Get in the way.", go: "duck" };
   if (f.phase === "ready") return { id: "ready", icon: "moneybag", title: "GET FILTHY RICH", line: `Fort level ${WEALTH.level} and ${$(WEALTH.cash)} in cash wins.` };
-  const worth = f.carried.reduce((n, k) => n + LOOT[k].cash, 0), need = missing(f), next = need.max ? null : stepOf(f.level + 1), scavenging = f.phase === "day" || f.phase === "night" || !f.rounds;
+  const worth = f.onMe ?? f.carried.reduce((n, k) => n + LOOT[k].cash, 0), need = missing(f), next = need.max ? null : stepOf(f.level + 1), scavenging = f.phase === "day" || f.phase === "night" || !f.rounds;
   const tracking = !!f.track?.fort, wantsBuild = !f.building && !need.max && (f.level < WEALTH.level || tracking), stashHelps = helps(f.stash, f.level, f.mats), short = Object.keys(need.parts) as Material[];
   const toSell = f.stash.length > 0 && !(f.shut && !private6), togo = WEALTH.cash - f.cash, pay = f.stashPay ?? f.stash.reduce((n, k) => n + LOOT[k].cash, 0), buyer = f.shut || private6 ? "Penny's Cousin" : "Penny";
   const seen = f.hot?.near ? `Last seen near ${f.hot.near}${f.hot.ago === undefined ? "" : f.hot.ago < 2 ? ", just now" : `, ${Math.round(f.hot.ago)} s ago`}.` : "Nobody has seen it lately.";
@@ -77,9 +77,9 @@ export function nextStep(f: Facts): Goal | null {
   if (f.level === WEALTH.level - 1 && !f.building && need.ok && f.cash - FORT.cost[f.level] >= WEALTH.cash) return { id: "winbuild", icon: "crown", title: "BUILD TO WIN", line: `Build ${next!.name} and you'll still have ${$(WEALTH.cash)}.`, go: "dave", urgent: true };
   // 1: danger
   if (f.robbing?.length && scavenging) return { id: "robbing", icon: "warn", title: "BREAK-IN AT YOUR FORT", line: f.robbing.length === 1 ? `${f.robbing[0].who} is lifting your ${f.robbing[0].what}. Knock them off it.` : `${f.robbing.length} bandits: ${f.robbing.map((r) => `${r.who}, ${r.what}`).join(". ")}.`, go: "home", urgent: true };
-  if (f.chase && scavenging) return { id: "chase", icon: "fist", title: "GET IT BACK", line: `${f.chase.who} has your ${f.chase.what}. Knock them down and it falls.`, go: "thief", urgent: true };
+  if (f.chase && scavenging) return { id: "chase", icon: "fist", title: "GET IT BACK", line: f.chase.lies ? `Your ${f.chase.what} is on the ground near ${f.chase.lies}.` : `${f.chase.who} has your ${f.chase.what}. Knock them down and it falls.`, go: "thief", urgent: true };
   if (f.carried.length && scavenging) { // (3: loot that is banking, or about to be lost)
-    if (f.home) return { id: "bank", icon: "fort", title: "STAY INSIDE YOUR FENCE", line: f.banking > 0 ? `Banks in ${Math.ceil(f.banking)} s` : "Your loot is about to bank.", go: "home", hint: "Drop it here and you needn't wait. Banked loot can still be stolen at night, unless it's in your safe." };
+    if (f.home) return { id: "bank", icon: "fort", title: "STAY INSIDE YOUR FENCE", line: f.banking > 0 ? `Banks in ${Math.ceil(f.banking)} s` : "Your loot is about to bank.", go: "home", hint: "Drop it here and you needn't wait. A thief with a lockpick can still take it, unless it's in your safe." };
     if (f.rounds && f.left <= Math.max(18, f.walk + MATCH.bank + 6)) return { id: "home", icon: "home", title: "GET HOME NOW", line: `${$(worth)} on you. What isn't banked at the bell is lost.`, go: "home", urgent: true };
   }
   if (f.stars > 1 && scavenging) return { id: "hide", icon: "police", title: "LOSE THE POLICE", line: f.carried.length ? "Get out of sight. If they catch you, they take your loot." : "Get out of sight until your stars go." };
@@ -97,13 +97,16 @@ export function nextStep(f: Facts): Goal | null {
   if (wantsBuild && short.length && Object.keys(stashHelps).length && (tracking || need.cash === 0 || (f.did.sell && !f.did.scrap))) return { id: "scrap", icon: "scrap", title: "VISIT SCRAPPY STEVE", line: `Scrap for ${words(stashHelps)}: it's for your next fort.`, go: "steve", hint: "Selling makes cash. Scrapping makes materials." };
   const sell: Goal = { id: "sell", icon: "sell", title: private6 ? "SELL AT YOUR FORT" : f.did.sell ? "SELL YOUR LOOT" : "VISIT PENNY PINCHER", line: `${buyer} will pay ${$(pay)} for what you've banked.`, go: "penny", hint: private6 ? undefined : "She's the one at the pink counter. Pick what to sell." };
   if (toSell && worthIt) return sell;
-  if (!scavenging) return { id: "wait", icon: "prep", title: "NEARLY MORNING", line: wantsBuild ? `Next: ${next!.name}, ${need.cash ? $(need.cash) + " more" : words(need.parts) + " more"}.` : "The shops are restocking." };
+  if (!scavenging) return { id: "wait", icon: "prep", title: "NEARLY MORNING", line: wantsBuild ? `Next: ${next!.name}, ${need.cash ? $(need.cash) + " more" : short.length ? words(need.parts) + " more" : need.goods.length ? "one " + need.goods[0].name : "ready to build"}.` : "The shops are restocking." };
   // 7: about town. (Night, empty-handed, with time to get there and back: somebody's shelves are worth more than another trip to a shop)
   if (hotGo && !f.carried.length && (f.hot!.fresh || f.did.grab)) return hotGo;
-  if (f.phase === "night" && f.target && f.target.worth >= 100 && !f.carried.length && f.left > 30) return { id: "raid", icon: "moon", title: `RAID ${f.target.who.toUpperCase()}'S FORT`, line: `${$(f.target.worth)} of loot on show. Five seconds a thing.`, go: "rival", hint: "They'll hear the alarm. Anything in a safe stays put." };
+  // (RB37: only for somebody who has gone and got a lockpick. It is a thing you can do, day or night, not what the night is for)
+  if (scavenging && f.target && f.target.worth >= 100 && !f.carried.length && f.left > 45) return { id: "raid", icon: "lockpick", title: `${f.target.who.toUpperCase()}'S GATE`, line: `You have a lockpick, and there's ${$(f.target.worth)} on show in there.`, go: "rival", hint: "Three pins, then ten seconds. They'll know at once." };
+  if (f.phase === "night" && !f.carried.length && f.left > 25 && f.did.grab) return { id: "night", icon: "moon", title: "NIGHT SHIFT", line: "What you take off a shelf tonight sells for double.", go: "shop", hint: "More police about, though. The mark stays on it: sell it whenever you like." };
   // 8: what to do next
   if (f.level >= WEALTH.level && togo > 0 && togo <= WEALTH.cash * 0.2 && !f.stash.length && !f.carried.length) return { id: "close", icon: "moneybag", title: `${$(togo)} TO GO`, line: "One more good haul should do it.", go: "shop" };
   if (f.building) return f.level === WEALTH.level - 1 && togo <= 0 ? { id: "building", icon: "crown", title: "NEARLY THERE", line: "When Dave finishes your fort, you win. Don't spend anything." } : { id: "building", icon: "build", title: "UNDER CONSTRUCTION", line: "Dave is hammering at your fort." };
+  if (wantsBuild && !need.cash && !short.length && need.goods.length) return { id: "goods", icon: "crate", title: `FIND ${need.goods[0].name.toUpperCase()}`, line: `Dave wants it whole for ${next!.name}: ${need.goods[0].hint}.`, go: "shop", hint: "Bank it and keep it. Don't sell it, don't scrap it." };
   if (wantsBuild && !need.cash && short.length) return { id: "parts", icon: short[0], title: `STEAL SOMETHING WITH ${short[0] === "luxury" ? "LUXURY SCRAP" : short[0].toUpperCase()}`, line: `${words(need.parts)} more for ${next!.name}.`, go: "shop", want: short[0], hint: "Each thing's card shows what it scraps into." };
   if (!f.did.grab) return f.aiming ? { id: "pick", icon: "hand", title: "PICK IT UP", line: "Press E. It's yours now." } : { id: "find", icon: "shop", title: "FIND SOMETHING TO STEAL", line: "Go into a shop. Look for a coloured outline.", go: "shop", hint: "Small things go in your pockets by themselves." };
   if (f.carried.length) return { id: "more", icon: "bag", title: "GRAB A BIT MORE", line: `${$(worth)} on you. Room for more, or take it home.`, go: "home" };

@@ -8,8 +8,8 @@
 // your stash, your materials, your gear or your fort. The host decides, after every sale and every level built (Sim.wealthCheck); everyone else is told.
 import { SNARES } from "./snares.js";
 import { FORT, MATCH } from "./tune.js";
-import { BONUS, PREMIUM, WIN } from "./economy.js";
-import type { Material, Yield } from "./loot.js";
+import { BONUS, FORT_GOODS, NIGHT, PREMIUM, WIN, type Wanted } from "./economy.js";
+import { LOOT, type Material, type Yield } from "./loot.js";
 
 export const WEALTH = {
   /** what it takes: this much cash in hand, and a fort of this level */
@@ -46,6 +46,11 @@ export const stepOf = (level: number): FortStep => SHARED[level] ?? PATHS.wealth
 /** the pathway a fort of this level is on (null: none yet) */
 export const pathOf = (level: number): Pathway | null => (level >= 3 ? PATHS.wealth : null);
 
+/** (RB37) THE PRICE OF ONE THING before any fort bonus: twice over if it was taken on the night shift. Every sum of money for loot, on the host and on every screen, starts from this */
+export const saleValue = (r: { kind: number; night?: boolean }): number => LOOT[r.kind].cash * (r.night ? NIGHT.pays : 1);
+export const stashValue = (l: readonly { kind: number; night?: boolean }[]): number => l.reduce((n, r) => n + saleValue(r), 0);
+/** what PENNY would pay for all of these */
+export const paysFor = (l: readonly { kind: number; night?: boolean }[], level: number) => payout(l.map(saleValue), level, l.map((r) => LOOT[r.kind].rarity));
 /** What PENNY pays for these things (each its price, and whether it is dear enough for PREMIUM TRADE), for a fort of this level. The host pays by this and
  *  the counter shows it, so they can never differ by a dollar. Rounded DOWN, once, on the whole sale: selling one at a time never pays more. */
 export function payout(prices: readonly number[], level: number, rarity?: readonly number[]): { base: number; bonus: number; premium: number; total: number; rate: number } {
@@ -59,6 +64,14 @@ export function partsShort(level: number, mats: Partial<Record<string, number>>)
   const out: Yield = {}; const need = FORT.parts[level] ?? {};
   for (const m of Object.keys(need) as Material[]) { const n = need[m]! - (mats[m] ?? 0); if (n > 0) out[m] = n; }
   return out;
+}
+/** (RB37) the THINGS the next level wants */
+export const goodsOf = (level: number): readonly Wanted[] => FORT_GOODS[level] ?? [];
+export const fitsWant = (w: Wanted, kind: number): boolean => (w.rare !== undefined ? LOOT[kind].rarity >= w.rare && LOOT[kind].cash > 0 : w.ids!.includes(LOOT[kind].id));
+/** WHICH of these things would go into it: for each want, the cheapest that isn't locked up or marked not for sale, else the cheapest that is; null where there's nothing. The host takes exactly these, and Dave shows exactly these */
+export function goodsFrom<R extends { id: number; kind: number; safe?: boolean; favourite?: boolean }>(level: number, bank: readonly R[]): { want: Wanted; rec: R | null }[] {
+  const left = [...bank].sort((a, b) => Number(!!(a.safe || a.favourite)) - Number(!!(b.safe || b.favourite)) || LOOT[a.kind].cash - LOOT[b.kind].cash || a.id - b.id);
+  return goodsOf(level).map((want) => { const i = left.findIndex((r) => fitsWant(want, r.kind)); return { want, rec: i < 0 ? null : left.splice(i, 1)[0] }; });
 }
 /** what a level's materials are worth when the match is counted up: a fort counts for all that went into it, so building one is never a mistake */
 export const partsWorth = (level: number): number => Object.entries(FORT.parts[level] ?? {}).reduce((n, [m, k]) => n + k! * (MATCH.mats[m] ?? 0), 0);

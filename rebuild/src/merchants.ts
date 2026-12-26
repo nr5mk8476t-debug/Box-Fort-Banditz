@@ -3,7 +3,7 @@
 import { MERCHANTS, standOf, type Trade } from "./sim/square.js";
 import { FLAG } from "./net/codec.js";
 import type { DrawPlayer } from "./render/view.js";
-import type { Outfit } from "./render/bean.js";
+import type { Mood, Outfit } from "./render/bean.js";
 
 const G0 = FLAG.connected | FLAG.grounded;
 export const VOICE: Record<Trade, number> = { sell: 1.25, scrap: 1.05, build: 0.72, gear: 0.88 };
@@ -21,20 +21,22 @@ const AFTER: Record<Trade, string[]> = {
   gear: ["Straps on both shoulders! Safety!", "Suits you. Everything suits you when you can't turn round.", "Bring it back heavier."],
 };
 export interface Act { name: string; secs: number }
-const ACTS: Record<Trade, Act[]> = { sell: [{ name: "coin", secs: 3.2 }, { name: "guard", secs: 2.4 }], scrap: [{ name: "spark", secs: 3 }, { name: "spanner", secs: 2.4 }], build: [{ name: "thumb", secs: 3.4 }, { name: "saw", secs: 2.4 }], gear: [{ name: "topple", secs: 4 }, { name: "wobble", secs: 2.6 }] };
-export interface Fx { say(id: Trade, text: string, secs?: number): void; cue(key: number, what: "punch" | "hit" | "bonk"): void; sound(id: Trade, name: string): void; burst(x: number, y: number, z: number, n: number, col: number, power: number): void }
+const ACTS: Record<Trade, Act[]> = { sell: [{ name: "coin", secs: 3.2 }, { name: "guard", secs: 2.4 }, { name: "count", secs: 3.6 }], scrap: [{ name: "spark", secs: 3 }, { name: "spanner", secs: 2.4 }, { name: "inspect", secs: 3.2 }], build: [{ name: "thumb", secs: 3.4 }, { name: "saw", secs: 2.4 }, { name: "plan", secs: 4 }], gear: [{ name: "topple", secs: 4 }, { name: "wobble", secs: 2.6 }, { name: "flex", secs: 3 }] };
+export interface Fx { say(id: Trade, text: string, secs?: number): void; cue(key: number, what: "punch" | "hit" | "bonk" | "cheer"): void; sound(id: Trade, name: string): void; burst(x: number, y: number, z: number, n: number, col: number, power: number): void }
 
 export const KEY = 3100;
 /** they all stand on a crate back there: it is a high counter */
 const STAND = 0.36;
 export class Merchants {
-  readonly draw: DrawPlayer[]; private act: (Act & { t: number; beat: number })[] = []; private next: number[]; private talk: number[]; private turn = [0, 0, 0, 0]; private line = [0, 0, 0, 0]; soot = 0;
+  readonly draw: DrawPlayer[]; private act: (Act & { t: number; beat: number })[] = []; private next: number[]; private talk: number[]; private turn = [0, 0, 0, 0]; private line = [0, 0, 0, 0]; soot = 0; private readonly face: ({ mood: Mood; secs: number } | undefined)[] = [];
   constructor(private readonly fx: Fx) {
     this.draw = MERCHANTS.map((m, i) => { const s = standOf(m); return { slot: 0, x: s.x, y: STAND, z: s.z, yaw: s.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: OUTFIT[m.id], key: KEY + i, pose: {} }; });
     this.next = MERCHANTS.map((_, i) => 5 + i * 3.1); this.talk = MERCHANTS.map((_, i) => 3 + i * 2);
   }
   /** what somebody just did at this counter */
-  thank(id: Trade) { const i = MERCHANTS.findIndex((m) => m.id === id), l = AFTER[id]; this.fx.say(id, l[this.line[i]++ % l.length]); this.talk[i] = 9; }
+  thank(id: Trade, big = false) { const i = MERCHANTS.findIndex((m) => m.id === id), l = AFTER[id]; this.act[i] = undefined!;
+    // (RB37) PENNY hates to see it go; the other three have had a good day
+    this.face[i] = { mood: id === "sell" ? (big ? "scared" : "shifty") : "pleased", secs: big ? 3.4 : 2.2 }; this.fx.cue(KEY + i, id === "sell" ? (big ? "bonk" : "hit") : "cheer"); this.fx.say(id, l[this.line[i]++ % l.length]); this.talk[i] = 9; }
   /** (RB33) PENNY has gone home for the night: nobody at the pink counter, nobody talking there */
   pennyOut = false;
   /** you came with nothing to trade */
@@ -50,6 +52,7 @@ export class Merchants {
     MERCHANTS.forEach((m, i) => {
       const d = this.draw[i], s = standOf(m), a = this.act[i], pose = (d.pose ??= {}); d.x = s.x; d.z = s.z; d.y = STAND; d.flags = G0; d.pitch = 0; d.yaw = s.yaw; pose.mood = m.id === "sell" ? "angry" : "calm"; pose.carrying = false;
       if (!near || (this.pennyOut && m.id === "sell")) { this.act[i] = undefined!; return; }
+      { const f = this.face[i]; if (f) { pose.mood = f.mood; if ((f.secs -= dt) <= 0) this.face[i] = undefined; } }
       // they look at you if you're on their side
       const ex = px - s.x, ez = pz - s.z, front = ex * m.n[0] + ez * m.n[1]; if (front > 0.8) { let t = Math.atan2(ex, ez) - s.yaw; t = Math.atan2(Math.sin(t), Math.cos(t)); d.yaw = s.yaw + Math.max(-0.7, Math.min(0.7, t)); }
       if (this.soot > 0 && m.id === "scrap") pose.mood = "dizzy";
@@ -63,6 +66,11 @@ export class Merchants {
       else if (a.name === "thumb") { if (beat(0, 0.2) || beat(1, 0.65)) { this.fx.cue(KEY + i, "punch"); this.fx.sound(m.id, "hammer"); } if (beat(2, 1.15)) { this.fx.cue(KEY + i, "punch"); this.fx.sound(m.id, "ow"); const [x, z] = X(-0.5, 5.9); this.fx.burst(x, 1.5, z, 8, 0xffe02e, 1); this.fx.say(m.id, "ME THUMB! ...That's load-bearing, that.", 2.2); } if (k > 1.2) { pose.mood = "scared"; d.x += Math.sin(k * 30) * 0.03; } }
       else if (a.name === "saw") { d.yaw += 0.5; d.pitch = -0.3; if (beat(0, 0.2) || beat(1, 0.8) || beat(2, 1.4)) this.fx.sound(m.id, "saw"); d.x += m.n[1] * Math.sin(k * 12) * 0.05; d.z -= m.n[0] * Math.sin(k * 12) * 0.05; }
       else if (a.name === "topple") { if (k < 0.9) { d.yaw += Math.sin(k * 14) * 0.25; pose.mood = "scared"; if (beat(0, 0.1)) this.fx.say(m.id, "Whoa. Whoa. WHOA.", 1.2); } else if (k < 3) { d.flags = FLAG.connected | FLAG.knocked | FLAG.grounded; pose.mood = "dizzy"; if (beat(1, 0.95)) this.fx.sound(m.id, "thump"); if (beat(2, 1.9)) this.fx.say(m.id, "I meant to do that. Still open!", 2); } }
+      // (RB37) a third bit of business each
+      else if (a.name === "count") { pose.carrying = k < 3; d.pitch = -0.35; if (beat(0, 0.3) || beat(1, 0.8) || beat(2, 1.3) || beat(3, 1.8)) this.fx.sound(m.id, "coin"); if (beat(4, 0.35)) this.fx.say(m.id, "One for you. One for me. Two for me.", 2.6); if (k > 3) pose.mood = "pleased"; }
+      else if (a.name === "inspect") { pose.carrying = true; pose.mood = "shifty"; d.pitch = -0.45 + Math.sin(k * 3) * 0.2; d.yaw += Math.sin(k * 2.2) * 0.35; if (beat(0, 0.4)) this.fx.say(m.id, "Hm. Hmm. ... Yep. That's a thing.", 2.6); if (k > 2.6) { pose.mood = "pleased"; pose.carrying = false; } }
+      else if (a.name === "plan") { pose.carrying = true; d.pitch = -0.4; if (beat(0, 0.2)) this.fx.say(m.id, "So THIS is the front, and that's the...", 1.6); if (beat(1, 1.9)) { this.fx.sound(m.id, "puff"); this.fx.say(m.id, "It was upside down. Explains the sewer.", 2.2); } pose.mood = k < 1.8 ? "pleased" : "scared"; if (k > 1.8 && k < 2.2) d.yaw += (k - 1.8) * 3; }
+      else if (a.name === "flex") { pose.mood = "pleased"; if (beat(0, 0.2)) { this.fx.cue(KEY + i, "cheer"); this.fx.say(m.id, "Forty kilos! On each strap!", 2.2); } if (beat(1, 1.6)) { this.fx.sound(m.id, "creak"); this.fx.cue(KEY + i, "bonk"); } }
       else if (a.name === "wobble") { d.x += m.n[1] * Math.sin(k * 6) * 0.09; d.z -= m.n[0] * Math.sin(k * 6) * 0.09; d.yaw += Math.sin(k * 6) * 0.3; if (beat(0, 0.3)) this.fx.sound(m.id, "creak"); }
       if (k >= a.secs) this.act[i] = undefined!;
     });

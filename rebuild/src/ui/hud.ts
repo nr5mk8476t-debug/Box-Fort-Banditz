@@ -1,5 +1,7 @@
 // (RB30) THE HUD: built once, then only ever touched where something has CHANGED (every setter remembers what it last wrote), so a frame in which
 // nothing happens to you costs the page nothing. It is told how things stand; it knows no rules. Layout and look: hud.css.
+import { NIGHT } from "../sim/economy.js";
+import { moon } from "./folder.js";
 import { icon, layIcons, matChip, MAT_LABEL, money, rarityIcon } from "./icons.js";
 import { lootPic } from "../render/portraits.js";
 import { LOOT, MATERIALS, CARRY } from "../sim/loot.js";
@@ -16,7 +18,7 @@ export interface HudState {
   who: Rival[]; cash: number; level: number; rounds: number; room: string;
   phase: string; round: number; left: number; night: boolean; clock: string;
   stars: number; jail: number; hits: number; slow: number; noSprint: boolean; winded: boolean;
-  hand: number; pockets: readonly number[]; cap: number; pushing: string;
+  hand: number; pockets: readonly number[]; /** (RB37) which of them were taken at night (bits; the hand is bit 8) */ nights?: number; cap: number; pushing: string;
   gear: number; sling: boolean; mats: Record<string, number>; stash: number; /** (RB33.1) loose things banking on their plot */ lying: number;
   goal: Goal | null; far: number | null; showGuide: boolean;
   /** (RB35.1) seconds on the page's own clock; at a merchant's counter, or working the bench: the materials matter now */
@@ -26,7 +28,7 @@ export interface HudState {
 }
 export interface WishRow { icon: string; name: string; have: string; done: boolean }
 export interface Wish { icon: string; title: string; rows: WishRow[]; folded: boolean; ready: boolean }
-export const wishRows = (list: readonly Need[]): WishRow[] => list.map((n) => ({ icon: n.id, name: n.id === "cash" ? "Cash" : MAT_LABEL[n.id], have: n.id === "cash" ? `${money(n.have)} / ${money(n.want)}` : `${n.have} / ${n.want}`, done: n.done }));
+export const wishRows = (list: readonly Need[]): WishRow[] => list.map((n) => ({ icon: n.id === "thing" ? "crate" : n.id, name: n.id === "cash" ? "Cash" : n.id === "thing" ? n.name! : MAT_LABEL[n.id], have: n.id === "cash" ? `${money(n.have)} / ${money(n.want)}` : n.id === "thing" ? (n.done ? "banked" : n.carried ? "on you" : "find one") : `${n.have} / ${n.want}`, done: n.done }));
 const byId = (id: string) => document.getElementById(id)!;
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const mmss = (s: number) => { const n = Math.max(0, Math.ceil(s)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
@@ -105,8 +107,8 @@ export class Hud {
     this.html("status", [s.stars ? `<span class="st wanted" title="Wanted">${icon("star").repeat(s.stars)}${icon("starOff").repeat(3 - s.stars)}</span>` : "", s.jail > 0 ? `<span class="st jailed">${icon("cuffs")}${mmss(s.jail)}</span>` : "", s.slow > 0 ? `<span class="st heavy">${icon("slow")}${s.slow}% SLOWER${s.noSprint ? " · NO SPRINT" : ""}</span>` : "", s.pushing ? `<span class="st">${icon("trolley")}${s.pushing}</span>` : ""].join(""));
     this.cls("ko-meter", "hidden", !s.hits); if (s.hits) { this.html("ko-pips", Array.from({ length: PUNCH.count }, (_, i) => `<i class="${i < s.hits ? "hit" : ""}"></i>`).join("")); this.text("ko-count", s.hits >= PUNCH.count - 1 ? "LAST CHANCE" : `HIT ${s.hits} OF ${PUNCH.count}`); this.cls("ko-meter", "danger", s.hits >= PUNCH.count - 1); }
     // ---- bottom middle: your hands and your pockets
-    this.loot("slot-hand", s.hand, true);
-    for (let i = 0; i < 8; i++) this.loot("slot-" + i, s.pockets[i] ?? 0, false);
+    this.loot("slot-hand", s.hand, true, ((s.nights ?? 0) >> 8) & 1);
+    for (let i = 0; i < 8; i++) this.loot("slot-" + i, s.pockets[i] ?? 0, false, ((s.nights ?? 0) >> i) & 1);
     for (let i = 4; i < 8; i++) this.cls("wrap-" + i, "hidden", s.cap <= i);
     // ---- bottom right: what you wear, and what is in your fort
     const worn = GEAR.filter((_, i) => s.gear & (1 << i));
@@ -116,11 +118,11 @@ export class Hud {
     this.cls("stash", "away", !s.stash && !s.lying);
     this.html("stash", `<kbd>TAB</kbd>${icon("fort")}<b>${s.stash}</b> in your stash${s.lying ? ` &middot; <b>${s.lying}</b> banking` : ""}`);
   }
-  private loot(id: string, kind: number, hand: boolean) {
+  private loot(id: string, kind: number, hand: boolean, night = 0) {
     const k = kind ? LOOT[kind] : null, trick = k ? TRICKS.find((t) => t.loot === k.id) : undefined;
-    this.put(id, "k", String(kind), (el) => {
+    this.put(id, "k", kind + (night ? "n" : ""), (el) => {
       el.classList.toggle("filled", !!k); el.style.setProperty("--rare", k ? RARITY[k.rarity].css : "transparent"); el.setAttribute("aria-label", k ? k.name : "empty");
-      el.innerHTML = k ? `${lootPic(kind)}${trick || !k.cash ? "" : `<span class="gem">${rarityIcon(k.rarity)}</span>`}${hand ? `<span class="nm">${esc(k.name)}</span>` : ""}` : hand ? `${icon("hand", "ghost")}` : `${icon("pocket", "ghost")}`;
+      el.innerHTML = k ? `${lootPic(kind)}${trick || !k.cash ? "" : `<span class="gem">${rarityIcon(k.rarity)}</span>`}${night ? moon() : ""}${hand ? `<span class="nm">${esc(k.name)}</span>` : ""}` : hand ? `${icon("hand", "ghost")}` : `${icon("pocket", "ghost")}`;
       if (k) bump(el);
     });
   }
@@ -139,11 +141,12 @@ export function carryWords(kind: number): { icon: string; words: string } {
   return LOOT[kind].carry === "pocket" ? { icon: "pocket", words: "Fits a pocket" } : LOOT[kind].carry === "hands" ? { icon: "hand", words: `One hand · ${pct}% slower` } : LOOT[kind].carry === "heave" ? { icon: "hands2", words: `Two hands · ${pct}% slower · no sprint` } : { icon: "drag", words: `Drag it · ${pct}% slower · no sprint` };
 }
 /** THE CARD for the thing you're looking at. `act`: what the key does (already drawn). `need`: materials it gives that your next fort wants. `more`: they've been looking a while: say the rest. */
-export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false): string {
+export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false, /** (RB37) it is night loot already; or it would be, taken now */ night: "" | "is" | "now" = ""): string {
   const k = LOOT[kind], r = RARITY[k.rarity], c = carryWords(kind), wants = Object.keys(need);
-  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(k.cash)}</b></div></div>`
+  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(k.cash * (night ? NIGHT.pays : 1))}</b>${night ? moon() : ""}</div></div>`
     + `<div class="lc-row">${MATERIALS.filter((m) => k.salvage[m]).map((m) => matChip(m, "×" + k.salvage[m], need[m] ? "want" : "")).join("")}</div>`
     + (tracked && wants.length ? `<div class="lc-row lc-need">${icon("star")}NEEDED FOR YOUR FORT</div>` : "")
+    + (night && more ? `<div class="lc-row lc-night">${icon("moon")}${night === "is" ? "Night loot" : "Night shift"}: ${money(k.cash)} + ${money(k.cash * (NIGHT.pays - 1))} night bonus</div>` : "")
     + (more ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>${wants.length && !tracked ? `<div class="lc-row lc-want">${icon("build")}Your next fort needs this</div>` : ""}` : k.carry === "heave" || k.carry === "drag" ? `<div class="lc-row lc-carry">${icon(c.icon)}${c.words}</div>` : "")
     + `<div class="lc-act">${act}</div></div>`;
 }

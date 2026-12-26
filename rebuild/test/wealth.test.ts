@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { Sim, type SimEvent, type SimPlayer } from "../src/sim/sim.ts";
 import { YARD, MAP } from "../src/sim/scene.ts";
 import { CLOCK, timeOfDay, frozenAt, holding } from "../src/sim/clock.ts";
-import { FORT, MATCH } from "../src/sim/tune.ts";
+import { FORT } from "../src/sim/tune.ts";
 import { LOOT, MATERIALS, kindOf } from "../src/sim/loot.ts";
 import { FORT_COST } from "../src/sim/economy.ts";
-import { WEALTH, payout, partsShort, wealthOf, stepOf, pathOf } from "../src/sim/wealth.ts";
+import { WEALTH, partsWorth, payout, partsShort, wealthOf, stepOf, pathOf } from "../src/sim/wealth.ts";
 import { awards, newTally } from "../src/sim/tally.ts";
 import { FORT_MAX, FORT_NAMES } from "../src/sim/forts.ts";
 import { HostSession } from "../src/net/host.ts";
@@ -50,10 +50,10 @@ test("PENNY pays the fort's bonus once, on what the host has in the stash, and t
 });
 test("DAVE wants the cash AND the materials, takes both once, and never for two levels at a time", { skip }, () => {
   const g = game(1), [p] = g.P; g.stand(p, YARD.buildPad!); g.cash(p, 1000);
-  g.act(p, "fortUp"); g.step(); assert.equal(p.cash, 1000, "no wood, no cottage"); assert.deepEqual(partsShort(1, p.mats), { wood: 3 });
-  g.parts(p); g.act(p, "fortUp"); g.act(p, "fortUp"); g.act(p, "fortUp"); g.step(); assert.equal(p.cash, 1000 - FORT_COST[1]); assert.equal(p.mats.wood, 57);
+  g.act(p, "fortUp"); g.step(); assert.equal(p.cash, 1000, "no wood, no cottage"); assert.deepEqual(partsShort(1, p.mats), FORT.parts[1]);
+  g.parts(p); g.act(p, "fortUp"); g.act(p, "fortUp"); g.act(p, "fortUp"); g.step(); assert.equal(p.cash, 1000 - FORT_COST[1]); assert.equal(p.mats.wood, 60 - FORT.parts[1]!.wood!);
   g.step(FORT.build * 60 + 2); assert.equal(g.sim.fortLv[0], 2); assert.equal(g.events.filter((e) => e.t === "fortup").length, 1); assert.deepEqual(g.sim.check(), []);
-  g.act(p, "fortUp"); g.step(FORT.build * 60 + 2); assert.equal(g.sim.fortLv[0], 3); assert.equal(p.cash, 1000 - FORT_COST[1] - FORT_COST[2]); g.cash(p, 150);
+  give(g.sim, p, ["power_drill"]); g.act(p, "fortUp"); g.step(FORT.build * 60 + 2); assert.equal(g.sim.fortLv[0], 3); assert.equal(p.cash, 1000 - FORT_COST[1] - FORT_COST[2]); g.cash(p, 150);
   g.act(p, "fortUp"); g.step(); assert.equal(p.cash, 150, "and not on credit");
 });
 test("FILTHY RICH needs both, at once; stash, materials, gear and the fort's own worth don't count", { skip }, () => {
@@ -67,7 +67,7 @@ test("FILTHY RICH needs both, at once; stash, materials, gear and the fort's own
 });
 test("a sale that crosses the line wins at that very step; so does the hammering finishing", { skip }, () => {
   const g = game(1), [p] = g.P; g.sim.setFort(0, 5); g.cash(p, WEALTH.cash - 20); give(g.sim, p, ["guitar"]); g.stand(p, YARD.sellPad); g.act(p, "sell", { ids: [p.bank[0].id] }); g.step(); assert.equal(g.sim.over?.how, "rich");
-  const h = game(1), [q] = h.P; h.sim.setFort(0, 4); h.cash(q, WEALTH.cash + FORT_COST[4]); h.parts(q); h.stand(q, YARD.buildPad!); h.act(q, "fortUp"); h.step(); assert.equal(q.cash, WEALTH.cash); assert.ok(!h.sim.over); h.step(FORT.build * 60 + 1); assert.equal((h.sim.over as unknown as { how: string } | null)?.how, "rich");
+  const h = game(1), [q] = h.P; h.sim.setFort(0, 4); h.cash(q, WEALTH.cash + FORT_COST[4]); h.parts(q); give(h.sim, q, ["tool_set"]); h.stand(q, YARD.buildPad!); h.act(q, "fortUp"); h.step(); assert.equal(q.cash, WEALTH.cash); assert.ok(!h.sim.over); h.step(FORT.build * 60 + 1); assert.equal((h.sim.over as unknown as { how: string } | null)?.how, "rich");
 });
 test("two in the same sixtieth of a second: more cash, then the higher fort; dead level, whoever gets a dollar ahead (never the seat)", { skip }, () => {
   for (const [cash, lv, want] of [[[WEALTH.cash, WEALTH.cash + 1], [5, 5], 1], [[WEALTH.cash + 9, WEALTH.cash + 9], [5, 6], 1]] as [number[], number[], number][]) {
@@ -86,7 +86,7 @@ test("the news gets each milestone once, only the highest when several are passe
 });
 test("time runs out: the richest wins, a fort counts for exactly what went into it", { skip }, () => {
   const g = game(2, { day: 2, night: 1, prep: 1, rounds: 1 }), [a, b] = g.P; g.cash(a, 3000); g.cash(b, 2990); g.parts(a); g.parts(b); g.stand(a, YARD.buildPad!); g.act(a, "fortUp"); g.step(240);
-  const o = g.sim.over!; assert.equal(o.how, "time"); assert.equal(o.scores.find((s) => s.slot === 0)!.fort, FORT_COST[1] + 3 * MATCH.mats.wood); assert.equal(o.scores[0].total, o.scores[1].total + 10);
+  const o = g.sim.over!; assert.equal(o.how, "time"); assert.equal(o.scores.find((s) => s.slot === 0)!.fort, FORT_COST[1] + partsWorth(1)); assert.equal(o.scores[0].total, o.scores[1].total + 10);
 });
 test("the results count what happened: sales, scrap, knock-downs, arrests; and the awards are only for real things", { skip }, () => {
   const g = game(2), [a, b] = g.P; give(g.sim, a, ["guitar", "power_drill", "claw_hammer"]); g.stand(a, YARD.sellPad); g.act(a, "sell", { ids: a.bank.slice(0, 2).map((r) => r.id), confirm: true }); g.step();
