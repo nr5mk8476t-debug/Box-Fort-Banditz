@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB37: FORTS, FORTUNE & NIGHT SHIFT (2026-12-26; branch `claude/rb37-night-shift`, on top of RB36, not `main`)
+- **Your fort is private, day and night.** Nobody walks in through your gate. They need a LOCKPICK (used up on opening), and you're told by name. Walking out always works. In sudden death every gate stands open.
+- **A new fifth thing from DAVE: THE PROPER PADLOCK**, five pins instead of three.
+- **Four forts you can tell apart:** each owner's colour, emblem and flag, a fence that gets grander with every level, painted walls. The small box inside the bigger fort is gone.
+- **DAVE shows you what you're buying:** a turning model of the next fort, what it gives you, and what it takes. Levels 3 to 6 want a few things WHOLE (a power drill, building gear, something valuable). Those are in the shops every morning.
+- **THE NIGHT SHIFT:** what you steal after dark sells for double, marked with a moon. More police about at night, and they wear off by morning.
+- **Banking you can read:** one card, one thing at a time, with a ring that fills. No bar you can't see the end of.
+- **BROCK COASTER** breaks into your screen with the big stories; the small ones stay on the tower.
+- **RIVET HARDWARE's outside is the first building in the new art direction** (Gilded Age American industry). The rest of the city is not done: the audit and the order are in `art-audit.md`.
+- Scrapping is only at SCRAPPY STEVE's. What you own and what you wear are two things.
+- Rivals pick locks, fetch what Dave wants, and stop fighting after one knock-down instead of brawling all match.
+- Tests: `test/gates`, `goods`, `night`; `rb-gate-shots`, `rb-dave-shots`, `rb-tnn-shots`, `rb-fort37-shots`; `tools/block-lab.ts`, `fair-report.ts`.
+- `docs/rebuild/RB37-night-shift.md` (what's done, what isn't, what nobody has checked); `docs/rebuild/art-direction.md`; pictures `screenshots/rb37/`.
+
 ## RB36: ROOM, AND RUDER RIVALS (2026-12-25; branch `claude/rb36-room-and-rivals`, on top of RB35.1, not `main`)
 - **Rivals throw things at you**, and some of them buy a rubber chicken. By your rules: they wind up, they pay.
 - **Six more goods can turn up:** tool set, combo kit, box of hinges, chain hoist, bass guitar, pinball table.

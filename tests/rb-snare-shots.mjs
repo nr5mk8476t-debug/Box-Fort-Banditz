@@ -48,7 +48,7 @@ const job = { async look() {
   check("at the bell she is back", /SELL TO PENNY/i.test(await prompt()), await prompt()); await shot("penny-bell");
 }, async play() {
   const { page, ev, go, shot } = await open();
-  await ev(() => { window.__rb.fortSet(1, 3); window.__rb.snareSet(1, 15); }); await go(20);
+  await ev(() => { window.__rb.fortSet(1, 3); window.__rb.snareSet(1, 15); window.__rb.letIn(0, 1, 900); }); await go(20);
   const f = await ev(() => { const f = window.__rb.fortAt(1), a = f.at(0, 0), b = f.at(0, 1); return { gate: f.at(0, 9.3), tape: f.at(window.__rb.patch("tape", 3).u, window.__rb.patch("tape", 3).v + 1.3), glove: f.at(window.__rb.patch("glove", 3).u, window.__rb.patch("glove", 3).v + 1.4), yaw: Math.atan2(a[0] - b[0], a[1] - b[1]) }; });
   const shaders = () => ev(() => window.__rb.stage.renderer.info.programs.length); await page.waitForFunction(() => window.__rb.warmed()); await go(5); const s0 = await shaders();
   const put = async (p) => { await ev((a) => { window.__rb.place(0, a[0][0], a[0][1], 0); window.__rb.look(a[1], -0.12); }, [p, f.yaw]); await go(6); }, me = () => ev(() => { const p = window.__rb.me(); return [p.x, p.z]; }), text = () => ev(() => window.said.splice(0).join(" | "));

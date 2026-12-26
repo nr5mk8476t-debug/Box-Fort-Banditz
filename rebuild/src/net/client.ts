@@ -65,7 +65,7 @@ export class ClientSession {
   /** (RB37) who may go into whose fort, and until when; who is working on whose gate */
   passes: { p: number; fort: number; until: number }[] = []; atGates: { p: number; fort: number }[] = [];
   /** are the forts private? (the host's own rule: Sim.locksOn) */
-  get locksOn(): boolean { return SQUARE && MAP === "city" && CLOCK.rounds > 0 && !this.over; }
+  get locksOn(): boolean { return SQUARE && MAP === "city" && CLOCK.rounds > 0 && !this.over && !CLOCK.sudden; }
   /** may you go into that fort, and take things there, now? */
   letIn(fort: number): boolean { const t = this.latest?.tick ?? 0; return fort === this.slot || !this.locksOn || this.passes.some((p) => p.p === this.slot && p.fort === fort && t < p.until); }
   private get locks(): number { if (!this.locksOn) return 0; const t = this.latest?.tick ?? 0, mine = this.passes.find((p) => p.p === this.slot && t < p.until); return lockedTo(this.slot, mine ? mine.fort : -1); }

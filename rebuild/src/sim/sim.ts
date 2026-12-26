@@ -975,8 +975,8 @@ export class Sim {
   readonly trolleys: Trolley[] = [];
   cartRev = 1;
   /** a player's gear, with what their hands are on: a trolley's handle, or the forklift's wheel (and whether its forks are full) */
-  /** (RB37) are the forts private? In a match on the city, always */
-  get locksOn(): boolean { return SQUARE && MAP === "city" && this.matchOn && !this.over; }
+  /** (RB37) are the forts private? In a match on the city, always; but not in SUDDEN DEATH: whoever has the duck can't shut the gate on everybody else */
+  get locksOn(): boolean { return SQUARE && MAP === "city" && this.matchOn && !this.over && this.phase !== "sudden"; }
   /** may this player TAKE things in that fort now? (their own, or one whose gate they have just picked) */
   letIn(p: SimPlayer, fort: number): boolean { return fort === p.slot || !this.locksOn || (!!p.pass && p.pass.fort === fort && this.tick < p.pass.until); }
   gearOf(p: SimPlayer): number {

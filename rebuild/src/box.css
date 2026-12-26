@@ -105,7 +105,7 @@ body #shop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -5
 
 /* (RB33) Dave's other page: home security */
 #shop .snare .snarepic { flex: none; width: 11.6em; aspect-ratio: 4 / 3; background-size: cover; background-position: center; background-color: #d8c7a2; box-shadow: 0 .15em .3em rgba(50, 34, 14, .5); outline: .32em solid #f6f2e8; outline-offset: -.02em; margin: .5em .7em .5em .35em; }
-.p-mat { background-image: url("./art/snare-mat.webp"); } .p-bell { background-image: url("./art/snare-bell.webp"); } .p-tape { background-image: url("./art/snare-tape.webp"); } .p-glove { background-image: url("./art/snare-glove.webp"); }
+.p-mat { background-image: url("./art/snare-mat.webp"); } .p-bell { background-image: url("./art/snare-bell.webp"); } .p-tape { background-image: url("./art/snare-tape.webp"); } .p-glove { background-image: url("./art/snare-glove.webp"); } .p-lock { background-image: url("./art/snare-lock.webp"); }
 #shop .snare { align-items: center; } #shop .snare .name { font-size: 1.85em !important; } #shop .snare .good, #shop .snare .bad { font-size: 1.12em !important; margin-top: .15em; } #shop .snare.own .snarepic { filter: none; } #shop .snare.no .snarepic { filter: saturate(.55); }
 #shop:has(.snare) { width: min(70em, 97vw); } #shop .snare.own .deal em { color: var(--green) !important; font: 400 1.5em/1 var(--pen) !important; transform: rotate(-6deg); }
 #shop .snare:nth-child(odd) .snarepic { transform: rotate(-1.4deg); } #shop .snare:nth-child(even) .snarepic { transform: rotate(1.1deg); }

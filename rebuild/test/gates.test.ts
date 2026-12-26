@@ -67,3 +67,7 @@ test("two machines at 110 ms agree at the gate: walking into it is predicted, no
   const its = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(0, 2), A = sim.players.get(0)!, y = fortFrame(YARD.forts[0]).yard; A.move.x = y.x; A.move.z = y.z; its.forEach((i, k) => { i.state = ItemState.Pocket; i.owner = 0; i.rest = false; A.pockets.push(i.id); m.seconds(k ? 0.1 : 2.5); }); m.seconds(0.4);
   assert.equal(a.inv.banking.length, 2); assert.ok(a.inv.banking[1][2] - a.inv.banking[0][2] > 120, "each its own count");
 }));
+
+test("sudden death: every gate stands open, so nobody can shut themselves in with the duck", { skip }, () => clocked({ day: 2, night: 1, prep: 1, start: 0, rounds: 1 }, () => {
+  const t = setup(); t.P(0).cash = t.P(1).cash = 500; for (const s of [0, 1]) t.sim.ledger.push({ tick: 0, slot: s, cash: 500, rec: -5 - s, kind: 0, salvaged: false } as never); for (let i = 0; i < 60 * 9 && t.sim.phase !== "sudden"; i++) t.run(1, {}); assert.equal(t.sim.phase, "sudden"); assert.ok(!t.sim.locksOn); t.atG(1); t.run(60, { 1: { mz: 1, yaw: t.IN } }); assert.ok(inPlot(YARD.forts[0], t.P(1).move.x, t.P(1).move.z)); t.run(60 * 8, {}); assert.equal(t.of("gate").filter((e) => e.how === "out").length, 0);
+}));

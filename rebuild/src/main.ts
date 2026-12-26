@@ -949,7 +949,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "deadheat") { sfx.lootChime(4); pop("DEAD HEAT!", "#ffcf3a"); toast(e.tied.includes(me) ? "Two of you got rich in the same instant. Whoever gets a dollar ahead first wins." : `${e.tied.map(who).join(" and ")} got rich in the same instant. First to get a dollar ahead wins.`, "#ffcf3a", "crown"); }
   else if (e.t === "sudden") {
     sfx.raidAlarm(); pop("SUDDEN DEATH!", "#ffcf3a");
-    toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
+    toast(e.tied.includes(me) ? `You are LEVEL at the top. THE GOLDEN DUCK is in the market: hold it in your own fort for ${MATCH.duck} seconds to win. ${e.secs} seconds. Anything goes, and every gate is open.` : `${e.tied.map(who).join(" and ")} are level. THE GOLDEN DUCK is in the market: first of them to get it home wins. You can help, or not.`, "#ffcf3a");
   }
   else if(e.t==="trade"&&e.by===me){
     const msg=e.cash?"+"+money(e.cash):"SHREDDED!";
