@@ -2054,7 +2054,7 @@ export class Sim {
   private broadcast(facts: RoundFacts[], round: number) {
     if (!facts.length) { this.show = null; return; }
     const worth = new Map(this.standings().map((x) => [x.slot, x.total])), order = [...facts].sort((a, b) => worth.get(a.slot)! - worth.get(b.slot)! || a.slot - b.slot), rng = makeRng(this.seed * 131 + round * 17); // (the one to beat goes last)
-    const secs = CLOCK.prep, per = Math.max(SHOW.least, Math.min(SHOW.cap, (secs - SHOW.open - SHOW.close) / order.length));
+    const secs = CLOCK.prep, per = Math.min(SHOW.cap, (secs - SHOW.open - SHOW.close) / order.length); // (however many there are, everybody gets a turn: friends who turned up in round four make it quicker, never cut off)
     const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood }; });
     this.show = { round, rounds: CLOCK.rounds, at: this.tick, secs, per, open: OPENERS[(round - 1 + this.seed) % OPENERS.length], reports, awards: roundAwards(facts, this.given), close: round + 1 >= CLOCK.rounds ? CLOSERS[4] : CLOSERS[(round - 1 + this.seed) % 4], lead: order[order.length - 1].slot };
     this.showRev++;

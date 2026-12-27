@@ -6,8 +6,8 @@ import { FORT_NAMES } from "./forts.js";
 import type { Tally } from "./tally.js";
 import type { Mood } from "../ui/brock.js";
 
-/** seconds: the opening, each bandit, the countdown to the morning; and the most and least one bandit is given when somebody has left or turned up since the match began */
-export const SHOW = { open: 2, each: 5, close: 5, cap: 6, least: 2.5 };
+/** seconds: the opening, each bandit, the countdown to the morning; and the most one bandit is given when somebody has left since */
+export const SHOW = { open: 2, each: 5, close: 5, cap: 6 };
 /** how long the whole thing is, for this many bandits (27 seconds for four). On your own there is nobody to read it to you, so it moves along. */
 export const showSecs = (n: number): number => SHOW.open + Math.max(1, n) * (n <= 1 ? 6 : SHOW.each) + SHOW.close;
 /** one bandit's bit. `line`: what BROCK says; `money`: what they took this round; `best`: the dearest thing they got home (a loot kind; -1: nothing, or it is locked away and nobody's business) */

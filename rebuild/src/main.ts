@@ -281,12 +281,17 @@ function startHosting(online: boolean): Promise<void> {
   return hostListen((l) => h.accept(l), LAG).then((ls) => { listening = ls; roomCode = ls.code; });
 }
 
+/** (RB38.1) the seat of a window that has been SHUT, for whoever opens the link again: a new window has none of the old one's memory, and in a full room the seat the host was keeping for you kept you out of it for two minutes.
+ *  Only ever written as a window goes, so two windows open at once never fight over one seat */
+const SPARE = "rb.spare."; addEventListener("pagehide", () => { try { if (session?.status === "live" && mode === "join" && roomCode) localStorage.setItem(SPARE + roomCode, `${session.token}|${Date.now()}`); } catch { /* fine */ } });
 function attach(link: Link, token?: string) {
   const s = new ClientSession(link, arena, { name: name(), token }, clockNow);
   session = s;
   s.onStatus = (st) => {
-    if (st === "live") { reconnecting = false; if (roomCode) { try { sessionStorage.setItem("rb.seat." + roomCode, s.token); } catch { /* fine */ } } }
-    else if (st === "full") ended = "That yard is full (4 bandits).";
+    if (st === "live") { reconnecting = false; if (roomCode) { try { sessionStorage.setItem("rb.seat." + roomCode, s.token); localStorage.removeItem(SPARE + roomCode); } catch { /* fine */ } } }
+    else if (st === "full") { // (RB38.1) full, but is one of those seats OURS, from the window we shut a minute ago?
+      let old = ""; try { const [t, at] = (localStorage.getItem(SPARE + roomCode) ?? "").split("|"); if (t !== token && Date.now() - Number(at) < SEAT_HOLD_S * 1000) old = t; localStorage.removeItem(SPARE + roomCode); } catch { /* fine */ }
+      if (old) void joinHost(roomCode, LAG).then((l) => attach(l, old), () => { ended = "That yard is full (4 bandits)."; }); else ended = "That yard is full (4 bandits)."; }
     else if (st === "closed" && mode === "join" && session === s && !ended) void reconnect(s.token);
   };
   s.onRematch = () => { if (session !== s) return; freshMatch(); attach(link, s.token); if (!TEST && !locked()) { grabMouse(); toast("ANOTHER ROUND! Click to play.", "#ffcf3a", "moneybag"); } }; // (RB30: the same room, the same link, a new match)
@@ -302,7 +307,7 @@ function freshMatch() { hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; ala
   for (const k of Object.keys(did) as (keyof typeof did)[]) did[k] = false;
   track = noTrack(); wasReady = false; trackLevel = 0;
   warned = readyShown = 99; lastBeat = -1; lastDeposit = lastStart = 0; nightShown = null; clockShown = false; chimed = ""; leader = -1; leadAt = 0; paSaid = -1; kos = 0; lastHits = 0; lastFuse = -1; gearSeen = 0;
-  carClock.tick = -1; wheelYaw = null; yawSet = false; spectate = null; ampUntil = 0; ended = ""; acc = 0;
+  carClock.tick = -1; wheelYaw = null; yawSet = false; spectate = null; haulMine = undefined; haulSound.clear(); airMine = ""; airBeep = 0; ampUntil = 0; ended = ""; acc = 0;
 }
 
 async function join(code: string) {

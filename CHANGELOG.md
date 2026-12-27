@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB38.1: WE INTERRUPT THIS ROBBERY (2026-12-27; branch `claude/rb38-1-polish`, on top of RB38, not `main`)
+- **TNN's round-up instead of a minute of menus.** When the bell goes everybody stops, the camera goes round each bandit's real fort, and BROCK reads out what they really did. 27 seconds for four. Then morning.
+- **Down means down:** 4 seconds on the floor (it was 2), then 2 when nobody can floor you, which end if you attack. A knock-out drops what you hold and two pockets, not everything.
+- **Big things stay big:** hauled along the ground at your side at their own size, on every screen. Wheels help.
+- **Things are carried by their size:** a fence post is no longer a pocket thing.
+- **The six small shops have a life in them now,** for about a thousand triangles each.
+- **Bins:** a startled pigeon, eleven cans, soap, a banana peel you can really slip on, and one golden sock.
+- **Five suspected bugs, all real, all fixed:** wrong double prices on street finds, finds lost when the street was full, E hitting people instead of bins, banking and selling disagreeing, upgrades eating your best drill.
+- **Close the window by accident** and you get your own seat back, even in a full room.
+- Ten ways of making a living measured (`tools/ways-lab.ts`). Bins are the poorest of them.
+- Tests: `test/refine`, `combat`, `broadcast`, `fuzz` (four players doing anything at all); `rb-combat-shots`, `rb-show-shots`, `rb-show-net` (four browsers).
+- `docs/rebuild/RB38.1-polish.md`; pictures `screenshots/rb38_1/`.
+
 ## RB38: EVERY STREET HAS A STORY (2026-12-26; branch `claude/rb38-every-street`, on top of RB37, not `main`)
 - **Punch a bin.** 157 bins, dumpsters, cardboard boxes, crates and vending machines, each once a round. Usually rubbish. Sometimes a phone. One dumpster in five hundred: something legendary, thrown up in the air for whoever gets to it first.
 - **Six small shops you can walk into**, in buildings that were already there: DESPERATE MEASURES (pawnbroker), SUDS & DUDS (laundromat, and look in the machines), THE DAILY GRIND (corner coffee), BATTERY INCLUDED (phones), REEL TROUBLE (videos),

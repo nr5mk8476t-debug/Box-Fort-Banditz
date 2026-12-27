@@ -129,7 +129,7 @@ export class HostSession {
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
   }
 
-  /** (RB38.1) the round-up is as long as there are bandits to talk about: settled once, on the first morning, and everybody told */
+  /** (RB38.1) the round-up is as long as there are bandits to talk about: settled once, at the first dusk, and everybody told */
   private readonly autoShow: boolean; private showSet = false;
   private readonly plan: { rounds: number; prep: number; start: number; stock: boolean };
   /** (RB30) AGAIN: a new match for the same people in the same seats, with nothing of the last one left in it. `hold`: into the lobby, until `begin`. */
@@ -239,7 +239,8 @@ export class HostSession {
     const sim = this.sim;
     this.seatRivals(); this.crew?.step();
     sim.step();
-    if (this.autoShow && !this.showSet && CLOCK.rounds && sim.phase === "day") { this.showSet = true; CLOCK.prep = showSecs([...sim.players.values()].filter((p) => p.connected).length); this.all({ t: "clock", clock: this.clock() }); }
+    if (this.autoShow && !this.showSet && CLOCK.rounds && sim.phase === "night") { // (at the first dusk: by then everybody who is coming has come; and the first news is still ahead, so no clock that has been read is changed)
+      this.showSet = true; CLOCK.prep = showSecs([...sim.players.values()].filter((p) => p.connected).length); this.all({ t: "clock", clock: this.clock() }); }
     if (sim.showRev !== this.newsSent) { this.newsSent = sim.showRev; if (sim.show) this.all({ t: "tnn", b: sim.show }); }
     const ev = sim.drainEvents(); this.crew?.hear(ev);
     if (ev.length) { this.all({ t: "ev", e: ev }); for (const e of ev) this.onEvent(e); }
