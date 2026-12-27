@@ -345,6 +345,11 @@ export class ClientSession {
     this.sendRaw(JSON.stringify({ t: "a", s: ++this.actSeq, k: "punch", y: yaw, c: heavy ? 1 : 0, at: this.seq }));
     return true;
   }
+  /** (RB38.1) E on a bin: a fist for that and nothing else */
+  search(n: number, at: { x: number; z: number }): boolean {
+    if (!this.canPunch()) return false; this.punchCd = PUNCH.cooldown; this.punchReadyTick = (this.latest?.tick ?? 0) + Math.ceil(this.punchCd * 60) + 3; void at;
+    this.act("search", n); return true;
+  }
   /** What a throw would be right now: the kind of thing, or -1 (nothing to throw, or you can't). */
   throwable(pocket: boolean): number {
     const m = this.me;

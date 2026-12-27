@@ -69,8 +69,8 @@ export function partsShort(level: number, mats: Partial<Record<string, number>>)
 export const goodsOf = (level: number): readonly Wanted[] => FORT_GOODS[level] ?? [];
 export const fitsWant = (w: Wanted, kind: number): boolean => (w.worth !== undefined ? LOOT[kind].cash >= w.worth : w.rare !== undefined ? LOOT[kind].rarity >= w.rare && LOOT[kind].cash > 0 : w.ids!.includes(LOOT[kind].id));
 /** WHICH of these things would go into it: for each want, the cheapest that isn't locked up or marked not for sale, else the cheapest that is; null where there's nothing. The host takes exactly these, and Dave shows exactly these */
-export function goodsFrom<R extends { id: number; kind: number; safe?: boolean; favourite?: boolean }>(level: number, bank: readonly R[]): { want: Wanted; rec: R | null }[] {
-  const left = [...bank].sort((a, b) => Number(!!(a.safe || a.favourite)) - Number(!!(b.safe || b.favourite)) || LOOT[a.kind].cash - LOOT[b.kind].cash || a.id - b.id);
+export function goodsFrom<R extends { id: number; kind: number; safe?: boolean; favourite?: boolean; night?: boolean }>(level: number, bank: readonly R[]): { want: Wanted; rec: R | null }[] {
+  const left = [...bank].sort((a, b) => Number(!!(a.safe || a.favourite)) - Number(!!(b.safe || b.favourite)) || saleValue(a) - saleValue(b) || a.id - b.id); // (RB38.1: by what each would SELL for: a drill taken at night is worth two, and used to go in first)
   return goodsOf(level).map((want) => { const i = left.findIndex((r) => fitsWant(want, r.kind)); return { want, rec: i < 0 ? null : left.splice(i, 1)[0] }; });
 }
 /** what a level's materials are worth when the match is counted up: a fort counts for all that went into it, so building one is never a mistake */
