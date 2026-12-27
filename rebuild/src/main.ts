@@ -89,6 +89,7 @@ import { FINDS, GAGS as SURPRISES, findFace } from "./sim/finds.js"; import { RA
 import { goodsFrom, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
+import { hauled, haulStep, onWheels, type Haul } from "./sim/haul.js";
 import { benchmark,seed } from './benchmark.js'
 import { route } from './route.js'
 const q = new URLSearchParams(location.search);
@@ -1135,7 +1136,7 @@ function onEvent(e: SimEvent) {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
-      view.cue(e.hit, "hit", !!e.heavy);
+      view.cue(e.hit, "hit", !!e.heavy); if (e.ko) view.cue(e.hit, "fall", false, e.fall ?? 0);
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
       hear(at, () => { if(e.heavy) sfx.haymakerHit(); else sfx.punchPlayer(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
       if (e.by === me) { punchMet(!!e.heavy); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
@@ -1431,14 +1432,14 @@ function hud(now: number) {
   if (live) {
     const inv = s!.inv, held = inv.held ? s!.items.find((i) => i.id === inv.held) : undefined, cap = capOf(inv.gear);
     // (how much slower you really are: the same sums the host does)
-    const { speed, heavy } = loadOn(held ? LOOT[held.kind].carry : null, inv.gear, inv.pockets.length), tod = timeOfDay(snap?.tick ?? 0), on = carriedKinds(s!), aim = target();
+    const { speed, heavy } = loadOn(held ? LOOT[held.kind].carry : null, inv.gear, inv.pockets.length, !!held && onWheels(held.kind)), tod = timeOfDay(snap?.tick ?? 0), on = carriedKinds(s!), aim = target();
     think(s!, aim?.k === "grab"); const wish = wishList(s!, on); findStars(s!);
     const trick = held ? TRICKS.find((x) => x.loot === LOOT[held.kind].id) : undefined; if (trick) showTip(trick.id, trick.name, 0.6);
     const fresh = GEAR.find((_, i) => inv.gear & (1 << i) && !(gearSeen & (1 << i))); gearSeen = inv.gear; void fresh;
     const st: HudState = {
       who: s!.roster.map((w) => ({ slot: w.slot, name: w.name, colour: PLAYER_COLORS[w.slot], cash: w.slot === s!.slot ? inv.cash : snap?.players.find((x) => x.slot === w.slot)?.cash ?? 0, level: s!.forts[w.slot] ?? 1, me: w.slot === s!.slot, away: !w.connected })).sort((a, b) => b.cash - a.cash),
       cash: inv.cash, level: s!.forts[s!.slot] ?? 1, rounds: CLOCK.rounds, room: roomCode, phase: tod.phase, round: tod.day, left: tod.left, night: tod.night, clock: MAP === "city" && (CYCLE || CLOCK.rounds > 0) ? clockText(tod) : "",
-      stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
+      stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, safe: s!.me.immuneT > 0 && s!.me.knockT <= 0 && CLOCK.rounds > 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
       hand: held?.kind ?? 0, pockets: inv.pockets, nights: inv.nights | (held?.night ? 256 : 0), cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length, lying: inv.lying ?? 0,
       goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over, now: clockNow() / 1000, dealing: !!counterAt() || shopOpen,
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
@@ -1647,6 +1648,8 @@ const sirenCars: { x: number; z: number }[] = [];
 let kos = 0;
 /** (A7) everyone else's feet and bellies: how far each has gone since their last footfall, and their slide's scrape */
 const feet = new Map<number, { d: number; scrape: number; sliding: boolean; down: boolean }>();
+/** (RB38.1) what you are hauling: where it is round you, and which thing that was; and how far each has scraped since it last made a noise */
+let haulMine: Haul | undefined, haulKind = 0; const haulSound = new Map<number, { d: number; n: number }>();
 function footfalls(key: number, at: { x: number; y: number; z: number }, speed: number, flags: number, dt: number, weight: Weight = "normal") {
   let f = feet.get(key);
   if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
@@ -1815,7 +1818,7 @@ function frame(now: number) {
     const driving = s.inv.push === FORK_ID;
     if (driving && wheelYaw !== null) { const most = FORK.turn * dt; let d = yaw - wheelYaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; yaw = wheelYaw + Math.max(-most, Math.min(most, d)) + (drive ? 0 : readInput().mx * FORK.steer * dt); }
     wheelYaw = driving ? yaw : null;
-    const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > 0;
+    const speed = Math.hypot(m.vx, m.vz), knocked = m.knockT > PUNCH.rise; // (the last bit is getting up, for everybody watching too)
     // (the camera is blended between the last two 60 Hz steps, so it glides on a 144 Hz screen instead of stepping)
     const at = s.renderPos(acc * 60, dt, eyePos);
     const rawCharge = chargeNow();
@@ -1837,8 +1840,16 @@ function frame(now: number) {
     for (const it of v.items) {
       items.push({
         id: it.id, kind: it.kind, x: it.x, y: it.y, z: it.z, yaw: it.yaw, hidden: it.state === ItemState.Gone || it.state === ItemState.Pocket,
-        inMyHands: (it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World && !autoPocket(it.kind)),
+        inMyHands: ((it.mine && it.state === ItemState.Held) || (it.pending && it.state === ItemState.World && !autoPocket(it.kind))) && !hauled(it.kind),
       });
+      // (RB38.1) too big to pick up: it is on the ground at its own size, beside whoever is hauling it. Yours goes where YOU are, this frame, by the host's own rule
+      if (it.state === ItemState.Held && hauled(it.kind)) { const d = items[items.length - 1]; let who: { x: number; y: number; z: number } | undefined, sp = 0;
+        if (it.mine && session && eye) { haulMine = haulStep(arena, haulKind === it.id ? haulMine : { a: Math.atan2(it.x - eye.x, it.z - eye.z), r: Math.max(0.3, Math.hypot(it.x - eye.x, it.z - eye.z)) }, { x: eye.x, y: eye.y, z: eye.z, yaw: eye.yaw }, it.kind, Math.min(dt, 0.1), session.slot); haulKind = it.id; d.x = eye.x + Math.sin(haulMine.a) * haulMine.r; d.z = eye.z + Math.cos(haulMine.a) * haulMine.r; d.y = eye.y; d.yaw = haulMine.a; who = eye; sp = eye.speed; }
+        else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; } }
+        { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(d.yaw - p.yaw), Math.cos(d.yaw - p.yaw)) }; }
+        if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5); }); }
+          // (it judders as it goes: a drag lurches, wheels rattle)
+          if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
     }
   } else {
     menuExtras.length = 0;
@@ -2511,7 +2522,7 @@ if (TEST || SHOT) {
     /** (RB34) the computer rivals: what each is up to */
     rivals: () => host?.crew?.rivals.map((r) => ({ slot: r.slot, name: r.person.name, job: r.job.k, deeds: r.deeds })) ?? [],
     /** (RB33.1) knock a player flat (their things fly), or put them straight in a cell */
-    floor: (slot: number) => { const p = host?.sim.players.get(slot); if (p) (host!.sim as unknown as { knock(p: unknown, t: number, scatter: boolean): void }).knock(p, 1.2, true); },
+    floor: (slot: number, secs = 1.2, fall = -1) => { if (fall >= 0) view.cue(slot, "fall", false, fall); const p = host?.sim.players.get(slot); if (p) (host!.sim as unknown as { knock(p: unknown, t: number, scatter: boolean): void }).knock(p, secs, true); },
     nick: (slot: number) => host?.sim.bust(slot, -1),
     /** (RB15) the BUY stall: give a player cash (through the books), open or shut the shop card */
     cash: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.cash += n; p.invRev++; host!.sim.ledger.push({ tick: host!.sim.tick, slot, rec: 900000 + host!.sim.ledger.length, kind: 0, cash: n, salvaged: false }); } },

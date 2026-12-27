@@ -26,7 +26,7 @@ test("small loot swaps at capacity and rejects overflow",()=>{
   gym.place(0,0,0);
   const first=gym.give(0,KIND.can);
   for(let i=1;i<POCKETS;i++) gym.give(0,KIND.can);
-  const held=gym.give(0,KIND.toaster);
+  const held=gym.give(0,kindOf("old_camera")); // (RB38.1: it was a toaster, which is carried in the hand now)
   gym.do(0,{k:"pocket",item:0});
   assert.equal(p.held,held.id);
   assert.equal(gym.give(0,kindOf("bowling_ball")).state,ItemState.World);

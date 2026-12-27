@@ -107,3 +107,5 @@ body.boxed #tnn, body.shopping #tnn, body.ended #tnn, body.picking #tnn { visibi
 @media (prefers-reduced-motion: reduce) { #tnn { animation-duration: .01s; } }
 /* (with the folder up it goes beside the tabs, not over the page) */
 body.boxed #gatebar { left: auto; right: 1em; top: 1em; transform: none; }
+/* (RB38.1) just got up: a small spinning star that goes when the protection does */
+.st.safe { padding: .15em .3em; } .st.safe .ic { animation: safe-turn 1.4s linear infinite; } @keyframes safe-turn { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .st.safe .ic { animation: none; } }

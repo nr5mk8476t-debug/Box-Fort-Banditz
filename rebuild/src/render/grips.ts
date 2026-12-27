@@ -18,6 +18,8 @@ const OWN: Record<string, Own> = {
 /** a thing ready to be held: its turn and size, how far it reaches each way on the screen, and where the gloves go (all in the arms' own space, measured from its middle) */
 export interface Hold { grip: Grip; two: boolean; q: THREE.Quaternion; scale: number; mid: THREE.Vector3; hx: number; hy: number; /** the point a fist closes on, or the bottom of it */ hand: THREE.Vector3; /** (RB35.1) two hands: how far below its middle its underside is, over the left glove and over the right (a guitar's neck is higher than its body) */ under: [number, number]; /** which way the shaft runs, for a fist */ lean: number }
 /** the size each grip aims for: the longest it looks, across or up (the arms' space: the screen is about 1.2 high where a held thing is) */
+/** (RB38.1) real size at an arm's length, and the most a small thing in both arms is made bigger than that */
+const TRUE = [0.68, 1.3];
 const AIM: Record<Grip, number> = { palm: 0.36, tool: 0.5, long: 0.59, both: 0.74, drag: 0.86 }, D = Math.PI / 180;
 export function gripOf(kind: number): Grip {
   const k = LOOT[kind], [x, y, z] = k.size, own = OWN[k.id]?.grip; if (own) return own;
@@ -25,6 +27,8 @@ export function gripOf(kind: number): Grip {
   return z > 2.15 * Math.max(x, y) ? "long" : "palm";
 }
 const made = new Map<number, Hold>();
+/** (tests) work every hold out again */
+export const forgetHolds = () => made.clear();
 /** `at`: the model's own points. (RB35.1: how big it looks, and where its middle is, by its real outline as you see it; by its box, a guitar or a duck was drawn a third too small and too low) */
 export function holdOf(kind: number, box: THREE.Box3, points?: { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number }): Hold {
   let h = made.get(kind); if (h) return h;
@@ -45,7 +49,8 @@ export function holdOf(kind: number, box: THREE.Box3, points?: { count: number; 
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < points.count; i++) { const x = points.getX(i) - mid.x, y = points.getY(i) - mid.y, z = points.getZ(i) - mid.z, X = m[0] * x + m[4] * y + m[8] * z, Y = m[1] * x + m[5] * y + m[9] * z; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     if (x1 - x0 > 0.01 && y1 - y0 > 0.01) { hx0 = (x1 - x0) / 2; hy0 = (y1 - y0) / 2; off.set((x0 + x1) / 2, (y0 + y1) / 2, 0); }
   }
-  const tall = grip === "both" ? 0.4 : grip === "drag" ? 0.4 : AIM[grip], scale = Math.min(AIM[grip] / (2 * hx0), tall / (2 * hy0)) * (own.size ?? 1);
+  // (RB38.1, Blake: "Do not use miniature first-person replicas for oversized merchandise") what takes both arms is drawn at the size it would really look an arm's length off: never smaller, and a small one only a little bigger. A tall one goes off the bottom of the screen, as it would
+  const tall = grip === "both" ? 0.4 : grip === "drag" ? 0.4 : AIM[grip], fit = Math.min(AIM[grip] / (2 * hx0), tall / (2 * hy0)) * (own.size ?? 1), scale = grip === "both" || grip === "drag" ? Math.max(TRUE[0], Math.min(TRUE[1], fit)) : fit;
   const at = own.at ?? (grip === "long" ? [0, 0, own.flip ? 0.31 : -0.31] : [0, 0, 0]), hand = new THREE.Vector3(at[0] * size.x, at[1] * size.y, at[2] * size.z).multiplyScalar(scale).applyQuaternion(q).addScaledVector(off, -scale); mid.add(off.clone().applyQuaternion(q.clone().invert()));
   if (grip !== "tool" && grip !== "long") hand.set(0, -hy0 * scale, 0);
   const under: [number, number] = [-hy0 * scale, -hy0 * scale];

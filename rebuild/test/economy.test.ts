@@ -18,7 +18,7 @@ test("every price is inside its rarity's range, and scrapping never beats sellin
 test("what fits a pocket: nearly everything everyday, some epics, a few legendaries; and every new thing has a model", () => {
   const share = (r: number) => { const l = LIST.filter((g) => g.rarity === r); return l.filter((g) => autoPocket(kindOf(g.id))).length / l.length; };
   console.log("  pocketable: " + [0, 1, 2, 3, 4].map((r) => (share(r) * 100).toFixed(0) + "%").join(" / "));
-  assert.ok(share(0) >= 0.95 && share(1) >= 0.75 && share(1) <= 0.92 && share(2) >= 0.5 && share(2) <= 0.7 && share(3) >= 0.15 && share(3) <= 0.3);
+  assert.ok(share(0) >= 0.92 && share(1) >= 0.75 && share(1) <= 0.92 && share(2) >= 0.5 && share(2) <= 0.7 && share(3) >= 0.15 && share(3) <= 0.3);
   for (const g of LIST) if (g.size) assert.ok(procLoot(g.id), `${g.id} has no model`);
 });
 test("a trolley: one big thing and two small ones, whatever they are", () => {

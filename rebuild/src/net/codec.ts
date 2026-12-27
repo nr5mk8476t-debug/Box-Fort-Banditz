@@ -3,6 +3,7 @@
 // machine and the host's answer are the SAME numbers and an undisturbed player is never corrected.
 import { MOVE_NUM_KEYS, MOVE_BOOL_KEYS, makeMoveState, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { neverDoubles, type Sim, type SimPlayer } from "../sim/sim.js";
+import { PUNCH } from "../sim/tune.js";
 
 export const MSG_SNAP = 1;
 export const MSG_INPUT = 2;
@@ -22,7 +23,7 @@ const dv = new DataView(buf);
 function playerFlags(p: SimPlayer): number {
   const m = p.move;
   return (p.connected ? FLAG.connected : 0) | (m.grounded ? FLAG.grounded : 0) | (m.crouching ? FLAG.crouching : 0) | (m.slideT > 0 ? FLAG.sliding : 0)
-    | (m.knockT > 0 ? FLAG.knocked : 0) | (m.dodgeT > 0 ? FLAG.dodging : 0) | (m.mantleT > 0 ? FLAG.mantling : 0) | (p.claiming ? FLAG.claiming : 0);
+    | (m.knockT > PUNCH.rise ? FLAG.knocked : 0) | (m.dodgeT > 0 ? FLAG.dodging : 0) | (m.mantleT > 0 ? FLAG.mantling : 0) | (p.claiming ? FLAG.claiming : 0);
 }
 
 /** The world as one player needs it: their own full movement state, everyone's pose, and the items that changed lately (`full`: all of them). */

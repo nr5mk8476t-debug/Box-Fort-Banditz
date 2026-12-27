@@ -49,10 +49,16 @@ const goods = new Map(LIST.map((g) => [g.id, g])), known = new Set((data as Raw[
 const NOT_LOOT = new Set(["dirty_tricks", "police_evidence"]);
 /** small enough for a cartoon pocket: anything a bandit could carry in one hand, up to about two thirds of a metre */
 const small = (d: Raw, rarity: number) => d.carry === "pocket" || (d.carry === "hands" && Math.max(...d.size) <= (rarity >= 2 ? 0.5 : 0.7));
+/** (RB38.1) HOW A THING IS HANDLED GOES BY ITS SIZE, not by what it's worth: a 1.5 m fence post was going in a pocket, and a 36 cm gold award took both arms.
+ *  Pocket: up to about 60 cm one way and 45 litres. One hand: too big for that, or a small thing that was down as two-handed. Floppy things fold. */
+const FOLDS = new Set(["rubber_chicken", "fur_coat"]), WEIGHTY = new Set(["chain_hoist", "power_station", "cement_bag"]);
+const byHand = (id: string, c: CarryTier, s: number[]): CarryTier => { const long = Math.max(...s), bulk = s[0] * s[1] * s[2];
+  return c === "pocket" && !FOLDS.has(id) && (long > 0.62 || (bulk > 0.045 && Math.min(...s) > 0.12)) ? "hands" : c === "heave" && long <= 0.43 && !WEIGHTY.has(id) ? "hands" : c; };
 function kind(d: Raw): LootKind {
   const g = goods.get(d.id), free = NOT_LOOT.has(d.shop), old = free ? 0 : Math.min(495, Math.round((BASE[d.carry] * (POSH[d.shopTier] ?? 1) + 30 * (d.salvage.luxury ?? 0)) / 5) * 5);
   const hot = d.shop === "hot", rarity = (g?.rarity ?? (KEPT[d.id] || hot ? 4 : rarityFor(old))) as Rarity, cash = hot ? HOT.worth : d.id === "rubber_duck" ? 150 : g?.cash ?? KEPT[d.id] ?? (free ? 0 : Math.max(WORTH[rarity][0], Math.min(WORTH[rarity][1], old)));
   const k = { id: d.id, name: g?.name ?? d.name, carry: g?.carry ?? (free || d.shop === "street" || hot ? d.carry : small(d, rarity) ? "pocket" : d.carry === "hands" ? "heave" : d.carry), base: cash, cash, salvage: g?.parts ?? d.salvage, shop: d.shop, centre: d.centre, size: [d.size[0], d.size[1], d.size[2]] as [number, number, number], rarity };
+  if (!free && !hot) k.carry = byHand(d.id, k.carry, k.size);
   // (the price is asked for, not copied: a market event changes it everywhere at once)
   Object.defineProperty(k, "cash", { enumerable: true, get(this: LootKind) { return market.shop || market.material ? priceOf({ cash: this.base, shop: this.shop, salvage: this.salvage }) : this.base; } });
   return k;

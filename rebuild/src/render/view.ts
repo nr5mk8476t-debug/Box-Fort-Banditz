@@ -55,6 +55,7 @@ const LOOT_MODELS = import.meta.glob("../../../assets/viewer/public/models/loot/
 
 /** the outline's width (m): the workshop's look B has it on people and loot only */
 const INK = 0.02, CAR_ROOM = 28;
+const STAR_RGB = [new THREE.Color(0xffe02e), new THREE.Color(0xffffff)];
 const MAX_BLOBS = 256, MAX_STARS = 64;
 /** how many of one kind of loot a mesh starts with room for; it GROWS when a view needs more (RB22.4b: there was a
  *  fixed 12, and the thirteenth and later were silently not drawn, though they could still be taken) */
@@ -84,7 +85,7 @@ export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
 const CRATES = 64;
-export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean }
+export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean; /** (RB38.1) rocking from side to side as it is hauled along (radians) */ tilt?: number }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
   /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
@@ -960,7 +961,7 @@ export class View {
     if (this.hands.mesh.visible && eye && meP) {
       this.hands.mesh.material = this.look.material(PLAYER_COLORS[meP.slot % 4]);
       this.hands.update(dt, {
-        speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, fist: eye.fist, sliding: !!eye.sliding,
+        haul: this.hauling(items, eye, meP.held), speed: eye.speed, phase: this.bob, sprint: !!eye.sprint, carrying: meP.held > 0, charge: eye.charge ?? -1, fist: eye.fist, sliding: !!eye.sliding,
         dip: eye.cam && !eye.still ? eye.cam.hands : 0, k: this.fovK() * 1.6, reduced: !!eye.still, aspect: this.camera.aspect,
         air: eye.air, vy: eye.vy, steer: eye.steer, winded: eye.winded, down: eye.knocked, push: eye.push, near: eye.near, ...this.turning(eye, dt), board: up ? this.heldUp.hold : null, ...this.holding(items, eye, now),
       });
@@ -1022,7 +1023,7 @@ export class View {
         { const r = this.released, sc = this.hands.mesh.scale.x / this.hands.mesh.scale.z; r.id = it.id; r.kind = it.kind; r.at = this.ran; r.m.copy(this.hands.thing); r.p.set(0, 0, 0).applyMatrix4(r.m); r.p.set(r.p.x * sc, r.p.y * sc, r.p.z - BACK).applyMatrix4(this.camera.matrixWorld); r.s = r.m.getMaxScaleOnAxis() * sc; r.q.setFromRotationMatrix(this.m5.extractRotation(this.m4)); }
         continue;
       } else if (y < 0.4) blob(x, 0, z, Math.max(k.size[0], k.size[2]) * 0.95);
-      this.q.setFromAxisAngle(this.up, ryaw(yaw));
+      this.q.setFromAxisAngle(this.up, ryaw(yaw)); if (it.tilt) this.q.multiply(this.q2.setFromAxisAngle(this.v3.set(0, 0, 1), it.tilt));
       this.v3.set(x, y, rz(z)); let grow = 1;
       { const r = this.released, t = (this.ran - r.at) / 170; // (just let go of: from the hand to its own flight, and down to its own size, in a sixth of a second)
         if (t < 1 && t >= 0 && r.kind === it.kind && (it.id === r.id || it.id === -1)) { const w = t * t * (3 - 2 * t); this.v3.lerpVectors(r.p, this.v3, w); this.q2.copy(this.q); this.q.copy(r.q).slerp(this.q2, w); grow = r.s + (1 - r.s) * w; } }
@@ -1069,6 +1070,10 @@ export class View {
       this.stars.setColorAt(ns, p.c);
       this.stars.setMatrixAt(ns++, this.m4.compose(this.v3.set(p.x, p.y, rz(p.z)), this.q, this.s3.set(sc, sc * 1.5, sc)));
     }
+    // (RB38.1) and round the head of anyone who has just been floored, going out one by one as they come round
+    for (const c of this.chars.values()) { const dz = c.far || !c.mesh.visible ? 0 : c.dizzy; if (dz <= 0) continue; c.head.updateWorldMatrix(true, false); const hx = this.v3.setFromMatrixPosition(c.head.matrixWorld).x, hy = this.v3.y, hz = this.v3.z;
+      for (let i = 0; i < 4 && ns < MAX_STARS; i++) { const sc = 0.055 * Math.max(0, Math.min(1, dz * 4 - i)); if (sc <= 0) continue; const a = this.ran * 0.0052 + (i * Math.PI) / 2; this.q.setFromAxisAngle(this.up, a * 2);
+        this.stars.setColorAt(ns, STAR_RGB[i % 2]); this.stars.setMatrixAt(ns++, this.m4.compose(this.v3.set(hx + Math.cos(a) * 0.42, hy + 0.34 + Math.sin(a * 2 + i) * 0.05, hz + Math.sin(a) * 0.42), this.q, this.s3.set(sc, sc * 1.5, sc))); } }
     this.stars.count = ns; this.stars.visible = ns > 0;
     if (ns) { this.stars.instanceMatrix.needsUpdate = true; if (this.stars.instanceColor) this.stars.instanceColor.needsUpdate = true; }
     this.blobs.count = nBlob;
@@ -1093,9 +1098,9 @@ export class View {
   }
   /** (RB35.1) your punch met something */
   landed(heavy = false) { this.hands.cue("land", heavy); }
-  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk" | "cheer", heavy = false) {
-    this.chars.get(slot)?.cue(what, heavy);
-    if (slot === this.meSlot && what !== "hit" && what !== "cheer") this.hands.cue(what, heavy);
+  cue(slot: number, what: "punch" | "throw" | "hit" | "bonk" | "cheer" | "fall", heavy = false, which = 0) {
+    this.chars.get(slot)?.cue(what, heavy, which);
+    if (slot === this.meSlot && what !== "hit" && what !== "cheer" && what !== "fall") this.hands.cue(what, heavy);
   }
   /** which of your fists is punching (-1 left, 1 right) */
   get fistSide() { return this.hands.side; }
@@ -1120,6 +1125,8 @@ export class View {
   /** the thing last in your hands, and where it was seen, for the moment it leaves them */
   private readonly released = { world: new THREE.Matrix4(), id: 0, kind: -1, at: -1e9, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, m: new THREE.Matrix4() };
   /** what you are holding, for the arms: how it is held, and how a heavy thing lags behind as you turn and swings back */
+  /** (RB38.1) which side of you the thing you're hauling is on (-1 left to 1 right; small = it is behind you, and your arms trail back to it) */
+  private hauling(items: DrawItem[], eye: Eye, held: number) { const it = held ? items.find((i) => i.id === held && !i.inMyHands) : undefined; if (!it || LOOT[it.kind].carry !== "drag") return 0; const s = Math.sin(Math.atan2(it.x - eye.x, it.z - eye.z) - eye.yaw); return Math.sign(s || 1) * Math.max(0.55, Math.min(1, Math.abs(s) * 1.6)); }
   private holding(items: DrawItem[], eye: Eye, now: number) {
     const it = items.find((i) => i.inMyHands && !i.hidden); if (!it) return { hold: null };
     let l = this.loot[it.kind]; const src = this.lootSrc[it.kind], k = LOOT[it.kind]; if (!l && src) { l = this.loot[it.kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + k.id), n: 0 }; this.scene.add(l.mesh); }

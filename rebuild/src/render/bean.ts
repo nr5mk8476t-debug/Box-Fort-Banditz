@@ -279,10 +279,12 @@ const makers = new Map<string, () => THREE.BufferGeometry>();
 /** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
 export function remakeBeans() { for (const [key, old] of [...cache]) { const fresh = makers.get(key)!(); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); cache.set(key, old); } }
 
-export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood }
+export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood; /** (RB38.1) hauling something: which way it is from the way they face (radians) */ toward?: number }
 /** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */
 const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7], pleased: [0.026, 0.12, 1.12, 1.35, 0], shifty: [-0.012, -0.28, 0.5, 0.35, 0] };
 
+/** (RB38.1) how many ways there are to be knocked down; how long getting up looks unsteady; how long the stars hang about after it */
+export const FALLS = 5; const RISE = 1.15, DIZZY = 1.8;
 export class Bean {
   readonly mesh: THREE.SkinnedMesh;
   /** (RB22.1) is it wearing its far-away (low-detail) mesh? */
@@ -297,11 +299,17 @@ export class Bean {
   private punchT = 9; private throwT = 9; private hitT = 9; private bonkT = 9; private slideT = 9; private upT = 9;
   /** (RB37) a bit of character: nobody's head sits quite straight; and somebody standing about looks over a shoulder, scratches, or puts their hands on their hips, once in a while and each in their own time */
   private cheerT = 9; private readonly crook = (Math.random() - 0.5) * 0.17; private still = 0; private fidget = -1; private fidgetT = 9; private nextFidget = 3 + Math.random() * 6;
+  /** (RB38.1) KNOCKED FLYING: which way this one goes (FALLS), how long since it went, and how long since they started getting up */
+  private fall = 0; private fell = 0; private fallNext = -1; private downFor = 9; private riseT = 9; private wasDown = false;
+  /** how dizzy they still look (1 on the floor, fading to 0 as they come round): the stars go round their head for as long as that */
+  get dizzy(): number { return this.wasDown ? Math.min(1, this.downFor * 3) : Math.max(0, 1 - this.riseT / DIZZY); }
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
 
   /** Start a one-off move: a punch (fists alternate), a throw, taking a hit, a bonk off a wall. */
-  cue(what: "punch" | "throw" | "hit" | "bonk" | "cheer", heavy = false) {
+  cue(what: "punch" | "throw" | "hit" | "bonk" | "cheer" | "fall", heavy = false, which = 0) {
+    if (what === "fall") { if (this.wasDown && this.downFor < 0.25) this.fall = which % FALLS; else this.fallNext = which % FALLS; return; }
+    if (what === "punch" || what === "throw") this.riseT = 9; // (back in the fight: no more stars)
     if (what === "cheer") { this.cheerT = 0; return; }
     if (what === "punch") { this.heavy = heavy; this.punchT = 0; this.fist = -this.fist; }
     else if (what === "throw") this.throwT = 0;
@@ -323,6 +331,34 @@ export class Bean {
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2);
   }
 
+  /** (RB38.1) KNOCKED FLYING: five ways to go down, one way to get up (worse for wear). Everything here is a sum of "how long ago", so it costs nothing and looks the same on every screen that was told the same number */
+  private tumble(s: Pose) {
+    const b = this.bones, d = this.down, p = this.downFor, t = this.t, go = Math.min(1, p / 0.62), e = 1 - (1 - go) ** 3, hop = Math.sin(go * Math.PI), smack = p > 0.5 && p < 0.86 ? Math.sin(((p - 0.5) / 0.36) * Math.PI) : 0;
+    if (d > 0.01) {
+      // where the middle of them is, and which way up: `a` back (-) or forwards (+), `h` how high, `z` how far they've been knocked
+      let a = -Math.PI / 2 * d, h = 0.75 - 0.48 * d, z = -0.25 * d; const legs = [B.legL, B.legR], arms = [B.armL, B.armR];
+      if (s.knocked && go < 1) h += hop * (this.fall === 1 ? 0.75 : 0.3);
+      if (this.fall === 1) { if (s.knocked) a = -(Math.PI / 2 + Math.PI * 2) * e; z = -0.25 * d - 0.35 * hop; if (go < 1) for (let i = 0; i < 2; i++) { b[legs[i]].rotation.x = -1.5 * hop; b[arms[i]].rotation.z = (i ? -1 : 1) * 0.4; } } // heels over head, twice as far as anybody needed to go
+      else if (this.fall === 2) { a = Math.PI / 2 * d; z = 0.3 * d; b[B.head].rotation.y = 0.9 * d; for (let i = 0; i < 2; i++) b[arms[i]].rotation.z = (i ? -1 : 1) * (2.1 + 0.05 * Math.sin(t * 5)) * d; } // flat on their face
+      else if (this.fall === 3) { // legs out from under them and down on their backside, where they sit and watch the birdies
+        a = (-0.22 + 0.06 * Math.sin(t * 2.2)) * d; h = 0.75 - 0.36 * d + (s.knocked ? hop * 0.45 : 0); z = -0.12 * d;
+        for (let i = 0; i < 2; i++) { b[legs[i]].rotation.x = -(1.42 + 0.7 * hop * (s.knocked ? 1 : 0)) * d; b[legs[i]].rotation.z = (i ? -1 : 1) * 0.32 * d; b[arms[i]].rotation.z = (i ? -1 : 1) * 0.55 * d; b[arms[i]].rotation.x = 0.35 * d; }
+        b[B.head].rotation.x = 0.16 * Math.sin(t * 2.6) * d; b[B.head].rotation.z = 0.3 * Math.sin(t * 2.6 + 1.6) * d;
+      } else if (this.fall === 4) { b[B.root].rotation.y = s.knocked ? (1 - e) * -Math.PI * 4 : 0; if (s.knocked) { const late = Math.max(0, Math.min(1, (p - 0.32) / 0.3)); a = -Math.PI / 2 * late * late; h = 0.75 - 0.48 * late * late; z = -0.25 * late; for (let i = 0; i < 2; i++) b[arms[i]].rotation.z = (i ? -1 : 1) * 1.55 * d; } } // spun like a top, and then over
+      else if (go < 1) for (let i = 0; i < 2; i++) b[legs[i]].rotation.x = -1.35 * hop; // feet first, and the rest of them after
+      b[B.root].rotation.x = a; b[B.root].position.y = h - 0.75 * Math.cos(a); b[B.root].position.z = z - 0.75 * Math.sin(a);
+      b[B.root].scale.set(1, 1, 1); if (smack) { if (this.fall === 3) b[B.root].scale.set(1 + 0.2 * smack, 1 - 0.22 * smack, 1 + 0.2 * smack); else b[B.root].scale.set(1 + 0.16 * smack, 1 + 0.1 * smack, 1 - 0.26 * smack); }
+      b[B.head].scale.set(1 + 0.16 * smack, 1 - 0.42 * smack, 1 + 0.16 * smack); // the box folds in on itself, and pops back
+      if (this.fall !== 2) b[B.head].rotation.y = 0.75 * Math.min(1, p * 2) * d; // and it's on sideways
+    }
+    // up again: knees like jelly, and both hands to put that head on straight
+    if (this.riseT < RISE) { const u = this.riseT / RISE, fade = 1 - u, fix = Math.max(0, Math.min(1, (u - 0.3) / 0.12)) * Math.max(0, Math.min(1, (0.85 - u) / 0.12)), on = u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.05), sg = this.fall === 2 ? 0.9 : 0.75;
+      for (const [leg, k] of [[B.legL, 1], [B.legR, -1]] as const) { b[leg].rotation.z += k * 0.34 * Math.sin(this.riseT * 19) * fade; b[leg].scale.y *= 1 - 0.14 * fade * Math.abs(Math.sin(this.riseT * 13 + k)); }
+      b[B.body].rotation.z += 0.16 * Math.sin(this.riseT * 8.5) * fade; b[B.body].position.y -= 0.05 * fade * Math.abs(Math.sin(this.riseT * 13));
+      b[B.head].rotation.y = sg * on - (on < 1 ? 0.22 * Math.sin(Math.min(1, (u - 0.62) / 0.2) * Math.PI) : 0);
+      if (!s.carrying && this.punchT > 0.5 && this.throwT > 0.5) for (const [arm, k] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x += (-2.35 - b[arm].rotation.x) * fix; b[arm].rotation.z += (-k * 0.35 - b[arm].rotation.z) * fix; } }
+  }
+
   /** Pose the bones for this frame: a waddle, a bounce, squash and stretch. */
   update(dt: number, s: Pose) {
     const b = this.bones, ease = (cur: number, to: number, rate: number) => cur + (to - cur) * Math.min(1, dt * rate);
@@ -338,6 +374,10 @@ export class Bean {
     if (s.sliding && !this.wasSliding) this.slideT = 0;
     if (!s.sliding && this.wasSliding) this.upT = 0;
     this.wasSliding = s.sliding;
+    this.downFor += dt; this.riseT += dt;
+    if (s.knocked && !this.wasDown) { this.downFor = 0; this.fall = this.fallNext >= 0 ? this.fallNext : (this.fall + 1 + (this.fell++ % 3)) % FALLS; this.fallNext = -1; }
+    if (!s.knocked && this.wasDown) this.riseT = 0;
+    this.wasDown = !!s.knocked;
     const ph = this.phase, sw = Math.sin(ph) * (0.85 + 0.45 * run) * move, k = 1 - this.down, t = this.t;
     for (let i = 0; i < b.length; i++) { b[i].rotation.set(0, 0, 0); b[i].scale.set(1, 1, 1); }
     { // the face: eased towards its mood; a blink now and then
@@ -365,6 +405,7 @@ export class Bean {
       b[leg].rotation.z = sgn * (this.down * (0.35 + 0.15 * Math.sin(t * 17 + sgn)) + this.belly * 0.2);
       b[leg].scale.y = 1 - this.squat * 0.4;
     }
+    if (s.toward !== undefined && k > 0.5) { const tw = Math.abs(s.toward) > 1.7 ? Math.sign(s.toward) * 0.9 : s.toward; b[B.body].rotation.y += tw * 0.8 * this.carry; b[B.body].rotation.x += (Math.abs(s.toward) > 1.7 ? 0.35 : 0.12) * this.carry; b[B.head].rotation.y -= tw * 0.6 * this.carry; } // (RB38.1) hauling: turned to the thing, looking where they're going
     const free = 1 - Math.max(this.carry, this.down, this.belly);
     for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) {
       b[arm].rotation.order = "XYZ";
@@ -388,6 +429,7 @@ export class Bean {
     b[B.root].position.y = this.down * 0.27 + this.belly * 0.2;
     b[B.root].position.z = this.down * 0.5 - this.belly * 0.4;
     b[B.root].scale.set(1 + land, 1 - land, 1 + land);
+    if (this.down > 0.01 || this.riseT < RISE) this.tumble(s);
 
     // ---- THE BELLY SLIDE: a launch (up and over, arms out like a diver), a SPLAT, then a wobble along the floor
     if (this.belly > 0.01) {

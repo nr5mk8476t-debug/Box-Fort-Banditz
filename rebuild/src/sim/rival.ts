@@ -270,7 +270,7 @@ export class Rival {
   private stockOf(sim: Sim, p: SimPlayer, shop: number): SimItem[] {
     if (shop === PLACED.length) return sim.items.filter((i) => i.slot?.drop && i.state === ItemState.World && i.rest && Math.hypot(i.x - i.homeX, i.z - i.homeZ) < 0.1 && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i)); // (RB37: FELL OFF A LORRY, a shop with no walls)
     const s = PLACED[shop], a = toWorld(s, 0, 0), b = toWorld(s, s.plan.W, s.plan.D), x0 = Math.min(a[0], b[0]) - 0.5, x1 = Math.max(a[0], b[0]) + 0.5, z0 = Math.min(a[1], b[1]) - 0.5, z1 = Math.max(a[1], b[1]) + 0.5;
-    return sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.cart && !i.loan && i.x > x0 && i.x < x1 && i.z > z0 && i.z < z1 && i.y < 2 && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "hot" && (LOOT[i.kind].carry === "pocket" || LOOT[i.kind].carry === "heave") && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i));
+    return sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.cart && !i.loan && i.x > x0 && i.x < x1 && i.z > z0 && i.z < z1 && i.y < 2 && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "hot" && LOOT[i.kind].carry !== "drag" && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i));
   }
   private pickShop(sim: Sim, p: SimPlayer, left: number): number {
     let best = -1, bs = 0; const lv = sim.fortLv[this.slot], S = SKILL[this.skill];

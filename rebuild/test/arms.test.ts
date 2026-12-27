@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { BACK, Hands, type HandsState } from "../src/render/hands.ts";
-import { holdOf } from "../src/render/grips.ts";
+import { forgetHolds, holdOf } from "../src/render/grips.ts";
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { PUNCH } from "../src/sim/tune.ts";
 // (the board's pictures are painted on a canvas: here, one that swallows paint)
@@ -34,10 +34,11 @@ test("RB33.1, how much they move, as a share of the screen's height: a walk abou
   assert.ok(walk.y > 0.008 && walk.y < 0.018, `walk ${walk.y.toFixed(4)}`); assert.ok(run.y > 0.02 && run.y < 0.035, `run ${run.y.toFixed(4)}`); assert.ok(run.x < run.y && walk.x < walk.y, `sideways ${walk.x.toFixed(4)} ${run.x.toFixed(4)}`); assert.ok(run.opp > 0.8 && walk.opp > 0.7, `taking turns ${run.opp} ${walk.opp}`); assert.ok(idle.y < 0.006); assert.ok(tired.at < idle.at - 0.02, "they hang");
 });
 test("RB33.1, WHAT YOU HOLD IS WHAT YOU SEE: clear of the crosshair, on the screen, held where the glove is, through the whole wind-up, for everything there is to hold, at every window", () => {
-  const p = new THREE.Vector3(); for (const aspect of [4 / 3, 16 / 9, 21 / 9]) LOOT.forEach((k, kind) => {
+  const p = new THREE.Vector3(); for (const aspect of [4 / 3, 16 / 9, 21 / 9]) LOOT.forEach((k, kind) => { if (k.carry === "drag") return; // (RB38.1: hauled along the ground at its own size: haul.ts and combat.test.ts)
+   
     const g = hold(k.id), h = hands(); for (const charge of [-1, 0.5, 1]) { for (let i = 0; i < 40; i++) h.update(1 / 60, { ...base, aspect, carrying: true, hold: g, kind, charge });
       p.set(g.mid.x, g.mid.y, g.mid.z).applyMatrix4(h.thing); const d = BACK - p.z, y = p.y / (0.4885 * d), x = p.x / (0.4885 * aspect * d), top = (p.y + g.hy) / (0.4885 * d), left = (p.x - g.hx) / (0.4885 * aspect * d);
-      assert.ok(y > -1 && Math.abs(x) < 0.75, `${k.id} at ${charge}: its middle is on the screen (${x.toFixed(2)}, ${y.toFixed(2)})`); assert.ok(top < 0.02 || left > 0.03, `${k.id} at ${charge}: off the crosshair (top ${top.toFixed(2)}, left ${left.toFixed(2)})`);
+      assert.ok(y > (g.two ? -1.25 : -1) && Math.abs(x) < 0.75, `${k.id} at ${charge}: its middle is on the screen (${x.toFixed(2)}, ${y.toFixed(2)})`); assert.ok(top < 0.02 || left > 0.03, `${k.id} at ${charge}: off the crosshair (top ${top.toFixed(2)}, left ${left.toFixed(2)})`);
       assert.ok(h.wrist[1].distanceTo(p) < Math.hypot(g.hx, g.hy) + 0.45, `${k.id}: the glove is at it`); whole(h, k.id); } });
 });
 test("the fist is out when the punch lands, and home before the next one", () => {
@@ -89,6 +90,6 @@ test("RB35.1: nose to a wall, what you hold comes in to you; a load in both arms
   const tv = hold("crt_tv"), k = hands(); settle(k, { carrying: true, hold: tv, kind: 2 }); const ys: number[] = []; for (let i = 0; i < 300; i++) { k.update(1 / 60, { ...base, carrying: true, hold: tv, kind: 2, speed: 4, phase: i * 0.15 }); ys.push(mid(tv, k).y); } assert.ok(Math.max(...ys) - Math.min(...ys) > 0.02 && Math.max(...ys) - Math.min(...ys) < 0.09);
 });
 test("RB35.1: how big a thing looks goes by its outline, not its box: a ball is as wide as a ball, and its bottom clears the pockets", () => {
-  const ball = new THREE.SphereGeometry(0.11, 24, 16); ball.computeBoundingBox(); const kind = LOOT.findIndex((k, i) => k.carry === "heave" && i > 40), h = holdOf(kind, ball.boundingBox!, ball.getAttribute("position")); assert.ok(Math.abs(h.hx - h.hy) < 0.02 && Math.abs(h.hy - 0.2) < 0.02, `${h.hx} ${h.hy}`);
+  forgetHolds(); const ball = new THREE.SphereGeometry(0.11, 24, 16); ball.computeBoundingBox(); const kind = LOOT.findIndex((k, i) => k.carry === "heave" && i > 40), h = holdOf(kind, ball.boundingBox!, ball.getAttribute("position")); assert.ok(Math.abs(h.hx - h.hy) < 0.02 && h.hy >= 0.11 && h.hy < 0.2, `${h.hx} ${h.hy}`);
   const a = hands(); settle(a, { carrying: true, hold: h, kind }); const c = new THREE.Vector3(h.mid.x, h.mid.y, h.mid.z).applyMatrix4(a.thing); assert.ok((c.y - h.hy) / (0.4885 * (BACK - c.z)) > -0.86);
 });

@@ -16,6 +16,7 @@ import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift }
 import { GATES, LOCKPICK, atGate, gateLock, lockedTo, overLine, putOut, type Pass } from "./gates.js";
 import { FIND, FINDS, findFace, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
+import { hauled, haulReach, haulStep, onWheels, type Haul } from "./haul.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
@@ -138,6 +139,8 @@ export interface SimPlayer {
   /** the shopping trolley whose handle they have (its id; 0 = none) */
   pushing: number;
   /** (RB23.0) the tick their loot started going into the fort (0 = it isn't), and what they have banked this round ($) */
+  /** (RB38.1) still can't be floored for this long, though they gave their protection up (PUNCH.steady) */ steadyT: number;
+  /** (RB38.1) where the thing they are hauling is, round them (sim/haul.ts) */ haul?: Haul;
   /** (RB38.1) the fist on its way is for this bin and nobody's nose (its number and one; 0 = an ordinary punch) */ searching?: number;
   bankAt: number; took: number; /** (RB33.1) how many loose things are banking on their plot */ lying: number;
   /** (RB32) what they are lifting from a rival's fort right now */ lift?: Lift | null;
@@ -174,7 +177,7 @@ export type SimEvent =
   | { t: "slip"; p: number }
   /** a fist is on its way (everyone sees the wind-up), then what it did: who it hit (-1 = nobody), or what it booted */
   | { t: "swing"; by: number; heavy?: boolean }
-  | { t: "punch"; by: number; hit: number; ko: boolean; heavy?: boolean; strikes?: number; spilled?: number; blocked: boolean; item: number }
+  | { t: "punch"; by: number; hit: number; ko: boolean; heavy?: boolean; strikes?: number; spilled?: number; /** (RB38.1) which way they went down (the look of it only: bean.ts FALLS) */ fall?: number; blocked: boolean; item: number }
   | { t: "throw"; by: number; item: number; kind: number; speed: number }
   /** a thrown thing hit a player; a thing hit the ground or a wall hard enough to hear */
   | { t: "hit"; ko?: boolean; item: number; kind: number; p: number; by: number; speed: number }
@@ -778,7 +781,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, took: 0, lying: 0, fortParts: 0, mark: 0, tally: newTally(), ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, picks: 0, pass: null, pickAt: 0, trespass: 0, banking: [], seenT: 0, gear: 0, owned: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, steadyT: 0, took: 0, lying: 0, fortParts: 0, mark: 0, tally: newTally(), ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, picks: 0, pass: null, pickAt: 0, trespass: 0, banking: [], seenT: 0, gear: 0, owned: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -932,7 +935,7 @@ export class Sim {
   private use(p: SimPlayer, yaw: number) {
     const it = this.item(p.held), what = this.trickOf(it), m = p.move;
     if (!it || (what !== "chicken" && what !== "horn") || m.knockT > 0 || p.jailT > 0) return;
-    let hit = false;
+    let hit = false; this.bare(p); // (a weapon is a weapon: no hiding behind your own protection while you use one)
     if (what === "chicken") {
       // one wallop: whoever is nearest in front (a player, a cop, staff on a chase, a pedestrian) goes down
       p.punchYaw = Number.isFinite(yaw) ? yaw : m.yaw;
@@ -1391,6 +1394,8 @@ export class Sim {
     const w = this.players.get(win.slot)!;
     it.owner = w.slot; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.rest = false; it.moved = this.tick;
     it.laidBy = w.slot; it.armAt = 0;
+    // (RB38.1) snatching something with somebody else right there is part of the fight: it ends your protection
+    if (w.move.immuneT > 0) for (const o of this.players.values()) if (o !== w && o.connected && (o.move.x - it.x) ** 2 + (o.move.z - it.z) ** 2 < 25) { this.bare(w); break; }
     if (!it.taken && (!it.loan || it.find) && LOOT[it.kind].cash > 0) { it.taken = true; it.night = this.matchOn && this.phase === "night" && !neverDoubles(it); } // (RB38: a LEGENDARY out of a bin is never doubled: at two thousand dollars one punch would win the match)
     if (LOOT[it.kind].rarity >= 3 && it.slot && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) this.events.push({ t: "prize", by: w.slot, kind: it.kind, shop: it.slot.shop }); // (an epic or better, off its shelf: news)
     this.unload(it);
@@ -1428,7 +1433,7 @@ export class Sim {
 
   /** What's in your hands slows you (the client predicts with the same numbers: they ride in the move state). */
   private carry(p: SimPlayer) {
-    const tier = p.held ? LOOT[this.item(p.held)!.kind].carry : null, l = loadOn(tier, p.gear, p.pockets.length);
+    const tier = p.held ? LOOT[this.item(p.held)!.kind].carry : null, l = loadOn(tier, p.gear, p.pockets.length, !!p.held && onWheels(this.item(p.held)!.kind)); if (tier !== "drag") p.haul = undefined;
     p.move.carryMul = l.speed; p.move.carryHeavy = l.heavy;
     p.move.handsFull = !!tier;
   }
@@ -1442,6 +1447,8 @@ export class Sim {
   }
   /** Put down, or spilled: out in front of you (`spread` fans several things out), with a little hop if `pop`. */
   private release(p: SimPlayer, it: SimItem, spread = 0, pop = 0) {
+    // (RB38.1: what was being hauled stays where it was, facing the way it did: it was on the ground already)
+    const h = hauled(it.kind) ? p.haul : undefined; if (h) { const yaw = it.yaw; this.loose(p, it, p.move.y + itemRadius(it.kind) + 0.02, Math.sin(h.a), 0, Math.cos(h.a), h.r, p.move.vx * 0.3, pop * 0.4, p.move.vz * 0.3); it.yaw = yaw; p.haul = undefined; this.events.push({ t: "drop", item: it.id, by: p.slot }); return; }
     const m = p.move, a = m.yaw + spread, sx = Math.sin(a), sz = Math.cos(a);
     this.loose(p, it, m.y + 0.75, sx, 0, sz, 0.9, m.vx * 0.5 + sx * pop * 0.6, pop, m.vz * 0.5 + sz * pop * 0.6);
     this.events.push({ t: "drop", item: it.id, by: p.slot });
@@ -1487,12 +1494,14 @@ export class Sim {
   /** Knock a player over. Nothing can knock them down again until they've been back up for a while. */
   private knock(p: SimPlayer, time: number, scatter = false) {
     const m = p.move;
-    if (m.knockT > 0 || m.immuneT > 0) return false;
+    if (m.knockT > 0 || m.immuneT > 0 || p.steadyT > 0) return false; // (RB38.1: `steadyT`: hit out the moment you're up and you can be hit back, but it still takes them a second to have you over again)
     this.unclaim(p);
     if (scatter) {
       // One launch per existing item. World physics handles walls and landing.
-      const ids = p.held ? [p.held, ...p.pockets] : p.pockets;
-      p.held = 0; p.pockets = []; p.bankAt = 0;
+      // (RB38.1: what was in your hands, and a couple of things from your pockets, the freshly stolen ones first; not every last thing you had)
+      const out = [...p.pockets].reverse().sort((a, b) => Number(this.freshlyStolen(this.item(b)!)) - Number(this.freshlyStolen(this.item(a)!))).slice(0, PUNCH.spill);
+      const ids = p.held ? [p.held, ...out] : out;
+      p.held = 0; p.pockets = p.pockets.filter((id) => !out.includes(id)); p.bankAt = 0;
       ids.forEach((id, i) => {
         const it = this.item(id)!;
         const angle = m.yaw + 0.43 + i * 2 * Math.PI / ids.length;
@@ -1509,10 +1518,12 @@ export class Sim {
     return true;
   }
 
+  /** (RB38.1) you've gone for somebody, or for their loot: whatever was left of your own protection is over */
+  private bare(p: SimPlayer) { if (p.move.immuneT > 0 && p.move.knockT <= 0) { p.steadyT = Math.max(0, PUNCH.steady - (PUNCH.immune - p.move.immuneT)); p.move.immuneT = 0; p.invRev++; } }
   private combatHit(p: SimPlayer): boolean {
     p.hits = p.hitT > 0 ? p.hits + 1 : 1;
     p.hitT = PUNCH.window;
-    if (p.hits >= PUNCH.count) return this.knock(p, PUNCH.down, true);
+    if (p.hits >= PUNCH.count) { if (this.knock(p, PUNCH.down, true)) return true; p.hits = PUNCH.count - 1; }
     p.invRev++;
     return false;
   }
@@ -1577,11 +1588,11 @@ export class Sim {
     // (RB22.5, Blake: "every NPC punchable") any member of staff can be punched, at their post or after you (nearer than any player in front of you)
     { let hit: StaffState | null = null, s2 = score;
       for (const st of this.staff.list) { if (!this.staff.hittable(st) || Math.abs(st.x - m.x) > 3 || Math.abs(st.z - m.z) > 3) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
-      if (hit) { this.hitStaff(p, hit); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
+      if (hit) { this.bare(p); this.hitStaff(p, hit); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a cop in the way of your fist sits down (and you're wanted for it)
     { let hit: Cop | null = null, s2 = score;
       for (const c of this.cops.list) { if (c.mode === CopMode.Down || c.mode === CopMode.Ride || Math.abs(c.x - m.x) > 3 || Math.abs(c.z - m.z) > 3) continue; const sc = this.inFist(p, c.x, m.y, c.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = c; } }
-      if (hit) { this.cops.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
+      if (hit) { this.bare(p); this.cops.floor(this, hit, p.slot); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a shopping trolley in the way goes over, and what's in it goes everywhere
     if (!best) {
       let hit: Trolley | null = null, s4 = Infinity;
@@ -1592,7 +1603,7 @@ export class Sim {
     if (!best && MAP === "city") {
       let hit = -1, s3 = Infinity;
       for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 3 || Math.abs(w.z - m.z) > 3) continue; const sc = this.inFist(p, w.x, m.y, w.z); if (sc >= 0 && sc < s3) { s3 = sc; hit = i; } }
-      if (hit >= 0) { this.floor(hit, p.slot, "punch"); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
+      if (hit >= 0) { this.bare(p); this.floor(hit, p.slot, "punch"); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
     }
     if (!best && this.search(p)) { this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; }
     if (!best) {
@@ -1618,14 +1629,14 @@ export class Sim {
     const force = p.heavySwing ? PUNCH.haymakerShove : PUNCH.shove;
     v.vx += (dx / l) * force; v.vz += (dz / l) * force;
     v.stumbleT = Math.max(v.stumbleT, PUNCH.flinch);
-    const loot = best.pockets.length + Number(!!best.held);
+    const loot = Math.min(PUNCH.spill, best.pockets.length) + Number(!!best.held); this.bare(p);
     const ko = this.combatHit(best);
     if (ko) {
       p.punchCd = PUNCH.afterKo;
       this.fright(v.x, v.z);
       if (loot && this.cops.anySees(this, p) >= 0) this.report(p, 1, "rob", "cop");
     }
-    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, heavy: p.heavySwing, strikes: ko ? PUNCH.count : best.hits, spilled: ko ? loot : 0, blocked: false, item: 0 });
+    this.events.push({ t: "punch", by: p.slot, hit: best.slot, ko, heavy: p.heavySwing, strikes: ko ? PUNCH.count : best.hits, spilled: ko ? loot : 0, fall: ko ? this.tick % 5 : undefined, blocked: false, item: 0 });
   }
 
   /** Throw what's in your hands (or, hands empty and `pocket` set, the last thing you pocketed). */
@@ -1635,7 +1646,7 @@ export class Sim {
     const id = p.held || (a.pocket ? p.pockets[p.pockets.length - 1] : 0);
     const it = id ? this.item(id) : undefined;
     if (!it) return;
-    this.unclaim(p);
+    this.unclaim(p); this.bare(p);
     if (p.held === id) p.held = 0; else p.pockets.pop();
     p.invRev++;
     const tier = LOOT[it.kind].carry, big = tier === "heave" || tier === "drag";
@@ -1791,6 +1802,7 @@ export class Sim {
       if (p.windAt !== undefined && (this.truce || !this.freeFist(p))) p.windAt = undefined;
       if (p.punchCd > 0) p.punchCd -= SIM_DT;
       if (p.throwCd > 0) p.throwCd -= SIM_DT;
+      if (p.steadyT > 0) p.steadyT -= SIM_DT;
       if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) { p.hits = 0; p.invRev++; }
       if (p.punchT > 0 && --p.punchT === 0) this.landPunch(p);
     }
@@ -1804,7 +1816,7 @@ export class Sim {
         const dx = v.x - m.x, dz = v.z - m.z, d = Math.sqrt(dx * dx + dz * dz);
         if (d > SLIDE.bowlReach + (a.gear & BIT.pads ? GEAR_FX.bowlReach : 0) || dx * m.vx + dz * m.vz <= 0) continue;
         if (sightBlocked(this.arena, m.x, m.y + 0.42, m.z, v.x, v.y + 0.42, v.z)) continue;
-        if (!this.knock(b, SLIDE.bowlDown)) continue;
+        if (!this.knock(b, SLIDE.bowlDown)) continue; this.bare(a);
         const both = sp >= SLIDE.tumbleSpeed && this.knock(a, 0.8);
         v.vx = m.vx * 0.5; v.vz = m.vz * 0.5;
         m.vx *= SLIDE.bowlKeep; m.vz *= SLIDE.bowlKeep;
@@ -1823,7 +1835,9 @@ export class Sim {
       if (it.state === ItemState.Held || it.state === ItemState.Pocket) {
         const p = this.players.get(it.owner);
         if (!p) { it.state = ItemState.World; it.owner = -1; it.rest = false; it.vx = it.vy = it.vz = 0; it.by = -1; it.moved = this.tick; continue; }
-        const at = it.state === ItemState.Pocket ? { fwd: 0, up: 0.6 } : LOOT[it.kind].carry === "hands" ? CARRY_AT.hands : CARRY_AT.heave;
+        const at = it.state === ItemState.Pocket ? { fwd: 0, up: 0.6 } : LOOT[it.kind].carry === "hands" ? CARRY_AT.hands : { fwd: CARRY_AT.heave.fwd, up: Math.max(0.12, Math.min(CARRY_AT.heave.up, 1.25 - LOOT[it.kind].size[1])) }; // (RB38.1: a tall thing is held lower, at its own size: you see who has got it)
+        // (RB38.1) and what is too big to pick up is hauled along the ground
+        if (it.state === ItemState.Held && hauled(it.kind)) { const m = p.move, h = (p.haul = haulStep(this.arena, p.haul ?? { a: Math.atan2(it.x - m.x, it.z - m.z) || m.yaw, r: Math.max(0.3, Math.min(haulReach(it.kind), Math.hypot(it.x - m.x, it.z - m.z))) }, m, it.kind, SIM_DT, p.slot)); it.x = m.x + Math.sin(h.a) * h.r; it.z = m.z + Math.cos(h.a) * h.r; it.y = m.y; it.yaw = h.a; it.moved = this.tick; continue; }
         it.x = p.move.x + Math.sin(p.move.yaw) * at.fwd; it.z = p.move.z + Math.cos(p.move.yaw) * at.fwd;
         it.y = p.move.y + at.up; it.yaw = p.move.yaw; it.moved = this.tick;
       } else if (it.state === ItemState.World) {

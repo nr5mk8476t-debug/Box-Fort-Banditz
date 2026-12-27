@@ -23,7 +23,7 @@ export const SLIDE = {
   bowlSpeed: 5,
   tumbleSpeed: 10.5,
   bowlReach: 0.9,
-  bowlDown: 1.0,
+  bowlDown: 2.4,
   bowlKeep: 0.55,
 };
 
@@ -45,8 +45,15 @@ export const PUNCH = {
   /** a punch or hard throw refreshes the combo window. Only the third floors them */
   count: 3,
   window: 6,
-  down: 2,
-  immune: 2.5,
+  // (RB38.1, Blake: "players often remained in the same location repeatedly punching each other... Knocked-down state: approximately 3-4 seconds... protection approximately 2 seconds after regaining control")
+  /** on the floor, all of it: the tumble (0.6 s), flat out, and `rise` getting up. Then this long when nobody can floor you again, unless you hit somebody or snatch something from under their nose */
+  down: 4,
+  rise: 0.6,
+  immune: 2,
+  /** ... and if you throw that away by hitting out at once, you can be hit back, but not floored again until this long after you got up */
+  steady: 1.2,
+  /** what a knock-out shakes out of your pockets besides what you're holding: this many things, not the lot */
+  spill: 2,
   /** after flooring someone your next punch takes longer (no stun-locking) */
   afterKo: 1.2,
   /** a punch with nobody in reach boots a loose thing in front of you */

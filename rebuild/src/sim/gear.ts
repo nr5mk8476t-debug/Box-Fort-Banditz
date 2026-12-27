@@ -31,6 +31,8 @@ export const GEAR_FX = {
   slingSave: 0.7,
   /** belt: how much of a load's slowing is taken away */
   beltEase: 0.5,
+  /** (RB38.1) dragging something that has wheels of its own: this share of your speed (0.55 for something that hasn't) */
+  wheels: 0.7,
   /** shoes: how much of the stamina a sprint costs is given back */
   shoesSave: 0.4,
   /** springs: the jump's speed, times this (height goes with its square) */
@@ -44,8 +46,8 @@ export const GEAR_FX = {
 /** how many pockets this gear gives you: the ONE sum for the host, the HUD and the folder */
 export const pocketsWith = (gear: number): number => (gear & BIT.sack ? GEAR_FX.sackPockets : gear & BIT.backpack ? GEAR_FX.pockets : POCKETS);
 /** how fast you go with this in your hands and this many things in your pockets (1 = as ever), and whether you can sprint: the ONE sum */
-export function loadOn(tier: CarryTier | null, gear: number, pockets: number): { speed: number; heavy: boolean } {
-  const c = tier ? CARRY[tier] : null, belt = (gear & BIT.belt) !== 0;
+export function loadOn(tier: CarryTier | null, gear: number, pockets: number, wheels = false): { speed: number; heavy: boolean } {
+  const c = tier ? (wheels ? { ...CARRY[tier], speed: GEAR_FX.wheels } : CARRY[tier]) : null, belt = (gear & BIT.belt) !== 0;
   const speed = (c ? (belt ? 1 - (1 - c.speed) * (1 - GEAR_FX.beltEase) : c.speed) : 1) * (gear & BIT.sack ? 1 - GEAR_FX.sackSlow * Math.max(0, pockets - POCKETS) : 1);
   return { speed, heavy: !!c?.noSprint && !(belt && tier === "heave") };
 }
@@ -76,7 +78,7 @@ export const TRICK_FX = {
   /** how long a peel or the marbles put you on the floor */
   down: 1.2,
   /** the chicken: its reach, as so many fists; how long its victim is down */
-  chickenReach: 1.6, chickenDown: 1.6,
+  chickenReach: 1.6, chickenDown: 2.6,
   /** the horn: how far it staggers people, for how long; how far it frightens pedestrians; how long a cop can't grab after it */
   hornR: 7, hornStagger: 1.0, hornScare: 12, hornCop: 2.5,
   /** the heat for using one on a cop */

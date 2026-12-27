@@ -70,10 +70,13 @@ export class Gym {
   do(slot: number, a: Omit<Action, "seq">) { this.sim.action(slot, { ...a, seq: ++this.act[slot] }); }
 
   /** Run `n` ticks. Each player's input comes from `inputs[slot]` (default: stand still, keep facing). */
+  /** keep a player's stick here until told otherwise (`run` with inputs of its own wins) */
+  hold(slot: number, o: Partial<MoveInput>) { this.held[slot] = o; if (o.yaw !== undefined) this.move(slot).yaw = o.yaw; }
+  private held: Partial<MoveInput>[] = [];
   run(n: number, inputs: Record<number, (tick: number) => Partial<MoveInput>> = {}) {
     for (let t = 0; t < n; t++) {
       for (const p of this.sim.players.values()) {
-        const o = inputs[p.slot]?.(t) ?? {};
+        const o = inputs[p.slot]?.(t) ?? this.held[p.slot] ?? {};
         this.sim.pushInput(p.slot, { mx: 0, mz: 0, yaw: p.move.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...o, seq: ++this.seq[p.slot] });
       }
       this.sim.step();

@@ -146,7 +146,7 @@ test("bowling: a belly slide into someone standing knocks them over, once, and t
   assert.equal(g.took("bowl").length, 1);
   assert.ok(g.move(1).knockT > 0 || g.move(1).immuneT > 0, "they went down");
   assert.equal(duck.state, ItemState.World, "and dropped the toaster");
-  g.seconds(1.3);
+  g.seconds(SLIDE.bowlDown + 0.2);
   assert.equal(g.move(1).knockT, 0, "up again");
   assert.ok(g.move(1).immuneT > 0, "and safe for a moment");
   assert.deepEqual(g.problems, []);
@@ -190,7 +190,7 @@ test("mashing the button doesn't punch faster; a punch does nothing with your ha
   assert.equal(h.took("swing").length, 0, "hands full: no punch");
 });
 
-test("only punch three scatters every carried item, then the player is safe for a while", () => {
+test("punch three knocks what you hold and two of your pockets out of you (not the lot, RB38.1), then you are safe for a moment", () => {
   const g = new Gym(2); g.place(1, 0, 1.2, S);
   const pockets = [KIND.can, KIND.drill, KIND.chicken].map(k => g.give(1, k));
   const toaster = g.give(1, KIND.tv);
@@ -206,14 +206,15 @@ test("only punch three scatters every carried item, then the player is safe for 
     assert.ok(pockets.every(it => it.state === ItemState.Pocket));
     g.seconds(PUNCH.cooldown); g.place(1, 0, 1.2, S); punch(g, 0, face(g, 0, 1));
   }
-  const all = [...pockets, toaster];
+  const all = [toaster, ...pockets.filter(it => it.state === ItemState.World)];
+  assert.equal(all.length, 1 + PUNCH.spill, "(RB38.1) the thing in your hands and two from your pockets");
   assert.equal(g.sim.items.length, count);
-  assert.equal(g.sim.players.get(1)!.pockets.length, 0);
+  assert.equal(g.sim.players.get(1)!.pockets.length, pockets.length - PUNCH.spill, "the rest is still yours");
   assert.equal(g.sim.players.get(1)!.held, 0);
   assert.ok(all.every(it => it.state === ItemState.World && it.owner === -1 && it.vy > 5 && it.by === -1));
   assert.equal(new Set(all.map(it => Math.atan2(it.vx, it.vz))).size, all.length);
   assert.equal(g.took("drop").length, all.length);
-  assert.ok(g.move(1).knockT > 1.9 && g.move(1).knockT <= 2);
+  assert.ok(g.move(1).knockT > PUNCH.down - 0.1 && g.move(1).knockT <= PUNCH.down);
   const kos = g.took("punch").filter((e: any) => e.ko);
   assert.equal(kos.length, 1, "the third one");
   assert.ok(g.move(1).knockT > 0);

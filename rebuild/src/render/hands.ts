@@ -76,6 +76,7 @@ export interface HandsState {
   air?: boolean; vy?: number; steer?: number; winded?: boolean; down?: boolean; push?: boolean;
   /** (RB35.1) how fast you're turning and looking up (radians a second); how close there is something solid in front of you (0: nothing near, 1: nose to it) */
   turn?: number; look?: number; near?: number;
+  /** (RB38.1) hauling something along the ground: both hands on it, off to one side (-1 left, 1 right; 0 = not) */ haul?: number;
   /** what you're holding and how (grips.ts), which kind it is, and how a heavy thing is swinging as you turn (radians) */
   hold?: Hold | null; kind?: number; sway?: number;
   /** a board held up in front of you: how much it has the hands (0..1), where each glove's grip is (camera space), and how far the right hand is pulling it open */
@@ -128,7 +129,7 @@ const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - 
 export class Hands {
   readonly mesh: THREE.SkinnedMesh;
   private bones: THREE.Bone[] = [];
-  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private lean = 0; private flail = 0; private rise = 9; private near = 0; private hitT = 9; private lastGo = 0; private lastVy = 0; private readonly sway = [new Weight(112, 9.6), new Weight(140, 10.8)]; private readonly heft = new Weight(120, 10); private readonly fidget: Fingers = structuredClone(LOOSE);
+  private up = 0; private slide = 0; private wind = 0; private go = 0; private run = 0; private airT = 0; private tired = 0; private push = 0; private haul = 0; private lean = 0; private flail = 0; private rise = 9; private near = 0; private hitT = 9; private lastGo = 0; private lastVy = 0; private readonly sway = [new Weight(112, 9.6), new Weight(140, 10.8)]; private readonly heft = new Weight(120, 10); private readonly fidget: Fingers = structuredClone(LOOSE);
   /** (RB33.1) THE THING IN YOUR HAND: this decides where it is, and the glove goes where it is held, so the two are never apart. `thing`: from its model to the arms' space. */
   readonly thing = new THREE.Matrix4(); private pose = { p: new THREE.Vector3(), q: new THREE.Quaternion(), tilt: new THREE.Quaternion() }; private kind = -1; private drawn = 0; private was: Hold | null = null;
   private heavy = false;
@@ -167,7 +168,7 @@ export class Hands {
   update(dt: number, s: HandsState) {
     const E = (cur: number, to: number, rate: number) => ease(cur, to, rate, dt), still = s.reduced ? 0 : 1;
     this.t += dt; this.punchT += dt; this.throwT += dt; this.bonkT += dt; this.rise += dt;
-    this.up = E(this.up, s.carrying ? 1 : 0, 11); this.push = E(this.push, s.push ? 1 : 0, 11);
+    this.up = E(this.up, s.carrying ? 1 : 0, 11); this.push = E(this.push, s.push ? 1 : 0, 11); this.haul = E(this.haul, s.haul ?? 0, 8);
     this.slide = E(this.slide, s.sliding ? 1 : 0, 15);
     this.wind = E(this.wind, s.charge >= 0 ? Math.max(0.15, s.charge) : 0, s.charge >= 0 ? 14 : 30);
     // (how fast you ARE going, not how fast you're trying to: against a wall the arms stop)
@@ -201,6 +202,8 @@ export class Hands {
       // ---- in the air: a lift as you leave the ground, fingers spread on a long fall
       if (this.airT > 0 && still) { const lift = clamp(this.airT / 0.12), fall = clamp((this.airT - 0.32) / 0.25) * ((s.vy ?? 0) < 1 ? 1 : 0); a.y += 0.05 * lift + 0.06 * fall; a.x += x * 0.05 * fall; a.rz -= 0.2 * fall; if (fall > 0.3) f = OPEN; }
       if (this.push > 0.01) { const u = this.push; a.x += (x * 0.25 - a.x) * u; a.y += (-0.4 + Math.sin(ph * 2) * 0.006 * this.go * still - a.y) * u; a.z += (-0.7 - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; if (u > 0.4) f = FIST; }
+      // ---- hauling (RB38.1): both hands on it, low and to the side it is on, heaving in turn; the thing itself is out there on the ground, at its own size
+      if (Math.abs(this.haul) > 0.01) { const u = Math.min(1, Math.abs(this.haul)), sd = Math.sign(this.haul), tug = Math.sin(ph * 2) * this.go * still, own = i === (sd > 0 ? R : L); a.x += (sd * (own ? 0.62 : 0.27) * wide * (deep + BACK) - a.x) * u; a.y += (-0.36 - (own ? 0 : 0.03) + 0.012 * tug - a.y) * u; a.z += (-0.7 + 0.035 * tug * (own ? 1 : -1) - a.z) * u; a.flat += (1 - a.flat) * u; a.rx *= 1 - u; a.rz += (-0.3 * sd * x - a.rz) * u; a.lock *= 1 - u; if (u > 0.4) f = WRAP; }
       // ---- something in your hand: the glove goes where the thing is held, wherever the thing is (`lay`)
       if (busy > 0.001 && held) { const g = this.glove(i, x, held); a.x += (g.x - a.x) * busy; a.y += (g.y - a.y) * busy; a.z += (g.z - a.z) * busy; a.s += (handSize(held) - a.s) * busy; a.hold = busy; a.rx *= 1 - busy; a.ry *= 1 - busy; a.rz *= 1 - busy; if (busy > 0.3) f = held.grip === "tool" || held.grip === "long" ? WRAP : PALM; }
       // ---- cocking a bare fist, or a pocket thing: one arm's work (with something in the hand, `lay` takes it back and the glove goes along)
