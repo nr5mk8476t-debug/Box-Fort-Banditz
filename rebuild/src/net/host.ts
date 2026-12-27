@@ -198,7 +198,7 @@ export class HostSession {
       const name = String(m.name ?? "").replace(/[^\w '\-]/g, "").trim().slice(0, 16) || "Bandit";
       let p = this.sim.addPlayer(name, this.freeSeat());
       if (!p && this.crew && this.crew.leave() >= 0) p = this.sim.addPlayer(name, this.freeSeat()); // (a real bandit always gets the seat)
-      if (!p) { this.send(link, { t: "full" }); link.close(); return null; }
+      if (!p) { this.send(link, { t: "full" }); this.leaving.push({ link, at: this.sim.tick + 120 }); return null; } // (RB38.1: told, and only THEN hung up on. In the same breath, a slow line lost the word and the page kept knocking)
       seat = { token: newToken(), slot: p.slot, name, link, dropTick: 0, rtt: [], invSent: 0, needFull: true };
       this.seats.set(seat.token, seat);
     }
@@ -234,9 +234,12 @@ export class HostSession {
     this.all({ t: "roster", players });
   }
 
+  /** people there was no room for: their line is closed two seconds after they were told */
+  private leaving: { link: Link; at: number }[] = [];
   /** One 60 Hz step of the match. */
   tick() {
     const sim = this.sim;
+    if (this.leaving.length) this.leaving = this.leaving.filter((l) => { if (sim.tick < l.at && sim.tick > l.at - 200) return true; l.link.close(); return false; });
     this.seatRivals(); this.crew?.step();
     sim.step();
     if (this.autoShow && !this.showSet && CLOCK.rounds && sim.phase === "night") { // (at the first dusk: by then everybody who is coming has come; and the first news is still ahead, so no clock that has been read is changed)
