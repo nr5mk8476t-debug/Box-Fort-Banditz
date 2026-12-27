@@ -1,7 +1,7 @@
 // RB38: WHAT'S IN THERE? The bins, dumpsters, boxes, crates and vending machines (sim/finds.ts). City with the square only.
 import { test } from "node:test"; import assert from "node:assert/strict";
 import { Sim, ItemState, type SimEvent } from "../src/sim/sim.ts"; import { MAP, YARD, yardArena } from "../src/sim/scene.ts"; import { SQUARE } from "../src/sim/square.ts"; import { CLOCK } from "../src/sim/clock.ts"; import { LOOT, kindOf } from "../src/sim/loot.ts"; import { makeRng } from "@bfb/shared";
-import { FIND, FINDS, FIND_KINDS, GAGS, findKinds, findPool, findWorth, packBits, rollFind, unpackBits } from "../src/sim/finds.ts"; import { saleValue } from "../src/sim/wealth.ts"; import { Match } from "./harness.ts"; import { HostSession } from "../src/net/host.ts";
+import { FIND, FINDS, FIND_KINDS, GAGS, LIVES, findKinds, findPool, findWorth, packBits, rollFind, unpackBits } from "../src/sim/finds.ts"; import { saleValue } from "../src/sim/wealth.ts"; import { Match } from "./harness.ts"; import { HostSession } from "../src/net/host.ts";
 const skip = MAP !== "city" || !SQUARE, PLAIN = { ...CLOCK };
 function clocked<T>(c: Partial<typeof CLOCK>, fn: () => T): T { Object.assign(CLOCK, PLAIN, c); try { return fn(); } finally { Object.assign(CLOCK, PLAIN); } }
 const C = { day: 60, night: 60, prep: 4, start: 0, rounds: 3 }, finds = YARD.finds ?? [];
@@ -13,7 +13,8 @@ function setup(seed = 5) {
 test("BLAKE'S TABLE, 200,000 dumpsters: every rarity comes up as often as it says, a legendary one time in five hundred; what a search is worth", { skip }, () => {
   const rnd = makeRng(20261226), N = 200000, n = [0, 0, 0, 0, 0, 0]; let cash = 0; for (let i = 0; i < N; i++) { const r = rollFind("dumpster", rnd); if (r.loot < 0) n[0]++; else { n[LOOT[r.loot].rarity + 1]++; cash += LOOT[r.loot].cash; } }
   FINDS.dumpster.odds.forEach((o, r) => { const p = (n[r] / N) * 100, sd = Math.sqrt((o * (100 - o)) / N); assert.ok(Math.abs(p - o) < 4 * sd, `${r}: ${p.toFixed(2)}% for ${o}%`); }); assert.ok(Math.abs(cash / N - findWorth("dumpster")) < 1.5, `${(cash / N).toFixed(1)}`);
-  for (const k of FIND_KINDS) { assert.ok(Math.abs(FINDS[k].odds.reduce((a, b) => a + b, 0) - 100) < 1e-9, k); findPool(k).forEach((l, r) => assert.ok(l.length > 0, `${k} has nothing of rarity ${r}`)); if (k !== "dumpster") assert.ok(findWorth(k) < findWorth("dumpster"), k); const g = new Set<number>(); for (let i = 0; i < 9000; i++) { const x = rollFind(k, rnd); assert.ok(x.gag < GAGS.length); if (x.gag >= 0) g.add(x.gag); } assert.equal(g.size, GAGS.length, k); }
+  const all = new Set<number>();
+  for (const k of FIND_KINDS) { assert.ok(Math.abs(FINDS[k].odds.reduce((a, b) => a + b, 0) - 100) < 1e-9, k); findPool(k).forEach((l, r) => assert.ok(l.length > 0, `${k} has nothing of rarity ${r}`)); if (k !== "dumpster") assert.ok(findWorth(k) < findWorth("dumpster"), k); const g = new Set<number>(); for (let i = 0; i < 9000; i++) { const x = rollFind(k, rnd); assert.ok(x.gag < GAGS.length); if (x.gag >= 0) g.add(x.gag); } assert.deepEqual([...g].map((n) => GAGS[n]).sort(), [...new Set(LIVES[k])].sort(), k); g.forEach((n) => all.add(n)); } assert.equal(all.size, GAGS.length, "every surprise lives somewhere");
 });
 test("they stand all over the city, each with somewhere to stand in front of it, none in the road or in each other", { skip }, () => {
   const sim = setup().sim; assert.ok(finds.length > 120, `${finds.length}`); for (const k of FIND_KINDS) assert.ok(finds.filter((f) => f.kind === k).length >= (k === "washer" ? 4 : 15), k);

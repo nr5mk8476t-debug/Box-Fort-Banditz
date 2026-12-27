@@ -315,7 +315,8 @@ const GOODS: Record<string, Record<string, string>> = {
     vending: `warm_can|CAN OF FIZZ (WARM)|p|c|10|m1|.07 .13 .07
       crisps|CRISPS (MOSTLY AIR)|p|c|11|f1|.2 .26 .08`,
     washer: `ruined_sock|A RUINED SOCK|p|c|10|f1|.12 .05 .24
-      lost_wallet|SOMEBODY'S WALLET|p|u|70|f2|.12 .05 .16`,
+      lost_wallet|SOMEBODY'S WALLET|p|u|70|f2|.12 .05 .16
+      golden_sock|THE GOLDEN SOCK|p|l|880|l7|.13 .06 .28`,
   },
 };
 

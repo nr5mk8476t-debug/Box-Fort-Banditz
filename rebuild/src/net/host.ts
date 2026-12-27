@@ -1,6 +1,7 @@
 // The host's side of a match (RB1): it owns the Sim, seats players, and sends each one the world 20 times a second.
 // It has no idea what a browser is: the same class runs in the creator's tab today, in the headless tests, and in a
 // dedicated server later.
+import { showSecs, type Broadcast } from "../sim/broadcast.js";
 import type { HotNews } from "../sim/hot.js";
 import { onShow } from "../sim/raid.js";
 import { SQUARE } from "../sim/square.js";
@@ -35,6 +36,8 @@ export type HostMsg =
   /** (RB23.0) the match is over: sent again each second, for anyone who joined or came back late */
   | ({ t: "over"; /** the second the clock stopped, if it was won early */ end?: number } & Over)
   /** (RB23.0.2) SUDDEN DEATH: the clock has this many more seconds, for these level bandits (sent each second while it lasts) */
+  /** (RB38.1) the round-up between rounds, every word of it */
+  | { t: "tnn"; b: Broadcast }
   | { t: "sudden"; secs: number; tied: number[] }
   /** (RB30) the clock's settings have changed (the host has pressed START in the lobby) */
   | { t: "clock"; clock: number[] }
@@ -99,7 +102,7 @@ export class HostSession {
   private spotSent = 1;
   private fortSent = 1;
   private stashSent = 1; private raidSent = 1; private gateSent = 1; private hotSent = 1; private findSent = 1;
-  private staffSent = 0;
+  private staffSent = 0; private newsSent = 1;
   private wantedSent = "";
   private shopSent = 0;
   private gearSent = 0;
@@ -118,7 +121,7 @@ export class HostSession {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
     CLOCK.sudden = CLOCK.end = 0;
-    CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? 60 : 0; CLOCK.start = mt ? mt.start ?? 5 : 0;
+    CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? showSecs(4) : 0; this.autoShow = !!mt && mt.prep === undefined; CLOCK.start = mt ? mt.start ?? 5 : 0;
     if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
     this.plan = { rounds: CLOCK.rounds, prep: CLOCK.prep, start: CLOCK.start, stock: opts.stock ?? true };
     if (mt?.hold) CLOCK.start = HOLD; this.order = opts.order ?? null;
@@ -126,14 +129,16 @@ export class HostSession {
     this.holdTicks = Math.round((opts.seatHoldS ?? SEAT_HOLD_S) * 60);
   }
 
+  /** (RB38.1) the round-up is as long as there are bandits to talk about: settled once, on the first morning, and everybody told */
+  private readonly autoShow: boolean; private showSet = false;
   private readonly plan: { rounds: number; prep: number; start: number; stock: boolean };
   /** (RB30) AGAIN: a new match for the same people in the same seats, with nothing of the last one left in it. `hold`: into the lobby, until `begin`. */
   rematch(hold = false, seed = (this.sim.seed * 7 + 13) & 0xffff) {
     CLOCK.sudden = CLOCK.end = 0; CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
     const profile = this.sim.profile;
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
-    this.crew = null;
-    this.findSent = this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = 1; this.wantedSent = "";
+    this.crew = null; this.showSet = false;
+    this.findSent = this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = 1; this.wantedSent = ""; this.newsSent = 1;
     if (this.order) for (const seat of this.seats.values()) seat.slot = (seat.slot + 1) % 4;
     for (const seat of [...this.seats.values()].sort((a, b) => a.slot - b.slot)) {
       this.sim.addPlayer(seat.name, seat.slot); seat.invSent = 0; seat.needFull = true; seat.dropTick = 0;
@@ -234,6 +239,8 @@ export class HostSession {
     const sim = this.sim;
     this.seatRivals(); this.crew?.step();
     sim.step();
+    if (this.autoShow && !this.showSet && CLOCK.rounds && sim.phase === "day") { this.showSet = true; CLOCK.prep = showSecs([...sim.players.values()].filter((p) => p.connected).length); this.all({ t: "clock", clock: this.clock() }); }
+    if (sim.showRev !== this.newsSent) { this.newsSent = sim.showRev; if (sim.show) this.all({ t: "tnn", b: sim.show }); }
     const ev = sim.drainEvents(); this.crew?.hear(ev);
     if (ev.length) { this.all({ t: "ev", e: ev }); for (const e of ev) this.onEvent(e); }
     for (const seat of [...this.seats.values()]) {
@@ -292,6 +299,7 @@ export class HostSession {
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;
         this.send(seat.link, encodeSnapshot(sim, seat.slot, everything || seat.needFull));
+        if (seat.needFull && sim.show && sim.phase === "prep") this.send(seat.link, { t: "tnn", b: sim.show }); // (back in the middle of it)
         seat.needFull = false;
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change

@@ -9,6 +9,7 @@ import { CLOCK, timeOfDay, clockText, scavengeLeft, frozenAt } from "../src/sim/
 import { MATCH } from "../src/sim/tune.ts";
 import { GEAR, gearBit } from "../src/sim/gear.ts";
 import { LOOT } from "../src/sim/loot.ts";
+import { saleValue } from "../src/sim/wealth.ts";
 import { toWorld } from "../src/sim/shops.ts";
 import { analyse } from "../src/sim/shopcheck.ts";
 import { Match, idle, walk } from "./harness.ts";
@@ -32,20 +33,20 @@ function setup() {
   return { sim, events, run, P, act, home, give, until, input, of: <T extends SimEvent["t"]>(t: T) => events.filter((e) => e.t === t) as Extract<SimEvent, { t: T }>[] };
 }
 
-test("the clock: a countdown, then rounds of day, night and preparation, and OVER when the last night ends; with no rounds it is the plain clock", () => {
+test("the clock: a countdown, then rounds of day, night and the news, and OVER when the last night ends; with no rounds it is the plain clock", () => {
   assert.equal(timeOfDay(60 * 200).phase, "night"); assert.equal(timeOfDay(60 * 200).day, 1); assert.equal(clockText(timeOfDay(60 * 10)), "DAY 1 · 2:50");
   assert.equal(frozenAt(10), false, "a plain game never freezes anyone");
   clocked(SHORT, () => {
     const at = (s: number) => timeOfDay(Math.round(s * 60));
     assert.deepEqual([at(0.5).phase, at(1.5).phase, at(16).phase, at(22).phase, at(26).phase, at(40).phase, at(44.9).phase, at(45.1).phase, at(500).phase], ["ready", "day", "night", "prep", "day", "night", "night", "over", "over"]);
     assert.deepEqual([at(2).day, at(22).day, at(26).day], [1, 1, 2]);
-    assert.ok(at(22).night, "the preparation is in the dark");
+    assert.ok(at(22).night, "the news is on in the dark"); assert.ok(frozenAt(60 * 22), "(RB38.1) and everybody stands still for it");
     assert.ok(frozenAt(30) && !frozenAt(120) && frozenAt(60 * 50));
     assert.ok(Math.abs(scavengeLeft(at(5)) - 16) < 0.01 && Math.abs(scavengeLeft(at(18)) - 3) < 0.01 && scavengeLeft(at(22)) === 0);
-    assert.equal(clockText(at(5)), "ROUND 1/2 · DAY · 0:10"); assert.equal(clockText(at(22)), "ROUND 1/2 · PREPARE · 0:03"); assert.equal(clockText(at(99)), "MATCH OVER");
+    assert.equal(clockText(at(5)), "ROUND 1/2 · DAY · 0:10"); assert.equal(clockText(at(22)), "ROUND 1/2 · TNN · 0:03"); assert.equal(clockText(at(99)), "MATCH OVER");
   });
-  // the real numbers: 3 minute days, 1 minute 30 nights, a minute to prepare, six rounds
-  clocked({ prep: 60, start: 5, rounds: 6 }, () => { let t = 0; while (timeOfDay(t).phase !== "over") t += 60; assert.ok(Math.abs(t / 3600 - 32.1) < 0.2, `a match is ${(t / 3600).toFixed(1)} minutes`); });
+  // the real numbers: 3 minute days, 1 minute 30 nights, 27 seconds of news for four (RB38.1), six rounds
+  clocked({ prep: 27, start: 5, rounds: 6 }, () => { let t = 0; while (timeOfDay(t).phase !== "over") t += 60; assert.ok(Math.abs(t / 3600 - 29.3) < 0.2, `a match is ${(t / 3600).toFixed(1)} minutes`); });
 });
 
 test("the countdown: nobody moves until GO; then banking is ten seconds stood in your own fort, and stepping out starts the count again", () => clocked({ ...SHORT, day: 60 }, () => {
@@ -99,28 +100,29 @@ test("when scavenging stops: what you still carry is LOST, you are stood back at
   assert.equal(a.state, ItemState.Gone); assert.equal(pocket.state, ItemState.Gone);
   assert.equal(t.P(0).heat, 0);
   const sp = t.sim.arena.spawns[0]; assert.ok(Math.hypot(t.P(0).move.x - sp.x, t.P(0).move.z - sp.z) < 1.5, "back at her own fort");
-  // preparation: no taking and no fighting; the market still trades
+  // (RB38.1) the news is on: no taking, no fighting, and no trading either. Nothing pressed now is kept for later
   const loose = t.sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && !i.cart)!;
   { const m = t.P(0).move; m.x = loose.x; m.z = loose.z + 0.7; } t.act(0, "grab", loose.id); t.run(20);
-  assert.equal(t.P(0).held, 0, "no scavenging while you prepare");
+  assert.equal(t.P(0).held, 0, "no scavenging while the news is on");
   { const m = t.P(1).move; m.x = YARD.sellPad.x; m.z = YARD.sellPad.z; } t.run(2); t.act(1, "sell", t.P(1).bank[0].id); t.run(3);
-  assert.equal(t.P(1).cash, LOOT[b.kind].cash, "selling is open");
+  assert.equal(t.P(1).cash, 0, "the counter is shut while the news is on"); assert.equal(t.P(1).bank.length, 1, "and nothing is lost by trying");
   // the morning: her lost thing is on its shelf again
   t.until("day"); t.run(3); // (the restock is the morning's first act)
   assert.equal(a.state, ItemState.World); assert.ok(Math.hypot(a.x - home0[0], a.z - home0[1]) < 0.01, "back where it came from");
+  { const m = t.P(1).move; m.x = YARD.sellPad.x; m.z = YARD.sellPad.z; } t.run(2); { const was = saleValue(t.P(1).bank[0]); t.act(1, "sell", t.P(1).bank[0].id); t.run(3); assert.equal(t.P(1).cash, was, "and in the morning PENNY buys it"); }
   assert.deepEqual(t.sim.check(), []);
 }));
 
 test("the richest when the last night ends wins: cash in hand plus what the stash would sell for; everyone is held still and it is said once", () => clocked(SHORT, () => {
   const t = setup(); t.until("day");
   const a = t.give(0), b = t.give(1, 1); t.home(0); t.home(1);
-  t.until("night"); t.until("prep");
+  t.until("night"); t.until("prep"); t.until("day");
   // Capture values before the next morning rerolls the shelf slots.
   const annValue = LOOT[a.kind].cash, bobValue = LOOT[b.kind].cash;
   // Bob sells; Ann keeps hers in the stash: both count
   { const m = t.P(1).move; m.x = YARD.sellPad.x; m.z = YARD.sellPad.z; } t.run(2); t.act(1, "sell", t.P(1).bank[0].id); t.run(3);
   t.P(0).cash += 7; t.sim.ledger.push({ tick: 0, slot: 0, rec: 9999, kind: 0, cash: 7, salvaged: false });
-  t.until("day"); t.until("night"); t.until("over");
+  t.until("night"); t.until("over");
   assert.ok(t.sim.over);
   const s = t.sim.over!.scores, va = annValue + 7, vb = bobValue;
   assert.deepEqual(s.map((r) => [r.name, r.cash, r.stash, r.total]).sort(), [["Ann", 7, annValue, va], ["Bob", vb, 0, vb]].sort());

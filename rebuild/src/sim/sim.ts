@@ -14,17 +14,18 @@
 import { HOT, HOTS, NO_HOT, type HotNews } from "./hot.js";
 import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
 import { GATES, LOCKPICK, atGate, gateLock, lockedTo, overLine, putOut, type Pass } from "./gates.js";
-import { FIND, FINDS, findFace, packBits, rollFind } from "./finds.js";
+import { FIND, FINDS, findFace, GAGS, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { hauled, haulReach, haulStep, onWheels, type Haul } from "./haul.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
+import { CLOSERS, extraFor, lineFor, OPENERS, roundAwards, SHOW, type Broadcast, type Facts as RoundFacts } from "./broadcast.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
 import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH, FORT } from "./tune.js";
-import { inPlot, fortFrame, FORT_MAX, PLOT } from "./forts.js";
+import { inPlot, fortFrame, FORT_MAX, PLOT , FORT_NAMES } from "./forts.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
 import { Squad } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js";
@@ -139,6 +140,7 @@ export interface SimPlayer {
   /** the shopping trolley whose handle they have (its id; 0 = none) */
   pushing: number;
   /** (RB23.0) the tick their loot started going into the fort (0 = it isn't), and what they have banked this round ($) */
+  /** (RB38.1) this round's own tally, what they had ever earned when it began, and what they had ever spent on gear */ round: Tally & { worth?: number }; roundFrom: number; roundGear: number;
   /** (RB38.1) still can't be floored for this long, though they gave their protection up (PUNCH.steady) */ steadyT: number;
   /** (RB38.1) where the thing they are hauling is, round them (sim/haul.ts) */ haul?: Haul;
   /** (RB38.1) the fist on its way is for this bin and nobody's nose (its number and one; 0 = an ordinary punch) */ searching?: number;
@@ -608,8 +610,10 @@ export class Sim {
     if (it) { { const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), side = this.findDice() - 0.5, big = isBig(loot), a = big ? Math.sign(side) * 2.1 : side * 2.2; // (a big thing goes off to one side: straight out, it went through whoever had hit it)
       it.kind = loot; it.serial = ++this.serials; it.state = ItemState.World; it.owner = it.by = it.laidBy = -1; it.cart = 0; it.fortAt = 0; it.taken = it.night = false; it.stolen = undefined; it.x = s.x + fx * (f.r + LOOT[loot].size[2] / 2); it.z = s.z + fz * (f.r + LOOT[loot].size[2] / 2); it.y = f.h; it.yaw = s.yaw;
       it.vx = fx * FIND.out + fz * a; it.vz = fz * FIND.out - fx * a; it.vy = big ? FIND.up * 0.9 : FIND.up; it.spin = (this.findDice() * 2 - 1) * 7; it.air = 0; it.rebounded = false; it.rest = false; it.respawnT = Infinity; it.moved = this.tick; } }
+    // (RB38.1) a banana peel, a real one, out of the dirty tricks nobody has bought: it lands in front of the bin and lies in wait. None to spare, or somebody at a counter: old newspapers instead
+    let gag = got.gag; if (GAGS[gag] === "peel") { const free = this.tricks.filter((t) => t.state === ItemState.Gone && LOOT[t.kind].id === "trick_peel"), x = s.x + Math.sin(s.yaw) * (f.r + 1.0), z = s.z + Math.cos(s.yaw) * (f.r + 1.0), t = free[0]; if (free.length < 3 || walled(this.arena, s.x + Math.sin(s.yaw) * (f.r + 0.15), s.z + Math.cos(s.yaw) * (f.r + 0.15), x, z, 0.3)) gag = GAGS.indexOf("papers"); else { t.state = ItemState.World; t.owner = t.by = -1; t.laidBy = p.slot; t.cart = 0; t.x = x; t.z = z; t.y = 0; t.yaw = s.yaw; t.vx = t.vy = t.vz = 0; t.rest = true; t.armAt = this.tick + SIM_HZ; t.moved = this.tick; } }
     if (got.coins) { p.cash += got.coins; p.invRev++; this.ledger.push({ tick: this.tick, slot: p.slot, rec: ++this.findSerial, kind: 0, cash: got.coins, salvaged: false }); }
-    this.events.push({ t: "find", n, by: p.slot, loot, coins: got.coins, gag: got.gag, again: false });
+    this.events.push({ t: "find", n, by: p.slot, loot, coins: got.coins, gag, again: false });
     // the police: one who SEES you break into a vending machine minds; one who only hears the bang (after dark, or any time for a vending machine) comes to look
     const cop = f.minds ? this.cops.anySees(this, p) : -1; if (cop >= 0) { const c = this.cops.list.find((q) => q.id === cop)!; if (Math.hypot(c.x - m.x, c.z - m.z) < f.minds) this.report(p, 1, "vandal", "cop"); }
     if (f.hears && (f.minds || this.phase === "night")) this.cops.hearken(s.x, s.z, f.hears);
@@ -781,7 +785,7 @@ export class Sim {
     while (this.players.has(slot)) slot++;
     if (slot >= MAX_PLAYERS) return null;
     const sp = this.arena.spawns[slot % this.arena.spawns.length];
-    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, steadyT: 0, took: 0, lying: 0, fortParts: 0, mark: 0, tally: newTally(), ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, picks: 0, pass: null, pickAt: 0, trespass: 0, banking: [], seenT: 0, gear: 0, owned: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
+    const p: SimPlayer = { slot, name, move: makeMoveState(sp.x, sp.z, sp.yaw), queue: [], allowance: INPUT_ALLOWANCE, bankAt: 0, steadyT: 0, took: 0, lying: 0, fortParts: 0, mark: 0, tally: newTally(), round: newTally(), roundFrom: 0, roundGear: 0, ackSeq: 0, actSeq: 0, held: 0, pockets: [], bank: [], matsUsed: noMats(), mats: noMats(), cash: 0, heat: 0, jailT: 0, lock: null, lockT0: 0, picks: 0, pass: null, pickAt: 0, trespass: 0, banking: [], seenT: 0, gear: 0, owned: 0, pushing: 0, spent: 0, fortSpent: 0, invRev: 1, connected: true, claiming: 0, punchT: 0, punchYaw: 0, punchCd: 0, throwCd: 0, spotT: 0, hits: 0, hitT: 0, deferred: [] };
     this.players.set(slot, p);
     return p;
   }
@@ -829,6 +833,7 @@ export class Sim {
   private apply(p: SimPlayer, a: Action) {
     if (this.over) return; // (RB30: the match is won: no more business of any kind)
     const n = Number(a.item) | 0;
+    if (this.matchOn && this.phase === "prep") return; // (RB38.1: the news is on. Nobody does anything, and nothing anybody presses is saved up for later)
     // (RB23.0) the countdown, the preparation and the end: no taking, hitting, throwing or dirty tricks. The market still trades.
     if (this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden" && (a.k === "grab" || a.k === "wind" || a.k === "punch" || a.k === "search" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot" || a.k === "lift")) return;
     if (a.k === "crane") this.crane?.command(this,p,n);
@@ -1536,7 +1541,7 @@ export class Sim {
   private swing(p: SimPlayer, yaw: number, charged: boolean) {
     const m = p.move, start = p.windAt;
     p.windAt = undefined;
-    if (!this.freeFist(p)) return;
+    if (!this.freeFist(p)) return; p.searching = 0; // (a bin you were knocked down in the middle of is forgotten: a click is for noses)
     const heavy = charged && start !== undefined && this.tick - start >= Math.round(PUNCH.chargeTime * SIM_HZ);
     p.heavySwing = heavy;
     p.punchCd = heavy ? PUNCH.haymakerCooldown : PUNCH.cooldown;
@@ -1787,6 +1792,7 @@ export class Sim {
         const body = p.move;
         if (body.slideT > 0 && body.vx*body.vx + body.vz*body.vz > 100 && !this.truce)
           this.smash(p,Math.atan2(body.vx,body.vz),1.52);
+        const wasX = body.x, wasZ = body.z;
         const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p) | (this.snaresOn && stuckAt(YARD.forts, this.fortLv, this.snares, p.slot, p.move.x, p.move.y, p.move.z) ? STUCK : 0), this.solidsFor(p));
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
@@ -1794,6 +1800,7 @@ export class Sim {
           p.punchT = 0;
           this.events.push({ t: "slip", p: p.slot });
         } else if (ev === "bonk") this.events.push({ t: "bonk", p: p.slot });
+        if (this.matchOn) { const d = Math.sqrt((body.x - wasX) ** 2 + (body.z - wasZ) ** 2); if (d < 1) { p.tally.metres += d; p.round.metres += d; } }
         p.ackSeq = inp.seq;
         p.allowance--; n++;
         while (p.deferred.length && p.deferred[0].a.at! <= p.ackSeq) this.apply(p, p.deferred.shift()!.a);
@@ -1803,6 +1810,7 @@ export class Sim {
       if (p.punchCd > 0) p.punchCd -= SIM_DT;
       if (p.throwCd > 0) p.throwCd -= SIM_DT;
       if (p.steadyT > 0) p.steadyT -= SIM_DT;
+      if (p.move.knockT > 0 && this.matchOn) { p.tally.floor += SIM_DT; p.round.floor += SIM_DT; }
       if (p.hitT > 0 && (p.hitT -= SIM_DT) <= 0) { p.hits = 0; p.invRev++; }
       if (p.punchT > 0 && --p.punchT === 0) this.landPunch(p);
     }
@@ -2031,6 +2039,28 @@ export class Sim {
     }
     this.events.push({ t: "fortup", slot, level });
   }
+  // ------------------------------------------------------------------------------------------------- THE NEWS (RB38.1: sim/broadcast.ts has the words and the reasons)
+  /** the round-up on everybody's screen between rounds (null: it isn't on) */
+  show: Broadcast | null = null;
+  private readonly said = new Set<number>(); private readonly given = new Map<string, number>();
+  private freshRound(p: SimPlayer) { p.round = newTally(); p.roundFrom = p.cash + p.spent + p.fortSpent; p.roundGear = p.spent; }
+  /** what each of them did this round, as counted; before anything is put away */
+  private facts(): RoundFacts[] {
+    const best = new Map<number, number>();
+    // (the dearest thing they got home. What is in somebody's SAFE is their business: it is never named)
+    for (const p of this.players.values()) best.set(p.slot, p.round.best >= 0 && !p.bank.some((r) => r.safe && r.kind === p.round.best) ? p.round.best : -1);
+    return [...this.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, name: p.name, r: { ...p.round, gear: p.spent - p.roundGear }, money: p.cash + p.spent + p.fortSpent - p.roundFrom, worth: p.round.worth ?? 0, lost: 0, level: this.fortLv[p.slot] ?? 1, cash: p.cash, round: 0, last: false, best: best.get(p.slot)!, others: [] }));
+  }
+  private broadcast(facts: RoundFacts[], round: number) {
+    if (!facts.length) { this.show = null; return; }
+    const worth = new Map(this.standings().map((x) => [x.slot, x.total])), order = [...facts].sort((a, b) => worth.get(a.slot)! - worth.get(b.slot)! || a.slot - b.slot), rng = makeRng(this.seed * 131 + round * 17); // (the one to beat goes last)
+    const secs = CLOCK.prep, per = Math.max(SHOW.least, Math.min(SHOW.cap, (secs - SHOW.open - SHOW.close) / order.length));
+    const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood }; });
+    this.show = { round, rounds: CLOCK.rounds, at: this.tick, secs, per, open: OPENERS[(round - 1 + this.seed) % OPENERS.length], reports, awards: roundAwards(facts, this.given), close: round + 1 >= CLOCK.rounds ? CLOSERS[4] : CLOSERS[(round - 1 + this.seed) % 4], lead: order[order.length - 1].slot };
+    this.showRev++;
+  }
+  showRev = 1;
+
   private matchStep(phase: Phase, round: number) {
     if (phase === "day" || phase === "night") this.hotStep(timeOfDay(this.tick));
     // BANKING: stood in your own fort with loot on you (or on what you push or drive), each thing goes in by itself
@@ -2078,10 +2108,11 @@ export class Sim {
     this.raidStep(); this.gateStep();
     if (this.snaresOn) this.snareStep();
     if (phase === this.phase) return;
-    if (phase === "day") { this.raided.fill(0); this.raidRev++; this.layPicks(); } // (RB37: so many a round, day and night together)
+    if (phase === "day") { this.show = null; for (const p of this.players.values()) this.freshRound(p); this.raided.fill(0); this.raidRev++; this.layPicks(); } // (RB37: so many a round, day and night together)
     if (phase === "over" && this.over) { this.phase = phase; return; } // (the duck already settled it)
     const was = this.phase; this.phase = phase;
     if (phase === "prep" || phase === "over") {
+      this.tallyUp(); const show = phase === "prep" ? this.facts() : [];
       // SCAVENGING IS OVER. (Blake: what you still carry is LOST: "avoid allowing the end-of-round teleport to become a
       // free loot delivery service".) Everyone is stood back at their own fort with empty hands, no stars, out of jail.
       const lost = [0, 0, 0, 0], took = [0, 0, 0, 0];
@@ -2098,7 +2129,8 @@ export class Sim {
         p.pockets = p.pockets.filter((id) => !!this.trickOf(this.item(id)));
         this.carry(p);
         const sp = this.arena.spawns[p.slot % this.arena.spawns.length], m = p.move;
-        m.x = sp.x; m.z = sp.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.grounded = true;
+        m.x = sp.x; m.z = sp.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = 0; m.stumbleT = 0; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0; m.immuneT = 0; m.grounded = true; if (sp.yaw !== undefined) m.yaw = sp.yaw;
+        p.haul = undefined; p.steadyT = 0; p.searching = 0; p.windAt = undefined; p.deferred.length = 0; // (nothing half done is finished while everybody watches the news)
         p.heat = 0; p.punchT = 0; p.hits = p.hitT = 0; p.invRev++;
       }
       if (this.forkT && this.fork.mode !== 0) this.forkBack();
@@ -2114,6 +2146,7 @@ export class Sim {
         this.forfeit(it); swept++;
       }
       if (this.hotItem && (this.hot.state === 1 || this.hot.state === 2)) { if (this.hotItem.state !== ItemState.Gone) this.forfeit(this.hotItem); this.hot = { ...this.hot, state: 4, by: -1 }; this.hotSay("gone"); }
+      if (phase === "prep") { for (const f of show) f.lost = lost[f.slot]; this.broadcast(show, round); }
       this.events.push({ t: "phase", to: phase, round, lost, took, swept });
       if (phase === "over") {
         if (was === "sudden") { this.finish(-1); return; } // (nobody got the duck home in time: a draw after all)
@@ -2145,7 +2178,7 @@ export class Sim {
   }
   /** (RB30) the events up to here, counted into everyone's tally (each is counted once) */
   private counted = 0;
-  private tallyUp() { for (; this.counted < this.events.length; this.counted++) count(this.events[this.counted], (slot) => this.players.get(slot)?.tally); }
+  private tallyUp() { for (; this.counted < this.events.length; this.counted++) { const e = this.events[this.counted]; count(e, (slot) => this.players.get(slot)?.tally); if (this.matchOn) { count(e, (slot) => this.players.get(slot)?.round); if (e.t === "bank") { const p = this.players.get(e.by); if (p) p.round.worth = (p.round.worth ?? 0) + e.worth; } } } }
   /**
    * (RB30) FILTHY RICH? Looked at once a step, after every sale and every fort finished that step: fort level 5 and $25,000 in cash, both at once.
    * It is won that instant, while there is business to be done (day, night or the preparation; not once the last bell has gone).

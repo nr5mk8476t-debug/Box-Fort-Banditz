@@ -89,6 +89,7 @@ import { FINDS, GAGS as SURPRISES, findFace } from "./sim/finds.js"; import { RA
 import { goodsFrom, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
+import { Show, shot, sweepFor, type Sweep } from "./ui/show.js";
 import { hauled, haulStep, onWheels, type Haul } from "./sim/haul.js";
 import { benchmark,seed } from './benchmark.js'
 import { route } from './route.js'
@@ -366,7 +367,7 @@ const chart = createMap({ close: () => putAway(), pin: (p) => { pin = p; hudT = 
 const upNow = () => (box.open ? (box.mode === "inspect" ? "folder" as const : "till" as const) : chart.open ? "map" as const : "none" as const);
 /** can a board come up now? If not, say why once: the moment isn't lost, and nothing is dropped or cancelled */
 function handsFree(): boolean {
-  if (!session || session.status !== "live" || session.slot < 0 || session.over || paused || ended || spectate || operating() || lockUi.open || party || resultsOn) return false;
+  if (!session || session.status !== "live" || session.slot < 0 || session.over || paused || ended || spectate || onAir() || operating() || lockUi.open || party || resultsOn) return false;
   const no = session.me.knockT > 0 ? "Not from down there." : jailLeft() > 0 ? "They've taken your folder. And your belt." : session.inv.push === FORK_ID ? "Both hands on the wheel!" : chargeAt ? "Finish what you're doing first." : "";
   if (no) { sfx.full(); toast(no, "#ffcf3a", "hand"); } return !no;
 }
@@ -402,6 +403,22 @@ let mapAt = 0, mapHeld = false;
 function showMap(at = performance.now()) { if (MAP !== "city" || !handsFree()) return; if (box.open) box.hide(); boardUp(); mapAt = at; mapHeld = true; chart.show(shapeOf(innerWidth, innerHeight)); }
 /** down it goes, and back to the game (a browser that won't take the mouse back is told how: a click) */
 function putAway(quiet = false) { const was = box.open || chart.open; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
+/** (RB38.1) THE NEWS IS ON: everybody stands still and watches. Nothing you press does anything (the host wouldn't have it either), but a key you're holding when the morning comes counts from then */
+const show38 = new Show($("show")); const sweeps: Sweep[] = []; let airCam: number[] | null = null, airMine = "", airBeep = 0;
+const onAir = () => show38.on;
+addEventListener("keydown", (e) => { if (!onAir() || paused || e.code === "Escape" || e.code === "F8" || e.code === "F3") return; if (e.code === "Tab") e.preventDefault(); if (FEET.has(e.code)) keys.add(e.code); e.stopImmediatePropagation(); }, true);
+function airFrame(s: ClientSession, tod: ReturnType<typeof timeOfDay>) {
+  const b = s.tnn, on = !!b && tod.phase === "prep" && b.round === tod.day && !s.over && mode !== "menu" && s.status === "live"; airCam = null;
+  if (!on) { if (onAir()) { show38.hide(); document.body.classList.remove("onair"); hudT = -Infinity; airMine = ""; } return; }
+  if (!onAir()) { if (box.open || chart.open) putAway(true); if (shopOpen) openShop(false); if (lockUi.open) lockUi.stop(); endCharge(false); if (!locked() && !paused && !freeLook && !TEST) grabMouse(); document.body.classList.add("onair"); airBeep = 0; show38.brock.still = settings.stillHands; sfx.tnn(true); }
+  const tick = s.latest?.tick ?? b.at, { part, fresh } = show38.step(b, tick, clockNow(), PLAYER_COLORS, s.slot, airMine), r = part.part === "report" ? b.reports[part.i] : null, who = r ? r.slot : part.part === "open" ? b.reports[0].slot : b.lead, f = YARD.forts[who];
+  sweeps[who] ??= sweepFor(arena, f, FORT_AT[who].yaw, (x1, y1, z1, x2, y2, z2) => sightBlocked(arena, x1, y1, z1, x2, y2, z2)); const lv = s.forts[who] ?? 1;
+  airCam = shot(sweeps[who], f, r ? part.t / b.per : part.part === "open" ? 0 : 1, settings.reducedMotion, 0.2 + lv * 0.3, view.camera.aspect);
+  { const w = players.find((x) => x.slot === who); if (w && airCam) w.yaw = Math.atan2(airCam[0] - w.x, airCam[2] - w.z); } // (they know where the camera is)
+  if (fresh && r) { sfx.paper(); if (r.money > 0 || r.best >= 0) setTimeout(() => { if (onAir()) view.cue(r.slot, "cheer"); }, 900); }
+  if (fresh && part.part === "close") sfx.tnn(false);
+  const left = Math.ceil(part.left); if (part.part === "close" && left <= 3 && left > 0 && airBeep !== left) { airBeep = left; sfx.beep(0.8); }
+}
 /** the keys that walk you about still do, with a board in your hands */
 const FEET = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
 addEventListener("keydown", (e) => {
@@ -485,6 +502,7 @@ canvas.addEventListener("mousedown", (e) => {
   if (party) { if ((clockNow() - party.at) / 1000 > PARTY.grace) endParty(true); return; }
   if(operating())return;
   if (e.button === 2 && chargeAt) { endCharge(false); return; } // (RB33.1: changed your mind? Right click, and you keep hold of it)
+  if (onAir()) { if (!locked() && !paused && !freeLook) grabMouse(); return; }
   if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   if (shopOpen || performance.now() - shutAt < 250) return; // (RB28: a click while you're shopping never throws a punch; nor does the one that shuts the menu)
@@ -503,7 +521,7 @@ document.addEventListener("pointerlockchange", () => {
   } else if(operating()){releaseClaw();fallbackLook(captureRequest)} else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
 });
 addEventListener("mousemove", (e) => {
-  if (!playing() || ended || paused || spectate || (!locked() && !freeLook)) return;
+  if (!playing() || ended || paused || spectate || onAir() || (!locked() && !freeLook)) return;
   // Some embedded browsers deny pointer lock. Use ordinary mouse motion, with
   // continued turning at the screen boundary where motion stops.
   edgeTurn = freeLook && !lockUi.open ? (e.clientX <= 2 ? -1 : e.clientX >= innerWidth - 3 ? 1 : 0) : 0;
@@ -800,7 +818,7 @@ function interact() {
   if (t?.k === "grab" && !session!.pendingGrab) session!.act("grab", t.item);
   else if (t?.k === "lift") { if (session!.inv.lift) return; if (t.no) { sfx.full(); toast("Nothing else can be stolen from here this round.", "#9fb4ff", "moon"); } else if (t.left) session!.lift(t.from, t.n, t.kind); else sfx.full(); }
   else if (t?.k === "bank") session!.act("bank");
-  else if (t?.k === "sell" && pennyOut() && !cousin(session!)) { sfx.full(); toast("Penny's gone home. She opens at the bell.", "#9fb4ff", "moon"); }
+  else if (t?.k === "sell" && pennyOut() && !cousin(session!)) { sfx.full(); toast("Penny's gone home. She opens in the morning.", "#9fb4ff", "moon"); }
   else if (t?.k === "sell" || t?.k === "scrap") { if (session!.inv.bank.length) showBox(); else { sfx.full(); merchants?.empty(t.k); } }
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "hoist") session!.act("hoist", t.n);
@@ -908,10 +926,10 @@ function onEvent(e: SimEvent) {
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
     else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
       const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT SHIFT", "#9fb4ff");
-      if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until the bell.", "#9fb4ff", "moon");
+      if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until morning.", "#9fb4ff", "moon");
       if (box.open && box.mode === "sell" && !cousin(session!)) toast("Penny shut the till. Nothing was sold.", "#ff5a3c", "warn");
     }
-    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); toast(`Round ${e.round} is over. You banked $${mine.took} this round${mine.lost ? ` and lost ${mine.lost} thing${mine.lost === 1 ? "" : "s"} you were still carrying` : ""}.`, mine.lost ? "#ff5a3c" : "#5fc35f"); if (e.round === 1 || !newsroom) toast(SQUARE ? "Sell to Penny, scrap with Steve, buy from Barry, build with Dave. No fighting till morning." : "PREPARE: sell at the stall, salvage at home, buy from RITA. No fighting till morning.", "#fff7dc"); }
+    else if (e.to === "prep") { sfx.whistle(0.7); pop("TIME!", "#ff5a3c"); airMine = mine.lost ? `You banked ${money(mine.took)}. The ${mine.lost === 1 ? "thing" : mine.lost + " things"} you were still carrying went back.` : mine.took ? `You banked ${money(mine.took)} this round.` : ""; }
   }
   // (RB32) NIGHT RAIDS. Its owner hears at once, wherever they are; everybody near the fort hears its alarm.
   else if (e.t === "lift") {
@@ -1109,9 +1127,9 @@ function onEvent(e: SimEvent) {
   else if (e.t === "find") { // (RB38) a fist on a bin. Everybody near hears it and sees what comes out
     const f = YARD.finds?.[e.n]; if (f && session) { const mine = e.by === me, r = FINDS[f.kind], who = players.find((q) => q.slot === e.by), gag = SURPRISES[e.gag], rare = e.loot >= 0 ? LOOT[e.loot].rarity : -1;
       if (!e.again) session.finds[e.n] = true; view.rummage?.hit(e.n, !e.again, e.gag, clockNow() / 1000, mine ? session.me : who);
-      hear(f, () => { sfx.impact(r.sound, e.again ? 5 : 11, e.again ? 0.6 : 1); if (e.again) return; if (f.kind === "dumpster" || f.kind === "bin") sfx.hinge(); if (f.kind === "crate") sfx.smash("pallet"); if (f.kind === "vending") { sfx.thing("metal", 6); if (e.coins) sfx.cash(); } if (gag === "duck") sfx.squeak(); else if (gag === "fumes") sfx.fart(); else if (gag === "papers" || gag === "packing") { sfx.paper(); sfx.paper(); } else if (gag === "smaller") sfx.boing(); if (rare >= 2) sfx.confirm(); });
+      hear(f, () => { sfx.impact(r.sound, e.again ? 5 : 11, e.again ? 0.6 : 1); if (e.again) return; if (f.kind === "dumpster" || f.kind === "bin") sfx.hinge(); if (f.kind === "crate") sfx.smash("pallet"); if (f.kind === "vending") { sfx.thing("metal", 6); if (e.coins) sfx.cash(); } if (gag === "duck") sfx.squeak(); else if (gag === "fumes") sfx.fart(); else if (gag === "papers" || gag === "packing") { sfx.paper(); sfx.paper(); } else if (gag === "smaller") sfx.boing(); else if (gag === "pigeon") { sfx.flutter(); sfx.coo(); } else if (gag === "peel") sfx.whiff(); else if (gag === "cans") for (let k = 0; k < 5; k++) setTimeout(() => hear(f, () => sfx.thing("metal", 4 + k % 3)), 120 + k * 130); if (rare >= 2) sfx.confirm(); });
       if (!e.again) { view.burst(f.x + Math.sin(f.yaw) * r.r, r.h, f.z + Math.cos(f.yaw) * r.r, rare >= 2 ? 16 : 7, rare >= 0 ? RARITY[rare].colour : 0xcbb79a, rare >= 3 ? 1.8 : 1); if (gag === "clock") for (let k = 0; k < 6; k++) setTimeout(() => hear(f, () => sfx.shopBell()), 250 + k * 380); if (gag === "bag") setTimeout(() => hear(f, () => sfx.thing("rubber", 6)), 800); }
-      if (mine && !e.again) { punchMet(); if (rare >= 3) pop(rare === 4 ? "LEGENDARY!" : "EPIC!", RARITY[rare].css); else if (rare === 2) pop("RARE!", RARITY[2].css); else if (e.coins) pop(`+$${e.coins}`, "#7dff5a"); else if (e.loot < 0) pop({ duck: "QUACK", fumes: "PHWOAR", papers: "OLD NEWS", smaller: "A SMALLER BOX", clock: "BRRRING!", bag: "BONK", packing: "JUST PACKING" }[gag as string] ?? "NOTHING", "#cbb79a"); } } }
+      if (mine && !e.again) { punchMet(); if (rare >= 3) pop(rare === 4 ? "LEGENDARY!" : "EPIC!", RARITY[rare].css); else if (rare === 2) pop("RARE!", RARITY[2].css); else if (e.coins) pop(`+$${e.coins}`, "#7dff5a"); else if (e.loot < 0) pop({ duck: "QUACK", fumes: "PHWOAR", papers: "OLD NEWS", smaller: "A SMALLER BOX", clock: "BRRRING!", bag: "BONK", packing: "JUST PACKING", pigeon: "OCCUPIED", peel: "MIND YOUR STEP", cans: "BUY ONE, GET ELEVEN", bubbles: "SOAP" }[gag as string] ?? "NOTHING", "#cbb79a"); } } }
   else if (e.t === "scare") { for (const id of e.ids) walkers.scare(id, e.tick); }
   else if (e.t === "seen") {
     if (e.p === me) {
@@ -1468,7 +1486,7 @@ function hud(now: number) {
       : t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
     else if (t?.k === "bank") prompt = CLOCK.rounds ? "" : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
-    else if (t?.k === "sell" && pennyOut() && !cousin(s!)) prompt = "PENNY'S GONE HOME" + `<small>${icon("moon")} back at the bell</small>`;
+    else if (t?.k === "sell" && pennyOut() && !cousin(s!)) prompt = "PENNY'S GONE HOME" + `<small>${icon("moon")} back in the morning</small>`;
     else if (t?.k === "sell") prompt = SQUARE ? key("E", "SELL TO PENNY") + `<small>${icon("sell")} ${s!.inv.bank.length ? `${money(stashValue(s!.inv.bank))} in your stash` : "your stash is empty"}</small>` : key("E","Choose items to sell");
     else if (t?.k === "scrap") prompt = key("E", "SCRAP WITH STEVE") + `<small>${icon("scrap")} ${t.n ? "turns loot into materials" : "your stash is empty"}</small>` + (slingAt() < 0 || s!.inv.push ? "" : s!.inv.owned & SLING ? "" : "<br>" + key("R", "CRAFT A PADDED SLING") + `<small>${s!.inv.mats.fabric}/${COST} fabric &middot; heavy loot tires you less</small>`);
     else if (t?.k === "shop" && SQUARE && t.at !== "tricks") prompt = t.at === "build" ? key("E", "BUILD WITH DAVE") + `<small>${icon("build")} ${(s!.forts[s!.slot] ?? 1) >= FORT_MAX ? "nothing grander to build" : `next: ${FORT_NAMES[(s!.forts[s!.slot] ?? 1) + 1]}`}</small>` : key("E", "GEAR FROM BARRY") + `<small>${icon("backpack")} bags, boots and a trolley</small>`;
@@ -1626,7 +1644,7 @@ function square(dt: number, extras: DrawPlayer[]) {
   if (!SQUARE || !view.tower) return; const s = session, live = !!s && s.status === "live", tod = timeOfDay(s?.latest?.tick ?? 0), c = view.camera.position;
   if (merchants) {
     const out = merchants.pennyOut = live && pennyOut(), m = MERCHANTS.find((x) => x.id === "sell")!;
-    if (out) view.board("penny", m.n[0] * 5.6, 1.95, m.n[1] * 5.6, m.yaw, 1.7, 1.0, "GONE HOME", ["Back at the bell.", "Don't touch", "my counter."]); else view.hideBoard("penny");
+    if (out) view.board("penny", m.n[0] * 5.6, 1.95, m.n[1] * 5.6, m.yaw, 1.7, 1.0, "GONE HOME", ["Back at sunrise.", "Don't touch", "my counter."]); else view.hideBoard("penny");
   }
   pete(clockNow());
   if (merchants) { merchants.step(dt, live ? s!.me.x : c.x, live ? s!.me.z : -c.z, live && (shopOpen || box.open)); if (c.x * c.x + c.z * c.z < 60 * 60) merchants.draw.forEach((d, i) => { if (!merchants.pennyOut || MERCHANTS[i].id !== "sell") extras.push(d); }); }
@@ -1860,6 +1878,7 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (party && session) partyFrame();
   { const cam = partyCam ?? (session?.over && !party && resultsOn ? endCam() : null); if (cam && eye) { view.lookFrom(cam[0], cam[1], cam[2], cam[3], cam[4], cam[5], cam[6] ?? 55); eye = null; } }
+  if (airCam && eye) { view.lookFrom(airCam[0], airCam[1], airCam[2], airCam[3], airCam[4], airCam[5], airCam[6]); eye = null; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra];
   square(dt, extras);
@@ -2065,7 +2084,7 @@ function frame(now: number) {
   if ((CYCLE || CLOCK.rounds > 0) && session?.latest) {
     const tod = timeOfDay(session.latest.tick);
     if (CYCLE && (tod.night || dim) !== view.night) { if (view.sunlit) view.night = tod.night || dim; else view.setNight(tod.night || dim); }
-    if (CLOCK.rounds > 0) matchHud(tod);
+    if (CLOCK.rounds > 0) { matchHud(tod); airFrame(session, tod); }
     else if (tod.night !== nightShown) {
       const first = nightShown === null; nightShown = tod.night;
       if (clockShown && !first) { pop(tod.night ? "NIGHT FALLS" : "MORNING!", tod.night ? "#9fb4ff" : "#ffcf3a"); toast(tod.night ? `Night ${tod.day}: a minute and a half of dark.` : `Day ${tod.day}: three minutes of daylight.`, tod.night ? "#9fb4ff" : "#ffcf3a"); }
@@ -2390,6 +2409,8 @@ if (TEST || SHOT) {
     heldKind: (id: string, slot = 0) => { const p = host?.sim.players.get(slot), it = p?.held ? host!.sim.item(p.held) : undefined; if (it) { it.kind = kindOf(id); it.moved = host!.sim.tick; } },
     /** (RB33) fit these at that fort, for nothing */
     snareSet: (slot: number, mask: number) => { if (host) { host.sim.snares[slot] = mask; host.sim.fortRev++; } }, snares: () => (session ? [...session.snares] : []),
+    /** (RB38.1) this round, as it will be on the news: what they did, and what they made */
+    roundSet: (slot: number, r: object, made = 0) => { const p = host?.sim.players.get(slot); if (p) { Object.assign(p.round, r); p.roundFrom -= made; } }, show: () => session?.tnn ?? null, onAir: () => onAir(),
     fortSet: (slot: number, lv: number) => host?.sim.setFort(slot, lv),
     /** (RB23.2) bank these kinds for a player outright (pictures and tests), and how this machine has a fort's stash laid out */
     stashGive: (slot: number, what: string[] | number) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const real = LOOT.filter((k) => k.cash > 0 && k.shop !== "dirty_tricks"), kindIds = typeof what === "number" ? Array.from({ length: what }, (_, i) => real[(i * 7 + slot * 3) % real.length].id) : what; for (const id of kindIds) { const kind = LOOT.findIndex((k) => k.id === id); if (kind >= 0) p.bank.push({ id: 800000 + p.bank.length + slot * 10000, kind, serial: 0 }); } p.invRev++; sim.stashRev++; return p.bank.length; },

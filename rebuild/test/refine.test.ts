@@ -1,7 +1,7 @@
 // RB38.1, STAGE A: what a review of the code suspected, each made to happen (city with the square). Bins that lose what they rolled; E that punches the wrong person; prices that disagree with the till.
 import { test } from "node:test"; import assert from "node:assert/strict";
 import { Sim, ItemState, neverDoubles, type SimEvent } from "../src/sim/sim.ts"; import { MAP, YARD, yardArena } from "../src/sim/scene.ts"; import { SQUARE } from "../src/sim/square.ts"; import { CLOCK } from "../src/sim/clock.ts"; import { LOOT, kindOf } from "../src/sim/loot.ts";
-import { FIND, FINDS } from "../src/sim/finds.ts"; import { goodsFrom, paysFor, saleValue } from "../src/sim/wealth.ts"; import { encodeSnapshot, decodeSnapshot } from "../src/net/codec.ts"; import { CROWD_COUNT } from "../src/sim/crowd.ts"; import { CopMode } from "../src/sim/cops.ts"; import { PUNCH } from "../src/sim/tune.ts";
+import { FIND, FINDS, GAGS } from "../src/sim/finds.ts"; import { goodsFrom, paysFor, saleValue } from "../src/sim/wealth.ts"; import { encodeSnapshot, decodeSnapshot } from "../src/net/codec.ts"; import { CROWD_COUNT } from "../src/sim/crowd.ts"; import { CopMode } from "../src/sim/cops.ts"; import { PUNCH } from "../src/sim/tune.ts";
 const skip = MAP !== "city" || !SQUARE, PLAIN = { ...CLOCK }, finds = YARD.finds ?? [];
 function clocked<T>(c: Partial<typeof CLOCK>, fn: () => T): T { Object.assign(CLOCK, PLAIN, c); try { return fn(); } finally { Object.assign(CLOCK, PLAIN); } }
 const C = { day: 200, night: 60, prep: 4, start: 0, rounds: 3 };
@@ -57,3 +57,13 @@ test("the banking note says what they'll sell for, a mixed lot too", { skip }, (
 test("a fort upgrade takes the ordinary drill, not the one worth double; whichever came first", () => {
   const d = kindOf("power_drill"); assert.equal(goodsFrom(2, [{ id: 1, kind: d, night: true }, { id: 2, kind: d }])[0].rec!.id, 2); assert.equal(goodsFrom(2, [{ id: 1, kind: d }, { id: 2, kind: d, night: true }])[0].rec!.id, 1);
 });
+test("RB38.1: a peel out of a bin is a real one: it lies in wait, floors whoever steps on it (the one who let it out too), and the dealer always has some left to sell", { skip }, () => clocked(C, () => {
+  const sim = new Sim(4); sim.addPlayer("A"); const bins = YARD.finds!.map((f, n) => ({ f, n })).filter((x) => x.f.kind === "bin"); let peels = 0, q = 0; const ev: any[] = []; const step = (n: number) => { for (let i = 0; i < n; i++) { sim.pushInput(0, { seq: ++q, mx: 0, mz: 0, yaw: sim.players.get(0)!.move.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false }); sim.step(); ev.push(...sim.drainEvents()); } };
+  step(5); for (const { f, n } of bins.slice(0, 16)) { sim.rig(GAGS.indexOf("peel") as never); const m = sim.players.get(0)!.move; m.knockT = m.immuneT = 0; m.x = f.x + Math.sin(f.yaw) * 0.9; m.z = f.z + Math.cos(f.yaw) * 0.9; m.vx = m.vz = 0; m.yaw = f.yaw + Math.PI; sim.action(0, { seq: 1e4 + n, k: "search", item: n } as never); step(30); }
+  peels = sim.items.filter((i) => LOOT[i.kind].id === "trick_peel" && i.state === ItemState.World).length; assert.ok(peels >= 1, "some peels got out"); assert.ok(sim.items.filter((i) => LOOT[i.kind].id === "trick_peel" && i.state === ItemState.Gone).length >= 2, "and there are some left");
+  const it = sim.items.find((i) => LOOT[i.kind].id === "trick_peel" && i.state === ItemState.World)!, m = sim.players.get(0)!.move; step(70); m.knockT = m.immuneT = 0; m.x = it.x; m.z = it.z; m.y = 0; ev.length = 0; step(4); assert.ok(ev.some((e) => e.t === "trap" && e.p === 0 && e.by === 0), "over they go"); assert.equal(it.state, ItemState.Gone); assert.deepEqual(sim.check(), []);
+}));
+test("RB38.1: knocked down halfway into a bin, and your next punch is an ordinary punch again", { skip }, () => clocked(C, () => {
+  const t = setup(2), n = finds.findIndex((f) => f.kind === "dumpster"); t.run(5); t.front(0, n); t.run(1); t.act(0, { k: "search", item: n }); t.run(1); assert.ok((t.P(0).searching ?? 0) > 0);
+  (t.sim as unknown as { knock(p: unknown, s: number): void }).knock(t.P(0), 0.2); t.run(20); t.put(0, 0, -19); t.put(1, 0, -17.9); const was = t.P(1).hits; t.P(0).move.yaw = 0; t.act(0, { k: "punch", yaw: 0 }); t.run(14); assert.equal(t.P(1).hits, was + 1, "it landed on a nose");
+}));

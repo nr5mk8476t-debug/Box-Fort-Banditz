@@ -1,6 +1,6 @@
 // (RB30) WHAT EACH BANDIT REALLY DID, for the results at the end: counted by the host from the match's own events as they happen (never from what a
 // player's machine says), and the silly awards given out for it. An award is only ever for something that was counted, and never for a nought.
-import { LOOT } from "./loot.js";
+import { isBig, LOOT } from "./loot.js";
 import type { SimEvent } from "./sim.js";
 
 export interface Tally {
@@ -14,8 +14,10 @@ export interface Tally {
   fort: number; gear: number;
   /** (RB32) things lifted from rivals' forts, and lost from their own */
   raids: number; robbed: number; /** (RB33) people their home security caught, and times they were caught */ caught: number; snared: number;
+  /** (RB38.1, for the round-up on the news) bins and boxes gone through, what fell out of them (coins; things), enormous things got home, metres on foot, seconds on the floor */
+  searches: number; coins: number; finds: number; bulky: number; metres: number; floor: number;
 }
-export const newTally = (): Tally => ({ earned: 0, bonus: 0, peak: 0, sold: 0, scrapped: 0, banked: 0, best: -1, legends: 0, kos: 0, downs: 0, arrests: 0, splats: 0, ownGoal: 0, bystanders: 0, fort: 0, gear: 0, raids: 0, robbed: 0, caught: 0, snared: 0 });
+export const newTally = (): Tally => ({ earned: 0, bonus: 0, peak: 0, sold: 0, scrapped: 0, banked: 0, best: -1, legends: 0, kos: 0, downs: 0, arrests: 0, splats: 0, ownGoal: 0, bystanders: 0, fort: 0, gear: 0, raids: 0, robbed: 0, caught: 0, snared: 0, searches: 0, coins: 0, finds: 0, bulky: 0, metres: 0, floor: 0 });
 
 /** count one event. `of(slot)`: that bandit's tally, if they are in the match */
 export function count(e: SimEvent, of: (slot: number) => Tally | undefined) {
@@ -24,7 +26,7 @@ export function count(e: SimEvent, of: (slot: number) => Tally | undefined) {
     case "sold": if (by) { by.sold++; by.earned += e.cash; by.bonus += e.bonus ?? 0; } break;
     case "salvage": if (by) by.scrapped++; break;
     case "trade": if (by) { if (e.cash) { by.sold += e.count; by.earned += e.cash; by.bonus += e.bonus ?? 0; } else by.scrapped += e.count; } break;
-    case "bank": if (by) for (const k of e.kinds) { by.banked++; if (LOOT[k].rarity === 4) by.legends++; if (by.best < 0 || LOOT[k].cash > LOOT[by.best].cash) by.best = k; } break;
+    case "bank": if (by) for (const k of e.kinds) { by.banked++; if (isBig(k)) by.bulky++; if (LOOT[k].rarity === 4) by.legends++; if (by.best < 0 || LOOT[k].cash > LOOT[by.best].cash) by.best = k; } break;
     case "punch": if (e.ko && e.hit >= 0) { if (by) by.kos++; const v = of(e.hit); if (v) v.downs++; } break;
     case "hit": if (e.ko) { const v = of(e.p); if (v) v.downs++; if (e.p === e.by) { if (by) by.ownGoal++; } else if (by) by.kos++; } break;
     case "bowl": { const v = of(e.p); if (v) v.downs++; if (by) { by.kos++; if (e.both) by.downs++; } break; }
@@ -34,6 +36,7 @@ export function count(e: SimEvent, of: (slot: number) => Tally | undefined) {
     case "bust": { const v = of(e.p); if (v) v.arrests++; break; }
     case "snare": { if (e.what === "bell") break; const o = of(e.from), v = of(e.p); if (o) o.caught++; if (v) v.snared++; break; }
     case "raid": { if (by) by.raids++; const v = of(e.from); if (v) v.robbed++; break; }
+    case "find": if (by && !e.again) { by.searches++; by.coins += e.coins; if (e.loot >= 0) by.finds++; } break;
     case "fort": if (by) by.fort += e.cost; break;
   }
 }

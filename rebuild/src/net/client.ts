@@ -1,6 +1,7 @@
 // A player's side of a match (RB1): predicts your own movement the instant you press a key, replays what the host
 // hasn't confirmed yet on top of each answer ("reconciliation"), and shows everyone else a moment in the past, smoothly.
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
+import type { Broadcast } from "../sim/broadcast.js";
 import { NO_HOT, type HotNews } from "../sim/hot.js";
 import { SQUARE } from "../sim/square.js";
 import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
@@ -108,6 +109,8 @@ export class ClientSession {
   }
   /** (RB23.0) how the match ended, once it has */
   over: Over | null = null;
+  /** (RB38.1) the round-up between rounds, as the host wrote it (the last one that was on) */
+  tnn: Broadcast | null = null;
   /** (RB23.0.2) sudden death: who is level (null: it isn't on) */
   sudden: number[] | null = null;
   /** (RB22.6) RIVET's forklift, as last heard: 0 at work (where the yard's loop says, `lag` ticks behind the clock), 1 stopped, 2 driven off */
@@ -183,6 +186,7 @@ export class ClientSession {
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, nights: m.pn ?? 0, picks: m.picks ?? 0, pickAt: m.pickAt ?? 0, banking: m.bq ?? [], push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
     else if (m.t === "over") { if (m.end) CLOCK.end = m.end; const { t: _t, end: _e, ...o } = m; this.over = o; }
+    else if (m.t === "tnn") this.tnn = m.b;
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;

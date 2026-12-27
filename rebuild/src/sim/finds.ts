@@ -33,9 +33,11 @@ export const FIND_KINDS = Object.keys(FINDS) as FindKind[];
 export const FIND = { pool: 28, /** (RB38.1) ... made as they are needed: never more than this many in a match, the last few of them kept for epic and legendary things */ most: 64, spare: 8, keep: 40, out: 0.7, up: 6.2, again: 0.5,
   /** (RB38, "consider allowing only a proportion of previously searched objects to contain merchandise next round") the chance one searched last round has been filled again by morning */ refill: 0.7 };
 /** the harmless surprises, some of the times there is nothing in it */
-export const GAGS = ["duck", "fumes", "papers", "smaller", "clock", "bag", "packing"] as const;
+export const GAGS = ["duck", "fumes", "papers", "smaller", "clock", "bag", "packing", /** (RB38.1) */ "pigeon", "peel", "cans", "bubbles"] as const;
 export type Gag = (typeof GAGS)[number];
 export const GAG_CHANCE = 0.6;
+/** (RB38.1) which surprises live in what: a pigeon doesn't live in a washing machine. (A PEEL is a real one: whoever steps on it goes over, the one who let it out included) */
+export const LIVES: Record<FindKind, Gag[]> = { dumpster: ["pigeon", "fumes", "bag", "duck", "smaller", "clock"], bin: ["peel", "papers", "fumes", "pigeon", "peel"], box: ["smaller", "packing", "clock", "duck", "packing"], crate: ["packing", "duck", "clock", "pigeon"], vending: ["cans"], washer: ["bubbles", "duck", "bubbles"] };
 
 /** what each can hold, by rarity: the street's own things (economy.ts, "finds"), and for a crate or a box what a shop nearby might have had delivered */
 const pools = new Map<FindKind, number[][]>();
@@ -55,7 +57,7 @@ export function rollFind(kind: FindKind, rnd: () => number): { loot: number; coi
   const a = rnd(), b = rnd(); // (always the same number of throws of the dice, whatever comes up)
   if (r > 0) { const l = findPool(kind)[r - 1]; return { ...none, loot: l[Math.floor(a * l.length)] }; }
   if (a * 100 < f.coins) return { ...none, coins: Math.round(f.pay[0] + b * (f.pay[1] - f.pay[0])) };
-  return a > 1 - GAG_CHANCE * (1 - f.coins / 100) ? { ...none, gag: Math.floor(b * GAGS.length) } : none;
+  return a > 1 - GAG_CHANCE * (1 - f.coins / 100) ? { ...none, gag: GAGS.indexOf(LIVES[kind][Math.floor(b * LIVES[kind].length)]) } : none;
 }
 /** what a search is worth on average ($, by day): for the simulator and the tests */
 export function findWorth(kind: FindKind): number {
