@@ -341,7 +341,8 @@ export const KEPT: Record<string, number> = { golden_plunger: 750, golden_spanne
 /** cash for each level, from the one before (index: the level you are AT), and the materials with it. Two shops' worth of errands from level 3 on */
 // (RB37) Blake's proposal was 150/300/500/750 and about four times the old materials. Played out by the computer bandits, nobody won in any of 20 matches; halfway there most matches end in a win at about half an hour.
 // (RB38) Six more shops and 149 bins brought half as much again to steal, and matches fell from 26 minutes to 21. A little further towards his proposal puts them back (docs/rebuild/RB38-every-street.md).
-export const FORT_COST = [0, 125, 300, 500, 800, 1200];
+// (RB38.1) With the minute of selling between rounds gone, more than half of all matches ran to the clock. A tenth off gives that time back.
+export const FORT_COST = [0, 125, 275, 450, 700, 1200];
 export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 4, metal: 3 }, { wood: 6, metal: 5, fabric: 3 }, { wood: 7, metal: 7, fabric: 5, electronics: 4 }, { wood: 8, metal: 9, fabric: 6, electronics: 6, rubber: 3 }, { metal: 8, electronics: 8, luxury: 5 }];
 /** (RB37) and THINGS: from level 2 on Dave wants something you have to go and find, and hand over whole. Any ONE of the list will do, so somebody else taking the last drill never stops you.
  *  These ids, or anything at least this rare, or anything at least this dear. (test/goods.test.ts counts how many are in the shops each morning) */

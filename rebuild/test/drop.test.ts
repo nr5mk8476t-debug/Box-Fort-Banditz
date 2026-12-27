@@ -9,5 +9,6 @@ test("the pile is nearest the north-west fort, out in the open, and full every m
 test("picked up like anything else, no shop to mind it; what was banked is replaced in the morning, the wanted things first", { skip }, () => {
   const sim = new Sim(5, yardArena()); const p = sim.addPlayer("A")!; sim.step(); const it = pile(sim).find((i) => goodsOf(2).some((w) => fitsWant(w, i.kind)))!; Object.assign(p.move, { x: it.x + 0.9, z: it.z, y: 0 }); sim.step(); sim.action(p.slot, { seq: 1, k: "grab", item: it.id }); for (let i = 0; i < 40; i++) sim.step();
   assert.equal(it.owner, p.slot); assert.equal(p.heat, 0, "nobody's shop, nobody's business");
-  for (const i of pile(sim)) { i.sold = true; i.state = ItemState.Gone; } assert.equal(pile(sim).length, 0); sim.restockShops(); assert.equal(pile(sim).length, DROP.places.length - 1, "all but the one still in a pocket"); assert.ok(has(sim, 2) && has(sim, 3));
+  for (const i of pile(sim)) { i.sold = true; i.state = ItemState.Gone; } assert.equal(pile(sim).length, 0); sim.restockShops(); assert.equal(pile(sim).length, DROP.places.length - 1, "all but the one still in a pocket");
+  p.pockets = []; p.held = 0; it.owner = -1; for (const i of [it, ...pile(sim)]) { i.sold = true; i.state = ItemState.Gone; } sim.restockShops(); assert.equal(pile(sim).length, DROP.places.length); assert.ok(has(sim, 2) && has(sim, 3), "(RB38.1: there are only two places now, and what DAVE wants whole is in them)");
 });

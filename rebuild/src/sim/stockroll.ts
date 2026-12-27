@@ -61,16 +61,20 @@ export function rollRarity(cls: ShopClass, r: number): Rarity {
 /** every kind any open place can roll (so their models are loaded) */
 export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(spawns.flatMap((s) => { const g = slotOf(s); return g ? pool(g).flat() : []; }))];
 
-/** (RB38) the two small shops in the EAST: a third of their places are bare. The big shops worth the most are over there too, and with every small shop alike the two western forts won 38 matches in 100 between them, not 50.
+/** (RB38) SUDS & DUDS, in the north-east (and once the other small shop in the EAST): a third of its places are bare. The big shops worth the most are over there too, and with every small shop alike the two western forts won 38 matches in 100 between them, not 50.
  *  The four in the west are stocked like any other shop (docs/rebuild/RB38-every-street.md) */
-const THIN = new Set(["suds", "grind"]);
-/** (RB38.1) and the four in the west have two bare places each, not one: somebody who only ever did small shops made more a round ($756) than somebody who only did the big ones ($524), who runs the greater risk (tools/ways-lab.ts) */
-const LEAN = new Set(["pawn", "reel", "battery", "cheap"]);
+const THIN = new Set(["suds"]); 
+/** (RB38.1) and DESPERATE MEASURES, which stands between the two northern forts, has three bare places, not one. Thinning all four in the west was tried: the south-western fort then won 12 matches in 104 (tools/rival-lab.ts), because
+ *  the other three are what it lives on */
+const LEAN = new Set(["pawn"]);
+/** (RB38.1) and the two in the south-west have none bare, and the lorry, up north, sheds two things now, not eight (at eight it was worth $370 a match to each northern fort and $100 to each southern one): with the minute of selling between rounds gone, each sale is ten metres further for the southern forts (PENNY's counter
+ *  faces north) */
+const FULL = new Set(["battery", "reel"]);
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();
   for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
-  for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : LEAN.has(l[0].shop) ? 2 : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
+  for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : LEAN.has(l[0].shop) ? 3 : FULL.has(l[0].shop) ? 0 : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
   return empty;
 }
 /** A whole morning's stock for these places (the match's opening, and the simulator's) */
@@ -86,7 +90,7 @@ export function fillAll(spawns: readonly LootSpawn[], rnd: () => number): Map<Lo
 /** (RB37) THE STAPLES: what a fort needs whole is always about, whoever has been in. At least this many of each stand in the shops every morning (the count is of anything on that want's list) */
 export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun", "timber_plank"] }];
 /** (RB37) FELL OFF A LORRY: where the pile is, what sort of thing lies in each place, and what stood there first */
-export const DROP = { x: -6.9, z: 50, places: [[0.3, -1.3, "power"], [-0.3, -1.25, "hand"], [0.28, -0.62, "hand"], [-0.28, -0.6, "electrical"], [0.3, 0.62, "power"], [-0.3, 0.66, "hand"], [0.3, 1.26, "power"], [-0.28, 1.28, "electrical"]] as [number, number, string][], first: ["power_drill", "hand_saw", "toolbox", "extension_lead", "angle_grinder", "hand_saw", "power_drill", "extension_lead"] };
+export const DROP = { x: -6.9, z: 50, places: [[0.12, -0.8, "power"], [-0.1, 0.8, "power"]] as [number, number, string][], first: ["power_drill", "angle_grinder"] };
 /** the places to change, and to what: ordinary things in the wanted thing's own shop and department first, then anywhere else in that shop it fits. `list`: what stands in each open place now */
 export function staples(list: readonly { slot: Slot; kind: number }[], count: (level: number) => number, fits: (level: number, kind: number) => boolean, rnd: () => number): Map<number, number> {
   const out = new Map<number, number>(); for (const s of STAPLES) { let n = count(s.level), turn = Math.floor(rnd() * s.stock.length);

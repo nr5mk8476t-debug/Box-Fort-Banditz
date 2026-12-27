@@ -1,0 +1,5 @@
+// RB38.1: WHAT IS ON THE SHELVES of a morning: each shop's things and what PENNY pays for them by day, over many mornings. BFB_MAP=city BFB_SQUARE=1 npx tsx tools/stock-worth.ts [matches]
+import { Sim, ItemState } from "../src/sim/sim.js"; import { LOOT } from "../src/sim/loot.js"; import { PLACED } from "../src/sim/scene.js";
+const by = new Map<string, { n: number; v: number; p: number; pv: number }>(), N = Number(process.argv[2] ?? 30);
+for (let s = 1; s <= N; s++) for (const i of new Sim(s).items) if (i.slot && i.state === ItemState.World) { const k = LOOT[i.kind], id = i.slot.drop ? "(the lorry)" : i.slot.shop, e = by.get(id) ?? { n: 0, v: 0, p: 0, pv: 0 }; e.n++; e.v += k.cash; if (k.carry === "pocket") { e.p++; e.pv += k.cash; } by.set(id, e); }
+for (const [id, e] of [...by].sort((a, b) => b[1].v - a[1].v)) { const p = PLACED.find((q) => q.plan.id === id)?.plan; console.log(id.padEnd(16), (p ? (p.nook ? "small" : p.tier) : "").padEnd(6), `${(e.n / N).toFixed(1)} things, $${Math.round(e.v / N)} in all; ${(e.p / N).toFixed(1)} of them pocket-sized, $${Math.round(e.pv / N)} ($${Math.round(e.pv / Math.max(1, e.p))} each)`); }

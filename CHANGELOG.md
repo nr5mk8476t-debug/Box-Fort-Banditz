@@ -11,7 +11,7 @@ Every update to Box Fort Banditz, newest first. Each round has its screenshots i
 - **Bins:** a startled pigeon, eleven cans, soap, a banana peel you can really slip on, and one golden sock.
 - **Five suspected bugs, all real, all fixed:** wrong double prices on street finds, finds lost when the street was full, E hitting people instead of bins, banking and selling disagreeing, upgrades eating your best drill.
 - **Close the window by accident** and you get your own seat back, even in a full room.
-- Ten ways of making a living measured (`tools/ways-lab.ts`). Bins are the poorest of them.
+- Ten ways of making a living measured (`tools/ways-lab.ts`). Living out of bins is one of the poorest. Forts cost a tenth less, because the minute of selling between rounds is gone.
 - Tests: `test/refine`, `combat`, `broadcast`, `fuzz` (four players doing anything at all); `rb-combat-shots`, `rb-show-shots`, `rb-show-net` (four browsers).
 - `docs/rebuild/RB38.1-polish.md`; pictures `screenshots/rb38_1/`.
 

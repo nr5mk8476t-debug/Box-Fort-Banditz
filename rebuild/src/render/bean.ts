@@ -339,7 +339,7 @@ export class Bean {
       let a = -Math.PI / 2 * d, h = 0.75 - 0.48 * d, z = -0.25 * d; const legs = [B.legL, B.legR], arms = [B.armL, B.armR];
       if (s.knocked && go < 1) h += hop * (this.fall === 1 ? 0.75 : 0.3);
       if (this.fall === 1) { if (s.knocked) a = -(Math.PI / 2 + Math.PI * 2) * e; z = -0.25 * d - 0.35 * hop; if (go < 1) for (let i = 0; i < 2; i++) { b[legs[i]].rotation.x = -1.5 * hop; b[arms[i]].rotation.z = (i ? -1 : 1) * 0.4; } } // heels over head, twice as far as anybody needed to go
-      else if (this.fall === 2) { a = Math.PI / 2 * d; z = 0.3 * d; b[B.head].rotation.y = 0.9 * d; for (let i = 0; i < 2; i++) b[arms[i]].rotation.z = (i ? -1 : 1) * (2.1 + 0.05 * Math.sin(t * 5)) * d; } // flat on their face
+      else if (this.fall === 2) { a = Math.PI / 2 * d; z = 0.3 * d; h -= 0.08 * d; b[B.head].rotation.y = 0.9 * d; for (let i = 0; i < 2; i++) b[arms[i]].rotation.z = (i ? -1 : 1) * (2.1 + 0.05 * Math.sin(t * 5)) * d; } // flat on their face
       else if (this.fall === 3) { // legs out from under them and down on their backside, where they sit and watch the birdies
         a = (-0.22 + 0.06 * Math.sin(t * 2.2)) * d; h = 0.75 - 0.36 * d + (s.knocked ? hop * 0.45 : 0); z = -0.12 * d;
         for (let i = 0; i < 2; i++) { b[legs[i]].rotation.x = -(1.42 + 0.7 * hop * (s.knocked ? 1 : 0)) * d; b[legs[i]].rotation.z = (i ? -1 : 1) * 0.32 * d; b[arms[i]].rotation.z = (i ? -1 : 1) * 0.55 * d; b[arms[i]].rotation.x = 0.35 * d; }

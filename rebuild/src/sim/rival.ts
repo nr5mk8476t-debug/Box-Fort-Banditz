@@ -329,6 +329,7 @@ export class Rival {
   }
   /** at home, twice a second: one thing in or out of the safe */
   private stow(sim: Sim, p: SimPlayer) { if (sim.tick % 24 !== 0) return; const s = this.stowable(sim, p); if (s) this.act(sim, s.into ? "safe" : "unsafe", { item: s.id }); }
+  /** (RB38.1: something for one hand goes in the hand whenever the hand is free, pockets full or not, as it would for you) */
   private shopping(sim: Sim, p: SimPlayer, j: Extract<Job, { k: "shop" }>, done: (w?: number) => void) {
     const m = p.move, S = SKILL[this.skill]; if (sim.tick > j.until || p.heat >= 2) return done();
     const it = j.item ? sim.item(j.item) : undefined;
@@ -336,7 +337,7 @@ export class Rival {
     if (it && (it.state !== ItemState.World || !it.rest)) j.item = 0;
     if (!j.item) {
       if (sim.tick < j.ready) return; if (j.shop < 0 || this.onMe(sim, p) >= this.person.enough) return done(); const full = p.pockets.length >= sim.pocketsOf(p), lv = sim.fortLv[this.slot];
-      let best: SimItem | null = null, bs = 0; for (const i of this.stockOf(sim, p, j.shop)) { const heavy = !autoPocket(i.kind); if (!this.craves(p, lv, i.kind) && (this.person.way?.hands === "big" ? LOOT[i.kind].cash < 60 : heavy !== full || (heavy && LOOT[i.kind].cash < 110))) continue; if (heavy && p.held) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()); if (s > bs) { bs = s; best = i; } }
+      let best: SimItem | null = null, bs = 0; for (const i of this.stockOf(sim, p, j.shop)) { const heavy = !autoPocket(i.kind); if (!this.craves(p, lv, i.kind) && (this.person.way?.hands === "big" ? LOOT[i.kind].cash < 60 : LOOT[i.kind].carry === "hands" ? !!p.held : heavy !== full || (heavy && LOOT[i.kind].cash < 110))) continue; if (heavy && p.held) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()); if (s > bs) { bs = s; best = i; } }
       if (!best || (p.held && !this.armed(sim, p))) return done(); const spot = this.standBy(sim, best.x, best.y, best.z, best.kind, (x, z) => Math.hypot(x - best!.x, z - best!.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(best.id, sim.tick + 7200); return; }
       j.item = best.id; j.spot = spot; j.asked = 0; return;
     }
