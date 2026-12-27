@@ -64,11 +64,13 @@ export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(
 /** (RB38) the two small shops in the EAST: a third of their places are bare. The big shops worth the most are over there too, and with every small shop alike the two western forts won 38 matches in 100 between them, not 50.
  *  The four in the west are stocked like any other shop (docs/rebuild/RB38-every-street.md) */
 const THIN = new Set(["suds", "grind"]);
+/** (RB38.1) and the four in the west have two bare places each, not one: somebody who only ever did small shops made more a round ($756) than somebody who only did the big ones ($524), who runs the greater risk (tools/ways-lab.ts) */
+const LEAN = new Set(["pawn", "reel", "battery", "cheap"]);
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();
   for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
-  for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
+  for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : LEAN.has(l[0].shop) ? 2 : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
   return empty;
 }
 /** A whole morning's stock for these places (the match's opening, and the simulator's) */

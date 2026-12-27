@@ -1,34 +1,13 @@
 {
-  "version": "RB38.0",
-  "title": "Every Street Has a Story",
+  "version": "RB38.1.0",
+  "title": "We Interrupt This Robbery",
   "notes": [
-    [
-      "Punch a dumpster",
-      "Go on. Bins, boxes, crates and vending machines too. Mostly rubbish. Once in a very long while, not rubbish at all."
-    ],
-    [
-      "Six little shops",
-      "A pawnbroker, a laundromat, coffee, phones, videos, and a place where everything is a dollar. In and out in ten seconds."
-    ],
-    [
-      "Look in the washing machines",
-      "Somebody always leaves something. Usually one sock."
-    ],
-    [
-      "Not all shops mind the same way",
-      "One keeper runs. One rings a bell. One has a camera. Two have popped out."
-    ],
-    [
-      "After dark",
-      "What you find at night sells for double. But dumpsters are loud, and policemen have ears."
-    ],
-    [
-      "Forts cost a bit more",
-      "There is a lot more to steal. Dave has noticed."
-    ],
-    [
-      "Same city, lighter",
-      "Forts are a quarter easier for your computer to draw. They look exactly the same."
-    ]
+    ["TNN's Round-Up", "When the bell goes, everybody stops and Brock tells the city what you did. Real numbers. No mercy. Half a minute, then morning."],
+    ["No more waiting about to sell", "Sell, scrap, shop and build whenever you like while the round is on. Penny still goes home at dusk."],
+    ["Down means down", "Get knocked out and you're on the floor for four seconds. Then two seconds when nobody can touch you, unless you swing first."],
+    ["Five ways to fall over", "And one way to get up: slowly, with both hands on your head."],
+    ["Big things stay big", "Haul a piano and it's a piano the whole way home, at your side, on the ground. Wheels help."],
+    ["The little shops have moved in", "A washing line, a cut-out with no head, a toaster that didn't make it. Have a look round. Then rob them."],
+    ["More things in bins", "Pigeons. Banana peels you can really slip on. Somewhere, one golden sock."]
   ]
 }

@@ -35,7 +35,7 @@ export const RAIDS = { dusk: RAID.pennyShuts as boolean, secs: RAID.secs as numb
 const RUN = PLAYER.walkSpeed * 1.3, COUNTER = 5, SQUARE_WALK = 25;
 /** pushing a trolley, there and back: its speed on hard ground against a run (grass is much worse), and how much oftener it is tipped or wheeled off */
 const cart = () => TROLLEY.speed * 0.95, CART_LOSE = 0.05;
-export const CLOCKS = { day: 180, night: 90, prep: 30, rounds: 6 }, ROUND = CLOCKS.day + CLOCKS.night + CLOCKS.prep, OPEN = CLOCKS.day + CLOCKS.night, END = CLOCKS.rounds * ROUND - CLOCKS.prep;
+export const CLOCKS = { day: 180, night: 90, prep: 27, rounds: 6 }, ROUND = CLOCKS.day + CLOCKS.night + CLOCKS.prep, OPEN = CLOCKS.day + CLOCKS.night, END = CLOCKS.rounds * ROUND - CLOCKS.prep;
 
 export type Plan = "upgrade at once" | "upgrade steadily" | "gear first" | "sell only" | "materials first" | "dear things only" | "far shops" | "trolley" | "robs people" | "goes for level 6" | "bad start" | "raids at night";
 export interface Who { plan: Plan; skill: keyof typeof PEOPLE }

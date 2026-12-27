@@ -14,10 +14,11 @@ if (opt.secs) (RAID as { secs: number }).secs = Number(opt.secs); if (opt.safe =
   more: [[0, 150, 300, 500, 750, 1200], [{}, { wood: 5, metal: 3, fabric: 1 }, { wood: 7, metal: 6, fabric: 4, electronics: 2 }, { wood: 9, metal: 8, fabric: 6, electronics: 4, rubber: 1 }, { wood: 10, metal: 10, fabric: 8, electronics: 7, rubber: 3, luxury: 1 }, { metal: 10, electronics: 10, luxury: 6 }]],
   brief: [[0, 150, 300, 500, 750, 1200], [{}, { wood: 6, metal: 3, fabric: 3 }, { wood: 8, metal: 6, fabric: 4, electronics: 2 }, { wood: 10, metal: 8, fabric: 6, electronics: 4, rubber: 2 }, { wood: 12, metal: 10, fabric: 8, electronics: 6, luxury: 2 }, { metal: 10, electronics: 10, luxury: 6 }]] }, r = R[opt.recipe];
   if (r) { r[0].forEach((v, i) => { FORT.cost[i] = v; }); r[1].forEach((v, i) => { (FORT.parts as Record<string, number>[])[i] = v; }); } if (opt.goods === "0") FORT_GOODS.forEach((g) => { g.length = 0; }); }
+if (opt.shut) (RAID as { pennyShuts: boolean }).pennyShuts = opt.shut === "1"; // (RB38.1: does PENNY go home at night?)
 if (opt.hot === "0") (HOT as { from: number }).from = 99; if (opt.bounty) (HOT as { bounty: number }).bounty = Number(opt.bounty);
 const people = PEOPLE.map((p) => ({ ...p, raid: opt.raid ? Number(opt.raid) : p.raid, safe: opt.lock ? Number(opt.lock) : p.safe })); // (lock=0: everybody locks up everything they can; lock=9999: nobody bothers)
 for (let g = 0; g < n; g++) {
-  Object.assign(CLOCK, { day: 180, night: 90, prep: 60, start: 5, rounds: Number(opt.rounds ?? 6), end: 0, sudden: 0 });
+  Object.assign(CLOCK, { day: 180, night: 90, prep: 27, start: 5, rounds: Number(opt.rounds ?? 6), end: 0, sudden: 0 });
   const sim = new Sim(seed + g), crew = new Crew(sim, 4, how === "mixed" ? "usual" : (how as Skill), people.map((_, i) => people[(i + g) % 4])), t0 = performance.now(), ev: Record<string, number> = {}, soft = new Set(["thud", "swing", "scare", "drop", "npc"]); let crewMs = 0;
   // (RB35.1) round by round: what each had earned and how high their fort stood when the round ended; and what became of things
   const rounds: { earned: number[]; lv: number[] }[] = [], N = 4, z = () => Array(N).fill(0) as number[], T = { lost: z(), jail: z(), gear: z(), traps: z(), hot: z(), hotHome: z(), robbed: z(), banked: z() }; let hands = 0, hotUp = 0, hotAt = 0; const hotSecs: number[] = [];

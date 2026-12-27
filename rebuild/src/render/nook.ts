@@ -3,6 +3,7 @@
 import type { Part } from "../sim/scene.js";
 import { WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { NOOK, WASHERS } from "../sim/shops7.js";
+import { nookFun } from "./nookfun.js";
 import { hash3 } from "./geo.js";
 import type { Tools } from "./stock.js";
 
@@ -126,7 +127,7 @@ export function nookDress(t: Tools, s: PlacedShop, sign: Sign, add: Add) {
     const u = a1 - 0.45; t.box(u - 0.03, O - 0.95, 0.06, 0.95, 3.52, 0.06, BLACK); t.round(u, O - 0.6, 3.05, 0.8, 0.12, GOLD, "u", {}, false); for (const [a, b] of [[0.2, 0], [-0.1, 0.17], [-0.1, -0.17]]) t.round(u, O - 0.6 + b, 3.05 + a, 0.2, 0.14, 0x2b4a86, "u", N, true); t.round(u, O - 0.6, 3.05, 0.1, 0.15, BLACK, "u", N, true);
     const film = (a: number, v: number, y: number, c: number, x: number, ry = 0) => { t.box(a - 0.33, v, 0.66, 0.02, y, 0.95, c, N); t.box(a - 0.24, v - 0.012, 0.48, 0.012, y + 0.34, 0.42, x, N); t.box(a - 0.12, v - 0.02, 0.24, 0.012, y + 0.42, 0.24, BLACK, N); t.box(a - 0.28, v - 0.012, 0.56, 0.012, y + 0.12, 0.1, CREAM, N); void ry; };
     film(1.1, O + 0.05, 0.95, 0x7a1f2b, GOLD); film(2.35, O + 0.05, 0.95, 0x1f4a3a, 0xe8792a); film(3.6, O + 0.05, 0.95, 0x2c3a63, 0xd86a94); film(8.55, O - 0.09, 1.2, 0x5a2a4a, 0x7fbfae); t.box(8.25, O - 0.1, 0.6, 0.06, 0.72, 0.24, 0xf2bd2c); t.box(8.33, O - 0.115, 0.44, 0.02, 0.8, 0.07, BLACK, N);
-    sign(8.55, O - 0.11, 1.06, 0.66, 0.16, 0, "RETURNS", "#2b4a86", "#ffd23c"); sign(4.1, O - 0.02, 2.1, 1.7, 0.3, 0, L.small, "#ffd23c", "#7a1f2b", true); film(5.9, D - 0.42, 2.25, 0x7a1f2b, 0x7fbfae); film(1.6, D - 0.42, 2.25, 0x2f5a45, GOLD); sign(4.0, D - 0.42, 2.7, 2.2, 0.4, 0, "LATE FEES: YES", "#2b4a86", "#ffd23c");
+    sign(8.55, O - 0.11, 1.06, 0.66, 0.16, 0, "RETURNS", "#2b4a86", "#ffd23c"); sign(4.1, O - 0.02, 2.1, 1.7, 0.3, 0, L.small, "#ffd23c", "#7a1f2b", true); sign(5.0, D - 0.05, 2.72, 2.2, 0.4, 0, "LATE FEES: YES", "#2b4a86", "#ffd23c");
     for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) t.box(0.9 + i * 1.5, 0.95 + j * 1.55, 0.34, 0.34, 0.024, 0.008, [0xd98a3a, 0x3f8f8c, 0xb84a6a][(i + j) % 3], { noInk: true, flat: true }); // (that carpet)
     t.box(8.95, 5.1, 0.5, 0.45, 1.0, 0.28, 0x3f6d94, N); // (the returns basket)
   } else if (p.id === "grind") { // a cup on the arm, a board on the pavement, the menu, bare brick
@@ -138,7 +139,7 @@ export function nookDress(t: Tools, s: PlacedShop, sign: Sign, add: Add) {
   } else if (p.id === "battery") { // a phone the size of a wardrobe, tape on the glass, cables where a cornice ought to be
     const u = a1 - 0.45; t.box(u - 0.03, O - 0.95, 0.06, 0.95, 3.52, 0.06, BLACK); t.box(u - 0.1, O - 0.82, 0.2, 0.46, 2.55, 0.86, 0x3a4a5a); t.box(u - 0.11, O - 0.75, 0.22, 0.32, 3.02, 0.24, 0x9fd46a, G); for (let k = 0; k < 9; k++) t.box(u - 0.11, O - 0.75 + (k % 3) * 0.12, 0.22, 0.08, 2.64 + Math.floor(k / 3) * 0.11, 0.07, CREAM, N); t.box(u - 0.03, O - 0.8, 0.06, 0.07, 3.41, 0.2, BLACK, N);
     sign(4.7, O - 0.02, 2.05, 1.6, 0.3, 0, L.small, "#ffd23c", "#7a1f2b"); sign(5.6, O - 0.02, 0.92, 1.0, 0.3, 0, "NO REFUNDS", "#f4e6c4", "#c8351f"); t.box(3.6, O - 0.005, 0.95, 0.012, 1.62, 0.06, 0xe9dcae, N); t.box(4.0, O - 0.006, 0.06, 0.012, 1.2, 0.9, 0xe9dcae, N); sign(4.7, D - 0.06, 2.45, 3.0, 0.42, 0, "HAVE YOU TRIED HITTING IT", "#3a4a5a", "#ffd23c");
-    t.box(W - 0.32, D - 0.5, 0.3, 0.08, 2.86, 0.06, BLACK, UP); t.box(W - 0.62, D - 0.62, 0.36, 0.2, 2.68, 0.18, CREAM, UP); t.box(W - 0.68, D - 0.58, 0.06, 0.12, 2.71, 0.12, BLACK, UP); t.box(W - 0.4, D - 0.63, 0.05, 0.02, 2.8, 0.04, RED, { ...UP, glow: true }); sign(W - 0.05, D - 2.4, 2.4, 1.3, 0.32, -Math.PI / 2, "SMILE!", "#ffd23c", "#7a1f2b");
+    t.box(W - 0.32, D - 0.5, 0.3, 0.08, 2.86, 0.06, BLACK, UP); t.box(W - 0.62, D - 0.62, 0.36, 0.2, 2.68, 0.18, CREAM, UP); t.box(W - 0.68, D - 0.58, 0.06, 0.12, 2.71, 0.12, BLACK, UP); t.box(W - 0.4, D - 0.63, 0.05, 0.02, 2.8, 0.04, RED, { ...UP, glow: true }); sign(W - 0.05, D - 2.4, 2.4, 1.3, 0.32, Math.PI / 2, "SMILE!", "#ffd23c", "#7a1f2b");
     for (let k = 0; k < 7; k++) { const a = 0.6 + k * 0.95; t.box(a, D - 0.3, 0.03, 0.03, 2.55 + (k % 3) * 0.12, 0.65 - (k % 3) * 0.12, [BLACK, RED, BLUE][k % 3], UP); } t.box(0.4, D - 0.31, 6.1, 0.05, 3.02, 0.05, BLACK, UP); for (const a of [3.4, 4.6, 5.8]) t.box(a, O + 0.03, 0.02, 0.02, 2.2, 0.35, BLACK, N);
     for (const [a, c] of [[2.7, 0x9a938a], [3.9, 0x3a4a5a], [4.9, 0xb8602c]] as const) { t.box(a, D - 0.5, 0.34, 0.24, 0.92, 0.1, c, N); t.box(a + 0.06, D - 0.46, 0.2, 0.14, 1.02, 0.03, 0x2f7a5a, N); }
   } else if (p.id === "cheap") { // price stars, a clearance basket out on the step, promises
@@ -155,10 +156,11 @@ export function nookDress(t: Tools, s: PlacedShop, sign: Sign, add: Add) {
   } else if (p.id === "suds") { // bubbles painted on the glass, a tub on the arm, a magazine, a hanging tube light
     const u = a1 - 0.4; t.box(u - 0.03, O - 0.95, 0.06, 0.95, 3.52, 0.06, BLACK); add("cyl", u, O - 0.7, 3.1, 0.56, 0.44, 0.56, BLUE, {}); for (const [a, b, y, r] of [[-0.14, 0, 3.4, 0.26], [0.12, 0.06, 3.42, 0.22], [0, -0.1, 3.5, 0.24]]) add("blob", u + a, O - 0.7 + b, y, r, r, r, WHITE, N); t.box(u - 0.012, O - 0.712, 0.024, 0.024, 3.3, 0.22, BLACK, N);
     for (let k = 0; k < 11; k++) { const a = 0.75 + (k * 0.618 % 1) * 5.0, y = 0.85 + (k * 0.382 % 1) * 1.1, r = 0.12 + (k % 3) * 0.07; add("hex", a, O + 0.0, y, r, 0.012, r, k % 2 ? 0xbfe3ea : WHITE, { rx: Math.PI / 2, noInk: true }); }
-    sign(win[0].at + 1.6, O - 0.02, 2.0, 1.3, 0.3, 0, L.small, "#c8351f", "#f4e6c4", true); sign(3.4, D - 0.06, 2.35, 4.4, 0.4, 0, "WASH IT. DRY IT. DENY IT.", "#2f6a86", "#f4e6c4"); sign(0.06, 3.6, 2.45, 2.2, 0.36, Math.PI / 2, "NO DYEING", "#f4e6c4", "#c8351f");
+    sign(win[0].at + 1.6, O - 0.02, 2.0, 1.3, 0.3, 0, L.small, "#c8351f", "#f4e6c4", true); sign(3.4, D - 0.06, 2.35, 4.4, 0.4, 0, "WASH IT. DRY IT. DENY IT.", "#2f6a86", "#f4e6c4"); sign(0.06, 3.6, 2.45, 2.2, 0.36, -Math.PI / 2, "NO DYEING", "#f4e6c4", "#c8351f");
     t.box(4.9, 3.4, 0.24, 0.32, 0.85, 0.012, RED, N); t.box(1.72, 0.45, 0.22, 0.28, 0.46, 0.012, 0x7a4a6e, N); for (const u of [2.3, 5.4]) t.box(u, 2.0, 1.3, 0.1, 3.08, 0.06, 0xf2fbff, { ...G, layer: "loft" });
     t.box(6.45, D - 0.7, 0.5, 0.6, 1.0, 0.3, CARD, N); // (a box on the last machine)
   }
+  nookFun(t, s, sign, add);
 }
 /** the plan is drawn unturned and swung into place afterwards, tilt and all */
 const tilt = (_s: PlacedShop, a: number) => a;

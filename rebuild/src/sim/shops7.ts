@@ -71,7 +71,7 @@ export const REEL: ShopPlan = {
   fixtures: [
     I(NOOK.bed, 0.4, 0, 5.0, 0.7, 0.55), F("shelf", 0, 1.3, 0.5, 5.6, 2.1, "VIDEOS"), F("shelf", 2.4, 2.7, 0.9, 3.4, 1.45, "VIDEOS"), F("shelf", 5.2, 2.7, 0.9, 3.4, 1.45, "VIDEOS"), F("case", 8.85, 2.4, 0.75, 3.4, 1.0, "TILL"), F("shelf", 0.6, 8.15, 6.4, 0.45, 2.1, "MACHINES"), I(NOOK.tv, 8.75, 7.9, 0.8, 0.6, 1.0),
   ],
-  loot: [S("tapes", 0.32, 2.2, "vhs_tape"), S("tapes", 0.32, 4.6, "vhs_tape"), S("tapes", 2.6, 3.4, "vhs_tape"), S("tapes", 3.1, 5.2, "vhs_tape"), S("machines", 5.4, 3.6, "video_player"), S("tapes", 5.9, 5.0, "vhs_tape"), S("machines", 1.6, 8.3, "video_player"), S("machines", 3.4, 8.3, "video_player"), S("machines", 5.2, 8.3, "video_player"), S("tapes", 9.1, 3.2, "vhs_tape", 1.03)],
+  loot: [S("tapes", 0.32, 2.2, "vhs_tape"), S("tapes", 0.32, 4.6, "vhs_tape"), S("tapes", 2.6, 3.4, "vhs_tape"), S("tapes", 3.1, 5.2, "vhs_tape"), S("machines", 5.4, 3.6, "video_player"), S("machines", 5.9, 5.0, "video_player"), S("machines", 1.6, 8.3, "video_player"), S("machines", 3.4, 8.3, "video_player"), S("machines", 5.2, 8.3, "video_player"), S("films", 9.1, 3.2, "vhs_tape", 1.03)],
   centre: S("films", 9.1, 4.8, "gold_award", 1.03), joke: "BE KIND. REWIND. OR ELSE", jokeY: 2.7, keeper: { u: 9.2, v: 6.6, face: [-1, -0.3], name: "the clerk" }, staff: [{ u: 8.6, v: 5.9, w: 1.0, d: 1.4 }],
 };
 /** THE DAILY GRIND, on its corner: one counter, a machine that hisses, three little tables */
@@ -101,7 +101,7 @@ export const CHEAP: ShopPlan = {
   fixtures: [
     I(NOOK.bed, 3.5, 0, 4.3, 0.7, 0.55), F("shelf", 0, 2.0, 0.5, 4.6, 2.1, "THINGS"), F("shelf", 7.7, 1.4, 0.5, 5.2, 2.1, "THINGS"), F("shelf", 3.3, 2.9, 0.8, 2.8, 1.45, "THINGS"), I(NOOK.bin, 5.35, 2.5, 0.9, 0.9, 0.75), I(NOOK.bin, 5.35, 4.7, 0.9, 0.9, 0.75), F("case", 0.8, 7.0, 3.6, 0.7, 1.0, "TILL"), F("shelf", 5.0, 8.15, 2.9, 0.45, 2.1, "THINGS"),
   ],
-  loot: [S("tat", 0.32, 2.8, "cheap_duck"), S("tat", 0.32, 4.2, "storage_tub", 0.58), S("tat", 0.32, 5.6, "cheap_duck"), S("tat", 7.88, 2.2, "cheap_duck"), S("tat", 7.88, 3.8, "storage_tub", 0.58), S("tat", 7.88, 5.6, "cheap_duck"), S("tat", 3.5, 3.5, "cheap_duck"), S("tat", 3.9, 4.9, "cheap_duck"), S("tat", 5.8, 2.95, "cheap_duck", 0.77), S("tat", 5.8, 5.15, "pink_flamingo", 0.77), S("luck", 6.4, 8.3, "singing_fish")],
-  centre: S("luck", 3.4, 7.35, "lava_lamp", 1.03), joke: "EVERYTHING MUST GO. PLEASE", jokeY: 2.7, keeper: { u: 2.4, v: 8.2, face: [0, -1], name: "nobody just now" }, staff: [{ u: 0.8, v: 7.7, w: 3.6, d: 0.9 }],
+  loot: [S("tat", 0.32, 2.8, "cheap_duck"), S("tat", 0.32, 4.2, "storage_tub", 0.58), S("luck", 0.32, 5.6, "cheap_duck"), S("tat", 7.88, 2.2, "cheap_duck"), S("tat", 7.88, 3.8, "storage_tub", 0.58), S("luck", 7.88, 5.6, "cheap_duck"), S("tat", 3.5, 3.5, "cheap_duck"), S("tat", 3.9, 4.9, "cheap_duck"), S("tat", 5.8, 2.95, "cheap_duck", 0.77), S("tat", 5.8, 5.15, "pink_flamingo", 0.77), S("luck", 6.4, 8.3, "singing_fish")],
+  centre: S("luck", 3.4, 7.35, "lava_lamp", 1.03), joke: "EVERYTHING MUST GO. EVENTUALLY.", jokeY: 2.7, keeper: { u: 2.4, v: 8.2, face: [0, -1], name: "nobody just now" }, staff: [{ u: 0.8, v: 7.7, w: 3.6, d: 0.9 }],
 };
 export const SMALL_SHOPS: ShopPlan[] = [PAWN, SUDS, REEL, GRIND, BATTERY, CHEAP];

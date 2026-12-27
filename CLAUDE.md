@@ -628,13 +628,23 @@ Blake has started a **full replacement** of the game. The plan and his answers a
     (what holds forts up).
 
 - **RB38 (stages D to H, on `claude/rb38-every-street`, on top of RB37; NOT merged): EVERY STREET HAS A STORY.** Read `docs/rebuild/RB38-every-street.md`; the brief is `RB38-amendment-brief.md`.
-  - **Stages A to C are NOT done:** knock-downs, TNN round reports and full-size merchandise are in an earlier brief that never reached the session. Ask Blake for it; don't guess its numbers.
+  - Its missing stages A to C arrived as a new brief and are RB38.1 (next entry).
   - `sim/finds.ts` = things you can search (`FINDS`: odds, coins, who minds). The host rolls (`Sim.search`); a `finds` message carries which are empty. Legendary finds never double at night. Drawn by `render/rummage.ts`. Where they stand is worked out LAST in
     `cityscene.ts`, and must not depend on the look (`?arch=`): everybody's list has to be the same.
   - A SMALL SHOP = a plan with `nook` in `sim/shops7.ts` + a line in `NOOKS` (which building) + colours and a few props in `render/nook.ts` + goods in `economy.ts` + a model and a line in `goods.ts` / `quips.ts`. `minds: "camera" | "bell"`, `unmanned`. Don't build another
     big shop unless he asks. Allowance: 30,000 triangles; run `tools/nook-report.ts`. `?nooks=0|2` = without them, for measuring.
   - `skim` / `unbury` (`geo.ts`) drop what can't be seen (undersides, plank ends inside posts). Roads lie BELOW zero: never drop by height alone. Check with `VIEWS=square,plan,street node tests/rb-same-look.mjs`.
   - More to steal = shorter matches. After adding any, run `tools/rival-lab.ts` (about 100 matches: 50 can mislead you by a lot on which fort wins).
+
+- **RB38.1 (on `claude/rb38-1-polish`, on top of RB38; NOT merged): MULTIPLAYER, GAMEPLAY & CITY POLISH.** Read `docs/rebuild/RB38.1-polish.md`; the brief is `RB38.1-brief.md`.
+  - THE NEWS REPLACED THE GRACE PERIOD. The clock's phase is still called `prep`, but it is TNN's round-up: everybody is frozen and `Sim.apply` refuses every action. `sim/broadcast.ts` = what BROCK says (a line may only be said when its
+    condition is true; `f.best` is -1 when the thing is in a safe, so ask `f.best >= 0` first), the awards, the timing. The host writes it once (`Sim.broadcast`), a `tnn` message carries it, `ui/show.ts` draws it. Never put gameplay in it.
+  - Combat numbers: `PUNCH` in `tune.ts` (`down`, `rise`, `immune`, `steady`, `spill`). Anything that attacks must call `bare(p)`. Look: `Bean.tumble` (five falls, chosen by the event's `fall`).
+  - Things too big to pick up are HAULED: `sim/haul.ts` (`haulStep`, run by the host and by your own machine). Never draw a small copy in the hands. How a thing is carried goes by its size: `byHand` in `loot.ts`.
+  - Small shops' own details: `render/nookfun.ts` (part of the room's one mesh). A sign on a right-hand wall is turned by +90 degrees, on a left-hand one by -90.
+  - Surprises: `LIVES` in `finds.ts` says which live where. A banana peel out of a bin is a real one.
+  - `test/fuzz.test.ts` = four players doing anything at all: run it after any change to the rules. `tools/ways-lab.ts <way> <matches> <seed>` = ten ways of making a living; `GIVE=skates` = what a piece of gear is worth.
+  - After a change: `test/combat`, `broadcast`, `refine`, `fuzz`; `rb-combat-shots.mjs`, `rb-show-shots.mjs`, `rb-nook-shots.mjs`.
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with

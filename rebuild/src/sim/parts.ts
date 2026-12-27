@@ -174,8 +174,8 @@ function buildShop(s: PlacedShop, out: Out) {
     if (!p.shed && p.id!=="bowl") add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it
-    const [jx, jz] = toWorld(s, p.centre.u, p.centre.v);
-    const js = p.nook ? 0.72 : 1, jy = p.jokeY ?? ((p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55); // (RB20: a centrepiece upstairs has its board upstairs)
+    const js = p.nook ? 0.72 : 1, jh = ((0.5 + p.joke.length * 0.17) * js) / 2 + 0.12, [jx, jz] = toWorld(s, p.nook ? Math.max(jh, Math.min(p.W - jh, p.centre.u)) : p.centre.u, p.centre.v), // (RB38.1: in a small shop the board stops at the walls)
+      jy = p.jokeY ?? ((p.centre.y ?? 0) > 1.9 ? p.centre.y! + 2.3 : 2.55); // (RB20: a centrepiece upstairs has its board upstairs)
     if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, 0, p.joke, "#ffe27a", "#2a2622");
     if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
