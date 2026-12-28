@@ -92,7 +92,7 @@ test("two keepers, a half each: the yard hand chases a thief in the yard and sto
   assert.ok(t.keeper && t.hand, "a keeper at the trade counter and a hand in the yard");
   const [hu, hv] = toPlan(t.placed, t.hand.homeX, t.hand.homeZ), [ku, kv] = toPlan(t.placed, t.keeper.homeX, t.keeper.homeZ);
   assert.ok(inYard(RIVET, hu, hv) && !inYard(RIVET, ku, kv));
-  const it = t.take(0, "wooden_pallet", true);
+  const it = t.take(0, "lumber_stack", true);
   assert.equal(t.sim.players.get(0)!.held, it.id);
   const sp = t.of("spotted")[0] as Extract<SimEvent, { t: "spotted" }>;
   assert.ok(sp, "the yard hand saw it");

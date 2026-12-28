@@ -3,16 +3,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CLOCK } from "../src/sim/clock.js";
 import { LOOT } from "../src/sim/loot.js";
-import { haulReach, haulSide, haulStep, onWheels, type Haul } from "../src/sim/haul.js";
+import { haulReach, haulSide, onWheels } from "../src/sim/haul.js";
 import { inPlot } from "../src/sim/forts.js";
-import { ItemState, sightBlocked } from "../src/sim/sim.js";
+import { ItemState } from "../src/sim/sim.js";
 import { PUNCH } from "../src/sim/tune.js";
 
 import { Gym, KIND } from "./gym.js";
 const N = 0, S = Math.PI, W = -Math.PI / 2;
 const at = (g: Gym, a: number, b: number) => { const p = g.move(a), q = g.move(b); return Math.atan2(q.x - p.x, q.z - p.z); };
 const kind = (id: string) => LOOT.findIndex((k) => k.id === id);
-const drags = LOOT.map((k, i) => ({ k, i })).filter((x) => x.k.carry === "drag");
+const drags = LOOT.map((k, i) => ({ k, i })).filter((x) => x.k.carry === "drag" && Math.max(...x.k.size) < 2);
 /** everybody but `victim` stands round them and mashes, for `secs`; what happened to the victim, tick by tick */
 function gang(n: number, secs: number, fight = false) {
   const g = new Gym(n), log: boolean[] = [], safe: boolean[] = []; let bounced = 0;
@@ -76,10 +76,5 @@ test("knocked down while hauling: it stays where it was, whoever is quickest has
   assert.ok(g.move(0).knockT > 0); assert.equal(it.state, ItemState.World); g.seconds(1.5); assert.ok(Math.hypot(it.x - x, it.z - z) < 1.6, `it is ${Math.hypot(it.x - x, it.z - z).toFixed(2)} m from where it was`); assert.ok(it.rest || Math.abs(it.vy) < 0.5);
   g.do(1, { k: "grab", item: it.id }); const m = g.move(1); m.x = it.x + 1.1; m.z = it.z; g.do(1, { k: "grab", item: it.id }); g.run(14); assert.equal(it.owner, 1); assert.deepEqual(g.sim.check(), []);
 });
-test("the rule itself: wherever you stand and turn in the course, what you haul is never the other side of a wall from you", () => {
-  const g = new Gym(1), i = drags[drags.length - 1].i; let h: Haul | undefined, bad = 0, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.place(0, 0, 0, N); g.hold(0, { mz: 1, yaw: W });
-  for (let t = 0; t < 60 * 60; t++) { if (t % 40 === 0) g.hold(0, { mz: 1, yaw: rnd() * 7 }); g.run(1); const m = g.move(0); h = haulStep(g.sim.arena, h, m, i, 1 / 60); if (sightBlocked(g.sim.arena, m.x, m.y + 0.5, m.z, m.x + Math.sin(h.a) * h.r, m.y + 0.5, m.z + Math.cos(h.a) * h.r)) bad++; }
-  assert.equal(bad, 0);
-});
+// (RB38.2: the rule itself, all four corners of it: test/hauling.test.ts)
 void kind; void inPlot; void CLOCK;

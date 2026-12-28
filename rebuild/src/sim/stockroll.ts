@@ -2,10 +2,9 @@
 // for whatever was taken, a place rolls a rarity by its shop's class and gets something of that rarity from its own department that fits there.
 // The table is only half of it: a shop also has a most it may hold of each premium rarity (economy.ts CAPS), so a big shop isn't a gold mine because it
 // is big. A rarity a department hasn't got, or the shop is full of, is simply left out of the roll. The host rolls; everybody is told what is there.
-import { LOOT, kindOf } from "./loot.js";
+import { LOOT, isBig, kindOf } from "./loot.js";
 import type { LootSpawn } from "./parts.js";
-import type { Rarity } from "./rarity.js";
-import { ALSO, BIG_UNCOMMON, CAPS, CLASS, LIST, ODDS, type ShopClass } from "./economy.js";
+import { ALSO, BARE, CAPS, CLASS, LIST, ODDS, type ShopClass } from "./economy.js";
 export type { ShopClass } from "./economy.js";
 export { ODDS } from "./economy.js";
 
@@ -17,13 +16,13 @@ for (const g of LIST) { ((DEPTS[g.shop] ??= {})[g.dept] ??= []).push(g.id); dept
 for (const [shop, depts] of Object.entries(ALSO)) for (const [dept, ids] of Object.entries(depts)) ((DEPTS[shop] ??= {})[dept] ??= []).push(...ids); // (RB38: second hand)
 
 /** one place on a shelf or a floor */
-export interface Slot { /** (RB37) on the pavement, not in the shop */ drop?: boolean; shop: string; dept: string; cls: ShopClass; /** the biggest thing that fits here */ fit: [number, number, number]; /** (the claw machine's prizes and the like never change) */ }
+export interface Slot { /** (RB38.2) a PRIZE place: on the floor, for something you haul. Any other is a shelf, for something you pocket */ prize?: boolean; /** (RB37) on the pavement, not in the shop */ drop?: boolean; shop: string; dept: string; cls: ShopClass; /** the biggest thing that fits here */ fit: [number, number, number]; /** (the claw machine's prizes and the like never change) */ }
 const slots = new WeakMap<LootSpawn, Slot | null>();
 /** which place this is, or null for a fixed thing (the police's evidence, the claw machine's king cub, a shop that isn't open) */
 export function slotOf(s: LootSpawn): Slot | null {
   let g = slots.get(s); if (g !== undefined) return g;
-  const id = LOOT[s.kind].id, dept = s.shop === "bearly" && s.centre ? undefined : s.dept && DEPTS[s.shop]?.[s.dept] ? s.dept : deptOf.get(s.shop + "/" + id), d = LOOT[s.kind], give = d.carry === "pocket" ? 0.2 : 0.35;
-  g = dept && DEPTS[s.shop]?.[dept] ? { shop: s.shop, dept, cls: CLASS[s.shop] ?? "low", ...(s.drop ? { drop: true } : {}), fit: d.size.map((x) => x + give) as [number, number, number] } : null;
+  const id = LOOT[s.kind].id, dept = s.shop === "bearly" && s.centre ? undefined : s.dept && DEPTS[s.shop]?.[s.dept] ? s.dept : deptOf.get(s.shop + "/" + id), d = LOOT[s.kind], big = isBig(s.kind), give = big ? 0.02 : 0.2;
+  g = dept && DEPTS[s.shop]?.[dept] ? { shop: s.shop, dept, cls: CLASS[s.shop] ?? "low", ...(big ? { prize: true } : {}), ...(s.drop ? { drop: true } : {}), fit: d.size.map((x, i) => (big ? (i === 1 ? 2.1 : (s.room ? s.room[i ? 1 : 0] : x) + give) : s.room && i !== 1 ? s.room[i ? 1 : 0] : x + give)) as [number, number, number] } : null;
   slots.set(s, g); return g;
 }
 /** (RB36) how much over a place's size a thing may be (m: the sizes are a guess from what stood there first, with room to spare), and which way round it goes there: 0 as it
@@ -36,27 +35,26 @@ export function facing(s: Slot, kind: number): number | null {
 const pools = new Map<string, number[][]>();
 /** a place's kinds, sorted into the five rarities (what doesn't fit is left out, unless nothing fits) */
 export function pool(s: Slot): number[][] {
-  const key = `${s.shop}/${s.dept}/${s.fit}`; let p = pools.get(key); if (p) return p;
-  const all = DEPTS[s.shop][s.dept].map(kindOf), fits = all.filter((k) => facing(s, k) !== null), use = fits.length ? fits : all;
+  const key = `${s.shop}/${s.dept}/${s.fit}/${!!s.prize}`; let p = pools.get(key); if (p) return p;
+  let all = DEPTS[s.shop][s.dept].map(kindOf).filter((k) => isBig(k) === !!s.prize);
+  // (RB38.2: a prize place whose own department has only one or two such things may have any the shop sells: it should be worth looking again tomorrow)
+  if (s.prize && all.filter((k) => facing(s, k) !== null).length < 3) all = [...new Set([...all, ...Object.values(DEPTS[s.shop]).flat().map(kindOf).filter(isBig)])];
+  const fits = all.filter((k) => facing(s, k) !== null), use = fits.length ? fits : all;
   p = [[], [], [], [], []]; for (const k of use) p[LOOT[k].rarity].push(k); pools.set(key, p); return p;
 }
 /** how many of each rarity a shop with this many places may hold */
-export const capsFor = (cls: ShopClass, places: number): number[] => [Infinity, Infinity, Math.max(1, Math.round(CAPS[cls].rare * places)), CAPS[cls].epic, CAPS[cls].legendary];
+export const capsFor = (cls: ShopClass): number[] => [Infinity, Infinity, Infinity, CAPS[cls].epic, CAPS[cls].legendary];
 
-/** Fill one place. `there`: the kinds standing in the shop now; `places`: how many it has; `last`: what stood here before (never the same again). `rnd`: the match's own dice. */
-export function rollSlot(s: Slot, there: readonly number[], places: number, rnd: () => number, last = -1): number {
-  const p = pool(s), cap = capsFor(s.cls, places), have = [0, 0, 0, 0, 0]; for (const k of there) have[LOOT[k].rarity]++;
-  const open = p.map((l, r) => (have[r] < cap[r] ? l.filter((k) => k !== last) : [])), big = !p[0].length, w = open.map((l, r) => (l.length ? ODDS[s.cls][r] * (big && r === 1 ? BIG_UNCOMMON : 1) : 0)), sum = w.reduce((a, b) => a + b, 0);
+/** Fill one place. `there`: the kinds standing in the shop now; `last`: what stood here before (never the same again). `rnd`: the match's own dice. */
+export function rollSlot(s: Slot, there: readonly number[], rnd: () => number, last = -1): number {
+  const p = pool(s), cap = capsFor(s.cls), have = [0, 0, 0, 0, 0]; for (const k of there) have[LOOT[k].rarity]++;
+  const open = p.map((l, r) => (have[r] < cap[r] ? (s.prize && l.length === 1 ? l : l.filter((k) => k !== last)) : [])), // (RB38.2: a prize place may have only one rare thing it can hold; ruling that out handed it an epic every other morning)
+    w = open.map((l, r) => (l.length ? ODDS[s.cls][r] : 0)), sum = w.reduce((a, b) => a + b, 0);
   if (!sum) { const any = p.flat(); return any.sort((a, b) => LOOT[a].cash - LOOT[b].cash)[0]; } // (nothing it may stock but the dearest: the cheapest thing it has)
   let at = rnd() * sum, r = 0; while (r < 4 && at >= w[r]) at -= w[r++];
   // (something the shop hasn't got out already, if it can)
   const l = open[r], share = l.map((k) => 1 / (1 + 3 * there.filter((x) => x === k).length)), total = share.reduce((a, b) => a + b, 0); let v = rnd() * total, i = 0; while (i < l.length - 1 && v >= share[i]) v -= share[i++];
   return l[i];
-}
-export function rollRarity(cls: ShopClass, r: number): Rarity {
-  const o = ODDS[cls]; let at = r * o.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < 5; i++) { if (at < o[i]) return i as Rarity; at -= o[i]; }
-  return 0;
 }
 /** every kind any open place can roll (so their models are loaded) */
 export const rollable = (spawns: readonly LootSpawn[]): number[] => [...new Set(spawns.flatMap((s) => { const g = slotOf(s); return g ? pool(g).flat() : []; }))];
@@ -73,24 +71,27 @@ const FULL = new Set(["battery", "reel"]);
 /** Which places stand empty this match (a sixth of each shop's), so no two matches look the same. Never a shop's big piece, a car's wheel or a tool chest's load. */
 export function vacancies(spawns: readonly LootSpawn[], random: () => number): Set<LootSpawn> {
   const shops = new Map<string, LootSpawn[]>(), empty = new Set<LootSpawn>();
-  for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
+  for (const s of spawns) if (slotOf(s) && !s.centre && !s.chest && !s.drop && !isBig(s.kind) && s.hoist === undefined) { const l = shops.get(s.shop); if (l) l.push(s); else shops.set(s.shop, [s]); }
   for (const l of shops.values()) for (let i = THIN.has(l[0].shop) ? Math.floor(l.length / 3) : LEAN.has(l[0].shop) ? 3 : FULL.has(l[0].shop) ? 0 : l.length >= 4 ? Math.max(1, Math.floor(l.length / 6)) : 0; i > 0; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
+  // (RB38.2) and a fifth of the prize places in a shop with several
+  const big = new Map<string, LootSpawn[]>(); for (const s of spawns) if (slotOf(s)?.prize && !s.centre && !s.drop) big.set(s.shop, [...(big.get(s.shop) ?? []), s]);
+  for (const l of big.values()) for (let i = Math.round(l.length * BARE); i > 0 && l.length > 1; i--) empty.add(l.splice(Math.floor(random() * l.length), 1)[0]);
   return empty;
 }
 /** A whole morning's stock for these places (the match's opening, and the simulator's) */
 export function fillAll(spawns: readonly LootSpawn[], rnd: () => number): Map<LootSpawn, number> {
-  const out = new Map<LootSpawn, number>(), there: Record<string, number[]> = {}, places: Record<string, number> = {};
-  for (const s of spawns) if (slotOf(s)) places[s.shop] = (places[s.shop] ?? 0) + 1;
+  const out = new Map<LootSpawn, number>(), there: Record<string, number[]> = {};
   // (in a shuffled order: the caps must not favour whichever end of the shop is listed first)
   const order = spawns.filter((s) => slotOf(s)); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  for (const s of order) { const k = rollSlot(slotOf(s)!, (there[s.shop] ??= []), places[s.shop], rnd); there[s.shop].push(k); out.set(s, k); }
+  for (const s of order) { const k = rollSlot(slotOf(s)!, (there[s.shop] ??= []), rnd); there[s.shop].push(k); out.set(s, k); }
   return out;
 }
 
 /** (RB37) THE STAPLES: what a fort needs whole is always about, whoever has been in. At least this many of each stand in the shops every morning (the count is of anything on that want's list) */
-export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun", "timber_plank"] }];
-/** (RB37) FELL OFF A LORRY: where the pile is, what sort of thing lies in each place, and what stood there first */
-export const DROP = { x: -6.9, z: 50, places: [[0.12, -0.8, "power"], [-0.1, 0.8, "power"]] as [number, number, string][], first: ["power_drill", "angle_grinder"] };
+export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun"] }];
+/** (RB37) FELL OFF A LORRY: where the pile is, what sort of thing lies in each place, and what stood there first. (RB38.2) It was up north until the prizes went into the small
+ *  shops: the south-western fort then won 9 matches in 120. It lies on the south avenue's pavement now, a short haul from both southern forts: two small things, and one worth dragging home */
+export const DROP = { x: 6.9, z: -46, places: [[0.12, -0.8, "power"], [-0.1, 0.8, "power"], [0, -3.2, "heavy"]] as [number, number, string][], first: ["power_drill", "angle_grinder", "air_compressor"] };
 /** the places to change, and to what: ordinary things in the wanted thing's own shop and department first, then anywhere else in that shop it fits. `list`: what stands in each open place now */
 export function staples(list: readonly { slot: Slot; kind: number }[], count: (level: number) => number, fits: (level: number, kind: number) => boolean, rnd: () => number): Map<number, number> {
   const out = new Map<number, number>(); for (const s of STAPLES) { let n = count(s.level), turn = Math.floor(rnd() * s.stock.length);

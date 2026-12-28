@@ -5,7 +5,7 @@ import { nextStep, Steady, missing, helps, victory, words, type Facts } from "..
 import { LOOT, kindOf } from "../src/sim/loot.ts";
 import { FORT_COST, FORT_PARTS, WIN } from "../src/sim/economy.ts";
 const base: Facts = { phase: "day", rounds: 6, left: 200, walk: 10, cash: 0, level: 1, mats: {}, carried: [], stash: [], full: false, home: false, banking: 0, jail: 0, stars: 0, did: { grab: false, bank: false, sell: false, scrap: false, build: false } };
-const did = (...k: (keyof Facts["did"])[]) => ({ ...base.did, ...Object.fromEntries(k.map((x) => [x, true])) }), id = (f: Partial<Facts>) => nextStep({ ...base, ...f })?.id, drill = kindOf("power_drill"), plank = kindOf("timber_plank");
+const did = (...k: (keyof Facts["did"])[]) => ({ ...base.did, ...Object.fromEntries(k.map((x) => [x, true])) }), id = (f: Partial<Facts>) => nextStep({ ...base, ...f })?.id, drill = kindOf("power_drill"), plank = kindOf("table_saw");
 const all = { wood: 99, metal: 99, electronics: 99, rubber: 99, fabric: 99, luxury: 99 };
 test("a first match, step by step", () => {
   assert.equal(id({ phase: "ready" }), "ready"); assert.equal(id({}), "find"); assert.equal(id({ aiming: true }), "pick");
@@ -55,7 +55,7 @@ test("RB33.1: a shut PENNY is never the way to go, whatever asked for her: a FIN
 });
 
 /* RB35.1 (Blake's review, part 4): what matters most comes first */
-const hotUp = { name: "THE GOLD THING", shop: "RIVET", who: null, mine: false, out: false, fresh: true, pays: 100 }, rich = { level: WIN.level, cash: WIN.cash - 50, stash: [kindOf("power_drill")], did: did("grab", "bank", "sell", "scrap", "build") };
+const hotUp = { name: "THE GOLD THING", shop: "RIVET", who: null, mine: false, out: false, fresh: true, pays: 100 }, rich = { level: WIN.level, cash: WIN.cash - 50, stash: [kindOf("table_saw")], did: did("grab", "bank", "sell", "scrap", "build") };
 test("RB35.1: a sale that wins beats the wanted thing, a break-in, a FIND button and a full load; Penny shut, it's guarded, not promised", () => {
   assert.equal(id({ ...rich, hot: hotUp }), "winning"); assert.equal(id({ ...rich, hot: hotUp, track: { fort: true, goal: true, errand: "dave" } }), "winning"); assert.equal(id({ ...rich, carried: [drill], full: true }), "winning"); assert.equal(id({ ...rich, stars: 3 }), "winning");
   assert.equal(id({ ...rich, level: 6, phase: "night", shut: true, robbing: [{ who: "Bob", what: "Drill" }] }), "winning", "her cousin is still buying"); assert.equal(id({ ...rich, phase: "night", shut: true, robbing: [{ who: "Bob", what: "Drill" }] }), "robbing");

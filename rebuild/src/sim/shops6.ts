@@ -66,18 +66,18 @@ export const BASS: ShopPlan = {
   ],
   loot: [
     // the guitar wall: three you can take, each leaning on a little amp under the hanging ones
-    { u: 13.45, v: 2.1, item: "guitar", y: 0.56 }, { u: 13.45, v: 3.9, item: "guitar", y: 0.56 }, { u: 13.45, v: 5.5, item: "guitar", y: 0.56 },
+    { u: 13.45, v: 2.1, item: "ukulele", y: 0.56 }, { u: 13.45, v: 3.9, item: "ukulele", y: 0.56 }, { u: 13.45, v: 5.5, item: "ukulele", y: 0.56 },
     { u: 2.6, v: 3.9, item: "amplifier" }, { u: 9.8, v: 6.85, item: "speaker_cabinet" },
-    { u: 9.8, v: 2.45, item: "effects_pedal", y: 0.93 }, { u: 5.2, v: 0.5, item: "guitar", y: FRONT.sill + 0.02, optional: true },
+    { u: 9.8, v: 2.45, item: "effects_pedal", y: 0.93 }, { u: 5.2, v: 0.5, item: "ukulele", y: FRONT.sill + 0.02, optional: true },
     // under the mezzanine
-    { u: 4.9, v: 12.0, item: "effects_pedal", y: 1.03 }, { u: 6.6, v: 12.0, item: "effects_pedal", y: 1.03 }, { u: 8.3, v: 12.0, item: "mixer", y: 1.03 },
+    { u: 4.9, v: 12.0, item: "effects_pedal", y: 1.03 }, { u: 6.6, v: 12.0, item: "effects_pedal", y: 1.03 }, { u: 8.3, v: 12.0, item: "headphones", y: 1.03 },
     { u: 4.6, v: 15.6, item: "audio_lead", y: 1.0 }, { u: 6.8, v: 15.6, item: "drumsticks", y: 1.0 }, { u: 8.6, v: 15.6, item: "audio_lead", y: 1.0 },
-    { u: 0.15, v: 10.0, item: "guitar", y: 0.5 }, { u: 0.15, v: 12.6, item: "guitar", y: 0.5 },
+    { u: 0.15, v: 10.0, item: "ukulele", y: 0.5 }, { u: 0.15, v: 12.6, item: "ukulele", y: 0.5 },
     { u: 13.65, v: 10.0, item: "cymbal", y: 1.0 }, { u: 13.65, v: 12.6, item: "cymbal", y: 1.0 },
-    { u: 9.6, v: 10.4, item: "snare_drum" }, { u: 12.6, v: 13.6, item: "drum_pad" }, { u: 10.2, v: 14.2, item: "drumsticks", optional: true },
+    { u: 9.6, v: 10.4, item: "snare_drum" }, { u: 12.6, v: 13.6, item: "tambourine" }, { u: 10.2, v: 14.2, item: "drumsticks", optional: true },
     // up on the mezzanine: the heavy stuff
-    { u: 12.3, v: 12.9, item: "stealth_tuba", optional: true, y: UPY(0) },
-    { u: 7.6, v: 14.6, item: "piano_stool", optional: true, y: UPY(0) }, { u: 4.0, v: 12.6, item: "cello", optional: true, y: UPY(0) },
+    { u: 12.75, v: 13.6, item: "stealth_tuba", optional: true, y: UPY(0) },
+    { u: 7.6, v: 14.6, item: "flight_case", optional: true, y: UPY(0) }, { u: 4.0, v: 12.6, item: "cello", optional: true, y: UPY(0) },
     { u: 2.7, v: 15.5, item: "metronome", optional: true, y: UPY(1.26) }, { u: 10.1, v: 15.5, item: "sheet_music", optional: true, y: UPY(1.26) },
   ],
   centre: { u: 7.15, v: 11.0, item: "grand_piano", y: MEZZ.y }, joke: "BABY GRAND (STROPPY TEENAGER)",

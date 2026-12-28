@@ -183,9 +183,11 @@ export class HostSession {
     };
   }
 
-  private hello(link: Link, m: { name?: unknown; token?: unknown }): Seat | null {
+  private hello(link: Link, m: { name?: unknown; token?: unknown; spares?: unknown }): Seat | null {
     const token = typeof m.token === "string" ? m.token : "";
     let seat = token ? this.seats.get(token) ?? null : null;
+    // (RB38.2) or one of the seats this browser's shut windows had: BEFORE a new one is handed out, whether or not there is one free
+    if (!seat && Array.isArray(m.spares)) for (const t of m.spares.slice(0, 8)) { const s = typeof t === "string" ? this.seats.get(t) : undefined; if (s) { seat = s; break; } }
     let back = false;
     if (seat) {
       // back in their seat: the same slot, place and cash. An older connection still hanging on is let go.

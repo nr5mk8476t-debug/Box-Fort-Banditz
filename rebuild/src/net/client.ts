@@ -1,3 +1,4 @@
+import { hauled } from "../sim/haul.js";
 // A player's side of a match (RB1): predicts your own movement the instant you press a key, replays what the host
 // hasn't confirmed yet on top of each answer ("reconciliation"), and shows everyone else a moment in the past, smoothly.
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
@@ -158,13 +159,13 @@ export class ClientSession {
   /** what your last own step did (a dive, a flop, a wall bonk, a slip): for sounds and the camera */
   lastStep: StepEvent = "";
 
-  constructor(private link: Link, private arena: ArenaLayout, opts: { name: string; token?: string }, private now: () => number = () => performance.now()) {
+  constructor(private link: Link, private arena: ArenaLayout, opts: { name: string; token?: string; /** (RB38.2) and those of this browser's windows that have been shut */ spares?: string[] }, private now: () => number = () => performance.now()) {
     link.onMessage = (d) => {
       this.stats.in += wireBytes(d);
       if (typeof d === "string") this.onText(d); else this.onSnap(d);
     };
     link.onClose = () => { if (this.status !== "full") this.setStatus("closed"); };
-    this.sendRaw(JSON.stringify({ t: "hello", name: opts.name, token: opts.token || undefined }));
+    this.sendRaw(JSON.stringify({ t: "hello", name: opts.name, token: opts.token || undefined, spares: opts.spares?.length ? opts.spares : undefined }));
   }
 
   private setStatus(s: ClientSession["status"]) { if (this.status !== s) { this.status = s; this.onStatus(s); } }
@@ -372,6 +373,7 @@ export class ClientSession {
     const t = throwStart(this.arena, this.me, kind, yaw, pitch, c), r = itemRadius(kind);
     const b: ItemBody = { x: t.x, y: t.y + r, z: t.z, vx: t.vx, vy: t.vy, vz: t.vz, rot: yaw, spin: 7, resting: false };
     this.ghost = { id, kind, b, px: b.x, py: b.y, pz: b.z, age: 0 };
+    if (hauled(kind)) this.ghost = null; // (RB38.2: a shove, not a throw: the host moves it)
     this.fade = null;
     // your hands are empty the instant you let go (the host's next inventory message says the same)
     if (id) this.inv = { ...this.inv, held: 0 }; else this.inv = { ...this.inv, pockets: this.inv.pockets.slice(0, -1) };

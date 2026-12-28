@@ -31,8 +31,8 @@ export const GEAR_FX = {
   slingSave: 0.7,
   /** belt: how much of a load's slowing is taken away */
   beltEase: 0.5,
-  /** (RB38.1) dragging something that has wheels of its own: this share of your speed (0.55 for something that hasn't) */
-  wheels: 0.7,
+  /** (RB38.1) dragging something that has wheels of its own: this share of your speed (0.63 for something that hasn't) */
+  wheels: 0.76,
   /** shoes: how much of the stamina a sprint costs is given back */
   shoesSave: 0.4,
   /** springs: the jump's speed, times this (height goes with its square) */

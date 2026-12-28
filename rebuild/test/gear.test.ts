@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { WEAR_SLING, Sim, ItemState, sightBlocked, eyeOf, reachPoint, clearOf } from "../src/sim/sim.ts";
 import { yardArena, MAP, YARD } from "../src/sim/scene.ts";
 import { GEAR, BIT, GEAR_FX, gearBit, pocketsWith, wearNo } from "../src/sim/gear.ts";
-import { LOOT, POCKETS } from "../src/sim/loot.ts";
+import { kindOf, LOOT, POCKETS } from "../src/sim/loot.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 import { stepPlayer } from "../src/sim/rules.ts";
 import { makeMoveState } from "../../shared/src/movement.ts";
@@ -94,7 +94,7 @@ test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with
   for (const belt of [false, true]) {
     const { sim, p, act, run } = make();
     if (belt) p.gear = p.owned = BIT.belt;
-    const heave = sim.items.find((i) => i.state === ItemState.World && i.y < 1.5 && LOOT[i.kind].carry === "heave")!; /* (not one up on the music shop's mezzanine) */
+    const heave = sim.items.find((i) => i.state === ItemState.World && i.y < 1.5 && LOOT[i.kind].carry === "pocket")!; heave.kind = kindOf("tool_set"); /* (RB38.2: no shop has anything two-handed now, but the wanted thing is) */
     standBy(sim, p, heave, 0.7); act("grab", heave.id); run(0.6);
     assert.equal(p.held, heave.id);
     assert.ok(Math.abs(p.move.carryMul - (belt ? 0.89 : 0.78)) < 1e-9, `carry ${p.move.carryMul}`);

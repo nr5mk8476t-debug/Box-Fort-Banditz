@@ -75,27 +75,28 @@ export const RIVET: ShopPlan = {
     ...[[7.85, 15.0], [8.35, 16.8], [7.85, 18.6]].map(([u, v]) => S("electrical", u, v, "extension_lead")),
     ...[[13.65, 6.4], [14.15, 7.8], [13.65, 9.2], [14.15, 10.6]].map(([u, v]) => S("plumbing", u, v, "brass_fittings")),
     ...[[13.65, 15.0], [14.15, 16.8], [13.65, 18.6]].map(([u, v]) => S("rope", u, v, "rope_coil")),
-    ...[[17.65, 15.0], [18.15, 16.8], [17.65, 18.6]].map(([u, v]) => S("garden", u, v, "garden_hose")),
+    ...[[17.65, 15.0], [18.15, 16.8], [17.65, 18.6]].map(([u, v]) => ({ ...S("garden", u, v, "rubber_boots"), room: [0.55, 0.62] as [number, number] })),
     // paint, down the right wall, and by the brushes
     ...[12.4, 14.6, 16.6].map((v) => S("paint", 21.65, v, "paint_tin")), S("paint", 18.35, 6.0, "paint_tin"),
     // (RB37) too big for a shelf, so it stands on the floor at the end of its own aisle: six goods had models and prices and no place in the shop they could ever stand
-    { ...S("hand", 0.4, 9.1, "toolbox"), y: 0 }, { ...S("electrical", 8.1, 13.45, "cable_reel"), y: 0 }, { ...S("plumbing", 13.9, 11.8, "plunger"), y: 0 }, { ...S("plumbing", 13.7, 12.95, "copper_pipe"), y: 0 }, { ...S("plumbing", 14.75, 11.75, "shower_set"), y: 0 },
-    { ...S("power", 8.1, 11.8, "power_drill"), y: 0 }, { ...S("power", 8.1, 3.9, "power_drill"), y: 0 },
+    // (RB38.2) and what a trip is FOR: a prize at the end of an aisle
+    { ...S("hand", 0.45, 9.1, "tool_chest"), y: 0, room: [0.8, 0.8] }, { ...S("electrical", 8.1, 13.3, "cable_drum"), y: 0 }, { ...S("plumbing", 14.0, 12.6, "posh_bath"), y: 0 },
+    { ...S("power", 8.1, 3.9, "table_saw"), y: 0 }, { ...S("electrical", 8.1, 11.8, "cable_reel"), y: 0 }, { ...S("plumbing", 14.8, 11.35, "plunger"), y: 0 },
     // the TOOL OF THE WEEK, and whatever is in the bargain bin
-    { ...S("power", 4.9, 2.9, "power_drill"), y: 0.95 }, { u: 4.1, v: 4.8, item: "traffic_cone", y: 0.95 },
+    { ...S("power", 4.9, 2.9, "power_drill"), y: 0.95 }, { u: 4.1, v: 4.8, item: "hard_hat", y: 0.95 },
     // on the floor at the back of the hall: the heavy stuff
-    { ...S("heavy", 5.5, 20.75, "cement_bag"), y: 0 }, { ...S("heavy", 15.4, 20.75, "cement_bag"), y: 0 }, { u: 9.7, v: 22.6, item: "cement_mixer" },
+    { ...S("heavy", 5.5, 20.75, "air_compressor"), y: 0, room: [0.8, 1.0] }, { ...S("heavy", 15.4, 20.75, "copper_barrow"), y: 0 }, { u: 9.7, v: 22.6, item: "cement_mixer" },
     { u: 21.5, v: 20.4, item: "timber_offcuts", y: 0.8 }, { u: 21.5, v: 23.0, item: "timber_offcuts", y: 0.8 },
     // the yard: quick to grab, worth little, heavy
-    { u: 20.9, v: 27.8, item: "timber_plank", y: 0.6 }, { u: 20.9, v: 30.4, item: "hardwood_board", y: 0.6 }, { u: 20.9, v: 34.6, item: "timber_plank", y: 0.6 },
-    { u: 5.0, v: 37.6, item: "timber_plank", y: 0.6 }, { u: 14.0, v: 37.6, item: "hardwood_board", y: 0.6 },
-    { u: 3.0, v: 34.5, item: "fence_post", y: 1.02 }, { u: 3.4, v: 35.3, item: "fence_post", y: 1.02 }, { u: 1.4, v: 34.2, item: "fence_post", y: 1.52 },
-    { u: 5.1, v: 35.0, item: "cement_bag", y: 0.82 }, { u: 5.6, v: 35.4, item: "cement_bag", y: 0.82 },
-    { u: 8.2, v: 26.6, item: "wooden_pallet" },
+    { u: 20.9, v: 27.8, item: "bird_box", y: 0.6 }, { u: 20.9, v: 30.4, item: "timber_offcuts", y: 0.6 }, { u: 20.9, v: 34.6, item: "timber_offcuts", y: 0.6 },
+    { u: 5.0, v: 37.6, item: "timber_offcuts", y: 0.6 }, { u: 14.0, v: 37.6, item: "bird_box", y: 0.6 },
+    { u: 3.0, v: 34.5, item: "timber_offcuts", y: 1.02 }, { u: 3.4, v: 35.3, item: "door_wedge", y: 1.02 }, { u: 1.4, v: 34.2, item: "bird_box", y: 1.52 },
+    { u: 5.1, v: 35.0, item: "wood_glue", y: 0.82 }, { u: 5.6, v: 35.4, item: "door_wedge", y: 0.82 },
+    { u: 8.2, v: 26.6, item: "lumber_stack" }, { ...S("garden", 11.2, 26.6, "ride_mower"), y: 0 },
     { u: 7.8, v: 35.3, item: "timber_offcuts", y: 0.95 }, { u: 8.8, v: 35.3, item: "timber_offcuts", y: 0.95 },
   ],
   // THE GOLDEN CEREMONIAL SPANNER, in a trophy cabinet behind the trade counter (you have to go round the counter for it)
-  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "golden_spanner", y: 1.06, dept: "trophy" }, joke: "FOR 25 YEARS OF TIGHTENING THINGS", jokeY: 3.55, // (above the EMPLOYEE OF THE MONTH board, not across it)
+  centre: { u: TROPHY.u + TROPHY.w / 2, v: TROPHY.v + TROPHY.d / 2, item: "staff_trophy", y: 1.06, dept: "trophy" }, joke: "FOR 25 YEARS OF TIGHTENING THINGS", jokeY: 3.55, // (above the EMPLOYEE OF THE MONTH board, not across it)
   keeper: { u: 15.6, v: 1.1, face: [-0.35, 1], name: "the trade counter" },
   hand: { u: 4.6, v: 28.6, face: [1, 0.35], name: "the yard hand" },
   // (RB22.5) DOREEN on the till beside him, and MR. GRIMSHAW the manager under his office at the back of aisle 1

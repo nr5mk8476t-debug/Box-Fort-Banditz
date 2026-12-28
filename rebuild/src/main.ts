@@ -22,6 +22,7 @@ import { View, type DrawItem, type DrawPlayer, type Eye } from "./render/view.js
 import { HOT, HOTS } from "./sim/hot.js";
 import { placeNear } from "./sim/places.js";
 import { HostSession, SEAT_HOLD_S } from "./net/host.js";
+import { Seats, type SeatBox, type SeatLocks } from "./seat.js";
 import { ClientSession, type RawInput } from "./net/client.js";
 import { memoryPair, type Link } from "./net/transport.js";
 import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
@@ -90,7 +91,7 @@ import { goodsFrom, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/weal
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { Show, shot, sweepFor, type Sweep } from "./ui/show.js";
-import { hauled, haulStep, onWheels, type Haul } from "./sim/haul.js";
+import { hauled, haulFrom, haulStep, onWheels, type Haul } from "./sim/haul.js";
 import { benchmark,seed } from './benchmark.js'
 import { route } from './route.js'
 const q = new URLSearchParams(location.search);
@@ -281,18 +282,18 @@ function startHosting(online: boolean): Promise<void> {
   return hostListen((l) => h.accept(l), LAG).then((ls) => { listening = ls; roomCode = ls.code; });
 }
 
-/** (RB38.1) the seat of a window that has been SHUT, for whoever opens the link again: a new window has none of the old one's memory, and in a full room the seat the host was keeping for you kept you out of it for two minutes.
- *  Only ever written as a window goes, so two windows open at once never fight over one seat */
-const SPARE = "rb.spare."; addEventListener("pagehide", () => { try { if (session?.status === "live" && mode === "join" && roomCode) localStorage.setItem(SPARE + roomCode, `${session.token}|${Date.now()}`); } catch { /* fine */ } });
-function attach(link: Link, token?: string) {
-  const s = new ClientSession(link, arena, { name: name(), token }, clockNow);
+/** (RB38.1, RB38.2) your seat, for the window you open next (seat.ts) */
+const seats38 = new Seats(boxOf(() => sessionStorage), boxOf(() => localStorage), (navigator as { locks?: SeatLocks }).locks);
+function boxOf(at: () => Storage): SeatBox { return { getItem: (k) => at().getItem(k), setItem: (k, v) => at().setItem(k, v), removeItem: (k) => at().removeItem(k) }; }
+const leaving = (gone: boolean) => { if (session?.status === "live" && mode === "join" && roomCode) seats38.shut(roomCode, session.token, gone); };
+addEventListener("pagehide", () => leaving(true)); addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) leaving(false); });
+function attach(link: Link, token?: string, spares: string[] = []) {
+  const s = new ClientSession(link, arena, { name: name(), token, spares }, clockNow);
   session = s;
   s.onStatus = (st) => {
-    if (st === "live") { reconnecting = false; if (roomCode) { try { sessionStorage.setItem("rb.seat." + roomCode, s.token); localStorage.removeItem(SPARE + roomCode); } catch { /* fine */ } } }
-    else if (st === "full") { // (RB38.1) full, but is one of those seats OURS, from the window we shut a minute ago?
-      let old = ""; try { const [t, at] = (localStorage.getItem(SPARE + roomCode) ?? "").split("|"); if (t !== token && Date.now() - Number(at) < SEAT_HOLD_S * 1000) old = t; localStorage.removeItem(SPARE + roomCode); } catch { /* fine */ }
-      if (old) void joinHost(roomCode, LAG).then((l) => attach(l, old), () => { ended = "That yard is full (4 bandits)."; }); else ended = "That yard is full (4 bandits)."; }
-    else if (st === "closed" && mode === "join" && session === s && !ended) void reconnect(s.token);
+    if (st === "live") { reconnecting = false; if (roomCode && mode === "join") seats38.sat(roomCode, s.token); if (mode === "join" && !s.back && token) toast("Your old seat had gone. You're a new bandit.", "#ffcf3a", "dizzy"); }
+    else if (st === "full") { if (roomCode) seats38.none(roomCode); ended = "That yard is full (4 bandits)."; }
+    else if (st === "closed" && mode === "join" && session === s && !ended) void reconnect(s.token || token || "", s.token ? [] : spares);
   };
   s.onRematch = () => { if (session !== s) return; freshMatch(); attach(link, s.token); if (!TEST && !locked()) { grabMouse(); toast("ANOTHER ROUND! Click to play.", "#ffcf3a", "moneybag"); } }; // (RB30: the same room, the same link, a new match)
 }
@@ -307,23 +308,22 @@ function freshMatch() { hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; ala
   for (const k of Object.keys(did) as (keyof typeof did)[]) did[k] = false;
   track = noTrack(); wasReady = false; trackLevel = 0;
   warned = readyShown = 99; lastBeat = -1; lastDeposit = lastStart = 0; nightShown = null; clockShown = false; chimed = ""; leader = -1; leadAt = 0; paSaid = -1; kos = 0; lastHits = 0; lastFuse = -1; gearSeen = 0;
-  carClock.tick = -1; wheelYaw = null; yawSet = false; spectate = null; haulMine = undefined; haulSound.clear(); airMine = ""; airBeep = 0; ampUntil = 0; ended = ""; acc = 0;
+  carClock.tick = -1; wheelYaw = null; yawSet = false; spectate = null; haulMine = undefined; haulSeen.id = 0; haulSound.clear(); airMine = ""; airBeep = 0; ampUntil = 0; ended = ""; acc = 0;
 }
 
 async function join(code: string) {
   roomCode = code.trim().toUpperCase();
-  let token: string | undefined;
-  try { token = sessionStorage.getItem("rb.seat." + roomCode) ?? undefined; } catch { /* fine */ }
-  attach(await joinHost(roomCode, LAG), token);
+  const link = await joinHost(roomCode, LAG), had = await seats38.offer(roomCode); // (the line first: a room that isn't there leaves everything as it was)
+  attach(link, had.token, had.spares);
 }
 
 /** The wire dropped: keep trying to get our seat back for as long as the host holds it. */
-async function reconnect(token: string) {
+async function reconnect(token: string, spares: string[] = []) {
   if (reconnecting) return;
   reconnecting = true;
   const until = performance.now() + SEAT_HOLD_S * 1000;
   while (reconnecting && performance.now() < until) {
-    try { attach(await joinHost(roomCode, LAG, 8000), token); return; }
+    try { attach(await joinHost(roomCode, LAG, 8000), token || undefined, spares); return; }
     catch (e) {
       if (/closed the game|not found|no rooms|invalid/i.test(String((e as Error)?.message ?? e))) break;
       await new Promise((r) => setTimeout(r, 1500));
@@ -660,7 +660,7 @@ function target(): Target {
   const can = (kind: number): boolean => {
     const pocket = autoPocket(kind);
     if (mine && !pocket) return cartRoom(mine, kind); // (hands on the trolley: it goes in the basket)
-    return (!mine && !inv.held) || (fitsPocket(kind) && inv.pockets.length < cap);
+    return !mine && (!inv.held || (hauled(kind) && fitsPocket(s.itemKind(inv.held)))) || (fitsPocket(kind) && inv.pockets.length < cap);
   };
   const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
@@ -699,7 +699,7 @@ function target(): Target {
         const K = LOOT[d.kind], ty = reachPoint(d.kind, d.at.y), vx = d.at.x - s.me.x, vy = ty - ey, vz = d.at.z - s.me.z, along = vx * fx + vy * fy + vz * fz, off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2)), aimed = along > 0 && off <= fat + 0.1;
         if (!aimed && (along <= 0 || off > Math.max(fat + 0.16, along * 0.65))) return;
         const score = aimed ? off - 10 : Math.hypot(vx, vz); if (score >= hd || sightBlocked(arena, s.me.x, ey, s.me.z, d.at.x, ty, d.at.z)) return;
-        hd = score; hit = { k: "lift", from, n, kind: d.kind, left: !inv.push && (!inv.held || (fitsPocket(d.kind) && inv.pockets.length < cap)), no: cleaned(from) ? "done" : undefined };
+        hd = score; hit = { k: "lift", from, n, kind: d.kind, left: !inv.push && (!inv.held || (hauled(d.kind) && fitsPocket(s.itemKind(inv.held))) || (fitsPocket(d.kind) && inv.pockets.length < cap)), no: cleaned(from) ? "done" : undefined };
       });
     });
     if (hit) return hit;
@@ -986,6 +986,7 @@ function onEvent(e: SimEvent) {
   }
   else if (e.t === "sold") { if (e.by === me) { box.receipt("+"+money(e.cash));sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +${money(e.cash)}${e.bonus ? ` (${money(e.bonus)} bonus)` : ""}`, "#5fc35f", "cash"); } }
   else if (e.t === "salvage" && e.by === me) { box.receipt("SHREDDED!");sfx.smash("pallet"); toast(`+${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff", "scrap"); }
+  else if (e.t === "snag") { if (e.by === me) { sfx.bonk?.(); toast(e.why === "stuck" ? "IT'S STUCK ON SOMETHING. You've lost your grip: go back for it." : "MIND OUT BELOW!", "#ffe02e", "drag"); } }
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
@@ -1480,7 +1481,7 @@ function hud(now: number) {
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") { const k = t.kind, L = LOOT[k], inv = s!.inv, room = inv.pockets.length < capOf(inv.gear); if (aimAt !== t.item) { aimAt = t.item; aimT = clockNow(); }
-      prompt = lootCard(k, key("E", inv.push && !autoPocket(k) ? "LOAD IT" : "TAKE IT") + (inv.push && !autoPocket(k) ? "" : `<i> ${(autoPocket(k) && room) || (inv.held && !inv.push) ? "into a pocket" : L.carry === "heave" || L.carry === "drag" ? "with both hands" : "in your hand"}</i>`), t.item); }
+      prompt = lootCard(k, key("E", inv.push && !autoPocket(k) ? "LOAD IT" : "TAKE IT") + (inv.push && !autoPocket(k) ? "" : `<i> ${(autoPocket(k) && room) ? "into a pocket" : L.carry === "drag" ? (onWheels(k) ? "wheel it home" : "drag it home") : L.carry === "heave" ? "with both hands" : "in your hand"}</i>`), t.item); }
     else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
     else if (t?.k === "find") { const f = FINDS[YARD.finds![t.n].kind]; prompt = t.empty ? `EMPTY<small>somebody has been through it &middot; try again tomorrow</small>` : key("E", `PUNCH THE ${f.name.toUpperCase()}`) + (f.minds ? "<small>it makes a racket, and the police mind</small>" : "<small>you never know</small>"); }
     else if (t?.k === "gate") prompt = t.how === "pick" ? key("E", "PICK THE LOCK") + `<small>${icon("lockpick")} ${esc(named(t.fort))}'s gate &middot; opens for ${GATES.open} seconds &middot; you have ${s!.inv.picks}</small>` : t.how === "wait" ? `JAMMED<small>${icon("gate")} try again in ${t.wait} s</small>` : t.how === "shut" ? `LOCKED<small>${icon("lock")} private property</small>` : `LOCKED<small>${icon("lockpick")} Requires a lockpick. Shifty Pete sells them, Steve can make one</small>`;
@@ -1672,7 +1673,7 @@ let kos = 0;
 /** (A7) everyone else's feet and bellies: how far each has gone since their last footfall, and their slide's scrape */
 const feet = new Map<number, { d: number; scrape: number; sliding: boolean; down: boolean }>();
 /** (RB38.1) what you are hauling: where it is round you, and which thing that was; and how far each has scraped since it last made a noise */
-let haulMine: Haul | undefined, haulKind = 0; const haulSound = new Map<number, { d: number; n: number }>();
+let haulMine: Haul | undefined, haulKind = 0, haulOff = 0, haulT = 0; const haulSeen = { id: 0, x: 0, y: 0, z: 0 }; const haulSound = new Map<number, { d: number; n: number }>();
 function footfalls(key: number, at: { x: number; y: number; z: number }, speed: number, flags: number, dt: number, weight: Weight = "normal") {
   let f = feet.get(key);
   if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
@@ -1867,9 +1868,14 @@ function frame(now: number) {
       });
       // (RB38.1) too big to pick up: it is on the ground at its own size, beside whoever is hauling it. Yours goes where YOU are, this frame, by the host's own rule
       if (it.state === ItemState.Held && hauled(it.kind)) { const d = items[items.length - 1]; let who: { x: number; y: number; z: number } | undefined, sp = 0;
-        if (it.mine && session && eye) { haulMine = haulStep(arena, haulKind === it.id ? haulMine : { a: Math.atan2(it.x - eye.x, it.z - eye.z), r: Math.max(0.3, Math.hypot(it.x - eye.x, it.z - eye.z)) }, { x: eye.x, y: eye.y, z: eye.z, yaw: eye.yaw }, it.kind, Math.min(dt, 0.1), session.slot); haulKind = it.id; d.x = eye.x + Math.sin(haulMine.a) * haulMine.r; d.z = eye.z + Math.cos(haulMine.a) * haulMine.r; d.y = eye.y; d.yaw = haulMine.a; who = eye; sp = eye.speed; }
-        else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; } }
-        { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(d.yaw - p.yaw), Math.cos(d.yaw - p.yaw)) }; }
+        if (it.mine && session && eye) { // (the host's own rule, in the host's own steps, from where the camera is)
+          if (!haulMine || haulKind !== it.id) { haulMine = haulFrom(it, eye); haulKind = it.id; haulOff = 0; haulT = 0; }
+          haulT = Math.min(0.1, haulT + dt); const n = Math.floor(haulT * 60), ex = eye.x, ey = eye.y, ez = eye.z, x0 = haulMine.px, z0 = haulMine.pz; for (let i = 1; i <= n; i++) haulStep(arena, haulMine, { x: x0 + (ex - x0) * i / n, y: ey, z: z0 + (ez - z0) * i / n, yaw: eye.yaw }, it.kind, 1 / 60, session.slot); haulT -= n / 60;
+          haulOff = Math.hypot(it.x - haulMine.x, it.z - haulMine.z) > 1.3 + eye.speed * 0.3 || Math.abs(it.y - haulMine.y) > 0.8 ? haulOff + dt : 0; if (haulOff > 0.5) { haulMine = haulFrom(it, eye); haulOff = 0; } // (the two have gone different ways round something: the host is right)
+          haulSeen.x += (haulMine.x - haulSeen.x) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.z += (haulMine.z - haulSeen.z) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.y += (haulMine.y - haulSeen.y) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.id = it.id;
+          d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulMine.yaw; d.by = "me"; who = eye; sp = eye.speed; }
+        else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; d.by = "them"; } }
+        { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
         if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5); }); }
           // (it judders as it goes: a drag lurches, wheels rattle)
           if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
@@ -2464,6 +2470,8 @@ if (TEST || SHOT) {
     snap: () => session?.latest ?? null,
     view: () => session?.view() ?? null,
     items: () => session?.items ?? [],
+    /** (RB38.2) out of the picture: every loose thing of this kind */ clearAway: (id: string) => { for (const i of host?.sim.items ?? []) if (LOOT[i.kind].id === id && i.state === ItemState.World) { i.state = ItemState.Gone; i.respawnT = Infinity; i.moved = host!.sim.tick; } },
+    /** (RB38.2) the prize places as they stand now */ prizes: () => (host?.sim.items ?? []).filter((i) => i.slot?.prize && i.state === ItemState.World).map((i) => ({ id: LOOT[i.kind].id, shop: i.slot!.shop, x: i.x, y: i.y, z: i.z })), doorOf: (id: string) => { const q = PLACED.find((w) => w.plan.id === id); if (!q) return null; const d = q.plan.doors[0], [x, z] = toWorld(q, d.at, 0), [x2, z2] = toWorld(q, d.at, -1); return [x, z, x2 - x, z2 - z]; },
     inv: () => session?.inv ?? null,
     roster: () => session?.roster ?? [],
     /** (RB30) the guide's answer, the party (and a jump to a moment in it), the results, and another match */

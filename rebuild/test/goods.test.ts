@@ -17,7 +17,7 @@ test("nothing out of the safe, or marked not for sale, without a yes; nothing so
   const t = rich(2, ["power_drill"]); t.sim.players.get(1)!.lift = { from: 0, n: 0, rec: t.p.bank[0].id, level: 2, kind: K("power_drill"), at: 0, x: 0, z: 0 }; t.up(true); assert.equal(t.p.bank.length, 1);
 });
 test("two treasures for level 6 are two different things; one will not do for both", { skip }, () => {
-  const g = goodsFrom(5, [{ id: 1, kind: K("gold_tape") }]); assert.equal(g.filter((x) => x.rec).length, 1); const h = goodsFrom(5, [{ id: 1, kind: K("gold_tape") }, { id: 2, kind: K("tool_set") }]); assert.deepEqual(h.map((x) => x.rec?.id).sort(), [1, 2]);
+  const g = goodsFrom(5, [{ id: 1, kind: K("copper_boiler") }]); assert.equal(g.filter((x) => x.rec).length, 1); const h = goodsFrom(5, [{ id: 1, kind: K("copper_boiler") }, { id: 2, kind: K("cement_mixer") }]); assert.deepEqual(h.map((x) => x.rec?.id).sort(), [1, 2]);
 });
 test("every want can be met every morning: enough of them in the shops for all four bandits, whatever the seed", { skip }, () => {
   for (let lv = 2; lv < 6; lv++) for (const w of goodsOf(lv)) { if (w.ids) for (const id of w.ids) assert.ok(LOOT.some((k) => k.id === id), id); const n: number[] = []; for (let seed = 1; seed <= 12; seed++) { const sim = new Sim(seed * 31, yardArena()); n.push(sim.items.filter((i) => i.state === ItemState.World && fitsWant(w, i.kind)).length); } assert.ok(Math.min(...n) >= 4, `level ${lv + 1}, ${w.name}: ${n}`); console.log(`# level ${lv + 1} ${w.name}: ${Math.min(...n)} to ${Math.max(...n)} about the city`); }

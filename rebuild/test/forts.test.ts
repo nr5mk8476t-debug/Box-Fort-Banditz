@@ -115,7 +115,7 @@ test("E at your board: it costs cash, takes two seconds of hammering, and what y
   put(1, pay(1).x, pay(1).z); act(1, "fortUp"); run(Math.round(FORT.build * 60) + 4);
   assert.equal(sim.fortLv[1], 2); assert.equal(sim.fortLv[0], 2);
   // all the way up
-  P(0).cash = 99999; put(0, pay(0).x, pay(0).z); ["power_drill", "angle_grinder", "tool_set", "gold_tape", "combo_kit"].forEach((id, k) => P(0).bank.push({ id: 7000 + k, kind: kindOf(id), serial: 7000 + k })); // (RB37: the things Dave wants whole)
+  P(0).cash = 99999; put(0, pay(0).x, pay(0).z); ["power_drill", "angle_grinder", "table_saw", "cement_mixer", "copper_boiler"].forEach((id, k) => P(0).bank.push({ id: 7000 + k, kind: kindOf(id), serial: 7000 + k })); // (RB37: the things Dave wants whole)
   for (let lv = 2; lv < FORT_MAX; lv++) { act(0, "fortUp"); run(Math.round(FORT.build * 60) + 4); assert.equal(sim.fortLv[0], lv + 1); assert.ok(YARD.buildPad || Math.hypot(P(0).move.x - fr.pad.x, P(0).move.z - fr.pad.z) < 1.6, `level ${lv + 1} did not move its builder off the board`); }
   const cash = P(0).cash; act(0, "fortUp"); run(200);
   assert.equal(P(0).cash, cash, "nothing above the mansion"); assert.equal(sim.fortLv[0], FORT_MAX);
@@ -125,7 +125,7 @@ test("nobody and nothing is left inside a wall when a fort is built up", { skip 
   const { sim, run, P, put } = setup(), f = YARD.forts[0], fr = fortFrame(f);
   const wallAt = fr.at(-5, 2.0); // where level 4's side wall will stand
   put(1, wallAt[0], wallAt[1]);
-  const it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave")!;
+  const it = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "drag")!;
   it.x = wallAt[0]; it.z = wallAt[1]; it.y = 0; it.rest = true; it.cart = 0;
   sim.setFort(0, 4); run(2);
   const m = P(1).move, wall = (x: number, z: number) => sim.arena.boxes.some((b) => !b.off && b.h > 2 && footSd(b, x, z).d < 0.3);
@@ -138,7 +138,7 @@ test("in a match your loot banks anywhere inside your own fence, and nowhere in 
   clocked({ day: 40, night: 6, prep: 4, start: 1, rounds: 1 }, () => {
     const { sim, run, P, put, of } = setup(), fr = fortFrame(YARD.forts[0]), fb = fortFrame(YARD.forts[1]);
     for (let i = 0; i < 400 && sim.phase !== "day"; i++) run(1);
-    const give = (slot: number, n: number) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "heave" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; P(slot).invRev++; return it; };
+    const give = (slot: number, n: number) => { const it = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)[n]; it.state = ItemState.Held; it.owner = slot; it.rest = false; P(slot).held = it.id; P(slot).invRev++; return it; };
     give(0, 0); give(1, 1);
     put(0, fr.pad.x, fr.pad.z); // by the board: well off the old mat
     put(1, fr.yard.x, fr.yard.z); // Bob, in ANN's yard

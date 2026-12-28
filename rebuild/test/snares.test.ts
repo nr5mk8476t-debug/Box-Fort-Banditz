@@ -8,7 +8,7 @@ import { FORT_MAX, fortFrame, inPlot } from "../src/sim/forts.ts";
 import { SNARES, SNARE_FX, SNARE_ROOM, inFrame, onPatch, patchOf, snareBit, snareCount, snareParts, stuckAt } from "../src/sim/snares.ts";
 import { inReach, liftable } from "../src/sim/raid.ts";
 import { Nav } from "../src/sim/cops.ts";
-import { kindOf } from "../src/sim/loot.ts";
+import { kindOf, LOOT } from "../src/sim/loot.ts";
 import { snareWorth } from "../src/sim/wealth.ts";
 import { HostSession } from "../src/net/host.ts";
 import { Match, idle, walk } from "./harness.ts";
@@ -71,7 +71,7 @@ test("THE STICKY SITUATION: a crawl, no running or jumping out of it; jump it an
 }));
 
 test("THE BOXING DAY SPECIAL: flat on your back and your loot everywhere; duck and it goes over you; it can't get you twice running", { skip }, () => clocked(NIGHT, () => {
-  const t = setup(snareBit("glove")), p = patchOf("glove", 3), it = t.sim.items.find((i) => i.state === 0 && !i.cart)!;
+  const t = setup(snareBit("glove")), p = patchOf("glove", 3), it = t.sim.items.find((i) => i.state === 0 && !i.cart && LOOT[i.kind].carry === "pocket" && LOOT[i.kind].cash > 0)!;
   t.at(1, p.u, p.v); t.run(20, { crouch: true }); t.at(1, p.u, p.v); t.run(20, { crouch: true }); assert.equal(t.of("glove").length, 0, "under it");
   it.state = 1; it.owner = 1; t.P(1).held = it.id; it.rest = false;
   t.run(4); assert.equal(t.of("glove").length, 1, "stood up"); assert.ok(t.P(1).move.knockT > 0.5); assert.equal(t.P(1).held, 0, "dropped it"); assert.equal((t.of("glove")[0] as { spilled: number }).spilled, 1);

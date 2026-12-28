@@ -71,14 +71,12 @@ test("the grand piano: picked up upstairs, heaved through the gap, it lands on t
   const [px, pz] = [BASS.centre.u, BASS.centre.v];
   t.put(0, px, pz - 1.3, MEZZ.y); t.act(0, "grab", t.piano.id); t.run(60);
   assert.equal(t.sim.players.get(0)!.held, t.piano.id, "it can be picked up (a drag)");
-  // B stands below the gap; A carries it to the edge and heaves
-  t.put(0, 7.15, 8.75, MEZZ.y); t.run(2);
+  // B stands below the gap; A has it at the edge, end on, stands behind it and shoves (RB38.2: it isn't carried in front of you: it is on the floor, and goes over as itself)
   let landed = -1;
   for (let dv = 4.2; dv <= 7.4 && landed < 0; dv += 0.4) { // (find where it comes down, once)
     const s = setup();
-    s.put(0, px, pz - 1.3, MEZZ.y); s.act(0, "grab", s.piano.id); s.run(60);
-    s.put(0, 7.15, 8.75, MEZZ.y); s.put(1, 7.15, dv); s.run(2);
-    s.act(0, "throw", 0, { yaw: s.yaw(0, -1), pitch: 0, c: 0.2, at: 0 }); s.run(150);
+    { const [x, z] = toWorld(s.placed, 7.15, 9.1); s.piano.x = x; s.piano.z = z; s.piano.yaw = s.yaw(0, -1); } s.put(0, 7.15, 10.7, MEZZ.y); s.put(1, 7.15, dv); s.act(0, "grab", s.piano.id); for (let i = 0; i < 20 && s.sim.players.get(0)!.held !== s.piano.id; i++) s.run(1); assert.equal(s.sim.players.get(0)!.held, s.piano.id);
+    s.act(0, "throw", 0, { yaw: s.yaw(0, -1), pitch: 0, c: 1, at: 0 }); s.run(150);
     assert.equal(s.piano.state, ItemState.World);
     assert.ok(s.piano.y < 0.2, `it ends on the shop floor (y ${s.piano.y.toFixed(2)})`);
     if (s.of("splat").some((e) => e.t === "splat" && e.p === 1 && e.car === -3)) { landed = dv; assert.ok(s.events.some((e) => e.t === "thud" && e.kind === kindOf("grand_piano")), "and it lands with a crash"); }

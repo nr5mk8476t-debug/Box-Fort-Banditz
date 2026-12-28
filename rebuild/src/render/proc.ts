@@ -201,7 +201,8 @@ const LOOT: Record<string, () => Kit> = {
   number_plate: () => new Kit().box(0.5, 0.12, 0.02, 0, 0.06, 0, 0xf2bd2c).box(0.4, 0.05, 0.024, 0, 0.06, 0, 0x1d1c22),
 };
 /** a stand-in model for a loot id the workshop hasn't made (null: there isn't one, draw the grey box) */
-export const procLoot = (id: string): THREE.BufferGeometry | null => { const make = LOOT[id] ?? GOODS[id]; return make ? make().g.build() : null; };
+export const procLoot = (id: string): THREE.BufferGeometry | null => { const make = LOOT[id] ?? GOODS[id]; if (!make) return null; const g = make().g.build(); g.computeBoundingBox(); const b = g.boundingBox!, x = (b.max.x + b.min.x) / 2, z = (b.max.z + b.min.z) / 2;
+  if (b.max.y - b.min.y > 0.45 && (Math.abs(x) > 0.03 || Math.abs(z) > 0.03)) g.translate(-x, 0, -z); return g; }; // (RB38.2: a big thing's middle is the middle of what you see: that is what is kept out of the walls)
 /** the same thing's fine marks (lettering), which go on WITHOUT an outline; null if it has none */
 export const procMarks = (id: string): THREE.BufferGeometry | null => { const k = LOOT[id]?.(); return k && k.marks ? k.fine.build() : null; };
 

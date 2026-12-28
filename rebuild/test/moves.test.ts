@@ -316,7 +316,7 @@ test("throwing on the run and in the air keeps some of your speed", () => {
 });
 
 test("throwing right up against a wall: the thing stays on your side of it", () => {
-  for (const [kind, c] of [[KIND.can, 1], [KIND.toaster, 1], [KIND.duck, 1], [KIND.can, 0]] as const) {
+  for (const [kind, c] of [[KIND.can, 1], [KIND.toaster, 1], [KIND.drill, 1], [KIND.can, 0]] as const) { // (what is hauled is shoved, not thrown: test/hauling.test.ts)
     const g = new Gym(); g.place(0, 0, GYM.wallZ - R - 0.02, N);
     const it = g.give(0, kind); g.place(0, 0, GYM.wallZ - R - 0.02, N);
     g.do(0, { k: "throw", c, yaw: N, pitch: 0.1, pocket: true });

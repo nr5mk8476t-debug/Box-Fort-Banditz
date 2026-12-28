@@ -76,7 +76,7 @@ export const BOWL: ShopPlan = {
     { u: 17.4, v: 3.4, item: "bowling_shoes", y: 1.05 },
     { u: 16.2, v: 10.4, item: "arcade_joystick", y: 0.85 },
     { u: 23.6, v: 16.0, item: "prize_tickets", y: 1.0 }, { u: 23.6, v: 18.4, item: "claw_teddy", y: 1.0 },
-    { u: 16.6, v: 17.6, item: "arcade_cabinet" },
+    { u: 16.6, v: 17.6, item: "claw_machine", room: [0.9, 1.2] }, { u: 2.2, v: 21.0, item: "ball_return", dept: "pin", optional: true },
     { u: 4.0, v: 21.1, item: "bowling_ball", optional: true },
   ],
   centre: { u: 7.0, v: 18.2, item: "the_golden_pin" }, joke: "THE GOLDEN PIN",

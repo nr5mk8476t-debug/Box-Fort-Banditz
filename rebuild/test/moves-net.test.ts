@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { Match, idle, walk, yawTo } from "./harness.ts";
 import { ItemState, makeRng, itemRadius } from "../src/sim/sim.ts";
 import { PLAYER } from "../../shared/src/constants.ts";
+import { kindOf } from "../src/sim/loot.ts";
 import { FLAG } from "../src/net/codec.ts";
 import { PUNCH } from "../src/sim/tune.ts";
 
@@ -17,6 +18,7 @@ const AT = { x: 9, z: -6 };
 for (const [name, lag] of [["no lag", 0], ["110 ms", 55], ["110 ms with jitter", 55]] as const) {
   test(`your own throw (${name}): it leaves your hand the same tick, flies the path the host flies, and hands over without a jump`, () => {
     const m = new Match();
+    duck(m).kind = kindOf("toolbox"); // (RB38.2: something you throw. What is hauled is shoved along the ground, and the host moves it)
     const rng = makeRng(5);
     const c = m.join("Blake", name.includes("jitter") ? () => lag + rng() * 40 : lag);
     m.seconds(0.6);

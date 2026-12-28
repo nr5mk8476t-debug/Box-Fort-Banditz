@@ -19,14 +19,14 @@ export interface FindRule {
   /** a policeman this near (m) who can see you minds; one this near who only hears it comes to look. 0: nobody cares */ minds: number; hears: number;
   /** what it hits like (sfx.impact) */ sound: "metal" | "wood" | "cardboard";
 }
-/** Blake's table for the dumpster, to the letter. The others are smaller chances at smaller things. */
+/** Blake's table for the dumpster, to the letter. (RB38.2: rare and better are big things to haul, here as in the shops, so only what is big enough to have one in it can: dumpsters, and crates. A bin, a box, a machine: something for a pocket) */
 export const FINDS: Record<FindKind, FindRule> = {
   dumpster: { name: "Dumpster", r: 0.62, h: 1.3, odds: [25, 45, 20, 8, 1.8, 0.2], coins: 0, pay: [0, 0], minds: 0, hears: 20, sound: "metal" },
-  bin: { name: "Rubbish Bin", r: 0.34, h: 1.05, odds: [50, 40, 8, 1.8, 0.18, 0.02], coins: 20, pay: [2, 8], minds: 0, hears: 0, sound: "metal" },
-  box: { name: "Cardboard Box", r: 0.34, h: 0.6, odds: [35, 45, 16, 3.6, 0.36, 0.04], coins: 0, pay: [0, 0], minds: 0, hears: 0, sound: "cardboard" },
+  bin: { name: "Rubbish Bin", r: 0.34, h: 1.05, odds: [50, 40, 10, 0, 0, 0], coins: 20, pay: [2, 8], minds: 0, hears: 0, sound: "metal" },
+  box: { name: "Cardboard Box", r: 0.34, h: 0.6, odds: [35, 45, 20, 0, 0, 0], coins: 0, pay: [0, 0], minds: 0, hears: 0, sound: "cardboard" },
   crate: { name: "Wooden Crate", r: 0.36, h: 0.62, odds: [30, 45, 20, 4.6, 0.36, 0.04], coins: 0, pay: [0, 0], minds: 0, hears: 0, sound: "wood" },
-  vending: { name: "Vending Machine", r: 0.45, h: 1.85, odds: [45, 46, 7, 1.8, 0.18, 0.02], coins: 70, pay: [4, 16], minds: 16, hears: 24, sound: "metal" },
-  /** (in SUDS & DUDS) what somebody left in the wash */ washer: { name: "Washing Machine", r: 0.36, h: 0.7, odds: [35, 48, 13, 3.4, 0.55, 0.05], coins: 25, pay: [1, 4], minds: 0, hears: 0, sound: "metal" },
+  vending: { name: "Vending Machine", r: 0.45, h: 1.85, odds: [45, 46, 9, 0, 0, 0], coins: 70, pay: [4, 16], minds: 16, hears: 24, sound: "metal" },
+  /** (in SUDS & DUDS) what somebody left in the wash */ washer: { name: "Washing Machine", r: 0.36, h: 0.7, odds: [35, 48, 17, 0, 0, 0], coins: 25, pay: [1, 4], minds: 0, hears: 0, sound: "metal" },
 };
 export const FIND_KINDS = Object.keys(FINDS) as FindKind[];
 /** things out in the world at once, at most (the oldest nobody has touched makes room); how long one is left alone first (s); how it is thrown (m/s: out, up); a second search by the same fist (s) */
@@ -43,10 +43,9 @@ export const LIVES: Record<FindKind, Gag[]> = { dumpster: ["pigeon", "fumes", "b
 const pools = new Map<FindKind, number[][]>();
 export function findPool(kind: FindKind): number[][] {
   let p = pools.get(kind); if (p) return p; p = [[], [], [], [], []];
-  const D = DEPTS.finds, own = [...(D[kind] ?? []), ...D.any], extra = kind === "crate" ? [...DEPTS.rivet.hand, ...DEPTS.rivet.power] : kind === "box" ? DEPTS.bearly.toy : kind === "washer" ? DEPTS.suds.wash : [];
+  const D = DEPTS.finds, own = [...(D[kind] ?? []), ...D.any, ...(kind === "crate" ? D.dumpster.filter((id) => LOOT[kindOf(id)].rarity >= 2) : [])], extra = kind === "crate" ? [...DEPTS.rivet.hand, ...DEPTS.rivet.power] : kind === "box" ? DEPTS.bearly.toy : kind === "washer" ? DEPTS.suds.wash : [];
   for (const id of own) p[LOOT[kindOf(id)].rarity].push(kindOf(id));
-  for (const id of extra) { const k = LOOT[kindOf(id)]; if (k.carry === "pocket" && k.rarity < 3) p[k.rarity].push(kindOf(id)); }
-  if (kind === "dumpster") p[4].push(kindOf("golden_plunger"));
+  for (const id of extra) { const k = LOOT[kindOf(id)]; if (k.carry === "pocket") p[k.rarity].push(kindOf(id)); }
   pools.set(kind, p); return p;
 }
 /** every kind any of them could throw out (so their models are ready) */

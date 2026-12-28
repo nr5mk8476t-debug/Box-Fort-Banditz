@@ -79,7 +79,7 @@ test("loading: E puts loot straight in the basket; it holds one heavy thing and 
   const { sim, ps: [p], at, act, run, buy, loot, fill } = make();
   const t = buy(p);
   at(p, OPEN.x, OPEN.z); run(0.2);
-  const hands = [0, 1, 2, 3].map(() => loot("pocket", OPEN.x + 0.8, OPEN.z)), heavy = [0, 1].map(() => loot("heave", OPEN.x - 0.8, OPEN.z));
+  const hands = [0, 1, 2, 3].map(() => loot("pocket", OPEN.x + 0.8, OPEN.z)), heavy = [0, 1].map(() => loot("drag", OPEN.x - 0.8, OPEN.z));
   { const one = loot("pocket", OPEN.x + 0.6, OPEN.z + 0.4); act(p, { k: "grab", item: one.id }); run(0.5); assert.equal(one.state, ItemState.Pocket, "a small thing goes in your pocket while there is room"); }
   fill(p);
   for (const it of [hands[0], hands[1], heavy[0]]) { act(p, { k: "grab", item: it.id }); run(0.5); assert.equal(it.cart, t.id, `${LOOT[it.kind].name} is in the trolley`); assert.equal(it.state, ItemState.World); }
@@ -103,7 +103,7 @@ test("home: banking at your fort banks what's in the trolley you're pushing too"
   const { sim, ps: [p], at, act, run, buy, loot, fill } = make();
   const t = buy(p);
   at(p, OPEN.x, OPEN.z); run(0.2);
-  fill(p); const a = loot("pocket", OPEN.x + 0.8, OPEN.z), b = loot("heave", OPEN.x - 0.8, OPEN.z);
+  fill(p); const a = loot("pocket", OPEN.x + 0.8, OPEN.z), b = loot("drag", OPEN.x - 0.8, OPEN.z);
   for (const it of [a, b]) { act(p, { k: "grab", item: it.id }); run(0.5); }
   assert.equal(t.load.length, 2);
   const f = YARD.forts[p.slot]; at(p, f.mat.x, f.mat.z); run(0.1);
@@ -119,7 +119,7 @@ test("a punch tips it over: the load spills, the pusher staggers, and once it's 
   at(b, OPEN.x + 30, OPEN.z);
   const t = buy(a);
   at(a, OPEN.x, OPEN.z); run(0.2);
-  fill(a); const l1 = loot("pocket", OPEN.x + 0.8, OPEN.z), l2 = loot("heave", OPEN.x - 0.8, OPEN.z);
+  fill(a); const l1 = loot("pocket", OPEN.x + 0.8, OPEN.z), l2 = loot("drag", OPEN.x - 0.8, OPEN.z);
   for (const it of [l1, l2]) { act(a, { k: "grab", item: it.id }); run(0.5); }
   // Tyson steps up beside the trolley and thumps it
   at(b, t.x + 0.9, t.z); const yaw = Math.atan2(t.x - b.move.x, t.z - b.move.z);

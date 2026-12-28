@@ -85,7 +85,7 @@ export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
 const CRATES = 64;
-export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean; /** (RB38.1) rocking from side to side as it is hauled along (radians) */ tilt?: number }
+export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean; /** (RB38.1) rocking from side to side as it is hauled along (radians) */ tilt?: number; /** (RB38.2) being hauled, by you or by somebody else */ by?: "me" | "them" }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
   /** for your gloves: sprinting, belly-sliding, winding up a throw (0..1; -1 = not) */
@@ -1047,8 +1047,8 @@ export class View {
       { // (RB22.3) its rarity's highlight: fading with distance, stronger on the one you're aiming at, none on what's in your hands
         const g = (l ? l.mesh : this.boxes).geometry, at = l ? l.n : nBox, R = g.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.getAttribute("aFx") as THREE.InstancedBufferAttribute;
         const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);
-        const aimed = it.id === this.aimed, fade = it.inMyHands || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
-        const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade), shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
+        const aimed = it.id === this.aimed, fade = it.inMyHands || it.by === "me" || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
+        const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade * (it.by ? 0 : k.carry === "drag" ? 0.35 : 1)), /* (RB38.2: the glow that picks out a hammer turned a whole wardrobe pink) */ shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
         if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
       if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(grow, grow, grow)));
       else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0] * grow, k.size[1] * grow, k.size[2] * grow))); }

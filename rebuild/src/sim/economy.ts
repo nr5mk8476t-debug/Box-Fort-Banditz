@@ -8,23 +8,17 @@ import type { Rarity } from "./rarity.js";
 export type ShopClass = "low" | "mid" | "high";
 
 // ------------------------------------------------------------------------------------------------- what a thing of each rarity is worth ($, least and most)
-export const WORTH: [number, number][] = [[10, 35], [40, 90], [100, 225], [250, 500], [650, 1200]];
+export const WORTH: [number, number][] = [[4, 14], [16, 36], [180, 300], [360, 560], [750, 1200]];
 
 // ------------------------------------------------------------------------------------------------- the shops
-/** the chance (%) of each rarity in one place on a shelf: Blake's table */
-export const ODDS: Record<ShopClass, [number, number, number, number, number]> = {
-  low: [68, 28, 3.8, 0.2, 0],
-  mid: [35, 43, 19, 2.8, 0.2],
-  high: [10, 30, 45, 13, 2],
-};
-/** ... and the most of each a whole shop can hold at once, however the dice fall (rare: a share of its places) */
-export const CAPS: Record<ShopClass, { rare: number; epic: number; legendary: number }> = {
-  low: { rare: 0.1, epic: 1, legendary: 0 },
-  mid: { rare: 0.35, epic: 2, legendary: 1 },
-  high: { rare: 0.65, epic: 4, legendary: 1 },
-};
-/** In a place made for something BIG an uncommon thing is this much less likely: nobody should have to drag home a disappointment */
-export const BIG_UNCOMMON = 0.45;
+/** (RB38.2, Blake: "I envision filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot.") Two kinds of place, and nothing crosses over:
+ *   a SHELF holds something for a pocket: common or uncommon, a few dollars and a bit of scrap;
+ *   a PRIZE place, on the floor, holds something you drag or wheel home: rare, epic, or (hardly ever) legendary. That is what the trip was for.
+ *  The chance (%) of common and uncommon on a shelf, and of rare, epic and legendary in a prize place, by the class of shop */
+export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 79, 19.5, 1.5], high: [35, 65, 62, 33, 5] };
+/** ... and the most epics and legendaries a whole shop can hold at once, however the dice fall; and the share of its prize places with nothing in them this match (a small shop's one place always has something) */
+export const CAPS: Record<ShopClass, { epic: number; legendary: number }> = { low: { epic: 1, legendary: 0 }, mid: { epic: 2, legendary: 1 }, high: { epic: 4, legendary: 1 } };
+export const BARE = 0.2;
 export const CLASS: Record<string, ShopClass> = { pawn: "low", suds: "low", reel: "mid", grind: "low", battery: "low", cheap: "low", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
 
 /**
@@ -34,306 +28,349 @@ export const CLASS: Record<string, ShopClass> = { pawn: "low", suds: "low", reel
  */
 const GOODS: Record<string, Record<string, string>> = {
   rivet: {
-    hand: `claw_hammer||p|c|15|w1 m1|
-      screwdriver_set||p|c|24|m2|
-      tape_measure|TAPE MEASURE|p|c|18|m1|.1 .1 .06
-      pliers|PLIERS|p|c|16|m1|.09 .04 .22
-      chisel|CHISEL|p|c|14|w1 m1|.05 .05 .24
-      hand_saw|HAND SAW|p|u|44|w1 m2|.04 .12 .34
-      spirit_level|SPIRIT LEVEL (LYING)|p|u|48|m2|.06 .09 .34
-      big_wrench|ADJUSTABLE WRENCH|p|u|42|m3|.1 .04 .3
-      toolbox||p|u|78|m4|
-      laser_level||p|r|135|e3 m2|
-      tool_set||h|e|330|m9 l1|
-      gold_tape|THE GOLDEN TAPE MEASURE|p|e|330|l3 m1|.08 .11 .16`,
-    power: `battery_pack||p|c|30|e2|
-      battery_charger|BATTERY CHARGER|p|c|27|e2|.16 .1 .14
-      power_drill||p|u|65|m3 e2|
-      angle_grinder|ANGLE GRINDER|p|u|74|m3 e1|.12 .12 .3
-      heat_gun|HEAT GUN|p|u|52|e2 m1|.09 .2 .24
-      impact_driver||p|r|115|m3 e3|
-      nail_gun|NAIL GUN (LOADED)|p|r|155|m5 e1|.12 .28 .3
-      circular_saw|CIRCULAR SAW|h|r|185|m6 e2|.3 .26 .34
-      combo_kit||h|e|340|m5 e8|`,
-    fixings: `box_of_screws||p|c|10|m1|
-      nail_box|BOX OF NAILS|p|c|11|m1|.13 .08 .1
-      box_of_hinges||p|c|13|m1|
-      bag_of_bolts||p|c|15|m2|
-      metal_brackets||p|c|16|m2|
-      padlock|PADLOCK (NO KEY)|p|c|24|m2|.09 .14 .05
-      drill_bits||p|u|46|m3|
-      anchor_kit||p|r|105|m5|
-      titanium_fasteners||p|e|265|m7 l1|`,
-    paint: `paint_tin||p|c|20|m1|
-      paintbrush|PAINTBRUSH|p|c|10|w1|.08 .03 .24
-      masking_tape|MASKING TAPE|p|c|12|r1|.12 .05 .12
-      drop_sheet|DROP SHEET|p|c|18|f1|.26 .07 .2
-      roller_kit||p|u|42|w1 f1 m1|
-      paint_sprayer||p|r|160|m3 r2|
-      spray_system||h|e|340|m7 r3|`,
-    garden: `garden_hose||p|c|25|r2|
-      sprinkler||p|c|18|r1 m1|
-      rubber_boots||p|c|26|r2|
-      trowel|TROWEL|p|c|14|w1 m1|.08 .04 .26
-      hedge_shears||p|u|45|m2 w1|
-      leaf_blower||p|u|85|e2 r2 m1|
-      garden_gnome|GARDEN GNOME (KNOWS WHAT YOU DID)|p|r|120|l1 r2|.18 .36 .18
-      chainsaw||h|e|350|m8 e1 r2|`,
-    rope: `rubber_straps||p|c|12|r1|
-      rope_coil||p|c|20|f1|
-      metal_chain||p|u|44|m3|
-      hand_winch||p|r|125|m5|
-      chain_hoist||h|e|310|m10|`,
-    electrical: `extension_lead||p|c|19|r1 e1|
-      light_bulbs|LIGHT BULBS (SOME)|p|c|13|e1|.2 .12 .1
-      box_of_batteries||p|c|25|e2|
-      power_board|POWER BOARD|p|c|22|e1 r1|.08 .05 .32
-      cable_reel||p|u|56|r2 m2|
-      work_light|WORK LIGHT|p|u|58|e2 m1|.2 .28 .16
-      circuit_tester||p|r|110|e4|
-      power_station||h|e|360|e10 m2|`,
-    plumbing: `brass_fittings||p|c|21|m2|
-      plunger|PLUNGER (USED)|p|c|13|w1 r1|.14 .42 .14
-      shower_head|SHOWER HEAD|p|u|47|m3|.14 .1 .2
-      copper_pipe||p|u|52|m4|
-      gold_tap||p|r|105|m1 l1|
-      shower_set||h|e|300|m6 l2|`,
-    safety: `traffic_cone||p|c|22|r2|
-      hard_hat|HARD HAT|p|c|24|r2|.24 .15 .28
-      earmuffs|EARMUFFS|p|c|19|r1|.2 .2 .1
-      safety_glasses|SAFETY GLASSES|p|c|12|r1|.16 .06 .14
-      work_gloves|WORK GLOVES|p|c|15|f1|.2 .05 .22
-      hi_vis|HI-VIS VEST (INVISIBLE AT NIGHT)|p|c|17|f1|.26 .06 .24
-      respirator|RESPIRATOR|p|u|55|r3|.2 .16 .16
-      gold_hard_hat|THE FOREMAN'S GOLDEN HARD HAT|p|e|285|l3|.24 .15 .28`,
-    yard: `timber_offcuts||p|c|20|w2|
-      fence_post||p|c|22|w2|
-      timber_plank||h|u|70|w5|
-      wooden_pallet||d|u|70|w5|
-      hardwood_board||h|r|165|w6 l1|`,
-    heavy: `cement_bag||h|c|34|m2|
-      wheelbarrow|WHEELBARROW (WONKY)|d|u|90|m4 r1|.62 .6 1.2
-      pressure_washer|PRESSURE WASHER|d|r|215|m4 r3 e1|.44 .88 .36
-      air_compressor|AIR COMPRESSOR|d|r|225|m6 r1 e1|.44 .66 .78
-      arc_welder||d|e|420|m7 e4|
-      generator||d|e|470|m7 e6|
-      cement_mixer||d|e|500|m14 r3|`,
-    trophy: `staff_trophy|EMPLOYEE OF THE MONTH (MARCH 2003)|p|u|60|w1 m1|.16 .34 .16
-      silver_spanner||p|r|190|m3 l1|
-      platinum_spanner||h|e|370|m3 l3|`,
+    hand: `claw_hammer||p|c|6|w1 m1|
+      screwdriver_set||p|c|10|m2|
+      tape_measure|TAPE MEASURE|p|c|7|m1|.1 .1 .06
+      pliers|PLIERS|p|c|6|m1|.09 .04 .22
+      chisel|CHISEL|p|c|6|w1 m1|.05 .05 .24
+      hand_saw|HAND SAW|p|u|17|w1 m2|.04 .12 .34
+      spirit_level|SPIRIT LEVEL (LYING)|p|u|18|m2|.06 .09 .34
+      big_wrench|ADJUSTABLE WRENCH|p|u|17|m3|.1 .04 .3
+      laser_level||p|u|30|e2 m2|
+      gold_tape|TAPE MEASURE (SPRAYED GOLD)|p|u|36|m1|.08 .11 .16
+      tool_chest|ROLLER TOOL CHEST (FULL)|d|r|240|m9 r1|.72 .98 .48`,
+    power: `battery_pack||p|c|12|e2|
+      battery_charger|BATTERY CHARGER|p|c|11|e2|.16 .1 .14
+      power_drill||p|u|24|m1 e2|
+      angle_grinder|ANGLE GRINDER|p|u|26|m2 e1|.12 .12 .3
+      heat_gun|HEAT GUN|p|u|20|e2 m1|.09 .2 .24
+      impact_driver||p|u|28|e2 m2|
+      nail_gun|NAIL GUN (LOADED)|p|u|32|m3 e1|.12 .28 .3
+      table_saw|TABLE SAW|d|r|225|m7 e2|.8 .92 .72`,
+    fixings: `box_of_screws||p|c|4|m1|
+      nail_box|BOX OF NAILS|p|c|4|m1|.13 .08 .1
+      box_of_hinges||p|c|5|m1|
+      bag_of_bolts||p|c|6|m2|
+      metal_brackets||p|c|6|m2|
+      padlock|PADLOCK (NO KEY)|p|c|10|m2|.09 .14 .05
+      drill_bits||p|u|18|m3|
+      anchor_kit||p|u|27|m4|
+      titanium_fasteners||p|u|36|m3 l1|`,
+    paint: `paint_tin||p|c|8|m1|
+      paintbrush|PAINTBRUSH|p|c|4|w1|.08 .03 .24
+      masking_tape|MASKING TAPE|p|c|5|r1|.12 .05 .12
+      drop_sheet|DROP SHEET|p|c|7|f1|.26 .07 .2
+      roller_kit||p|u|17|w1 f1 m1|
+      paint_sprayer||p|u|32|m2 r2|`,
+    garden: `sprinkler||p|c|7|r1 m1|
+      rubber_boots||p|c|10|r2|
+      trowel|TROWEL|p|c|6|w1 m1|.08 .04 .26
+      hedge_shears||p|u|18|m2 w1|
+      garden_gnome|GARDEN GNOME (KNOWS WHAT YOU DID)|p|u|29|r2|.18 .36 .18
+      ride_mower|RIDE-ON MOWER (KEYS IN IT)|d|e|460|m10 r3 e1|.8 1.05 1.35`,
+    rope: `rubber_straps||p|c|5|r1|
+      rope_coil||p|c|8|f1|
+      metal_chain||p|u|17|m3|
+      hand_winch||p|u|29|m4|`,
+    electrical: `extension_lead||p|c|8|r1 e1|
+      light_bulbs|LIGHT BULBS (SOME)|p|c|5|e1|.2 .12 .1
+      box_of_batteries||p|c|10|e2|
+      power_board|POWER BOARD|p|c|9|e1 r1|.08 .05 .32
+      cable_reel||p|u|21|r1 m2|
+      work_light|WORK LIGHT|p|u|21|e2 m1|.2 .28 .16
+      circuit_tester||p|u|28|e4|
+      cable_drum|DRUM OF COPPER CABLE|d|r|220|w3 r2 m5|.56 .9 .9`,
+    plumbing: `brass_fittings||p|c|8|m2|
+      plunger|PLUNGER (USED)|p|c|5|w1|.14 .42 .14
+      shower_head|SHOWER HEAD|p|u|18|m3|.14 .1 .2
+      gold_tap|TAP (GOLD-EFFECT)|p|u|27|m1|
+      posh_bath|BATH (WITH FEET)|d|r|210|m9|.78 .68 1.5
+      copper_boiler|COPPER BOILER|d|e|430|m13|.62 1.45 .62`,
+    safety: `hard_hat|HARD HAT|p|c|10|r2|.24 .15 .28
+      earmuffs|EARMUFFS|p|c|8|r1|.2 .2 .1
+      safety_glasses|SAFETY GLASSES|p|c|5|r1|.16 .06 .14
+      work_gloves|WORK GLOVES|p|c|6|f1|.2 .05 .22
+      hi_vis|HI-VIS VEST (INVISIBLE AT NIGHT)|p|c|7|f1|.26 .06 .24
+      respirator|RESPIRATOR|p|u|20|r3|.2 .16 .16
+      gold_hard_hat|FOREMAN'S HARD HAT (SPRAYED GOLD)|p|u|36|m3|.24 .15 .28`,
+    yard: `timber_offcuts||p|c|8|w2|
+      lumber_stack|GOOD HARDWOOD (A STACK OF IT)|d|r|200|w12|.9 .55 1.5
+      door_wedge|DOOR WEDGE|p|c|6|w1|.06 .05 .16
+      wood_glue|WOOD GLUE|p|c|8|r1|.08 .2 .08
+      bird_box|BIRD BOX (VACANT)|p|u|24|w4|.18 .28 .2`,
+    heavy: `pressure_washer|PRESSURE WASHER|d|r|225|m4 r3 e1|.44 .88 .36
+      air_compressor|AIR COMPRESSOR|d|r|235|m6 r1 e1|.44 .66 .78
+      arc_welder||d|e|390|m7 e4|
+      generator||d|e|440|m7 e6|
+      cement_mixer||d|e|500|m14 r3|.86 1.26 1.52
+      copper_barrow|BARROW OF COPPER PIPE|d|r|260|m11|.66 .8 1.3`,
+    trophy: `staff_trophy|EMPLOYEE OF THE MONTH (MARCH 2003)|p|u|22|w1 m1|.16 .34 .16`,
   },
   bass: {
-    small: `guitar_picks|GUITAR PICKS|p|c|11|r1|.1 .04 .1
-      guitar_strings|GUITAR STRINGS|p|c|16|m1|.14 .03 .14
-      drumsticks||p|c|14|w1|
-      sheet_music||p|c|10|w1|
-      audio_lead||p|c|20|r1 e1|
-      cowbell|COWBELL (MORE)|p|c|30|m2|.12 .16 .1
-      vinyl_record|SCRATCHED RECORD|p|c|18|r1|.3 .02 .3
-      maracas|MARACAS|p|c|22|w2|.2 .09 .26
-      metronome||p|u|46|w2 m1|
-      harmonica|HARMONICA (WARM)|p|u|50|m3|.16 .04 .05
-      microphone|MICROPHONE (SPAT ON)|p|u|70|e2 m2|.07 .07 .22
-      effects_pedal||p|u|78|e4|
-      headphones|HEADPHONES|p|u|74|e3 r1|.2 .2 .1
-      music_player|PORTABLE CD PLAYER (SKIPS)|p|u|88|e4|.14 .04 .14
-      vintage_pedal|THE FUZZ OF '78|p|r|145|e6 l1|.14 .08 .2
-      signed_record|SIGNED RECORD (BY SOMEBODY)|p|r|165|l2|.3 .02 .3
-      gold_triangle|THE GOLDEN TRIANGLE|p|e|360|l4|.26 .26 .04
-      gold_record|THE GOLD RECORD|p|l|780|l7|.32 .03 .32`,
-    kit: `cymbal||p|c|35|m3|
-      tambourine|TAMBOURINE|p|c|21|w1 m1|.24 .06 .24
-      snare_drum||p|u|80|w2 m2|
-      drum_pad||p|u|88|r4 e1|
-      ukulele|UKULELE (THREE STRINGS)|p|u|82|w4|.2 .1 .56
-      mixer||p|r|130|e6 m1|
-      keyboard|KEYBOARD|h|r|195|e8 r1|.96 .1 .32
-      guitar||h|r|175|w4 m1|
-      bass_guitar|BASS GUITAR|h|r|185|w5 m1|.34 .98 .12
-      saxophone|SAXOPHONE (SULTRY)|h|e|350|m6 l2|.2 .6 .28`,
-    big: `piano_stool||p|u|82|w3 f1|
-      dud_amp|AMP (IT BUZZES)|d|u|90|w2 e3|.7 .7 .5
-      amplifier||d|r|220|m3 e7|
-      speaker_cabinet||d|r|215|w6 e4|
-      cello||h|r|225|w7 l1|
-      drum_kit|DRUM KIT (NEIGHBOURS SOLD SEPARATELY)|d|e|470|w6 m8|1.38 1.05 .74
-      stealth_tuba||d|e|420|m9 l1|
-      grand_piano||d|e|500|w10 m4 l2|`,
+    small: `guitar_picks|GUITAR PICKS|p|c|4|r1|.1 .04 .1
+      guitar_strings|GUITAR STRINGS|p|c|6|m1|.14 .03 .14
+      drumsticks||p|c|6|w1|
+      sheet_music||p|c|4|w1|
+      audio_lead||p|c|8|r1 e1|
+      cowbell|COWBELL (MORE)|p|c|12|m2|.12 .16 .1
+      vinyl_record|SCRATCHED RECORD|p|c|7|r1|.3 .02 .3
+      maracas|MARACAS|p|c|9|w2|.2 .09 .26
+      metronome||p|u|18|w2 m1|
+      harmonica|HARMONICA (WARM)|p|u|19|m3|.16 .04 .05
+      microphone|MICROPHONE (SPAT ON)|p|u|25|e1 m2|.07 .07 .22
+      effects_pedal||p|u|27|e3|
+      headphones|HEADPHONES|p|u|26|e2 r1|.2 .2 .1
+      music_player|PORTABLE CD PLAYER (SKIPS)|p|u|30|e3|.14 .04 .14
+      vintage_pedal|THE FUZZ OF '78|p|u|31|e3 l1|.14 .08 .2
+      signed_record|SIGNED RECORD (BY SOMEBODY)|p|u|33|l1|.3 .02 .3
+      gold_triangle|TRIANGLE (GOLD PAINT)|p|u|36|m3|.26 .26 .04`,
+    kit: `cymbal||p|c|14|m2|
+      tambourine|TAMBOURINE|p|c|8|w1 m1|.24 .06 .24
+      snare_drum||p|u|28|w1 m2|
+      ukulele|UKULELE (THREE STRINGS)|p|u|29|w3|.2 .1 .56`,
+    big: `amplifier||d|r|215|m3 e7|
+      speaker_cabinet||d|r|210|w6 e4|
+      cello||d|r|230|w7 l1|
+      drum_kit|DRUM KIT (NEIGHBOURS SOLD SEPARATELY)|d|e|450|w6 m8|1.38 1.05 .74
+      stealth_tuba||d|e|400|m9 l1|
+      grand_piano||d|e|540|w10 m4 l2|
+      flight_case|GUITAR IN A FLIGHT CASE|d|r|250|w4 m4 l1|.5 .46 1.25
+      gold_gramophone|THE GOLDEN GRAMOPHONE|d|l|950|m4 l8|.8 1.4 .8`,
   },
   bowl: {
-    small: `bowling_pin||p|c|18|w2|
-      bowling_ball||p|c|35|r3|
-      bowling_shoes||p|c|23|r1 f1|
-      prize_tickets||p|c|10|w1|
-      bowling_glove|BOWLING GLOVE (LEFT ONLY)|p|c|20|f2|.14 .05 .2
-      lane_wax|LANE WAX (NOT FOR HAIR)|p|c|15|r1|.12 .16 .12
-      foam_finger|FOAM FINGER|p|c|16|r1|.18 .38 .08
-      claw_teddy||p|c|32|f2|
-      arcade_joystick||p|u|48|e3|
-      bowling_bag|BOWLING BAG|p|u|64|f4|.24 .3 .3
-      token_bucket|BUCKET OF TOKENS|p|u|74|m4|.22 .24 .22
-      glow_ball|GLOW BALL|p|u|80|r3 e1|.26 .26 .26
-      league_trophy|LEAGUE TROPHY (SECOND LAST)|p|r|130|m2 l1|.16 .38 .16
-      pro_ball|THE HOOKMASTER 9000|p|r|180|r4 l2|.26 .26 .26
-      champ_belt|CHAMPIONSHIP BELT|p|e|340|l3 f2|.3 .16 .1`,
-    cabinet: `dead_cabinet|ARCADE CABINET (OUT OF ORDER)|d|u|90|w3 e2|.7 1.7 .8
-      pinball_table|PINBALL TABLE (TILTED)|d|r|225|w4 e6|.7 1.3 1.2
-      arcade_cabinet||d|e|450|w4 e10|`,
-    pin: `big_pin|GIANT BOWLING PIN|d|u|88|w6|.6 1.6 .6
-      chrome_pin|GIANT CHROME PIN|d|r|225|m10|.6 1.6 .6
-      the_golden_pin||d|l|950|m4 l8|`,
+    small: `bowling_pin||p|c|7|w2|
+      bowling_ball||p|c|14|r2|
+      bowling_shoes||p|c|9|r1 f1|
+      prize_tickets||p|c|4|w1|
+      bowling_glove|BOWLING GLOVE (LEFT ONLY)|p|c|8|f2|.14 .05 .2
+      lane_wax|LANE WAX (NOT FOR HAIR)|p|c|6|r1|.12 .16 .12
+      foam_finger|FOAM FINGER|p|c|6|r1|.18 .38 .08
+      claw_teddy||p|c|13|f2|
+      arcade_joystick||p|u|18|e3|
+      bowling_bag|BOWLING BAG|p|u|23|f3|.24 .3 .3
+      token_bucket|BUCKET OF TOKENS|p|u|26|m3|.22 .24 .22
+      glow_ball|GLOW BALL|p|u|28|r2 e1|.26 .26 .26
+      league_trophy|LEAGUE TROPHY (SECOND LAST)|p|u|30|m2 l1|.16 .38 .16
+      pro_ball|THE HOOKMASTER 9000 (CHIPPED)|p|u|34|r3|.26 .26 .26`,
+    cabinet: `pinball_table|PINBALL TABLE (TILTED)|d|r|235|w4 e6|.7 1.3 1.2
+      arcade_cabinet||d|e|460|w4 e10|
+      claw_machine|CLAW MACHINE (RIGGED)|d|e|480|m6 e7|.9 1.85 .85`,
+    pin: `chrome_pin|GIANT CHROME PIN|d|r|225|m10|.6 1.6 .6
+      the_golden_pin||d|l|950|m4 l8|
+      ball_return|BALL RETURN (KEEPS THEM)|d|r|210|m7 r2|.7 .75 1.2`,
   },
   bearly: {
-    toy: `squeak_bean||p|c|14|r1|
-      tiny_cub|TINY CUB|p|c|17|f1|.2 .22 .18
-      toy_car|TOY CAR|p|c|15|m1|.12 .1 .22
-      rag_doll|RAG DOLL (STARING)|p|c|26|f2|.18 .3 .1
-      panic_button||p|c|28|e2|
-      cuddle_cub||p|u|62|f4|
-      action_figure|ACTION FIGURE (NO ACTION)|p|u|54|r3|.16 .3 .1
-      board_game|BOARD GAME (PIECES MISSING)|p|u|56|w3|.3 .06 .22
-      turbo_toast||p|u|72|e3|
-      brick_set|BOX OF LITTLE BRICKS|p|u|84|r5|.3 .1 .24
-      mystery_egg||p|u|60|r2 f1|
-      rc_buggy|REMOTE CONTROL BUGGY|p|r|140|e4 r3|.26 .18 .34
-      spy_bug||p|r|112|e5|
-      collector_figure|COLLECTOR'S FIGURE (NEVER OPENED)|p|r|195|l2 r1|.2 .34 .12
-      tiny_trophy||p|r|125|m1 l1|
-      disco_frog||p|r|165|e5 l1|
-      windup_buddy||h|r|190|m5 e2|
-      sir_honks||h|e|390|f9 l1|
+    toy: `squeak_bean||p|c|6|r1|
+      tiny_cub|TINY CUB|p|c|7|f1|.2 .22 .18
+      toy_car|TOY CAR|p|c|6|m1|.12 .1 .22
+      rag_doll|RAG DOLL (STARING)|p|c|10|f2|.18 .3 .1
+      panic_button||p|c|11|e2|
+      action_figure|ACTION FIGURE (NO ACTION)|p|u|20|r3|.16 .3 .1
+      board_game|BOARD GAME (PIECES MISSING)|p|u|21|w3|.3 .06 .22
+      brick_set|BOX OF LITTLE BRICKS|p|u|29|r3|.3 .1 .24
+      mystery_egg||p|u|22|r2 f1|
+      rc_buggy|REMOTE CONTROL BUGGY|p|u|30|r2 e2|.26 .18 .34
+      spy_bug||p|u|28|e4|
+      collector_figure|COLLECTOR'S FIGURE (NEVER OPENED)|p|u|35|l1 r1|.2 .34 .12
+      tiny_trophy||p|u|29|m1|
+      windup_buddy||d|r|200|m5 e2|
+      sir_honks||d|e|400|f9 l1|
       giant_giraffe|GIANT GIRAFFE|d|e|450|f14|.4 1.76 .92
-      tax_goose||h|l|900|f4 l8|`,
+      tax_goose||d|l|900|f4 l8|
+      rocking_horse|ROCKING HORSE (SEEN THINGS)|d|r|215|w8 l1|.42 1.05 1.1`,
     prize: `king_cub||d|e|490|f16|`,
   },
-  // (RB38) DESPERATE MEASURES: these, and other shops' things that somebody has pledged (`ALSO`)
   pawn: {
-    gadgets: `pawn_radio|WIRELESS (NO WIRES)|p|u|58|w1 e3|.3 .22 .16
-      flat_iron|IRON (HEAVY)|p|c|20|m2|.12 .14 .24`,
-    shiny: `gold_tooth|ONE GOLD TOOTH|p|u|60|l1|.1 .08 .1
-      brass_trumpet|TRUMPET (DENTED)|p|u|75|m4|.18 .16 .46
-      wedding_ring|A RING (NEVER MIND)|p|r|180|l2|.1 .12 .1
-      odd_cutlery|SILVER-ISH SPOONS|p|c|26|m2|.2 .06 .22`,
+    gadgets: `pawn_radio|WIRELESS (NO WIRES)|p|u|21|e2 w1|.3 .22 .16
+      flat_iron|IRON (HEAVY)|p|c|8|m2|.12 .14 .24`,
+    shiny: `gold_tooth|ONE TOOTH (GOLD-ISH)|p|u|22|m2|.1 .08 .1
+      brass_trumpet|TRUMPET (DENTED)|p|u|26|m3|.18 .16 .46
+      wedding_ring|A RING (GLASS)|p|u|34|m3|.1 .12 .1
+      odd_cutlery|SILVER-ISH SPOONS|p|c|10|m2|.2 .06 .22`,
+    prize: `tall_clock|GRANDFATHER CLOCK (SLOW)|d|r|240|w7 m2 l1|.5 1.95 .36
+      locked_safe|SOMEBODY'S SAFE (STILL LOCKED)|d|e|470|m14|.66 .9 .62`,
   },
-  // (RB38) SUDS & DUDS: cloth
   suds: {
-    wash: `wash_towel|TOWEL (DAMP)|p|c|14|f2|.34 .12 .26
-      sock_bag|BAG OF ODD SOCKS|p|c|18|f3|.26 .3 .24
-      laundry_basket|LAUNDRY BASKET|p|c|20|r2 f1|.46 .3 .34
-      best_shirt|SOMEBODY'S BEST SHIRT|p|u|45|f4|.32 .08 .36
-      wool_blanket|WOOL BLANKET|p|u|55|f5|.44 .16 .34`,
-    soap: `soap_box|DETERGENT (DON'T INHALE)|p|c|12|r1|.2 .28 .1
-      peg_bag|BAG OF PEGS|p|c|12|w1 f1|.2 .22 .14
-      steam_iron|STEAM IRON|p|u|62|m2 e2|.13 .16 .28`,
-    best: `fur_coat|FAKE FUR COAT|p|r|130|f7|.5 .2 .36
-      silk_dress|A VERY NICE DRESS|p|r|165|f6 l1|.44 .12 .34
-      work_apron|LEATHER APRON|p|u|50|f3 r1|.36 .1 .34
-      mayors_trousers|THE MAYOR'S BEST TROUSERS|p|e|300|f6 l2|.36 .12 .34`,
+    wash: `wash_towel|TOWEL (DAMP)|p|c|6|f2|.34 .12 .26
+      sock_bag|BAG OF ODD SOCKS|p|c|7|f2|.26 .3 .24
+      best_shirt|SOMEBODY'S BEST SHIRT|p|u|18|f3|.32 .08 .36
+      wool_blanket|WOOL BLANKET|p|u|20|f3|.44 .16 .34`,
+    soap: `soap_box|DETERGENT (DON'T INHALE)|p|c|5|r1|.2 .28 .1
+      peg_bag|BAG OF PEGS|p|c|5|w1|.2 .22 .14
+      steam_iron|STEAM IRON|p|u|23|m1 e2|.13 .16 .28`,
+    best: `fur_coat|FAKE FUR COAT|p|u|30|f4|.5 .2 .36
+      silk_dress|A NICE DRESS (STAINED)|p|u|33|f3|.44 .12 .34
+      work_apron|LEATHER APRON|p|u|19|f2 r1|.36 .1 .34
+      mayors_trousers|SOMEBODY'S BEST TROUSERS|p|u|36|f3|.36 .12 .34`,
+    prize: `washing_machine|WASHING MACHINE (MID-SPIN)|d|r|215|m7 e2|.66 .95 .64
+      fur_rail|RAIL OF FURS (REAL-ISH)|d|e|430|f14 m2|1.2 1.5 .5`,
   },
-  // (RB38) REEL TROUBLE
   reel: {
-    tapes: `vhs_tape|"THE GOOSE IDENTITY" (VIDEO)|p|c|13|r1|.12 .04 .2
-      vhs_box|"DUCK HARD" 1 TO 4|p|u|46|r2|.16 .2 .12
-      disc_set|"CRUMBS" SEASON ONE|p|u|52|r1 e1|.14 .06 .19
-      popcorn_tub|POPCORN (OLD)|p|c|15|w1|.18 .24 .18`,
-    machines: `video_player|VIDEO PLAYER (HUNGRY)|p|u|72|e4|.4 .12 .28
-      spare_remotes|A BAG OF REMOTES|p|c|30|e2|.2 .18 .16
-      tiny_telly|PORTABLE TELLY|p|r|130|e6|.34 .34 .3
-      film_projector|PROJECTOR|p|r|175|e4 m2|.3 .3 .4`,
-    films: `signed_poster|SIGNED POSTER (BY SOMEBODY)|p|r|110|w1 l1|.1 .1 .34
-      lost_reel|THE LOST ENDING OF "CRUMBS"|p|r|150|m1 l2|.34 .1 .34
-      gold_award|BEST SUPPORTING DUCK|h|e|330|l3|.14 .36 .14`,
+    tapes: `vhs_tape|"THE GOOSE IDENTITY" (VIDEO)|p|c|5|r1|.12 .04 .2
+      vhs_box|"DUCK HARD" 1 TO 4|p|u|18|r2|.16 .2 .12
+      disc_set|"CRUMBS" SEASON ONE|p|u|20|r1 e1|.14 .06 .19
+      popcorn_tub|POPCORN (OLD)|p|c|6|w1|.18 .24 .18`,
+    machines: `video_player|VIDEO PLAYER (HUNGRY)|p|u|26|e3|.4 .12 .28
+      spare_remotes|A BAG OF REMOTES|p|c|12|e2|.2 .18 .16
+      tiny_telly|PORTABLE TELLY|p|u|30|e4|.34 .34 .3
+      film_projector|PROJECTOR|p|u|33|e2 m2|.3 .3 .4`,
+    films: `signed_poster|SIGNED POSTER (BY SOMEBODY)|p|u|28|w1|.1 .1 .34
+      lost_reel|THE LOST ENDING OF "CRUMBS"|p|u|31|m1 l1|.34 .1 .34`,
+    prize: `big_telly|TELLY (WEIGHS MORE THAN YOU)|d|r|230|e8 w2|.95 .85 .6
+      popcorn_cart|THE POPCORN CART|d|e|450|m7 r2 l1|.7 1.75 1`,
   },
-  // (RB38) THE DAILY GRIND
   grind: {
-    cups: `stolen_mug|MUG (NOT YOURS)|p|c|11|w1|.12 .12 .09
-      cup_tower|TOWER OF CUPS|p|c|19|w2|.14 .4 .14
-      milk_jug|MILK JUG|p|c|18|m2|.16 .16 .11
-      cake_stand|CAKE STAND (LICKED)|p|u|48|m2|.3 .26 .3`,
-    beans: `coffee_beans|SACK OF BEANS|p|c|24|f2|.28 .34 .2
-      bean_grinder|BEAN GRINDER|p|u|64|m3 e1|.18 .36 .2
-      very_old_scone|SCONE (LOAD-BEARING)|p|c|12|w1|.14 .1 .14`,
-    till: `tip_jar|THE TIP JAR|p|u|50|m2|.16 .2 .16
-      cash_tin|CASH TIN|p|u|85|m3|.26 .12 .18`,
-    machine: `gold_spoon|SPOON OF THE MONTH|p|r|115|l2|.06 .05 .26
-      coffee_robot|COFFEE MACHINE (ANGRY)|h|r|125|m5 e3|.6 .56 .46`,
+    cups: `stolen_mug|MUG (NOT YOURS)|p|c|4|w1|.12 .12 .09
+      cup_tower|TOWER OF CUPS|p|c|8|w2|.14 .4 .14
+      milk_jug|MILK JUG|p|c|7|m2|.16 .16 .11
+      cake_stand|CAKE STAND (LICKED)|p|u|18|m2|.3 .26 .3`,
+    beans: `coffee_beans|SACK OF BEANS|p|c|10|f2|.28 .34 .2
+      bean_grinder|BEAN GRINDER|p|u|23|m2 e1|.18 .36 .2
+      very_old_scone|SCONE (LOAD-BEARING)|p|c|5|w1|.14 .1 .14`,
+    till: `tip_jar|THE TIP JAR|p|u|19|m2|.16 .2 .16
+      cash_tin|CASH TIN|p|u|30|m3|.26 .12 .18`,
+    machine: `gold_spoon|SPOON OF THE MONTH|p|u|28|m2|.06 .05 .26`,
+    prize: `bean_roaster|COFFEE ROASTER|d|r|220|m10|.66 1.35 .8
+      big_espresso|THE BIG ESPRESSO MACHINE|d|e|460|m9 e3 l1|.62 1.2 1.05`,
   },
-  // (RB38) BATTERY INCLUDED
   battery: {
-    gadgets: `old_mobile|MOBILE PHONE (A BRICK)|p|c|28|e2|.08 .06 .24
-      music_brick|POCKET STEREO|p|u|75|e4|.3 .16 .1
-      games_pad|GAMES PAD (STICKY)|p|c|26|e2|.18 .06 .13
-      web_camera|LITTLE CAMERA ON A STALK|p|u|66|e3|.1 .2 .1`,
-    bits: `green_board|A GREEN BIT WITH BITS ON|p|c|30|e3|.26 .05 .2
-      hot_solder|SOLDERING IRON (HOT)|p|u|58|e2 m1|.06 .06 .26
-      cable_knot|CABLES (ONE KNOT)|p|c|26|r1 e1|.26 .16 .24`,
-    big: `crt_monitor|MONITOR (WEIGHS A TON)|h|r|135|e7|.5 .48 .5
-      beige_tower|BEIGE COMPUTER|h|r|115|e6 m1|.22 .5 .5`,
-    best: `robot_dog|ROBOT DOG (BITES)|p|r|185|e6 l1|.18 .28 .36
-      brain_chip|THE CHIP THAT KNOWS|p|e|300|e6 l2|.14 .06 .14
-      laptop_slab|LAPTOP (THICK)|p|u|88|e5|.36 .08 .28`,
+    gadgets: `old_mobile|MOBILE PHONE (A BRICK)|p|c|11|e2|.08 .06 .24
+      music_brick|POCKET STEREO|p|u|26|e3|.3 .16 .1
+      games_pad|GAMES PAD (STICKY)|p|c|10|e2|.18 .06 .13
+      web_camera|LITTLE CAMERA ON A STALK|p|u|24|e3|.1 .2 .1`,
+    bits: `green_board|A GREEN BIT WITH BITS ON|p|c|12|e2|.26 .05 .2
+      hot_solder|SOLDERING IRON (HOT)|p|u|21|e2 m1|.06 .06 .26
+      cable_knot|CABLES (ONE KNOT)|p|c|10|r1 e1|.26 .16 .24`,
+    best: `robot_dog|ROBOT DOG (BITES)|p|u|34|e3 l1|.18 .28 .36
+      brain_chip|THE CHIP THAT KNOWS (WRONG)|p|u|36|e3|.14 .06 .14
+      laptop_slab|LAPTOP (THICK)|p|u|30|e3|.36 .08 .28`,
+    prize: `server_rack|SERVER RACK (HUMS)|d|r|235|m4 e7|.6 1.75 .7
+      robot_butler|ROBOT BUTLER (RUDE)|d|e|480|m5 e10|.62 1.55 .55`,
   },
-  // (RB38) CHEAP THRILLS
   cheap: {
-    tat: `cheap_duck|RUBBER DUCK (NOT GOLD)|p|c|10|r1|.14 .14 .17
-      toy_sword|SWORD (PLASTIC)|p|c|14|r2|.14 .04 .5
-      pink_flamingo|FLAMINGO (ONE LEG)|p|u|45|r3|.18 .62 .3
-      mystery_tin|TIN (NO LABEL)|p|c|12|m1|.12 .14 .12
-      feather_duster|FEATHER DUSTER|p|c|15|w1 f1|.14 .14 .46
-      storage_tub|TUB FOR PUTTING TUBS IN|p|c|18|r2|.36 .22 .26
-      wall_clock|CLOCK (TELLS LIES)|p|u|42|w1 e1|.3 .3 .06`,
-    luck: `lava_lamp|LAVA LAMP|p|u|58|e2|.14 .4 .14
-      singing_fish|A FISH THAT SINGS|p|u|68|e3|.42 .2 .1
-      mirror_ball|DISCO BALL (BALD)|p|r|120|r2 l1|.3 .32 .3
-      real_vase|VASE (ACTUALLY REAL)|h|e|340|l3|.22 .42 .22`,
+    tat: `cheap_duck|RUBBER DUCK (NOT GOLD)|p|c|4|r1|.14 .14 .17
+      toy_sword|SWORD (PLASTIC)|p|c|6|r2|.14 .04 .5
+      pink_flamingo|FLAMINGO (ONE LEG)|p|u|18|r3|.18 .62 .3
+      mystery_tin|TIN (NO LABEL)|p|c|5|m1|.12 .14 .12
+      feather_duster|FEATHER DUSTER|p|c|6|w1 f1|.14 .14 .46
+      storage_tub|TUB FOR PUTTING TUBS IN|p|c|7|r2|.36 .22 .26
+      wall_clock|CLOCK (TELLS LIES)|p|u|17|w1 e1|.3 .3 .06`,
+    luck: `lava_lamp|LAVA LAMP|p|u|21|e2|.14 .4 .14
+      singing_fish|A FISH THAT SINGS|p|u|24|e3|.42 .2 .1
+      mirror_ball|DISCO BALL (BALD)|p|u|29|r2|.3 .32 .3`,
+    prize: `huge_duck|RUBBER DUCK (VERY LARGE)|d|r|200|r10|.9 1 1.1
+      floor_vase|VASE (ACTUALLY REAL)|d|e|440|w1 l6|.55 1.3 .55`,
   },
-  // (RB38) WHAT TURNS UP IN BINS (finds.ts): in no shop. `any` can be in all of them; the others only where they'd be. A funny name isn't a price: they sit in the same bands as everything else
   finds: {
-    any: `lonely_sock|A SINGLE SUSPICIOUS SOCK|p|c|11|f1|.12 .05 .26
-      dead_remote|REMOTE (NO BUTTONS)|p|c|14|e1|.07 .04 .2
-      old_alarm|ALARM CLOCK (FURIOUS)|p|c|22|m1 e1|.18 .2 .1
-      fake_trophy|TROPHY (PLASTIC)|p|c|16|r1|.16 .3 .16
-      lost_phone|SOMEBODY'S PHONE|p|u|66|e3|.08 .03 .17
-      loud_shades|DESIGNER-ISH SUNGLASSES|p|u|52|r1 f1|.16 .06 .15
-      tape_player|TAPE PLAYER (EATS TAPES)|p|u|58|e3|.14 .05 .2
-      good_watch|A RATHER GOOD WATCH|p|r|165|m1 l1|.09 .05 .1
-      sealed_console|GAME CONSOLE (STILL SEALED)|p|r|150|e5|.36 .14 .28
-      old_camera|A VERY OLD CAMERA|p|r|140|m2 e2|.2 .16 .16
-      jewel_box|SOMEBODY'S JEWELLERY BOX|p|r|205|w1 l2|.24 .16 .18
-      gold_gnome|GOLD-PLATED GARDEN GNOME|h|e|360|m3 l2|.46 .86 .44
-      heavy_case|BRIEFCASE (DON'T ASK)|p|e|320|f2 l2|.42 .32 .13
-      diamond_shades|DIAMOND SUNGLASSES|p|e|290|l3|.16 .06 .15
-      mayors_watch|THE MAYOR'S MISSING WATCH|p|l|800|m1 l6|.12 .07 .14
-      diamond_teeth|DIAMOND DENTURES|p|l|900|l7|.16 .12 .14
-      posh_sandwich|THE WORLD'S DEAREST SANDWICH|p|l|700|l5|.3 .18 .26
-      first_figure|THE ORIGINAL BANDIT FIGURE|p|l|1000|r2 l7|.26 .46 .18`,
-    dumpster: `bent_pan|BENT SAUCEPAN|p|c|18|m2|.24 .12 .4
-      odd_blanket|A BLANKET (WASH IT)|p|c|24|f2|.4 .12 .3
-      old_kettle|KETTLE (WORKS, SOMEHOW)|p|u|48|m2 e1|.24 .26 .2
-      golden_bag|24-CARAT RUBBISH BAG|h|l|1150|l10|.8 .86 .74`,
-    bin: `bent_pan2|DENTED TIN|p|c|12|m1|.12 .16 .12`,
-    vending: `warm_can|CAN OF FIZZ (WARM)|p|c|10|m1|.07 .13 .07
-      crisps|CRISPS (MOSTLY AIR)|p|c|11|f1|.2 .26 .08`,
-    washer: `ruined_sock|A RUINED SOCK|p|c|10|f1|.12 .05 .24
-      lost_wallet|SOMEBODY'S WALLET|p|u|70|f2|.12 .05 .16
-      golden_sock|THE GOLDEN SOCK|p|l|880|l7|.13 .06 .28`,
+    any: `lonely_sock|A SINGLE SUSPICIOUS SOCK|p|c|4|f1|.12 .05 .26
+      dead_remote|REMOTE (NO BUTTONS)|p|c|6|e1|.07 .04 .2
+      old_alarm|ALARM CLOCK (FURIOUS)|p|c|9|m1 e1|.18 .2 .1
+      fake_trophy|TROPHY (PLASTIC)|p|c|6|r1|.16 .3 .16
+      lost_phone|SOMEBODY'S PHONE|p|u|24|e3|.08 .03 .17
+      loud_shades|DESIGNER-ISH SUNGLASSES|p|u|20|r1 f1|.16 .06 .15
+      tape_player|TAPE PLAYER (EATS TAPES)|p|u|21|e3|.14 .05 .2
+      good_watch|A WATCH (FAKE)|p|u|33|m1|.09 .05 .1
+      sealed_console|GAME CONSOLE (STILL SEALED)|p|u|31|e4|.36 .14 .28
+      old_camera|A VERY OLD CAMERA|p|u|30|m2 e2|.2 .16 .16
+      jewel_box|JEWELLERY BOX (EMPTY)|p|u|36|w1|.24 .16 .18`,
+    dumpster: `bent_pan|BENT SAUCEPAN|p|c|7|m2|.24 .12 .4
+      odd_blanket|A BLANKET (WASH IT)|p|c|10|f2|.4 .12 .3
+      old_kettle|KETTLE (WORKS, SOMEHOW)|p|u|18|m2 e1|.24 .26 .2
+      golden_bag|24-CARAT RUBBISH BAG|d|l|950|l10|.8 .86 .74
+      traffic_light|TRAFFIC LIGHT (STILL WORKING)|d|r|210|m5 e3|.42 1.5 .4
+      old_jukebox|JUKEBOX (ONE SONG)|d|r|250|w4 e5|.85 1.45 .6
+      gold_gnome|GOLD-PLATED GARDEN GNOME|d|e|400|m4 l4|.46 .86 .44
+      mayor_bust|A PREVIOUS MAYOR (MARBLE)|d|e|420|w2 l5|.6 1.15 .5
+      bandit_statue|THE ORIGINAL BANDIT (LIFE SIZE)|d|l|1000|m6 l9|.9 1.6 .7`,
+    bin: `bent_pan2|DENTED TIN|p|c|5|m1|.12 .16 .12`,
+    vending: `warm_can|CAN OF FIZZ (WARM)|p|c|4|m1|.07 .13 .07
+      crisps|CRISPS (MOSTLY AIR)|p|c|4|f1|.2 .26 .08`,
+    washer: `ruined_sock|A RUINED SOCK|p|c|4|f1|.12 .05 .24
+      lost_wallet|SOMEBODY'S WALLET|p|u|25|f2|.12 .05 .16
+      golden_sock|GOLD-ISH SOCK|p|u|36|m3|.13 .06 .28`,
   },
 };
+/** (RB38.2) NOT IN ANY SHOP, and not in any bin: what the mixed trip has no use for. Things too big for a pocket and not worth dragging home (a plank, a bag of cement, a dead amp), and little things that were worth a fortune.
+ *  Their places went to the goods above. They keep their names, sizes and models: old saves of nothing, tests and pictures use them. */
+const RETIRED = `toolbox||p|u|78|m4|
+  tool_set||h|e|330|m9 l1|
+  circular_saw|CIRCULAR SAW|h|r|185|m6 e2|.3 .26 .34
+  combo_kit||h|e|340|m5 e8|
+  spray_system||h|e|340|m7 r3|
+  garden_hose||p|c|25|r2|
+  leaf_blower||p|u|85|e2 r2 m1|
+  chainsaw||h|e|350|m8 e1 r2|
+  chain_hoist||h|e|310|m10|
+  power_station||h|e|360|e10 m2|
+  copper_pipe||p|u|52|m4|
+  shower_set||h|e|300|m6 l2|
+  traffic_cone||p|c|22|r2|
+  fence_post||p|c|22|w2|
+  timber_plank||h|u|70|w5|
+  wooden_pallet||d|u|70|w5|
+  hardwood_board||h|r|165|w6 l1|
+  cement_bag||h|c|34|m2|
+  wheelbarrow|WHEELBARROW (WONKY)|d|u|90|m4 r1|.62 .6 1.2
+  silver_spanner||p|r|190|m3 l1|
+  platinum_spanner||h|e|370|m3 l3|
+  gold_record|THE GOLD RECORD|p|l|780|l7|.32 .03 .32
+  drum_pad||p|u|88|r4 e1|
+  mixer||p|r|130|e6 m1|
+  keyboard|KEYBOARD|h|r|195|e8 r1|.96 .1 .32
+  guitar||h|r|175|w4 m1|
+  bass_guitar|BASS GUITAR|h|r|185|w5 m1|.34 .98 .12
+  saxophone|SAXOPHONE (SULTRY)|h|e|350|m6 l2|.2 .6 .28
+  piano_stool||p|u|82|w3 f1|
+  dud_amp|AMP (IT BUZZES)|d|u|90|w2 e3|.7 .7 .5
+  champ_belt|CHAMPIONSHIP BELT|p|e|340|l3 f2|.3 .16 .1
+  dead_cabinet|ARCADE CABINET (OUT OF ORDER)|d|u|90|w3 e2|.7 1.7 .8
+  big_pin|GIANT BOWLING PIN|d|u|88|w6|.6 1.6 .6
+  cuddle_cub||p|u|62|f4|
+  turbo_toast||p|u|72|e3|
+  disco_frog||p|r|165|e5 l1|
+  laundry_basket|LAUNDRY BASKET|p|c|20|r2 f1|.46 .3 .34
+  gold_award|BEST SUPPORTING DUCK|h|e|330|l3|.14 .36 .14
+  coffee_robot|COFFEE MACHINE (ANGRY)|h|r|125|m5 e3|.6 .56 .46
+  crt_monitor|MONITOR (WEIGHS A TON)|h|r|135|e7|.5 .48 .5
+  beige_tower|BEIGE COMPUTER|h|r|115|e6 m1|.22 .5 .5
+  real_vase|VASE (ACTUALLY REAL)|h|e|340|l3|.22 .42 .22
+  heavy_case|BRIEFCASE (DON'T ASK)|p|e|320|f2 l2|.42 .32 .13
+  diamond_shades|DIAMOND SUNGLASSES|p|e|290|l3|.16 .06 .15
+  mayors_watch|THE MAYOR'S MISSING WATCH|p|l|800|m1 l6|.12 .07 .14
+  diamond_teeth|DIAMOND DENTURES|p|l|900|l7|.16 .12 .14
+  posh_sandwich|THE WORLD'S DEAREST SANDWICH|p|l|700|l5|.3 .18 .26
+  first_figure|THE ORIGINAL BANDIT FIGURE|p|l|1000|r2 l7|.26 .46 .18`;
+/** the police station's evidence: always the same things, in the same places */
+const EVIDENCE = `handcuffs||p|u|20|m3|
+  golden_handcuffs|HANDCUFFS (GOLD PAINT)|p|u|36|m3|
+  police_hat||p|u|22|f3|
+  megaphone||p|u|28|e3|
+  box_of_doughnuts||p|c|10|w1|
+  coffee_pot||p|u|24|m3|
+  evidence_box||p|u|30|w2 e2|
+  chief_trophy||p|u|34|m3|
+  canned_beans||p|c|5|m1|
+  rubber_chicken||p|c|9|r2|
+  riot_shield||d|r|210|r6 m2|
+  emergency_doughnut||d|e|420|f6 l4|`;
 
 /** (RB38) what else a small shop may stock: other shops' things, second hand. The thing is the same thing: same price, same parts, same model */
 export const ALSO: Record<string, Record<string, string[]>> = {
-  pawn: { tools: ["claw_hammer", "screwdriver_set", "tape_measure", "pliers", "hand_saw", "big_wrench", "toolbox", "power_drill", "impact_driver", "angle_grinder", "circular_saw", "nail_gun", "laser_level", "tool_set"],
+  pawn: { tools: ["claw_hammer", "screwdriver_set", "tape_measure", "pliers", "hand_saw", "big_wrench", "power_drill", "impact_driver", "angle_grinder", "nail_gun", "laser_level"],
     gadgets: ["tape_player", "lost_phone", "old_alarm", "dead_remote", "old_camera", "sealed_console", "battery_pack", "extension_lead"], shiny: ["good_watch", "jewel_box", "gold_tape", "loud_shades", "fake_trophy"] },
   reel: { tapes: ["dead_remote"], machines: ["tape_player", "sealed_console", "loud_shades"], films: ["vhs_box", "disc_set", "popcorn_tub"] }, grind: { beans: ["old_kettle", "odd_cutlery"], cups: ["odd_cutlery"], machine: ["old_kettle", "milk_jug", "cash_tin"] },
-  battery: { gadgets: ["battery_pack", "lost_phone", "tape_player", "old_camera", "pawn_radio"], bits: ["battery_charger", "extension_lead", "dead_remote"], big: ["extension_lead", "music_brick"] },
+  battery: { gadgets: ["battery_pack", "lost_phone", "tape_player", "old_camera", "pawn_radio"], bits: ["battery_charger", "extension_lead", "dead_remote"], best: ["music_brick", "web_camera"] },
   cheap: { tat: ["toy_car", "tiny_cub", "board_game", "fake_trophy", "old_alarm", "bent_pan", "lonely_sock", "peg_bag", "soap_box", "squeak_bean"], luck: ["old_kettle", "steam_iron", "loud_shades", "collector_figure", "good_watch"] },
 };
 export interface Good { id: string; name?: string; shop: string; dept: string; carry: CarryTier; rarity: Rarity; cash: number; parts: Yield; size?: [number, number, number] }
 const MAT: Record<string, Material> = { w: "wood", m: "metal", e: "electronics", r: "rubber", f: "fabric", l: "luxury" };
-export const LIST: Good[] = Object.entries(GOODS).flatMap(([shop, depts]) => Object.entries(depts).flatMap(([dept, text]) => text.split("\n").map((line) => {
+const row = (shop: string, dept: string, line: string): Good => {
   const [id, name, carry, grade, cash, parts, size] = line.trim().split("|");
   return { id, name: name || undefined, shop, dept, carry: ({ p: "pocket", h: "heave", d: "drag" } as Record<string, CarryTier>)[carry], rarity: "curel".indexOf(grade) as Rarity, cash: Number(cash), parts: Object.fromEntries(parts.split(" ").map((x) => [MAT[x[0]], Number(x.slice(1))])) as Yield, size: size ? (size.split(" ").map(Number) as [number, number, number]) : undefined };
-})));
+};
+export const LIST: Good[] = Object.entries(GOODS).flatMap(([shop, depts]) => Object.entries(depts).flatMap(([dept, text]) => text.split("\n").map((line) => row(shop, dept, line))));
+/** known, but in nobody's stock: what is always on the police's shelves, and what no shop has any more */
+export const OTHERS: Good[] = [...EVIDENCE.split("\n").map((l) => row("police", "evidence", l)), ...RETIRED.split("\n").map((l) => row("retired", "", l))];
 /** legendaries kept back for the landmarks and the posh shops: in no shop's stock yet */
 export const KEPT: Record<string, number> = { golden_plunger: 750, golden_spanner: 850, golden_toilet: 1100, diamond_spanner: 1200 };
 
@@ -342,15 +379,16 @@ export const KEPT: Record<string, number> = { golden_plunger: 750, golden_spanne
 // (RB37) Blake's proposal was 150/300/500/750 and about four times the old materials. Played out by the computer bandits, nobody won in any of 20 matches; halfway there most matches end in a win at about half an hour.
 // (RB38) Six more shops and 149 bins brought half as much again to steal, and matches fell from 26 minutes to 21. A little further towards his proposal puts them back (docs/rebuild/RB38-every-street.md).
 // (RB38.1) With the minute of selling between rounds gone, more than half of all matches ran to the clock. A tenth off gives that time back.
-export const FORT_COST = [0, 125, 275, 450, 700, 1200];
-export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 4, metal: 3 }, { wood: 6, metal: 5, fabric: 3 }, { wood: 7, metal: 7, fabric: 5, electronics: 4 }, { wood: 8, metal: 9, fabric: 6, electronics: 6, rubber: 3 }, { metal: 8, electronics: 8, luxury: 5 }];
+// (RB38.2) Pocket things sell for a third of what they did, and what you haul for much the same: a little more off, and a little less timber, keeps a match at half an hour (docs/rebuild/RB38.2-loot-loop.md)
+export const FORT_COST = [0, 100, 250, 425, 650, 1200];
+export const FORT_PARTS: Partial<Record<Material, number>>[] = [{}, { wood: 4, metal: 3 }, { wood: 5, metal: 5, fabric: 2 }, { wood: 6, metal: 7, fabric: 4, electronics: 4 }, { wood: 7, metal: 8, fabric: 5, electronics: 5, rubber: 3 }, { metal: 8, electronics: 8, luxury: 5 }];
 /** (RB37) and THINGS: from level 2 on Dave wants something you have to go and find, and hand over whole. Any ONE of the list will do, so somebody else taking the last drill never stops you.
  *  These ids, or anything at least this rare, or anything at least this dear. (test/goods.test.ts counts how many are in the shops each morning) */
 export interface Wanted { name: string; /** what else will do, or where to look */ hint: string; ids?: readonly string[]; rare?: number; /** or anything with at least this price (its day price) */ worth?: number }
 export const FORT_GOODS: Wanted[][] = [[], [],
-  [{ name: "A Power Drill", hint: "or an Impact Driver, a Tool Set or a Combo Kit", ids: ["power_drill", "impact_driver", "tool_set", "combo_kit"] }],
-  [{ name: "Building Gear", hint: "a grinder, nail gun, circular saw, chainsaw, plank or cement mixer", ids: ["angle_grinder", "nail_gun", "circular_saw", "chainsaw", "timber_plank", "hardwood_board", "cement_mixer"] }],
-  [{ name: "Something Valuable", hint: "any one thing priced $150 or more by day", worth: 150 }],
+  [{ name: "A Power Drill", hint: "or an Impact Driver", ids: ["power_drill", "impact_driver"] }],
+  [{ name: "Building Gear", hint: "a grinder, a nail gun, a table saw, a stack of hardwood or a cement mixer", ids: ["angle_grinder", "nail_gun", "table_saw", "lumber_stack", "cement_mixer"] }],
+  [{ name: "A Proper Prize", hint: "anything RARE or better: something you had to drag home", rare: 2 }],
   [{ name: "A Treasure", hint: "anything EPIC or LEGENDARY", rare: 3 }, { name: "Another Treasure", hint: "the tycoon has two", rare: 3 }]];
 /** what Penny pays on top by fort level: the whole of it, not added to the one before (index 0 is not used); and level 6's extra on epic and legendary things */
 export const BONUS = [0, 0, 0, 0.05, 0.1, 0.15, 0.2], PREMIUM = 0.25;
@@ -362,7 +400,7 @@ export const NIGHT = { pays: 2 };
 export const WIN = { cash: 2000, level: 5 };
 /** when time runs out: what a unit of each material counts for, the share of your gear's price, and how many times what went into your fort.
  *  A fort counts for exactly what it cost: a last-minute upgrade can't make anybody richer. */
-export const FINAL = { mats: { wood: 5, metal: 5, electronics: 7, rubber: 5, luxury: 28, fabric: 6 } as Record<Material, number>, gear: 0.4, fort: 1 };
+export const FINAL = { mats: { wood: 3, metal: 3, electronics: 4, rubber: 3, luxury: 14, fabric: 3 } as Record<Material, number>, gear: 0.4, fort: 1 };
 
 // ------------------------------------------------------------------------------------------------- what the merchants charge
 export const GEAR_PRICE: Record<string, number> = { pads: 100, shoes: 150, springs: 175, backpack: 225, skates: 250, belt: 325, sack: 400, trolley: 550 };

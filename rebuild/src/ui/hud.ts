@@ -1,5 +1,6 @@
 // (RB30) THE HUD: built once, then only ever touched where something has CHANGED (every setter remembers what it last wrote), so a frame in which
 // nothing happens to you costs the page nothing. It is told how things stand; it knows no rules. Layout and look: hud.css.
+import { hauled, onWheels } from "../sim/haul.js"; import { GEAR_FX } from "../sim/gear.js";
 import { NIGHT } from "../sim/economy.js";
 import { moon } from "./folder.js";
 import { icon, layIcons, matChip, MAT_LABEL, money, rarityIcon } from "./icons.js";
@@ -137,8 +138,8 @@ const FACE = `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><g stroke="
 
 /** what stops a thing being light work, in an icon and a few words */
 export function carryWords(kind: number): { icon: string; words: string } {
-  const c = CARRY[LOOT[kind].carry], pct = Math.round((1 - c.speed) * 100);
-  return LOOT[kind].carry === "pocket" ? { icon: "pocket", words: "Fits a pocket" } : LOOT[kind].carry === "hands" ? { icon: "hand", words: `One hand · ${pct}% slower` } : LOOT[kind].carry === "heave" ? { icon: "hands2", words: `Two hands · ${pct}% slower · no sprint` } : { icon: "drag", words: `Drag it · ${pct}% slower · no sprint` };
+  const c = CARRY[LOOT[kind].carry], wheels = hauled(kind) && onWheels(kind), pct = Math.round((1 - (wheels ? GEAR_FX.wheels : c.speed)) * 100);
+  return LOOT[kind].carry === "pocket" ? { icon: "pocket", words: "Fits a pocket" } : LOOT[kind].carry === "hands" ? { icon: "hand", words: `One hand · ${pct}% slower` } : LOOT[kind].carry === "heave" ? { icon: "hands2", words: `Two hands · ${pct}% slower · no sprint` } : { icon: "drag", words: `${wheels ? "Wheel" : "Drag"} it · ${pct}% slower · no sprint` };
 }
 /** THE CARD for the thing you're looking at. `act`: what the key does (already drawn). `need`: materials it gives that your next fort wants. `more`: they've been looking a while: say the rest. */
 export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false, /** (RB37) it is night loot already; or it would be, taken now */ night: "" | "is" | "now" = ""): string {
