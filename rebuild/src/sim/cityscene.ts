@@ -780,9 +780,9 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   // (RB38.2: it lies in the south now, between the two southern forts, which need it more: see DROP.) Nothing about it is solid.
   const drop = SQUARE ? { x: DROP.x, z: DROP.z } : undefined;
   if (drop) { const { x, z } = drop;
-    for (const [dz, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + (k - 2) * 0.25, 0.13, z + dz, 0.17, 0.04, 1.3, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x, 0.06, z + dz + e, 1.18, 0.1, 0.1, "woodDark", { ry })); }
-    add(P("box", x + 0.05, 0.42, z + 2.15, 0.8, 0.84, 0.8, "cardboard", { ry: 0.25 })); add(P("box", x + 0.05, 0.42, z + 2.15, 0.82, 0.86, 0.14, "tape", { ry: 0.25, noInk: true })); add(P("box", x + 0.1, 0.2, z - 2.2, 0.7, 0.4, 0.55, "cardboardDark", { ry: -0.4 }));
-    add(P("box", x + 0.42, 0.95, z + 1.72, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 0.36, 1.62, z + 1.72, 1.5, 0.62, -Math.PI / 2, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
+    for (const [dx, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + dx, 0.13, z + (k - 2) * 0.22, 1.3, 0.04, 0.15, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x + dx + e, 0.06, z, 0.1, 0.1, 1.04, "woodDark", { ry })); }
+    add(P("box", x - 2.3, 0.42, z - 0.1, 0.8, 0.84, 0.8, "cardboard", { ry: 0.25 })); add(P("box", x - 2.3, 0.42, z - 0.1, 0.82, 0.86, 0.14, "tape", { ry: 0.25, noInk: true }));
+    add(P("box", x + 1.86, 0.95, z - 0.5, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 1.86, 1.62, z - 0.44, 1.5, 0.62, 0, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
     DROP.places.forEach(([dx, dz, dept], i) => out.loot.push({ kind: kindOf(DROP.first[i]), x: x + dx, y: dept === "heavy" ? 0 : 0.15, z: z + dz, shop: "rivet", centre: false, cls: "low", dept, drop: true }));
   }
 

@@ -26,7 +26,8 @@ export class Seats {
     let token = this.mine(code);
     // (a refresh: the page before this one may still be on its way out)
     if (token) { let got = false; for (let i = 0; i < 12 && !(got = await this.take(token)); i++) await this.wait(125); if (!got) { token = ""; try { this.own.removeItem(OWN + code); } catch { /* fine */ } } }
-    const spares: string[] = []; for (const k of this.list(code).sort((a, b) => b.at - a.at)) if (k.t !== token && (this.locks || k.shut) && (await this.take(k.t))) spares.push(k.t);
+    // (two shut, two opened at the same instant: the other window is ASKING with all of them, and lets go of what it doesn't get. A token whose window said goodbye and which is held all the same is one of those: wait for it)
+    const spares: string[] = []; for (let i = 0; i < 40; i++) { let asked = false; for (const k of this.list(code).sort((a, b) => b.at - a.at)) if (k.t !== token && (this.locks || k.shut)) { if (await this.take(k.t)) spares.push(k.t); else asked ||= !!k.shut; } if (token || spares.length || !asked) break; await this.wait(200); }
     this.offered = token ? [token, ...spares] : spares; return { token: token || undefined, spares };
   }
   /** the host has sat us down with this token: it is ours, and any it passed over on the way to it are nobody's now */

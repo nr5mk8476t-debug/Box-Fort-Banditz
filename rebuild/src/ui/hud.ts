@@ -18,7 +18,7 @@ export interface Rival { slot: number; name: string; colour: string; cash: numbe
 export interface HudState {
   who: Rival[]; cash: number; level: number; rounds: number; room: string;
   phase: string; round: number; left: number; night: boolean; clock: string;
-  stars: number; jail: number; hits: number; /** (RB38.1) just got up: can't be floored again yet */ safe?: boolean; slow: number; noSprint: boolean; winded: boolean;
+  stars: number; jail: number; hits: number; /** (RB38.1) just got up: can't be floored again yet; (RB38.2) for this long (s) */ safe?: number; slow: number; noSprint: boolean; winded: boolean;
   hand: number; pockets: readonly number[]; /** (RB37) which of them were taken at night (bits; the hand is bit 8) */ nights?: number; cap: number; pushing: string;
   gear: number; sling: boolean; mats: Record<string, number>; stash: number; /** (RB33.1) loose things banking on their plot */ lying: number;
   goal: Goal | null; far: number | null; showGuide: boolean;
@@ -105,7 +105,7 @@ export class Hud {
     const w = s.showGuide ? s.wish : null; this.cls("wish", "hidden", !w);
     if (w) { this.html("wish", `<h4>${icon("star")}<b>${esc(w.title)}</b><kbd>J</kbd></h4>${w.ready ? `<p>${icon("tick")}UPGRADE READY!</p>` : w.folded ? `<p>${w.rows.filter((r) => r.done).length} of ${w.rows.length} done</p>` : `<ul>${w.rows.map((r) => `<li class="${r.done ? "ok" : ""}">${icon(r.icon)}<span>${r.name}</span><b>${r.done ? icon("tick", "", "done") : r.have}</b></li>`).join("")}</ul>`}`); this.cls("wish", "ready", w.ready); }
     // ---- bottom left: what is wrong with you
-    this.html("status", [s.stars ? `<span class="st wanted" title="Wanted">${icon("star").repeat(s.stars)}${icon("starOff").repeat(3 - s.stars)}</span>` : "", s.jail > 0 ? `<span class="st jailed">${icon("cuffs")}${mmss(s.jail)}</span>` : "", s.safe ? `<span class="st safe" title="Coming round: nobody can floor you yet">${icon("dizzy")}</span>` : "", s.slow > 0 ? `<span class="st heavy">${icon("slow")}${s.slow}% SLOWER${s.noSprint ? " · NO SPRINT" : ""}</span>` : "", s.pushing ? `<span class="st">${icon("trolley")}${s.pushing}</span>` : ""].join(""));
+    this.html("status", [s.stars ? `<span class="st wanted" title="Wanted">${icon("star").repeat(s.stars)}${icon("starOff").repeat(3 - s.stars)}</span>` : "", s.jail > 0 ? `<span class="st jailed">${icon("cuffs")}${mmss(s.jail)}</span>` : "", s.safe ? `<span class="st safe" title="Coming round: nobody can floor you yet. Swing at anybody and it ends">${icon("dizzy")}${(Math.ceil(s.safe * 10) / 10).toFixed(1)}</span>` : "", s.slow > 0 ? `<span class="st heavy">${icon("slow")}${s.slow}% SLOWER${s.noSprint ? " · NO SPRINT" : ""}</span>` : "", s.pushing ? `<span class="st">${icon("trolley")}${s.pushing}</span>` : ""].join(""));
     this.cls("ko-meter", "hidden", !s.hits); if (s.hits) { this.html("ko-pips", Array.from({ length: PUNCH.count }, (_, i) => `<i class="${i < s.hits ? "hit" : ""}"></i>`).join("")); this.text("ko-count", s.hits >= PUNCH.count - 1 ? "LAST CHANCE" : `HIT ${s.hits} OF ${PUNCH.count}`); this.cls("ko-meter", "danger", s.hits >= PUNCH.count - 1); }
     // ---- bottom middle: your hands and your pockets
     this.loot("slot-hand", s.hand, true, ((s.nights ?? 0) >> 8) & 1);

@@ -78,3 +78,18 @@ test("knocked down while hauling: it stays where it was, whoever is quickest has
 });
 // (RB38.2: the rule itself, all four corners of it: test/hauling.test.ts)
 void kind; void inPlot; void CLOCK;
+
+// ---- RB38.2: the review: "A missed punch left the player protected. The release notes say protection ends when you swing."
+test("a punch that hits nobody ends your protection the moment you throw it; one that could never have been thrown costs you nothing", () => {
+  const up = (g: Gym) => { g.move(0).immuneT = PUNCH.immune; g.sim.players.get(0)!.steadyT = 0; };
+  const g = new Gym(2); g.place(0, 0, 0, N); g.place(1, 0, 30, S); up(g); g.do(0, { k: "punch", yaw: N }); g.run(1); assert.equal(g.move(0).immuneT, 0, "a miss: over at once"); assert.ok(g.sim.players.get(0)!.steadyT > PUNCH.steady - 0.1, "and the second and a bit on your feet still stands"); g.run(20); assert.ok(g.took("punch").every((e: any) => e.hit === -1));
+  const h = new Gym(2); h.place(0, 0, 0, N); h.place(1, 0, 1.2, S); up(h); h.do(0, { k: "punch", yaw: N }); h.run(1); assert.equal(h.move(0).immuneT, 0, "one that lands");
+  // rejected: still getting over the last one; hands full; flat out; a stagger
+  for (const [why, set] of [["too soon after the last", (q: Gym) => { q.sim.players.get(0)!.punchCd = 0.4; }], ["hands full", (q: Gym) => { q.give(0, drags[0].i); up(q); }], ["staggering", (q: Gym) => { q.move(0).stumbleT = 0.4; }]] as const) { const q = new Gym(2); q.place(0, 0, 0, N); q.place(1, 0, 30, S); up(q); set(q); q.do(0, { k: "punch", yaw: N }); q.run(3); assert.ok(q.move(0).immuneT > 1.5, `${why}: nothing thrown, nothing lost`); assert.equal(q.took("swing").length, 0); }
+});
+test("sliding into somebody, even somebody nobody can floor yet, is going for them; sliding away from everybody isn't", () => {
+  for (const [near, safe] of [[true, false], [true, true], [false, false]] as const) { const g = new Gym(2); g.place(0, 0, 0, N); g.place(1, near ? 0 : 15, 4, S); g.seconds(0.6, { 0: () => ({ mz: 1, sprint: true, yaw: N }) }); g.move(0).immuneT = PUNCH.immune; if (safe) g.move(1).immuneT = 5; g.place(1, near ? 0 : 15, g.at(0).z + 2.2, S); if (safe) g.move(1).immuneT = 5; g.run(26, { 0: () => ({ mz: 1, sprint: true, crouch: true, yaw: N }) }); assert.equal(g.move(0).immuneT <= 0, near, `near ${near}, them safe ${safe}`); if (safe) assert.equal(g.move(1).knockT, 0); }
+});
+test("two of them on one who swings at nothing as fast as they can: hit, but never floored again inside the time to get up and move", () => {
+  const { log } = gang(3, 40, true), ups = runs(log).filter((x) => !x.on).slice(1, -1); assert.ok(ups.length > 1 && ups.every((x) => x.n / 60 >= PUNCH.steady - 0.05), `${ups.map((x) => (x.n / 60).toFixed(2))}`);
+});

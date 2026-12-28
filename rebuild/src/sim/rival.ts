@@ -52,7 +52,7 @@ export const PEOPLE: Person[] = [
 type Job =
   /** (RB38) hitting a bin */ | { k: "rummage"; n: number; until: number }
   | { k: "wait"; until: number }
-  | { k: "shop"; /** how many small things so far */ small?: number; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; until: number }
+  | { k: "shop"; /** how many small things so far */ small?: number; /** the second shop of one trip */ on?: boolean; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; until: number }
   | { k: "home" } | { k: "stow"; until: number } | { k: "sell" } | { k: "scrap" } | { k: "build" } | { k: "bag" } | { k: "chicken" } | { k: "secure"; what: number }
   | { k: "getpick" }
   | { k: "raid"; from: number; n: number; kind: number; spot: [number, number]; got: number; inside: boolean; tricks: Partial<Record<SnareId, boolean>>; until: number; asked: number }
@@ -274,11 +274,11 @@ export class Rival {
     const s = PLACED[shop], a = toWorld(s, 0, 0), b = toWorld(s, s.plan.W, s.plan.D), x0 = Math.min(a[0], b[0]) - 0.5, x1 = Math.max(a[0], b[0]) + 0.5, z0 = Math.min(a[1], b[1]) - 0.5, z1 = Math.max(a[1], b[1]) + 0.5;
     return sim.items.filter((i) => i.state === ItemState.World && i.rest && !i.cart && !i.loan && i.x > x0 && i.x < x1 && i.z > z0 && i.z < z1 && i.y < 2 && LOOT[i.kind].cash > 0 && LOOT[i.kind].shop !== "hot" && (!this.person.way?.hands || (this.person.way.hands === "pocket") === (LOOT[i.kind].carry === "pocket")) && (this.bad.get(i.id) ?? 0) < sim.tick && sim.canTake(p, i));
   }
-  private pickShop(sim: Sim, p: SimPlayer, left: number): number {
+  private pickShop(sim: Sim, p: SimPlayer, left: number, /** (RB38.2) pockets full already: only somewhere with a prize to drag home */ prizeOnly = false): number {
     let best = -1, bs = 0; const lv = sim.fortLv[this.slot], S = SKILL[this.skill];
     [...PLACED, ...(YARD.drop ? [null] : [])].forEach((s, i) => { if (s?.plan.civic) return; const [x, z] = s ? toWorld(s, s.plan.doors[0].at, -1) : [YARD.drop!.x, YARD.drop!.z], d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if (d / 6 + home / 4 + 34 > left) return;
       const w = this.person.way; if (w?.only && ((w.only === "small") !== !!s?.plan.nook)) return; const all = this.stockOf(sim, p, i), hands = this.person.way?.hands, prize = hands === "pocket" ? 0 : Math.max(0, ...all.filter((t) => !autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind))), v = prize + (hands === "big" ? 0 : all.filter((t) => autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind)).sort((a, b) => b - a).slice(0, sim.pocketsOf(p)).reduce((a, b) => a + b, 0)), crowd = [...sim.players.values()].filter((q) => q.slot !== this.slot && Math.hypot(q.move.x - x, q.move.z - z) < 25).length;
-      const score = (v / (d / 6.5 + home / (prize ? 4 : 6.5) + 24)) * (1 - 0.2 * crowd) * (1 - (1 - S.wits) * this.rng()); if (score > bs) { bs = score; best = i; } });
+      if (prizeOnly && !prize) return; const score = (v / (d / 6.5 + home / (prize ? 4 : 6.5) + 24)) * (1 - 0.2 * crowd) * (1 - (1 - S.wits) * this.rng()); if (score > bs) { bs = score; best = i; } });
     return best;
   }
   private pickRaid(sim: Sim, p: SimPlayer): Job | null {
@@ -338,6 +338,8 @@ export class Rival {
       // (RB38.2, Blake: "filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot") Pockets first, from what is nearest and useful, for as long as it is worth the steps; the prize last, and straight home with it
       let best = null as SimItem | null, bs = 0; const small = !full && this.person.way?.hands !== "big" && (j.small ?? 0) < 5, pick = (l: SimItem[]) => { for (const i of l) { if (LOOT[i.kind].carry === "drag" && (this.snags.get(i.id) ?? 0) >= 4) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()); if (s > bs) { bs = s; best = i; } } };
       if (small) { pick(stock.filter((i) => autoPocket(i.kind))); if (best) j.small = (j.small ?? 0) + 1; } if (!best && !p.held && this.person.way?.hands !== "pocket") pick(stock.filter((i) => !autoPocket(i.kind)));
+      // (RB38.2) pockets lined and nothing here to drag home: on to where there is, as you would, before turning for the fort. Once a trip
+      if (!best && !p.held && !j.on && p.pockets.length && this.person.way?.hands !== "pocket" && p.heat < 1) { const s = this.pickShop(sim, p, sim.matchOn ? scavengeLeft(timeOfDay(sim.tick)) : 999, true); if (s >= 0) { this.drop(); this.job = { k: "shop", on: true, shop: s, item: 0, spot: null, ready: 0, asked: 0, until: sim.tick + 60 * 75 }; return; } }
       if (!best || (p.held && !this.armed(sim, p))) return done(); const spot = this.standBy(sim, best.x, best.y, best.z, best.kind, (x, z) => Math.hypot(x - best!.x, z - best!.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(best.id, sim.tick + 7200); return; }
       j.item = best.id; j.spot = spot; j.asked = 0; return;
     }

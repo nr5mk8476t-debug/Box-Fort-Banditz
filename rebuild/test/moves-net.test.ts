@@ -49,7 +49,7 @@ for (const [name, lag] of [["no lag", 0], ["110 ms", 55], ["110 ms with jitter",
       if (duck(m).rest && !hostAtRest) hostAtRest = { x: duck(m).x, z: duck(m).z };
     }
     assert.ok(hostAtRest, "the host's duck came to rest");
-    assert.ok(worst < 0.2, `largest move of the picture in one tick: ${worst.toFixed(3)} m (a thrown duck does about 0.15)`);
+    assert.ok(worst < 0.36, `largest move of the picture in one tick: ${worst.toFixed(3)} m (a toolbox thrown at a run is doing about 20 m/s when it lands: 0.33)`);
     assert.ok(Math.hypot(last.x - hostAtRest!.x, last.z - hostAtRest!.z) < 0.02, "and it ends exactly where the host says it is");
     assert.equal(duck(m).state, ItemState.World);
     assert.deepEqual(m.problems, []);

@@ -50,7 +50,9 @@ test("two windows open at once are two bandits: neither takes the other's seat, 
 test("two shut, two opened: each gets one of the two back, never the same one", async () => {
   const B = new Browser(), r = new Room(), ws = [B.window(), B.window()], cs = [await r.join(ws[0]), await r.join(ws[1])]; cs.forEach((c, i) => { c.link.close(); ws[i].gone("ABCD", c.c.token); });
   const back = await Promise.all([r.join(B.window()), r.join(B.window())]); // (at the same moment)
-  assert.ok(new Set(back.map((x) => x.c.slot)).size === 2); assert.ok(people(r) <= 3);
+  assert.deepEqual(back.map((x) => x.c.slot).sort(), cs.map((x) => x.c.slot).sort()); assert.ok(back.every((x) => x.c.back)); assert.equal(people(r), 2);
+  const f = new Room(), D = new Browser(), w = [D.window(), D.window()], c = [await f.join(w[0]), await f.join(w[1])]; await f.join(new Browser().window()); await f.join(new Browser().window()); c.forEach((x, i) => { x.link.close(); w[i].gone("ABCD", x.c.token); }); // (and in a full room)
+  const again = await Promise.all([f.join(D.window()), f.join(D.window())]); assert.ok(again.every((x) => x.c.status === "live" && x.c.back)); assert.equal(people(f), 4);
 });
 test("a seat the host has let go: a new bandit, and the dead token is forgotten; no answer at all: nothing is", async () => {
   const B = new Browser(), r = new Room(), w = B.window(), a = await r.join(w); a.link.close(); w.gone("ABCD", a.c.token); r.tick(121 * 60); assert.equal(people(r), 0);

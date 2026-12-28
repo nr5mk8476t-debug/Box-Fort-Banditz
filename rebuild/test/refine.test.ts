@@ -67,3 +67,8 @@ test("RB38.1: knocked down halfway into a bin, and your next punch is an ordinar
   const t = setup(2), n = finds.findIndex((f) => f.kind === "dumpster"); t.run(5); t.front(0, n); t.run(1); t.act(0, { k: "search", item: n }); t.run(1); assert.ok((t.P(0).searching ?? 0) > 0);
   (t.sim as unknown as { knock(p: unknown, s: number): void }).knock(t.P(0), 0.2); t.run(20); t.put(0, 0, -19); t.put(1, 0, -17.9); const was = t.P(1).hits; t.P(0).move.yaw = 0; t.act(0, { k: "punch", yaw: 0 }); t.run(14); assert.equal(t.P(1).hits, was + 1, "it landed on a nose");
 }));
+test("RB38.2: looking in a bin with E isn't an attack: it leaves your protection alone; a punch at the same bin ends it", { skip }, () => clocked(C, () => {
+  const t = setup(); t.until("day"); const a = bin("bin"), b = bin("bin", [a]);
+  t.front(0, a); t.P(0).move.immuneT = PUNCH.immune; t.act(0, { k: "search", item: a }); t.run(12); assert.ok(t.sim.searched[a]); assert.ok(t.P(0).move.immuneT > 1.5);
+  t.front(0, b); t.P(0).move.immuneT = PUNCH.immune; t.act(0, { k: "punch", yaw: t.P(0).move.yaw }); t.run(2); assert.equal(t.P(0).move.immuneT, 0);
+}));

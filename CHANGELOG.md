@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB38.2: DRAG IT HOME (2026-12-28; branch `claude/rb38-2-loot-loop`, on top of RB38.1, not `main`)
+- **Pockets first, prize last** (Blake: "filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot"). Everything common or uncommon fits a pocket and sells for $4 to $36. Everything rare, epic or legendary is big, sells for $200 to
+  $1,000, and is dragged or wheeled. No exceptions, in any shop or any bin.
+- **Twenty-nine new prizes,** each with its own model: a bath with feet, a safe nobody has opened, a claw machine, a robot butler, a marble mayor. Every shop has at least one place on the floor for one.
+- **Hauling checks the whole object.** No corner of it goes through a wall, a shelf or a rival's fence. It squeezes through behind you, or you lose your grip and are told so. Jump and it stays on the ground. Get knocked out and it stands where it was.
+- **A small thing in your hand no longer stops you** taking hold of a big one.
+- **Dragging is a little quicker** (63% of your walk, not 55; 76% on wheels, not 70).
+- **Swing and your protection is over,** hit or miss. A click that couldn't have been a punch costs nothing. The badge counts the seconds down.
+- **Shut the tab, open the link:** your own bandit back, whether the room is full or not. Two tabs open at once never fight over a seat.
+- **Dumpsters and crates throw out big things onto clear ground;** bins, boxes and machines only small ones.
+- **Forts cost a little less.** Level 5 wants a proper prize, brought home whole. FELL OFF A LORRY is in the south now.
+- Tests: `test/hauling`, `routes`, `loop`, `seat`; more in `combat`, `refine`; `tests/rb-tab-net.mjs` (real windows), `tests/rb-haul-shots.mjs`; `tools/prizes.ts`.
+- `docs/rebuild/RB38.2-loot-loop.md`; pictures `screenshots/rb38_2/`.
+
 ## RB38.1: WE INTERRUPT THIS ROBBERY (2026-12-27; branch `claude/rb38-1-polish`, on top of RB38, not `main`)
 - **TNN's round-up instead of a minute of menus.** When the bell goes everybody stops, the camera goes round each bandit's real fort, and BROCK reads out what they really did. 27 seconds for four. Then morning.
 - **Down means down:** 4 seconds on the floor (it was 2), then 2 when nobody can floor you, which end if you attack. A knock-out drops what you hold and two pockets, not everything.

@@ -646,6 +646,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - `test/fuzz.test.ts` = four players doing anything at all: run it after any change to the rules. `tools/ways-lab.ts <way> <matches> <seed>` = ten ways of making a living; `GIVE=skates` = what a piece of gear is worth.
   - After a change: `test/combat`, `broadcast`, `refine`, `fuzz`; `rb-combat-shots.mjs`, `rb-show-shots.mjs`, `rb-nook-shots.mjs`.
 
+- **RB38.2 (done, on `claude/rb38-2-loot-loop`, on top of RB38.1; NOT merged): DRAG IT HOME.** Read `docs/rebuild/RB38.2-loot-loop.md`; the brief is `RB38.2-brief.md`.
+  - THE RULE: common and uncommon go in a pocket and are cheap; rare, epic and legendary are big and hauled. No exceptions in any shop or bin (`test/loop.test.ts`). A new good gets a rarity, a price in `WORTH`, `p` or `d`, and a believable size; never make a small thing dear or a dull thing heavy.
+  - Two kinds of place (`stockroll.ts`): a shelf, and a PRIZE place (its plan's `item` is something hauled; `room: [across, deep]` = the floor there is). After adding or moving one: `BFB_MAP=city BFB_SQUARE=1 npx tsx tools/prizes.ts` (it must say nothing is in anything), then `test/routes.test.ts`.
+  - `sim/haul.ts`: the thing has a place of its OWN (`Haul`), checked by its whole outline (`inInto`, `footClear`); host and your own machine run the same `haulStep`. Whatever ends a haul goes through `Sim.setDown`; loose big things move by `stepBig`, never `stepItem` (that is for balls). Put a big thing into the world with `roomFor`.
+  - `RETIRED` = known, in nobody's stock (tests and pictures still use some). `PRIZES` in `goods.ts` = the big models.
+  - `src/seat.ts` = whose seat is whose, by Web Locks. Never clear a token before the host has answered. `node tests/rb-tab-net.mjs`.
+  - A swing calls `bare(p)` when it STARTS (`Sim.swing`), not when it lands.
+  - The lorry's pile (`DROP`) is what evens out the four forts: move it, then play about 100 matches. After any change to stock: `tools/rival-lab.ts`, `tools/ways-lab.ts` (13 ways).
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

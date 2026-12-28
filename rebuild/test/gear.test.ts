@@ -32,7 +32,7 @@ const make = (cash = 0) => {
 const N = (id: string) => GEAR.findIndex((g) => g.id === id) + 1;
 
 test("buying: at the stall, with the cash, while stock lasts; the books balance", { skip }, () => {
-  const { sim, p, at, act, run } = make(1100), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 1100;
+  const { sim, p, at, act, run } = make(950), pad = YARD.buyPad!, cost = (id: string) => GEAR[N(id) - 1].price; let left = 950;
   act("buy", N("backpack")); run(0.1);
   assert.equal(p.gear, 0, "not at the stall: nothing happens");
   at(pad.x, pad.z);

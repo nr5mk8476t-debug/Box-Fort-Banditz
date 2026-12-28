@@ -31,7 +31,7 @@ const E = await join(home, "Eve"); ok(await until(E, () => window.__rb?.status()
 
 // both of the shared browser's tabs shut in a full room, both opened again at once
 await B.close(); await B2.close(); await A.waitForTimeout(1500);
-const [X, Y] = await Promise.all([join(home, "Bob"), join(home, "Bee")]); ok(await live(X) && await live(Y), "two tabs shut in a full room, two opened at the same moment: both back in");
+const [X, Y] = await Promise.all([join(home, "Bob"), join(home, "Bee")]); ok(await live(X) && await live(Y), "two tabs shut in a full room, two opened at the same moment: both back in", await Promise.all([X, Y].map((p) => p.evaluate(() => [__rb.status(), document.body.innerText.slice(0, 160)]))));
 const got = [await slot(X), await slot(Y)].sort(); ok(JSON.stringify(got) === JSON.stringify([seat, seat2].sort()), "the two seats they had, one each", [got, [seat, seat2]]);
 await A.waitForTimeout(2500); ok(await X.evaluate(() => __rb.status()) === "live" && await Y.evaluate(() => __rb.status()) === "live", "and neither pushes the other out"); ok((await seated()).length === 4 && (await seated()).every((r) => r[2]), "four people, all there", await seated());
 ok(!bad.length, "no page errors", bad.slice(0, 2)); console.log(fails ? fails + " FAILED" : "ALL OK"); await b.close(); process.exit(fails ? 1 : 0);

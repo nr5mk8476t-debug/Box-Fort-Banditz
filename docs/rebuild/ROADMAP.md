@@ -28,6 +28,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB25.2 = RB33** | Home security, a first four (`RB33-home-security.md`) | done on its own branch; wants a match with friends |
 | **RB33.1** | Fort Wars refinement, arms, held things, folder and map (`RB33.1-refinement.md`) | done on its own branch; wants a match with friends |
 | **RB38.1** | Combat, hauling, TNN round-up instead of the preparation, economy measured, small shops (`RB38.1-polish.md`) | done on its own branch; wants a match with friends |
+| **RB38.2** | The loot loop: cheap things for pockets, one prize dragged home; hauling, protection and shut-tab fixes (`RB38.2-loot-loop.md`) | done on its own branch; wants a match with friends |
 | **RB34** | Arms, memory halved, rival bandits for solo, traps moved (`RB34-35-rivals-and-wanted.md`) | done on its own branch; wants Blake's play |
 | **RB26.1 = RB35** | The citywide WANTED item | done, same branch as RB34 |
 | **RB35.1** | Refinement: arms, rivals, the wanted thing, the map, the hitch on upgrades (`RB35.1-refinement.md`) | done on its own branch; **next: a playtest with friends, then a low-end shop in the north-west** |

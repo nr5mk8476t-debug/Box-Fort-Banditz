@@ -15,7 +15,7 @@ export const WORTH: [number, number][] = [[4, 14], [16, 36], [180, 300], [360, 5
  *   a SHELF holds something for a pocket: common or uncommon, a few dollars and a bit of scrap;
  *   a PRIZE place, on the floor, holds something you drag or wheel home: rare, epic, or (hardly ever) legendary. That is what the trip was for.
  *  The chance (%) of common and uncommon on a shelf, and of rare, epic and legendary in a prize place, by the class of shop */
-export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 79, 19.5, 1.5], high: [35, 65, 62, 33, 5] };
+export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 77.5, 19.5, 3], high: [35, 65, 62, 33, 5] };
 /** ... and the most epics and legendaries a whole shop can hold at once, however the dice fall; and the share of its prize places with nothing in them this match (a small shop's one place always has something) */
 export const CAPS: Record<ShopClass, { epic: number; legendary: number }> = { low: { epic: 1, legendary: 0 }, mid: { epic: 2, legendary: 1 }, high: { epic: 4, legendary: 1 } };
 export const BARE = 0.2;
@@ -403,7 +403,7 @@ export const WIN = { cash: 2000, level: 5 };
 export const FINAL = { mats: { wood: 3, metal: 3, electronics: 4, rubber: 3, luxury: 14, fabric: 3 } as Record<Material, number>, gear: 0.4, fort: 1 };
 
 // ------------------------------------------------------------------------------------------------- what the merchants charge
-export const GEAR_PRICE: Record<string, number> = { pads: 100, shoes: 150, springs: 175, backpack: 225, skates: 250, belt: 325, sack: 400, trolley: 550 };
+export const GEAR_PRICE: Record<string, number> = { pads: 100, shoes: 150, springs: 175, backpack: 150, skates: 250, belt: 325, sack: 275, trolley: 550 };
 export const TRICK_PRICE: Record<string, number> = { peel: 5, marbles: 10, chicken: 10, horn: 10 };
 
 // ------------------------------------------------------------------------------------------------- the market (ready for events: nothing changes it yet)

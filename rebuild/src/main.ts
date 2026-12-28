@@ -295,6 +295,7 @@ function attach(link: Link, token?: string, spares: string[] = []) {
     else if (st === "full") { if (roomCode) seats38.none(roomCode); ended = "That yard is full (4 bandits)."; }
     else if (st === "closed" && mode === "join" && session === s && !ended) void reconnect(s.token || token || "", s.token ? [] : spares);
   };
+  if (!link.open && mode === "join" && !ended) void reconnect(token || "", spares); // (RB38.2: it went down between opening and here)
   s.onRematch = () => { if (session !== s) return; freshMatch(); attach(link, s.token); if (!TEST && !locked()) { grabMouse(); toast("ANOTHER ROUND! Click to play.", "#ffcf3a", "moneybag"); } }; // (RB30: the same room, the same link, a new match)
 }
 
@@ -313,7 +314,9 @@ function freshMatch() { hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; ala
 
 async function join(code: string) {
   roomCode = code.trim().toUpperCase();
-  const link = await joinHost(roomCode, LAG), had = await seats38.offer(roomCode); // (the line first: a room that isn't there leaves everything as it was)
+  const had = await seats38.offer(roomCode); // (asked first: once the line is open it is used at once. Offering forgets nothing)
+  // (RB38.2: the room is there but the line to it didn't open: that used to be that, on the first try. Three goes, like anybody who has been in already gets)
+  let link: Link | null = null; for (let n = 1; !link; n++) try { link = await joinHost(roomCode, LAG, n < 3 ? 12000 : 20000); } catch (e) { if (n >= 3 || !/timed out|connection to the host failed/i.test(String((e as Error)?.message ?? e))) throw e; }
   attach(link, had.token, had.spares);
 }
 
@@ -1463,7 +1466,7 @@ function hud(now: number) {
     const st: HudState = {
       who: s!.roster.map((w) => ({ slot: w.slot, name: w.name, colour: PLAYER_COLORS[w.slot], cash: w.slot === s!.slot ? inv.cash : snap?.players.find((x) => x.slot === w.slot)?.cash ?? 0, level: s!.forts[w.slot] ?? 1, me: w.slot === s!.slot, away: !w.connected })).sort((a, b) => b.cash - a.cash),
       cash: inv.cash, level: s!.forts[s!.slot] ?? 1, rounds: CLOCK.rounds, room: roomCode, phase: tod.phase, round: tod.day, left: tod.left, night: tod.night, clock: MAP === "city" && (CYCLE || CLOCK.rounds > 0) ? clockText(tod) : "",
-      stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, safe: s!.me.immuneT > 0 && s!.me.knockT <= 0 && CLOCK.rounds > 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
+      stars: starsOf(inv.heat), jail: jailLeft(), hits: inv.hits ?? 0, safe: s!.me.knockT <= 0 && CLOCK.rounds > 0 ? Math.max(0, s!.me.immuneT) : 0, slow: speed < 0.995 ? Math.round((1 - speed) * 100) : 0, noSprint: heavy, winded: s!.me.winded,
       hand: held?.kind ?? 0, pockets: inv.pockets, nights: inv.nights | (held?.night ? 256 : 0), cap, pushing: inv.push ? `${s!.trolleys.get(inv.push)?.load.length ?? 0} ON BOARD` : "", gear: inv.gear, sling: !!(inv.gear & SLING), mats: inv.mats, stash: inv.bank.length, lying: inv.lying ?? 0,
       goal, far: goalAt ? Math.hypot(goalAt.x - s!.me.x, goalAt.z - s!.me.z) : null, showGuide: settings.guide > 0 && !s!.over, now: clockNow() / 1000, dealing: !!counterAt() || shopOpen,
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
@@ -1673,7 +1676,7 @@ let kos = 0;
 /** (A7) everyone else's feet and bellies: how far each has gone since their last footfall, and their slide's scrape */
 const feet = new Map<number, { d: number; scrape: number; sliding: boolean; down: boolean }>();
 /** (RB38.1) what you are hauling: where it is round you, and which thing that was; and how far each has scraped since it last made a noise */
-let haulMine: Haul | undefined, haulKind = 0, haulOff = 0, haulT = 0; const haulSeen = { id: 0, x: 0, y: 0, z: 0 }; const haulSound = new Map<number, { d: number; n: number }>();
+let haulMine: Haul | undefined, haulKind = 0, haulOff = 0, haulT = 0; const haulSeen = { id: 0, x: 0, y: 0, z: 0, yaw: 0 }; const haulSound = new Map<number, { d: number; n: number }>();
 function footfalls(key: number, at: { x: number; y: number; z: number }, speed: number, flags: number, dt: number, weight: Weight = "normal") {
   let f = feet.get(key);
   if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
@@ -1872,8 +1875,8 @@ function frame(now: number) {
           if (!haulMine || haulKind !== it.id) { haulMine = haulFrom(it, eye); haulKind = it.id; haulOff = 0; haulT = 0; }
           haulT = Math.min(0.1, haulT + dt); const n = Math.floor(haulT * 60), ex = eye.x, ey = eye.y, ez = eye.z, x0 = haulMine.px, z0 = haulMine.pz; for (let i = 1; i <= n; i++) haulStep(arena, haulMine, { x: x0 + (ex - x0) * i / n, y: ey, z: z0 + (ez - z0) * i / n, yaw: eye.yaw }, it.kind, 1 / 60, session.slot); haulT -= n / 60;
           haulOff = Math.hypot(it.x - haulMine.x, it.z - haulMine.z) > 1.3 + eye.speed * 0.3 || Math.abs(it.y - haulMine.y) > 0.8 ? haulOff + dt : 0; if (haulOff > 0.5) { haulMine = haulFrom(it, eye); haulOff = 0; } // (the two have gone different ways round something: the host is right)
-          haulSeen.x += (haulMine.x - haulSeen.x) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.z += (haulMine.z - haulSeen.z) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.y += (haulMine.y - haulSeen.y) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.id = it.id;
-          d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulMine.yaw; d.by = "me"; who = eye; sp = eye.speed; }
+          haulSeen.x += (haulMine.x - haulSeen.x) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.z += (haulMine.z - haulSeen.z) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.y += (haulMine.y - haulSeen.y) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); { const turn = Math.atan2(Math.sin(haulMine.yaw - haulSeen.yaw), Math.cos(haulMine.yaw - haulSeen.yaw)); haulSeen.yaw += turn * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); } haulSeen.id = it.id;
+          d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulSeen.yaw; d.by = "me"; who = eye; sp = eye.speed; }
         else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; d.by = "them"; } }
         { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
         if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5); }); }
