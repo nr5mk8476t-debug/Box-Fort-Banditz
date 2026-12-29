@@ -2,6 +2,20 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39.2: THE SECOND LOOK (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.1, not `main`)
+An outside review of RB39.1; each finding was reproduced before it was touched. Brief: `docs/rebuild/RB39.2-brief.md`. Report: `docs/rebuild/RB39.2-second-look.md`. Pictures: `screenshots/rb39_2/`.
+- **The alarm in TICKED OFF and THE UPPER CRUST always goes for the prize,** even straight after a watch strap, and it is two stars on your screen (it showed one).
+- **One theft is one crime.** The same guitar held in view for half a minute was three stars. It is one.
+- **The card says what being seen means** before you take the thing, by the staff's own rule.
+- **If the game can't start it says why:** no 3D graphics, a file that didn't arrive, or something else. A graphics card lost for good shows a RELOAD card, not a black screen.
+- **The posh shops pay for the walk:** better prizes more often, top-of-the-band prices, castors on five of them. TICKED OFF gets 48% of its prizes home (39%), THE UPPER CRUST 27% (21%).
+- **FELL OFF A LORRY is round the corner, by RIVET's yard.** The north-west fort won 94 of 288 machine matches; with the pile moved, 52, 41, 53 and 46 of 192.
+- **Six rooms less alike:** own ceilings, lamps, counters, signs. **No shimmering shelves** in any small shop.
+- **The graphics memory counters agree** (one was 104 MB high, the other 32).
+- New: `test/alarm`, `planes`, `meter`; `tests/rb-alarm-net.mjs`, `rb-boot.mjs`, `rb-gpu-bill.mjs`; `tools/trip-lab.ts`, `dash-lab.ts`, `fair-lab.ts`, `planes.ts`.
+- **Performance impact:** today 591,491 triangles and 136 draws in the busiest view (before the six shops: 590,780 and 136), up to 419 MB on the card, 103 MB of browser memory kept. Packed future city 661,190 / 163 / 472 / 149, and its browser memory peaks at 518 MB with rubbish included, over the 400 limit. No limit raised. Software drawing: relative only.
+- Unit tests pass (284, 313, 321), two-browser tests pass at normal speed and with 110 ms. Not done: people, four households, a real graphics card.
+
 ## RB39: OPEN FOR BUSINESS (2026-12-29; branch `claude/rb39-open-for-business`, on top of RB38.2, not `main`)
 Blake: "Trashington denser and more varied through small, detailed, enterable businesses." The report, the map and the numbers: `docs/rebuild/RB39-open-for-business.md`. Pictures: `screenshots/rb39/`.
 - **Six new small shops.** SECOND HAND STAN'S (furniture, with a side door into the lane), SOLE SURVIVOR (shoe repairs, an L), SNIP HAPPENS (a barber on a corner), FLASH IN THE PAN (a photographer, with a studio upstairs), TICKED OFF (clocks, with a gallery) and THE UPPER CRUST (cakes, with a kitchen and a back way out).
