@@ -1,6 +1,6 @@
 // RB38: THE SMALL BUSINESSES, drawn (their plans are sim/shops7.ts). One kit for all of them: an old timber shopfront (a painted board, a window with things in it, a door folded back, an awning), plaster over a dado,
 // a pressed ceiling with two warm lamps, a glass counter, crowded shelves. A shop is its colours, its window, its sign over the pavement and a few things of its own. Nothing here is solid; only the outlined things can be taken.
-import type { Part } from "../sim/scene.js";
+import { back39, counter39, room39 } from "./nook39.js"; import type { Part } from "../sim/scene.js";
 import { WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { NOOK, WASHERS } from "../sim/shops7.js";
 import { nookFun } from "./nookfun.js";
@@ -41,6 +41,7 @@ function pledge(t: Tools, k: number, u: number, v: number, y: number) {
 /** The fixtures only small shops have, and their own counters and shelves. True if it drew it (else render/stock.ts does) */
 export function nookFixture(t: Tools, s: PlacedShop, f: Fixture, n: number): boolean {
   if (LOOKS8[s.plan.id]) return fixture8(t, s, f, n);
+  if (counter39(t, s, f)) return true;
   const p = s.plan, rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k), taken = [...p.loot, p.centre];
   if (f.kind === "case") { // a glass counter: a dark timber base, a glass front with shelves behind it, brass along the edges
     t.box(f.u, f.v, f.w, f.d, 0, 0.42, DARKW); t.box(f.u + 0.04, f.v + 0.04, f.w - 0.08, f.d - 0.08, 0.42, f.h - 0.46, 0x2c3a40, N); t.box(f.u, f.v, f.w, f.d, f.h - 0.05, 0.05, WOOD);
@@ -128,9 +129,8 @@ export function nookDress(t: Tools, s: PlacedShop, sign: Sign, add: Add) {
   skin(W - 0.03, 0, 0.03, D); skin(0, D - 0.03, p.front ? p.front.way[0] : W, 0.03); if (p.front) backRoom(t, s, L, sign, add, skin);
   { let a = 0; for (const [o0, o1] of [...win.map((w) => [w.at - w.w / 2, w.at + w.w / 2]), [d0, d1]].sort((m, n) => m[0] - n[0]).concat([[W, W]])) { if (o0 - a > 0.06) t.box(a, 0, o0 - a, 0.03, 0, 3.18, L.dado, N); a = Math.max(a, o1); } } // (what is left of the front wall between its door and its window)
   if (p.id === "suds" || p.id === "grind" || p.id === "cheap") for (let i = 0; i < Math.floor(W / 0.92); i++) for (let j = 0; j < Math.floor(D / 0.92); j++) if ((i + j) % 2) t.box(i * 0.92, j * 0.92, 0.92, 0.92, 0.024, 0.008, p.id === "suds" ? 0x5f8f98 : p.id === "grind" ? 0x573a28 : [0xa09482, 0x7a8f86, 0x9a7a68][(i * 7 + j * 3) % 3], { noInk: true, flat: true }); // (two blues, worn)
-  // the ceiling: pressed tin in squares, two lamps on cords
-  t.box(-0.02, -0.02, W + 0.04, D + 0.04, 3.2, 0.06, L.ceil, UP); for (let u = 1.1; u < W; u += 1.1) t.box(u - 0.02, 0, 0.04, D, 3.17, 0.03, L.dado, UP); for (let v = 1.1; v < D; v += 1.1) t.box(0, v - 0.02, W, 0.04, 3.17, 0.03, L.dado, UP);
-  for (const v of [D * 0.3, D * 0.7]) { t.box(W / 2 - 0.012, v - 0.012, 0.024, 0.024, 2.62, 0.56, BLACK, N); add("cone", W / 2, v, 2.56, 0.5, 0.2, 0.5, L.front, {}); add("blob", W / 2, v, 2.45, 0.2, 0.18, 0.2, LAMP, G); }
+  // the ceiling, and what lights it: (RB39.4) each shop's own
+  t.box(-0.02, -0.02, W + 0.04, D + 0.04, 3.2, 0.06, L.ceil, UP); room39(t, s, D, sign, add, UP);
   const { O, a1 } = shopFront(t, s, sign, add);
   if (p.id === "reel") { // posters for films nobody made, a slot for the late ones, a reel on the arm
     const u = a1 - 0.45; t.box(u - 0.03, O - 0.95, 0.06, 0.95, 3.52, 0.06, BLACK); t.round(u, O - 0.6, 3.05, 0.8, 0.12, GOLD, "u", {}, false); for (const [a, b] of [[0.2, 0], [-0.1, 0.17], [-0.1, -0.17]]) t.round(u, O - 0.6 + b, 3.05 + a, 0.2, 0.14, 0x2b4a86, "u", N, true); t.round(u, O - 0.6, 3.05, 0.1, 0.15, BLACK, "u", N, true);
@@ -176,6 +176,7 @@ function backRoom(t: Tools, s: PlacedShop, L: Look, sign: Sign, add: Add, skin: 
   const p = s.plan, W = p.W, v0 = p.front!.d + 0.12, D = p.D, [w0, w1] = p.front!.way; skin(0, v0, 0.03, D - v0); skin(W - 0.03, v0 - 0.12, 0.03, D - v0 + 0.12); skin(0, D - 0.03, W, 0.03); skin(0, v0, w0, 0.03);
   t.box(-0.02, v0 - 0.14, W + 0.04, D - v0 + 0.16, 3.2, 0.06, L.ceil, UP); for (let u = 1.1; u < W; u += 1.1) t.box(u - 0.02, v0, 0.04, D - v0, 3.17, 0.03, L.dado, UP); t.box(w0 - 0.08, v0 - 0.15, w1 - w0 + 0.08, 0.18, 2.42, 0.78, L.wall, N); t.box(w0 - 0.09, v0 - 0.17, 0.12, 0.22, 0, 2.45, DARKW, N); t.box(w0 - 0.09, v0 - 0.17, w1 - w0 + 0.09, 0.22, 2.38, 0.1, DARKW, N);
   const mu = W * 0.42, mv = (v0 + D) / 2; t.box(mu - 0.012, mv - 0.012, 0.024, 0.024, 2.62, 0.56, BLACK, N); add("cone", mu, mv, 2.56, 0.5, 0.2, 0.5, L.front, {}); add("blob", mu, mv, 2.45, 0.2, 0.18, 0.2, LAMP, G); const wm = (w0 + w1) / 2;
+  back39(t, s, v0, sign);
   if (p.id === "pawn") { // where MR. PENCE works out what it's worth: a loupe, a scale that leans his way, a price for everything, including you
     sign(wm, v0 - 0.18, 2.68, 1.6, 0.26, 0, "VALUATIONS", "#1f4a3a", "#e8c46a"); sign(1.5, v0 + 0.045, 2.2, 2.5, 0.26, Math.PI, "IT'S WORTH WHAT I SAY", "#f4e6c4", "#c8351f"); sign(2.0, D - 0.05, 2.55, 2.6, 0.26, 0, "SENTIMENTAL VALUE: $0", "#1f4a3a", "#e8c46a");
     t.box(0.05, 8.6, 0.6, 1.2, 0.72, 0.07, WOOD); for (const [a, b] of [[0.08, 8.64], [0.55, 8.64], [0.08, 9.7], [0.55, 9.7]]) t.box(a, b, 0.06, 0.06, 0, 0.72, DARKW, N); cylBox(t, 0.34, 9.2, 0.79, 0.2, 0.03, GOLD); t.box(0.33, 9.19, 0.02, 0.02, 0.82, 0.34, GOLD, N); add("box", 0.34, 9.2, 1.15, 0.02, 0.02, 0.5, GOLD, { ...N, rx: 0.2 }); cylBox(t, 0.34, 8.97, 1.0, 0.17, 0.02, GOLD); cylBox(t, 0.34, 9.43, 0.88, 0.17, 0.02, GOLD); t.box(0.28, 9.38, 0.12, 0.1, 0.9, 0.09, 0xa8482f, N); t.box(0.2, 8.68, 0.3, 0.2, 0.79, 0.03, CREAM, N); t.round(0.45, 9.66, 0.82, 0.09, 0.05, BLACK, "y", N, true);

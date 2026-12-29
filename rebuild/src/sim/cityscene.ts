@@ -366,6 +366,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]]) if (Math.min(x1 - x0, z1 - z0) > (flush ? 0.13 : 0.03)) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
       { const two = !!plan.shed && plan.shed > 5, F = Math.max(two ? 3 : 2, floorsFor(pl.cls, Math.max(2, Math.round(pl.floors)))), [cx0, cz0] = toWorld(s, 0, 0), [cx1, cz1] = toWorld(s, plan.W, plan.D);
         upstairs(pl, pl.poly.map(([x, z]) => [x, z] as Pt), F, two ? plan.shed! + 0.15 : 3.4, two ? { x0: Math.min(cx0, cx1), x1: Math.max(cx0, cx1), z0: Math.min(cz0, cz1), z1: Math.max(cz0, cz1) } : undefined); }
+      if (ARCH && (pl.id === "battery" || pl.id === "reel")) add(P("art", b.x0 - 0.03, 1.95, (b.z0 + b.z1) / 2 - 0.4, Math.min(4.4, b.z1 - b.z0 - 1.5), 2.6, 0.02, "sign", { ry: -Math.PI / 2, art: pl.id === "battery" ? "adRacc" : "adSoap", wonk: 0 })); // (RB39.4: a bare wall the length of the shop, facing everybody on the pavement: an old advert, as on any other side street)
       if (pl.id === "suds" && SQUARE) for (const k of WASHERS.open) { const [x, z] = toWorld(s, WASHERS.u + k * WASHERS.pitch + 0.39, WASHERS.v + 0.33); finds.push({ kind: "washer", x, z, yaw: toYaw(0, -1, s), cls: pl.cls }); indoors.add(finds[finds.length - 1]); }
       continue;
     }

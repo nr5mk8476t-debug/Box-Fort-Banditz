@@ -1,7 +1,11 @@
 {
-  "version": "RB39.3.0",
-  "title": "Open For Business: Same City, Every Screen",
+  "version": "RB39.4.0",
+  "title": "Open For Business: Twelve Different Shops",
   "notes": [
+    [
+      "The older six, done up",
+      "The pawnbroker, the laundrette, the coffee house, the video, discount and electrical shops each have their own ceiling, lamps and signs. They used to share one of each. Four have new counters. One is a battery."
+    ],
     [
       "Back in the room, and it's all there",
       "Drop out and come back, or join late, and you see everybody's fort, shelves and traps at once. Your shelves used to look bare for up to five seconds."
@@ -31,10 +35,6 @@
       "FELL OFF A LORRY is on the corner by RIVET's yard now. The north-west fort had it a bit too good."
     ],
     [
-      "No two rooms alike",
-      "The six new shops have their own ceilings, lamps, counters and ways of being rude to you."
-    ],
-    [
       "No more shimmering shelves",
       "The backs of the shelves in the small shops flickered against the wall as you walked past. Fixed in all twelve."
     ],
@@ -45,6 +45,10 @@
     [
       "If the picture goes black",
       "When your computer takes the graphics card away and doesn't give it back, you get a RELOAD button instead of a black screen."
+    ],
+    [
+      "Six new rooms, six characters",
+      "The six newest shops have their own ceilings, lamps, counters and ways of being rude to you too."
     ]
   ]
 }
