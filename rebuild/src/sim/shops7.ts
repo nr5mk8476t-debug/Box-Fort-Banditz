@@ -48,13 +48,13 @@ export const PAWN: ShopPlan = {
   doors: [{ side: "front", at: 5.3, w: 1.7, kind: "entrance", name: "entrance" }],
   fixtures: [
     I(NOOK.bed, 0.3, 0, 3.75, 0.75, 0.55),
-    F("shelf", 0, 1.35, 0.5, 3.2, 2.1, "HAND TOOLS"), F("shelf", 6.1, 1.9, 0.5, 3.0, 2.1, "PLEDGES"), F("crate", 2.55, 2.75, 1.0, 1.0, 0.8, "BARGAINS"),
+    F("shelf", 0, 1.35, 0.5, 3.2, 2.1, "HAND TOOLS"), F("shelf", 6.1, 1.9, 0.5, 3.0, 2.1, "PLEDGES"), F("crate", 1.4, 9.75, 1.0, 1.0, 0.8, "BARGAINS"),
     F("case", 0, 5.7, 4.7, 0.7, 1.0, "JEWELLERY"), F("shelf", 0.2, 7.75, 4.6, 0.45, 2.3, "PLEDGES"),
     { ...wall(0, 8.2, 4.85, 0.12), color: 0x9a7b4f }, I(NOOK.tv, 0.15, 10.15, 0.7, 0.55, 1.0), F("shelf", 3.2, 10.35, 2.8, 0.45, 2.1, "PLEDGES"),
   ],
-  loot: [
+  loot: [ // (the prize stands in the FRONT: from the back room the pawnbroker is between you and the door, and nobody got one home)
     S("tools", 0.32, 1.95, "claw_hammer"), S("tools", 0.32, 2.95, "power_drill"), S("tools", 0.32, 3.95, "claw_hammer", 0.58), S("gadgets", 6.28, 2.5, "tape_player"), S("gadgets", 6.28, 3.4, "tape_player"), S("gadgets", 6.28, 4.3, "tape_player", 0.58),
-    S("tools", 2.85, 3.05, "power_drill", 0.82), S("gadgets", 3.3, 3.45, "tape_player", 0.82), S("shiny", 1.0, 6.0, "brass_trumpet", 1.03), S("shiny", 2.3, 6.0, "brass_trumpet", 1.03), { ...S("prize", 1.9, 9.6, "locked_safe"), y: 0, room: [1.05, 0.9] }, S("shiny", 4.6, 10.5, "brass_trumpet"),
+    S("tools", 1.7, 10.05, "power_drill", 0.82), S("gadgets", 2.15, 10.4, "tape_player", 0.82), S("shiny", 1.0, 6.0, "brass_trumpet", 1.03), S("shiny", 2.3, 6.0, "brass_trumpet", 1.03), { ...S("prize", 3.05, 3.25, "locked_safe"), y: 0, room: [1.05, 0.9] }, S("shiny", 4.6, 10.5, "brass_trumpet"),
   ],
   centre: S("shiny", 3.7, 6.0, "gold_tooth", 1.03), joke: "NO REFUNDS. NO EYE CONTACT", jokeY: 2.75,
   keeper: { u: 2.4, v: 7.0, face: [0, -1], name: "the pawnbroker" }, staff: [{ u: 0, v: 6.4, w: 5.0, d: 1.35 }],

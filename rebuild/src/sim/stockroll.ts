@@ -103,8 +103,9 @@ export function fillAll(spawns: readonly LootSpawn[], rnd: () => number, bare: R
 /** (RB37) THE STAPLES: what a fort needs whole is always about, whoever has been in. At least this many of each stand in the shops every morning (the count is of anything on that want's list) */
 export const STAPLES: { level: number; least: number; stock: readonly string[] }[] = [{ level: 2, least: 6, stock: ["power_drill", "impact_driver"] }, { level: 3, least: 5, stock: ["angle_grinder", "nail_gun"] }];
 /** (RB37) FELL OFF A LORRY: where the pile is, what sort of thing lies in each place, and what stood there first. (RB38.2) It was up north until the prizes went into the small
- *  shops: the south-western fort then won 9 matches in 120. It lies along RIVET's own wall now, across the road from both southern forts and nearest the one with least: two small things, and one worth dragging home */
-export const DROP = { x: -26, z: -41, places: [[-0.8, 0.08, "power"], [0.8, -0.08, "power"], [3.2, 0, "heavy"]] as [number, number, string][], first: ["power_drill", "angle_grinder", "air_compressor"] };
+ *  shops: the south-western fort then won 9 matches in 120. It lies along RIVET's own wall now, across the road from both southern forts and nearest the one with least: two small things, and one worth dragging home.
+ *  (RB39) And north again: STAN'S, SNIP HAPPENS, SOLE SURVIVOR and FLASH all went where the south and the east had least, and the north-western fort then won 3 matches in 52. With it behind that fort, the south-western one won 5 in 39 instead: so it lies half way between the two western ones, on the avenue */
+export const DROP = { x: -60.5, z: 7.2, places: [[-0.8, 0.08, "power"], [0.8, -0.08, "power"], [3.2, 0, "heavy"]] as [number, number, string][], first: ["power_drill", "angle_grinder", "air_compressor"] };
 /** the places to change, and to what: ordinary things in the wanted thing's own shop and department first, then anywhere else in that shop it fits. `list`: what stands in each open place now */
 export function staples(list: readonly { slot: Slot; kind: number }[], count: (level: number) => number, fits: (level: number, kind: number) => boolean, rnd: () => number): Map<number, number> {
   const out = new Map<number, number>(); for (const s of STAPLES) { let n = count(s.level), turn = Math.floor(rnd() * s.stock.length);

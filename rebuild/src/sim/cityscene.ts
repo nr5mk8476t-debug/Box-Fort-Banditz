@@ -781,12 +781,12 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
 
   // ---------------------------------------------------------------- FELL OFF A LORRY (RB37, Blake: "correct obvious geographical disadvantages through existing shop access, stock distribution"). Everything Dave
   // asks for whole is in RIVET HARDWARE, in the south, and the two northern forts won half as often. So a little of RIVET's stock never gets there.
-  // (RB38.2: it lies in the south now, between the two southern forts, which need it more: see DROP.) Nothing about it is solid.
+  // (RB38.2: it lies in the south now, between the two southern forts, which need it more: see DROP. RB39: on the west avenue, between the two western ones, for the same reason.) Nothing about it is solid.
   const drop = SQUARE ? { x: DROP.x, z: DROP.z } : undefined;
   if (drop) { const { x, z } = drop;
     for (const [dx, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + dx, 0.13, z + (k - 2) * 0.22, 1.3, 0.04, 0.15, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x + dx + e, 0.06, z, 0.1, 0.1, 1.04, "woodDark", { ry })); }
     add(P("box", x - 2.3, 0.42, z - 0.1, 0.8, 0.84, 0.8, "cardboard", { ry: 0.25 })); add(P("box", x - 2.3, 0.42, z - 0.1, 0.82, 0.86, 0.14, "tape", { ry: 0.25, noInk: true }));
-    add(P("box", x + 1.86, 0.95, z - 0.5, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 1.86, 1.62, z - 0.44, 1.5, 0.62, 0, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
+    add(P("box", x + 1.86, 0.95, z - 0.5, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 1.86, 1.62, z - 0.56, 1.5, 0.62, Math.PI, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
     DROP.places.forEach(([dx, dz, dept], i) => out.loot.push({ kind: kindOf(DROP.first[i]), x: x + dx, y: dept === "heavy" ? 0 : 0.15, z: z + dz, shop: "rivet", centre: false, cls: "low", dept, drop: true }));
   }
 
@@ -794,12 +794,15 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   if (SQUARE) { const hard = parts.filter((p) => p.solid && p.y - p.h / 2 < 1.6 && p.y + p.h / 2 > 0.4), gone = new Set<Part>(), about = [...new Set([...parts.filter((p) => !oldLook.has(p)), ...newLook])], fronts = about.filter((p) => p.shape === "art" && p.y < 3 && /^(door|shop|shutter)/.test(p.art ?? "")), low = about.filter((p) => !p.solid && p.y < 1.3 && p.h > 0.3 && p.w < 1.3 && p.d < 1.3 && p.shape !== "art" && p.shape !== "sign");
     const reach = (kind: FindKind, x: number, z: number, yaw: number, self?: Part) => { const d = FINDS[kind].r + 0.75, fx = x + Math.sin(yaw) * d, fz = z + Math.cos(yaw) * d; return !walledIn(fx, fz) && !onRoad(x, z) && !hard.some((p) => p !== self && !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - fx) < p.w / 2 + 0.46 && Math.abs(p.z - fz) < p.d / 2 + 0.46); };
     const tidy = (x: number, z: number, r: number, self?: FindSpot) => !low.some((p) => Math.hypot(p.x - x, p.z - z) < r + Math.max(p.w, p.d) / 2) && !finds.some((q) => q !== self && Math.hypot(q.x - x, q.z - z) < r + 0.35);
-    for (let i = finds.length - 1; i >= 0; i--) { const f = finds[i], b = findBox.get(f); if (indoors.has(f)) continue; if (!b && !tidy(f.x, f.z, 0.3, f)) { const s = [1.1, -1.1, 1.9, -1.9].find((t) => tidy(f.x + Math.cos(f.yaw) * t, f.z - Math.sin(f.yaw) * t, 0.3, f)); if (s) { f.x += Math.cos(f.yaw) * s; f.z -= Math.sin(f.yaw) * s; } else { finds.splice(i, 1); continue; } }
+    const inPile = (x: number, z: number) => !!drop && Math.abs(x - drop.x - 0.6) < 4.2 && Math.abs(z - drop.z) < 1.7;
+    for (let i = finds.length - 1; i >= 0; i--) { const f = finds[i], b = findBox.get(f); if (indoors.has(f)) continue; 
+      if (inPile(f.x, f.z)) { finds.splice(i, 1); if (b) { gone.add(b); parts.splice(parts.indexOf(b), 1); } continue; } // (RB39: nothing stands in the lorry's pile)
+      if (!b && !tidy(f.x, f.z, 0.3, f)) { const s = [1.1, -1.1, 1.9, -1.9].find((t) => tidy(f.x + Math.cos(f.yaw) * t, f.z - Math.sin(f.yaw) * t, 0.3, f)); if (s) { f.x += Math.cos(f.yaw) * s; f.z -= Math.sin(f.yaw) * s; } else { finds.splice(i, 1); continue; } }
       if (reach(f.kind, f.x, f.z, f.yaw, b)) continue; finds.splice(i, 1); if (b) { gone.add(b); parts.splice(parts.indexOf(b), 1); } }
     // vending machines on plain walls, and dumpsters on the worn streets
     for (const w of walls) { const c = Math.abs(Math.sin(w.mx * 7.13 + w.mz * 31.7) * 9631.7) % 1, kind: FindKind | null = c < 0.36 ? "vending" : w.cls === "low" && c < 0.9 ? "dumpster" : null; if (!kind) continue; const v = kind === "vending", half = v ? 0.5 : 0.95, off = v ? 0.52 : 0.76, ax = Math.abs(w.nx) > 0.5;
       for (let k = 0; k < 9; k++) { const t = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) / 4) * (w.l / 2 - half - 0.3), x = w.mx + w.nx * off + ((w.b[0] - w.a[0]) / w.l) * t, z = w.mz + w.nz * off + ((w.b[1] - w.a[1]) / w.l) * t, yaw = Math.atan2(w.nx, w.nz);
-        if (fronts.some((p) => Math.abs((p.x - x) * w.nx + (p.z - z) * w.nz) < 1.6 && Math.hypot(p.x - x, p.z - z) < p.w / 2 + half + 0.1) || finds.some((q) => q.kind === kind && Math.hypot(q.x - x, q.z - z) < 24) || !tidy(x, z, half) || hard.some((p) => !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - x) < p.w / 2 + half && Math.abs(p.z - z) < p.d / 2 + half) || !reach(kind, x, z, yaw)) continue;
+        if (inPile(x, z) || fronts.some((p) => Math.abs((p.x - x) * w.nx + (p.z - z) * w.nz) < 1.6 && Math.hypot(p.x - x, p.z - z) < p.w / 2 + half + 0.1) || finds.some((q) => q.kind === kind && Math.hypot(q.x - x, q.z - z) < 24) || !tidy(x, z, half) || hard.some((p) => !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - x) < p.w / 2 + half && Math.abs(p.z - z) < p.d / 2 + half) || !reach(kind, x, z, yaw)) continue;
         find(kind, x, z, yaw, v ? (ax ? [0.8, 1.0] : [1.0, 0.8]) : ax ? [1.1, 1.9] : [1.9, 1.1]); hard.push(parts[parts.length - 1]); break; } } }
 
   const meta: MapMeta = {

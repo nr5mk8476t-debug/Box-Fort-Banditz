@@ -1,8 +1,80 @@
-# RB39: OPEN FOR BUSINESS (stage A: the review's bugs, and where we start from)
+# RB39: OPEN FOR BUSINESS
 
-Blake's brief, word for word: `RB39-brief.md`. Branch `claude/rb39-open-for-business`, on top of RB38.2 (`12b84e0`, the commit the review read; nothing had been added to it since). Not merged to `main`.
+Blake's brief: `RB39-brief.md`; his nine decisions and the order of work, word for word: `RB39-decisions.md`. Branch `claude/rb39-open-for-business`, on top of RB38.2. **Not merged to `main`.**
 
-**This is stage A of seven.** No new shop is built yet. Stages B to G (the six shops, the older six, the districts, the economy) wait on Blake's answers to the questions at the end.
+Six new small shops, the older six improved, prizes that aren't there every morning, and rules for being upstairs. All of it is built. **Nobody but me and computers has played it yet.**
+
+![Where the shops are](RB39-shops-map.png)
+
+## The six
+
+| Shop | Class | Where | Shape | The prizes | How it minds |
+|---|---|---|---|---|---|
+| **SECOND HAND STAN'S** | low | The south side of the square, across the road from RIVET | Two rooms and a side door into the lane | The Ugliest Armchair, a telly in a cabinet, a treadle sewing machine, a statue with no arms | Stan chases you to the door |
+| **SOLE SURVIVOR** (shoe repairs) | low | The east avenue, facing THE DAILY GRIND | An L: the shop, and a workshop round the corner behind | A shoe polisher, a stitching machine, THE BIG BOOT | The cobbler chases |
+| **SNIP HAPPENS** (barber) | mid | The corner of the south avenue and the south ring street | Wide and shallow, the door cut across the corner, a staff room | A hood dryer, a brass cabinet, a barber's chair from the 1890s | A bell under the counter brings a policeman to look |
+| **FLASH IN THE PAN** (photographer) | mid | The first ring street, east | Narrow; stairs up to a studio with a painted beach | A film processor and a camera trunk; the studio camera is upstairs | The bell. The photographer is upstairs |
+| **TICKED OFF** (clocks) | high | The head of the north avenue | A tall showroom with a gallery over the back | Grandfather clocks, a clockmaker's safe, a cabinet of watches, THE CLOCK THAT KNOWS THE STARS; one day THE GOLDEN GRANDFATHER | A guard, and a watchmaker looking down over the rail |
+| **THE UPPER CRUST** (cakes) | high | The foot of the south avenue, by the hotel | A corner showroom, an island counter, a kitchen with a service door | A dough mixer, a chocolate fountain, a tower of profiteroles; one day THE WEDDING CAKE | A guard |
+
+89 new things, each with its own model built in code: 65 for pockets, 24 to drag. The whole list is at the end.
+
+## Why there
+
+Measured on foot, round the buildings, from each fort's gate (`tools/shop-map.ts`), not picked because a rectangle fitted.
+
+- **The south-east fort had least near it** of the four in the brief's terms. STAN'S (37 m) and SOLE SURVIVOR (45 m) are its new neighbours: its three nearest shops go from 43, 53, 76 m to 37, 43, 45. The north-east's go from 46, 73, 75 to 38, 46, 58. The western forts already had three within 61 and 48.
+- **The mid-range two** are on the first ring street, 68 to 111 m from everybody, on the two sides where that street had nothing small.
+- **The posh two** are at opposite ends of the middle avenue, out in the high-end ring as Blake asked, so neither pair of forts has both. 128 m at the nearest: a long way to drag a clock. That is the point of them.
+- **Moved once:** SNIP HAPPENS first stood on the west side of the avenue, and its lot cut into BELL DELI's awning. It is across the road now.
+- **FELL OFF A LORRY** (the pile that evens out the forts) has moved from RIVET's wall to the west avenue beside CHEAP THRILLS, because the new shops favour the other two sides. Tried behind the north-west fort first; see "Played by machines".
+
+## The older six
+
+DESPERATE MEASURES has grown a back room for valuations, and SUDS & DUDS a room where the machines are mended (its prize is in there). REEL TROUBLE, THE DAILY GRIND, BATTERY INCLUDED and CHEAP THRILLS are fuller: more on the floor, more on the walls, more jokes. Names, keepers and quick visits are as they were.
+
+## Rules that changed
+
+- **One class for a shop, written once.** It is the plan's own `tier`; the second list in `economy.ts` is gone.
+- **A prize isn't there every morning.** Each small shop's best place is bare one morning in four. Shops that are walked in the same round (north, west, east, south: `ROUNDS`) are never bare together: at most one in each. Cheap things are always out. A place nothing fits stays bare and is listed as a mistake, never filled with something that doesn't fit.
+- **Two new legendaries**, by name: only the toy shop, the music shop, the bowling alley, TICKED OFF and THE UPPER CRUST may ever hold one (`LEGENDS`), at the toy shop's odds.
+- **Upstairs isn't a free hiding place.** Somebody works up there (the photographer, the watchmaker) and sees you if there is really a line between their eye and you: no floor, wall or stair in the way. While they can see you with a star on you, the police go on knowing where you are. Police and guards don't climb stairs: they wait at the foot, and outside each door, for twelve seconds, then go back to looking. Break the line and they lose you. Nobody sees or grabs through a floor.
+- **In a posh small shop the alarm is for the good thing.** Being seen pocketing a watch strap is a telephone call (one star). Being seen with the clock is the alarm (two). It was two for either, and the machines' matches showed nobody ever got as far as the clock.
+- **Banking goes by where the thing is** (stage A), and the screen now agrees: "Pull it right in: it banks once it is inside your fence", the same for a trolley. The forklift was checked separately and goes by its own place too.
+
+@@MACHINES@@
+
+@@PERF@@
+
+@@TESTS@@
+
+## What is not known, and what is still wrong
+
+- **No person has played it.** No real graphics card has drawn it. Everything about frame rate on Blake's computer is unknown.
+- Two browsers on one machine is not four people in four houses.
+- The preview page itself I can't open from here; I can only see that Cloudflare built it.
+- **Police and shop staff don't use stairs.** They wait below. A bandit who stays up there out of everybody's sight is given up on, as anywhere else.
+- **The music shop's mezzanine has nobody working on it**, so up there it is only sightlines from below.
+- **Computer bandits never go upstairs.** What is on the two upper floors is there for people; the match figures say nothing about it.
+- They also hardly ever reach the posh shops' prizes. Whether 128 m with a grandfather clock is a good story or a chore is for people to say.
+- SOLE SURVIVOR, SNIP HAPPENS, FLASH and TICKED OFF have one way out for a big thing. STAN'S side door and THE UPPER CRUST's service door are the two proper back ways.
+
+## A quarter of an hour round the new shops
+
+1. Start a room, pick any fort. Walk to **STAN'S** (south side of the square, opposite RIVET). Fill your pockets at the front, drag the armchair out by the side door into the lane.
+2. Up the south avenue to **SNIP HAPPENS** on the corner. Go in at the corner, take something off the shelf in front of the barber and see who comes.
+3. East to **FLASH IN THE PAN**. Go up the stairs. Is it clear the camera is worth going up for? Bring it down. Does it catch?
+4. While you're up there with a star on you, stand where the photographer can see you, then where they can't. Does it feel fair?
+5. North avenue, right to the end: **TICKED OFF**. Take a watch, then the clock. Is the walk home exciting or long?
+6. One of you do **THE UPPER CRUST** at the other end and leave by the kitchen.
+7. Bring something big to your gate and stop half way through it. Does the screen make sense of why it isn't banking?
+8. Next morning, look for the shop with nothing big in it.
+
+What I'd most like to know: whether you can tell from the street that each one is open and what it sells; whether the stairs are fun; and whether anybody bothers with the posh end.
+
+---
+
+# Stage A, as it was written: the review's bugs, and where we started
 
 ## The review's five findings
 
@@ -55,14 +127,6 @@ One class, written twice: a shop's tier is in its plan (looks, staff) and again 
 - NOT run this stage: the two-browser tests, the screenshots, a real graphics card, people. Nothing drawn changed.
 - Nobody has played it.
 
-## Questions for Blake before stage B
+(The nine questions that stood here are answered in `RB39-decisions.md`.)
 
-1. **Art for 36-odd new prizes and pocket things.** Each needs a model. RB38.2's were built in code (`goods.ts`). The same again, or are some coming from the asset chat?
-2. **Where the six go.** I'll propose sites from the map with walked times from all four forts, as a picture, before building. Any street you already want one on? (The south-east fort has the least near it today.)
-3. **High-end shops need a high-end street.** The outer band is the posh one and nothing small is open there. TICKED OFF and THE UPPER CRUST out there means a long haul with a grandfather clock. Is that the point, or should "high-end" sit on the mid ring's best corners?
-4. **Two storeys in a small shop.** FLASH IN THE PAN upstairs studio and TICKED OFF's mezzanine: real floors you climb, as in the music shop. Agreed that each is a room, not a hall (about 4 x 5 m)?
-5. **Budget.** Six small shops at 30,000 triangles is the allowance RB38 set. The detail you describe (15 clutter groups, signs, a joke) fits if most of it is painted on one sheet a shop, as the small shops' is now. If a shop needs more, I trim elsewhere rather than raise a limit. Agreed?
-6. **Upstairs as a hiding place.** Leave it (police give up at the stairs), teach the police stairs (real work, and host cost), or have staff upstairs raise the alarm?
-7. **A valuable prize every morning?** The brief suggests some small shops sometimes have none. My proposal: each small shop's prize place is bare one morning in four, never two shops on the same side of town at once. Yes?
-8. **The wedding cake and the golden grandfather clock as legendaries.** Small shops can't hold a legendary today. One each, at the odds the toy shop has?
-9. **Banking line.** A hauled thing banks when its middle is inside your fence. Too strict, too easy, or right?
+@@GOODS@@

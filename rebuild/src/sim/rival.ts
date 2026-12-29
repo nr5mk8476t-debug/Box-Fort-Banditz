@@ -38,7 +38,7 @@ export type Skill = keyof typeof SKILL;
  *  `safe`: they bother to lock up anything worth this much ($). Everybody locks up a good thing; only the careful lock up a paintbrush */
 export interface Person { name: string; raid: number; guard: number; security: number; temper: number; bag: number; greed: number; build: number; enough: number; early: number; hot: number; dirty: number; safe: number;
   /** (RB38.1, the simulator only: tools/ways-lab.ts) one way of making a living and no other. `only`: the street's bins, the six small shops, or the big ones; `hands`: big things only, or pocketfuls only; `night`: sleeps all day */
-  way?: { only?: "street" | "small" | "major"; hands?: "big" | "pocket"; night?: boolean } }
+  way?: { only?: "street" | "small" | "major"; hands?: "big" | "pocket"; night?: boolean; /** (RB39) only shops of one class */ tier?: "low" | "mid" | "high" } }
 export const PEOPLE: Person[] = [
   // THE TROUBLEMAKER: other people's shelves, other people's loot, other people's evening
   { name: "Sticky Vicky", raid: 0.95, guard: 0.05, security: 0.3, temper: 0.6, bag: 0.6, greed: 0.2, build: 0.2, enough: 1e9, early: 17, hot: 0.7, dirty: 0.75, safe: 180 },
@@ -185,6 +185,8 @@ export class Rival {
     }
     // (RB35.1) wanted, with nothing to lose yet: stay in till it blows over
     if (p.heat >= 1.2 && sim.home(p)) { this.job = { k: "guard", until: sim.tick + 240 }; return; }
+    // (RB39) two stars and empty pockets out in the street: home, and wait it out. (Going shopping is given up on at two stars, so this used to be picked and dropped sixty times a second, standing still)
+    if (p.heat >= 2) { this.job = { k: "guard", until: sim.tick + 240 }; return; }
     // (RB35) the thing on the news: go and get it, if it's still there and there's time to carry it home
     if (this.wantHot(sim, p, left)) return;
     const way = this.person.way; if (way?.night && tod.phase === "day") { this.job = { k: "guard", until: sim.tick + 300 }; return; }
@@ -277,7 +279,7 @@ export class Rival {
   private pickShop(sim: Sim, p: SimPlayer, left: number, /** (RB38.2) pockets full already: only somewhere with a prize to drag home */ prizeOnly = false): number {
     let best = -1, bs = 0; const lv = sim.fortLv[this.slot], S = SKILL[this.skill];
     [...PLACED, ...(YARD.drop ? [null] : [])].forEach((s, i) => { if (s?.plan.civic) return; const [x, z] = s ? toWorld(s, s.plan.doors[0].at, -1) : [YARD.drop!.x, YARD.drop!.z], d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if (d / 6 + home / 4 + 34 > left) return;
-      const w = this.person.way; if (w?.only && ((w.only === "small") !== !!s?.plan.nook)) return; const all = this.stockOf(sim, p, i), hands = this.person.way?.hands, prize = hands === "pocket" ? 0 : Math.max(0, ...all.filter((t) => !autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind))), v = prize + (hands === "big" ? 0 : all.filter((t) => autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind)).sort((a, b) => b - a).slice(0, sim.pocketsOf(p)).reduce((a, b) => a + b, 0)), crowd = [...sim.players.values()].filter((q) => q.slot !== this.slot && Math.hypot(q.move.x - x, q.move.z - z) < 25).length;
+      const w = this.person.way; if (w?.only && ((w.only === "small") !== !!s?.plan.nook)) return; if (w?.tier && s?.plan.tier !== w.tier) return; const all = this.stockOf(sim, p, i), hands = this.person.way?.hands, prize = hands === "pocket" ? 0 : Math.max(0, ...all.filter((t) => !autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind))), v = prize + (hands === "big" ? 0 : all.filter((t) => autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind)).sort((a, b) => b - a).slice(0, sim.pocketsOf(p)).reduce((a, b) => a + b, 0)), crowd = [...sim.players.values()].filter((q) => q.slot !== this.slot && Math.hypot(q.move.x - x, q.move.z - z) < 25).length;
       if (prizeOnly && !prize) return; const score = (v / (d / 6.5 + home / (prize ? 4 : 6.5) + 24)) * (1 - 0.2 * crowd) * (1 - (1 - S.wits) * this.rng()); if (score > bs) { bs = score; best = i; } });
     return best;
   }

@@ -11,6 +11,7 @@
 // They see with the same eyes the floorplan checks use (shopcheck.sees) and walk the same grid (shopcheck.path), so a
 // keeper can only go where a player can. No engine imports.
 import { DARK } from "./shops6.js";
+import { LOOT } from "./loot.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, holdSpots, UPPER, type PlacedShop } from "./shops.js";
 import { gridOf, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
@@ -44,7 +45,7 @@ export interface StaffState {
 export interface StaffHost {
   tick: number;
   players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; move: { x: number; y: number; z: number; knockT: number } }>;
-  item(id: number): { id: number; homeX: number; homeZ: number } | undefined;
+  item(id: number): { id: number; kind: number; homeX: number; homeZ: number } | undefined;
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
   nab(slot: number): void;
@@ -146,7 +147,9 @@ export class Staff {
     if (mind === "camera" && till && !h.dark?.[shop] && !seen.length && p.move.y <= UPPER) seen.push(till); // (the camera never blinks. Whoever is on the till has to be on their feet to do anything about it)
     if (!seen.length) return;
     this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
-    const plan = this.rooms[shop].s.plan, cls = plan.tier;
+    const plan = this.rooms[shop].s.plan;
+    // (RB39) in a posh SMALL shop the alarm is for the good thing. Somebody seen pocketing a watch strap gets a telephone call: one star, as in any smart shop. (At two stars for eight dollars, nobody would ever get as far as the prize)
+    const inHand = p.held ? h.item(p.held) : undefined, cls = plan.tier === "high" && plan.nook && !(inHand && LOOT[inHand.kind].carry === "drag") ? "mid" : plan.tier;
     if (mind && till) {
       till.yaw = Math.atan2(p.move.x - till.x, p.move.z - till.z); till.moved = h.tick;
       if (mind === "camera") { p.heat = Math.min(STAFF.heatMax, p.heat + STAFF.heatCall); p.invRev++; } else h.bell?.(till.x, till.z);

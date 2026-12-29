@@ -20,6 +20,8 @@ export const WAYS: { name: string; who: Partial<Person>; skill?: Skill }[] = [
   { name: "mixed with bag", who: { bag: 1 } },
   // (and somebody who takes pocketfuls and a prize like anybody, but thinks only of the money: what a mixed trip is worth against hauling alone)
   { name: "mixed for cash", who: { hot: 0, raid: 0, build: -1 } },
+  // (RB39: 14 to 16, living out of the small shops of one class: what a long walk to the posh end is worth)
+  ...(["low", "mid", "high"] as const).map((tier) => ({ name: `small ${tier} shops`, who: { hot: 0, raid: 0, way: { only: "small" as const, tier } } })),
 ];
 const [w, n, seed] = [Number(process.argv[2]) - 1, Number(process.argv[3] ?? 4), Number(process.argv[4] ?? 1)], way = WAYS[w];
 for (let g = 0; g < n; g++) {
