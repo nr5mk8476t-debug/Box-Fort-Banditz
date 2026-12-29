@@ -6,8 +6,8 @@ Every update to Box Fort Banditz, newest first. Each round has its screenshots i
 The six older small shops shared one ceiling, one lamp, one counter and one yellow sign. Report: `docs/rebuild/RB39.4-twelve-different-shops.md`. Before and after: `screenshots/rb39_4/`.
 - **Each has its own ceiling, lamps and sign;** four have a counter of their own (one is a battery).
 - **Two bare back-room walls and two bare street walls** have something on them.
-- (cost: still being measured) <!--CP-->
-- (last checks: still running) <!--CT-->
+- **Performance impact:** 593,967 triangles and 136 draws in the busiest view (591,491 and 136 before); packed future city 663,268 and 163. No limit raised. The packed city's browser memory peaked at 269 and 507 MiB in two runs, against 400. Software drawing: relative only.
+- Unit tests pass (285, 338, 336), two-browser tests pass at normal speed and with 110 ms; one of those had been failing now and then because of a banana peel, not the game. Not done: people, four households, a real graphics card.
 
 ## RB39.3: SAME CITY, EVERY SCREEN (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.2, not `main`)
 A hunt for bugs, by machine. Report: `docs/rebuild/RB39.3-same-city.md`. Picture: `screenshots/rb39_3/`.
