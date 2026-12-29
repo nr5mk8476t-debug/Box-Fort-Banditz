@@ -28,6 +28,7 @@ export interface ShopPlan {
   centre: LootSpot; joke: string;
   /** how high the joke's board hangs (m), where the usual 2.55 would cover something on the wall behind it */
   jokeY?: number;
+  /** (RB39.2) the shop's own dressing writes its joke somewhere of its own, not on the yellow board over the middle of the room */ jokeOwn?: true;
   keeper: Post; guard?: Post;
   /** (RB39) somebody who works UPSTAIRS and stays there: they see that floor, and down over a rail, and ring the police (`y`: their floor's height) */
   aloft?: Post & { y: number };

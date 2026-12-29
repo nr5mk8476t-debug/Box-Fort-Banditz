@@ -34,7 +34,7 @@ export const SOLE: ShopPlan = {
     S("leather", 0.32, 1.55, "rubber_soles"), S("leather", 0.32, 2.4, "shoe_polish", 0.58), S("leather", 6.08, 2.4, "shoe_laces"), { ...S("leather", 6.08, 3.2, "leather_scrap"), room: [0.36, 0.64] }, S("bench", 6.08, 4.0, "wooden_foot", 0.58), S("leather", 1.55, 3.35, "odd_buckles", 1.03),
     S("bench", 0.4, 6.0, "cobbler_hammer", 0.92), S("bench", 0.4, 7.4, "wooden_foot", 0.92), S("leather", 1.4, 9.08, "rubber_soles"), S("bench", 2.3, 9.08, "wooden_foot"), PRIZE(3.35, 8.1, "shoe_polisher", [0.95, 1.15]),
   ],
-  centre: S("bench", 0.55, 3.35, "left_boots", 1.03), joke: "WE FIX EVERYTHING EXCEPT YOUR MARRIAGE", jokeY: 2.78,
+  centre: S("bench", 0.55, 3.35, "left_boots", 1.03), joke: "WE FIX EVERYTHING EXCEPT YOUR MARRIAGE", jokeY: 2.78, jokeOwn: true,
   keeper: { u: 1.2, v: 4.12, face: [0.25, -1], name: "the cobbler" }, staff: [{ u: 0, v: 3.7, w: 2.2, d: 0.85 }],
 };
 /** SECOND HAND STAN'S: the front room is furniture, the back room is boxes, and there's a door into the lane that he always means to lock */
@@ -49,7 +49,7 @@ export const STAN: ShopPlan = {
     S("jumble", 0.32, 1.9, "china_dog"), S("jumble", 0.32, 3.0, "picture_frame", 0.58), S("jumble", 0.32, 4.2, "china_dog"), S("jumble", 8.08, 2.1, "hat_pins"), S("jumble", 8.08, 3.0, "china_dog", 0.58), S("jumble", 7.6, 4.2, "hat_pins", 1.03),
     S("boxes", 3.3, 9.28, "china_dog"), S("boxes", 5.1, 9.28, "picture_frame"), S("boxes", 8.08, 6.4, "china_dog"), S("boxes", 8.08, 7.4, "china_dog", 0.58), PRIZE(6.4, 7.0, "ugly_chair", [1.05, 0.95]),
   ],
-  centre: S("boxes", 6.4, 4.2, "snow_globe", 1.03), joke: "PREVIOUSLY LOVED. OCCASIONALLY CURSED.", jokeY: 2.78,
+  centre: S("boxes", 6.4, 4.2, "snow_globe", 1.03), joke: "PREVIOUSLY LOVED. OCCASIONALLY CURSED.", jokeY: 2.78, jokeOwn: true,
   keeper: { u: 6.8, v: 5.02, face: [-0.2, -1], name: "Stan" }, staff: [{ u: 5.0, v: 4.55, w: 3.4, d: 1.0 }],
 };
 /** SNIP HAPPENS, the barber's on the corner: two chairs, one long window, and a staff room you have to breathe in for */
@@ -65,7 +65,7 @@ export const SNIP: ShopPlan = {
     S("chairs", 2.42, 5.12, "comb", 1.07), S("chairs", 4.15, 5.12, "scissors", 1.07), S("chairs", 4.85, 5.12, "comb", 1.07), S("chairs", 6.8, 5.12, "hair_tonic", 1.07), S("till", 1.4, 4.9, "comb", 1.03), S("towels", 10.12, 3.0, "bar_towel"), S("towels", 10.12, 3.9, "bar_towel", 0.58), S("towels", 10.12, 4.6, "bar_towel"),
     S("till", 4.2, 0.42, "comb", 0.47), PRIZE(9.2, 1.25, "hood_dryer", [1.15, 1.1]),
   ],
-  centre: S("till", 1.4, 3.9, "toupee", 1.03), joke: "YOUR HAIR WILL GROW BACK", jokeY: 2.72,
+  centre: S("till", 1.4, 3.9, "toupee", 1.03), joke: "YOUR HAIR WILL GROW BACK", jokeY: 2.72, jokeOwn: true,
   keeper: { u: 0.58, v: 4.4, face: [0.9, -0.5], name: "the barber" }, staff: [{ u: 0.1, v: 3.6, w: 1.2, d: 1.7 }, { u: 8.25, v: 0.05, w: 2.1, d: 5.3 }],
 };
 /** FLASH IN THE PAN, films developed: cameras and the lab downstairs; up the stairs, a studio, a painted beach and somebody else's hats */
@@ -82,7 +82,7 @@ export const FLASH: ShopPlan = {
     S("film", 6.28, 2.5, "film_roll"), S("film", 6.28, 3.4, "film_roll", 0.58), { ...S("lens", 6.28, 4.2, "small_lens"), room: [0.5, 0.36] }, S("film", 4.7, 5.5, "film_roll", 1.03), S("lens", 5.9, 5.5, "small_lens", 1.03), S("film", 0.32, 7.5, "film_roll"), S("lens", 0.32, 8.7, "small_lens"),
     S("costume", 2.1, 0.42, "fake_moustache", U.y + 0.82), S("costume", 2.9, 0.42, "fake_moustache", U.y + 0.82), PRIZE(5.75, 8.2, "film_processor", [1.05, 0.95]), PRIZE(3.5, 2.4, "studio_camera", [0.95, 0.95], U.y),
   ],
-  centre: S("lens", 3.5, 5.5, "flash_gun", 1.03), joke: "SMILE. IT COSTS EXTRA.", jokeY: 2.72,
+  centre: S("lens", 3.5, 5.5, "flash_gun", 1.03), joke: "SMILE. IT COSTS EXTRA.", jokeY: 2.72, jokeOwn: true,
   keeper: { u: 4.6, v: 6.5, face: [-0.3, -1], name: "the film man" }, aloft: { u: 5.9, v: 6.3, y: U.y, face: [-1, 0.35], name: "the photographer" }, staff: [{ u: 3.05, v: 5.9, w: 3.5, d: 1.2 }],
 };
 /** TICKED OFF, clocks and watches: a tall narrow showroom, and over the back of it the bench where the watchmaker sits, looking down at you */
@@ -97,7 +97,7 @@ export const TOCK: ShopPlan = {
     S("bits", 0.32, 2.3, "watch_cogs"), S("bits", 0.32, 3.7, "watch_cogs", 0.58), S("time", 0.32, 5.1, "watch_chain"), S("time", 3.38, 2.8, "watch_chain", 1.07), S("time", 3.38, 4.4, "watch_chain", 1.07), S("bits", 2.1, 8.2, "watch_cogs", 1.03), S("time", 1.4, 10.7, "watch_chain"), S("bits", 3.8, 10.7, "watch_cogs"),
     S("bits", 2.6, 10.6, "watch_cogs", U.y + 0.92), S("time", 4.4, 10.6, "watch_chain", U.y + 0.92), PRIZE(6.6, 9.5, "posh_clock", [1.0, 0.8]), PRIZE(1.0, 8.2, "watch_cabinet", [1.0, 0.8], U.y),
   ],
-  centre: S("time", 3.6, 8.2, "travel_clock", 1.03), joke: "TIME IS MONEY. OURS IS VERY EXPENSIVE.", jokeY: 2.86,
+  centre: S("time", 3.6, 8.2, "travel_clock", 1.03), joke: "TIME IS MONEY. OURS IS VERY EXPENSIVE.", jokeY: 2.86, jokeOwn: true,
   keeper: { u: 2.9, v: 9.4, face: [0.1, -1], name: "the clock seller" }, guard: { u: 5.2, v: 7.3, face: [-0.6, -1], name: "the guard" }, aloft: { u: 3.0, v: 7.5, y: U.y, face: [0.75, -0.65], name: "the watchmaker" }, staff: [{ u: 0.4, v: 8.6, w: 4.6, d: 1.85 }],
 };
 /** THE UPPER CRUST, cakes that cost more than a car: round the island, past the counter, through the kitchen and out of the side door */
@@ -113,7 +113,7 @@ export const CRUST: ShopPlan = {
     S("cakes", 4.4, 2.8, "cupcake", 1.03), S("cakes", 5.4, 2.9, "cupcake", 1.03), S("cakes", 7.88, 2.0, "cupcake", 1.08), S("cakes", 7.88, 3.5, "cupcake", 1.08), S("cakes", 10.22, 1.7, "cupcake"), S("tools", 10.22, 3.1, "whisk"), S("tools", 4.6, 7.42, "whisk", 0.92), S("tools", 5.8, 7.42, "whisk", 0.92), S("tools", 6.9, 7.42, "whisk", 0.92),
     PRIZE(1.75, 4.2, "choc_fountain", [1.1, 1.05]), PRIZE(9.4, 6.5, "dough_mixer", [1.1, 1.0]),
   ],
-  centre: S("cakes", 7.88, 2.75, "bride_groom", 1.08), joke: "OUR PRICES WILL LEAVE YOU IN TIERS", jokeY: 2.78,
+  centre: S("cakes", 7.88, 2.75, "bride_groom", 1.08), joke: "OUR PRICES WILL LEAVE YOU IN TIERS", jokeY: 2.78, jokeOwn: true,
   keeper: { u: 9.2, v: 2.7, face: [-1, 0], name: "the patissier" }, guard: { u: 6.7, v: 4.4, face: [-1, -0.45], name: "the doorman" }, staff: [{ u: 8.45, v: 0.7, w: 1.6, d: 4.3 }, { u: 0.1, v: 5.3, w: 10.4, d: 1.8 }],
 };
 export const MORE_SMALL: ShopPlan[] = [SOLE, STAN, SNIP, FLASH, TOCK, CRUST];
