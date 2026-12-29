@@ -42,7 +42,7 @@ import { MATCH, FORT } from "./sim/tune.js";
 import { inReach, RAID, pennyShut } from "./sim/raid.js";
 import { nice } from "./ui/quips.js";
 import { fortFrame, inPlot, stashLayout, FORT_NAMES, FORT_MAX } from "./sim/forts.js";
-import { STAFF, COPS } from "./sim/tune.js";
+import { STAFF, COPS } from "./sim/tune.js"; import { riskOf } from "./sim/staff.js";
 import { starsOf } from "./sim/cops.js";
 import { LockpickUI } from "./lockui.js";
 import { GEAR, pocketsWith, wearNo, loadOn, TRICKS, TROLLEY, SHOP_SIZE, CHEST_ID, CHEST_LIFT, FORK_ID, FORK, cartFits } from "./sim/gear.js";
@@ -629,7 +629,12 @@ type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: numb
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
-  const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort, id ? nightly(id) : "");
+  const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort, id ? nightly(id) : "", id ? riskAt(id, kind) : null);
+}
+/** (RB39.2) what being seen with it would mean: only for a thing stood in its own place in a shop with somebody in it */
+function riskAt(id: number, kind: number) {
+  const it = session!.items.find((i) => i.id === id); if (!it) return null; const at = stockSpots.find((l) => Math.abs(l.x - it.x) < 0.3 && Math.abs(l.z - it.z) < 0.3 && Math.abs(l.y - it.y) < 0.6); if (!at || at.drop) return null;
+  const s = PLACED.find((p) => { const [u, v] = toPlan(p, it.x, it.z); return inShop(p.plan, u, v); }); return s ? riskOf(s.plan, kind) : null;
 }
 /** (RB37) is that spot on somebody else's private property, with no way in for you? */
 const barred = (x: number, z: number): boolean => { const s = session!; return s.locksOn && YARD.forts.some((f, n) => n !== s.slot && Math.abs(f.x - x) < 14 && inPlot(f, x, z) && !s.letIn(n)); };
@@ -1005,7 +1010,7 @@ function onEvent(e: SimEvent) {
     hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
     if (e.p === me) {
       pop(e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
-      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "The alarm's gone off and the guard is coming. The police want you a lot more.", "#ff5a3c");
+      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
     } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "nab") {
     hear(whereP(e.p), () => sfx.bonk());

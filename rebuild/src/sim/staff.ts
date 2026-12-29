@@ -15,7 +15,7 @@ import { LOOT } from "./loot.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, holdSpots, UPPER, type PlacedShop } from "./shops.js";
 import { gridOf, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
-import { COPS, STAFF } from "./tune.js";
+import { COPS, STAFF } from "./tune.js"; import { starsOf } from "./cops.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
 export const StaffMode = { Post: 0, Chase: 1, Back: 2, Down: 3, /** (RB22.5) under the counter */ Duck: 4 } as const;
@@ -68,6 +68,15 @@ export type StaffEvent =
   | { t: "bop"; by: number; staff: number };
 
 interface Room { s: PlacedShop; grid: Grid | null; x0: number; x1: number; z0: number; z1: number; /** (RB39) the foot of its stairs */ foot: [number, number] | null }
+
+/** (RB39.2) how serious it is to be seen taking one of these from this shop: the one rule the staff go by */
+function offence(plan: PlacedShop["plan"], kind: number) { const posh = plan.tier === "high" && !!plan.nook, prize = posh && kind >= 0 && LOOT[kind].carry === "drag"; return { prize, cls: posh && !prize ? "mid" as const : plan.tier, size: prize ? 2 : 1 }; }
+/** (RB39.2) what the card on a thing says BEFORE you take it: what happens if one of the staff sees you. `stars`: for a bandit who isn't wanted. Null: there's nobody to mind. (The words follow `witness`; `test/risk.test.ts` steals one of each in every shop and compares) */
+export function riskOf(plan: PlacedShop["plan"], kind: number): { stars: number; how: "chase" | "bell" | "call" | "alarm"; after: boolean } | null {
+  if (plan.unmanned || plan.civic) return null; if (plan.minds) return plan.minds === "bell" ? { stars: 0, how: "bell", after: false } : { stars: starsOf(STAFF.heatCall), how: "call", after: false };
+  const { cls, prize } = offence(plan, kind), after = cls === "low" || !!plan.guard || plan.id === "bearly" || !!plan.handChases;
+  return cls === "low" ? { stars: 0, how: "chase", after } : { stars: starsOf(Math.max(prize ? COPS.stars[1] : 0, cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)), how: cls === "high" ? "alarm" : "call", after };
+}
 
 export class Staff {
   readonly list: StaffState[] = [];
@@ -147,7 +156,7 @@ export class Staff {
   private witness(h: StaffHost, slot: number, shop: number, itemId: number) {
     const p = h.players.get(slot)!, thing = h.item(itemId), plan = this.rooms[shop].s.plan;
     // (RB39) in a posh SMALL shop the alarm is for the good thing. Somebody seen pocketing a watch strap gets a telephone call: one star, as in any smart shop. (RB39.2: it goes by the thing just TAKEN, not by whatever else is in their hands)
-    const posh = plan.tier === "high" && !!plan.nook, prize = posh && !!thing && LOOT[thing.kind].carry === "drag", cls = posh && !prize ? "mid" : plan.tier, size = prize ? 2 : 1;
+    const { prize, cls, size } = offence(plan, thing?.kind ?? -1);
     const again = p.heat > 0 && this.booked[slot].has(thing?.serial ?? itemId);
     if (h.tick < this.quiet[shop][slot] && size <= this.loud[shop][slot] && !(again && plan.nook)) return;
     const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down && st.mode !== StaffMode.Duck && st.role !== "cashier");

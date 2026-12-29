@@ -1,7 +1,7 @@
 // RB39.2 (Blake's review, findings 1 and 2): THE ALARM IN A POSH SMALL SHOP. One star for something small, two for the prize, whatever order they are taken in; one theft is one offence, however long they look at you with it.
 // City with the square: BFB_MAP=city BFB_SQUARE=1. What is counted is STARS (what the player sees), not the number behind them.
 import { test } from "node:test"; import assert from "node:assert/strict";
-import { MAP, PLACED } from "../src/sim/scene.js"; import { SQUARE } from "../src/sim/square.js"; import { ItemState, Sim, type SimItem } from "../src/sim/sim.js"; import { StaffMode } from "../src/sim/staff.js"; import { COPS, STAFF } from "../src/sim/tune.js"; import { starsOf } from "../src/sim/cops.js"; import { toWorld } from "../src/sim/shops.js"; import { UPSTAIRS } from "../src/sim/shops8.js"; import { LOOT } from "../src/sim/loot.js";
+import { MAP, PLACED } from "../src/sim/scene.js"; import { SQUARE } from "../src/sim/square.js"; import { ItemState, Sim, type SimItem } from "../src/sim/sim.js"; import { StaffMode, riskOf } from "../src/sim/staff.js"; import { COPS, STAFF } from "../src/sim/tune.js"; import { starsOf } from "../src/sim/cops.js"; import { toWorld } from "../src/sim/shops.js"; import { UPSTAIRS } from "../src/sim/shops8.js"; import { LOOT } from "../src/sim/loot.js";
 const skip = MAP !== "city" || !SQUARE || !PLACED.some((p) => p.plan.id === "crust"), POSH = ["tock", "crust"] as const;
 type Spotted = { t: string; staff: number; p: number; how: string };
 /** a shop, two bandits stood in it, the police sent far away. `at`: where the first stands (u, v, y) */
@@ -46,4 +46,14 @@ test("the other shops are as they were: a low one chases (no stars), a bell brin
   const want: Record<string, [string, number]> = { stan: ["chase", 0], sole: ["chase", 0], pawn: ["chase", 0], snip: ["bell", 0], flash: ["bell", 0], reel: ["bell", 0], battery: ["call", 1], rivet: ["chase", 0], bowl: ["call", 1], bass: ["call", 1] };
   for (const [id, [how, stars]] of Object.entries(want)) { const t = scene(id), e = t.take(0, false); assert.equal(e[0]?.how, how, id); assert.equal(t.stars(), stars, id); }
   const t = scene("bass"); t.take(0, true); assert.equal(t.heat(), 1); t.run(30); assert.equal(t.heat(), 1, "a guitar held for half a minute in front of them"); void LOOT;
+});
+test("the card on a thing says what being seen with it means, and it is what happens, in every shop with somebody in it", { skip }, () => {
+  let seen = 0; for (const p of PLACED) for (const prize of [false, true]) {
+    if (p.plan.civic || p.plan.unmanned) { assert.equal(riskOf(p.plan, 0), null); continue; }
+    const t = scene(p.plan.id), it = t.sim.items.find((i) => i.slot?.shop === p.plan.id && !!i.slot.prize === prize && i.state === ItemState.World); if (!it) continue;
+    const r = riskOf(p.plan, it.kind)!, e = t.take(0, prize, it); if (!e.length) { console.log(`(${p.plan.id}: nobody could see that spot)`); continue; } seen++;
+    assert.equal(e[0].how, r.how, `${p.plan.id} ${prize}`); assert.equal(t.stars(), r.stars, `${p.plan.id} ${prize}: stars`); t.run(0.1);
+    if (r.how !== "bell") assert.equal(t.crew.some((c) => c.mode === StaffMode.Chase), r.after, `${p.plan.id} ${prize}: somebody comes after you`);
+  }
+  assert.ok(seen >= 24, `${seen} thefts compared`);
 });
