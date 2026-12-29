@@ -19,7 +19,7 @@ export const UPSTAIRS = { y: 3.36, steps: 12, run: 0.4, slab: 0.18, roof: 6.6, r
 const U = UPSTAIRS, stairs = (u: number, foot: number, wide: number, color: number): Fixture[] => Array.from({ length: U.steps }, (_, i) => ({ ...F("step", u, foot + i * U.run, wide, U.run, ((i + 1) * U.y) / U.steps), color }));
 const slab = (u: number, v: number, w: number, d: number, color: number): Fixture => ({ kind: "wall", u, v, w, d, h: U.slab, y: U.y - U.slab, color });
 const rail = (u: number, v: number, w: number, d: number): Fixture => ({ kind: "wall", u, v, w, d, h: U.rail, y: U.y, unseen: true });
-const PARTITION = 0.12;
+const PARTITION = 0.12, inner = (u: number, v: number, w: number, d: number, color: number): Fixture => ({ ...wall(u, v, w, d), color });
 
 /** SOLE SURVIVOR, shoe repairs: everything he couldn't mend is still here. Cheap, quick, rubber and cloth; the machines are round the back, where he can't see them */
 export const SOLE: ShopPlan = {
@@ -27,7 +27,7 @@ export const SOLE: ShopPlan = {
   cuts: [{ u: 4.1, v: 4.7, w: 2.3, d: 4.7 }],
   windows: [{ at: 2.05, w: 3.1, sill: 0.55, head: 2.6 }], doors: [{ side: "front", at: 5.0, w: 1.7, kind: "entrance", name: "entrance" }],
   fixtures: [
-    I(NOOK8.window, 0.4, 0, 3.3, 0.7, 0.55), F("shelf", 0, 1.2, 0.5, 1.6, 2.1, "SHOES"), F("shelf", 5.9, 1.9, 0.5, 2.6, 2.0, "SHOES"), F("case", 0, 3.05, 2.2, 0.6, 1.0, "TICKETS"), wall(0, 4.58, 2.25, PARTITION),
+    I(NOOK8.window, 0.4, 0, 3.3, 0.7, 0.55), F("shelf", 0, 1.2, 0.5, 1.6, 2.1, "SHOES"), F("shelf", 5.9, 1.9, 0.5, 2.6, 2.0, "SHOES"), F("case", 0, 3.05, 2.2, 0.6, 1.0, "TICKETS"), inner(0, 4.58, 2.25, PARTITION, 0xa8814f),
     I(NOOK8.desk, 0, 5.5, 0.75, 2.5, 0.9), F("shelf", 0.85, 8.9, 2.0, 0.5, 2.1, "SHOES"),
   ],
   loot: [
@@ -43,7 +43,7 @@ export const STAN: ShopPlan = {
   windows: [{ at: 2.9, w: 4.6, sill: 0.5, head: 2.6 }], doors: [{ side: "front", at: 6.7, w: 1.8, kind: "entrance", name: "entrance" }, { side: "left", at: 7.9, w: 1.7, kind: "side", name: "the lane" }],
   fixtures: [
     I(NOOK8.window, 0.55, 0, 4.7, 0.75, 0.5), F("shelf", 0, 1.3, 0.5, 3.6, 2.1, "JUMBLE"), F("shelf", 7.9, 1.5, 0.5, 2.0, 2.1, "JUMBLE"), I(NOOK8.heap, 2.3, 2.2, 1.7, 1.2, 1.35), F("case", 5.5, 3.9, 2.9, 0.62, 1.0, "TILL"),
-    wall(0, 5.6, 2.9, PARTITION), wall(4.9, 5.6, 3.5, PARTITION), F("shelf", 7.9, 5.9, 0.5, 2.0, 2.1, "JUMBLE"), F("shelf", 2.6, 9.1, 3.3, 0.5, 2.1, "JUMBLE"), I(NOOK8.boxes, 0.1, 5.8, 1.1, 0.95, 1.1), I(NOOK8.boxes, 6.4, 8.55, 1.9, 0.95, 1.2),
+    inner(0, 5.6, 2.9, PARTITION, 0xa06a5c), inner(4.9, 5.6, 3.5, PARTITION, 0xa06a5c), F("shelf", 7.9, 5.9, 0.5, 2.0, 2.1, "JUMBLE"), F("shelf", 2.6, 9.1, 3.3, 0.5, 2.1, "JUMBLE"), I(NOOK8.boxes, 0.1, 5.8, 1.1, 0.95, 1.1), I(NOOK8.boxes, 6.4, 8.55, 1.9, 0.95, 1.2),
   ],
   loot: [
     S("jumble", 0.32, 1.9, "china_dog"), S("jumble", 0.32, 3.0, "picture_frame", 0.58), S("jumble", 0.32, 4.2, "china_dog"), S("jumble", 8.08, 2.1, "hat_pins"), S("jumble", 8.08, 3.0, "china_dog", 0.58), S("jumble", 7.6, 4.2, "hat_pins", 1.03),
@@ -59,7 +59,7 @@ export const SNIP: ShopPlan = {
   doors: [{ side: "front", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }, { side: "left", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }],
   fixtures: [
     ...[2.95, 5.35].map((u) => I(NOOK8.barber, u, 3.3, 0.72, 0.95, 1.2)), F("shelf", 2.3, 4.95, 4.7, 0.45, 1.05, "TONICS"), F("case", 1.15, 3.5, 0.5, 1.9, 1.0, "TILL"),
-    ...[2.6, 3.25, 3.9].map((u) => I(NOOK8.waiting, u, 0.15, 0.6, 0.55, 0.45)), wall(8.1, 0, PARTITION, 3.35), F("shelf", 9.95, 2.4, 0.45, 2.6, 2.0, "TOWELS"),
+    ...[2.6, 3.25, 3.9].map((u) => I(NOOK8.waiting, u, 0.15, 0.6, 0.55, 0.45)), inner(8.1, 0, PARTITION, 3.35, 0x5f7f9a), F("shelf", 9.95, 2.4, 0.45, 2.6, 2.0, "TOWELS"),
   ],
   loot: [
     S("chairs", 2.42, 5.12, "comb", 1.07), S("chairs", 4.15, 5.12, "scissors", 1.07), S("chairs", 4.85, 5.12, "comb", 1.07), S("chairs", 6.8, 5.12, "hair_tonic", 1.07), S("till", 1.4, 4.9, "comb", 1.03), S("towels", 10.12, 3.0, "bar_towel"), S("towels", 10.12, 3.9, "bar_towel", 0.58), S("towels", 10.12, 4.6, "bar_towel"),
@@ -107,7 +107,7 @@ export const CRUST: ShopPlan = {
   doors: [{ side: "front", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }, { side: "left", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }, { side: "left", at: 6.75, w: 1.7, kind: "side", name: "service door" }],
   fixtures: [
     I(NOOK8.window, 2.7, 0, 6.4, 0.65, 0.6), I(NOOK8.island, 3.9, 2.25, 2.0, 1.2, 1.0), F("case", 7.7, 1.5, 0.7, 2.5, 1.05, "CAKES"), F("shelf", 10.1, 1.0, 0.5, 2.9, 2.1, "PASTRY"),
-    wall(0, 5.1, 6.2, PARTITION), wall(8.1, 5.1, 2.5, PARTITION), I(NOOK8.oven, 2.4, 7.1, 1.5, 0.7, 1.7), F("bench", 4.0, 7.2, 3.6, 0.6, 0.9, "BAKING"),
+    inner(0, 5.1, 6.2, PARTITION, 0x9a4a5c), inner(8.1, 5.1, 2.5, PARTITION, 0x9a4a5c), I(NOOK8.oven, 2.4, 7.1, 1.5, 0.7, 1.7), F("bench", 4.0, 7.2, 3.6, 0.6, 0.9, "BAKING"),
   ],
   loot: [
     S("cakes", 4.4, 2.8, "cupcake", 1.03), S("cakes", 5.4, 2.9, "cupcake", 1.03), S("cakes", 7.88, 2.0, "cupcake", 1.08), S("cakes", 7.88, 3.5, "cupcake", 1.08), S("cakes", 10.22, 1.7, "cupcake"), S("tools", 10.22, 3.1, "whisk"), S("tools", 4.6, 7.42, "whisk", 0.92), S("tools", 5.8, 7.42, "whisk", 0.92), S("tools", 6.9, 7.42, "whisk", 0.92),

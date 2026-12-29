@@ -29,7 +29,7 @@ const MORE_NOOKS: NookSite[] = [
 const NEWEST: NookSite[] = [
   { id: "stan", name: "SECOND HAND STAN'S", at: [18, -56], face: "N", w: 9.24, end: 1 },
   { id: "sole", name: "SOLE SURVIVOR", at: [57, 19], face: "S", w: 7.24, end: -1 },
-  { id: "snip", name: "SNIP HAPPENS", at: [-17, -85], face: "N", w: 11.24, end: 1 },
+  { id: "snip", name: "SNIP HAPPENS", at: [15, -91], face: "W", w: 11.24, end: 1 },
   { id: "flash", name: "FLASH IN THE PAN", at: [88, -22], face: "W", w: 7.6, end: 0 },
   { id: "tock", name: "TICKED OFF", at: [15, 144], face: "S", w: 8.8, end: 0 },
   { id: "crust", name: "THE UPPER CRUST", at: [-6, -144], face: "N", w: 12.1, end: 0 },

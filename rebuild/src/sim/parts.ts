@@ -109,11 +109,13 @@ function buildShop(s: PlacedShop, out: Out) {
     const [cx] = toWorld(s, p.W / 2, p.D / 2);
     // (its top is 13 mm clear of the yard under it and of the tiles over it)
     for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : p.boards ? "wood" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.boards ? { hue: p.ground } : p.shed ? { color: p.ground ?? 0x8b8e94 } : {}) })); }
-    for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
+    if (!p.nook) for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
       const y0 = f.y ?? 0;
+      // (RB39) a small shop's wall along a lane is the building's own brick, not its shopfront's paint
+      if (p.nook && f.kind === "wall" && f.u === -WALL_T && !y0 && f.d > f.w && !p.windows?.some((w) => w.side)) { add(P("box", x, f.h / 2, z, f.w, f.h, f.d, p.doors.some((d) => d.side === "left") ? "brick" : mat, { solid: true, wonk: 0, tag: p.id, ...(p.doors.some((d) => d.side === "left") ? { hue: 0x7a4232 } : { color: p.paint }) })); continue; }
       // (RB21) a front wall with display windows in it: all of it is solid, but only the piers, the wall under each sill
       //  and the wall over each head are drawn
       if (f.kind === "wall" && p.windows && f.v === -WALL_T && (f.w > f.d || !p.windows.some((w) => w.side)) && !y0 && f.h >= WALL_H) {

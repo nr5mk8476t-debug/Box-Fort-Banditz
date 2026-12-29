@@ -358,11 +358,12 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     // (RB38) A SMALL BUSINESS: its room on the ground, brick round what is left of the lot, and the flats that were always over it
     if (pl.kind === "nook") {
       const plan = SMALL_SHOPS.find((q) => q.id === pl.id)!, b = bounds(pl.poly), T = WALL_T, M = 0.12, flush = !!plan.corner || !!plan.windows?.some((w) => w.side) || plan.doors.some((d) => d.side === "left"), mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2;
-      const s: PlacedShop = pl.face === "N" ? { plan, xEast: flush ? b.x1 - M - T : mx + plan.W / 2, // (a corner shop stands right on its corner)
-        zFront: b.z1 - M - T } : pl.face === "S" ? { plan, xEast: mx - plan.W / 2, zFront: b.z0 + M + T, turn: 2 } : pl.face === "W" ? { plan, xEast: b.x0 + M + T, zFront: mz + plan.W / 2, turn: 1 } : { plan, xEast: b.x1 - M - T, zFront: mz - plan.W / 2, turn: 3 };
+      // (a shop with a side of its own, a corner's or a lane's, stands right on that corner of its lot: its left, looking in)
+      const s: PlacedShop = pl.face === "N" ? { plan, xEast: flush ? b.x1 - M - T : mx + plan.W / 2, zFront: b.z1 - M - T } : pl.face === "S" ? { plan, xEast: flush ? b.x0 + M + T : mx - plan.W / 2, zFront: b.z0 + M + T, turn: 2 }
+        : pl.face === "W" ? { plan, xEast: b.x0 + M + T, zFront: flush ? b.z1 - M - T : mz + plan.W / 2, turn: 1 } : { plan, xEast: b.x1 - M - T, zFront: flush ? b.z0 + M + T : mz - plan.W / 2, turn: 3 };
       placed.push(s); emitShop(s, out);
       const [ax, az] = toWorld(s, -T, -T - M), [bx, bz] = toWorld(s, plan.W + T, plan.D + T), r = { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
-      for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]]) if (x1 - x0 > 0.13 - (flush ? 0 : 0.1) && z1 - z0 > 0.03) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
+      for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]]) if (Math.min(x1 - x0, z1 - z0) > (flush ? 0.13 : 0.03)) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
       { const two = !!plan.shed && plan.shed > 5, F = Math.max(two ? 3 : 2, floorsFor(pl.cls, Math.max(2, Math.round(pl.floors)))), [cx0, cz0] = toWorld(s, 0, 0), [cx1, cz1] = toWorld(s, plan.W, plan.D);
         upstairs(pl, pl.poly.map(([x, z]) => [x, z] as Pt), F, two ? plan.shed! + 0.15 : 3.4, two ? { x0: Math.min(cx0, cx1), x1: Math.max(cx0, cx1), z0: Math.min(cz0, cz1), z1: Math.max(cz0, cz1) } : undefined); }
       if (pl.id === "suds" && SQUARE) for (const k of WASHERS.open) { const [x, z] = toWorld(s, WASHERS.u + k * WASHERS.pitch + 0.39, WASHERS.v + 0.33); finds.push({ kind: "washer", x, z, yaw: toYaw(0, -1, s), cls: pl.cls }); indoors.add(finds[finds.length - 1]); }
