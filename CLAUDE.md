@@ -674,6 +674,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - If the game can't start or the card is lost: the script in `index.html`, `src/lostcard.ts`, `node tests/rb-boot.mjs`.
   - A browser that is shut takes several seconds to be noticed: a two-browser test of a dropped line must wait for `connected === false` on the host, or the player just comes back still holding everything. `node tests/rb-alarm-net.mjs` = the alarm on the thief's own screen.
 
+- **RB39.3 (done, same branch as RB39.2; NOT merged): SAME CITY, EVERY SCREEN.** Read `docs/rebuild/RB39.3-same-city.md`.
+  - Anything NEW the host tells everybody: send it when it changes AND when `everything` is true (each second, and at once when somebody sits down), and add a line to `wrong()` in `test/agree.test.ts`. That test compares every screen with the host.
+  - A card may not offer what the host will refuse: after changing `canTake`, `protectedItem` or `target()`, run `node tests/rb-prompts.mjs 1/4` (to `4/4`).
+  - A test file that skips itself by map goes in the city lists in `package.json` (`test/listed.test.ts` checks).
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39.3: SAME CITY, EVERY SCREEN (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.2, not `main`)
+A hunt for bugs, by machine. Report: `docs/rebuild/RB39.3-same-city.md`. Picture: `screenshots/rb39_3/`.
+- **Come back, or join late, and it is all there at once.** The forts' shelves were bare for up to five seconds and fort levels, traps and lights up to one.
+- **A toy in the claw machine says so** instead of TAKE IT.
+- **Three test files had tests that never ran.** They do now, and a test watches for it.
+- New: `test/agree` (four screens against the host), `test/forthaul` (big things in and out of every fort at every level), `test/listed`, `tests/rb-prompts.mjs` (every card in the city against what E does).
+- **Performance impact:** nothing drawn changed; one early round-up is sent when somebody joins. Not measured again.
+- Unit tests pass (285, 338, 336), two-browser tests pass at normal speed and with 110 ms. Not done: people, four households, a real graphics card.
+
 ## RB39.2: THE SECOND LOOK (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.1, not `main`)
 An outside review of RB39.1; each finding was reproduced before it was touched. Brief: `docs/rebuild/RB39.2-brief.md`. Report: `docs/rebuild/RB39.2-second-look.md`. Pictures: `screenshots/rb39_2/`.
 - **The alarm in TICKED OFF and THE UPPER CRUST always goes for the prize,** even straight after a watch strap, and it is two stars on your screen (it showed one).

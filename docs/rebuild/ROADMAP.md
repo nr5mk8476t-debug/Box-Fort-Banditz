@@ -31,6 +31,7 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB38.2** | The loot loop: cheap things for pockets, one prize dragged home; hauling, protection and shut-tab fixes (`RB38.2-loot-loop.md`) | done on its own branch; wants a match with friends |
 | **RB39** | OPEN FOR BUSINESS: six more small shops (two with an upstairs), the older six improved, mornings without a prize, rules for being upstairs (`RB39-open-for-business.md`) | done on its own branch; wants a match with friends |
 | **RB39.2** | THE SECOND LOOK: an outside review of RB39.1, each finding reproduced first: the posh alarm, two stars for a prize, honest failure messages, posh shops worth the walk, six rooms less alike, the memory figures put right (`RB39.2-second-look.md`) | done on its own branch; wants the BENCHMARK on Blake's PC and a match with friends |
+| **RB39.3** | SAME CITY, EVERY SCREEN: a hunt for bugs by machine: four screens against the host, every card in the city against what E does, every fort level hauled in and out of (`RB39.3-same-city.md`) | done on the same branch |
 | **RB34** | Arms, memory halved, rival bandits for solo, traps moved (`RB34-35-rivals-and-wanted.md`) | done on its own branch; wants Blake's play |
 | **RB26.1 = RB35** | The citywide WANTED item | done, same branch as RB34 |
 | **RB35.1** | Refinement: arms, rivals, the wanted thing, the map, the hitch on upgrades (`RB35.1-refinement.md`) | done on its own branch; **next: a playtest with friends, then a low-end shop in the north-west** |
