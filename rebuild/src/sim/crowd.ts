@@ -54,8 +54,10 @@ function days(): Day[] {
   for (const s of PLACED) {
     if (s.plan.civic) continue;
     const d = s.plan.doors[0], out = toWorld(s, d.at, -1.7) as [number, number];
+    // (RB39: nor stand where a prize stands. One was found inside the pawnbroker's clock)
+    const inPrize = (x: number, z: number) => s.plan.loot.some((l) => { if (!l.room || (l.y ?? 0) > 1) return false; const q = toWorld(s, l.u, l.v); return Math.abs(x - q[0]) < l.room[0] / 2 + 0.32 && Math.abs(z - q[1]) < l.room[1] / 2 + 0.32; });
     let inn: [number, number] | null = null; const ins: [number, number][] = [];
-    for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn ??= q; ins.push(q); } }
+    for (const [du, dv] of [[1.3, 2.8], [-1.3, 2.8], [0, 3.4], [2.2, 2.2], [-2.2, 2.2]]) { const q = toWorld(s, d.at + du, dv) as [number, number]; if (nav.free(q[0], q[1]) && !inPrize(q[0], q[1]) && nav.clearLine(out[0], out[1], q[0], q[1])) { inn ??= q; ins.push(q); } }
     if (!inn || !nav.free(out[0], out[1])) continue;
     const node = live.slice().sort((a, b) => Math.hypot(N[a].x - out[0], N[a].z - out[1]) - Math.hypot(N[b].x - out[0], N[b].z - out[1])).slice(0, 6).find((n) => nav.clearLine(N[n].x, N[n].z, out[0], out[1]));
     if (node === undefined) continue;
@@ -66,9 +68,9 @@ function days(): Day[] {
       const g = makeGrid(s.plan);
       for (const spot of s.plan.loot) {
         const c = standFor(g, spot); if (c < 0 || (spot.y ?? 0) > 1.9) continue;
-        const stand = posOf(g, c); if (inYard(s.plan, stand[0], stand[1])) continue;
+        const stand = posOf(g, c); if (inYard(s.plan, stand[0], stand[1]) || (!s.plan.nook && stand[1] <= 2.3 /* (a pair: the other one is a step to the side, and past the door too) */)) continue;
         const [x, z] = toWorld(s, stand[0], stand[1]), [tx, tz] = toWorld(s, spot.u, spot.v);
-        if (nav.free(x, z) && Math.hypot(x - inn[0], z - inn[1]) > (s.plan.nook ? 0.7 : 3)) at.push([x, z, tx, tz]);
+        if (nav.free(x, z) && !inPrize(x, z) && Math.hypot(x - inn[0], z - inn[1]) > (s.plan.nook ? 0.7 : 3)) at.push([x, z, tx, tz]);
       }
     }
     shops.push({ node, out, in: inn, ins, ...(at?.length ? { at } : {}) });
