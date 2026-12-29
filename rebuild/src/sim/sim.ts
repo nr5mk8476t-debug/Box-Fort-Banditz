@@ -40,7 +40,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, type Slot } from "./stockroll.js";
+import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, NOTHING, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -555,8 +555,9 @@ export class Sim {
     // (RB31.2) the opening stock: every open place rolled at once, under each shop's caps
     const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng) : new Map<(typeof here)[number], number>();
     if (stock) for (const l of here) {
-      const it = this.addItem(rolled.get(l) ?? l.kind, l.x, l.y, l.z), slot = rolled.has(l) ? slotOf(l) : null;
+      const got = rolled.get(l), bare = got === NOTHING, it = this.addItem(bare ? l.kind : got ?? l.kind, l.x, l.y, l.z), slot = rolled.has(l) ? slotOf(l) : null;
       if (slot) { it.slot = slot; it.yaw = facing(slot, it.kind) ?? 0; this.places[l.shop] = (this.places[l.shop] ?? 0) + 1; }
+      if (bare) { it.state = ItemState.Gone; it.sold = true; it.respawnT = Infinity; it.serial = 0; } // (RB39: nothing it may hold this morning. It is tried again with the morning's restock, like a place that was sold out of)
       if (l.shop === "bearly" && l.centre) this.crane?.stock.push(it);
       if (l.chest) chestLoad.push(it);
       if (l.hoist !== undefined) { // (a wheel on a car on a hoist: it rides with the car)
@@ -1700,7 +1701,7 @@ export class Sim {
   /** `only`: just these things (a match banks each thing when its own ten seconds are up) */
   /** `lying`: loose things on their own plot (they needn't be there for those) */
   private bank(p: SimPlayer, only?: Set<number>, lying: readonly number[] = []) {
-    const here = this.home(p); if (!here && !lying.length) return;
+    const here = this.home(p) || !!only; if (!here && !lying.length) return; // (RB39: in a match `only` is the list `matchStep` has already judged, thing by thing, each by its own place)
     // (a weapon from DIRTY TRICKS isn't loot: it stays on you)
     // (and whatever is in the trolley you're pushing goes in with it)
     const cart = here ? this.cartOf(p) : undefined, wheeled = cart ? cart.load.filter((id) => !this.trickOf(this.item(id)) && (!only || only.has(id))) : [];
@@ -1788,7 +1789,8 @@ export class Sim {
     for (const it of this.items) {
       if (!it.sold || it.state !== ItemState.Gone) continue;
       it.sold = false; it.taken = it.night = false; it.serial = ++this.serials; it.respawnT = 0;
-      if (it.slot) it.kind = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
+      if (it.slot) { const k = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
+        if (k === NOTHING) { it.sold = true; it.serial = 0; continue; } it.kind = k; } // (RB39: the shop is full of all this place could hold. It stays bare till tomorrow, rather than break a cap)
       it.taken = it.night = false; it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = it.slot ? facing(it.slot, it.kind) ?? 0 : 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
       n++;
     }
@@ -1920,6 +1922,8 @@ export class Sim {
   /** loose things inside somebody's fence (put here when they move: only what has just been let go of, thrown or tipped is ever looked at, not the whole city) */
   private readonly strays = new Set<number>();
   /** whose plot is this spot on? (-1: nobody's) */
+  /** (RB39) is a thing standing HERE delivered to this fort? Its own middle, inside that fence (in a match on the city; anywhere else there are no fences, and the bandit's own place decides, as it always did) */
+  delivered(slot: number, x: number, z: number): boolean { const p = this.players.get(slot); return this.matchOn && MAP === "city" ? this.plotAt(x, z) === slot : !!p && this.home(p); }
   private plotAt(x: number, z: number): number { for (let s = 0; s < YARD.forts.length; s++) { const f = YARD.forts[s]; if (Math.abs(x - f.x) < 20 && Math.abs(z - f.z) < 20 && inPlot(f, x, z)) return s; } return -1; }
   /** the loose loot banking at each fort: on the ground, or in a trolley nobody else has hold of */
   private looseAtHome(): number[][] {
@@ -2103,7 +2107,14 @@ export class Sim {
       for (const p of this.players.values()) {
         const fort = YARD.forts[p.slot], cart = this.cartOf(p), lying = p.connected ? loose[p.slot] ?? [] : [];
         const home = p.connected && !!fort && this.home(p) && p.move.knockT <= 0 && p.jailT <= 0;
-        const ids = home ? [p.held, ...p.pockets, ...(cart ? cart.load : [])].filter((id) => id > 0 && !this.trickOf(this.item(id))) : [];
+        // (RB39, the review: "the player stands inside while the merchandise remains outside and still receives banking progress". It did: everything went by where the BANDIT stood.)
+        // What is ON you (pockets, a thing in your hands) goes by where you stand. What has a place of its OWN goes by that place: a thing you are hauling by its own middle, a trolley's load by the trolley. One line
+        // for all of them, the same one a thing let go of is judged by (`plotAt`): its middle inside your fence. So a piano half through the gate isn't home, and one that is in counts though you stand in the gateway.
+        const up = p.connected && !!fort && p.move.knockT <= 0 && p.jailT <= 0, ids: number[] = [];
+        if (home) for (const id of p.pockets) ids.push(id);
+        if (up && p.held) { const it = this.item(p.held)!; if (hauled(it.kind) ? this.delivered(p.slot, it.x, it.z) : home) ids.push(p.held); }
+        if (up && cart && (cart.fork ? home : this.delivered(p.slot, cart.x, cart.z))) for (const id of cart.load) ids.push(id);
+        for (let i = ids.length - 1; i >= 0; i--) if (!(ids[i] > 0) || this.trickOf(this.item(ids[i]))) ids.splice(i, 1);
         for (const id of lying) if (!ids.includes(id)) ids.push(id);
         const dep = lying.length; if (dep !== p.lying) { p.lying = dep; p.invRev++; }
         if (!ids.length && p.banking.length) { p.banking = []; p.invRev++; }

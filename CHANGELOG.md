@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39 stage A: OPEN FOR BUSINESS begins: the review's bugs (2026-12-29; branch `claude/rb39-open-for-business`, on top of RB38.2, not `main`)
+Blake's brief: `docs/rebuild/RB39-brief.md`. The report, the numbers and nine questions for him: `docs/rebuild/RB39-open-for-business.md`. No new shop yet.
+- **A piano left on the pavement no longer banks** because you stepped inside your gate. A hauled thing banks when ITS middle is inside your fence; a trolley's load when the trolley is. Pockets go by where you stand, as before.
+- **The POCKETS FULL card shows the night price** like every other card.
+- **A place nothing fits stands empty,** and a full shop never gets one more epic than its cap. Neither could happen in today's city; both would have in the next shops.
+- **Found by the new upstairs tests:** you could jump out of the music shop over its walls from the mezzanine (the walls were 3.2 m, the floor 3.36); a wide thing let go of on the stairs stuck across three steps. Both fixed. Everything upstairs comes down over the gap cleanly.
+- 22 new tests (`deliver`, `vertical`, more in `stockroll`); each of the bug tests fails on RB38.2. All unit tests pass.
+- **Performance impact:** nothing drawn changed. Measured again as the baseline: 590,780 triangles and 136 draws in the busiest view; packed future city 680,781 and 165, 480 MB on the card (software drawing: relative only). The packed city has 19,000 triangles to spare, and the six new small shops are not in it yet.
+- Not done: screenshots, two-browser tests, real hardware, people.
+
 ## RB38.2: DRAG IT HOME (2026-12-28; branch `claude/rb38-2-loot-loop`, on top of RB38.1, not `main`)
 - **Pockets first, prize last** (Blake: "filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot"). Everything common or uncommon fits a pocket and sells for $4 to $36. Everything rare, epic or legendary is big, sells for $200 to
   $1,000, and is dragged or wheeled. No exceptions, in any shop or any bin.

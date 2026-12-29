@@ -48,6 +48,10 @@ export const pathOf = (level: number): Pathway | null => (level >= 3 ? PATHS.wea
 
 /** (RB37) THE PRICE OF ONE THING before any fort bonus: twice over if it was taken on the night shift. Every sum of money for loot, on the host and on every screen, starts from this */
 export const saleValue = (r: { kind: number; night?: boolean }): number => LOOT[r.kind].cash * (r.night ? NIGHT.pays : 1);
+/** (RB39) What a card must say about a thing's night price, whatever your hands and pockets are doing: "is" = it is night loot already, "now" = it would be if taken this minute (the match is in its night; nobody has
+ *  taken it; it isn't a flat-priced street legendary). The card shows `shownPrice`, which is what `saleValue` will pay. */
+export const nightTag = (it: { kind: number; night?: boolean; taken?: boolean; flat?: boolean } | undefined, nightNow: boolean): "" | "is" | "now" => (!it ? "" : it.night ? "is" : !it.taken && !it.flat && LOOT[it.kind].cash > 0 && nightNow ? "now" : "");
+export const shownPrice = (kind: number, tag: "" | "is" | "now"): number => LOOT[kind].cash * (tag ? NIGHT.pays : 1);
 export const stashValue = (l: readonly { kind: number; night?: boolean }[]): number => l.reduce((n, r) => n + saleValue(r), 0);
 /** what PENNY would pay for all of these */
 export const paysFor = (l: readonly { kind: number; night?: boolean }[], level: number) => payout(l.map(saleValue), level, l.map((r) => LOOT[r.kind].rarity));

@@ -48,7 +48,7 @@ type Any = Record<string, any>; const S = stockroll as Any;
 const mine = SLOTS.filter((s) => shops.includes(s.shop) && !(s.shop === "bearly" && s.centre)); // (the claw machine's prizes are won, not taken)
 export function morning(rng: () => number, empty: Set<(typeof SLOTS)[number]>): number[][] {
   const out = shops.map(() => [] as number[]), here = mine.filter((s) => !empty.has(s));
-  if (S.fillAll) { const m = S.fillAll(here, rng) as Map<(typeof SLOTS)[number], number>; for (const s of here) out[shops.indexOf(s.shop)].push(m.get(s) ?? s.kind); }
+  if (S.fillAll) { const m = S.fillAll(here, rng) as Map<(typeof SLOTS)[number], number>; for (const s of here) { const k = m.get(s) ?? s.kind; if (k >= 0) out[shops.indexOf(s.shop)].push(k); } }
   else for (const s of here) out[shops.indexOf(s.shop)].push(s.dept ? S.rollKind(s.dept, s.shop, s.cls ?? "low", rng) : S.flexible(s) ? S.retailRoll(s, SLOTS, rng) : s.kind);
   return out;
 }

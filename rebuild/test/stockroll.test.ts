@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Sim, ItemState, makeRng } from "../src/sim/sim.ts";
 import { MAP, YARD, LOOT_SPAWNS } from "../src/sim/scene.ts";
-import { LOOT, kindOf } from "../src/sim/loot.ts";
+import { LOOT, kindOf, isBig } from "../src/sim/loot.ts";
 import { RARITY } from "../src/sim/rarity.ts";
 import { CAPS, CLASS, LIST } from "../src/sim/economy.ts";
 import { facing, DEPTS, ODDS, capsFor, fillAll, pool, rollSlot, slotOf } from "../src/sim/stockroll.ts";
@@ -70,4 +70,71 @@ test("RB36: a thing may go on a shelf sideways, or a finger's breadth over; neve
   const s = LOOT_SPAWNS.map((l) => slotOf(l)!).filter(Boolean), at = (dept: string) => s.find((q) => q.shop === "rivet" && q.dept === dept)!, k = (id: string) => kindOf(id);
   assert.equal(facing(at("hand"), k("claw_hammer")), 0); assert.equal(facing(at("hand"), k("tool_set")), Math.PI / 2); assert.equal(facing(at("fixings"), k("cement_mixer")), null);
   for (const q of s) for (const kind of pool(q).flat()) { const f = facing(q, kind); if (f === null) continue; const [w, h, d] = LOOT[kind].size; assert.ok(h <= q.fit[1] + 0.031 && (f ? d : w) <= q.fit[0] + 0.051 && (f ? w : d) <= q.fit[2] + 0.051); }
+});
+
+// ---- RB39, the review of RB38.2 (brief 4.3 and 4.4)
+import { MISFITS, NOTHING, type Slot } from "../src/sim/stockroll.ts";
+const openSlots = (): Slot[] => LOOT_SPAWNS.map((l) => slotOf(l)).filter((s): s is Slot => !!s);
+test("(RB39 4.3) a place nothing fits stays EMPTY and says so: never the wrong-sized thing", { skip: MAP !== "city" }, () => {
+  const real = openSlots(), shelf = real.find((s) => !s.prize)!, prize = real.find((s) => s.prize)!;
+  for (const from of [shelf, prize]) {
+    const tiny: Slot = { ...from, fit: [0.011, 0.012, 0.013] }, was = MISFITS.length;
+    assert.deepEqual(pool(tiny), [[], [], [], [], []], "nothing fits, so nothing is in its pool (RB38.2 let EVERYTHING in)");
+    assert.ok(MISFITS.length === was + 1 && MISFITS[was].startsWith(`${from.shop}/${from.dept}`), "and the mistake is reported");
+    for (let i = 0; i < 50; i++) assert.equal(rollSlot(tiny, [], makeRng(i)), NOTHING);
+    pool(tiny); assert.equal(MISFITS.length, was + 1, "once");
+  }
+  // a place too low for most of what its department sells gets only what fits, turned if need be
+  const low: Slot = { ...prize, fit: [prize.fit[0], 0.9, prize.fit[2]] }; for (const k of pool(low).flat()) assert.ok(LOOT[k].size[1] <= 0.93 && facing(low, k) !== null);
+});
+test("(RB39 4.3) the real city: every open place has something that fits it, and whatever is rolled fits where it stands", { skip: MAP !== "city" }, () => {
+  const before = MISFITS.length; for (const s of openSlots()) assert.ok(pool(s).flat().length > 0, `${s.shop}/${s.dept} can hold nothing`);
+  assert.equal(MISFITS.length, before, MISFITS.slice(before).join("; "));
+  for (let seed = 1; seed <= 60; seed++) for (const [at, k] of fillAll(LOOT_SPAWNS, makeRng(seed * 4099))) { if (k === NOTHING) continue; const g = slotOf(at)!; assert.ok(facing(g, k) !== null, `${LOOT[k].id} in ${g.shop}/${g.dept}`); assert.equal(isBig(k), !!g.prize, `${LOOT[k].id}: big things on the floor, small ones on shelves`); }
+});
+test("(RB39 4.4) no fallback ever breaks a shop's cap: with the shop full, a place holds something it may, or nothing", { skip: MAP !== "city" }, () => {
+  let bare = 0, rolls = 0;
+  for (const s of openSlots()) { const p = pool(s), cap = capsFor(s.cls), top = [...p[3], ...p[4]]; if (!top.length) continue;
+    for (let i = 0; i < 40; i++) { const rnd = makeRng(i * 31 + 7), there: number[] = [];
+      // (a shop already at, or over, each cap; and what stood here last is the only ordinary thing this place has)
+      for (let n = 0; n < cap[3] + (i % 2); n++) there.push(p[3][0] ?? LOOT.findIndex((k) => k.rarity === 3)); for (let n = 0; n < cap[4]; n++) there.push(p[4][0] ?? LOOT.findIndex((k) => k.rarity === 4));
+      const last = [...p[0], ...p[1], ...p[2]].length === 1 ? [...p[0], ...p[1], ...p[2]][0] : -1, k = rollSlot(s, there, rnd, last); rolls++;
+      if (k === NOTHING) { bare++; continue; }
+      const r = LOOT[k].rarity, have = there.filter((x) => LOOT[x].rarity === r).length; assert.ok(have < cap[r], `${s.shop}/${s.dept}: ${LOOT[k].id} (rarity ${r}) with ${have} there and a cap of ${cap[r]}`); assert.ok(facing(s, k) !== null);
+    } }
+  assert.ok(rolls > 100);
+  // and a place that can ONLY hold premium things, in a full shop: bare (RB38.2 gave it "the cheapest thing it has": another epic)
+  const s0 = openSlots().find((s) => pool(s)[3].length)!, only: Slot = { ...s0 }, epics = pool(s0)[3], cap = capsFor(s0.cls);
+  if (Number.isFinite(cap[3])) { const tight = { ...only, dept: s0.dept }; const got = rollSlot(tight, Array(cap[3]).fill(epics[0]), makeRng(3)); assert.ok(got === NOTHING || LOOT[got].rarity !== 3, "never one more epic than the cap"); }
+  void bare;
+});
+test("(RB39 4.4) a deliberately bad configuration: a department of nothing but epics, in a shop at its epic cap, stands bare (RB38.2 handed it one more epic)", { skip: MAP !== "city" }, () => {
+  const s0 = openSlots().find((s) => s.prize && Number.isFinite(capsFor(s.cls)[3]) && capsFor(s.cls)[3] > 0)!, epics = LOOT.map((k, i) => ({ k, i })).filter((x) => x.k.rarity === 3 && isBig(x.i) && x.k.cash > 0).slice(0, 4);
+  assert.ok(epics.length >= 3); DEPTS[s0.shop]["__rb39_only_epics"] = epics.map((x) => x.k.id);
+  try {
+    const bad: Slot = { ...s0, dept: "__rb39_only_epics", fit: [9, 9, 9] }, cap = capsFor(s0.cls)[3]; assert.deepEqual(pool(bad).map((l) => l.length), [0, 0, 0, epics.length, 0]);
+    for (let i = 0; i < 100; i++) { assert.equal(rollSlot(bad, Array(cap).fill(epics[0].i), makeRng(i)), NOTHING, "the shop is full of epics: this place is empty today"); assert.equal(rollSlot(bad, Array(cap).fill(epics[0].i), makeRng(i), epics[1].i), NOTHING); }
+    // (under the cap it stocks one as usual; and with only one thing it could hold, the same thing again beats a bare floor)
+    assert.equal(LOOT[rollSlot(bad, [], makeRng(1))].rarity, 3);
+    DEPTS[s0.shop]["__rb39_one"] = [epics[0].k.id, epics[0].k.id, epics[0].k.id]; assert.equal(rollSlot({ ...bad, dept: "__rb39_one" }, [], makeRng(2), epics[0].i), epics[0].i);
+  } finally { delete DEPTS[s0.shop]["__rb39_only_epics"]; delete DEPTS[s0.shop]["__rb39_one"]; }
+});
+test("(RB39 4.4) in a match: the bare place stays bare in the morning, breaks nothing, and is filled the first morning the cap allows", { skip: MAP !== "city" }, () => {
+  const sim = new Sim(11), it = sim.items.find((i) => i.slot?.prize && Number.isFinite(capsFor(i.slot.cls)[3]) && capsFor(i.slot.cls)[3] > 0 && i.state === ItemState.World)!, shop = it.slot!.shop, cap = capsFor(it.slot!.cls)[3];
+  const epics = LOOT.map((k, i) => ({ k, i })).filter((x) => x.k.rarity === 3 && isBig(x.i) && x.k.cash > 0).slice(0, 4); DEPTS[shop]["__rb39_only_epics"] = epics.map((x) => x.k.id);
+  try {
+    const own = it.slot!; it.slot = { ...own, dept: "__rb39_only_epics", fit: [9, 9, 9] }; it.state = ItemState.Gone; it.sold = true;
+    const others = sim.items.filter((i) => i !== it && i.slot?.shop === shop && i.state === ItemState.World), was = others.map((o) => o.kind); others.slice(0, cap).forEach((o) => (o.kind = epics[0].i)); assert.ok(others.length >= cap);
+    const count = () => sim.items.filter((i) => i.slot?.shop === shop && i.state === ItemState.World && LOOT[i.kind].rarity === 3).length, before = count(); assert.ok(before >= cap);
+    sim.restockShops(); assert.equal(it.state, ItemState.Gone, "no room under the cap: it is not put out"); assert.ok(it.sold, "and it waits for the next morning");
+    assert.equal(count(), before, "not one epic more");
+    others.forEach((o, n) => (o.kind = was[n])); for (const o of others) if (LOOT[o.kind].rarity === 3) o.state = ItemState.Gone;
+    sim.restockShops(); assert.equal(it.state, ItemState.World, "the cap has room again: it is stocked"); assert.equal(LOOT[it.kind].rarity, 3); assert.ok(!it.sold);
+  } finally { delete DEPTS[shop]["__rb39_only_epics"]; }
+});
+// ---- RB39 (brief 13): a shop's class is written twice, in its plan (`tier`: how it looks, how its staff behave) and in the economy (`CLASS`: what it stocks). A shop left out of `CLASS` was quietly stocked as a low-end one.
+import { PLACED } from "../src/sim/scene.ts";
+test("(RB39) every shop with stock is registered in the economy, and its class there is its plan's tier: nobody gets the low table by being forgotten", { skip: MAP !== "city" }, () => {
+  const open = [...new Set(openSlots().map((s) => s.shop))]; assert.ok(open.length >= 10);
+  for (const id of open) { const plan = PLACED.find((p) => p.plan.id === id)?.plan; assert.ok(CLASS[id], `${id} has stock and no class in economy.ts CLASS`); if (plan) assert.equal(CLASS[id], plan.tier, `${id}: the plan says ${plan.tier}, the economy says ${CLASS[id]}`); }
 });

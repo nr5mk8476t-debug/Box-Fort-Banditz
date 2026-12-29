@@ -655,6 +655,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - A swing calls `bare(p)` when it STARTS (`Sim.swing`), not when it lands.
   - The lorry's pile (`DROP`) is what evens out the four forts: move it, then play about 100 matches. After any change to stock: `tools/rival-lab.ts`, `tools/ways-lab.ts` (13 ways).
 
+- **RB39 (stage A done, on `claude/rb39-open-for-business`, on top of RB38.2; NOT merged): OPEN FOR BUSINESS.** Read `docs/rebuild/RB39-open-for-business.md`; the brief is `RB39-brief.md`. Six new SMALL shops (two a class), the old six improved, districts, the economy. Stages B to G wait on Blake's answers (the doc's last section).
+  - Banking goes by the THING's place when it has one: `Sim.delivered(slot, x, z)` (a hauled thing, a trolley); pockets by where the bandit stands. `bank(p, only)` trusts `only`. Client: `haulHome`.
+  - `rollSlot` may answer `NOTHING` (-1): the place is bare till the next morning. `pool()` never lets in what doesn't fit; `MISFITS` lists places nothing fits (`tools/prizes.ts` fails on any).
+  - A shop you can stand UP in (`standsAt`) gets `upperWalls` by itself: its outer walls carried on, unseen, to the roof. Don't build an upstairs any other way. Loose big things slide off stairs (`STAIR` in `haul.ts`).
+  - After any upstairs change: `test/vertical.test.ts`. After any banking change: `test/deliver.test.ts`. `CLASS` (economy) must match each plan's `tier` (a test says so); one definition is stage B.
+  - The packed future city (`?future=1`) holds 15 big shops and 4 landmarks, NOT the six new small ones, and has 19,000 triangles to spare. Baselines: `docs/rebuild/perf/rb39/`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

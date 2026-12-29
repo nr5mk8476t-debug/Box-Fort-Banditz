@@ -7,7 +7,7 @@ import { icon, layIcons, matChip, MAT_LABEL, money, rarityIcon } from "./icons.j
 import { lootPic } from "../render/portraits.js";
 import { LOOT, MATERIALS, CARRY } from "../sim/loot.js";
 import { RARITY } from "../sim/rarity.js";
-import { WEALTH } from "../sim/wealth.js";
+import { WEALTH, shownPrice } from "../sim/wealth.js";
 import { PUNCH } from "../sim/tune.js";
 import { GEAR, TRICKS } from "../sim/gear.js";
 import type { Goal } from "./guide.js";
@@ -144,7 +144,7 @@ export function carryWords(kind: number): { icon: string; words: string } {
 /** THE CARD for the thing you're looking at. `act`: what the key does (already drawn). `need`: materials it gives that your next fort wants. `more`: they've been looking a while: say the rest. */
 export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false, /** (RB37) it is night loot already; or it would be, taken now */ night: "" | "is" | "now" = ""): string {
   const k = LOOT[kind], r = RARITY[k.rarity], c = carryWords(kind), wants = Object.keys(need);
-  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(k.cash * (night ? NIGHT.pays : 1))}</b>${night ? moon() : ""}</div></div>`
+  return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(shownPrice(kind, night))}</b>${night ? moon() : ""}</div></div>`
     + `<div class="lc-row">${MATERIALS.filter((m) => k.salvage[m]).map((m) => matChip(m, "×" + k.salvage[m], need[m] ? "want" : "")).join("")}</div>`
     + (tracked && wants.length ? `<div class="lc-row lc-need">${icon("star")}NEEDED FOR YOUR FORT</div>` : "")
     + (night && more ? `<div class="lc-row lc-night">${icon("moon")}${night === "is" ? "Night loot" : "Night shift"}: ${money(k.cash)} + ${money(k.cash * (NIGHT.pays - 1))} night bonus</div>` : "")

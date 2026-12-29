@@ -17,6 +17,8 @@ export const HAUL = {
   /** and if you are this far above or below it */ height: 2.3,
   /** how soon it changes its mind about which side of you to be (s) */ settle: 0.35,
 };
+/** (RB39) a big loose thing standing across a drop of more than `tilt` slides downhill at `slide` m/s until all of it is on one level */
+export const STAIR = { tilt: 0.2, slide: 1.7 };
 /** these have wheels of their own: quicker than dragging, slower to turn, and they rumble */
 const WHEELED = new Set(["cement_mixer", "copper_barrow", "air_compressor", "pressure_washer", "tool_chest", "cable_drum", "flight_case", "fur_rail", "popcorn_cart", "the_commuter", "the_third_wheel", "mid_life_crisis", "the_executive_chair", "generator"]);
 export const onWheels = (kind: number): boolean => WHEELED.has(LOOT[kind]?.id);
@@ -68,6 +70,14 @@ function under(near: readonly Box[], x: number, z: number, yaw: number, hw: numb
   for (let i = middle ? 4 : 0; i < 5; i++) { const a = i === 4 ? 0 : (i & 1 ? 0.85 : -0.85) * hw, b = i === 4 ? 0 : (i & 2 ? 0.85 : -0.85) * hd, px = x + a * c + b * s, pz = z - a * s + b * c;
     for (const o of near) { const t = o.y + o.h / 2; if (t > g && t <= top && (o.poly ? footSd(o, px, pz).d < 0.02 : Math.abs(px - o.x) < o.w / 2 && Math.abs(pz - o.z) < o.d / 2)) g = t; } }
   return g;
+}
+/** (RB39) Is it standing ACROSS a drop (half on one stair and half on the next, say)? Which way is down (OUT), and by how much the floor under its corners differs. Flat ground, or all of it on one step: 0. */
+function slope(near: readonly Box[], x: number, z: number, yaw: number, hw: number, hd: number, top: number): number {
+  const s = Math.sin(yaw), c = Math.cos(yaw); let lo = Infinity, hi = -Infinity, gx = 0, gz = 0;
+  for (let i = 0; i < 4; i++) { const a = (i & 1 ? 0.85 : -0.85) * hw, b = (i & 2 ? 0.85 : -0.85) * hd, ox = a * c + b * s, oz = -a * s + b * c, px = x + ox, pz = z + oz; let g = 0;
+    for (const o of near) { const t = o.y + o.h / 2; if (t > g && t <= top && (o.poly ? footSd(o, px, pz).d < 0.02 : Math.abs(px - o.x) < o.w / 2 && Math.abs(pz - o.z) < o.d / 2)) g = t; }
+    if (g < lo) lo = g; if (g > hi) hi = g; gx += g * ox; gz += g * oz; }
+  const l = Math.hypot(gx, gz); if (l < 1e-6) return 0; OUT.x = -gx / l; OUT.z = -gz / l; return hi - lo;
 }
 /** you've just taken hold of it, where it stands */
 export function haulFrom(it: { x: number; y: number; z: number; yaw: number }, m: { x: number; z: number }): Haul { return { x: it.x, y: it.y, z: it.z, yaw: it.yaw, side: 0, want: 0, wait: 0, strain: 0, free: null, px: m.x, pz: m.z }; }
@@ -137,7 +147,16 @@ export function stepBig(arena: ArenaLayout, kind: number, b: { x: number; y: num
   b.vy -= 24 * dt; const l = stops(near, b.y, S[1], null, []), inside = hits(l, b.x, b.z, b.rot, hw, hd), n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vz) * dt / 0.08));
   if (!inside) for (let i = 0; i < n; i++) { const x = b.x + b.vx * dt / n, z = b.z + b.vz * dt / n; if (!hits(l, x, b.z, b.rot, hw, hd)) b.x = x; else { res.impact = Math.max(res.impact, Math.abs(b.vx)); b.vx = 0; } if (!hits(l, b.x, z, b.rot, hw, hd)) b.z = z; else { res.impact = Math.max(res.impact, Math.abs(b.vz)); b.vz = 0; } } else b.vx = b.vz = 0;
   b.y += b.vy * dt; const fast = Math.hypot(b.vx, b.vz), g = under(near, b.x, b.z, b.rot, hw, hd, was + (b.vy < -1 ? 0.05 : HAUL.step), b.vy < -1);
-  if (b.y <= g) { if (b.vy < 0) res.impact = Math.max(res.impact, -b.vy); b.y = g; b.vy = b.vy < -4 ? -b.vy * 0.15 : 0; const f = Math.max(0, 1 - 3.2 * dt); b.vx *= f; b.vz *= f; if (b.vy === 0 && fast < 0.3) { b.vx = b.vz = b.spin = 0; b.resting = true; } }
+  if (b.y <= g) { if (b.vy < 0) res.impact = Math.max(res.impact, -b.vy); b.y = g; b.vy = b.vy < -4 ? -b.vy * 0.15 : 0; const f = Math.max(0, 1 - 3.2 * dt); b.vx *= f; b.vz *= f;
+    // (RB39, the review: "objects becoming lodged beneath stairs". Let go of on a staircase, a wide thing came to rest across three steps, part of it IN the ones above, and stayed there. Nothing rests across a
+    //  drop now: it bumps on down, a step at a time, to the first place the whole of it stands level. It may leave whatever it has ended up in, never go into anything new.)
+    const tilt = b.vy === 0 ? slope(near, b.x, b.z, b.rot, hw, hd, b.y + 0.05) : 0;
+    if (tilt > STAIR.tilt) { const dx = OUT.x, dz = OUT.z, nx = b.x + dx * STAIR.slide * dt, nz = b.z + dz * STAIR.slide * dt, into = l.filter((o) => inInto(o, b.x, b.z, b.rot, hw, hd) <= 0.004);
+      // (straight downhill if it can; else along whichever wall is in the way)
+      for (const [mx, mz] of [[nx, nz], [nx, b.z], [b.x, nz]]) if ((mx !== b.x || mz !== b.z) && Math.hypot(mx - b.x, mz - b.z) > STAIR.slide * dt * 0.3 && !hits(into, mx, mz, b.rot, hw, hd)) { b.vx = (mx - b.x) / dt; b.vz = (mz - b.z) / dt; b.x = mx; b.z = mz; b.resting = false; return res; } }
+    if (b.vy === 0 && fast < 0.3) { b.vx = b.vz = b.spin = 0; b.resting = true;
+      // (RB39) and where it has come down a hand's breadth inside something (it fell off the open side of a staircase, against the steps): eased out the short way, if that way is clear
+      const at = stops(near, b.y, S[1], null, []); for (let i = 0; i < 4; i++) { let deep = 0.004, ox = 0, oz = 0; for (const o of at) { const d = inInto(o, b.x, b.z, b.rot, hw, hd); if (d > deep) { deep = d; ox = OUT.x; oz = OUT.z; } } if ((!ox && !oz) || deep > 0.35) break; b.x += ox * (deep + 0.002); b.z += oz * (deep + 0.002); } } }
   const lim = arena.halfSize + 2; if (!Number.isFinite(b.x + b.y + b.z) || b.y < -5 || Math.abs(b.x) > lim || Math.abs(b.z) > lim) res.outOfBounds = true;
   return res;
 }

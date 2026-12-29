@@ -87,7 +87,7 @@ import { securityHtml, daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/c
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
 import { FINDS, GAGS as SURPRISES, findFace } from "./sim/finds.js"; import { RARITY } from "./sim/rarity.js";
-import { goodsFrom, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
+import { goodsFrom, nightTag, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { Show, shot, sweepFor, type Sweep } from "./ui/show.js";
@@ -625,7 +625,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number; /** (RB39) WHICH thing: its night price is its own */ item: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
@@ -658,7 +658,7 @@ function target(): Target {
   // (RB22.4, Blake: "prioritise the item the player is deliberately aiming at... avoid accidentally taking an adjacent
   //  item... prevent picking up items through shelving or walls") Of the things in reach and in sight, the one your
   //  crosshair is ON wins; with nothing under it, the nearest thing in front of you. `bd` is a score: lower is better.
-  let best = 0, bk = 0, bd = Infinity, full = -1, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
+  let best = 0, bk = 0, bd = Infinity, full = -1, fullId = 0, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
   const cap = pocketsWith(inv.gear);
   const can = (kind: number): boolean => {
     const pocket = autoPocket(kind);
@@ -678,7 +678,7 @@ function target(): Target {
     const fits = can(it.kind);
     if (d >= (fits ? bd : nd)) continue;
     if (sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
-    if (fits) { bd = d; best = it.id; bk = it.kind; } else { nd = d; full = it.kind; }
+    if (fits) { bd = d; best = it.id; bk = it.kind; } else { nd = d; full = it.kind; fullId = it.id; }
   }
   // (RB22.4b, the review: with full pockets "the game silently picks up the wrong item") If the thing your crosshair is
   // ON is one you can't carry, you're told so about THAT thing and nothing else is taken, however close the thing
@@ -715,7 +715,7 @@ function target(): Target {
   // (RB38) something to search, in reach of a fist (nothing in your hands: with something in them, a click throws it)
   if (!inv.held && !inv.push && YARD.finds) { let n = -1, bd = PUNCH.reach + 0.25; for (let i = 0; i < YARD.finds.length; i++) { const f = YARD.finds[i]; if (Math.abs(f.x - s.me.x) > 3 || Math.abs(f.z - s.me.z) > 3) continue; const [x, z] = findFace(f, s.me.x, s.me.z), d = Math.hypot(x - s.me.x, z - s.me.z), a = Math.atan2(x - s.me.x, z - s.me.z) - s.me.yaw; if (d < bd && Math.cos(a) > 0.5) { bd = d; n = i; } }
     if (n >= 0) return { k: "find", n, empty: s.finds[n] }; }
-  if (full >= 0) return { k: "full", kind: full };
+  if (full >= 0) return { k: "full", kind: full, item: fullId };
   return inv.held > 0 ? { k: "home" } : null;
 }
 /** is there room in this trolley for a thing of this kind (the host decides; this is for the prompt) */
@@ -855,6 +855,8 @@ const flying: { x: number; y: number; z: number; yaw: number; roll?: number }[] 
 const shelves: { key: string; lay: ReturnType<typeof stashLayout> }[] = [];
 let cratesUp = false;
 /** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
+/** (RB39) the thing you are hauling has a place of its own: is ITS middle inside your fence? null: you aren't hauling anything (the host's rule is `Sim.delivered`) */
+function haulHome(s: ClientSession): boolean | null { const f = YARD.forts[s.slot], id = s.inv.held; if (!f || !id || !hauled(s.itemKind(id)) || MAP !== "city" || !CLOCK.rounds) return null; const it = s.items.find((i) => i.id === id); return it ? inPlot(f, it.x, it.z) : null; }
 function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
 let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0, squareLv = 1;
 /** (RB30) WORDS ON THE SCREEN, with a sense of priority: at most three; bad news (red) stays longest and is never pushed off by good; the same thing twice is said once; a long line keeps its first sentence. */
@@ -1271,7 +1273,7 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   if (RAID.pennyShuts && MAP === "city" && tod.phase === "day" && CLOCK.day > 40 && tod.left <= 20 && tod.left > 0 && dusk !== tod.day && !s.over) { dusk = tod.day; if (left > 0) { sfx.shopBell(); toast(cousin(s) ? "Penny is closing soon. Her cousin at your fort stays open." : "Penny is closing soon. Sell now, or guard it tonight.", "#ffcf3a", "sell"); newsroom?.report({ tower: true, when: "day", head: "PENNY IS CLOSING SOON", sub: "Last chance to sell before nightfall", says: "She says it's not personal. It's her knees.", icon: "clock" }, 2, clockNow() / 1000); } }
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. What you're still carrying at the bell is lost.`, "#ff5a3c"); } }
   // the banking bar
-  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && atHome(s) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
+  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && (atHome(s) || haulHome(s) === true) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
   // (RB32) lifting something off a rival's shelf: the same bar, the other way round
   const lift = s.inv.lift;
   const beat=deadlineBeat(left);
@@ -1334,7 +1336,7 @@ let goal: Goal | null = null, goalAt: { x: number; z: number; icon: string } | n
 /** (RB37) what the loot on you, or on what you push, would sell for: night loot at double */
 const onMe = (s: ClientSession): number => stashValue(s.items.filter((i) => (i.owner === s.slot && (i.state === ItemState.Held || i.state === ItemState.Pocket)) || (s.inv.push > 0 && s.trolleys.get(s.inv.push)?.load.includes(i.id))));
 /** (RB37) would this thing sell for double: it was taken at night; or nobody has touched it and it's night now */
-const nightly = (id: number): "" | "is" | "now" => { const s = session!, it = s.items.find((i) => i.id === id); return !it ? "" : it.night ? "is" : !it.taken && !it.flat && LOOT[it.kind].cash > 0 && CLOCK.rounds > 0 && timeOfDay(s.latest?.tick ?? 0).phase === "night" ? "now" : ""; };
+const nightly = (id: number): "" | "is" | "now" => { const s = session!, it = s.items.find((i) => i.id === id); return nightTag(it, CLOCK.rounds > 0 && timeOfDay(s.latest?.tick ?? 0).phase === "night"); };
 const carriedKinds = (s: ClientSession): number[] => { const l = [...s.inv.pockets]; if (s.inv.held) { const k = s.itemKind(s.inv.held); if (k) l.push(k); } if (s.inv.push) for (const id of s.trolleys.get(s.inv.push)?.load ?? []) { const k = s.itemKind(id); if (k) l.push(k); } return l.filter((k) => LOOT[k].shop !== "dirty_tricks"); };
 const capOf = pocketsWith;
 /** (RB33) PENNY has gone home till the bell (her cousin at a level 6 fort hasn't) */
@@ -1494,13 +1496,13 @@ function hud(now: number) {
       : t.what==="sling" ? (s!.inv.owned & SLING ? "YOU HAVE A PADDED SLING" : key("E","Sew padded sling") + `<small>${s!.inv.mats.fabric}/${COST} fabric · Steve scraps soft things for it</small>`)
       : t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");
-    else if (t?.k === "bank") prompt = CLOCK.rounds ? "" : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
+    else if (t?.k === "bank") prompt = CLOCK.rounds ? (haulHome(s!) === false ? "Pull it right in: it banks once it is inside your fence" : "") : key("E", "BANK what you're carrying"); // (in a match it banks itself: the bar says so)
     else if (t?.k === "sell" && pennyOut() && !cousin(s!)) prompt = "PENNY'S GONE HOME" + `<small>${icon("moon")} back in the morning</small>`;
     else if (t?.k === "sell") prompt = SQUARE ? key("E", "SELL TO PENNY") + `<small>${icon("sell")} ${s!.inv.bank.length ? `${money(stashValue(s!.inv.bank))} in your stash` : "your stash is empty"}</small>` : key("E","Choose items to sell");
     else if (t?.k === "scrap") prompt = key("E", "SCRAP WITH STEVE") + `<small>${icon("scrap")} ${t.n ? "turns loot into materials" : "your stash is empty"}</small>` + (slingAt() < 0 || s!.inv.push ? "" : s!.inv.owned & SLING ? "" : "<br>" + key("R", "CRAFT A PADDED SLING") + `<small>${s!.inv.mats.fabric}/${COST} fabric &middot; heavy loot tires you less</small>`);
     else if (t?.k === "shop" && SQUARE && t.at !== "tricks") prompt = t.at === "build" ? key("E", "BUILD WITH DAVE") + `<small>${icon("build")} ${(s!.forts[s!.slot] ?? 1) >= FORT_MAX ? "nothing grander to build" : `next: ${FORT_NAMES[(s!.forts[s!.slot] ?? 1) + 1]}`}</small>` : key("E", "GEAR FROM BARRY") + `<small>${icon("backpack")} bags, boots and a trolley</small>`;
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what SHIFTY PETE has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
-    else if (t?.k === "full") prompt = lootCard(t.kind, autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`));
+    else if (t?.k === "full") prompt = lootCard(t.kind, autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`), t.item);
     else if (t?.k === "home") prompt = "";
     { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
       if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }

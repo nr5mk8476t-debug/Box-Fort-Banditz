@@ -315,7 +315,23 @@ export function perimeter(p: ShopPlan): Fixture[] {
   return out;
 }
 /** Every solid piece of a shop in plan coordinates: the outer walls (cut for the doors) and the fixtures. */
-export function solids(p: ShopPlan): Fixture[] { return [...perimeter(p), ...p.fixtures]; }
+export function solids(p: ShopPlan): Fixture[] { return [...perimeter(p), ...upperWalls(p), ...p.fixtures]; }
+/** how high up a bandit can stand in this shop: the top of its stairs, a mezzanine's slab, an upper floor (0: it is all on the ground) */
+export function standsAt(p: ShopPlan): number {
+  let top = p.upper?.y ?? 0;
+  for (const f of p.fixtures) { const y = f.y ?? 0; if (f.kind === "step" || (f.kind === "wall" && y > 1 && f.h < 0.5 && f.w > 1 && f.d > 1)) top = Math.max(top, y + f.h); }
+  return top;
+}
+/** (RB39) THE WALLS ABOVE THE WALLS. A shop's outer walls are solid to 3.2 m, which was all anybody on the ground could reach. The music shop's mezzanine is at 3.36: from it (and from the top four stairs) a bandit jumped
+ *  straight out over the side and back walls and landed in the street, or in the building behind, and a hauled piano could be walked out along the top of the wall. Any shop you can stand UP in has its outer walls
+ *  carried on, unseen, to its roof: over the doors as well. */
+export function upperWalls(p: ShopPlan): Fixture[] {
+  const top = standsAt(p); if (top < 1.2) return [];
+  const h = Math.max(p.shed ?? 0, top + 3.2) - WALL_H, up = (u: number, v: number, w: number, d: number): Fixture => ({ kind: "wall", u, v, w, d, h, y: WALL_H, unseen: true });
+  const out = perimeter(p).filter((f) => f.kind === "wall" && !(f.y ?? 0) && f.h >= WALL_H).map((f) => up(f.u, f.v, f.w, f.d));
+  for (const d of p.doors) out.push(d.side === "front" ? up(d.at - d.w / 2, -WALL_T, d.w, WALL_T) : d.side === "back" ? up(d.at - d.w / 2, p.D, d.w, WALL_T) : d.side === "left" ? up(-WALL_T, d.at - d.w / 2, WALL_T, d.w) : up(p.W, d.at - d.w / 2, WALL_T, d.w));
+  return out;
+}
 
 /** The middle of a doorway, and a point one step outside it (plan coordinates). */
 export function doorPoints(p: ShopPlan, d: Door): { inside: [number, number]; outside: [number, number] } {
