@@ -20,7 +20,7 @@ export const HAUL = {
 /** (RB39) a big loose thing standing across a drop of more than `tilt` slides downhill at `slide` m/s until all of it is on one level */
 export const STAIR = { tilt: 0.2, slide: 1.7 };
 /** these have wheels of their own: quicker than dragging, slower to turn, and they rumble */
-const WHEELED = new Set(["cement_mixer", "copper_barrow", "air_compressor", "pressure_washer", "tool_chest", "cable_drum", "flight_case", "fur_rail", "popcorn_cart", "the_commuter", "the_third_wheel", "mid_life_crisis", "the_executive_chair", "generator", "camera_trunk", "film_processor"]);
+const WHEELED = new Set(["cement_mixer", "copper_barrow", "air_compressor", "pressure_washer", "tool_chest", "cable_drum", "flight_case", "fur_rail", "popcorn_cart", "the_commuter", "the_third_wheel", "mid_life_crisis", "the_executive_chair", "generator", "camera_trunk", "film_processor", /* (RB39.2: a posh shop wheels things about) */ "clock_safe", "watch_cabinet", "dough_mixer", "pastry_case", "choc_fountain"]);
 export const onWheels = (kind: number): boolean => WHEELED.has(LOOT[kind]?.id);
 export const hauled = (kind: number): boolean => LOOT[kind]?.carry === "drag";
 /** where it is, which way it faces, and what the rule remembers from one step to the next */

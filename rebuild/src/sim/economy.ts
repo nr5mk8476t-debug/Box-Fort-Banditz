@@ -14,8 +14,9 @@ export const WORTH: [number, number][] = [[4, 14], [16, 36], [180, 300], [360, 5
 /** (RB38.2, Blake: "I envision filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot.") Two kinds of place, and nothing crosses over:
  *   a SHELF holds something for a pocket: common or uncommon, a few dollars and a bit of scrap;
  *   a PRIZE place, on the floor, holds something you drag or wheel home: rare, epic, or (hardly ever) legendary. That is what the trip was for.
+ *  (RB39.2: at the posh end a prize is as likely epic as rare. Its two shops are 128 m from anybody and being seen with the prize is two stars; at two rares to one epic, an armchair from round the corner paid better by the minute)
  *  The chance (%) of common and uncommon on a shelf, and of rare and epic in a prize place, by the class of shop. Legendary is by the SHOP, not the class: LEGENDS */
-export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 80, 20, 0], high: [35, 65, 65, 35, 0] };
+export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 80, 20, 0], high: [35, 65, 50, 50, 0] };
 /** ... and the most epics and legendaries a whole shop can hold at once, however the dice fall; and the share of its prize places with nothing in them this match (a small shop's own rule is SMALL_BARE) */
 export const CAPS: Record<ShopClass, { epic: number }> = { low: { epic: 1 }, mid: { epic: 2 }, high: { epic: 4 } };
 export const BARE = 0.2;
@@ -347,10 +348,10 @@ const GOODS: Record<string, Record<string, string>> = {
       travel_clock|TRAVEL CLOCK (LOST)|p|u|32|m2 e1|.14 .16 .08
       cuckoo|THE CUCKOO (NO CLOCK)|p|u|30|w2 m1|.16 .16 .22
       fob_watch|FOB WATCH (STOPPED CARING)|p|u|36|m2 l1|.12 .04 .16`,
-    prize: `posh_clock|GRANDFATHER CLOCK (ON TIME)|d|r|290|w8 m3 l1|.56 2.05 .42
-      clock_safe|CLOCKMAKER'S SAFE|d|r|275|m12|.7 1 .64
-      watch_cabinet|CABINET OF WATCHES|d|e|490|w4 m4 l4|.84 1.5 .56
-      star_clock|THE CLOCK THAT KNOWS THE STARS|d|e|540|m9 l5|.92 1.72 .62
+    prize: `posh_clock|GRANDFATHER CLOCK (ON TIME)|d|r|300|w8 m3 l1|.56 2.05 .42
+      clock_safe|CLOCKMAKER'S SAFE|d|r|295|m12|.7 1 .64
+      watch_cabinet|CABINET OF WATCHES|d|e|530|w4 m4 l4|.84 1.5 .56
+      star_clock|THE CLOCK THAT KNOWS THE STARS|d|e|560|m9 l5|.92 1.72 .62
       golden_clock|THE GOLDEN GRANDFATHER|d|l|1000|m6 l9|.72 2.08 .54`,
   },
   crust: {
@@ -364,10 +365,10 @@ const GOODS: Record<string, Record<string, string>> = {
       icing_gun|ICING GUN (LOADED)|p|u|20|m2 r1|.09 .1 .3
       cake_forks|SILVER-ISH FORKS|p|u|25|m3|.18 .05 .22
       copper_pan|COPPER PAN|p|u|27|m4|.24 .12 .42`,
-    prize: `dough_mixer|DOUGH MIXER (HUNGRY)|d|r|270|m10 e2|.7 1.36 .86
-      pastry_case|PASTRY CABINET|d|r|285|m5 w4 l1|1 1.42 .6
-      choc_fountain|CHOCOLATE FOUNTAIN|d|e|480|m7 e3 l2|.84 1.72 .84
-      croquembouche|TOWER OF PROFITEROLES|d|e|430|w3 l6|.8 1.66 .8
+    prize: `dough_mixer|DOUGH MIXER (HUNGRY)|d|r|290|m10 e2|.7 1.36 .86
+      pastry_case|PASTRY CABINET|d|r|300|m5 w4 l1|1 1.42 .6
+      choc_fountain|CHOCOLATE FOUNTAIN|d|e|550|m7 e3 l2|.84 1.72 .84
+      croquembouche|TOWER OF PROFITEROLES|d|e|540|w3 l6|.8 1.66 .8
       wedding_cake|THE WEDDING CAKE (FIVE TIERS)|d|l|1000|f5 l10|.96 1.9 .96`,
   },
   finds: {
