@@ -27,7 +27,7 @@ test("somebody works upstairs in each of the two, on the floor itself, and stays
 });
 test("pinching something up there in front of them is seen: in the posh shop a telephone call for a small thing (one star) and the alarm for the good one (two); in the other, the bell", { skip }, () => {
   { const t = set("tock", 3.8, 7.6, U), got = pinch(t, "tock"); assert.equal(got.length, 1); assert.equal(got[0].how, "call"); assert.equal(t.p.heat, 1);
-    const big = set("tock", 3.8, 7.6, U), it = big.sim.items.find((i) => i.slot?.shop === "tock" && i.slot.prize)!; it.state = ItemState.Held; it.owner = 0; big.p.held = it.id; big.sim.staff.took(big.sim as never, 0, it.id); const how = big.sim.drainEvents().filter((e) => e.t === "spotted") as unknown as { how: string }[]; assert.equal(how[0]?.how, "alarm"); assert.equal(big.p.heat, 2); }
+    const big = set("tock", 3.8, 7.6, U), it = big.sim.items.find((i) => i.slot?.shop === "tock" && i.slot.prize)!; it.state = ItemState.Held; it.owner = 0; big.p.held = it.id; big.sim.staff.took(big.sim as never, 0, it.id); const how = big.sim.drainEvents().filter((e) => e.t === "spotted") as unknown as { how: string }[]; assert.equal(how[0]?.how, "alarm"); assert.equal(starsOf(big.p.heat), 2); }
   { const t = set("flash", 3.2, 7.4, U), got = pinch(t, "flash"); assert.equal(got.length, 1); assert.equal(got[0].how, "bell"); assert.equal(t.p.heat, 0, "a bell is no star"); }
 });
 test("no floor is seen through: with whoever works up there on the floor (theirs), the ones downstairs know nothing; nor does the one upstairs see a hand in the till under them", { skip }, () => {

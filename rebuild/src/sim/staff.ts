@@ -15,7 +15,7 @@ import { LOOT } from "./loot.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, holdSpots, UPPER, type PlacedShop } from "./shops.js";
 import { gridOf, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
-import { STAFF } from "./tune.js";
+import { COPS, STAFF } from "./tune.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
 export const StaffMode = { Post: 0, Chase: 1, Back: 2, Down: 3, /** (RB22.5) under the counter */ Duck: 4 } as const;
@@ -45,7 +45,7 @@ export interface StaffState {
 export interface StaffHost {
   tick: number;
   players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; move: { x: number; y: number; z: number; knockT: number } }>;
-  item(id: number): { id: number; kind: number; homeX: number; homeZ: number } | undefined;
+  item(id: number): { id: number; serial: number; kind: number; homeX: number; homeZ: number } | undefined;
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
   nab(slot: number): void;
@@ -72,8 +72,10 @@ interface Room { s: PlacedShop; grid: Grid | null; x0: number; x1: number; z0: n
 export class Staff {
   readonly list: StaffState[] = [];
   private rooms: Room[];
-  /** per shop, per player: the tick until which a fresh alarm isn't raised again */
-  private quiet: number[][];
+  /** per shop, per player: the tick until which nothing more is said about them (`quiet`), and how serious what was last said was (`loud`: 1 something small, 2 a posh small shop's prize). Only something WORSE is worth interrupting for (RB39.2) */
+  private quiet: number[][]; private loud: number[][];
+  /** (RB39.2) which stolen things each bandit has already been reported for. One theft is one offence: being looked at with it for a minute isn't ten. Wiped once they aren't wanted any more */
+  private booked: Set<number>[] = [new Set(), new Set(), new Set(), new Set()];
   private itemShop = new Map<number, number>();
 
   constructor(placed: PlacedShop[] = PLACED, posts = KEEPERS) {
@@ -81,7 +83,7 @@ export class Staff {
       const [ax, az] = toWorld(s, 0, 0), [bx, bz] = toWorld(s, s.plan.W, s.plan.D);
       return { s, grid: null, x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz), foot: holdSpots(s)?.[0] ?? null };
     });
-    this.quiet = placed.map(() => [0, 0, 0, 0]);
+    this.quiet = placed.map(() => [0, 0, 0, 0]); this.loud = placed.map(() => [0, 0, 0, 0]);
     // (RB22.7) every shop's floor grid is made NOW, as the match is made, not in the middle of the first chase there
     // (RIVET's took 12.6 ms: most of a frame). It is kept by plan, so later matches don't make it again.
     for (const r of this.rooms) r.grid = gridOf(r.s.plan);
@@ -134,35 +136,44 @@ export class Staff {
     if (shop < 0 || !p) return;
     // (only a thing still in its own shop: picking your dropped loot up in the street is nobody's business)
     if (this.shopAt(p.move.x, p.move.z, 0.5) !== shop) return;
-    this.witness(h, p.slot, shop);
+    this.witness(h, p.slot, shop, itemId);
   }
-  /** If any of the shop's staff can see this player right now, they react. */
-  private witness(h: StaffHost, slot: number, shop: number) {
-    const p = h.players.get(slot)!;
-    if (h.tick < this.quiet[shop][slot]) return;
+  /** (RB39.2) heat for this theft, unless it has been booked already. A prize out of a posh small shop is never less than two stars */
+  private book(h: StaffHost, p: { slot: number; heat: number; invRev: number }, itemId: number, heat: number, least = 0): boolean {
+    const mine = this.booked[p.slot], key = h.item(itemId)?.serial ?? itemId; if (p.heat <= 0) mine.clear(); if (mine.has(key)) return false; mine.add(key);
+    p.heat = Math.min(STAFF.heatMax, Math.max(least, p.heat + heat)); p.invRev++; return true;
+  }
+  /** If any of the shop's staff can see this player with this thing right now, they react. */
+  private witness(h: StaffHost, slot: number, shop: number, itemId: number) {
+    const p = h.players.get(slot)!, thing = h.item(itemId), plan = this.rooms[shop].s.plan;
+    // (RB39) in a posh SMALL shop the alarm is for the good thing. Somebody seen pocketing a watch strap gets a telephone call: one star, as in any smart shop. (RB39.2: it goes by the thing just TAKEN, not by whatever else is in their hands)
+    const posh = plan.tier === "high" && !!plan.nook, prize = posh && !!thing && LOOT[thing.kind].carry === "drag", cls = posh && !prize ? "mid" : plan.tier, size = prize ? 2 : 1;
+    const again = p.heat > 0 && this.booked[slot].has(thing?.serial ?? itemId);
+    if (h.tick < this.quiet[shop][slot] && size <= this.loud[shop][slot] && !(again && plan.nook)) return;
     const crew = this.list.filter((st) => st.shop === shop && st.mode !== StaffMode.Down && st.mode !== StaffMode.Duck && st.role !== "cashier");
     const far = h.dark?.[shop] ? DARK.sight : 1; // (and with the lights off they see less far)
     const seen = crew.filter((st) => this.theirs(st, p.move.x, p.move.z) && this.canSee(h, st, p.move, far));
     const mind = this.rooms[shop].s.plan.minds, till = mind ? crew.find((st) => st.role === "keeper") ?? seen.find((st) => st.role === "aloft") : undefined;
     if (mind === "camera" && till && !h.dark?.[shop] && !seen.length && p.move.y <= UPPER) seen.push(till); // (the camera never blinks. Whoever is on the till has to be on their feet to do anything about it)
     if (!seen.length) return;
-    this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60);
-    const plan = this.rooms[shop].s.plan;
-    // (RB39) in a posh SMALL shop the alarm is for the good thing. Somebody seen pocketing a watch strap gets a telephone call: one star, as in any smart shop. (At two stars for eight dollars, nobody would ever get as far as the prize)
-    const inHand = p.held ? h.item(p.held) : undefined, cls = plan.tier === "high" && plan.nook && !(inHand && LOOT[inHand.kind].carry === "drag") ? "mid" : plan.tier;
+    // (already reported for this very thing: nothing more to tell anybody. But a small shop's guard comes straight after them again: he has called it in once)
+    if (again && plan.nook && !mind) { const g = crew.find((st) => st.guard); if (g && g.mode !== StaffMode.Chase) { this.chase(h, g, slot); g.t = STAFF.radio; } return; }
+    this.quiet[shop][slot] = h.tick + Math.round(STAFF.calm * 60); this.loud[shop][slot] = size;
     if (mind && till) {
       till.yaw = Math.atan2(p.move.x - till.x, p.move.z - till.z); till.moved = h.tick;
-      if (mind === "camera") { p.heat = Math.min(STAFF.heatMax, p.heat + STAFF.heatCall); p.invRev++; } else h.bell?.(till.x, till.z);
+      if (mind === "camera") { if (!this.book(h, p, itemId, STAFF.heatCall)) return; } else h.bell?.(till.x, till.z);
       h.emit({ t: "spotted", staff: till.id, p: slot, how: mind === "camera" ? "call" : "bell", shop: plan.id }); this.trouble(h, shop, slot, p.move.x, p.move.z, null); return;
     }
     // who goes after them: the guard if there is one, else (a low shop) the keeper
     const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" || plan.id==="bearly" ? seen.find((st) => !st.guard && st.role !== "manager" && st.role !== "aloft") : undefined)
       ?? (plan.handChases ? crew.find((st) => st.yard) : undefined); // (the mechanic: the police are called AND he comes after you)
-    if (cls !== "low") { p.heat = Math.min(STAFF.heatMax, p.heat + (cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)); p.invRev++; }
-    if (chaser && chaser.mode !== StaffMode.Chase) { chaser.mode = StaffMode.Chase; chaser.target = slot; chaser.t = 0; chaser.repath = 0; chaser.route = []; chaser.moved = h.tick; }
+    const told = cls === "low" || this.book(h, p, itemId, cls === "high" ? STAFF.heatAlarm : STAFF.heatCall, prize ? COPS.stars[1] : 0);
+    if (chaser && chaser.mode !== StaffMode.Chase) this.chase(h, chaser, slot);
+    if (!told) return; // (the big shops: their guard is after them again, and that's all)
     h.emit({ t: "spotted", staff: (chaser ?? seen[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });
     this.trouble(h, shop, slot, p.move.x, p.move.z, null);
   }
+  private chase(h: StaffHost, st: StaffState, slot: number) { st.mode = StaffMode.Chase; st.target = slot; st.t = 0; st.repath = 0; st.route = []; st.moved = h.tick; }
   /** (RB22.5) Trouble in the shop (a theft that was seen, or somebody hit): the cashier gets under the counter, and a
    *  manager who can SEE the one who did it comes after them with his handsaw (Blake: "If the manager sees you, he will
    *  chase you with a handsaw"). Returns whether any of the staff saw who did it (`not`: the one it happened to). */
@@ -247,7 +258,7 @@ export class Staff {
         if ((h.tick + st.id * 3) % STAFF.lookEvery) continue;
         for (const p of h.players.values()) {
           if (!p.connected || p.move.knockT > 0 || this.shopAt(p.move.x, p.move.z, 0.3) !== st.shop) continue;
-          if (this.carrying(h, p, st.shop, false)) this.witness(h, p.slot, st.shop);
+          if (this.carrying(h, p, st.shop, false)) this.witness(h, p.slot, st.shop, p.held);
           if (p.heat > 0 && p.move.y > UPPER && h.spotting && this.canSee(h, st, p.move, h.dark?.[st.shop] ? DARK.sight : 1)) h.spotting(p.slot); // (RB39: up there in plain view is no place to wait for the police to forget you. Out of their sight, it still is)
         }
       } else if (st.mode === StaffMode.Down) {
