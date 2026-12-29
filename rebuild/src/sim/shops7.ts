@@ -2,6 +2,7 @@
 // was already there, its flats still over it. A small shop is an ordinary shop plan with `nook` set: the same walls, shelves, stock, staff, rivals and streaming as the big ones, and none of the extras.
 //   In and out in five to fifteen seconds: one door, everything in sight of it, eight to twelve things to take.
 //   Where each stands is `NOOKS` (city.ts cuts its lot out of a building there). What it looks like is render/nook.ts. What it sells is economy.ts.
+import { MORE_SMALL } from "./shops8.js";
 import { F, type Fixture, type LootSpot, type ShopPlan } from "./shops.js";
 
 export type Facing = "N" | "S" | "E" | "W";
@@ -14,7 +15,7 @@ const FIRST_NOOKS: NookSite[] = [
 ];
 type G7 = { location?: { search?: string }; process?: { env?: Record<string, string | undefined> } };
 /** for measuring only: `?nooks=0` (none), `2` (the first two) */
-const HOW_MANY = Number((() => { const g = globalThis as unknown as G7; return typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("nooks") : g.process?.env?.BFB_NOOKS; })() ?? 6);
+const HOW_MANY = Number((() => { const g = globalThis as unknown as G7; return typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("nooks") : g.process?.env?.BFB_NOOKS; })() ?? 12);
 /** (four of the six stand west of the square: the three big mid-range shops are all in the east, and with the small ones shared out evenly the two western forts won far less than their share)
  *  the other four: only once the first two had been measured (RB38, Blake: "Build and measure the first two before multiplying the system") */
 const MORE_NOOKS: NookSite[] = [
@@ -23,7 +24,17 @@ const MORE_NOOKS: NookSite[] = [
   { id: "battery", name: "BATTERY INCLUDED", at: [-58, -18], face: "N", w: 7.9, end: -1 },
   { id: "cheap", name: "CHEAP THRILLS", at: [-55, 18], face: "S", w: 9.0, end: 1 },
 ];
-export const NOOKS: NookSite[] = [...FIRST_NOOKS, ...MORE_NOOKS].slice(0, HOW_MANY);
+/** (RB39) six more, by walked distance from the four forts (docs/rebuild/RB39-open-for-business.md has the map and the table): STAN'S and SOLE SURVIVOR where the eastern forts had least, FLASH and SNIP on the first ring street, and the two
+ *  posh ones out on the high-end ring at either end of the middle avenue, each as far from one of its two forts as from the other */
+const NEWEST: NookSite[] = [
+  { id: "stan", name: "SECOND HAND STAN'S", at: [18, -56], face: "N", w: 9.24, end: 1 },
+  { id: "sole", name: "SOLE SURVIVOR", at: [57, 19], face: "S", w: 7.24, end: -1 },
+  { id: "snip", name: "SNIP HAPPENS", at: [-17, -85], face: "N", w: 11.24, end: 1 },
+  { id: "flash", name: "FLASH IN THE PAN", at: [88, -22], face: "W", w: 7.6, end: 0 },
+  { id: "tock", name: "TICKED OFF", at: [15, 144], face: "S", w: 8.8, end: 0 },
+  { id: "crust", name: "THE UPPER CRUST", at: [-6, -144], face: "N", w: 12.1, end: 0 },
+];
+export const NOOKS: NookSite[] = [...FIRST_NOOKS, ...MORE_NOOKS, ...NEWEST].slice(0, HOW_MANY);
 /** what an `inst` fixture is, in a small shop */
 export const NOOK = { bed: 100, washer: 101, dryer: 102, chair: 103, tv: 104, espresso: 105, cafe: 106, bin: 107, pcs: 108 } as const;
 const I = (style: number, u: number, v: number, w: number, d: number, h: number): Fixture => ({ kind: "inst", u, v, w, d, h, style });
@@ -104,4 +115,4 @@ export const CHEAP: ShopPlan = {
   loot: [S("tat", 0.32, 2.8, "cheap_duck"), S("tat", 0.32, 4.2, "storage_tub", 0.58), S("tat", 0.32, 5.6, "cheap_duck"), S("tat", 7.88, 2.2, "cheap_duck"), S("tat", 7.88, 3.8, "storage_tub", 0.58), S("luck", 7.88, 5.6, "cheap_duck"), S("tat", 3.5, 3.5, "cheap_duck"), S("tat", 3.9, 4.9, "cheap_duck"), S("tat", 5.8, 2.95, "cheap_duck", 0.77), S("tat", 5.8, 5.15, "pink_flamingo", 0.77), S("luck", 6.4, 8.3, "singing_fish"), { ...S("prize", 0.75, 1.2, "huge_duck"), y: 0 }],
   centre: S("luck", 3.4, 7.35, "lava_lamp", 1.03), joke: "EVERYTHING MUST GO. EVENTUALLY.", jokeY: 2.7, keeper: { u: 2.4, v: 8.2, face: [0, -1], name: "nobody just now" }, staff: [{ u: 0.8, v: 7.7, w: 3.6, d: 0.9 }],
 };
-export const SMALL_SHOPS: ShopPlan[] = [PAWN, SUDS, REEL, GRIND, BATTERY, CHEAP];
+export const SMALL_SHOPS: ShopPlan[] = [PAWN, SUDS, REEL, GRIND, BATTERY, CHEAP, ...MORE_SMALL];

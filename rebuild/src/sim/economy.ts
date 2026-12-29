@@ -14,12 +14,20 @@ export const WORTH: [number, number][] = [[4, 14], [16, 36], [180, 300], [360, 5
 /** (RB38.2, Blake: "I envision filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot.") Two kinds of place, and nothing crosses over:
  *   a SHELF holds something for a pocket: common or uncommon, a few dollars and a bit of scrap;
  *   a PRIZE place, on the floor, holds something you drag or wheel home: rare, epic, or (hardly ever) legendary. That is what the trip was for.
- *  The chance (%) of common and uncommon on a shelf, and of rare, epic and legendary in a prize place, by the class of shop */
-export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 77.5, 19.5, 3], high: [35, 65, 62, 33, 5] };
-/** ... and the most epics and legendaries a whole shop can hold at once, however the dice fall; and the share of its prize places with nothing in them this match (a small shop's one place always has something) */
-export const CAPS: Record<ShopClass, { epic: number; legendary: number }> = { low: { epic: 1, legendary: 0 }, mid: { epic: 2, legendary: 1 }, high: { epic: 4, legendary: 1 } };
+ *  The chance (%) of common and uncommon on a shelf, and of rare and epic in a prize place, by the class of shop. Legendary is by the SHOP, not the class: LEGENDS */
+export const ODDS: Record<ShopClass, [number, number, number, number, number]> = { low: [70, 30, 90, 10, 0], mid: [55, 45, 80, 20, 0], high: [35, 65, 65, 35, 0] };
+/** ... and the most epics and legendaries a whole shop can hold at once, however the dice fall; and the share of its prize places with nothing in them this match (a small shop's own rule is SMALL_BARE) */
+export const CAPS: Record<ShopClass, { epic: number }> = { low: { epic: 1 }, mid: { epic: 2 }, high: { epic: 4 } };
 export const BARE = 0.2;
-export const CLASS: Record<string, ShopClass> = { pawn: "low", suds: "low", reel: "mid", grind: "low", battery: "low", cheap: "low", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
+/** (RB39) A shop's class is its PLAN's `tier`, and nowhere else: its looks, its staff and its stock all read that one word. (It used to be written here a second time, and a shop left out of the list was quietly stocked as a cheap one.)
+ *
+ *  THE SHOPS THAT MAY EVER HOLD A LEGENDARY, by name, and the chance (%) that a prize place of theirs that could hold one does. A shop that isn't in this list never has one, whatever its class or its goods.
+ *  Blake, RB39: "Make these explicit shop-specific permissions. Do not accidentally enable legendary spawning in every compact business." The two posh small shops start at what the toy shop has. */
+export const LEGENDS: Record<string, number> = { bass: 3, bowl: 3, bearly: 3, tock: 3, crust: 3 };
+/** (RB39, Blake) A SMALL SHOP'S PRIZE ISN'T ALWAYS IN. Every morning one in four of them has nothing where its best thing stands. They are bare by ROUND: the shops you'd do on one walk. At most one of a round is bare at once, so
+ *  there is always somewhere next door. Three shops to a round, and three mornings in four one of the three: a quarter each. The cheap things are there every morning */
+export const ROUNDS: Record<string, string[]> = { north: ["pawn", "suds", "tock"], west: ["cheap", "battery", "reel"], east: ["grind", "sole", "flash"], south: ["stan", "snip", "crust"] };
+export const SMALL_BARE = 0.25;
 
 /**
  * THE GOODS of the shops that are open: one line a thing.
@@ -261,6 +269,107 @@ const GOODS: Record<string, Record<string, string>> = {
     prize: `huge_duck|RUBBER DUCK (VERY LARGE)|d|r|200|r10|.9 1 1.1
       floor_vase|VASE (ACTUALLY REAL)|d|e|440|w1 l6|.55 1.3 .55`,
   },
+  sole: {
+    leather: `shoe_polish|TIN OF POLISH|p|c|6|m1|.12 .05 .12
+      shoe_laces|SHOELACES (NOT A PAIR)|p|c|4|f1|.14 .04 .16
+      leather_scrap|LEATHER OFFCUTS|p|c|8|f2|.28 .07 .22
+      rubber_soles|RUBBER SOLES|p|c|9|r2|.22 .07 .28
+      odd_buckles|BUCKLES (ALL SORTS)|p|c|7|m2|.18 .08 .14
+      old_brolly|UMBRELLA (SOMEBODY'S)|p|c|10|f1 m1|.1 .1 .62`,
+    bench: `cobbler_hammer|COBBLER'S HAMMER|p|u|17|w1 m2|.1 .05 .26
+      wooden_foot|WOODEN FOOT|p|c|10|w2|.1 .16 .26
+      left_boots|COWBOY BOOTS (BOTH LEFT)|p|u|24|r2 f1|.3 .38 .3
+      mended_bag|SATCHEL (MENDED, MOSTLY)|p|u|28|f3|.36 .28 .14
+      party_shoes|PARTY SHOES (ONE PARTY)|p|u|33|r2 f1|.24 .18 .26`,
+    prize: `shoe_polisher|SHOE POLISHER (SPINS)|d|r|210|m5 e2 r2|.72 1.22 .56
+      boot_stitcher|BOOT STITCHING MACHINE|d|r|230|m8 f2|.56 1.3 .9
+      giant_boot|THE BIG BOOT|d|e|420|r9 f6|.6 1.5 1.2`,
+  },
+  stan: {
+    jumble: `china_dog|CHINA DOG (ONE EYE)|p|c|8|w1|.15 .23 .18
+      picture_frame|A PHOTO OF SOMEBODY'S AUNT|p|c|7|w2|.24 .3 .11
+      hat_pins|DECORATIVE PINS|p|c|6|m1|.14 .1 .14
+      lace_doily|DOILIES (A STACK)|p|c|5|f1|.26 .05 .26
+      bent_lampshade|LAMPSHADE (CROOKED)|p|u|19|f2|.34 .28 .34
+      tin_robot|TIN ROBOT|p|u|22|m2 e1|.18 .3 .12`,
+    boxes: `snow_globe|SNOW GLOBE (NO SNOW)|p|u|20|w1 m1|.18 .22 .18
+      gravy_boat|GRAVY BOAT (SEAWORTHY)|p|c|9|m2|.26 .13 .12
+      dance_shoes|ONE TAP SHOE|p|c|7|r1|.1 .11 .26
+      wind_chimes|WIND CHIMES (WHY)|p|u|18|m2 w1|.2 .42 .2
+      yodel_doll|DOLL THAT YODELS|p|u|29|f2 e1|.2 .36 .16`,
+    prize: `ugly_chair|THE UGLIEST ARMCHAIR|d|r|200|f8 w5|.98 1.15 .98
+      telly_cabinet|TELLY IN A CABINET|d|r|225|w8 e5|1 1.02 .56
+      sewing_table|SEWING MACHINE (TREADLE)|d|r|220|m7 w4|.86 1.06 .5
+      stone_lady|STATUE (NO ARMS, NO REGRETS)|d|e|410|w3 l5|.6 1.62 .52`,
+  },
+  snip: {
+    chairs: `comb|COMB|p|c|4|r1|.06 .02 .2
+      scissors|SCISSORS|p|c|9|m2|.1 .03 .22
+      hair_tonic|HAIR TONIC (FLAMMABLE)|p|c|8|r1|.09 .24 .09
+      razor_strop|RAZOR STROP|p|c|10|f1 m1|.08 .04 .42
+      hair_dryer|HAIR DRYER (SMELLS)|p|u|23|e2 r1|.1 .22 .24
+      hair_clippers|CLIPPERS (STILL HAIRY)|p|u|26|e2 m1|.08 .07 .2`,
+    towels: `bar_towel|HOT TOWEL (COLD)|p|c|6|f2|.3 .12 .2
+      shaving_foam|SHAVING FOAM|p|c|7|m1|.08 .2 .08
+      barber_gown|GOWN (TICKLES)|p|u|18|f3|.34 .08 .3`,
+    till: `hand_mirror|HAND MIRROR (KIND)|p|u|19|m1 w1|.18 .03 .32
+      toupee|TOUPEE (STARTLED)|p|u|29|f3|.24 .12 .26
+      gold_razor|RAZOR (GOLD-ISH)|p|u|35|m3|.05 .04 .26`,
+    prize: `hood_dryer|SALON HOOD DRYER|d|r|230|e6 m3|.66 1.52 .74
+      brass_washstand|BRASS SALON CABINET|d|r|265|m9 r1|.92 1.43 .54
+      barber_chair|BARBER'S CHAIR (1890S)|d|e|440|m9 f5|.74 1.28 1.06`,
+  },
+  flash: {
+    film: `film_roll|ROLL OF FILM (BLURRY)|p|c|5|r1|.11 .11 .07
+      photo_album|SOMEBODY ELSE'S HOLIDAY|p|c|8|f1 w1|.3 .06 .24
+      throwaway_camera|DISPOSABLE CAMERA|p|c|11|e1 r1|.16 .1 .06
+      memory_card|MEMORY CARD (FORGETS)|p|c|12|e2|.08 .02 .1`,
+    lens: `small_lens|LENS (SMUDGED)|p|u|27|e2 m1|.12 .16 .12
+      flash_gun|FLASH GUN|p|u|24|e3|.1 .22 .14
+      little_tripod|LITTLE TRIPOD|p|u|21|m2|.12 .1 .46
+      light_meter|LIGHT METER (DARK)|p|u|31|e3|.09 .05 .14`,
+    costume: `fake_moustache|MOUSTACHE (FAKE)|p|c|6|f1|.16 .03 .06
+      feather_boa|FEATHER BOA (SHEDS)|p|u|19|f3|.34 .14 .3
+      pirate_hat|PIRATE HAT|p|u|18|f2|.36 .2 .24
+      paper_crown|CROWN (PAPER)|p|c|5|w1|.22 .14 .22`,
+    prize: `film_processor|FILM PROCESSOR|d|r|245|e8 m3|1 1.12 .74
+      camera_trunk|CAMERA TRUNK|d|r|240|m4 e5|.9 .7 .56
+      light_rig|STUDIO LIGHTS|d|r|215|m3 e6|.95 1.84 .7
+      studio_camera|STUDIO CAMERA (OLDER THAN FILM)|d|e|440|w6 m4 l2|.72 1.6 .88`,
+  },
+  tock: {
+    bits: `watch_cogs|COGS (WHERE FROM?)|p|c|12|m2|.14 .06 .14
+      watch_strap|WATCH STRAPS|p|c|8|f1 r1|.16 .05 .22
+      egg_timer|EGG TIMER (FAST)|p|c|9|m1|.12 .16 .12
+      tiny_drivers|VERY SMALL SCREWDRIVERS|p|u|19|m3|.2 .04 .16
+      eyeglass|WATCHMAKER'S EYEGLASS|p|u|22|m1 e1|.08 .09 .08`,
+    time: `watch_chain|WATCH CHAIN|p|u|26|m3|.18 .04 .16
+      travel_clock|TRAVEL CLOCK (LOST)|p|u|32|m2 e1|.14 .16 .08
+      cuckoo|THE CUCKOO (NO CLOCK)|p|u|30|w2 m1|.16 .16 .22
+      fob_watch|FOB WATCH (STOPPED CARING)|p|u|36|m2 l1|.12 .04 .16`,
+    prize: `posh_clock|GRANDFATHER CLOCK (ON TIME)|d|r|290|w8 m3 l1|.56 2.05 .42
+      clock_safe|CLOCKMAKER'S SAFE|d|r|275|m12|.7 1 .64
+      watch_cabinet|CABINET OF WATCHES|d|e|490|w4 m4 l4|.84 1.5 .56
+      star_clock|THE CLOCK THAT KNOWS THE STARS|d|e|540|m9 l5|.92 1.72 .62
+      golden_clock|THE GOLDEN GRANDFATHER|d|l|1000|m6 l9|.72 2.08 .54`,
+  },
+  crust: {
+    cakes: `cupcake|CUPCAKE ($14)|p|c|14|w1|.1 .13 .1
+      sugar_roses|SUGAR ROSES|p|c|9|f1|.18 .08 .14
+      cake_box|RIBBON BOX (EMPTY)|p|c|6|w1|.24 .21 .24
+      posh_chocolates|CHOCOLATES (COUNTED)|p|u|28|l1|.28 .06 .2
+      bride_groom|BRIDE AND GROOM (NOT SPEAKING)|p|u|30|w1 l1|.14 .24 .1`,
+    tools: `whisk|WHISK|p|c|7|m1|.09 .09 .32
+      cookie_cutters|CUTTERS (ALL DUCKS)|p|c|8|m2|.22 .06 .2
+      icing_gun|ICING GUN (LOADED)|p|u|20|m2 r1|.09 .1 .3
+      cake_forks|SILVER-ISH FORKS|p|u|25|m3|.18 .05 .22
+      copper_pan|COPPER PAN|p|u|27|m4|.24 .12 .42`,
+    prize: `dough_mixer|DOUGH MIXER (HUNGRY)|d|r|270|m10 e2|.7 1.36 .86
+      pastry_case|PASTRY CABINET|d|r|285|m5 w4 l1|1 1.42 .6
+      choc_fountain|CHOCOLATE FOUNTAIN|d|e|480|m7 e3 l2|.84 1.72 .84
+      croquembouche|TOWER OF PROFITEROLES|d|e|430|w3 l6|.8 1.66 .8
+      wedding_cake|THE WEDDING CAKE (FIVE TIERS)|d|l|1000|f5 l10|.96 1.9 .96`,
+  },
   finds: {
     any: `lonely_sock|A SINGLE SUSPICIOUS SOCK|p|c|4|f1|.12 .05 .26
       dead_remote|REMOTE (NO BUTTONS)|p|c|6|e1|.07 .04 .2
@@ -360,6 +469,12 @@ export const ALSO: Record<string, Record<string, string[]>> = {
     gadgets: ["tape_player", "lost_phone", "old_alarm", "dead_remote", "old_camera", "sealed_console", "battery_pack", "extension_lead"], shiny: ["good_watch", "jewel_box", "gold_tape", "loud_shades", "fake_trophy"] },
   reel: { tapes: ["dead_remote"], machines: ["tape_player", "sealed_console", "loud_shades"], films: ["vhs_box", "disc_set", "popcorn_tub"] }, grind: { beans: ["old_kettle", "odd_cutlery"], cups: ["odd_cutlery"], machine: ["old_kettle", "milk_jug", "cash_tin"] },
   battery: { gadgets: ["battery_pack", "lost_phone", "tape_player", "old_camera", "pawn_radio"], bits: ["battery_charger", "extension_lead", "dead_remote"], best: ["music_brick", "web_camera"] },
+  sole: { leather: ["work_apron", "bowling_shoes", "rubber_boots", "lonely_sock"], bench: ["work_gloves", "bowling_bag"] },
+  stan: { jumble: ["odd_cutlery", "old_alarm", "fake_trophy", "dead_remote", "toy_car", "wall_clock"], boxes: ["old_kettle", "tape_player", "board_game", "bent_pan", "cake_stand"] },
+  snip: { chairs: ["loud_shades"], towels: ["wash_towel", "soap_box"], till: ["cash_tin"] },
+  flash: { film: ["box_of_batteries", "battery_pack"], lens: ["old_camera", "throwaway_camera", "memory_card", "web_camera"], costume: ["loud_shades", "fur_coat"] },
+  tock: { bits: ["brass_fittings", "old_alarm", "padlock"], time: ["good_watch", "jewel_box", "tiny_drivers"] },
+  crust: { cakes: ["cake_stand", "very_old_scone"], tools: ["milk_jug", "gold_spoon", "bean_grinder"] },
   cheap: { tat: ["toy_car", "tiny_cub", "board_game", "fake_trophy", "old_alarm", "bent_pan", "lonely_sock", "peg_bag", "soap_box", "squeak_bean"], luck: ["old_kettle", "steam_iron", "loud_shades", "collector_figure", "good_watch"] },
 };
 export interface Good { id: string; name?: string; shop: string; dept: string; carry: CarryTier; rarity: Rarity; cash: number; parts: Yield; size?: [number, number, number] }

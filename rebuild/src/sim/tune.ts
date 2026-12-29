@@ -138,7 +138,7 @@ export const COPS = {
   /** the grab: starts this near, takes this long, lands if you're still this near; then this long before another */
   grabRange: 1.3, windup: 0.55, grabReach: 2.0, grabRest: 1.1,
   /** out of sight this long and he goes to look where he last saw you, for this long */
-  lose: 0.8, search: 6,
+  lose: 0.8, search: 6, /** (RB39) with you upstairs and out of sight, they hold the exits this long before they start to wonder (s) */ hold: 12,
   repathEvery: 20,
   /** (RB30) how many squares of the map all of them together may look at in one step while working out their ways (about a fifth of a millisecond) */
   squares: 1500,

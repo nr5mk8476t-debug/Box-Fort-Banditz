@@ -38,7 +38,9 @@ function home(sim: Sim, id: number, fort: number): { banked: boolean; snags: num
   let seq = p.ackSeq, act = p.actSeq, route: [number, number][] = [], ri = 0, snags = 0, t = 0;
   for (; t < 60 * 110; t++) {
     if (p.held !== id) {
-      if (t > 0) snags++;
+      // (RB39: run over by a police car on its patrol, which no quiet city is rid of: up on their feet, and take hold again. That isn't the thing catching on a wall)
+      const floored = m.knockT > 0; for (let n = 0; n < 400 && m.knockT > 0; n++, t++) { sim.pushInput(fort, { seq: ++seq, mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false }); sim.step(); sim.drainEvents(); }
+      if (t > 0 && !floored) snags++;
       if (snags > 2 || !stand()) return { banked: false, snags, secs: t / 60, inside: "" };
       for (let i = 0; i < 20 && p.held !== id; i++) { if (i === 0) sim.action(fort, { seq: ++act, k: "grab", item: id } as never); sim.pushInput(fort, { seq: ++seq, mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false }); sim.step(); }
       if (p.held !== id) return { banked: false, snags: 99, secs: t / 60, inside: "" };
@@ -57,9 +59,9 @@ function home(sim: Sim, id: number, fort: number): { banked: boolean; snags: num
 /** nobody about: this is about walls, not about being caught */
 function quiet(seed: number): Sim { const sim = new Sim(seed, undefined, true, false); for (const n of ["A", "B", "C", "D"]) sim.addPlayer(n); for (const c of sim.cops.list) { c.x = 170; c.z = 170; } (sim.staff as unknown as { step(): void }).step = () => {}; (sim.cops as unknown as { step(): void }).step = () => {}; sim.step(); return sim; }
 const ground = prizes.filter((l) => l.y < 2);
-for (let part = 0; part < 4; part++) test(`hauled home from every prize place on the ground, never in anything (${part + 1} of 4)`, { skip }, () => {
+for (let part = 0; part < 6; part++) test(`hauled home from every prize place on the ground, never in anything (${part + 1} of 6)`, { skip }, () => {
   ground.forEach((l, n) => {
-    if (n % 4 !== part) return;
+    if (n % 6 !== part) return;
     awkward(pool(slotOf(l)!).flat()).forEach((k, i) => {
       const sim = quiet(3), it = sim.items.find((q) => q.slot?.prize && q.state === ItemState.World)!;
       it.kind = k; it.state = ItemState.World; it.x = l.x; it.y = l.y; it.z = l.z; it.yaw = facing(slotOf(l)!, k)!; it.rest = true;

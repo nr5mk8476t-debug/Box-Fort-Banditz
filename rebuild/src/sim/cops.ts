@@ -19,7 +19,7 @@
 import { footSd, type ArenaLayout } from "../../../shared/src/arena.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 import { PLACED } from "./scene.js";
-import { toWorld } from "./shops.js";
+import { toWorld, holdSpots, UPPER } from "./shops.js";
 import { COPS, TASER, RIOT } from "./tune.js";
 import { Walks } from "./walks.js";
 
@@ -223,6 +223,8 @@ export interface CopHost {
   /** a taser lands on this player: are they floored? (not if nothing can knock them down just now) */
   zap(slot: number): boolean;
   walled(x0: number, z0: number, x1: number, z1: number, y: number): boolean;
+  /** (RB39) anything solid between an eye and a spot, floors and all */
+  blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean;
 }
 export const starsOf = (heat: number): number => (heat >= COPS.stars[2] ? 3 : heat >= COPS.stars[1] ? 2 : heat >= COPS.stars[0] ? 1 : 0);
 
@@ -363,6 +365,14 @@ export class Cops {
     let c: Cop | null = null, bd = r; for (const q of this.list) { if (q.mode !== CopMode.Beat || q.car >= 0) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; c = q; } }
     if (!c || !this.walks) return false; const w = this.walks; c.beat = w.route(w.near(c.x, c.z), w.near(x, z)).map((n) => [w.nodes[n].x, w.nodes[n].z] as [number, number]); c.bi = c.beat.length > 1 ? 1 : 0; c.pause = 0; return true;
   }
+  /** (RB39) THEY DON'T DO STAIRS, so they hold the way out: with somebody up in a shop, the first of them goes to the foot of its stairs and the others to its doors. Null: that player isn't upstairs anywhere they could do that */
+  private holds: { x0: number; x1: number; z0: number; z1: number; at: [number, number][] }[] | null = null;
+  private hold(c: Cop, p: { slot: number; move: { x: number; y: number; z: number } }): [number, number] | null {
+    if (p.move.y <= UPPER) return null;
+    this.holds ??= PLACED.flatMap((s) => { const at = holdSpots(s); if (!at) return []; const [ax, az] = toWorld(s, 0, 0), [bx, bz] = toWorld(s, s.plan.W, s.plan.D); return [{ x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz), at }]; });
+    const m = p.move, q = this.holds.find((r) => m.x > r.x0 && m.x < r.x1 && m.z > r.z0 && m.z < r.z1); if (!q) return null;
+    return q.at[this.list.filter((o) => o.target === p.slot && o.id < c.id).length % q.at.length];
+  }
   /** can any cop who is on his feet see this player right now? (his id, or -1) */
   anySees(h: CopHost, p: { move: { x: number; y: number; z: number } }): number {
     for (const c of this.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && this.sees(h, c, p)) return c.id;
@@ -371,7 +381,6 @@ export class Cops {
   /** can this cop see that player right now? */
   private sees(h: CopHost, c: Cop, p: { move: { x: number; y: number; z: number } }): boolean {
     const dx = p.move.x - c.x, dz = p.move.z - c.z, d = Math.hypot(dx, dz);
-    if (p.move.y > 2.4) return false; // (on an upper floor: they can't see through the ceiling, and they don't do stairs)
     if (d > (h.night ? COPS.sightNight : COPS.sight)) return false;
     if (d > COPS.near) {
       let a = Math.atan2(dx, dz) - c.yaw;
@@ -480,13 +489,24 @@ export class Cops {
       }
       if (c.mode === CopMode.Aim) { // the taser: a second of aiming that everyone can see, then it fires
         c.yaw = Math.atan2(p.move.x - c.x, p.move.z - c.z); c.moved = h.tick;
-        const hidden = h.walled(c.x, c.z, p.move.x, p.move.z, 1.0) || p.move.y > 2.4;
+        const hidden = h.walled(c.x, c.z, p.move.x, p.move.z, 1.0) || p.move.y > UPPER;
         if (c.t >= TASER.aim - TASER.duck && (p.move.dodgeT > 0 || p.move.slideT > 0)) c.ducked = true;
         if (hidden && c.t < TASER.aim) { c.mode = CopMode.Chase; c.t = 0; c.zapCd = TASER.lostAim; c.repath = 0; continue; } // (round a corner: no shot)
         if (c.t < TASER.aim) continue;
         const hit = !hidden && !c.ducked && d <= TASER.range + TASER.slack && p.move.knockT <= 0 && h.zap(p.slot);
         h.emit({ t: "zap", cop: c.id, p: p.slot, hit });
         c.mode = CopMode.Chase; c.t = 0; c.zapCd = TASER.reload; c.repath = 0;
+        continue;
+      }
+      // (RB39) gone upstairs: whoever knows it holds the exits, and looks up. Seen from there, you are still wanted; out of sight long enough, they give up as they would anywhere
+      const post = (visible || c.t < COPS.hold) && Math.hypot(k.x - p.move.x, k.z - p.move.z) < 14 ? this.hold(c, p) : null;
+      if (post) {
+        if (c.mode === CopMode.Sent && Math.hypot(c.x - p.move.x, c.z - p.move.z) > 14) { this.follow(h, c, COPS.jog); continue; }
+        if (visible && look && c.mode !== CopMode.Chase) { c.mode = CopMode.Chase; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "oi" }); }
+        if (visible) c.t = 0;
+        if (Math.hypot(post[0] - c.x, post[1] - c.z) < 0.6) { c.route = []; c.ask = null; c.yaw = Math.atan2(p.move.x - c.x, p.move.z - c.z); if (h.tick % 6 === 0) c.moved = h.tick; continue; }
+        if (this.grid().clearLine(c.x, c.z, post[0], post[1])) { c.route = []; c.ask = null; this.walk(h, c, post[0], post[1], COPS.jog); }
+        else { if (--c.repath <= 0 && !c.ask) { c.repath = COPS.repathEvery * 3; this.plan(c, post[0], post[1], true); } this.follow(h, c, COPS.jog); }
         continue;
       }
       if (c.mode === CopMode.Sent || c.mode === CopMode.Search) {
@@ -501,8 +521,8 @@ export class Cops {
       }
       // ---- the chase
       if (c.blind > COPS.lose) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; this.plan(c, k.x, k.z); continue; }
-      if (d <= COPS.grabRange && c.rest <= 0 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
-      if (c.riot && c.zapCd <= 0 && visible && d <= TASER.range && d >= TASER.min && p.move.knockT <= 0) { c.mode = CopMode.Aim; c.t = 0; c.ducked = false; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "aim" }); continue; }
+      if (d <= COPS.grabRange && c.rest <= 0 && p.move.y < 1.6 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
+      if (c.riot && c.zapCd <= 0 && visible && p.move.y <= UPPER && d <= TASER.range && d >= TASER.min && p.move.knockT <= 0) { c.mode = CopMode.Aim; c.t = 0; c.ducked = false; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "aim" }); continue; }
       if (d < 0.7) continue;
       const nav = this.grid();
       if (nav.clearLine(c.x, c.z, p.move.x, p.move.z)) { c.route = []; c.ask = null; this.walk(h, c, p.move.x, p.move.z, COPS.run); }

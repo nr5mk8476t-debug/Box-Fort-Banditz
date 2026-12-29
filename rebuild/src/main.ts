@@ -1562,7 +1562,7 @@ const forkPose = { x: 0, y: 0, z: 0, yaw: 0, on: false };
 const forkSnd = { x: 0, z: 0, v: 0, chug: 0, beep: 0 };
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
-const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", pawn: "repair", reel: "rocker", grind: "attendant", battery: "repair", cheap: "keeper", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
+const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", pawn: "repair", reel: "rocker", grind: "attendant", battery: "repair", cheap: "keeper", sole: "repair", stan: "keeper", snip: "attendant", flash: "attendant", tock: "posh", crust: "posh", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
 const CYCLE = !tour && MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
@@ -1584,7 +1584,7 @@ let ampUntil = 0;
 const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
 let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] ?? "posh" }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: k.y ?? 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role === "aloft" ? (k.shop === "flash" ? "rocker" as const : "posh" as const) : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] ?? "posh" }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -1924,13 +1924,13 @@ function frame(now: number) {
       else { d.x = fk.x; d.z = fk.z; d.yaw = fk.yaw; d.y = 0; d.flags = G0; d.pose = { mood: "angry" }; }
       d.speed = 0; continue;
     }
-    if (!sv) { d.x = k.x; d.z = k.z; d.y = 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
+    if (!sv) { d.x = k.x; d.z = k.z; d.y = k.y ?? 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
     const f = Math.min(1, (now - sv.at) / 50), saw = k.role === "manager";
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
     d.speed = sv.mode === 1 ? (saw ? STAFF.sawSpeed : STAFF.speed) : sv.mode === 2 ? STAFF.walk : 0;
     // (RB22.5) under the counter: crouched, and sunk so only the top of her hair shows over it
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : sv.mode === 4 ? G0 | FLAG.crouching : G0;
-    d.y = sv.mode === 4 ? -0.42 : 0;
+    d.y = sv.mode === 4 ? -0.42 : k.y ?? 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
     d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
   }

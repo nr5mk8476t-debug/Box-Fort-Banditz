@@ -15,7 +15,7 @@ import { MEZZ } from "../src/sim/shops6.js";
 
 const skip = MAP !== "city" || !SQUARE;
 const shop = PLACED.find((s) => s.plan.id === "bass")!;
-const ups = skip ? [] : LOOT_SPAWNS.filter((l) => slotOf(l)?.prize && l.y >= 2), W = (u: number, v: number) => toWorld(shop, u, v) as [number, number];
+const all = skip ? [] : LOOT_SPAWNS.filter((l) => slotOf(l)?.prize && l.y >= 2), ups = all.filter((l) => l.shop === "bass"), W = (u: number, v: number) => toWorld(shop, u, v) as [number, number];
 const GAP = (MEZZ.gap[0] + MEZZ.gap[1]) / 2, FOOT = MEZZ.edge - MEZZ.steps * MEZZ.run;
 function quiet(seed: number): Sim { const sim = new Sim(seed, undefined, true, false); for (const n of ["A", "B", "C", "D"]) sim.addPlayer(n); for (const c of sim.cops.list) { c.x = 170; c.z = 170; } (sim.staff as unknown as { step(): void }).step = () => {}; (sim.cops as unknown as { step(): void }).step = () => {}; sim.step(); return sim; }
 const idle = (seq: number, yaw: number, mz = 0, jump = false) => ({ seq, mx: 0, mz, yaw, pitch: 0, sprint: false, jump, crouch: false, dodge: false });
@@ -121,4 +121,25 @@ test("(found while testing) nor is a piano walked out along the top of a wall: h
     let yaw = 0; for (let n = 0; n < 60 * 60; n++) { if (n % 45 === 0) yaw = rnd() * 7; if (t.p.held !== t.it.id && n % 30 === 0 && t.it.rest && t.it.y > 3) t.grab(); t.step(yaw, 1);
       const S = LOOT[k].size, half = Math.min(S[0], S[2]) / 2 - 0.05, du = Math.abs(t.it.x - W(P.W / 2, 0)[0]), dv = Math.abs(t.it.z - W(0, P.D / 2)[1]);
       assert.ok(du + half <= P.W / 2 + 0.02 && dv + half <= P.D / 2 + 0.02, `${LOOT[k].id} is in or over a wall at ${t.it.x.toFixed(2)}, ${t.it.y.toFixed(2)}, ${t.it.z.toFixed(2)}`); if (t.m.y < 1) break; } }
+});
+
+// ---- (RB39) the two SMALL shops with an upstairs: no gap in the rail there, so everything has to come down the stairs, and go out of the front door
+import { UPSTAIRS } from "../src/sim/shops8.js";
+const SMALL: Record<string, { via: [number, number][]; foot: [number, number]; door: [number, number]; over: [number, number][] }> = {
+  flash: { via: [[2.6, 5.4], [2.6, 7.3], [0.75, 7.5]], foot: [0.75, 1.0], door: [5.2, -2.2], over: [[2.2, 4.6], [0.7, 4.6]] },
+  tock: { via: [[2.2, 8.5], [5.6, 8.6], [6.85, 8.0]], foot: [6.85, 1.15], door: [1.95, -2.2], over: [[3, 7.6], [3, 5.6]] },
+};
+const smallUps = all.filter((l) => l.shop !== "bass");
+test("(RB39) FLASH IN THE PAN and TICKED OFF: every prize that can stand upstairs stands clear, comes down the stairs and goes out of the front door, caught at most a couple of times on the way", { skip }, () => {
+  assert.deepEqual([...new Set(smallUps.map((l) => l.shop))].sort(), ["flash", "tock"]); let worst = 0;
+  for (const l of smallUps) { const s = PLACED.find((q) => q.plan.id === l.shop)!, G = SMALL[l.shop], w = (q: [number, number]) => toWorld(s, q[0], q[1]) as [number, number]; assert.ok(Math.abs(l.y - UPSTAIRS.y) < 0.02);
+    for (const k of pool(slotOf(l)!).flat()) { const t = start(l, k), id = LOOT[k].id; assert.ok(clear(t.sim, t.it, 0), `${id} stands in something up there`); let snags = -1, clean = true, out = false;
+      while (snags < 5 && !out) { snags++; assert.ok(t.grab(), `${l.shop} ${id}: took hold (${snags}) at ${t.it.y.toFixed(2)} m`); const up = t.it.y > 2, r = t.walk([...(up ? G.via.map(w) : []), ...(t.it.y > 0.4 ? [w(G.foot)] : []), w([G.door[0], 1.3]), w(G.door)]); clean &&= r.clean; out = r.there && t.p.held === t.it.id; if (!out) { t.settle(); assert.ok(t.it.rest, `${id} never came to rest`); assert.ok(clear(t.sim, t.it, 0), `${id} left in something at ${t.it.y.toFixed(2)} m`); } }
+      worst = Math.max(worst, snags); assert.ok(out, `${l.shop}: ${id} never got out of the door (at ${t.it.x.toFixed(1)}, ${t.it.y.toFixed(2)}, ${t.it.z.toFixed(1)})`); assert.ok(clean, `${id} was in something on the way`); assert.ok(snags <= 2, `${l.shop}: ${id} caught ${snags} times`); } }
+  console.log(`  the worst caught ${worst} times`);
+});
+test("(RB39) nobody gets out of a small shop's upstairs but by its stairs: running jumps at every wall, and over the rail, all end on its own floors", { skip }, () => {
+  for (const l of smallUps) { const s = PLACED.find((q) => q.plan.id === l.shop)!, p = s.plan, t = start(l, pool(slotOf(l)!).flat()[0]), m = t.p.move, [ax, az] = toWorld(s, 0, 0), [bx, bz] = toWorld(s, p.W, p.D), inside = () => m.x > Math.min(ax, bx) - 0.05 && m.x < Math.max(ax, bx) + 0.05 && m.z > Math.min(az, bz) - 0.05 && m.z < Math.max(az, bz) + 0.05;
+    for (let a = 0; a < 24; a++) for (const [u, v] of [[1, 9], [p.W - 1, 8.2], [p.W / 2, 7.6]]) { const [x, z] = toWorld(s, u, v); m.x = x; m.z = z; m.y = UPSTAIRS.y + 0.02; m.vx = m.vy = m.vz = 0; const yaw = (a * Math.PI) / 12;
+      for (let n = 0; n < 90; n++) { t.step(yaw, 1, n % 20 < 8); assert.ok(m.y < 0.8 || inside(), `${l.shop}: out of the wall at ${m.x.toFixed(1)}, ${m.y.toFixed(1)}, ${m.z.toFixed(1)} going ${a}`); assert.ok(m.y < UPSTAIRS.roof, "through the roof"); } } }
 });

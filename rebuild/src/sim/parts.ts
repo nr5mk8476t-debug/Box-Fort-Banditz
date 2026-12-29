@@ -51,8 +51,8 @@ export interface Part {
 }
 export interface Pool { x: number; z: number; r: number }
 
-export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean; /** (RB22.5) */ role?: "cashier" | "manager" | "driver" }
-export interface LootSpawn { /** (RB38.2) the floor there is for a prize here (LootSpot.room) */ room?: [number, number]; /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB37) not in the shop at all: on the pavement up north, where it fell off the lorry (`DROP`) */ drop?: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
+export interface KeeperPost { shop: string; name: string; guard: boolean; x: number; z: number; yaw: number; /** (RB18) they work the shop's yard, not its inside */ yard?: boolean; /** (RB22.5) */ role?: "cashier" | "manager" | "driver" | "aloft"; /** (RB39) the floor they stand on */ y?: number }
+export interface LootSpawn { /** (RB38.2) the floor there is for a prize here (LootSpot.room) */ room?: [number, number]; /** (RB22.3b) a slot of this department, in a shop of this class: its thing is rolled */ dept?: string; cls?: "low" | "mid" | "high"; kind: number; x: number; y: number; z: number; shop: string; centre: boolean; /** (RB39) a small shop's best place, the one that is sometimes bare (economy.ts SMALL_BARE) */ main?: boolean; /** (RB37) not in the shop at all: on the pavement up north, where it fell off the lorry (`DROP`) */ drop?: boolean; /** (RB19) it rides on this hoist of its shop */ hoist?: number; /** (RB19) it starts on the shop's roller tool chest */ chest?: boolean }
 
 export const P = (shape: Part["shape"], x: number, y: number, z: number, w: number, h: number, d: number, mat: Mat, o: Partial<Part> = {}): Part =>
   ({ shape, x, y, z, w, h, d, mat, ...o });
@@ -179,12 +179,13 @@ function buildShop(s: PlacedShop, out: Out) {
     if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, 0, p.joke, "#ffe27a", "#2a2622");
     if (p.id!=="bowl" && p.id!=="bearly") sign(jx, jy, jz - 0.01, (0.5 + p.joke.length * 0.17) * js, 0.42 * js, Math.PI, p.joke, "#ffe27a", "#2a2622");
     // who stands where, and what's on the shelves
-    for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver]) {
+    for (const post of [p.keeper, p.guard, p.hand, p.cashier, p.manager, p.driver, p.aloft]) {
       if (!post || p.unmanned) continue;
       const [x, z] = toWorld(s, post.u, post.v);
-      keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand || post === p.driver ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : post === p.driver ? { role: "driver" as const } : {}) });
+      keepers.push({ shop: p.id, name: post.name, guard: post === p.guard, x, z, yaw: toYaw(post.face[0], post.face[1]), ...(post === p.hand || post === p.driver ? { yard: true } : {}), ...(post === p.cashier ? { role: "cashier" as const } : post === p.manager ? { role: "manager" as const } : post === p.driver ? { role: "driver" as const } : post === p.aloft ? { role: "aloft" as const, y: p.aloft.y } : {}) });
     }
+    const best = p.loot.filter((l) => l.dept === "prize").pop();
     for (const l of [...p.loot, p.centre]) { // The plan measures the reachable prize chute. Stock begins in the cabinet.
       const cabinet=l.item==="king_cub";
-      const [x,z]=cabinet?toWorld(s,11,12):toWorld(s,l.u,l.v); loot.push({ kind: kindOf(l.item), x, y: cabinet?1:l.y ?? 0, z, shop: p.id, centre: l === p.centre, cls:p.tier, ...(l.dept ? { dept: l.dept } : {}), ...(l.room ? { room: l.room } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
+      const [x,z]=cabinet?toWorld(s,11,12):toWorld(s,l.u,l.v); loot.push({ kind: kindOf(l.item), x, y: cabinet?1:l.y ?? 0, z, shop: p.id, centre: l === p.centre, cls:p.tier, ...(l.dept ? { dept: l.dept } : {}), ...(l.room ? { room: l.room } : {}), ...(p.nook && l === best ? { main: true } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

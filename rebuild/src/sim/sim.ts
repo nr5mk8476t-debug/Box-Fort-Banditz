@@ -40,7 +40,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, NOTHING, type Slot } from "./stockroll.js";
+import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, bareShops, NOTHING, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
@@ -553,7 +553,7 @@ export class Sim {
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
     const chestLoad: SimItem[] = [];
     // (RB31.2) the opening stock: every open place rolled at once, under each shop's caps
-    const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng) : new Map<(typeof here)[number], number>();
+    const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng, retail ? (this.noPrize = bareShops(this.stockRng)) : undefined) : new Map<(typeof here)[number], number>();
     if (stock) for (const l of here) {
       const got = rolled.get(l), bare = got === NOTHING, it = this.addItem(bare ? l.kind : got ?? l.kind, l.x, l.y, l.z), slot = rolled.has(l) ? slotOf(l) : null;
       if (slot) { it.slot = slot; it.yaw = facing(slot, it.kind) ?? 0; this.places[l.shop] = (this.places[l.shop] ?? 0) + 1; }
@@ -634,6 +634,10 @@ export class Sim {
     return roomFor(this.arena, loot, x, 0, z, s.yaw, 0.3, (px, pz) => Math.hypot(px - s.x, pz - s.z) > FINDS[s.kind].r + Math.min(S[0], S[2]) / 2 && ![...this.players.values()].some((q) => Math.hypot(q.move.x - px, q.move.z - pz) < Math.min(r, 0.9) + PLAYER.radius) && !near.some((i) => Math.hypot(i.x - px, i.z - pz) < r + 0.4));
   }
   /** (RB38, StaffHost) a shop's bell: the nearest policeman on his beat comes to see */
+  /** (RB39) between an eye and a spot: floors, walls, stairs */
+  blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean { return sightBlocked(this.arena, ex, ey, ez, tx, ty, tz); }
+  /** (RB39) somebody has a wanted player in plain view: the police know where they are, and nothing cools */
+  spotting(slot: number) { const k = this.cops.known[slot], p = this.players.get(slot); if (!k || !p || p.heat <= 0) return; k.x = p.move.x; k.z = p.move.z; k.seen = this.tick; }
   bell(x: number, z: number): boolean { return this.cops.hearken(x, z, 70); }
   /** somewhere to put it: a spare one, or the oldest that has lain about untouched with nobody near */
   private findRoom(rarity: number): SimItem | null {
@@ -967,7 +971,7 @@ export class Sim {
       const tryIt = (sc: number, f: () => void) => { if (sc >= 0 && sc < best) { best = sc; who = f; } };
       for (const o of this.players.values()) if (o !== p && o.connected && o.move.knockT <= 0) tryIt(this.inFist(p, o.move.x, o.move.y, o.move.z, R), () => { if (this.knock(o, TRICK_FX.chickenDown)) { o.move.vx += Math.sin(p.punchYaw) * 4; o.move.vz += Math.cos(p.punchYaw) * 4; } });
       for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride) tryIt(this.inFist(p, c.x, m.y, c.z, R), () => this.cops.floor(this, c, p.slot));
-      for (const st of this.staff.list) if (this.staff.hittable(st) && Math.abs(st.x - m.x) < 4 && Math.abs(st.z - m.z) < 4) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.hitStaff(p, st));
+      for (const st of this.staff.list) if (this.staff.hittable(st) && Math.abs(st.y - m.y) < 1.3 && Math.abs(st.x - m.x) < 4 && Math.abs(st.z - m.z) < 4) tryIt(this.inFist(p, st.x, m.y, st.z, R), () => this.hitStaff(p, st));
       if (MAP === "city") for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (w.down || Math.abs(w.x - m.x) > 4 || Math.abs(w.z - m.z) > 4) continue; tryIt(this.inFist(p, w.x, m.y, w.z, R), () => this.floor(i, p.slot, "punch")); }
       if (who) { (who as () => void)(); hit = true; }
     } else {
@@ -1272,7 +1276,7 @@ export class Sim {
         if (!p.connected || p.slot === a.by || !inWay(m.x, m.y, m.z) || !this.knock(p, AMP.down)) continue;
         m.vx = fx * AMP.shove; m.vz = fz * AMP.shove; hit.push(p.slot);
       }
-      for (const st of this.staff.list) if (st.mode !== StaffMode.Down && inWay(st.x, 0, st.z)) this.staff.floor(this, st, a.by);
+      for (const st of this.staff.list) if (st.mode !== StaffMode.Down && inWay(st.x, st.y, st.z)) this.staff.floor(this, st, a.by);
       for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && inWay(c.x, 0, c.z)) this.cops.floor(this, c, a.by, true);
       this.events.push({ t: "blast", n, hit });
     }
@@ -1286,7 +1290,7 @@ export class Sim {
       if (!p.connected || !under(m.x, m.y, m.z) || !this.knock(p, CRUSH.down)) continue;
       this.events.push({ t: "splat", p: p.slot, car: -3 });
     }
-    for (const st of this.staff.list) if (st.mode !== StaffMode.Down && under(st.x, 0, st.z)) this.staff.floor(this, st, it.by);
+    for (const st of this.staff.list) if (st.mode !== StaffMode.Down && under(st.x, st.y, st.z)) this.staff.floor(this, st, it.by);
     for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && under(c.x, 0, c.z)) this.cops.floor(this, c, it.by, true);
     if (MAP === "city" && it.y < 1.7) for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && under(w.x, 0, w.z) && this.crowd.hit(i, this.tick)) this.events.push({ t: "npc", id: i, by: it.by, how: "trap", tick: this.tick, x: w.x, z: w.z }); }
   }
@@ -1621,7 +1625,7 @@ export class Sim {
     }
     // (RB22.5, Blake: "every NPC punchable") any member of staff can be punched, at their post or after you (nearer than any player in front of you)
     { let hit: StaffState | null = null, s2 = score;
-      for (const st of this.staff.list) { if (!this.staff.hittable(st) || Math.abs(st.x - m.x) > 3 || Math.abs(st.z - m.z) > 3) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
+      for (const st of this.staff.list) { if (!this.staff.hittable(st) || Math.abs(st.y - m.y) > 1.3 || Math.abs(st.x - m.x) > 3 || Math.abs(st.z - m.z) > 3) continue; const sc = this.inFist(p, st.x, m.y, st.z); if (sc >= 0 && sc < s2) { s2 = sc; hit = st; } }
       if (hit) { this.bare(p); this.hitStaff(p, hit); this.events.push({ t: "punch", by: p.slot, hit: -1, ko: false, blocked: false, item: 0 }); return; } }
     // a cop in the way of your fist sits down (and you're wanted for it)
     { let hit: Cop | null = null, s2 = score;
@@ -1781,13 +1785,17 @@ export class Sim {
     }
   }
   /** MORNING: every shop shelf that was emptied (its thing banked) gets fresh stock: a new individual thing in that place. */
+  /** (RB39) the small shops whose best place stands empty this morning */
+  noPrize: ReadonlySet<string> = new Set();
   restockShops(): number {
     this.restockAt = 0;
     // (RB22.6) a forklift left lying about the city is back in the yard by morning (one that's being driven stays stolen)
     if (this.forkT && this.fork.mode !== 0 && this.forkT.pusher < 0) this.forkBack();
-    let n = 0;
+    let n = 0; const bare = this.noPrize = bareShops(this.stockRng);
+    // (RB39) a small shop with nothing in its best place this morning: what stood there untouched was sold before you were up. What somebody has moved is theirs
+    for (const it of this.items) if (it.slot?.main && bare.has(it.slot.shop) && it.state === ItemState.World && !it.sold && !it.taken && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) { it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; it.moved = this.tick; }
     for (const it of this.items) {
-      if (!it.sold || it.state !== ItemState.Gone) continue;
+      if (!it.sold || it.state !== ItemState.Gone || (it.slot?.main && bare.has(it.slot.shop))) continue;
       it.sold = false; it.taken = it.night = false; it.serial = ++this.serials; it.respawnT = 0;
       if (it.slot) { const k = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
         if (k === NOTHING) { it.sold = true; it.serial = 0; continue; } it.kind = k; } // (RB39: the shop is full of all this place could hold. It stays bare till tomorrow, rather than break a cap)
@@ -2320,7 +2328,7 @@ export class Sim {
       om.vx = dx0 * FORK.launch; om.vz = dz0 * FORK.launch; om.vy = FORK.up; om.grounded = false;
       this.events.push({ t: "splat", p: o.slot, car: -1 });
     }
-    for (const st of this.staff.list) if (this.staff.hittable(st) && Math.abs(st.x - t.x) < 3 && Math.abs(st.z - t.z) < 3 && inWay(st.x, st.z, 0.3)) this.hitStaff(p, st);
+    for (const st of this.staff.list) if (this.staff.hittable(st) && st.y < 1 && Math.abs(st.x - t.x) < 3 && Math.abs(st.z - t.z) < 3 && inWay(st.x, st.z, 0.3)) this.hitStaff(p, st);
     for (const c of this.cops.list) if (c.mode !== CopMode.Down && c.mode !== CopMode.Ride && Math.abs(c.x - t.x) < 3 && Math.abs(c.z - t.z) < 3 && inWay(c.x, c.z, 0.3)) this.cops.floor(this, c, p.slot, true);
     for (let i = 0; i < CROWD_COUNT; i++) { const w = this.crowd.at(i, this.tick, this.walker); if (!w.down && Math.abs(w.x - t.x) < 3 && Math.abs(w.z - t.z) < 3 && inWay(w.x, w.z, 0.3)) this.floor(i, p.slot, "slide"); }
   }

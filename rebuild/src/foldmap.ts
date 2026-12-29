@@ -1,7 +1,7 @@
 // (RB31.3) THE FOLDING MAP: Trashington, drawn by your bandit on cream paper and taped to three bits of a delivery box (the board itself: render/held.ts). The streets,
 // buildings, squares, shops and names all come from the city's own plan. What it knows it shows; it never shows loot, or where anybody else is, and it never draws
 // a route: a pin gets a bearing and a distance. The paper is painted ONCE; what moves (you, the pin) is drawn over a copy of it, only while the map is up.
-import { CLASS, LIST } from "./sim/economy.js";
+import { LIST } from "./sim/economy.js";
 import { MAT_LABEL, iconUrl } from "./ui/icons.js";
 import { classAt, RING } from "./sim/city.js";
 import { PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -30,7 +30,7 @@ export const bearing = (dx: number, dz: number): string => `${Math.round(Math.hy
 
 /** every place worth a name, from the plan */
 export function sitesOf(): Site[] {
-  const plan = CITY_PLAN; if (!plan) return []; const out: Site[] = PLACED.map((s) => { const [x, z] = toWorld(s, s.plan.W / 2, s.plan.D / 2); return { x, z, name: s.plan.name, kind: s.plan.civic ? "police" as const : "shop" as const, open: true, ...(s.plan.civic ? {} : { tier: (CLASS[s.plan.id] ?? "low") as Tier, made: madeOf(s.plan.id) }) }; });
+  const plan = CITY_PLAN; if (!plan) return []; const out: Site[] = PLACED.map((s) => { const [x, z] = toWorld(s, s.plan.W / 2, s.plan.D / 2); return { x, z, name: s.plan.name, kind: s.plan.civic ? "police" as const : "shop" as const, open: true, ...(s.plan.civic ? {} : { tier: s.plan.tier as Tier, made: madeOf(s.plan.id) }) }; });
   if (YARD.drop) out.push({ x: YARD.drop.x, z: YARD.drop.z, name: "FELL OFF A LORRY", kind: "shop", open: true, tier: "low", made: madeOf("rivet") });
   if (SQUARE) for (const m of MERCHANTS) { const p = padOf(m); out.push({ x: p.x, z: p.z, name: m.name, kind: "merchant", open: true, does: DOES[m.id], who: m.id }); }
   for (const p of plan.plots) if (p.kind === "landmark") out.push({ x: p.cx, z: p.cz, name: p.name, kind: "landmark", open: false });

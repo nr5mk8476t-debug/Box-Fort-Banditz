@@ -40,5 +40,5 @@ export const ALLOW = {
   meshesMB: 240,
 };
 /** which allowance each shop that exists today comes under */
-const TIER: Record<string, "low" | "mid" | "high" | "small"> = { pawn: "small", suds: "small", reel: "small", grind: "small", battery: "small", cheap: "small", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
+const TIER: Record<string, "low" | "mid" | "high" | "small"> = { pawn: "small", suds: "small", reel: "small", grind: "small", battery: "small", cheap: "small", sole: "small", stan: "small", snip: "small", flash: "small", tock: "small", crust: "small", rivet: "low", bass: "mid", bowl: "mid", bearly: "mid" };
 export const allowanceOf = (id: string) => ALLOW[TIER[id] ?? "low"];

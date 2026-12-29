@@ -29,6 +29,10 @@ export interface ShopPlan {
   /** how high the joke's board hangs (m), where the usual 2.55 would cover something on the wall behind it */
   jokeY?: number;
   keeper: Post; guard?: Post;
+  /** (RB39) somebody who works UPSTAIRS and stays there: they see that floor, and down over a rail, and ring the police (`y`: their floor's height) */
+  aloft?: Post & { y: number };
+  /** (RB39) a corner shop: its front-left corner stands on the street corner (its first two doors meet there, with a post between them) */
+  corner?: boolean;
   /** (RB22.5) someone on the till who DUCKS when there's trouble, and a manager who comes after you with a handsaw */
   cashier?: Post; manager?: Post;
   /** (RB22.6) the forklift's driver: he rides it round the yard until somebody knocks him off */
@@ -341,3 +345,12 @@ export function doorPoints(p: ShopPlan, d: Door): { inside: [number, number]; ou
   if (d.side === "left") return { inside: [0.6, d.at], outside: [-WALL_T - o, d.at] };
   return { inside: [p.W - 0.6, d.at], outside: [p.W + WALL_T + o, d.at] };
 }
+
+/** (RB39) Where somebody who can't follow you up a shop's stairs waits for you: the foot of the stairs, then outside each of its doors (world coordinates). Null for a shop that is all on the ground */
+export function holdSpots(s: PlacedShop): [number, number][] | null {
+  const steps = s.plan.fixtures.filter((f) => f.kind === "step").sort((a, b) => a.h - b.h); if (steps.length < 2 || standsAt(s.plan) <= 2.4) return null;
+  const mid = (f: Fixture) => [f.u + f.w / 2, f.v + f.d / 2] as const, [au, av] = mid(steps[0]), [bu, bv] = mid(steps[1]), l = Math.hypot(bu - au, bv - av) || 1;
+  return [toWorld(s, au - ((bu - au) / l) * 0.85, av - ((bv - av) / l) * 0.85), ...s.plan.doors.map((d) => { const p = doorPoints(s.plan, d).outside; return toWorld(s, p[0], p[1]); })];
+}
+/** which floor somebody at this height is on: above this they are upstairs */
+export const UPPER = 2.4;

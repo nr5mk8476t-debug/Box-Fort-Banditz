@@ -1,6 +1,7 @@
 // (RB31.2) THE NEW GOODS, built in code: small, chunky, a few dozen triangles each. One line a thing; the base is at y = 0, it faces +Z, metres. The sizes
 // match economy.ts. A colour is a hex number; `.box(w, h, d, x, y, z, colour, alpha, rx, ry, rz)`, `.cyl(r, length, x, y, z, colour, axis, alpha, sides, top r)`.
 import { Kit } from "./kit.js";
+import { PRIZES39, SMALL39 } from "./goods39.js";
 
 const K = 0x22242b, STEEL = 0xc4c8cf, GREY = 0x8a8f98, WOOD = 0xb5733a, CREAM = 0xf4efe2, RED = 0xd0342c, BLUE = 0x1f6fa8, YEL = 0xf2bd2c, ORG = 0xe8792a, GRN = 0x2f8f4e, GOLD = 0xe8b23a, SHINE = 0xf7d667, PINK = 0xff5a9a, PURP = 0x7a5fc4, CARD = 0xd9c7a0;
 const k = () => new Kit();
@@ -58,7 +59,7 @@ export const PRIZES: Record<string, () => Kit> = {
   bandit_statue: () => k().box(0.84, 0.16, 0.66, 0, 0.08, 0, K).box(0.7, 0.06, 0.54, 0, 0.19, 0, GOLD).cyl(0.09, 0.22, -0.13, 0.33, 0, GOLD, "y", 1, 10).cyl(0.09, 0.22, 0.13, 0.33, 0, GOLD, "y", 1, 10).cyl(0.24, 0.3, 0, 0.56, 0, GOLD, "y", 1, 14, 0.29).cyl(0.29, 0.38, 0, 0.9, 0, SHINE, "y", 1, 14).cyl(0.29, 0.22, 0, 1.2, 0, GOLD, "y", 1, 14, 0.18).box(0.5, 0.14, 0.12, 0, 1.06, 0.23, 0x8a5a1c).cyl(0.055, 0.03, -0.1, 1.06, 0.3, 0xfff0a8, "z", 1, 10).cyl(0.055, 0.03, 0.1, 1.06, 0.3, 0xfff0a8, "z", 1, 10).cyl(0.32, 0.03, 0, 1.32, 0, GOLD, "y", 1, 14).cyl(0.19, 0.22, 0, 1.44, 0, SHINE, "y", 1, 14).box(0.1, 0.36, 0.1, -0.33, 0.82, 0.06, GOLD, 1, 0.3, 0, -0.35).box(0.1, 0.34, 0.1, 0.34, 1.1, 0.02, GOLD, 1, 0, 0, -2.6).cyl(0.17, 0.2, -0.36, 0.55, 0.14, 0xc98a2a, "y", 1, 10, 0.1),
 };
 
-export const GOODS: Record<string, () => Kit> = {
+export const GOODS: Record<string, () => Kit> = { ...PRIZES39, ...SMALL39,
   ...PRIZES,
   // ---- the man in the coat's (RB33.1: they were plain boxes, which didn't matter until you could see what you were holding)
   trick_chicken: () => k().cyl(0.062, 0.24, 0, 0.08, 0.0, YEL, "z", 1, 10, 0.05).cyl(0.034, 0.12, 0, 0.08, 0.17, YEL, "z", 1, 8).box(0.085, 0.08, 0.08, 0, 0.085, 0.25, YEL).box(0.03, 0.022, 0.05, 0, 0.082, 0.31, ORG).box(0.018, 0.04, 0.06, 0, 0.142, 0.245, RED).box(0.02, 0.03, 0.02, 0, 0.045, 0.285, RED).box(0.012, 0.016, 0.016, -0.045, 0.1, 0.262, K).box(0.012, 0.016, 0.016, 0.045, 0.1, 0.262, K)
