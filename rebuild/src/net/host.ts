@@ -267,7 +267,9 @@ export class HostSession {
       sim.grabWindow = Math.max(GRAB_WINDOW, Math.min(GRAB_WINDOW_MAX, Math.ceil(worst / 2) + 5));
     }
     if (sim.tick % SNAP_EVERY === 0) {
-      const everything = sim.tick % 60 === 0;
+      // (RB39.3) or somebody has just sat down, or come back: they are told all of it now. It used to wait for the next whole second, and the shelves for five: a bandit came back to four bare forts, and to walls that weren't there yet
+      let late = false; for (const seat of this.seats.values()) if (seat.link && seat.needFull) late = true;
+      const everything = late || sim.tick % 60 === 0;
       // shop staff: only the ones on the move (the rest are at posts every player already knows)
       const r2 = (v: number) => Math.round(v * 100) / 100;
       const on = sim.staff.list.filter((st) => st.moved > this.staffSent || (everything && st.mode !== 0));
@@ -282,7 +284,7 @@ export class HostSession {
       if (sim.finds.length && (sim.findRev !== this.findSent || (everything && sim.findRev > 1))) { this.findSent = sim.findRev; this.all({ t: "finds", b: sim.findBits }); }
       if (sim.raidRev !== this.raidSent || (everything && sim.raidRev > 1)) { this.raidSent = sim.raidRev; this.all({ t: "raids", n: sim.raided, l: [...sim.players.values()].filter((p) => p.lift).map((p) => [p.slot, p.lift!.from, p.lift!.kind, p.lift!.rec]) }); }
       if (sim.hotRev !== this.hotSent || (everything && sim.hotRev > 1)) { this.hotSent = sim.hotRev; this.all({ t: "hot", h: { ...sim.hot, x: r2(sim.hot.x), z: r2(sim.hot.z) } }); }
-      if (sim.stashRev !== this.stashSent || (sim.tick % 300 === 0 && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
+      if (sim.stashRev !== this.stashSent || ((late || sim.tick % 300 === 0) && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
       if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }
       { const f = sim.fork; // (RB22.6) the forklift: when it changes, and each second once it has ever stopped (for whoever joined late)
         if (f.rev !== this.forkSent || (everything && (f.mode !== 0 || f.lag > 0))) { this.forkSent = f.rev; this.all({ t: "fork", f: [f.mode, f.lag, r2(f.x), r2(f.z), r2(f.yaw)] }); } }
