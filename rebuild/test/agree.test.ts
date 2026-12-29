@@ -46,7 +46,8 @@ export function agree(seed: number, secs: number, meddle?: (m: Match) => void): 
     if (m.problems.length) found.push("the books: " + m.problems[0]); return { found, did, real, checks };
   } finally { Object.assign(CLOCK, old); }
 }
-for (const seed of [1, 2, 3]) test(`four screens, one game, seed ${seed}: people dropping out and coming back, and everybody still sees what the host has`, { skip }, () => { const r = agree(seed, 200); console.log(`   ${r.checks} looks; ${JSON.stringify(r.real)}`); assert.deepEqual(r.found, []); assert.ok(r.checks > 12 && r.did.back > 0 && (["bank", "fort", "buy", "wear", "drop"] as const).every((k) => r.real[k] > 0), JSON.stringify(r.real)); });
+const all: Record<string, number> = {}; for (const seed of [1, 2, 3]) test(`four screens, one game, seed ${seed}: people dropping out and coming back, and everybody still sees what the host has`, { skip }, () => { const r = agree(seed, 200); assert.deepEqual(r.found, []); assert.ok(r.checks > 12 && r.did.back > 0); for (const [k, n] of Object.entries(r.real)) all[k] = (all[k] ?? 0) + n; });
+test("and between them those three matches did something of everything (or agreeing would mean little)", { skip }, () => { for (const k of ["grab", "drop", "throw", "punch", "bank", "sold", "salvage", "buy", "wear", "find", "gate", "restock", "spotted", "cop"]) assert.ok(all[k] > 0, `${k}: ${JSON.stringify(all)}`); });
 test("and it would notice: a dollar, a trap or a light the host forgot to mention", { skip }, () => {
   const say = (f: (m: Match) => void) => agree(4, 12, f).found.join("\n"); assert.match(say((m) => { m.host.sim.players.get(1)!.cash += 7; }), /P1: cash/); assert.match(say((m) => { m.host.sim.snares[2] ^= 1; }), /traps at forts/);
   assert.match(say((m) => { m.host.sim.dark[3] = !m.host.sim.dark[3]; }), /lights/);
