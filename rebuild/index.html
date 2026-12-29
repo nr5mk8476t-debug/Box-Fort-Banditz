@@ -49,7 +49,7 @@ history.replaceState(null,"",launch);
 <path d="M182 127q12 9 19 -1" fill="none"/><circle cx="151" cy="128" r="14"/><circle cx="225" cy="128" r="13"/></g></svg>
 <strong>PACKING TRASHINGTON…</strong>
 <p>Press E to pick up outlined loot. Clicking is for punching.</p>
-<button hidden onclick="location.reload()">RETRY</button>
+<button hidden onclick="this.disabled=true;location.reload()">RETRY</button>
 </div>
 <script>
 (()=>{
@@ -57,11 +57,26 @@ history.replaceState(null,"",launch);
  const tips=[tip.textContent,"A washing machine is technically a ranged weapon.","Sprint and press C to belly slide.","If it fits in a pocket, it's probably a very small fridge."];
  let n=0;
  const timer=setInterval(()=>tip.textContent=tips[++n%tips.length],3500);
+ // (RB39.2) WHAT went wrong, as far as can be told, in words a player can use. The rest goes in the console, and in window.bootFailure for a bug report
+ const says={
+  graphics:["NO 3D GRAPHICS!","Your browser couldn't start 3D graphics (WebGL 2). Turn on graphics acceleration in its settings, close it completely and open it again. Still stuck? Try Chrome, Edge or Brave, or update your graphics driver."],
+  network:["HALF THE BOX IS MISSING!","Some of the game didn't arrive. Check your connection, then press RETRY."],
+  other:["BOX FELL APART!","Something broke while the game was starting. Press RETRY. If it happens again, tell us what you were doing: the details are in the browser's console (F12)."]};
+ function has3d(){ try{ const g=document.createElement("canvas").getContext("webgl2"); if(!g)return false; g.getExtension("WEBGL_lose_context")?.loseContext(); return true; }catch{ return false; } }
+ function kindOf(e,said){
+   if(/webgl/i.test(said)||!has3d())return "graphics";
+   if((e.target&&e.target!==window&&e.target.tagName)||navigator.onLine===false||/failed to fetch|networkerror|load failed|dynamically imported module|importing a module|loading chunk/i.test(said))return "network";
+   return "other";
+ }
  function fail(e){
    if(e.type==="error" && e.target!==window && e.target.tagName!=="SCRIPT")return;
+   if(window.bootFailure)return; // (the first thing to go wrong is the cause. What follows is rubble)
+   const err=e.reason??e.error, said=String(err?.message??err??e.message??("could not load "+(e.target.src||"a file"))), kind=kindOf(e,said);
+   window.bootFailure={kind,said,stack:err?.stack??"",online:navigator.onLine};
+   console.error("[Box Fort Banditz] couldn't start ("+kind+"):",said,window.bootFailure);
    clearInterval(timer);
-   boot.querySelector("strong").textContent="BOX FELL APART!";
-   tip.textContent="Trashington couldn't start. Check your connection and try again.";
+   boot.setAttribute("role","alert"); boot.querySelector("strong").textContent=says[kind][0];
+   tip.textContent=says[kind][1];
    boot.querySelector("button").hidden=false;
  }
  function done(){

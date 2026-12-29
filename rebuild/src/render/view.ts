@@ -1,6 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
 import { photographLoot, photographForts } from "./portraits.js";
@@ -377,6 +378,7 @@ export class View {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.held = meter(this.renderer.getContext() as WebGL2RenderingContext);
     canvas.addEventListener("webglcontextrestored", () => this.restore());
+    lostCard(canvas);
   }
 
   /** (RB27.1) the shops' insides, loaded as you come near; and what the graphics card is holding */
