@@ -666,6 +666,14 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - The lorry's pile (`DROP`) is on the west avenue's south pavement now. After ANY new shop: about 50 matches (`tools/rival-lab.ts`), and move it if a fort sinks. Four places were wrong before this one. A small shop's guard waits `STAFF.radio` before he chases.
   - After a change: `ONLY=stan,flash VIEWS=street,in node tests/rb-shops39-shots.mjs <dir>` (covers all twelve), `tests/rb-spot-shot.mjs` (any spot), `node tests/rb-shops39-net.mjs` (two browsers). Don't use `__rb.skip` in a live two-browser match. Baselines: `docs/rebuild/perf/rb39/`.
 
+- **RB39.2 (done, on `claude/rb39-2-after-review`, on top of RB39.1; NOT merged): THE SECOND LOOK.** Read `docs/rebuild/RB39.2-second-look.md`; the brief (it also says what to ask Blake before doing) is `RB39.2-brief.md`.
+  - ONE THEFT IS ONE OFFENCE: `Staff.witness` / `book` go by the item TAKEN (its `serial`), never by what is in the hands. Only something WORSE breaks the six quiet seconds. The prize of a posh small shop is never less than two STARS: say it with `COPS.stars` / `starsOf`, never add 2 to `heat`.
+  - A small shop's joke belongs on something in its room: `jokeOwn: true` in its plan and draw it in `nook8.ts`. No two shops with the same ceiling, lamp or counter. `test/planes.test.ts` fails on two surfaces in one plane (they shimmer): set a shelf's back 5 cm into the wall.
+  - Graphics memory: `node tests/rb-gpu-bill.mjs` is the itemised bill (`LAP=1` = the most on a lap); `meter.ts` and `rb-memory.mjs` agree with it. None of them counts the screen itself.
+  - What a trip pays: `tools/trip-lab.ts`, `tools/dash-lab.ts`. Which fort wins: `tools/fair-lab.ts` (the four characters change seats: MAVIS wins twice as often as GREG, so never compare forts without it) and `tools/fair-report.py`.
+  - If the game can't start or the card is lost: the script in `index.html`, `src/lostcard.ts`, `node tests/rb-boot.mjs`.
+  - A browser that is shut takes several seconds to be noticed: a two-browser test of a dropped line must wait for `connected === false` on the host, or the player just comes back still holding everything. `node tests/rb-alarm-net.mjs` = the alarm on the thief's own screen.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

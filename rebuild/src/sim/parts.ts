@@ -66,7 +66,7 @@ export interface MapMeta {
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];
   sellPad: { x: number; z: number; r: number };
-  /** (RB37) FELL OFF A LORRY: the pile of deliveries on the north side */
+  /** (RB37) FELL OFF A LORRY: the pile of deliveries on the south-west corner of the roundabout (RB39.2) */
   drop?: { x: number; z: number };
   /** (RB28) Central Square: SCRAPPY STEVE's and DODGY DAVE's counters */
   scrapPad?: { x: number; z: number; r: number }; buildPad?: { x: number; z: number; r: number };

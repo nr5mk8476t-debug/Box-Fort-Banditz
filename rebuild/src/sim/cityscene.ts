@@ -781,7 +781,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
 
   // ---------------------------------------------------------------- FELL OFF A LORRY (RB37, Blake: "correct obvious geographical disadvantages through existing shop access, stock distribution"). Everything Dave
   // asks for whole is in RIVET HARDWARE, in the south, and the two northern forts won half as often. So a little of RIVET's stock never gets there.
-  // (RB38.2: it lies in the south now, between the two southern forts, which need it more: see DROP. RB39: on the west avenue, between the two western ones, for the same reason.) Nothing about it is solid.
+  // (RB38.2: it lies in the south now, between the two southern forts, which need it more: see DROP. RB39: on the west avenue, between the two western ones, for the same reason. RB39.2: round the corner of the roundabout, nearer the south-western one.) Nothing about it is solid.
   const drop = SQUARE ? { x: DROP.x, z: DROP.z } : undefined;
   if (drop) { const { x, z } = drop;
     for (const [dx, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + dx, 0.13, z + (k - 2) * 0.22, 1.3, 0.04, 0.15, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x + dx + e, 0.06, z, 0.1, 0.1, 1.04, "woodDark", { ry })); }
