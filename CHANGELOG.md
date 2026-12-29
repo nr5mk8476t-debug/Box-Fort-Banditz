@@ -2,6 +2,13 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39.4: TWELVE DIFFERENT SHOPS (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.3, not `main`)
+The six older small shops shared one ceiling, one lamp, one counter and one yellow sign. Report: `docs/rebuild/RB39.4-twelve-different-shops.md`. Before and after: `screenshots/rb39_4/`.
+- **Each has its own ceiling, lamps and sign;** four have a counter of their own (one is a battery).
+- **Two bare back-room walls and two bare street walls** have something on them.
+- (cost: still being measured) <!--CP-->
+- (last checks: still running) <!--CT-->
+
 ## RB39.3: SAME CITY, EVERY SCREEN (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.2, not `main`)
 A hunt for bugs, by machine. Report: `docs/rebuild/RB39.3-same-city.md`. Picture: `screenshots/rb39_3/`.
 - **Come back, or join late, and it is all there at once.** The forts' shelves were bare for up to five seconds and fort levels, traps and lights up to one.

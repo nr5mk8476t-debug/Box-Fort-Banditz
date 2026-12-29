@@ -679,6 +679,9 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - A card may not offer what the host will refuse: after changing `canTake`, `protectedItem` or `target()`, run `node tests/rb-prompts.mjs 1/4` (to `4/4`).
   - A test file that skips itself by map goes in the city lists in `package.json` (`test/listed.test.ts` checks).
 
+- **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
+  Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.
