@@ -11,9 +11,11 @@ Blake: "Trashington denser and more varied through small, detailed, enterable bu
 - **A small shop's prize is missing one morning in four,** never in two shops on the same round.
 - **The screen says why a thing isn't banking:** "pull it right in".
 - **A posh small shop doesn't sound the alarm over a watch strap.** One star for pockets, two for the prize.
-- **FELL OFF A LORRY** is on the west avenue, beside CHEAP THRILLS. That keeps the four forts even: 14, 12, 15 and 11 wins in 52 matches by machines.
+- **FELL OFF A LORRY** is on the west avenue, across from CHEAP THRILLS, to keep the four forts even: 29, 24, 34 and 17 wins in 104 matches by machines.
+- **A small shop's guard gives you two and a half seconds** (he's on his radio). Without it nobody got a clock or a cake out.
 - One definition of a shop's class instead of two. New tests: `upstairs`, `vertical`, `deliver`, more in `stockroll`; `tests/rb-shops39-net.mjs` (two browsers).
-@@CL@@
+- **Performance impact:** measured with and without the six shops on the same build. Today: 596,720 triangles against 587,654, 136 draws either way, 433 MB on the card against 432. Packed future city: 661,622 / 163 / 485 MB. No limit raised. Software drawing: relative only. A stricter count of card memory is higher: see the doc.
+- Unit tests pass (270, 321, 282). Two-browser tests pass, the new shops' own at normal speed and with 110 ms. Not done: people, four computers, a real graphics card.
 
 ## RB39 stage A: OPEN FOR BUSINESS begins: the review's bugs (2026-12-29; branch `claude/rb39-open-for-business`, on top of RB38.2, not `main`)
 Blake's brief: `docs/rebuild/RB39-brief.md`. The report, the numbers and nine questions for him: `docs/rebuild/RB39-open-for-business.md`. No new shop yet.

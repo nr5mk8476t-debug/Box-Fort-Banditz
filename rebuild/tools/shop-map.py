@@ -18,4 +18,4 @@ for n,s in L:
     for i,w in enumerate(s['walk']): d.text((x0+420+i*50,y+13),str(w),fill=(170,30,30) if w==min(s['walk']) else (60,50,54),font=F(16,w==min(s['walk'])),anchor='mm')
     y+=34
 for t,k in (('low-end','low'),('medium','mid'),('high-end','high')): y+=30; d.ellipse([x0,y,x0+22,y+22],fill=col[k]); d.text((x0+34,y+11),t+(' (inner blocks)' if k=='low' else ' (first ring)' if k=='mid' else ' (outer ring)'),fill=(30,24,28),font=F(16,False),anchor='lm')
-y+=40; d.text((x0,y),'yellow edge = new in RB39. North is up.',fill=(60,50,54),font=F(15,False)); im.save(sys.argv[2])
+y+=40; d.text((x0,y),'yellow edge = new in RB39. North is up.',fill=(60,50,54),font=F(15,False)); y+=30; d.text((x0,y),'purple = landmarks (shut), blue = police, green = yards',fill=(60,50,54),font=F(15,False)); a,b=T(c['lorry']['x'],c['lorry']['z']); d.rectangle([a-13,b-9,a+13,b+9],fill=(90,60,40),outline=(20,20,20),width=2); d.text((a,b),'L',fill=(255,255,255),font=F(14),anchor='mm'); d.text((x0,y+26),'L = FELL OFF A LORRY',fill=(60,50,54),font=F(15,False)); im.save(sys.argv[2])

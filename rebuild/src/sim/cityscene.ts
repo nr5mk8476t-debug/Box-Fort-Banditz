@@ -786,7 +786,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   if (drop) { const { x, z } = drop;
     for (const [dx, ry] of [[-0.95, 0.04], [0.95, -0.07]] as const) { for (let k = 0; k < 5; k++) add(P("box", x + dx, 0.13, z + (k - 2) * 0.22, 1.3, 0.04, 0.15, "wood", { ry, noInk: k > 0 && k < 4 })); for (const e of [-0.5, 0, 0.5]) add(P("box", x + dx + e, 0.06, z, 0.1, 0.1, 1.04, "woodDark", { ry })); }
     add(P("box", x - 2.3, 0.42, z - 0.1, 0.8, 0.84, 0.8, "cardboard", { ry: 0.25 })); add(P("box", x - 2.3, 0.42, z - 0.1, 0.82, 0.86, 0.14, "tape", { ry: 0.25, noInk: true }));
-    add(P("box", x + 1.86, 0.95, z - 0.5, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 1.86, 1.62, z - 0.56, 1.5, 0.62, Math.PI, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
+    add(P("box", x + 1.86, 0.95, z - 0.5, 0.07, 1.9, 0.07, "woodDark", { rz: 0.04 })); sign(x + 1.86, 1.62, z - 0.44, 1.5, 0.62, 0, "FELL OFF A LORRY", "#8a3a24", "#f2e2b8");
     DROP.places.forEach(([dx, dz, dept], i) => out.loot.push({ kind: kindOf(DROP.first[i]), x: x + dx, y: dept === "heavy" ? 0 : 0.15, z: z + dz, shop: "rivet", centre: false, cls: "low", dept, drop: true }));
   }
 

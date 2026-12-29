@@ -663,7 +663,7 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - A prize must not stand BEHIND its shopkeeper: the pawn shop's did for a day, and nobody got it home. In a posh small shop a pocketed thing is one star, the prize two (`witness` in `staff.ts`).
   - Upstairs: `aloft` in a plan = somebody working up there; who sees whom is a real line (`sightBlocked` with `rails`). Police and staff never climb: they wait at `holdSpots`. Outer walls carry on to the roof by themselves (`upperWalls`). After any upstairs change: `test/vertical`, `test/upstairs`.
   - Banking goes by the THING's place when it has one: `Sim.delivered` (a hauled thing, a trolley, the forklift); pockets by where the bandit stands. Client: `haulHome`, `cartHome`.
-  - The lorry's pile (`DROP`) is on the west avenue now, between the two western forts. After ANY new shop: about 50 matches (`tools/rival-lab.ts`), and move it if a fort sinks. Two tries were wrong before this one.
+  - The lorry's pile (`DROP`) is on the west avenue's south pavement now. After ANY new shop: about 50 matches (`tools/rival-lab.ts`), and move it if a fort sinks. Four places were wrong before this one. A small shop's guard waits `STAFF.radio` before he chases.
   - After a change: `ONLY=stan,flash VIEWS=street,in node tests/rb-shops39-shots.mjs <dir>` (covers all twelve), `tests/rb-spot-shot.mjs` (any spot), `node tests/rb-shops39-net.mjs` (two browsers). Don't use `__rb.skip` in a live two-browser match. Baselines: `docs/rebuild/perf/rb39/`.
 
 ## The asset workshop (AS, from 2026-12-05)

@@ -27,7 +27,7 @@ Measured on foot, round the buildings, from each fort's gate (`tools/shop-map.ts
 - **The mid-range two** are on the first ring street, 68 to 111 m from everybody, on the two sides where that street had nothing small.
 - **The posh two** are at opposite ends of the middle avenue, out in the high-end ring as Blake asked, so neither pair of forts has both. 128 m at the nearest: a long way to drag a clock. That is the point of them.
 - **Moved once:** SNIP HAPPENS first stood on the west side of the avenue, and its lot cut into BELL DELI's awning. It is across the road now.
-- **FELL OFF A LORRY** (the pile that evens out the forts) has moved from RIVET's wall to the west avenue beside CHEAP THRILLS, because the new shops favour the other two sides. Tried behind the north-west fort first; see "Played by machines".
+- **FELL OFF A LORRY** (the pile that evens out the forts) has moved from RIVET's wall to the west avenue, across the road from CHEAP THRILLS, because the new shops favour the other two sides. Three other places were tried; see "Played by machines".
 
 ## The older six
 
@@ -44,22 +44,24 @@ DESPERATE MEASURES has grown a back room for valuations, and SUDS & DUDS a room 
 
 ## Played by machines
 
-Four computer bandits, 52 matches (`docs/rebuild/perf/rb39/matches-52.jsonl`), beside the same test on RB38.2. They are machines: read the shape, not the decimals.
+Four computer bandits, 104 matches on the final code (`docs/rebuild/perf/rb39/matches-104.jsonl`), beside 52 on RB38.2. They are machines: read the shape, not the decimals.
 
 | | RB38.2 | RB39 |
 |---|---|---|
-| The middle match | 27.1 min | 27.1 min |
-| Ends FILTHY RICH / on the clock | 36 / 16 | 32 / 20 |
-| Dollars a bandit, round by round | 395, 657, 599, 661, 767, 736 | 373, 575, 523, 582, 608, 599 |
+| The middle match | 27.1 min | 25.8 min |
+| Ends FILTHY RICH / on the clock | 36 / 16 | 78 / 26 |
+| Dollars a bandit, round by round | 395, 657, 599, 661, 767, 736 | 375, 639, 552, 652, 635, 529 |
 | Fort level at the end (the winner's) | 4.0 (4.6) | 4.1 (4.6) |
-| Level 2 / 3 / 4 / 5 (the middle one) | 3 to 6 / 9 to 12 / 16 to 18 / 23 to 26 min | 5 / 12 / 17 / 23 min |
-| Wins by fort: NW, NE, SE, SW | 16, 12, 13, 11 | 14, 12, 15, 11 |
-| Income from small shops / big shops | about 40 / 38% | 49 / 33% |
+| Level 2 / 3 / 4 / 5 (the middle one) | 3 to 6 / 9 to 12 / 16 to 18 / 23 to 26 min | 5 / 11 / 17 / 22 min |
+| Wins by fort: NW, NE, SE, SW | 16, 12, 13, 11 | 29, 24, 34, 17 |
+| What a bandit earns, by fort | 3,917, 3,625, 3,567, 3,809 | 3,430, 3,289, 3,172, 3,102 |
+| Income from small shops / big shops | about 40 / 38% | 46 / 30% |
 | The books wrong | 0 | 0 |
 
 - **No shop dominates.** The best of the twelve small ones brings in 7% of all the money, RIVET 27% (it was 31).
-- **Money comes in about a seventh slower.** One prize place in four is bare, and the posh shops are further off than they are worth to a machine. The match is no longer for it, and forts get as far, so I left the prices alone.
-- **It took three goes.** The first 52 matches on the new shops gave the north-west fort 3 wins. Two causes: the pawnbroker's prize had moved to his new back room, with him between it and the door (1 in 8 got home; it is back in the front), and four new shops favour the south and the east. With the lorry's pile behind the north-west fort, the south-west one sank instead (5 of 39). Half way between the two, all four are level.
+- **The south-west fort is the one to watch.** 17 wins in 104 where 26 would be fair. Chance alone does as badly about one time in nine, and what it earns is within a tenth of the best, so I stopped there.
+- **Money comes in about a tenth slower.** One prize place in four is bare, and the posh shops are further off than they are worth to a machine. Matches are no longer for it, and forts get as far, so I left the prices alone.
+- **It took five goes** (52 matches each, one stopped at 39). On the first the north-west fort won 3. Two causes: the pawnbroker's prize had moved to his new back room, with him between it and the door (1 in 8 got home; it is back in the front), and four of the new shops favour the south and the east. With the lorry's pile behind the north-west fort, the south-west one sank instead (5 of 39). On the west avenue's north pavement the wins were 28, 23, 35 and 18 of 104, with the north-west taking most of the pile. It is on the south pavement now.
 
 **Ways of making a living.** Eight matches each, one bandit playing only that way and three as usual. Two wins in eight is fair. A small sample: read the big gaps.
 
@@ -77,13 +79,11 @@ Four computer bandits, 52 matches (`docs/rebuild/perf/rb39/matches-52.jsonl`), b
 
 A bandit who keeps to one kind of shop makes money and lives in a box; mixed trips build the fort. Pockets alone are slow and safe, as in RB38.2.
 
-The last line was a fault, and is fixed. In TICKED OFF and THE UPPER CRUST the guard stood two metres from everything and had a thief in a second and a half, 14 times in 15. A small shop's guard now spends two and a half seconds calling it in before he moves (`STAFF.radio`). In three matches after that, 6 of 11 prizes out of those two shops got all the way home, and what stopped the others was the police on the way or a car. (The table is from before that change; the matches below it are from after.)
-
-@@FINAL@@
+The last line was a fault, and is fixed. In TICKED OFF and THE UPPER CRUST the guard stood two metres from everything and had a thief in a second and a half, 14 times in 15. A small shop's guard now spends two and a half seconds calling it in before he moves (`STAFF.radio`). In three matches after that, 6 of 11 prizes out of those two shops got all the way home, and what stopped the others was the police on the way or a car. (This table is from before that change, and from before the lorry's last move; the matches above are from after both.)
 
 ## What it costs
 
-This box draws in software: compare the columns, never frame rates. Same build, same route, one run at a time; "without" is the same game with the six new shops switched off (`?nooks=6`). Raw reports in `docs/rebuild/perf/rb39/`.
+This box draws in software: compare the columns, never frame rates. Same build, same route, one run at a time (made just before the last small changes: the guard's radio, the lorry's place, where pedestrians browse; none of them draws anything new); "without" is the same game with the six new shops switched off (`?nooks=6`). Raw reports in `docs/rebuild/perf/rb39/`.
 
 | | Before (stage A) | Now, without the six | Now, with them | Limit |
 |---|---|---|---|---|
@@ -99,11 +99,23 @@ This box draws in software: compare the columns, never frame rates. Same build, 
 - **The step figures don't say much:** other work was running on the box beside today's four runs and not beside the stage A ones. With and without the shops is the fair comparison, and they show no cost.
 - **These four runs are marked "incomplete" by the benchmark itself**, because at 2 frames a second in software some of its throws at the bowling alley never finish. The counts are still counts. The stage A runs were not marked.
 - **Browser memory** peaked between 326 and 497 MB in these runs, with rubbish not yet collected; the limit is 400. It was the same with and without the shops, and in earlier rounds. What is really kept is below.
-@@MEM@@
+- **Browser memory really kept** (after a clean-up): 134 MB in the square, 103 after a lap of all the shops (130 and 100 without the six); 190 and 149 in the packed city. Nothing piles up.
+- **A warning about the graphics card.** `tests/rb-memory.mjs` counts every request the browser makes, which is stricter than the benchmark's own sum. By that count today's city is 510 MB with the six shops and 480 without; the packed future city 550 with and 542 without. The limit has always been judged by the benchmark's sum, and by that everything holds. By the strict one the packed city was already over 512 before these shops, and today's city is now close to it. Which is right on Blake's PC should be settled before the big landmarks go in.
 - **Inside, a new shop is 7,900 to 18,600 triangles** (the ceiling is 30,000): SNIP HAPPENS 7,884, SOLE SURVIVOR 8,276, STAN'S 10,102, THE UPPER CRUST 10,108, FLASH 10,688 with its studio, TICKED OFF 18,636 with its gallery. The older six are 6,400 to 11,600.
 - **Loading them as you come** (`tests/rb-stream.mjs`): at running speed, and at three times it, every inside was ready before it could be seen; forty times to and fro over the line built nothing twice; nothing taken came back.
 
-@@TESTS@@
+## Tested
+
+Run here, on the final code, and seen to pass:
+
+- **Unit tests:** no failures: 270 on the old yard, 321 on the old city, 282 on today's city. They include Blake's list: every prize a place can hold fits it (`tools/prizes.ts`, `stockroll`); every prize can be reached and hauled out to the street (`routes`); everything that can stand upstairs comes down the stairs and out of the door, the worst of them catching once (`vertical`); nobody gets out over an upstairs wall, nothing is taken through a floor or a wall, and nothing dropped on the stairs stays stuck there (`vertical`, `bass`, `hauling`); who sees you upstairs and where the police wait (`upstairs`); rarity caps, the legendary shops, bare mornings (`stockroll`); banking by the thing's own place, for hauling, trolleys and the forklift, and the screen agreeing (`deliver`); night prices with full pockets, hands and trolley (`night`, `deliver`); streets, forts and other shops not obstructed (`shops`, `citysim`, `forts`).
+- **Two browsers over a real connection on this machine** (`tests/rb-shops39-net.mjs`, 28 checks, at normal speed and with 110 ms of delay): both grab the same prize upstairs in the same moment and one gets it; it is hauled down the stairs, let go of, and taken over by the other; one is cut off upstairs holding a prize and comes back to their own seat; a prize banks at home; the next morning both see the same shelves; the host's books balance.
+- **The older two-browser tests:** the full two-player run (64 checks, and 65 with 110 ms), a win and a rematch, night raids, the folder, shut tabs, loading shops, the city (21).
+- **Pictures compared pixel by pixel** round each of the six (nothing you should see is left out), no shader built in play, a graphics card lost and given back.
+
+One thing about those: the city test failed once when it shared the machine with six other browsers (the forklift part), and passed 21 of 21 on its own.
+
+**Not run:** four people; four separate computers; a real graphics card; the half-hour soak.
 
 ## What is not known, and what is still wrong
 
