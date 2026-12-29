@@ -10,7 +10,9 @@ export function meter(gl: WebGL2RenderingContext): Held {
   const each: Record<number, number> = { [gl.R8]: 1, [gl.RG8]: 2, [gl.RGBA8]: 4, [gl.SRGB8_ALPHA8]: 4, [gl.R16F]: 2, [gl.RGBA16F]: 8, [gl.RGBA32F]: 16, [gl.R32F]: 4, [gl.DEPTH_COMPONENT16]: 2, [gl.DEPTH_COMPONENT24]: 4, [gl.DEPTH24_STENCIL8]: 4, [gl.DEPTH_COMPONENT32F]: 4 };
   const g = gl as unknown as Record<string, (...a: any[]) => any>;
   const wrap = (name: string, f: (...a: any[]) => void) => { const old = g[name].bind(gl); g[name] = (...a: any[]) => { f(...a); return old(...a); }; };
-  wrap("bufferData", (t, d) => put("buffers", gl.getParameter(t === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING), typeof d === "number" ? d : d?.byteLength ?? 0));
+  // (RB39.2: by the kind of buffer it really is. The copying buffer the item pictures are read back through (32 MB, made and freed at load) used to be booked against whichever mesh was last touched, and never taken off again: every reading was 32 MB too high)
+  const bound: Record<number, number> = { [gl.ARRAY_BUFFER]: gl.ARRAY_BUFFER_BINDING, [gl.ELEMENT_ARRAY_BUFFER]: gl.ELEMENT_ARRAY_BUFFER_BINDING, [gl.PIXEL_PACK_BUFFER]: gl.PIXEL_PACK_BUFFER_BINDING, [gl.PIXEL_UNPACK_BUFFER]: gl.PIXEL_UNPACK_BUFFER_BINDING, [gl.UNIFORM_BUFFER]: gl.UNIFORM_BUFFER_BINDING, [gl.COPY_READ_BUFFER]: gl.COPY_READ_BUFFER_BINDING, [gl.COPY_WRITE_BUFFER]: gl.COPY_WRITE_BUFFER_BINDING, [gl.TRANSFORM_FEEDBACK_BUFFER]: gl.TRANSFORM_FEEDBACK_BUFFER_BINDING };
+  wrap("bufferData", (t, d) => put("buffers", gl.getParameter(bound[t] ?? gl.ARRAY_BUFFER_BINDING), typeof d === "number" ? d : d?.byteLength ?? 0));
   wrap("deleteBuffer", (o) => gone("buffers", o));
   wrap("texStorage2D", (t, levels, f, w, h) => { if (t === gl.TEXTURE_2D) put("pictures", gl.getParameter(gl.TEXTURE_BINDING_2D), w * h * (each[f] ?? 4) * (levels > 1 ? 4 / 3 : 1)); });
   wrap("texImage2D", (...a) => { if (a[0] === gl.TEXTURE_2D && a[1] === 0 && a.length >= 9) put("pictures", gl.getParameter(gl.TEXTURE_BINDING_2D), a[3] * a[4] * (each[a[2]] ?? 4)); });

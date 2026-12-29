@@ -6,12 +6,14 @@ const BASE = process.env.BASE ?? "http://localhost:4183", label = process.argv[2
 const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
 const page = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), bad = []; page.on("pageerror", (e) => bad.push(String(e)));
 await page.addInitScript(() => { // count what the page gives the graphics card
+  // (RB39.2: by the size its format really takes. It used to charge 4 bytes a pixel for everything: the sun's shadow pictures are 1 and 2, and it read 104 MB too high)
+  const per = (f) => ({ 33321: 1, 33323: 2, 33189: 2, 33325: 2, 34842: 8, 34836: 16 }[f] ?? 4);
   const G = WebGL2RenderingContext.prototype, buf = new Map(), tex = new Map(), rb = new Map(), bound = {}; let vao = null; const eab = new Map(); let tx = null, r = null; const M = (window.__gpu = { buffers: 0, textures: 0, targets: 0 });
   const put = (map, k, o, n) => { M[k] += n - (map.get(o) ?? 0); map.set(o, n); }, wrap = (n, f) => { const old = G[n]; G[n] = function (...a) { f.apply(this, a); return old.apply(this, a); }; };
   wrap("bindVertexArray", (v) => { vao = v; }); wrap("bindBuffer", (t, o) => { if (t === 34963) eab.set(vao, o); else bound[t] = o; });
   wrap("bufferData", (t, d) => put(buf, "buffers", t === 34963 ? eab.get(vao) : bound[t], typeof d === "number" ? d : d?.byteLength ?? 0));
   wrap("deleteBuffer", (o) => { M.buffers -= buf.get(o) ?? 0; buf.delete(o); });
-  wrap("bindTexture", (t, o) => { tx = o; }); wrap("texStorage2D", (t, l, f, w, h) => put(tex, "textures", tx, Math.round(w * h * 4 * (l > 1 ? 4 / 3 : 1)))); wrap("texImage2D", function (...a) { if (a.length >= 9 && a[1] === 0) put(tex, "textures", tx, a[3] * a[4] * 4); });
+  wrap("bindTexture", (t, o) => { tx = o; }); wrap("texStorage2D", (t, l, f, w, h) => put(tex, "textures", tx, Math.round(w * h * per(f) * (l > 1 ? 4 / 3 : 1)))); wrap("texImage2D", function (...a) { if (a.length >= 9 && a[1] === 0) put(tex, "textures", tx, a[3] * a[4] * per(a[2])); });
   wrap("deleteTexture", (o) => { M.textures -= tex.get(o) ?? 0; tex.delete(o); });
   wrap("bindRenderbuffer", (t, o) => { r = o; }); wrap("renderbufferStorageMultisample", (t, s, f, w, h) => put(rb, "targets", r, w * h * 4 * Math.max(1, s))); wrap("renderbufferStorage", (t, f, w, h) => put(rb, "targets", r, w * h * 4)); wrap("deleteRenderbuffer", (o) => { M.targets -= rb.get(o) ?? 0; rb.delete(o); });
 });

@@ -1,0 +1,15 @@
+// RB39.2: the graphics-memory meter against a pretend graphics card: whatever is made and given back comes off again, whatever kind of buffer it was, and a picture costs what its format costs.
+import { test } from "node:test"; import assert from "node:assert/strict"; import { meter } from "../src/render/meter.ts";
+function card() {
+  const E = { ARRAY_BUFFER: 34962, ELEMENT_ARRAY_BUFFER: 34963, PIXEL_PACK_BUFFER: 35051, PIXEL_UNPACK_BUFFER: 35052, UNIFORM_BUFFER: 35345, COPY_READ_BUFFER: 36662, COPY_WRITE_BUFFER: 36663, TRANSFORM_FEEDBACK_BUFFER: 35982, ARRAY_BUFFER_BINDING: 1, ELEMENT_ARRAY_BUFFER_BINDING: 2, PIXEL_PACK_BUFFER_BINDING: 3, PIXEL_UNPACK_BUFFER_BINDING: 4, UNIFORM_BUFFER_BINDING: 5, COPY_READ_BUFFER_BINDING: 6, COPY_WRITE_BUFFER_BINDING: 7, TRANSFORM_FEEDBACK_BUFFER_BINDING: 8, TEXTURE_2D: 3553, TEXTURE_BINDING_2D: 9, RENDERBUFFER_BINDING: 10, R8: 33321, RG8: 33323, RGBA8: 32856, SRGB8_ALPHA8: 35907, R16F: 33325, RGBA16F: 34842, RGBA32F: 34836, R32F: 33326, DEPTH_COMPONENT16: 33189, DEPTH_COMPONENT24: 33190, DEPTH24_STENCIL8: 35056, DEPTH_COMPONENT32F: 36012 };
+  const of: Record<number, number> = { 34962: 1, 34963: 2, 35051: 3, 35052: 4, 35345: 5, 36662: 6, 36663: 7, 35982: 8 }, at: Record<number, object | null> = {}, none = () => {}, gl = { ...E, canvas: { addEventListener: none }, getParameter: (k: number) => at[k] ?? null, bufferData: none, deleteBuffer: none, texStorage2D: none, texImage2D: none, deleteTexture: none, renderbufferStorage: none, renderbufferStorageMultisample: none, deleteRenderbuffer: none, bindBuffer: (t: number, o: object | null) => { at[of[t]] = o; }, bindTexture: (_t: number, o: object | null) => { at[9] = o; } };
+  return gl;
+}
+test("a buffer of any kind goes on the bill, and comes off it when it is given back, whatever mesh was last touched", () => {
+  const gl = card(), held = meter(gl as unknown as WebGL2RenderingContext), mesh = {}, copy = {}; gl.bindBuffer(gl.ARRAY_BUFFER, mesh); (gl.bufferData as (...a: unknown[]) => void)(gl.ARRAY_BUFFER, 1000); assert.equal(held.buffers, 1000);
+  for (const t of [gl.PIXEL_PACK_BUFFER, gl.PIXEL_UNPACK_BUFFER, gl.UNIFORM_BUFFER, gl.COPY_READ_BUFFER, gl.ELEMENT_ARRAY_BUFFER]) { gl.bindBuffer(t, copy); (gl.bufferData as (...a: unknown[]) => void)(t, 32_000_000); assert.equal(held.buffers, 32_001_000, `${t}`); (gl.deleteBuffer as (o: object) => void)(copy); assert.equal(held.buffers, 1000, `${t} given back`); }
+  (gl.deleteBuffer as (o: object) => void)(mesh); assert.equal(held.buffers, 0);
+});
+test("a picture costs what its format costs, a third more with its smaller copies, and nothing once it is gone", () => {
+  const gl = card(), held = meter(gl as unknown as WebGL2RenderingContext), S = gl.texStorage2D as (...a: unknown[]) => void; for (const [f, per] of [[gl.R8, 1], [gl.DEPTH_COMPONENT16, 2], [gl.SRGB8_ALPHA8, 4], [gl.RGBA32F, 16]] as const) for (const levels of [1, 5]) { const o = {}; gl.bindTexture(3553, o); S(3553, levels, f, 64, 64); assert.ok(Math.abs(held.pictures - 64 * 64 * per * (levels > 1 ? 4 / 3 : 1)) < 1e-6); (gl.deleteTexture as (o: object) => void)(o); assert.ok(Math.abs(held.pictures) < 1e-6); }
+});
