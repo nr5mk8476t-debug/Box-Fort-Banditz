@@ -69,8 +69,8 @@ test("stock runs out, and comes back in the morning", { skip }, () => {
 
 test("BACKPACK: six pockets. SWAG SACK: eight, and slower for each thing past the fourth", { skip }, () => {
   const { sim, p, act, run } = make();
-  const small = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(0, 7);
-  const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket").slice(7, 10);
+  const small = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && ["cheap", "suds"].includes(i.slot?.shop ?? "")).slice(0, 7); // (nobody minds those two)
+  const hands = sim.items.filter((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && ["cheap", "suds"].includes(i.slot?.shop ?? "")).slice(7, 10);
   const take = (it: (typeof small)[number]) => { it.y = Math.min(it.y, 1.5); standBy(sim, p, it); act("grab", it.id); run(0.6); };
   for (const it of small.slice(0, 5)) take(it);
   assert.equal(p.pockets.length, POCKETS, "four without the backpack");
@@ -94,7 +94,7 @@ test("LIFTING BELT: a heavy load slows you half as much, and you can sprint with
   for (const belt of [false, true]) {
     const { sim, p, act, run } = make();
     if (belt) p.gear = p.owned = BIT.belt;
-    const heave = sim.items.find((i) => i.state === ItemState.World && i.y < 1.5 && LOOT[i.kind].carry === "pocket")!; heave.kind = kindOf("tool_set"); /* (RB38.2: no shop has anything two-handed now, but the wanted thing is) */
+    const heave = sim.items.find((i) => i.state === ItemState.World && i.y < 1.5 && LOOT[i.kind].carry === "pocket" && i.slot?.shop === "cheap")!; heave.kind = kindOf("tool_set"); /* (RB38.2: no shop has anything two-handed now, but the wanted thing is) */
     standBy(sim, p, heave, 0.7); act("grab", heave.id); run(0.6);
     assert.equal(p.held, heave.id);
     assert.ok(Math.abs(p.move.carryMul - (belt ? 0.89 : 0.78)) < 1e-9, `carry ${p.move.carryMul}`);

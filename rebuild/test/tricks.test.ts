@@ -108,7 +108,7 @@ test("the air horn: everyone near staggers and drops what they hold; it isn't lo
   const { sim, ps: [a, b, c], at, act, run, buy } = make(["Blake", "Tyson", "Mia"]);
   buy(a, "horn");
   at(a, OPEN.x, OPEN.z); at(b, OPEN.x + 4, OPEN.z); at(c, OPEN.x + 30, OPEN.z);
-  for (const p of [b, c]) { const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "drag" && LOOT[i.kind].shop !== "dirty_tricks")!; loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
+  for (const p of [b, c]) { const loot = sim.items.find((i) => i.state === ItemState.World && i.id > 1 && LOOT[i.kind].carry === "drag" && LOOT[i.kind].shop !== "dirty_tricks")!; loot.x = p.move.x + 1.2; loot.z = p.move.z; loot.y = 0; loot.state = ItemState.Held; loot.owner = p.slot; p.held = loot.id; }
   act(a, { k: "use", yaw: 0 });
   const ev = run(0.1);
   assert.ok(ev.some((e) => e.t === "use" && e.what === "horn"));

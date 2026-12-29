@@ -1,11 +1,34 @@
 {
-  "version": "RB39.0.0",
-  "title": "Open For Business: the groundwork",
+  "version": "RB39.1.0",
+  "title": "Open For Business",
   "notes": [
-    ["Bring it ALL the way in", "A big thing banks once its middle is inside your fence. Leaving the piano on the pavement and stepping through your gate doesn't count any more. Same for a trolley."],
-    ["Night prices, every time", "The card for something you can't carry yet (pockets full, hands full, trolley full) shows its night price at night, like every other card."],
-    ["No leaving by the roof", "You could jump out of the music shop over its walls from the mezzanine. You can't now. Stairs and the gap in the rail still work."],
-    ["Stairs don't eat your loot", "A big thing let go of on a staircase bumps down to the bottom instead of sticking half way."],
-    ["New shops are next", "Six small businesses are planned. None is in this build."]
+    [
+      "Six new small shops",
+      "Shoes, junk, haircuts, photographs, clocks and cakes. No two the same shape: an L, two rooms and a lane, two corner shops, and two with an upstairs."
+    ],
+    [
+      "Look up",
+      "There is a studio over FLASH IN THE PAN and a watchmaker over TICKED OFF. The good stuff is often up the stairs, and every bit of it comes back down them."
+    ],
+    [
+      "Somebody is up there",
+      "Upstairs isn't a free hiding place now. Staff see you if they can really see you, and the police wait at the foot of the stairs and the door. Get out of sight and they still give up."
+    ],
+    [
+      "89 new things to steal",
+      "A barber's chair, the ugliest armchair in Trashington, a giant boot, and two new legendaries: a golden grandfather clock and a five-tier wedding cake that wobbles."
+    ],
+    [
+      "Not every shop has a prize",
+      "One small shop in four has nothing big in this morning. There is always one next door that has. The pocket things are always out."
+    ],
+    [
+      "Two old shops grew a back room",
+      "DESPERATE MEASURES does valuations and SUDS & DUDS has a repair room. The other four are fuller than they were."
+    ],
+    [
+      "Bring it ALL the way in",
+      "Big things and trolleys bank once THEIR middle is inside your fence, and the screen says so when they aren't."
+    ]
   ]
 }

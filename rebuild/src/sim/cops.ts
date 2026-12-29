@@ -388,6 +388,7 @@ export class Cops {
       while (a < -Math.PI) a += Math.PI * 2;
       if (Math.abs(a) > COPS.fov / 2) return false;
     }
+    if (p.move.y > UPPER) return !h.blocked(c.x, 1.55, c.z, p.move.x, p.move.y + 1.15, p.move.z); // (RB39: up on a gallery, over its rail, in plain view: yes. Through a floor: no)
     return !h.walled(c.x, c.z, p.move.x, p.move.z, 1.3);
   }
   /** A punch landed on him: down he goes, and whoever did it is wanted for it. */

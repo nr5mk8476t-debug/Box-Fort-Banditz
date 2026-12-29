@@ -506,7 +506,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       if (cls === "low" && r < 0.4) { const t = TAGS[Math.floor(rng() * TAGS.length)], col = (["#ff5a8a", "#7dff5a", "#2fb6ff", "#ffe14a"] as const)[Math.floor(rng() * 4)]; sign(sd.mx + sd.nx * 0.15, 1.5, sd.mz + sd.nz * 0.15, Math.min(sd.l - 1, 0.6 + t.length * 0.3), 0.8, sd.face, t, col, "#1b1420"); }
       else if (cls !== "high" && r < 0.62) { const t = POSTERS[Math.floor(rng() * POSTERS.length)]; sign(sd.mx + sd.nx * 0.15 + (sd.b[0] - sd.a[0]) / sd.l * 1.4, 1.7, sd.mz + sd.nz * 0.15 + (sd.b[1] - sd.a[1]) / sd.l * 1.4, 1.2, 1.5, sd.face, t, "#f7efdc", "#c8351f"); }
       if (rng() < (cls === "high" ? 0.12 : 0.34)) { const t = (rng() - 0.5) * (sd.l - 2), x = sd.mx + sd.nx * 0.55 + (sd.b[0] - sd.a[0]) / sd.l * t, z = sd.mz + sd.nz * 0.55 + (sd.b[1] - sd.a[1]) / sd.l * t;
-        const what = rng() < 0.5; if (SQUARE) { const c = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; if (!what) rng(); find(what ? "bin" : c < 0.42 ? "crate" : "box", x, z, Math.atan2(sd.nx, sd.nz)); }
+        const what = rng() < 0.5; if (SQUARE) { const c = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; if (!what) rng(); find(what ? "bin" : c < 0.56 ? "crate" : "box", x, z, Math.atan2(sd.nx, sd.nz)); }
         else if (what) { add(P("cyl", x, 0.5, z, 0.6, 1.0, 0.6, cls === "low" ? "black" : "leafDark", { tint: 1.3 })); add(P("cyl", x, 1.03, z, 0.66, 0.07, 0.66, "roof")); }
         else { add(P("box", x, 0.3, z, 0.6, 0.6, 0.6, "crate")); if (rng() < 0.5) add(P("box", x + 0.1, 0.85, z, 0.5, 0.5, 0.5, "cardboard")); } }
     }

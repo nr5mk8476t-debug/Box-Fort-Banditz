@@ -29,7 +29,7 @@ function setup(shopId: string) {
   };
   const staff = sim.staff.list.filter((s) => PLACED[s.shop] === placed), keeper = staff.find((s) => !s.guard)!, guard = staff.find((s) => s.guard);
   // (the rule is whether they can see YOU where you stand to take it, not the thing on its shelf)
-  const canSee = (st: typeof keeper, l: LootReport) => { const [x, z] = toWorld(placed, l.stand![0], l.stand![1]); return (sim.staff as unknown as { canSee(s: typeof st, x: number, z: number): boolean }).canSee(st, x, z); };
+  const canSee = (st: typeof keeper, l: LootReport) => { const [x, z] = toWorld(placed, l.stand![0], l.stand![1]); return (sim.staff as unknown as { canSee(h: unknown, s: typeof st, m: { x: number; y: number; z: number }): boolean }).canSee(sim, st, { x, y: 0, z }); };
   const all = [...rep.loot, rep.centre].map((l) => ({ ...l, seenByKeeper: canSee(keeper, l), seenByGuard: !!guard && canSee(guard, l) }));
   const carried = (l: LootReport) => LOOT[kindOf(l.spot.item)].carry;
   return { sim, placed, rep, events, run, put, take, keeper, guard, all, carried, of: (t: string) => events.filter((e) => e.t === t) };
@@ -152,7 +152,7 @@ test("over the network (110 ms): the thief is told, both players see the keeper 
   m.seconds(1);
   const sim = m.host.sim, placed = PLACED.find((s) => s.plan.id === "screwloose")!, rep = analyse(placed.plan);
   const keeper = sim.staff.list.find((s) => PLACED[s.shop] === placed)!;
-  const canSee = (l: LootReport) => { const [x, z] = toWorld(placed, l.stand![0], l.stand![1]); return (sim.staff as unknown as { canSee(s: typeof keeper, x: number, z: number): boolean }).canSee(keeper, x, z); };
+  const canSee = (l: LootReport) => { const [x, z] = toWorld(placed, l.stand![0], l.stand![1]); return (sim.staff as unknown as { canSee(h: unknown, s: typeof keeper, m: { x: number; y: number; z: number }): boolean }).canSee(sim, keeper, { x, y: 0, z }); };
   const l = rep.loot.find((x) => x.stand && canSee(x))!;
   const [ix, iz] = toWorld(placed, l.spot.u, l.spot.v), it = sim.items.find((i) => i.kind === kindOf(l.spot.item) && Math.hypot(i.homeX - ix, i.homeZ - iz) < 0.05)!; it.kind = kindOf("crt_tv");
   const mv = sim.players.get(a.slot)!.move; [mv.x, mv.z] = toWorld(placed, l.stand![0], l.stand![1]); mv.vx = mv.vz = 0;
@@ -175,7 +175,7 @@ test("over the network (110 ms): the thief is told, both players see the keeper 
   assert.ok(extra < 1.5, `the chase added ${extra.toFixed(2)} KB/s for two players`);
   // heat, from the laundrette
   const spin = PLACED.find((s) => s.plan.id === "spinsin")!, r2 = analyse(spin.plan), k2 = sim.staff.list.find((s) => PLACED[s.shop] === spin)!;
-  const l2 = r2.loot.find((x) => { const [x0, z0] = toWorld(spin, x.stand![0], x.stand![1]); return (sim.staff as unknown as { canSee(s: typeof k2, x: number, z: number): boolean }).canSee(k2, x0, z0); })!;
+  const l2 = r2.loot.find((x) => { const [x0, z0] = toWorld(spin, x.stand![0], x.stand![1]); return (sim.staff as unknown as { canSee(h: unknown, s: typeof k2, m: { x: number; y: number; z: number }): boolean }).canSee(sim, k2, { x: x0, y: 0, z: z0 }); })!;
   const [jx, jz] = toWorld(spin, l2.spot.u, l2.spot.v), it2 = sim.items.find((i) => i.kind === kindOf(l2.spot.item) && Math.hypot(i.homeX - jx, i.homeZ - jz) < 0.05)!;
   [mv.x, mv.z] = toWorld(spin, l2.stand![0], l2.stand![1]); mv.vx = mv.vz = 0;
   m.seconds(0.5); a.act("grab", it2.id); m.seconds(1.5);

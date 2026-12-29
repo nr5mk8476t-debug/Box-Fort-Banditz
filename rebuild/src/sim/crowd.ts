@@ -23,7 +23,7 @@ export const CROWD = {
   /** (RB22.5, Blake: "npcs from the streets who sometimes just path in, browse a bit then exit") the shops whose
    *  customers walk round the shelves (the rest still stand inside the door); how many shelves they look at, how long
    *  at each (s), and how much of all shop visits go to these shops */
-  browse: ["rivet", "pawn", "suds", "reel", "grind", "battery", "cheap"] as string[], shelves: [2, 4], look: [5, 12], share: 0.3,
+  browse: ["rivet", "pawn", "suds", "reel", "grind", "battery", "cheap", "sole", "stan", "snip", "tock", "crust"] as string[], shelves: [2, 4], look: [5, 12], share: 0.42,
   /** (RB13) hit one where another passer-by this near can see, and it's reported: heat +1, at most once every so many seconds */
   witness: 14, heat: 1, heatEvery: 4,
 };
@@ -73,7 +73,8 @@ function days(): Day[] {
     }
     shops.push({ node, out, in: inn, ins, ...(at?.length ? { at } : {}) });
   }
-  const browsing = shops.filter((s) => s.at);
+  // (RB39: with twelve small shops to look round, the big hardware shop still gets the crowd a big shop has: it goes in the hat three times)
+  const browsing = shops.filter((s) => s.at).flatMap((s) => (s.at!.length > 24 ? [s, s, s] : [s]));
   const make = (i: number, side: number, chatty: boolean): Day => {
     let seed = (Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

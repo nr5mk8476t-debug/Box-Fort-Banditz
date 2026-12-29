@@ -62,6 +62,8 @@ export interface ShopPlan {
   /** (RB11) things drawn that are never solid: painted floors (a bowling lane, a runway carpet), neon, wall art. A box
    *  from height `y`, `h` tall; `ink` gives it an outline; `glow` lights it at night. */
   decor?: Decor[];
+  /** (RB39) how deep the front room is, where a small shop has a room behind it; and where the way through is (from, to; along u) */
+  front?: { d: number; way: [number, number] };
   /** (RB38) a small business: one room under somebody else's flats, one door (shops7.ts); and one with nobody minding it */
   nook?: boolean; unmanned?: boolean;
   /** (RB38) how a small shop minds its stock, if not the way its class does: `camera` = whoever is on the till rings the police about anything the camera sees go, looking or not (one star); `bell` = they never leave the counter, but the bell under it brings the nearest policeman on his beat to have a look (no star) */

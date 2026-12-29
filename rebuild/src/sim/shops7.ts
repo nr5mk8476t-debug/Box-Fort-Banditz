@@ -3,7 +3,7 @@
 //   In and out in five to fifteen seconds: one door, everything in sight of it, eight to twelve things to take.
 //   Where each stands is `NOOKS` (city.ts cuts its lot out of a building there). What it looks like is render/nook.ts. What it sells is economy.ts.
 import { MORE_SMALL } from "./shops8.js";
-import { F, type Fixture, type LootSpot, type ShopPlan } from "./shops.js";
+import { F, wall, type Fixture, type LootSpot, type ShopPlan } from "./shops.js";
 
 export type Facing = "N" | "S" | "E" | "W";
 /** `at`: a spot in the building it goes into. `w`: its front (m), `end`: which end of that building's front it takes (-1 the west or south end, 1 the other, 0 all of it) */
@@ -43,17 +43,18 @@ const S = (dept: string, u: number, v: number, item: string, y = 1.0): LootSpot 
 
 /** DESPERATE MEASURES, the pawnbroker's: tools somebody needed the money more than, watches, cameras, one good thing in the glass case. MR. PENCE sits behind the counter, and he can run. */
 export const PAWN: ShopPlan = {
-  id: "pawn", name: "DESPERATE MEASURES", tier: "low", kind: "pawnbroker's", layout: "one room", W: 6.6, D: 8.2, nook: true, shed: 3.4, paint: 0x6a2f28, ground: 0x6e4a30, boards: true, sign: { board: "#1f4a3a", ink: "#e8c46a" },
+  id: "pawn", name: "DESPERATE MEASURES", tier: "low", kind: "pawnbroker's", layout: "counter, and a back room for valuations", W: 6.6, D: 10.8, front: { d: 8.2, way: [4.85, 6.6] }, nook: true, shed: 3.4, paint: 0x6a2f28, ground: 0x6e4a30, boards: true, sign: { board: "#1f4a3a", ink: "#e8c46a" },
   windows: [{ at: 2.15, w: 3.5, sill: 0.55, head: 2.6 }],
   doors: [{ side: "front", at: 5.3, w: 1.7, kind: "entrance", name: "entrance" }],
   fixtures: [
     I(NOOK.bed, 0.3, 0, 3.75, 0.75, 0.55),
     F("shelf", 0, 1.35, 0.5, 3.2, 2.1, "HAND TOOLS"), F("shelf", 6.1, 1.9, 0.5, 3.0, 2.1, "PLEDGES"), F("crate", 2.55, 2.75, 1.0, 1.0, 0.8, "BARGAINS"),
-    F("case", 0, 5.7, 4.7, 0.7, 1.0, "JEWELLERY"), F("shelf", 0.2, 7.75, 4.6, 0.45, 2.3, "PLEDGES"), I(NOOK.tv, 5.75, 7.5, 0.7, 0.55, 1.0),
+    F("case", 0, 5.7, 4.7, 0.7, 1.0, "JEWELLERY"), F("shelf", 0.2, 7.75, 4.6, 0.45, 2.3, "PLEDGES"),
+    { ...wall(0, 8.2, 4.85, 0.12), color: 0x9a7b4f }, I(NOOK.tv, 0.15, 10.15, 0.7, 0.55, 1.0), F("shelf", 3.2, 10.35, 2.8, 0.45, 2.1, "PLEDGES"),
   ],
   loot: [
     S("tools", 0.32, 1.95, "claw_hammer"), S("tools", 0.32, 2.95, "power_drill"), S("tools", 0.32, 3.95, "claw_hammer", 0.58), S("gadgets", 6.28, 2.5, "tape_player"), S("gadgets", 6.28, 3.4, "tape_player"), S("gadgets", 6.28, 4.3, "tape_player", 0.58),
-    S("tools", 2.85, 3.05, "power_drill", 0.82), S("gadgets", 3.3, 3.45, "tape_player", 0.82), S("shiny", 1.0, 6.0, "brass_trumpet", 1.03), S("shiny", 2.3, 6.0, "brass_trumpet", 1.03), { ...S("prize", 5.55, 5.7, "locked_safe"), y: 0 },
+    S("tools", 2.85, 3.05, "power_drill", 0.82), S("gadgets", 3.3, 3.45, "tape_player", 0.82), S("shiny", 1.0, 6.0, "brass_trumpet", 1.03), S("shiny", 2.3, 6.0, "brass_trumpet", 1.03), { ...S("prize", 1.9, 9.6, "locked_safe"), y: 0, room: [1.05, 0.9] }, S("shiny", 4.6, 10.5, "brass_trumpet"),
   ],
   centre: S("shiny", 3.7, 6.0, "gold_tooth", 1.03), joke: "NO REFUNDS. NO EYE CONTACT", jokeY: 2.75,
   keeper: { u: 2.4, v: 7.0, face: [0, -1], name: "the pawnbroker" }, staff: [{ u: 0, v: 6.4, w: 5.0, d: 1.35 }],
@@ -62,15 +63,16 @@ export const PAWN: ShopPlan = {
 export const WASHERS = { u: 0.35, v: 6.95, pitch: 0.84, n: 7, open: [0, 2, 3, 5] as const };
 /** SUDS & DUDS, the laundrette: nobody minds it. Cloth for your fort, somebody else's trousers, and whatever they left in the machine */
 export const SUDS: ShopPlan = {
-  id: "suds", name: "SUDS & DUDS", tier: "low", kind: "laundrette", layout: "one room", W: 9.2, D: 7.6, nook: true, unmanned: true, shed: 3.4, paint: 0x5a4a3f, ground: 0x7fa3a8, sign: { board: "#2f6a86", ink: "#f4e6c4" },
+  id: "suds", name: "SUDS & DUDS", tier: "low", kind: "laundrette", layout: "machines, and the room where they are mended", W: 9.2, D: 10.4, front: { d: 7.6, way: [7.2, 9.2] }, nook: true, unmanned: true, shed: 3.4, paint: 0x5a4a3f, ground: 0x7fa3a8, sign: { board: "#2f6a86", ink: "#f4e6c4" },
   windows: [{ at: 3.3, w: 5.5, sill: 0.6, head: 2.6 }],
   doors: [{ side: "front", at: 7.6, w: 1.8, kind: "entrance", name: "entrance" }],
   fixtures: [
     ...Array.from({ length: WASHERS.n }, (_, i) => I(NOOK.washer, WASHERS.u + i * WASHERS.pitch, WASHERS.v, 0.78, 0.65, 1.0)), ...Array.from({ length: 5 }, (_, i) => I(NOOK.dryer, 0, 1.5 + i * 0.84, 0.7, 0.8, 1.95)),
+    { ...wall(0, 7.6, 7.2, 0.12), color: 0x8fb8b8 }, F("shelf", 0.1, 9.9, 3.6, 0.45, 2.0, "DETERGENT"), I(NOOK.washer, 4.4, 9.6, 0.78, 0.65, 1.0),
     F("table", 3.1, 3.3, 2.6, 0.95, 0.85, "FOLDING"), F("shelf", 8.7, 2.5, 0.5, 3.2, 2.0, "DETERGENT"), I(NOOK.chair, 1.6, 0.25, 0.55, 0.55, 0.45), I(NOOK.chair, 2.35, 0.25, 0.55, 0.55, 0.45), I(NOOK.chair, 3.1, 0.25, 0.55, 0.55, 0.45),
   ],
   loot: [
-    S("wash", 3.6, 3.65, "wash_towel", 0.87), S("wash", 4.45, 3.9, "wash_towel", 0.87), S("soap", 8.88, 3.1, "soap_box"), S("soap", 8.88, 4.1, "soap_box"), S("wash", 8.88, 5.0, "wash_towel"), { ...S("prize", 7.2, 6.2, "fur_rail"), y: 0, room: [1.2, 0.75] }, S("wash", 2.6, 0.55, "wash_towel", 0.47),
+    S("wash", 3.6, 3.65, "wash_towel", 0.87), S("wash", 4.45, 3.9, "wash_towel", 0.87), S("soap", 8.88, 3.1, "soap_box"), S("soap", 8.88, 4.1, "soap_box"), S("wash", 8.88, 5.0, "wash_towel"), { ...S("prize", 7.6, 9.4, "fur_rail"), y: 0, room: [1.25, 0.9] }, S("soap", 1.4, 10.1, "soap_box"), S("wash", 2.6, 0.55, "wash_towel", 0.47),
   ],
   centre: S("best", 5.3, 3.75, "fur_coat", 0.87), joke: "NOT RESPONSIBLE FOR YOUR TROUSERS", jokeY: 2.7,
   keeper: { u: 7.6, v: 5.6, face: [0, -1], name: "nobody at all" }, staff: [],

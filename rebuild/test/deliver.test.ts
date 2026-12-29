@@ -64,6 +64,14 @@ test("4.1 a trolley's load goes by where the TROLLEY is", { skip: !city }, () =>
   t.run(TEN); assert.equal(t.P(0).bank.length, 0, "its load isn't banked"); assert.equal(t.P(0).bankAt, 0);
   t.stand(3, false); t.run(5); assert.ok(t.sim.delivered(0, cart.x, cart.z)); t.run(TEN); assert.equal(t.P(0).bank.length, 1, "wheeled inside, it is");
 }));
+test("(RB39, Blake's point 9: \"Check the forklift path separately\") the forklift's load goes by where the FORKLIFT is, by the same line, and it can only be somewhere you aren't once you have got off", { skip: !city }, () => clocked(() => {
+  const load = (t: ReturnType<typeof setup>) => { const cart = t.sim.trolleys.find((c) => c.fork)!, small = t.sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].carry === "pocket" && LOOT[i.kind].shop !== "street" && LOOT[i.kind].cash > 0)!; t.sim.fork.mode = 2; cart.state = 1; cart.pusher = 0; t.P(0).pushing = cart.id; cart.load.push(small.id); small.cart = cart.id; small.rest = true; small.taken = true; return { cart, small }; };
+  const a = setup(); a.stand(-1.2); const x = load(a); a.run(5); assert.ok(Math.hypot(x.cart.x - a.P(0).move.x, x.cart.z - a.P(0).move.z) < 0.1, "you sit on it: its place is yours"); a.run(TEN); assert.equal(a.P(0).bank.length, 0, "outside the gate: nothing"); assert.equal(a.P(0).bankAt, 0);
+  const b = setup(); b.stand(3); const y = load(b); b.run(TEN); assert.equal(b.P(0).bank.length, 1, "driven inside: banked"); assert.equal(y.cart.load.length, 0);
+}));
+test("(RB39) what the screen says agrees: the bar and the hint go by the same places as the host's rule", () => {
+  const src = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8"); assert.match(src, /on = at > 0 && \(atHome\(s\) \|\| haulHome\(s\) === true \|\| cartHome\(s\)\)/); assert.match(src, /haulHome\(s!\) === false \? "Pull it right in/); assert.match(src, /cartOut\(s!\)\) \{ prompt = `Push it right in/);
+});
 test("4.1 let go of outside, it banks for nobody; let go of inside, for the fort's owner", { skip: !city }, () => clocked(() => {
   const t = setup(); t.stand(0.8); const { it } = t.haul(BIG[0], 1.6); t.run(2); t.sim.action(0, { seq: 9001, k: "drop" } as never); t.run(TEN);
   assert.equal(it.state, ItemState.World, "it stands on the pavement"); assert.equal(t.P(0).bank.length, 0);

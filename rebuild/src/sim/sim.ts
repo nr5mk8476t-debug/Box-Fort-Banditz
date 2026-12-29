@@ -336,7 +336,7 @@ export function looseStart(arena: ArenaLayout, m: MoveState, kind: number, fromY
  * thing itself stands in (a shelf holds its stock: you reach into it, not through it). The host and each player's
  * own machine ask the same question, so what is offered is what can be taken.
  */
-export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: number, tx: number, ty: number, tz: number, camera = false): boolean {
+export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: number, tx: number, ty: number, tz: number, camera = false, /** (RB39) railings are no wall to an eye */ rails = false): boolean {
   const dx = tx - ex, dy = ty - ey, dz = tz - ez;
   for (const b of nearBoxes(arena, (ex + tx) / 2, (ez + tz) / 2, Math.sqrt(dx * dx + dz * dz) / 2 + 0.5)) {
     const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, m = 0.08;
@@ -349,6 +349,7 @@ export function sightBlocked(arena: ArenaLayout, ex: number, ey: number, ez: num
       else { let p = (y0 - ey) / dy, q = (y1 - ey) / dy; if (p > q) { const t = p; p = q; q = t; } a0 = Math.max(a0, p); a1 = Math.min(a1, q); if (a0 > a1) continue; }
       return true;
     }
+    if (rails && y0 > 1.9 && b.h < 1.2 && Math.min(b.w, b.d) < 0.12) continue;
     if (ex > x0 && ex < x1 && ez > z0 && ez < z1 && ey > y0 && ey < y1) { if (camera) return true; continue; }
     // What the thing stands IN or ON. On top of it, under it or leaning against it: this box isn't in the way (the
     // others still are). INSIDE it (a thing on a shelf: the shelf is one solid box) is the case that matters
@@ -635,7 +636,7 @@ export class Sim {
   }
   /** (RB38, StaffHost) a shop's bell: the nearest policeman on his beat comes to see */
   /** (RB39) between an eye and a spot: floors, walls, stairs */
-  blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean { return sightBlocked(this.arena, ex, ey, ez, tx, ty, tz); }
+  blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean { return sightBlocked(this.arena, ex, ey, ez, tx, ty, tz, false, true); }
   /** (RB39) somebody has a wanted player in plain view: the police know where they are, and nothing cools */
   spotting(slot: number) { const k = this.cops.known[slot], p = this.players.get(slot); if (!k || !p || p.heat <= 0) return; k.x = p.move.x; k.z = p.move.z; k.seen = this.tick; }
   bell(x: number, z: number): boolean { return this.cops.hearken(x, z, 70); }
@@ -2121,7 +2122,7 @@ export class Sim {
         const up = p.connected && !!fort && p.move.knockT <= 0 && p.jailT <= 0, ids: number[] = [];
         if (home) for (const id of p.pockets) ids.push(id);
         if (up && p.held) { const it = this.item(p.held)!; if (hauled(it.kind) ? this.delivered(p.slot, it.x, it.z) : home) ids.push(p.held); }
-        if (up && cart && (cart.fork ? home : this.delivered(p.slot, cart.x, cart.z))) for (const id of cart.load) ids.push(id);
+        if (up && cart && this.delivered(p.slot, cart.x, cart.z)) /* (the forklift too: in its seat your place is its place, so this is the same line for all of them) */ for (const id of cart.load) ids.push(id);
         for (let i = ids.length - 1; i >= 0; i--) if (!(ids[i] > 0) || this.trickOf(this.item(ids[i]))) ids.splice(i, 1);
         for (const id of lying) if (!ids.includes(id)) ids.push(id);
         const dep = lying.length; if (dep !== p.lying) { p.lying = dep; p.invRev++; }

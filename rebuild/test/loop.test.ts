@@ -62,10 +62,10 @@ test("every shop has both: several small things to a prize, and only a few shops
     if (s.prize) { o.big++; o.leg ||= pool(s)[4].length > 0; } else o.small++;
     by.set(s.shop, o);
   }
-  assert.equal(by.size, 10);
+  assert.equal(by.size, 16);
   for (const [shop, o] of by) assert.ok(o.big >= 1 && o.small >= o.big * 3, `${shop}: ${o.small} small, ${o.big} big`);
   const leg = [...by.values()].filter((o) => o.leg).length;
-  assert.ok(leg >= 1 && leg <= 4, `${leg} shops`);
+  assert.ok(leg >= 1 && leg <= 5, `${leg} shops`);
 });
 
 test("the streets too: what is big comes only out of what is big enough to have held it", { skip }, () => {

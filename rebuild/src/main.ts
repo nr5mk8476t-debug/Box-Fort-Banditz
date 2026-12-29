@@ -856,6 +856,12 @@ const shelves: { key: string; lay: ReturnType<typeof stashLayout> }[] = [];
 let cratesUp = false;
 /** are you AT HOME, as the host sees it? In a match on the city: anywhere inside your fence. Otherwise: on your mat. */
 /** (RB39) the thing you are hauling has a place of its own: is ITS middle inside your fence? null: you aren't hauling anything (the host's rule is `Sim.delivered`) */
+let shopNoiseAt = 0;
+/** (RB39) five tiers of cake don't travel like a safe does */
+const WOBBLY = new Set(["wedding_cake", "croquembouche", "light_rig"]);
+/** (RB39) ... and pushed in ahead of you, it counts though you are still in the gateway; the other way about: your trolley, its load aboard, is still out on the pavement while you stand in your yard: it won't bank from there, and somebody should say so */
+const cartHome = (s: ClientSession): boolean => { const t = s.inv.push ? s.trolleys.get(s.inv.push) : undefined, f = YARD.forts[s.slot]; return !!t && !!f && MAP === "city" && t.load.length > 0 && inPlot(f, t.x, t.z); };
+const cartOut = (s: ClientSession): boolean => { const t = s.inv.push ? s.trolleys.get(s.inv.push) : undefined, f = YARD.forts[s.slot]; return !!t && !!f && MAP === "city" && !!CLOCK.rounds && t.load.length > 0 && atHome(s) && !inPlot(f, t.x, t.z); };
 function haulHome(s: ClientSession): boolean | null { const f = YARD.forts[s.slot], id = s.inv.held; if (!f || !id || !hauled(s.itemKind(id)) || MAP !== "city" || !CLOCK.rounds) return null; const it = s.items.find((i) => i.id === id); return it ? inPlot(f, it.x, it.z) : null; }
 function atHome(s: ClientSession): boolean { const f = YARD.forts[s.slot]; if (!f) return false; if (MAP === "city" && CLOCK.rounds) return inPlot(f, s.me.x, s.me.z); const dx = s.me.x - f.mat.x, dz = s.me.z - f.mat.z; return dx * dx + dz * dz < f.mat.r * f.mat.r; }
 let fortWant = Number(new URLSearchParams(location.search).get("fort")) || 0, squareLv = 1;
@@ -1273,7 +1279,7 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   if (RAID.pennyShuts && MAP === "city" && tod.phase === "day" && CLOCK.day > 40 && tod.left <= 20 && tod.left > 0 && dusk !== tod.day && !s.over) { dusk = tod.day; if (left > 0) { sfx.shopBell(); toast(cousin(s) ? "Penny is closing soon. Her cousin at your fort stays open." : "Penny is closing soon. Sell now, or guard it tonight.", "#ffcf3a", "sell"); newsroom?.report({ tower: true, when: "day", head: "PENNY IS CLOSING SOON", sub: "Last chance to sell before nightfall", says: "She says it's not personal. It's her knees.", icon: "clock" }, 2, clockNow() / 1000); } }
   else for (const w of [60, 30, 10]) if (left <= w && warned > w) { warned = w; if (left > w - 2) { sfx.beep(1); pop(`${w} SECONDS`, w === 10 ? "#ff5a3c" : "#ffcf3a"); toast(`${w} seconds to bank it. What you're still carrying at the bell is lost.`, "#ff5a3c"); } }
   // the banking bar
-  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && (atHome(s) || haulHome(s) === true) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
+  const bar = $("bankbar"), at = s.inv.bankAt ?? 0, duck = tod.phase === "sudden", on = at > 0 && (atHome(s) || haulHome(s) === true || cartHome(s)) && !s.over && (tod.phase === "day" || tod.phase === "night" || duck);
   // (RB32) lifting something off a rival's shelf: the same bar, the other way round
   const lift = s.inv.lift;
   const beat=deadlineBeat(left);
@@ -1513,7 +1519,8 @@ function hud(now: number) {
       const line = fk ? (n.how === "letgo" ? key("R", "get off the forklift") + ` &nbsp; ${n.t.load.length}/${FORK.big + FORK.hands} on it` : n.how === "push" ? key("R", "drive the forklift") : n.how === "stow" ? key("R", "put it on the forklift") : "That won't go on the forklift")
       : n.how === "letgo" ? key("R", n.t.id === CHEST_ID ? "let go of the tool chest" : "let go of the trolley") + ` &nbsp; ${n.t.load.length}/${TROLLEY.heave + TROLLEY.hands} ${n.t.id === CHEST_ID ? "on" : "in"} it`
       : n.how === "push" ? key("R", n.t.id === CHEST_ID ? "push the tool chest" : "push the trolley") : n.how === "stow" ? key("R", n.t.id === CHEST_ID ? "put it on the tool chest" : "put it in the trolley") : "That won't fit in the trolley";
-      prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? (fk ? `<small>W and S drive &middot; the mouse or A and D steer &middot; ${key("E", "on loot loads it")} &middot; ${key("E", "on your fort's mat banks the lot")}</small>` : `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>`) : ""); } }
+      if (n.how === "letgo" && cartOut(s!)) { prompt = `Push it right in: it banks once ${fk ? "the forklift" : "the trolley"} is inside your fence`; }
+      prompt = prompt && prompt !== "..." ? `${prompt}<small>${line}</small>` : line + (n.how === "letgo" ? (fk ? `<small>W and S drive &middot; the mouse or A and D steer &middot; ${key("E", "on loot loads it")} &middot; ${CLOCK.rounds ? "it banks once the forklift is inside your fence" : key("E", "on your fort's mat banks the lot")}</small>` : `<small>${key("E", "on loot puts it straight in")} &middot; no jumping or sliding &middot; hopeless on grass and stairs</small>`) : ""); } }
   if(operating())prompt="";
   const meter=document.getElementById("crane-meter")!;
   meter.hidden=!operating();
@@ -1883,7 +1890,7 @@ function frame(now: number) {
         { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
         if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5); }); }
           // (it judders as it goes: a drag lurches, wheels rattle)
-          if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
+          if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : WOBBLY.has(LOOT[it.kind].id) ? 0.085 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
     }
   } else {
     menuExtras.length = 0;
@@ -1915,6 +1922,8 @@ function frame(now: number) {
     const cam = view.camera.position;
     if (Math.hypot(d.x - cam.x, d.z + cam.z) < 95) extras.push(d); // (a bean is the costly thing in a frame: only the ones near enough to see)
   }
+  // (RB39) TICKED OFF and FLASH IN THE PAN make noises of their own while somebody is near enough to hear: several clocks, a little apart; a shutter upstairs. Your own machine's business: nothing is sent
+  if (session && now > shopNoiseAt) { shopNoiseAt = now + 9000 + Math.random() * 16000; for (const id of ["tock", "flash"]) { const p = PLACED.find((q) => q.plan.id === id); if (!p) continue; const [x, z] = toWorld(p, p.plan.W / 2, p.plan.D / 2); if (Math.hypot(x - session.me.x, z - session.me.z) > 16) continue; hear({ x, z }, () => { if (id === "flash") sfx.cameraFlash(); else { sfx.chime(1 + Math.floor(Math.random() * 3)); setTimeout(() => sfx.chime(1), 370); } }, "ambient" as never); } }
   // shop staff: at their posts unless the host says one is on the move (drawn a twentieth of a second behind, gliding)
   if (session) for (let i = 0; i < staff.length; i++) {
     const d = staff[i], k = KEEPERS[i], sv = session.staff.get(i);

@@ -31,7 +31,7 @@ export const SOLE: ShopPlan = {
     I(NOOK8.desk, 0, 5.5, 0.75, 2.5, 0.9), F("shelf", 0.85, 8.9, 2.0, 0.5, 2.1, "SHOES"),
   ],
   loot: [
-    S("leather", 0.32, 1.55, "rubber_soles"), S("leather", 0.32, 2.4, "shoe_polish", 0.58), S("leather", 6.08, 2.4, "shoe_laces"), S("leather", 6.08, 3.2, "leather_scrap"), S("bench", 6.08, 4.0, "wooden_foot", 0.58), S("leather", 1.55, 3.35, "odd_buckles", 1.03),
+    S("leather", 0.32, 1.55, "rubber_soles"), S("leather", 0.32, 2.4, "shoe_polish", 0.58), S("leather", 6.08, 2.4, "shoe_laces"), { ...S("leather", 6.08, 3.2, "leather_scrap"), room: [0.36, 0.64] }, S("bench", 6.08, 4.0, "wooden_foot", 0.58), S("leather", 1.55, 3.35, "odd_buckles", 1.03),
     S("bench", 0.4, 6.0, "cobbler_hammer", 0.92), S("bench", 0.4, 7.4, "wooden_foot", 0.92), S("leather", 1.4, 9.08, "rubber_soles"), S("bench", 2.3, 9.08, "wooden_foot"), PRIZE(3.35, 8.1, "shoe_polisher", [0.95, 1.15]),
   ],
   centre: S("bench", 0.55, 3.35, "left_boots", 1.03), joke: "WE FIX EVERYTHING EXCEPT YOUR MARRIAGE", jokeY: 2.78,
@@ -79,7 +79,7 @@ export const FLASH: ShopPlan = {
     I(NOOK8.backdrop, 6.2, 1.1, 0.35, 3.0, 2.35, U.y), I(NOOK8.sofa, 4.95, 2.05, 0.8, 1.1, 0.8, U.y), I(NOOK8.rack, 2.2, 9.05, 2.6, 0.5, 1.75, U.y), { ...F("table", 1.75, 0.15, 1.5, 0.55, 0.8, "PROPS"), y: U.y },
   ],
   loot: [
-    S("film", 6.28, 2.5, "film_roll"), S("film", 6.28, 3.4, "film_roll", 0.58), S("lens", 6.28, 4.2, "small_lens"), S("film", 4.7, 5.5, "film_roll", 1.03), S("lens", 5.9, 5.5, "small_lens", 1.03), S("film", 0.32, 7.5, "film_roll"), S("lens", 0.32, 8.7, "small_lens"),
+    S("film", 6.28, 2.5, "film_roll"), S("film", 6.28, 3.4, "film_roll", 0.58), { ...S("lens", 6.28, 4.2, "small_lens"), room: [0.5, 0.36] }, S("film", 4.7, 5.5, "film_roll", 1.03), S("lens", 5.9, 5.5, "small_lens", 1.03), S("film", 0.32, 7.5, "film_roll"), S("lens", 0.32, 8.7, "small_lens"),
     S("costume", 2.1, 0.42, "fake_moustache", U.y + 0.82), S("costume", 2.9, 0.42, "fake_moustache", U.y + 0.82), PRIZE(5.75, 8.2, "film_processor", [1.05, 0.95]), PRIZE(3.5, 2.4, "studio_camera", [0.95, 0.95], U.y),
   ],
   centre: S("lens", 3.5, 5.5, "flash_gun", 1.03), joke: "SMILE. IT COSTS EXTRA.", jokeY: 2.72,
@@ -98,7 +98,7 @@ export const TOCK: ShopPlan = {
     S("bits", 2.6, 10.6, "watch_cogs", U.y + 0.92), S("time", 4.4, 10.6, "watch_chain", U.y + 0.92), PRIZE(6.6, 9.5, "posh_clock", [1.0, 0.8]), PRIZE(1.0, 8.2, "watch_cabinet", [1.0, 0.8], U.y),
   ],
   centre: S("time", 3.6, 8.2, "travel_clock", 1.03), joke: "TIME IS MONEY. OURS IS VERY EXPENSIVE.", jokeY: 2.86,
-  keeper: { u: 2.9, v: 9.4, face: [0.1, -1], name: "the clock seller" }, guard: { u: 5.2, v: 7.3, face: [-0.6, -1], name: "the guard" }, aloft: { u: 3.6, v: 9.6, y: U.y, face: [0.2, -1], name: "the watchmaker" }, staff: [{ u: 0.4, v: 8.6, w: 4.6, d: 1.85 }],
+  keeper: { u: 2.9, v: 9.4, face: [0.1, -1], name: "the clock seller" }, guard: { u: 5.2, v: 7.3, face: [-0.6, -1], name: "the guard" }, aloft: { u: 3.0, v: 7.5, y: U.y, face: [0.75, -0.65], name: "the watchmaker" }, staff: [{ u: 0.4, v: 8.6, w: 4.6, d: 1.85 }],
 };
 /** THE UPPER CRUST, cakes that cost more than a car: round the island, past the counter, through the kitchen and out of the side door */
 export const CRUST: ShopPlan = {

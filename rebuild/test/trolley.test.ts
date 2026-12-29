@@ -160,6 +160,7 @@ test("a car sends it flying, load and all", { skip }, () => {
   assert.ok(ev.some((e) => e.t === "tip" && e.car === true), "run into");
   assert.ok(Math.hypot(t.x - x0, t.z - z0) > 1.5, `it went ${Math.hypot(t.x - x0, t.z - z0).toFixed(1)} m`);
   assert.equal(t.load.length, 0); assert.ok(!l1.cart);
+  t.x = OPEN.x + 2; t.z = OPEN.z; // (off the road: the next car along would have it over again)
   run(TROLLEY.tipped + 2);
   assert.equal(t.state, 1);
 });
