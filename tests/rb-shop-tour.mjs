@@ -26,6 +26,7 @@ for (const id of WHO.split(",")) { const page = await (await b.newContext({ view
   await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&rivals=0&rounds=0&hour=13&name=Blake`); await page.waitForFunction(() => window.__rb?.status() === "live" && window.__rb.warmed()); await page.addStyleTag({ content: "#hud,#perf,#banner,#label,#prompt,#tnn,#toasts,#pops,#guide,#goal,#clock{display:none!important}" });
   const q = await page.evaluate((id) => window.__rb.shopSite(id), id), corner = id === "snip" || id === "crust", d = q.door, m = q.W / 2, at = (u, v) => [q.x0 + q.ux * u + q.vx * v, q.z0 + q.uz * u + q.vz * v];
   const side = d > m ? -1 : 1, way = corner ? [[m + 4.5, -9, 2.3, 2.6, 0.5, 2.6, 0, 72], [-3.5, -8.6, 2.2, 2.4, 0.5, 2.5, 2.6, 72], [-2.3, -2.3, 1.7, 2.6, 2.4, 1.7, 1.8, 80]] : [[m + side * 5.5, -9.2, 2.3, m, 0, 2.7, 0, 72], [m - side * 1.5, -8.4, 2.1, m, 0, 2.5, 2.6, 72], [d, -2.7, 1.7, d + (m - d) * 0.2, 2.5, 1.7, 1.7, 80]];
+  if (id === "stan") { way[0][1] = -7.0; way[1][1] = -6.4; } // (a tree stands on the usual line)
   way.push(...IN[id].map((w) => [...w, 92])); { const e = way[way.length - 1]; way.push([...e.slice(0, 6), 0.7, e[7]]); }
   const T = []; let sum = 0; for (const w of way) T.push((sum += w[6])); const ch = [0, 1, 2, 3, 4, 5, 7];
   // smooth, and never past a corner of the way (a monotone cubic through the points, each of the seven numbers by itself)
