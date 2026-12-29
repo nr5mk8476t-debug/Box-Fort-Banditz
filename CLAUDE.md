@@ -655,12 +655,16 @@ Blake has started a **full replacement** of the game. The plan and his answers a
   - A swing calls `bare(p)` when it STARTS (`Sim.swing`), not when it lands.
   - The lorry's pile (`DROP`) is what evens out the four forts: move it, then play about 100 matches. After any change to stock: `tools/rival-lab.ts`, `tools/ways-lab.ts` (13 ways).
 
-- **RB39 (stage A done, on `claude/rb39-open-for-business`, on top of RB38.2; NOT merged): OPEN FOR BUSINESS.** Read `docs/rebuild/RB39-open-for-business.md`; the brief is `RB39-brief.md`. Six new SMALL shops (two a class), the old six improved, districts, the economy. Stages B to G wait on Blake's answers (the doc's last section).
-  - Banking goes by the THING's place when it has one: `Sim.delivered(slot, x, z)` (a hauled thing, a trolley); pockets by where the bandit stands. `bank(p, only)` trusts `only`. Client: `haulHome`.
-  - `rollSlot` may answer `NOTHING` (-1): the place is bare till the next morning. `pool()` never lets in what doesn't fit; `MISFITS` lists places nothing fits (`tools/prizes.ts` fails on any).
-  - A shop you can stand UP in (`standsAt`) gets `upperWalls` by itself: its outer walls carried on, unseen, to the roof. Don't build an upstairs any other way. Loose big things slide off stairs (`STAIR` in `haul.ts`).
-  - After any upstairs change: `test/vertical.test.ts`. After any banking change: `test/deliver.test.ts`. `CLASS` (economy) must match each plan's `tier` (a test says so); one definition is stage B.
-  - The packed future city (`?future=1`) holds 15 big shops and 4 landmarks, NOT the six new small ones, and has 19,000 triangles to spare. Baselines: `docs/rebuild/perf/rb39/`.
+- **RB39 (done, on `claude/rb39-open-for-business`, on top of RB38.2; NOT merged): OPEN FOR BUSINESS.** Read `docs/rebuild/RB39-open-for-business.md`; the brief is `RB39-brief.md`, his nine decisions `RB39-decisions.md`.
+  - Six new SMALL shops (`sim/shops8.ts`, drawn by `render/nook8.ts`, models `render/goods39.ts`): STAN'S and SOLE SURVIVOR (low), SNIP HAPPENS and FLASH IN THE PAN (mid), TICKED OFF and THE UPPER CRUST (high). Twelve small ones in all. Sites are in `NEWEST` (`shops7.ts`); before moving
+    or adding one: `tools/shop-map.ts` (walks from all four forts; `.py` draws it).
+  - A shop's class is its plan's `tier` and nowhere else. `LEGENDS` (`economy.ts`) = the only shops that may hold a legendary. `ROUNDS` + `SMALL_BARE` = a small shop's `main` prize place is bare one morning in four, never two of one round together.
+  - `rollSlot` may answer `NOTHING` (-1). `pool()` never lets in what doesn't fit; `MISFITS` lists places nothing fits (`tools/prizes.ts` fails on any).
+  - A prize must not stand BEHIND its shopkeeper: the pawn shop's did for a day, and nobody got it home. In a posh small shop a pocketed thing is one star, the prize two (`witness` in `staff.ts`).
+  - Upstairs: `aloft` in a plan = somebody working up there; who sees whom is a real line (`sightBlocked` with `rails`). Police and staff never climb: they wait at `holdSpots`. Outer walls carry on to the roof by themselves (`upperWalls`). After any upstairs change: `test/vertical`, `test/upstairs`.
+  - Banking goes by the THING's place when it has one: `Sim.delivered` (a hauled thing, a trolley, the forklift); pockets by where the bandit stands. Client: `haulHome`, `cartHome`.
+  - The lorry's pile (`DROP`) is on the west avenue now, between the two western forts. After ANY new shop: about 50 matches (`tools/rival-lab.ts`), and move it if a fort sinks. Two tries were wrong before this one.
+  - After a change: `ONLY=stan,flash VIEWS=street,in node tests/rb-shops39-shots.mjs <dir>` (covers all twelve), `tests/rb-spot-shot.mjs` (any spot), `node tests/rb-shops39-net.mjs` (two browsers). Don't use `__rb.skip` in a live two-browser match. Baselines: `docs/rebuild/perf/rb39/`.
 
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with

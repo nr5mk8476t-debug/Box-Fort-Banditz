@@ -1,0 +1,12 @@
+// RB39: the new shops' goods stood in rows to look at. node tests/rb-lineup39.mjs <dir>   KIND=drag|pocket  (preview on 4183, or BASE=)
+import { chromium } from "playwright"; import { mkdirSync, readFileSync } from "node:fs"; const dir = process.argv[2], BASE = process.env.BASE ?? "http://localhost:4183"; mkdirSync(dir, { recursive: true });
+const big = (process.env.KIND ?? "drag") === "drag", src = readFileSync(new URL("../rebuild/src/sim/economy.ts", import.meta.url), "utf8"); const ids = [];
+for (const shop of ["sole", "stan", "snip", "flash", "tock", "crust"]) { const i = src.search(new RegExp(`\\n  ${shop}: \\{`)), rest = src.slice(i + 1), end = rest.search(/\n  [a-z]+: \{|\n\};/), body = rest.slice(0, end); for (const m of body.matchAll(/([a-z_0-9]+)\|[^|]+\|([pd])\|/g)) if ((m[2] === "d") === big) ids.push(m[1]); }
+console.log(ids.length, ids.join(" "));
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 })).newPage(); p.setDefaultTimeout(90000); const bad = []; p.on("pageerror", (e) => bad.push(String(e)));
+await p.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&rivals=0&rare=0&name=Blake&hour=11`); await p.waitForFunction(() => window.__rb?.status() === "live"); await p.addStyleTag({ content: "#hud,#perf,#banner,#label,#prompt,#tnn,#toasts,#pops,#guide,#goal{display:none!important}" });
+const per = big ? 6 : 13, X = 0, Z = 88, gap = big ? 1.5 : 0.62; for (let r = 0; r * per < ids.length; r++) { const row = ids.slice(r * per, r * per + per);
+  const where = await p.evaluate(([row, X, Z, gap, big]) => { __rb.place(0, X, Z + 9); __rb.quick(2); return row.map((id, i) => { const x = X + (i - (row.length - 1) / 2) * gap; return __rb.putItem(id, x, big ? 0 : 0.02, Z, Math.PI + 0.35); }); }, [row, X, Z, gap, big]); if (where.some((w) => !w)) console.log("not placed", row.filter((_, i) => !where[i]));
+  await p.evaluate(([X, Z, big]) => __rb.spectate(big ? [X, 2.0, Z - 5.2, X, 0.85, Z, 78] : [X, 1.6, Z - 3.1, X, 0.1, Z, 62]), [X, Z, big]); for (let k = 0; k < 4; k++) await p.evaluate(() => __rb.quick(20)); await p.screenshot({ path: `${dir}/${big ? "prizes" : "pocket"}-${r + 1}.png` });
+  await p.evaluate((row) => { for (const id of row) __rb.clearAway(id); }, row); }
+console.log(bad.length ? bad.slice(0, 2) : "no page errors"); await b.close();

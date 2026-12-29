@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39: OPEN FOR BUSINESS (2026-12-29; branch `claude/rb39-open-for-business`, on top of RB38.2, not `main`)
+Blake: "Trashington denser and more varied through small, detailed, enterable businesses." The report, the map and the numbers: `docs/rebuild/RB39-open-for-business.md`. Pictures: `screenshots/rb39/`.
+- **Six new small shops.** SECOND HAND STAN'S (furniture, with a side door into the lane), SOLE SURVIVOR (shoe repairs, an L), SNIP HAPPENS (a barber on a corner), FLASH IN THE PAN (a photographer, with a studio upstairs), TICKED OFF (clocks, with a gallery) and THE UPPER CRUST (cakes, with a kitchen and a back way out).
+- **89 new things,** each with its own model: 65 for pockets, 24 to drag. Two new legendaries: THE GOLDEN GRANDFATHER and THE WEDDING CAKE.
+- **Two old shops grew a back room** (the pawnbroker's valuations, the laundrette's repairs) and the other four are fuller.
+- **Upstairs isn't a free hiding place.** Somebody works up there, and sees you when there is really nothing in the way. Police and guards wait at the foot of the stairs and at the doors, and give up if nobody can see you.
+- **A small shop's prize is missing one morning in four,** never in two shops on the same round.
+- **The screen says why a thing isn't banking:** "pull it right in".
+- **A posh small shop doesn't sound the alarm over a watch strap.** One star for pockets, two for the prize.
+- **FELL OFF A LORRY** is on the west avenue, beside CHEAP THRILLS. That keeps the four forts even: 14, 12, 15 and 11 wins in 52 matches by machines.
+- One definition of a shop's class instead of two. New tests: `upstairs`, `vertical`, `deliver`, more in `stockroll`; `tests/rb-shops39-net.mjs` (two browsers).
+@@CL@@
+
 ## RB39 stage A: OPEN FOR BUSINESS begins: the review's bugs (2026-12-29; branch `claude/rb39-open-for-business`, on top of RB38.2, not `main`)
 Blake's brief: `docs/rebuild/RB39-brief.md`. The report, the numbers and nine questions for him: `docs/rebuild/RB39-open-for-business.md`. No new shop yet.
 - **A piano left on the pavement no longer banks** because you stepped inside your gate. A hauled thing banks when ITS middle is inside your fence; a trolley's load when the trolley is. Pockets go by where you stand, as before.

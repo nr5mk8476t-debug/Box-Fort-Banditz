@@ -116,6 +116,8 @@ export const STAFF = {
   reach: 1.05,
   /** they give up after this long, or once you're this far outside their shop */
   giveUp: 8, leash: 2.2,
+  /** (RB39) seconds a small shop's guard spends on his radio before he moves */
+  radio: 2.5,
   /** punched: sat on the floor for this long */
   down: 3.5,
   /** after a fuss, this long before the same shop raises another about the same player */

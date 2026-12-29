@@ -11,6 +11,7 @@ import { holdSpots, toWorld } from "../src/sim/shops.js";
 import { UPSTAIRS } from "../src/sim/shops8.js";
 import { COPS } from "../src/sim/tune.js";
 
+import { STAFF } from "../src/sim/tune.ts";
 const skip = MAP !== "city" || !SQUARE || !PLACED.some((p) => p.plan.id === "tock"), U = UPSTAIRS.y;
 const shop = (id: string) => PLACED.findIndex((p) => p.plan.id === id), W = (id: string, u: number, v: number) => toWorld(PLACED[shop(id)], u, v);
 function set(id: string, u: number, v: number, y = 0) {
@@ -51,4 +52,9 @@ test("the police hold the way out: the foot of the stairs and the doors, never a
 test("the guard doesn't do stairs: he waits at the bottom of them, and can't reach up", { skip }, () => {
   const t = set("tock", 3.8, 7.6, U); assert.equal(pinch(t, "tock").length, 1); const g = t.crew.find((s) => s.guard)!, foot = holdSpots(PLACED[shop("tock")])![0]; assert.equal(g.mode, StaffMode.Chase); t.p.held = t.sim.items.find((i) => i.slot?.shop === "tock" && i.state === ItemState.World)!.id;
   let near = Infinity, nab = false; for (let i = 0; i < 60 * 6; i++) { t.hold(); t.sim.step(); if (t.sim.drainEvents().some((e) => e.t === "nab")) nab = true; near = Math.min(near, Math.hypot(g.x - foot[0], g.z - foot[1])); } assert.ok(!nab, "nabbed through the gallery"); assert.ok(near < 0.6, `got within ${near.toFixed(1)} m of the stairs`);
+});
+
+test("(RB39) the guard of a small shop calls it in before he comes: two and a half seconds to get moving, then he is after you", { skip }, () => {
+  const t = set("tock", 6.6, 9.0), g = t.crew.find((s) => s.guard)!, it = t.sim.items.find((i) => i.slot?.shop === "tock" && i.slot.prize)!; it.state = ItemState.Held; it.owner = 0; t.p.held = it.id; g.yaw = Math.atan2(t.m.x - g.x, t.m.z - g.z);
+  t.sim.staff.took(t.sim as never, 0, it.id); assert.equal(g.mode, StaffMode.Chase, "he saw it"); const x = g.x, z = g.z; t.run(STAFF.radio - 0.2); assert.ok(Math.hypot(g.x - x, g.z - z) < 0.05, "he is on his radio"); assert.equal(t.p.held, it.id, "and hasn't laid a hand on it"); t.run(2.5); assert.ok(Math.hypot(g.x - x, g.z - z) > 0.5 || !t.p.held, "then he comes");
 });

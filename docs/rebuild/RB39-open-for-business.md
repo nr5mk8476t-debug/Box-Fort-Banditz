@@ -42,9 +42,66 @@ DESPERATE MEASURES has grown a back room for valuations, and SUDS & DUDS a room 
 - **In a posh small shop the alarm is for the good thing.** Being seen pocketing a watch strap is a telephone call (one star). Being seen with the clock is the alarm (two). It was two for either, and the machines' matches showed nobody ever got as far as the clock.
 - **Banking goes by where the thing is** (stage A), and the screen now agrees: "Pull it right in: it banks once it is inside your fence", the same for a trolley. The forklift was checked separately and goes by its own place too.
 
-@@MACHINES@@
+## Played by machines
 
-@@PERF@@
+Four computer bandits, 52 matches (`docs/rebuild/perf/rb39/matches-52.jsonl`), beside the same test on RB38.2. They are machines: read the shape, not the decimals.
+
+| | RB38.2 | RB39 |
+|---|---|---|
+| The middle match | 27.1 min | 27.1 min |
+| Ends FILTHY RICH / on the clock | 36 / 16 | 32 / 20 |
+| Dollars a bandit, round by round | 395, 657, 599, 661, 767, 736 | 373, 575, 523, 582, 608, 599 |
+| Fort level at the end (the winner's) | 4.0 (4.6) | 4.1 (4.6) |
+| Level 2 / 3 / 4 / 5 (the middle one) | 3 to 6 / 9 to 12 / 16 to 18 / 23 to 26 min | 5 / 12 / 17 / 23 min |
+| Wins by fort: NW, NE, SE, SW | 16, 12, 13, 11 | 14, 12, 15, 11 |
+| Income from small shops / big shops | about 40 / 38% | 49 / 33% |
+| The books wrong | 0 | 0 |
+
+- **No shop dominates.** The best of the twelve small ones brings in 7% of all the money, RIVET 27% (it was 31).
+- **Money comes in about a seventh slower.** One prize place in four is bare, and the posh shops are further off than they are worth to a machine. The match is no longer for it, and forts get as far, so I left the prices alone.
+- **It took three goes.** The first 52 matches on the new shops gave the north-west fort 3 wins. Two causes: the pawnbroker's prize had moved to his new back room, with him between it and the door (1 in 8 got home; it is back in the front), and four new shops favour the south and the east. With the lorry's pile behind the north-west fort, the south-west one sank instead (5 of 39). Half way between the two, all four are level.
+
+**Ways of making a living.** Eight matches each, one bandit playing only that way and three as usual. Two wins in eight is fair. A small sample: read the big gaps.
+
+| Way | Won of 8 | $ a minute | Materials a round | Fort at the end |
+|---|---|---|---|---|
+| Prizes only, from anywhere | 1 | 193 | 0.5 | 1 |
+| Small mid-range shops only | 4 | 185 | 4.5 | 2 |
+| Small low-end shops only | 4 | 174 | 7 | 3 |
+| Big shops only | 3 | 135 | 8 | 3 |
+| Any small shops | 3 | 120 | 4.5 | 2 |
+| **Mixed trips** | **3** | **113** | **13** | **5** |
+| Pockets only | 0 | 75 | 13 | 5 |
+| Bins only | 0 | 33 | 1 | 1 |
+| Small posh shops only | 0 | 23 | 3 | 2 |
+
+A bandit who keeps to one kind of shop makes money and lives in a box; mixed trips build the fort. Pockets alone are slow and safe, as in RB38.2.
+
+The last line was a fault, and is fixed. In TICKED OFF and THE UPPER CRUST the guard stood two metres from everything and had a thief in a second and a half, 14 times in 15. A small shop's guard now spends two and a half seconds calling it in before he moves (`STAFF.radio`). In three matches after that, 6 of 11 prizes out of those two shops got all the way home, and what stopped the others was the police on the way or a car. (The table is from before that change; the matches below it are from after.)
+
+@@FINAL@@
+
+## What it costs
+
+This box draws in software: compare the columns, never frame rates. Same build, same route, one run at a time; "without" is the same game with the six new shops switched off (`?nooks=6`). Raw reports in `docs/rebuild/perf/rb39/`.
+
+| | Before (stage A) | Now, without the six | Now, with them | Limit |
+|---|---|---|---|---|
+| Today: most triangles in a frame | 590,780 | 587,654 | 596,720 | 700,000 |
+| Today: most draws | 136 | 136 | 136 | 250 |
+| Today: on the graphics card | 405 MB | 432 MB | 433 MB | 512 MB |
+| Packed future city: triangles | 680,781 | 652,401 | 661,622 | 700,000 |
+| Packed future city: draws | 165 | 162 | 163 | 250 |
+| Packed future city: on the card | 480 MB | 492 MB | 485 MB | 512 MB |
+| The host's step, average | 0.18 ms | 0.46 ms | 0.37 ms | |
+
+- **Every limit holds and none was raised.** The packed city has 38,000 triangles and 20 to 27 MB of card to spare. That memory is the tighter of the two for whatever comes next.
+- **The step figures don't say much:** other work was running on the box beside today's four runs and not beside the stage A ones. With and without the shops is the fair comparison, and they show no cost.
+- **These four runs are marked "incomplete" by the benchmark itself**, because at 2 frames a second in software some of its throws at the bowling alley never finish. The counts are still counts. The stage A runs were not marked.
+- **Browser memory** peaked between 326 and 497 MB in these runs, with rubbish not yet collected; the limit is 400. It was the same with and without the shops, and in earlier rounds. What is really kept is below.
+@@MEM@@
+- **Inside, a new shop is 7,900 to 18,600 triangles** (the ceiling is 30,000): SNIP HAPPENS 7,884, SOLE SURVIVOR 8,276, STAN'S 10,102, THE UPPER CRUST 10,108, FLASH 10,688 with its studio, TICKED OFF 18,636 with its gallery. The older six are 6,400 to 11,600.
+- **Loading them as you come** (`tests/rb-stream.mjs`): at running speed, and at three times it, every inside was ready before it could be seen; forty times to and fro over the line built nothing twice; nothing taken came back.
 
 @@TESTS@@
 
@@ -56,7 +113,7 @@ DESPERATE MEASURES has grown a back room for valuations, and SUDS & DUDS a room 
 - **Police and shop staff don't use stairs.** They wait below. A bandit who stays up there out of everybody's sight is given up on, as anywhere else.
 - **The music shop's mezzanine has nobody working on it**, so up there it is only sightlines from below.
 - **Computer bandits never go upstairs.** What is on the two upper floors is there for people; the match figures say nothing about it.
-- They also hardly ever reach the posh shops' prizes. Whether 128 m with a grandfather clock is a good story or a chore is for people to say.
+- Whether 128 m with a grandfather clock is a good story or a chore is for people to say.
 - SOLE SURVIVOR, SNIP HAPPENS, FLASH and TICKED OFF have one way out for a big thing. STAN'S side door and THE UPPER CRUST's service door are the two proper back ways.
 
 ## A quarter of an hour round the new shops
@@ -129,4 +186,49 @@ One class, written twice: a shop's tier is in its plan (looks, staff) and again 
 
 (The nine questions that stood here are answered in `RB39-decisions.md`.)
 
-@@GOODS@@
+## Everything the six new shops sell
+
+**SECOND HAND STAN'S** (15)
+
+- common: CHINA DOG (ONE EYE) $8, A PHOTO OF SOMEBODY'S AUNT $7, DECORATIVE PINS $6, DOILIES (A STACK) $5, GRAVY BOAT (SEAWORTHY) $9, ONE TAP SHOE $7
+- uncommon: LAMPSHADE (CROOKED) $19, TIN ROBOT $22, SNOW GLOBE (NO SNOW) $20, WIND CHIMES (WHY) $18, DOLL THAT YODELS $29
+- rare: THE UGLIEST ARMCHAIR $200, TELLY IN A CABINET $225, SEWING MACHINE (TREADLE) $220
+- epic: STATUE (NO ARMS, NO REGRETS) $410
+
+**SOLE SURVIVOR** (14)
+
+- common: TIN OF POLISH $6, SHOELACES (NOT A PAIR) $4, LEATHER OFFCUTS $8, RUBBER SOLES $9, BUCKLES (ALL SORTS) $7, UMBRELLA (SOMEBODY'S) $10, WOODEN FOOT $10
+- uncommon: COBBLER'S HAMMER $17, COWBOY BOOTS (BOTH LEFT) $24, SATCHEL (MENDED, MOSTLY) $28, PARTY SHOES (ONE PARTY) $33
+- rare: SHOE POLISHER (SPINS) $210, BOOT STITCHING MACHINE $230
+- epic: THE BIG BOOT $420
+
+**SNIP HAPPENS** (15)
+
+- common: COMB $4, SCISSORS $9, HAIR TONIC (FLAMMABLE) $8, RAZOR STROP $10, HOT TOWEL (COLD) $6, SHAVING FOAM $7
+- uncommon: HAIR DRYER (SMELLS) $23, CLIPPERS (STILL HAIRY) $26, GOWN (TICKLES) $18, HAND MIRROR (KIND) $19, TOUPEE (STARTLED) $29, RAZOR (GOLD-ISH) $35
+- rare: SALON HOOD DRYER $230, BRASS SALON CABINET $265
+- epic: BARBER'S CHAIR (1890S) $440
+
+**FLASH IN THE PAN** (16)
+
+- common: ROLL OF FILM (BLURRY) $5, SOMEBODY ELSE'S HOLIDAY $8, DISPOSABLE CAMERA $11, MEMORY CARD (FORGETS) $12, MOUSTACHE (FAKE) $6, CROWN (PAPER) $5
+- uncommon: LENS (SMUDGED) $27, FLASH GUN $24, LITTLE TRIPOD $21, LIGHT METER (DARK) $31, FEATHER BOA (SHEDS) $19, PIRATE HAT $18
+- rare: FILM PROCESSOR $245, CAMERA TRUNK $240, STUDIO LIGHTS $215
+- epic: STUDIO CAMERA (OLDER THAN FILM) $440
+
+**TICKED OFF** (14)
+
+- common: COGS (WHERE FROM?) $12, WATCH STRAPS $8, EGG TIMER (FAST) $9
+- uncommon: VERY SMALL SCREWDRIVERS $19, WATCHMAKER'S EYEGLASS $22, WATCH CHAIN $26, TRAVEL CLOCK (LOST) $32, THE CUCKOO (NO CLOCK) $30, FOB WATCH (STOPPED CARING) $36
+- rare: GRANDFATHER CLOCK (ON TIME) $290, CLOCKMAKER'S SAFE $275
+- epic: CABINET OF WATCHES $490, THE CLOCK THAT KNOWS THE STARS $540
+- legendary: THE GOLDEN GRANDFATHER $1000
+
+**THE UPPER CRUST** (15)
+
+- common: CUPCAKE ($14) $14, SUGAR ROSES $9, RIBBON BOX (EMPTY) $6, WHISK $7, CUTTERS (ALL DUCKS) $8
+- uncommon: CHOCOLATES (COUNTED) $28, BRIDE AND GROOM (NOT SPEAKING) $30, ICING GUN (LOADED) $20, SILVER-ISH FORKS $25, COPPER PAN $27
+- rare: DOUGH MIXER (HUNGRY) $270, PASTRY CABINET $285
+- epic: CHOCOLATE FOUNTAIN $480, TOWER OF PROFITEROLES $430
+- legendary: THE WEDDING CAKE (FIVE TIERS) $1000
+

@@ -271,6 +271,8 @@ export class Staff {
         // (an ordinary chase ends when you drop their stock; an ANGRY one, when their temper does)
         const over = (): boolean => saw ? st.rage > STAFF.sawGiveUp : st.angry ? st.t > STAFF.grudge : st.t > STAFF.giveUp || (st.t > 0.6 && !this.carrying(h, p!, st.shop, true));
         if (gone || over()) { st.mode = StaffMode.Back; st.target = -1; st.angry = false; st.route = []; st.moved = h.tick; continue; }
+        // (RB39) the guard of a SMALL shop is never two steps from anything in it: he calls it in first, looking straight at you, and then he comes. (Without it machines were caught in a second and a half, 14 times in 15)
+        if (st.guard && room.s.plan.nook && !st.angry && st.t < STAFF.radio) { st.yaw = Math.atan2(p!.move.x - st.x, p!.move.z - st.z); if (h.tick % 6 === 0) st.moved = h.tick; continue; }
         // (RB39) they don't do stairs: they wait at the bottom of them
         const above = p!.move.y > UPPER && room.foot, [gx, gz] = above || [p!.move.x, p!.move.z];
         const d = Math.hypot(p!.move.x - st.x, p!.move.z - st.z);
