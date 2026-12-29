@@ -193,15 +193,18 @@ const map = await rb(A, () => window.__rb.map());
   await rb(A, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y }); }, EAST);
   await rb(B, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y }); }, -EAST);
   await sleep(900 + LAT * 2);
-  let landed = 0;
+  // (RB39.4: walking off after the reconnect, the friend now and then crosses that same banana peel and is still on the floor here; somebody just up can't be floored, so three punches did nothing. Up and hittable first)
+  await until(B, () => window.__rb.me().knockT <= 0, null, 15000); await sleep(2600); // (two seconds of protection after getting up)
+  let landed = 0; const told = [];
   for (let i = 0; i < 3; i++) {
     await rb(A, () => window.__rb.place(1, 9.3, -4));
     await sleep(250 + LAT);
     if (await rb(A, () => window.__rb.punch())) landed++;
     await sleep(750 + LAT);
+    told.push([await rb(A, () => { const h = window.__rb.hostSim(), m = window.__rb.me(); return [h.tick, m.x, m.z, m.yaw, h.players[1].x, h.players[1].z, h.players[1].connected].map((v) => (typeof v === "number" ? +v.toFixed(2) : v)); }), await rb(B, () => [window.__rb.inv().hits, window.__rb.me().knockT, window.__rb.me().immuneT, window.__rb.me().x, window.__rb.me().z].map((v) => +(v ?? -1).toFixed(2)))]);
   }
   ok(landed === 3, "the host throws three punches (one every three quarters of a second)");
-  ok(await until(B, () => window.__rb.me().knockT > 0 || window.__rb.me().immuneT > 0, null, 8000), "the third floors the friend: their own machine has them down");
+  ok(await until(B, () => window.__rb.me().knockT > 0 || window.__rb.me().immuneT > 0, null, 8000) || void console.log("       each punch: " + JSON.stringify(told)), "the third floors the friend: their own machine has them down");
   ok(await until(A, () => (window.__rb.view().players.find((p) => p.slot === 1).flags & 16) !== 0 || window.__rb.hostSim().players[1].held === 0, null, 8000), "and the host's screen shows it");
   await sleep(4200);
   // a throw: it leaves the thrower's hand at once, and both screens end with it where the host says it landed
