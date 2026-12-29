@@ -1,0 +1,4 @@
+// RB39.3: a test nobody runs is no test. `bearly.test.ts` only works on the city map, wasn't in the city's list in package.json, and so had never once run with the rest. Every file that can skip itself by map must be in one of the city lists.
+import { test } from "node:test"; import assert from "node:assert/strict"; import { readdirSync, readFileSync } from "node:fs";
+test("every test file that skips itself off the city is in one of the city's lists", () => { const at = new URL("./", import.meta.url), lists = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts.test as string).split("&&").slice(1).join(" ");
+  const lost = readdirSync(at).filter((f) => f.endsWith(".test.ts") && f !== "listed.test.ts" && /skip\s*[:=]|\bskip\b\s*}/.test(readFileSync(new URL(f, at), "utf8")) && !lists.includes(`test/${f}`)); assert.deepEqual(lost, []); });

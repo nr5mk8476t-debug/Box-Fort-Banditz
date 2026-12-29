@@ -54,7 +54,7 @@ import { HOIST, HOIST_CAR, hoistY, hoistSettled } from "./sim/shops5.js";
 const WHEEL_OUT = Math.hypot(HOIST_CAR.wheelU, HOIST_CAR.wheelV);
 
 import { clearOf, sightBlocked, eyeOf, reachPoint } from "./sim/sim.js";
-import { craneHome, SLING, COST } from "./sim/claw.js";
+import { craneHome, penPlaces, SLING, COST } from "./sim/claw.js";
 import { WEAR_SLING, CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, ItemState, type SimEvent } from "./sim/sim.js";
 import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
 import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
@@ -625,7 +625,7 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number; /** (RB39) WHICH thing: its night price is its own */ item: number } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number; /** (RB39) WHICH thing: its night price is its own */ item: number; pen?: boolean } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
@@ -646,6 +646,7 @@ function gateHere(): Target {
     const wait = Math.ceil((s.inv.pickAt - tick) / SIM_HZ); return { k: "gate", fort: n, how: s.inv.picks < 1 ? "none" : wait > 0 ? "wait" : "pick", wait }; }
   return null;
 }
+const PEN = PLACED.filter((s) => s.plan.id === "bearly").flatMap(penPlaces);
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -663,7 +664,7 @@ function target(): Target {
   // (RB22.4, Blake: "prioritise the item the player is deliberately aiming at... avoid accidentally taking an adjacent
   //  item... prevent picking up items through shelving or walls") Of the things in reach and in sight, the one your
   //  crosshair is ON wins; with nothing under it, the nearest thing in front of you. `bd` is a score: lower is better.
-  let best = 0, bk = 0, bd = Infinity, full = -1, fullId = 0, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
+  let best = 0, bk = 0, bd = Infinity, full = -1, fullId = 0, fullPen = false, nd = Infinity; // (`full`, `nd`: the best thing you CAN'T carry, and its score)
   const cap = pocketsWith(inv.gear);
   const can = (kind: number): boolean => {
     const pocket = autoPocket(kind);
@@ -680,10 +681,10 @@ function target(): Target {
     const aimed = along > 0 && off <= fat + 0.1;
     if (!aimed && (along <= 0 || off > Math.max(fat + 0.16, along * 0.65))) continue; // no stray grabs behind or beside the player
     const d = aimed ? off - 10 : dist; // (anything under the crosshair beats everything that isn't)
-    const fits = can(it.kind);
+    const pen = PEN.some(([x, z]) => Math.abs(x - it.x) < 0.03 && Math.abs(z - it.z) < 0.03), fits = !pen && can(it.kind); // (RB39.3: a toy in the claw's pen said TAKE IT, and E did nothing)
     if (d >= (fits ? bd : nd)) continue;
     if (sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
-    if (fits) { bd = d; best = it.id; bk = it.kind; } else { nd = d; full = it.kind; fullId = it.id; }
+    if (fits) { bd = d; best = it.id; bk = it.kind; } else { nd = d; full = it.kind; fullId = it.id; fullPen = pen; }
   }
   // (RB22.4b, the review: with full pockets "the game silently picks up the wrong item") If the thing your crosshair is
   // ON is one you can't carry, you're told so about THAT thing and nothing else is taken, however close the thing
@@ -720,7 +721,7 @@ function target(): Target {
   // (RB38) something to search, in reach of a fist (nothing in your hands: with something in them, a click throws it)
   if (!inv.held && !inv.push && YARD.finds) { let n = -1, bd = PUNCH.reach + 0.25; for (let i = 0; i < YARD.finds.length; i++) { const f = YARD.finds[i]; if (Math.abs(f.x - s.me.x) > 3 || Math.abs(f.z - s.me.z) > 3) continue; const [x, z] = findFace(f, s.me.x, s.me.z), d = Math.hypot(x - s.me.x, z - s.me.z), a = Math.atan2(x - s.me.x, z - s.me.z) - s.me.yaw; if (d < bd && Math.cos(a) > 0.5) { bd = d; n = i; } }
     if (n >= 0) return { k: "find", n, empty: s.finds[n] }; }
-  if (full >= 0) return { k: "full", kind: full, item: fullId };
+  if (full >= 0) return { k: "full", kind: full, item: fullId, pen: fullPen };
   return inv.held > 0 ? { k: "home" } : null;
 }
 /** is there room in this trolley for a thing of this kind (the host decides; this is for the prompt) */
@@ -1513,7 +1514,7 @@ function hud(now: number) {
     else if (t?.k === "scrap") prompt = key("E", "SCRAP WITH STEVE") + `<small>${icon("scrap")} ${t.n ? "turns loot into materials" : "your stash is empty"}</small>` + (slingAt() < 0 || s!.inv.push ? "" : s!.inv.owned & SLING ? "" : "<br>" + key("R", "CRAFT A PADDED SLING") + `<small>${s!.inv.mats.fabric}/${COST} fabric &middot; heavy loot tires you less</small>`);
     else if (t?.k === "shop" && SQUARE && t.at !== "tricks") prompt = t.at === "build" ? key("E", "BUILD WITH DAVE") + `<small>${icon("build")} ${(s!.forts[s!.slot] ?? 1) >= FORT_MAX ? "nothing grander to build" : `next: ${FORT_NAMES[(s!.forts[s!.slot] ?? 1) + 1]}`}</small>` : key("E", "GEAR FROM BARRY") + `<small>${icon("backpack")} bags, boots and a trolley</small>`;
     else if (t?.k === "shop") prompt = t.at === "tricks" ? key("E", "see what SHIFTY PETE has") + `<small>weapons, one use each, dirt cheap &middot; you have $${s!.inv.cash}</small>` : key("E", "see what RITA is selling") + `<small>carrying gear and movement gear &middot; you have $${s!.inv.cash}</small>`;
-    else if (t?.k === "full") prompt = lootCard(t.kind, autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`), t.item);
+    else if (t?.k === "full") prompt = lootCard(t.kind, t.pen ? '<b class="no">IN THE CLAW MACHINE</b> win it upstairs' : autoPocket(t.kind) ? '<b class="no">POCKETS FULL</b>' : (s!.inv.push ? '<b class="no">TROLLEY FULL</b>' : `<b class="no">HANDS FULL</b> ${key("G", "drop")}`), t.item);
     else if (t?.k === "home") prompt = "";
     { const w = heldTrick(); // (a weapon in your hands: how to use it, whatever else is on offer)
       if (w && (t?.k === "home" || t?.k === "shop")) { const how = w.id === "chicken" ? key("CLICK", "wallop whoever is in front of you") : w.id === "horn" ? key("CLICK", "blast the horn") : `hold ${key("CLICK", "to throw it")} &nbsp; ${key("G", "drop it at your feet")}<small>where it lands is a trap for anyone, you included, after a second</small>`; prompt = t.k === "home" ? how : prompt + "<br>" + how; } }

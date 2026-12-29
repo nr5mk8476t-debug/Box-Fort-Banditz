@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {Sim} from "../src/sim/sim.ts";
 import {MAP,PLACED,YARD} from "../src/sim/scene.ts";
 import {toWorld} from "../src/sim/shops.ts";
-import {SLING,COST} from "../src/sim/claw.ts";
+import {SLING,COST,penPlaces} from "../src/sim/claw.ts";
 import {kindOf,LOOT} from "../src/sim/loot.ts";
 const skip=MAP!=="city";
 function setup(){
@@ -73,4 +73,10 @@ test("Two banked cubs salvage into exactly one sling",{skip},()=>{
  press("sling");assert.equal(p.mats.fabric,soft);
  at(19.7,4.7);press("sling");
  assert.equal(p.mats.fabric,soft-COST);assert.equal(p.gear&SLING,SLING);
+});
+test("(RB39.3) what a player's own machine calls 'in the pen' is what the host won't let them take, and a toy the claw has let go of isn't",{skip},()=>{
+ const {sim,p,shop}=setup(),pen=penPlaces(shop),inPen=(i:{x:number;z:number})=>pen.some(([x,z])=>Math.abs(x-i.x)<.03&&Math.abs(z-i.z)<.03);
+ assert.equal(pen.length,sim.crane!.stock.length);
+ for(const it of sim.items)assert.equal(inPen(it),sim.crane!.protectedItem(it),LOOT[it.kind].id);
+ const won=sim.crane!.stock[1];won.x+=1;assert.equal(inPen(won),false);assert.equal(sim.canTake(p,won),true);
 });

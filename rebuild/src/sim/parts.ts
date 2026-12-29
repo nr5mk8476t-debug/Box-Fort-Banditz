@@ -1,7 +1,7 @@
 // The pieces a map is made of (RB6: split out of scene.ts so the yard and the city can both be built from them):
 // what a part is, and how a SHOP is turned from its measured plan into parts, staff posts and stock.
 // No engine imports here: the headless tests use this file too.
-import { solids, floorRects, inYard, toWorld, toYaw, unturned, swing, swingPart, WALL_H, WALL_T, PACK_COLOUR, type PlacedShop, type ShopPlan } from "./shops.js";
+import { KING } from "./claw.js"; import { solids, floorRects, inYard, toWorld, toYaw, unturned, swing, swingPart, WALL_H, WALL_T, PACK_COLOUR, type PlacedShop, type ShopPlan } from "./shops.js";
 import { kindOf } from "./loot.js";
 import type { FindSpot } from "./finds.js";
 
@@ -189,5 +189,5 @@ function buildShop(s: PlacedShop, out: Out) {
     const best = p.loot.filter((l) => l.dept === "prize").pop();
     for (const l of [...p.loot, p.centre]) { // The plan measures the reachable prize chute. Stock begins in the cabinet.
       const cabinet=l.item==="king_cub";
-      const [x,z]=cabinet?toWorld(s,11,12):toWorld(s,l.u,l.v); loot.push({ kind: kindOf(l.item), x, y: cabinet?1:l.y ?? 0, z, shop: p.id, centre: l === p.centre, cls:p.tier, ...(l.dept ? { dept: l.dept } : {}), ...(l.room ? { room: l.room } : {}), ...(p.nook && l === best ? { main: true } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
+      const [x,z]=cabinet?toWorld(s,...KING):toWorld(s,l.u,l.v); loot.push({ kind: kindOf(l.item), x, y: cabinet?1:l.y ?? 0, z, shop: p.id, centre: l === p.centre, cls:p.tier, ...(l.dept ? { dept: l.dept } : {}), ...(l.room ? { room: l.room } : {}), ...(p.nook && l === best ? { main: true } : {}), ...(l.hoist !== undefined ? { hoist: l.hoist } : {}), ...(l.chest ? { chest: true } : {}) }); }
 }

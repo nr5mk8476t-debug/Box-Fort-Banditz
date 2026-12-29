@@ -5,6 +5,10 @@ export const SLING=1<<10,COST=4;
 export const craneHome=()=>({owner:-1,u:9,v:10,y:5.94,phase:0,open:.28,grip:1});
 export type CraneState=ReturnType<typeof craneHome>;
 export const contents:[string,number,number][]=[["cuddle_cub",9,10],["windup_buddy",12,10],["cuddle_cub",13.36,11.6],["windup_buddy",8.6,12.7],["cuddle_cub",10.3,14],["windup_buddy",12.7,13.7]];
+/** where the king bear sits in the cabinet (`emitShop` puts him there: his place in the plan is the chute he comes down) */
+export const KING:[number,number]=[11,12];
+/** (RB39.3) the places in the pen: a toy still stood in one can only be won. The host has `protectedItem`; this is the same thing for a player's own machine, so the card doesn't offer what E won't give */
+export const penPlaces=(shop:PlacedShop):[number,number][]=>[...contents.map(([,u,v])=>toWorld(shop,u,v)),toWorld(shop,...KING)];
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const smooth=(t:number)=>{const k=clamp(t,0,1);return k*k*(3-2*k)};
 export class Crane {
