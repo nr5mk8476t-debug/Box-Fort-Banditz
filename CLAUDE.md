@@ -682,6 +682,10 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
   Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
 
+- **RB40 (done, on `claude/rb40-the-old-precinct`, on top of RB39.5; NOT merged): THE OLD PRECINCT.** Read `docs/rebuild/RB40-the-old-precinct.md`. The station's building is `render/precinct.ts` (its furniture is still `render/station.ts`); the plan's
+  solids didn't change. A roof-layer part is ALWAYS inked, whatever `noInk` says: use `clean: true`. The cars are `render/cars.ts`; a loop's `at` is metres AT FULL SPEED, so corners are slower on every machine with nothing sent; `Traffic.clearAhead` is giving way;
+  `Traffic.soon` is where a car will really be. The police wear `STYLE.police` (`BEAT`, `BARE`); one badge everywhere (`badge` in precinct.ts). Don't write a closure that is kept (`makers`) inside `beanGeometry`: it kept 100 MB. Labs: `tools/street-lab.ts`, `tools/patrol-lab.ts`;
+  pictures: `tests/rb-lineup-shots.mjs`. Any picture test must wait for `__rb.warmed()`.
 - **RB39.5 (done, on `claude/rb39-5-crime-and-consequences`, on top of RB39.4; NOT merged): CRIME & CONSEQUENCES.** Read `docs/rebuild/RB39.5-crime-and-consequences.md`; the brief is `RB39.5-brief.md` (section 17: what to ask Blake before doing).
   - What the police hold is a RECORD (`sim/evidence.ts`, `Sim.impound`), never a place on a shelf. `it.held` = theirs. A thing used again goes through `renew()`; a pool asks `idle()`, not `state === Gone`. Places: `EVIDENCE` in `station.ts`.
   - Whose a thing is: `Staff.shopOf(it)`, worked out each time; every screen has it (`session.shopOf(id)`, the `held` message). Never cache it, never guess it from where a thing stands.

@@ -1,58 +1,26 @@
 {
-  "version": "RB39.5.0",
-  "title": "Crime & Consequences",
+  "version": "RB40.0",
+  "title": "The Old Precinct",
   "notes": [
     [
-      "The police station is a proper police station",
-      "Brick, brass and green iron, a front desk with somebody important behind it, and an evidence room with numbered shelves, lockers and marked bays on the floor. Big things stand there at full size."
+      "The police station is a proper old precinct",
+      "Red brick, sash windows, a stone arch and a badge on the gable. It has been there since 1892 and so has some of the coffee. Inside: cream and green walls, a cell built in brick, and computers from 1997."
     ],
     [
-      "Nothing you're nicked with vanishes",
-      "Everything the police take is on their books. If there's no room to put it out, ask at the hatch in the evidence room. In person: there's no ordering it from home."
+      "You can't miss a policeman now",
+      "Royal blue, an enormous cap, and a doughnut on the belt for later. There are four of them on the beat, and they take themselves very seriously."
     ],
     [
-      "Your gear goes too, every time",
-      "The fifth bandit nicked with gear on used to keep it. Nobody does now, and nobody's is ever lost. The bag has your name on, and anybody can take it."
+      "Cars with faces",
+      "A hatchback, a saloon, a taxi, an estate with somebody's holiday tied to the roof, a van and a pickup. And a police car that says so on its doors."
     ],
     [
-      "A slip when you're nicked",
-      "What it was for, what they took, where it is and how long you've got. It's the same slip if you drop out and come back."
+      "Cars mind each other",
+      "They slow down for corners, turn smoothly and give way, where they used to drive through one another. They still won't stop for you."
     ],
     [
-      "Shops never stop minding",
-      "After somebody was nicked with a shop's things, that shop stopped caring who took the next ones. It cares now, all match."
-    ],
-    [
-      "The police answer the telephone, eventually",
-      "When a shop rings about you, it takes them a few seconds to pick up: about ten from TICKED OFF or THE UPPER CRUST, four from anywhere else. Your stars go up at once. Use the time."
-    ],
-    [
-      "Look at it, press E, get it",
-      "What your crosshair is on is what you take, first go. Tall things count from top to bottom, and the plectrums beside the guitars can be reached at last."
-    ],
-    [
-      "Nobody walks through walls",
-      "Shopkeepers came through their own counters after you, and policemen took short cuts through buildings. They go round now, like you."
-    ],
-    [
-      "The warning goes where the thing goes",
-      "A clock dropped on the shop floor is still the shop's, and its card says so. It says when they already know about it, too."
-    ],
-    [
-      "A policeman's lot",
-      "Hats come off. Doughnuts are eaten. When they lose you, they look it. And you can hear a radio before you see who's carrying it."
-    ],
-    [
-      "Things sound like what they are",
-      "A hauled safe clanks, a wardrobe groans, a piano complains and the duck is still a duck."
-    ],
-    [
-      "Know your by-laws",
-      "NO RUNNING BEFORE NOON. PIGEONS MUST BE ON A LEAD. Some of the lamp posts have opinions."
-    ],
-    [
-      "A speed test you can read",
-      "SPEED TEST has a ninth stop: a full evidence room, then a grand piano and a squad of police after dark. COPY RESULTS starts with a summary in plain words, and there's a button to try the bigger city we haven't built yet."
+      "People mind each other too",
+      "Pedestrians step round one another, and friends mostly stop standing in the same shoes."
     ]
   ]
 }

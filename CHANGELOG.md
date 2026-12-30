@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB40: THE OLD PRECINCT (2026-12-31; branch `claude/rb40-the-old-precinct`, on top of RB39.5, not `main`)
+Two briefs of Blake's. Report: `docs/rebuild/RB40-the-old-precinct.md`. Before and after: `screenshots/rb40/`.
+- **The police station is a red-brick precinct of the 1890s** still at work in the early 2000s: bays, sash windows, a stone arch, a stepped gable. Cream and green rooms, a boarded ceiling, a cell built in brick, computers from 1997.
+- **You can tell a policeman from the end of the street:** royal blue, an enormous cap, a proper belt with a doughnut on it. Four faces, and habits (the radio, the notebook, the cap, the belt).
+- **Six kinds of car** with grilles, plates, hubcaps and mirrors, and a police car to match the uniform.
+- **Cars give way, slow for corners and turn smoothly.** Two cars in one place in half an hour: 47 seconds before, half a second now. Police cars on patrol wait their turn too.
+- **Friends stand inside each other half as often** as they did.
+- **Performance impact:** 549,635 triangles and 173 draws at most in five views of the square (534,581 and 172 before). Processor time a frame 1.25 ms (about 1.19). Memory kept 157 MB (144).
+- Unit tests pass (286, 336, 390); two browsers pass at normal speed. With 110 ms added they fail on the machine used, and so does RB39.5. Not done: people, real connections, a real graphics card.
+
 ## RB39.5: CRIME & CONSEQUENCES (2026-12-30; branch `claude/rb39-5-crime-and-consequences`, on top of RB39.4, not `main`)
 An outside review of RB39.4; each finding was reproduced before it was touched. Brief: `docs/rebuild/RB39.5-brief.md`. Report: `docs/rebuild/RB39.5-crime-and-consequences.md`. Pictures: `screenshots/rb39_5/`.
 - **Shops never stop minding.** After somebody was nicked with a shop's things, that shop ignored whoever took the next ones, for the rest of the match.

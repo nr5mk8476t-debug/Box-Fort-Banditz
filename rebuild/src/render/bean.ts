@@ -304,7 +304,7 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   inked.dispose(); fg.dispose();
   out.computeBoundingSphere(); out.computeBoundingBox();
   out.userData.triangles = out.getAttribute("position").count / 3;
-  makers.set(cacheKey, () => { cache.delete(cacheKey); return beanGeometry(outfit, gear, far); });
+  makers.set(cacheKey, again(cacheKey, outfit, gear, far));
   cache.set(cacheKey, seal(far ? inkLast(out) : out));
   return out;
 }
@@ -315,6 +315,8 @@ export function beanSpeck(outfit: Outfit, gear = 0): THREE.BufferGeometry {
   g.boundingSphere = from.boundingSphere; g.boundingBox = from.boundingBox; g.userData.triangles = from.userData.body / 3; g.setDrawRange(0, from.userData.body);
   makers.set(key, () => { cache.delete(key); return beanSpeck(outfit, gear); }); cache.set(key, g); return g;
 }
+/** (RB40: made out here on purpose. Written inside beanGeometry it kept that whole function's workings alive with it, every corner of every character as loose numbers: 100 MB, from the day something else in there needed them too) */
+const again = (key: string, outfit: Outfit, gear: number, far: boolean) => () => { cache.delete(key); return beanGeometry(outfit, gear, far); };
 const makers = new Map<string, () => THREE.BufferGeometry>();
 /** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
 export function remakeBeans() { for (const [key, old] of [...cache]) { const fresh = makers.get(key)!(); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); cache.set(key, old); } }
