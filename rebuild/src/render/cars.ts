@@ -29,10 +29,11 @@ class Kit {
   // ---- the parts every car has
   /** a chunky tyre in a black arch, with a hubcap you can read from across the road */
   wheels(front: number, back: number, r = 0.4, cap: "disc" | "star" | "steel" = "disc") {
-    this.both((s) => { for (const z of [front, back]) { this.round(r + 0.09, 0.03, s * 0.945, r + 0.02, z, DARK, "x", false); this.round(r, 0.3, s * 0.85, r, z, RUBBER); const x = s * 1.005; this.round(r * 0.62, 0.02, x, r, z, cap === "steel" ? GREY : CHROME, "x", false);
-      if (cap === "star") for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; this.box(0.02, r * 0.5, 0.07, x + s * 0.008, r + Math.cos(a) * r * 0.32, z + Math.sin(a) * r * 0.32, DARK, FIXED, false, a); }
-      else for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; this.round(0.035, 0.02, x + s * 0.008, r + Math.cos(a) * r * 0.42, z + Math.sin(a) * r * 0.42, DARK, "x", false, FIXED, 6); }
-      this.round(r * 0.2, 0.03, x + s * 0.01, r, z, cap === "steel" ? DARK : GREY, "x", false, FIXED, 8); } });
+    const face = (rad: number, x: number, y: number, z: number, side: number, c: THREE.Color, n: number) => this.put(new THREE.CircleGeometry(rad, n), trs(x, y, z, 0, (side * Math.PI) / 2), c, FIXED, false); // (flat discs, seen from outside only: a wheel's detail was most of what a car cost)
+    this.both((s) => { for (const z of [front, back]) { face(r + 0.09, s * 0.957, r + 0.02, z, s, DARK, 14); this.round(r, 0.3, s * 0.85, r, z, RUBBER, "x", true, FIXED, 12); const x = s * 1.004; face(r * 0.62, x, r, z, s, cap === "steel" ? GREY : CHROME, 12);
+      if (cap === "star") for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; this.box(0.004, r * 0.5, 0.07, x + s * 0.003, r + Math.cos(a) * r * 0.32, z + Math.sin(a) * r * 0.32, DARK, FIXED, false, a); }
+      else for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; face(0.036, x + s * 0.004, r + Math.cos(a) * r * 0.42, z + Math.sin(a) * r * 0.42, s, DARK, 6); }
+      face(r * 0.2, x + s * 0.007, r, z, s, cap === "steel" ? DARK : GREY, 8); } });
   }
   /** bumpers, lamps, grille, plates, an exhaust: `f`, `b` how far the nose and the tail go; `y` the height of the lamps */
   ends(f: number, b: number, y = 0.72, bumper = DARK, wide = 1.96, grille = true) {

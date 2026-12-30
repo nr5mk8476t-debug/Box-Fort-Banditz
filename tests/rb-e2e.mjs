@@ -228,7 +228,8 @@ const map = await rb(A, () => window.__rb.map());
   ok(hs.problems.length === 0 && hs.items.filter((i) => i.kind === "toaster").length >= 1, "one owner for everything still");
   // the friend belly-slides; the host sees the slide
   await rb(B, (y) => { window.__rb.look(y, 0); window.__rb.drive({ yaw: y, mz: 1, sprint: true }); }, EAST);
-  await sleep(900);
+  // (RB40: once they are up off the floor and running. It waited 0.9 s by the clock on the wall, and on a slow machine, where the match runs slower than that, they were still getting up from the test before)
+  await until(B, () => { const v = window.__rb.view().players.find((p) => p.slot === 1); return window.__rb.me().knockT <= 0 && v && v.speed > 8; }, null, 12000); await sleep(150);
   await rb(B, (y) => window.__rb.drive({ yaw: y, mz: 1, sprint: true, crouch: true }), EAST);
   ok(await until(A, () => (window.__rb.view().players.find((p) => p.slot === 1).flags & 8) !== 0, null, 4000), "the friend dives into a belly slide and the host sees them sliding");
   await A.screenshot({ path: path.join(OUT, `e2e-${TAG}-friend-sliding.png`) });
