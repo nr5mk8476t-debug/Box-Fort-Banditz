@@ -2664,7 +2664,9 @@ if (TEST || SHOT) {
     /** (RB39.5) nicked, `n` big things, `m` small things and this gear on them: the evidence room fills up. (Pictures and tests: the real `bust`) */
     confiscate: (slot: number, big: number, small: number, gear = 0) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const out = sim.items.filter((i) => i.slot && i.state === ItemState.World && !i.held), l = [...out.filter((i) => hauled(i.kind)).slice(0, big), ...out.filter((i) => !hauled(i.kind)).slice(0, small)]; if (gear) { p.gear = gear; p.owned |= gear; }
       do { p.jailT = 0; const now = l.splice(0, 4); p.held = 0; p.pockets = now.map((i) => i.id); for (const i of now) { i.state = ItemState.Pocket; i.owner = slot; i.rest = false; } sim.bust(slot, 0); } while (l.length); return sim.impound.records.length; },
-    jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,
+    jail: (slot: number, set?: number) => { const p = host?.sim.players.get(slot); if (p && set !== undefined && p.jailT > 0) p.jailT = set; return p?.jailT ?? 0; },
+    /** (RB39.5) the evidence room as this screen has it: how much is in the back, what's next, whose each bag is; and whose anything is */
+    evidence: () => { const s = session!; return { back: s.inBack, next: s.backNext, tags: [...s.bagTags].map(([id, t]) => [id, t.by, t.gear]), police: PLACED.findIndex((p) => p.plan.id === "police"), owner: (id: number) => s.shopOf(id) }; },
     /** the lock-picking screen: is it open, the lock as this player sees it, and a key press on it */
     lock: () => (lockUi.run ? { sel: lockUi.sel, set: lockUi.run.set, pins: lockUi.run.def.pins.length, order: lockUi.run.def.order, solved: lockUi.run.solved, now: lockUi.now(), history: lockUi.history, def: lockUi.run.def } : null),
     lockKey: (code: string) => lockUi.key(code), lockSelect: (i: number) => lockUi.select(i), lockPress: () => lockUi.press(), lockGreen: (pin: number) => { const r = lockUi.run; if (!r) return false; const d = r.def.pins[pin], q = pinPos(d, lockUi.now()); return q >= d.lo + 0.015 && q <= d.hi - 0.015; },

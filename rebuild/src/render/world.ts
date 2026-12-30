@@ -25,6 +25,12 @@ export function join(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.Bu
   return out;
 }
 
+/** (RB39.5) any number of them as one, in one go. (Two at a time, a block of the city was copied five times over on its way to the graphics card, and four of those were rubbish the same moment) */
+export function joinAll(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  if (l.length === 1) return l[0]; const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(l[0].attributes)) { const size = l[0].getAttribute(name).itemSize, arr = new Float32Array(l.reduce((n, g) => n + g.getAttribute(name).array.length, 0)); let at = 0; for (const g of l) { const A = g.getAttribute(name).array as Float32Array; arr.set(A, at); at += A.length; } out.setAttribute(name, new THREE.BufferAttribute(arr, size)); }
+  for (const g of l) g.dispose(); out.computeBoundingSphere(); out.computeBoundingBox(); return out;
+}
 export const rz = (z: number) => -z;
 /** a model faces +z; this turns it to face the sim's heading */
 export const ryaw = (yaw: number) => Math.PI - yaw;
@@ -205,7 +211,8 @@ function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generato
     cells.delete(key);
     if (ARCH) { // (RB29) in the order they can be left off as you get further away: the shapes | heavy outlines and little pieces | thin outlines (see `thinOut`)
       const size = (x: THREE.BufferGeometry) => x.getAttribute("position").count, street = /^-?\d/.test(key), [shapes, lines] = skim(yield* inkSteps(m.build(), INK), street); yield; const [big, heavy] = skim(yield* inkSteps(b.build(), INK_BOLD), street), bits = fine.get(key)?.build(); yield; // (RB38: and nothing that lies face down on the ground)
-      const far = join(join(shapes, g.build()), big); yield; let mid = join(far, heavy); if (bits) mid = join(mid, bits); yield; const all = join(mid, lines); all.userData.far = size(far); all.userData.body = size(mid); chunks.push(all); yield; continue;
+      const soil = g.build(), far = size(shapes) + size(soil) + size(big), mid = far + size(heavy) + (bits ? size(bits) : 0); yield; for (const x of [m, g, b]) x.clear(); { const f = fine.get(key); if (f) { f.clear(); fine.delete(key); } }
+      const all = joinAll([shapes, soil, big, heavy, ...(bits ? [bits] : []), lines]); all.userData.far = far; all.userData.body = mid; chunks.push(all); yield; continue;
     }
     const thin = join(yield* inkSteps(m.build(), INK), g.build()), heavy = b.build(); chunks.push(heavy.getAttribute("position").count ? join(thin, yield* inkSteps(heavy, INK_BOLD)) : thin); yield;
   }
@@ -222,7 +229,7 @@ function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generato
         for (const l of areas.values()) {
           const spare = new Geo(), c: Bins = { main: new Geo(), ground: new Geo(), bold: new Geo(), roof: spare, far: spare, signs: spare }; // (nothing in a shop is roof or skyline)
           for (const i of l) { put(parts[i], i, c); yield; }
-          out.push(...yield* tileSteps([[c.main, INK], [c.ground, 0], [c.bold, INK_BOLD]]));
+          out.push(...yield* tileSteps([[c.main, INK], [c.ground, 0], [c.bold, INK_BOLD]])); for (const g of [c.main, c.ground, c.bold]) g.clear();
         }
         return out;
       } };

@@ -56,6 +56,8 @@ const BUSINESS = ["BAGELS & BEAGLES", "KNOCK-OFF WATCHES", "SOCKS N STUFF", "DIS
   "TUXEDO RENTALS", "MYSTERY MEAT DELI", "DONUT WORRY", "RAT TRAP DEPOT", "HATS (JUST HATS)", "SECOND-HAND SOAP", "BEANS BEANS BEANS", "A SHOP", "CLOSING DOWN SINCE 1987",
   "THE SPARE BUTTON", "HAIR TODAY", "FRYING TONIGHT", "ODD SOCKS ONLY", "BARGAIN BUCKET", "YE OLDE VAPE", "KEBABYLON", "CUTS BOTH WAYS", "LOAF ACTUALLY"];
 const POSTERS = ["LOST: ONE DUCK", "VOTE BIN FOR MAYOR", "NO BALL GAMES", "CASH 4 TAT", "MISSING SOCK", "BIG SALE (ISH)"];
+/** (RB39.5) Trashington's by-laws, two lines each */
+const BYLAWS = [["NO RUNNING", "BEFORE NOON"], ["PIGEONS MUST", "BE ON A LEAD"], ["DO NOT READ", "THIS SIGN"], ["NO WHISTLING", "AT THE BANK"], ["QUEUE HERE", "FOR NOTHING"], ["WIPE YOUR FEET", "ON LEAVING"]] as const;
 const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A LIE", "NOT ART", "WET PAINT"];
 /** shopfront colours: [fascia board, letters, awning] */
 const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
@@ -199,10 +201,16 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   add(P("box", 0, 0.12, SQUARE ? 12.6 : 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
 
   // ---------------------------------------------------------------- street lamps, trees, bins
+  let posts = 0;
   const lamp = (x: number, z: number) => {
     if (ARCH && RESTYLED(x, z)) { // (RB29) the square's own lamp-post, simplified: a foot, a green post with brass on it, and a globe
       add(P("cyl", x, 1.6, z, 0.16, 3.2, 0.16, "leafDark", { solid: true, color: 0x1a5445 })); add(P("hex", x, 0.2, z, 0.46, 0.4, 0.46, "leafDark", { color: 0x103d32 })); add(P("hex", x, 0.46, z, 0.34, 0.12, 0.34, "gold", { color: 0xd9a542, noInk: true })); add(P("hex", x, 2.9, z, 0.3, 0.12, 0.3, "gold", { color: 0xd9a542, noInk: true }));
-      add(P("ball", x, 3.42, z, 0.54, 0.56, 0.54, "glass", { glow: true, color: 0xffe2a0 })); add(P("hex", x, 3.78, z, 0.2, 0.16, 0.2, "gold", { color: 0xd9a542, noInk: true })); pools.push({ x, z, r: 4.6 }); return;
+      add(P("ball", x, 3.42, z, 0.54, 0.56, 0.54, "glass", { glow: true, color: 0xffe2a0 })); add(P("hex", x, 3.78, z, 0.2, 0.16, 0.2, "gold", { color: 0xd9a542, noInk: true })); pools.push({ x, z, r: 4.6 });
+      if (++posts % 4 === 1) { // (RB39.5) the city's by-laws, on an enamel plate over your head, to be read from either side as you walk by. (Every fourth lamp: a joke on every post is wallpaper)
+        const [a, b] = BYLAWS[Math.floor(posts / 4) % BYLAWS.length], up = [0, 72, 126].some((d) => Math.abs(Math.abs(x) - d) < 9), px = up ? 0.72 : 0, pz = up ? 0 : 0.72, [w, d] = up ? [1.16, 0.05] : [0.05, 1.16];
+        add(P("box", x + px, 2.42, z + pz, w, 0.56, d, "metal", { color: 0xb8862f, wonk: 0 }));
+        for (const q of [1, -1]) for (const [t, y] of [[a, 2.54], [b, 2.3]] as const) sign(x + px + (up ? 0 : q * 0.04), y, z + pz + (up ? q * 0.04 : 0), 1.08, 0.23, up ? (q > 0 ? 0 : Math.PI) : q * Math.PI / 2, t, "#163a2e", "#f0dca0"); }
+      return;
     }
     add(P("cyl", x, 1.7, z, 0.16, 3.4, 0.16, "woodDark", { solid: true }));
     add(P("box", x, 3.5, z, 0.42, 0.46, 0.42, "glass", { glow: true, wonk: 0 }));
