@@ -6,7 +6,7 @@ import { redAhead } from "./signals.js";
 // Basic on purpose. Every car drives one fixed loop at one steady speed, keeping RIGHT (as the old game's traffic
 // did, as you SEE it) and going anticlockwise round the roundabout. Where a car is depends only on the match's tick, so every
 // player sees the same car in the same place and nothing is sent. The host checks for people in the way.
-// Known and accepted for now: cars don't brake, don't stop for each other where loops cross, and ignore loose loot.
+// (RB18: they brake. RB40: they slow for corners, turn smoothly, and give way to each other where loops cross. They still ignore loose loot.)
 import { SQUARE, SQ } from "./square.js";
 import { CITY } from "./city.js";
 
@@ -16,32 +16,54 @@ export const CARS = {
   halfLen: 2.05, halfW: 0.95,
   /** hit: thrown this fast along the car's way and up, floored this long; then safe from cars this long */
   launch: 7.5, up: 6.5, down: 1.6, grace: 3,
+  /** (RB40) how much of its speed a car keeps round a right angle, and over how far (m) it slows and picks up again */
+  corner: 0.6, ease: 4.5,
   /** how far off its centre line a lane runs */
   lane: 1.5,
   /** which side they drive on (the old game kept right). One word to change it. */
   keep: "right" as "right" | "left",
 };
 
-interface Route { pts: [number, number][]; at: number[]; len: number; cars: number; phase: number }
+/** `at`: how far round the loop each point is, in metres AT FULL SPEED (a metre of a corner counts as more than one: that is how a car is slower there, on every machine, with nothing sent). `yaw`: the way a car faces at each point */
+interface Route { pts: [number, number][]; at: number[]; yaw: number[]; len: number; cars: number; phase: number }
 const ROUTES: Route[] = [];
 
 /** a closed loop through these corners, each corner rounded off */
 function loop(corners: [number, number][], cars: number, phase: number, round = 3.2, into = ROUTES) {
   // (which side of the road: the loops are laid out keeping right; flipped north to south they keep left)
   if (CARS.keep === "left") corners = corners.map(([x, z]) => [x, -z]);
-  const pts: [number, number][] = [];
+  const pts: [number, number][] = [], slow: number[] = [];
   const n = corners.length;
   for (let i = 0; i < n; i++) {
     const p = corners[(i + n - 1) % n], c = corners[i], q = corners[(i + 1) % n];
     const ax = p[0] - c[0], az = p[1] - c[1], al = Math.hypot(ax, az), bx = q[0] - c[0], bz = q[1] - c[1], bl = Math.hypot(bx, bz);
     const r = Math.min(round, al / 2, bl / 2), cross = ax * bz - az * bx;
-    if (Math.abs(cross) < 1e-6 * al * bl || r < 0.05) { pts.push(c); continue; } // (straight on)
+    if (Math.abs(cross) < 1e-6 * al * bl || r < 0.05) { pts.push(c); slow.push(1); continue; } // (straight on)
     const a: [number, number] = [c[0] + (ax / al) * r, c[1] + (az / al) * r], b: [number, number] = [c[0] + (bx / bl) * r, c[1] + (bz / bl) * r];
-    for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); }
+    const turn = Math.PI - Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (al * bl)))), keep = 1 - (1 - CARS.corner) * Math.min(1, turn / (Math.PI / 2));
+    for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); slow.push(keep); }
   }
-  const at = [0];
-  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; at.push(at[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-  into.push({ pts, at, len: at[pts.length], cars, phase });
+  for (let i = pts.length - 1; i >= 0; i--) { const q = pts[(i + 1) % pts.length]; if (Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]) < 0.02) { pts.splice(i, 1); slow.splice(i, 1); } } // (two corners back to back share a point, and there is no way to face between a place and itself)
+  // (RB40) the straights either side of a corner: a few more places on each, so a car eases down to the corner's speed and up again
+  const P: [number, number][] = [], V: number[] = [], m = pts.length;
+  for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % m], l = Math.hypot(b[0] - a[0], b[1] - a[1]), va = slow[i], vb = slow[(i + 1) % m]; P.push(a); V.push(va); if (l < 2.5) continue;
+    const e = Math.min(CARS.ease, l / 2), put = (d: number) => { P.push([a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l]); V.push(Math.min(1, va + (1 - va) * (d / e), vb + (1 - vb) * ((l - d) / e))); };
+    for (const k of [0.34, 0.67, 1]) put(e * k); for (const k of [1, 0.67, 0.34]) if (l - e * k > e + 0.01) put(l - e * k); }
+  const at = [0], dir: number[] = [], yaw: number[] = [], M = P.length;
+  for (let i = 0; i < M; i++) { const a = P[i], b = P[(i + 1) % M]; at.push(at[i] + Math.hypot(b[0] - a[0], b[1] - a[1]) / ((V[i] + V[(i + 1) % M]) / 2)); dir.push(Math.atan2(b[0] - a[0], b[1] - a[1])); }
+  for (let i = 0; i < M; i++) { const d0 = dir[(i + M - 1) % M], d1 = dir[i]; yaw.push(d0 + turnOf(d0, d1) / 2); }
+  into.push({ pts: P, at, yaw, len: at[M], cars, phase });
+}
+/** the short way round from one heading to another */
+function turnOf(a: number, b: number): number { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return d; }
+/** the place `s` round a loop, and the way a car faces there (RB40: turning steadily, where it used to jump fifteen degrees at a time) */
+function along(rt: Route, s: number, out: CarAt): CarAt {
+  s %= rt.len; if (s < 0) s += rt.len;
+  let lo = 0, hi = rt.pts.length - 1; // (which stretch: a binary search of the distances)
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rt.at[m] <= s) lo = m; else hi = m - 1; }
+  const n = (lo + 1) % rt.pts.length, a = rt.pts[lo], b = rt.pts[n], t = (s - rt.at[lo]) / (rt.at[lo + 1] - rt.at[lo] || 1);
+  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = rt.yaw[lo] + turnOf(rt.yaw[lo], rt.yaw[n]) * t;
+  return out;
 }
 /** points round the roundabout, anticlockwise from one angle to another (degrees; 0 = east, 90 = north) */
 function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [number, number][] {
@@ -83,12 +105,7 @@ export function carAt(i: number, tick: number, out: CarAt): CarAt { return carAf
 /** Where car `i` is after this many seconds of driving. */
 export function carAfter(i: number, secs: number, out: CarAt): CarAt {
   const c = FLEET[i], rt = ROUTES[c.route];
-  let s = (c.off + secs * CARS.speed) % rt.len; if (s < 0) s += rt.len;
-  // (which stretch: a binary search of the distances)
-  let lo = 0, hi = rt.pts.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rt.at[m] <= s) lo = m; else hi = m - 1; }
-  const a = rt.pts[lo], b = rt.pts[(lo + 1) % rt.pts.length], l = rt.at[lo + 1] - rt.at[lo] || 1, t = (s - rt.at[lo]) / l;
-  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); out.colour = c.colour; out.kind = c.kind;
+  along(rt, c.off + secs * CARS.speed, out); out.colour = c.colour; out.kind = c.kind;
   return out;
 }
 // ---- BRAKING (RB18, Blake: "Cars should always stop for pedestrians"). A car has its own clock, as a pedestrian has:
@@ -96,7 +113,7 @@ export function carAfter(i: number, secs: number, out: CarAt): CarAt {
 // must stop (a pedestrian on the road ahead of it, or a stopped car ahead on the same loop) and tells everyone when
 // that changes; every machine then eases the car to a stop and away again in the same way.
 // Players are not braked for (his call): run out in front of one and you're still thrown.
-export const BRAKE = { /** seconds to stop, or to get going */ time: 0.45, /** how far ahead of its nose it looks, and how far either side of its middle */ ahead: 6.5, side: 1.45, /** it also looks at where a pedestrian will be in this many ticks */ soon: 40, /** the room it leaves behind a stopped car on its loop */ gap: 3.2 };
+export const BRAKE = { /** seconds to stop, or to get going */ time: 0.45, /** how far ahead of its nose it looks, and how far either side of its middle */ ahead: 6.5, side: 1.45, /** it also looks at where a pedestrian will be in this many ticks */ soon: 40, /** the room it leaves behind a stopped car on its loop */ gap: 3.2, /** (RB40) how far along its own road it looks for other cars; how long two of them glare at each other */ look: 5.6, patience: 4, /** ... and the shortest stop (s) */ dwell: 0.7 };
 export class Traffic {
   /** seconds each car is behind the clock; its speed now (0..1); whether it may go; the tick these are true at */
   readonly behind = new Float32Array(CAR_COUNT);
@@ -106,6 +123,8 @@ export class Traffic {
   /** the cars whose `go` changed since the host last told everyone */
   news: number[] = [];
   at(i: number, tick: number, out: CarAt): CarAt { return carAfter(i, tick / 60 - this.behind[i] - (1 - this.v[i]) * Math.max(0, tick - this.tick) / 60, out); }
+  /** (RB40) where car `i` will be in this many seconds if it keeps on as it is: round its corners, and slower there */
+  soon(i: number, tick: number, secs: number, out: CarAt): CarAt { const f = FLEET[i]; return along(ROUTES[f.route], f.off + (tick / 60 - this.behind[i] + secs * this.v[i]) * CARS.speed, out); }
   /** one tick: every car eases toward stopped or toward its speed, and falls behind by what it didn't drive */
   step(tick: number) {
     const dv = 1 / 60 / BRAKE.time;
@@ -117,9 +136,9 @@ export class Traffic {
     this.tick = tick;
   }
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
-  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean) {
+  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean, police: readonly CarAt[] = []) {
     // (RB27.1: where every car is, worked out once: it was done again for every PAIR of cars, most of what the host's whole step cost)
-    for (let i = 0; i < CAR_COUNT; i++) this.at(i, tick, NOW[i]);
+    for (let i = 0; i < CAR_COUNT; i++) { this.at(i, tick, NOW[i]); this.stood[i] = this.v[i] < 0.02 ? this.stood[i] + 1 : 0; }
     for (let i = 0; i < CAR_COUNT; i++) {
       const here = NOW[i];
       let go = redAhead(here.x,here.z,here.yaw,tick) ? 0 : 1;
@@ -146,8 +165,38 @@ export class Traffic {
       // a car stopped or slowing just ahead on the same loop
       if (go) { const me = FLEET[i], rt = ROUTES[me.route], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed;
         for (let j = 0; j < CAR_COUNT && go; j++) { if (j === i || FLEET[j].route !== me.route || this.v[j] > 0.95) continue; let gap = (FLEET[j].off + (tick / 60 - this.behind[j]) * CARS.speed - s) % rt.len; if (gap < 0) gap += rt.len; if (gap < CARS.halfLen * 2 + BRAKE.gap) go = 0; } }
-      if (go !== this.go[i]) { this.go[i] = go; this.news.push(i); }
+      if (go && !this.clearAhead(i, tick, police)) go = 0;
+      // (RB40) once it has stopped it stays stopped for a moment, and wants a little more room before it goes: following something slow, a car twitched between the two several times a second
+      if (go && !this.go[i] && tick - this.since[i] < BRAKE.dwell * 60) go = 0;
+      if (go !== this.go[i]) { this.since[i] = tick; this.go[i] = go; this.news.push(i); }
     }
+  }
+  /** (the host) how many ticks each car has been standing */
+  private readonly stood = new Int32Array(CAR_COUNT); private readonly since = new Int32Array(CAR_COUNT).fill(-999);
+  /** (RB40) GIVING WAY. Is the next bit of this car's own loop free of other cars? Loops share corners and cross on the square, and cars used to drive through each other there.
+   *  Two looks, along the road it is really going to take: is somebody's car standing in it; and will somebody be in it when this car is? If both are coming, the one already moving faster goes first, or the lower number: always
+   *  the same answer from both sides, so they can't wait for each other. Two cars that HAVE stopped nose to nose for `BRAKE.patience` seconds: the lower number edges out. */
+  private clearAhead(i: number, tick: number, police: readonly CarAt[]): boolean {
+    const me = FLEET[i], rt = ROUTES[me.route], here = NOW[i], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed, M = CAR_COUNT + police.length, look = BRAKE.look + (this.go[i] ? 0 : 1.6);
+    for (let j = 0; j < M; j++) {
+      if (j === i) continue; const o = j < CAR_COUNT ? NOW[j] : police[j - CAR_COUNT], dx = o.x - here.x, dz = o.z - here.z;
+      if (dx * dx + dz * dz > 170 || carsTouch(here, o, 1) && dx * Math.sin(here.yaw) + dz * Math.cos(here.yaw) < 0) continue;
+      const vj = j < CAR_COUNT ? this.v[j] : 1, first = j >= CAR_COUNT || (vj > this.v[i] + 0.05 ? true : vj < this.v[i] - 0.05 ? false : j < i);
+      const waited = j < CAR_COUNT && this.stood[i] > BRAKE.patience * 60 && this.stood[j] > BRAKE.patience * 60 && i < j;
+      for (let d = 0.8; d <= look; d += 0.8) {
+        along(rt, s + d, TMP_CAR);
+        if (!waited && carsTouch(TMP_CAR, o, 1.12)) return false;
+        if (first && vj > 0.05) { if (j < CAR_COUNT) { const f = FLEET[j]; along(ROUTES[f.route], f.off + (tick / 60 - this.behind[j]) * CARS.speed + d * vj, TMP_TWO); } else { TMP_TWO.x = o.x + Math.sin(o.yaw) * d; TMP_TWO.z = o.z + Math.cos(o.yaw) * d; TMP_TWO.yaw = o.yaw; } if (carsTouch(TMP_CAR, TMP_TWO, 1.12)) return false; }
+      }
+    }
+    return true;
+  }
+  /** (the host) must a police car on its beat stop here? Another car in its road, or a pedestrian on it. `s`: how far round its beat it is. (RB40: they drove through both) */
+  beatBlocked(id: number, s: number, police: readonly CarAt[], px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean): boolean {
+    const rt = BEATS[id % BEATS.length], here = police[id];
+    for (let j = 0; j < CAR_COUNT + police.length; j++) { if (j === CAR_COUNT + id) continue; const o = j < CAR_COUNT ? NOW[j] : police[j - CAR_COUNT], dx = o.x - here.x, dz = o.z - here.z; if (dx * dx + dz * dz > 100 || carsTouch(here, o, 1) && dx * Math.sin(here.yaw) + dz * Math.cos(here.yaw) < 0) continue; for (let d = 0.8; d <= BRAKE.look; d += 0.8) if (carsTouch(along(rt, s + d, TMP_CAR), o, 1.12)) return true; }
+    for (const later of [0, 3]) { const c = along(rt, s + later, TMP_CAR), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); for (let k = 0; k < n * 2; k++) { const dx = px[k] - c.x, dz = pz[k] - c.z, a = dx * fx + dz * fz, w = Math.abs(dx * fz - dz * fx); if (a > 0 && a < CARS.halfLen + BRAKE.ahead && w < BRAKE.side && onRoad(px[k], pz[k])) return true; } }
+    return false;
   }
   /** what to tell everyone about these cars: [car, go, seconds behind, speed] */
   tell(ids: number[]): number[][] { return ids.map((i) => [i, this.go[i], Math.round(this.behind[i] * 1000) / 1000, Math.round(this.v[i] * 100) / 100]); }
@@ -155,7 +204,13 @@ export class Traffic {
   hear(list: number[][]) { for (const [i, go, behind, v] of list) if (i >= 0 && i < CAR_COUNT) { this.go[i] = go ? 1 : 0; this.behind[i] = behind; this.v[i] = v; } }
 }
 const NOW: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
-const TMP_CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+const TMP_CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }, TMP_TWO: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+/** do two cars stand in the same place? (`k`: how much bigger than they are to count them) */
+export function carsTouch(a: CarAt, b: CarAt, k = 1): boolean {
+  const L = CARS.halfLen * k, W = CARS.halfW * k, dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 4 * (L * L + W * W)) return false;
+  const as = Math.sin(a.yaw), ac = Math.cos(a.yaw), bs = Math.sin(b.yaw), bc = Math.cos(b.yaw), c = Math.abs(as * bs + ac * bc), n = Math.abs(as * bc - ac * bs), far = L + L * c + W * n, wide = W + L * n + W * c;
+  return Math.abs(dx * as + dz * ac) < far && Math.abs(dx * ac - dz * as) < wide && Math.abs(dx * bs + dz * bc) < far && Math.abs(dx * bc - dz * bs) < wide;
+}
 // ---- THE POLICE CARS' BEATS (RB16): each patrols one loop like the traffic does, so on patrol it costs nothing to send.
 const BEATS: Route[] = [];
 { const L = CARS.lane, S = 72, X = 126 + L;
@@ -165,12 +220,7 @@ export const beatLen = (i: number): number => BEATS[i % BEATS.length].len;
 /** where police car `i` is, `s` metres round its beat */
 export function beatAt(i: number, s: number, out: CarAt): CarAt {
   const rt = BEATS[i % BEATS.length];
-  s = ((s % rt.len) + rt.len) % rt.len;
-  let lo = 0, hi = rt.pts.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (rt.at[m] <= s) lo = m; else hi = m - 1; }
-  const a = rt.pts[lo], b = rt.pts[(lo + 1) % rt.pts.length], l = rt.at[lo + 1] - rt.at[lo] || 1, t = (s - rt.at[lo]) / l;
-  out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
-  return out;
+  return along(rt, s, out);
 }
 /** how far round its beat the nearest point to (x, z) is, and where that is */
 export function beatNear(i: number, x: number, z: number): { s: number; x: number; z: number } {

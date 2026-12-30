@@ -147,7 +147,12 @@ function days(): Day[] {
       let px = 0, pz = 0, first = true;
       const segs = lead.segs.map((sg) => {
         if (sg.doing !== Doing.Walk) { const [qx, qz] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; px = qx; pz = qz; return { ...sg, x0: qx, z0: qz, x1: qx, z1: qz, yaw: sg.doing === Doing.Chat ? sg.yaw + Math.PI /* face to face */ : sg.yaw }; }
-        let [ax, az] = first ? shift(sg, sg.x0, sg.z0) : [px, pz], [bx, bz] = shift(sg, sg.x1, sg.z1); if (!nav.clearLine(ax, az, bx, bz)) { bx = sg.x1; bz = sg.z1; if (!nav.clearLine(ax, az, bx, bz)) { ax = sg.x0; az = sg.z0; } } first = false; px = bx; pz = bz; // (never through a wall: back in step behind them instead)
+        // (never through a wall. RB40: and never onto the very spot the other one is on, which is where they used to end up whenever there was no room on their right: they try the left, then a step behind, then a step ahead, and only then fall in step)
+        let [ax, az] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; const c = Math.cos(sg.yaw), n = Math.sin(sg.yaw); let to: [number, number] | null = null;
+        const ways: [number, number][] = [[c, -n], [-c, n], [-n, -c], [n, c], [c - n, -n - c], [-c - n, n - c]];
+        for (const [far, onlyClear] of [[1.05, true], [0.8, true]] as const) for (const [ux, uz] of ways) { if (to) break; const qx = sg.x1 + ux * far, qz = sg.z1 + uz * far; if (nav.free(qx, qz) && !onRoad(qx, qz) === !onRoad(sg.x1, sg.z1) && nav.clearLine(ax, az, qx, qz) && (!onlyClear || nav.clearLine(sg.x1, sg.z1, qx, qz))) to = [qx, qz]; }
+        if (!to) { to = [sg.x1, sg.z1]; if (!nav.clearLine(ax, az, to[0], to[1])) { ax = sg.x0; az = sg.z0; } }
+        const [bx, bz] = to; px = bx; pz = bz;
         return { ...sg, x0: ax, z0: az, x1: bx, z1: bz, yaw: Math.atan2(bx - ax, bz - az) };
       });
       DAYS.push({ segs, total: lead.total, v: lead.v, look: i * 7 + 3 });

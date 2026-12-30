@@ -1957,7 +1957,7 @@ export class Sim {
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.stock[SHOP_SIZE + 1] = GATES.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     const tPolice=this.profile?performance.now():0;
     this.cops.step(this);
-    this.squad.step(this);
+    this.squad.step(this, MAP === "city" ? this.beatHeld : undefined);
     if(this.profile)this.profile.npc+=performance.now()-tPolice
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
@@ -2408,12 +2408,13 @@ export class Sim {
   readonly cars = new Traffic();
   private carsSet = false;
   private pedX = new Float32Array(CROWD_COUNT * 2); private pedZ = new Float32Array(CROWD_COUNT * 2);
+  private beatHeld = (c: { id: number }, s: number) => this.cars.beatBlocked(c.id, s, this.squad.cars as unknown as CarAt[], this.pedX, this.pedZ, CROWD_COUNT, onRoad);
   private brakes() {
     for (let i = 0; i < CROWD_COUNT; i++) {
       let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
-    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad);
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.cars as unknown as CarAt[]);
     // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
     // "moving" only because every car starts at speed, and it drove through them for half a second)
     if (!this.carsSet) { this.carsSet = true; for (let i = 0; i < CAR_COUNT; i++) if (!this.cars.go[i]) this.cars.v[i] = 0; }

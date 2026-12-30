@@ -107,13 +107,13 @@ export class Rival {
     if (sim.tick % 240 === this.slot * 17) this.pace = this.rng() < SKILL[this.skill].run ? 1 : 0;
     sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint, jump, crouch, dodge: false });
   }
-  private puff = false; private pace = 1; private waits = 0; private yet = false; private static readonly CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
+  private puff = false; private pace = 1; private waits = 0; private yet = false; private static readonly CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; private static readonly WILL: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** would the next second of walking put us under a car? (Asked ten times a second. A second and a half of waiting is the most: a jam isn't worth a night) */
   private careful(sim: Sim, m: SimPlayer["move"]): boolean {
     if (sim.tick % 6 === this.slot) {
       this.yet = false; const dx = this.aim[0] - m.x, dz = this.aim[1] - m.z, l = Math.hypot(dx, dz) || 1, sp = Math.max(3.5, Math.hypot(m.vx, m.vz)), vx = (dx / l) * sp, vz = (dz / l) * sp, c = Rival.CAR;
       const all = CAR_COUNT + sim.squad.cars.length; for (let i = 0; i < all && !this.yet; i++) { const pc = i >= CAR_COUNT ? sim.squad.cars[i - CAR_COUNT] : null; if (pc) { if (!Squad.rolling(pc)) continue; c.x = pc.x; c.z = pc.z; c.yaw = pc.yaw; } else sim.cars.at(i, sim.tick, c); const rx = c.x - m.x, rz = c.z - m.z; if (rx * rx + rz * rz > 200) continue; const v = pc ? CARS.speed * 1.4 : CARS.speed * sim.cars.v[i], sx = Math.sin(c.yaw), sz = Math.cos(c.yaw); if (v < 1) continue;
-        const hit = (x: number, z: number, t: number) => { const ax = x - (c.x + sx * v * t), az = z - (c.z + sz * v * t), along = ax * sx + az * sz, side = Math.abs(ax * sz - az * sx); return side < CARS.halfW + 0.75 && along > -CARS.halfLen - 0.6 && along < CARS.halfLen + 1; };
+        const hit = (x: number, z: number, t: number) => { let cx = c.x + sx * v * t, cz = c.z + sz * v * t, hx = sx, hz = sz; if (!pc) { const w = sim.cars.soon(i, sim.tick, t, Rival.WILL); cx = w.x; cz = w.z; hx = Math.sin(w.yaw); hz = Math.cos(w.yaw); } /* (RB40: along the road it is on: one coming round the corner of the square was judged to be going straight on) */ const ax = x - cx, az = z - cz, along = ax * hx + az * hz, side = Math.abs(ax * hz - az * hx); return side < CARS.halfW + 0.75 && along > -CARS.halfLen - 0.6 && along < CARS.halfLen + 1; };
         const stay = [0.2, 0.5, 0.8, 1.1, 1.4].some((t) => hit(m.x, m.z, t)); if (stay) continue; // (in its way already: keep going)
         if ([0.15, 0.35, 0.55, 0.75, 0.95].some((t) => hit(m.x + vx * t, m.z + vz * t, t))) this.yet = true; }
       this.waits = this.yet ? this.waits + 1 : 0; if (this.waits > 25) { this.yet = false; if (this.waits > 45) this.waits = 0; }

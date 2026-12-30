@@ -16,7 +16,7 @@
 import { SQUARE, SQ, onRect } from "./square.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 import { CITY } from "./city.js";
-import { CARS, beatAt, beatLen, beatNear, type CarAt } from "./cars.js";
+import { BRAKE, CARS, beatAt, beatLen, beatNear, type CarAt } from "./cars.js";
 import { SQUAD } from "./tune.js";
 import { CopMode, starsOf, unanswered, type Cops, type CopHost } from "./cops.js";
 
@@ -96,6 +96,8 @@ export interface PoliceCar {
   sx: number; sz: number;
   /** its crew (ids in Cops.list) */
   crew: number[];
+  /** (RB40) on its beat: how much of its speed it is doing (0 = held up), and for how long (s) it has been stood there */
+  v: number; held: number;
   /** the last tick it changed in a way the players must be told */
   moved: number;
 }
@@ -111,7 +113,7 @@ export class Squad {
       const off = beatLen(i) * (i === 0 ? 0.33 : 0.36), a = beatAt(i, off, this.at);
       const crew: number[] = [];
       for (let k = 0; k < SQUAD.crew; k++) crew.push(cops.enlist(i, a.x, a.z));
-      this.cars.push({ id: i, mode: CarMode.Patrol, x: a.x, z: a.z, yaw: a.yaw, off, target: -1, t: 0, route: [], ri: 0, replan: 0, sx: a.x, sz: a.z, crew, moved: 0 });
+      this.cars.push({ id: i, mode: CarMode.Patrol, x: a.x, z: a.z, yaw: a.yaw, off, target: -1, t: 0, route: [], ri: 0, replan: 0, sx: a.x, sz: a.z, crew, v: 1, held: 0, moved: 0 });
     }
   }
   /** is this car moving (and so a danger to anyone in the road)? */
@@ -138,7 +140,8 @@ export class Squad {
     return c.ri >= c.route.length;
   }
 
-  step(h: CopHost) {
+  /** `blocked`: is there something in the road of a car on its beat, this far round it? */
+  step(h: CopHost, blocked?: (c: PoliceCar, s: number) => boolean) {
     if (!this.cars.length) return;
     const known = this.cops.known;
     // ---- calls: at two stars the nearest patrolling car; at three, all of them
@@ -156,6 +159,8 @@ export class Squad {
     for (const c of this.cars) {
       c.t += SIM_DT;
       if (c.mode === CarMode.Patrol) {
+        // (RB40) it waits for whatever is in its road, as the traffic does. Its place comes from the clock, so waiting is falling behind: `off` is what it has lost, and that is what is sent
+        if (blocked) { const s = c.off + (h.tick / 60) * CARS.speed, want = blocked(c, s) && c.held < 9 ? 0 : 1; c.v = want > c.v ? Math.min(1, c.v + SIM_DT / BRAKE.time) : Math.max(want, c.v - SIM_DT / BRAKE.time); c.held = c.v < 0.02 ? c.held + SIM_DT : c.v > 0.98 ? 0 : c.held; if (c.v < 1) { const len = beatLen(c.id); c.off = (((c.off - (1 - c.v) * CARS.speed * SIM_DT) % len) + len) % len; c.moved = h.tick; } }
         const a = beatAt(c.id, c.off + (h.tick / 60) * CARS.speed, this.at);
         c.x = a.x; c.z = a.z; c.yaw = a.yaw;
         // a wanted player in the road ahead? (a look four times a second)
@@ -195,7 +200,7 @@ export class Squad {
       // ---- back to its beat
       if (this.drive(h, c, CARS.speed)) {
         const near = beatNear(c.id, c.x, c.z), len = beatLen(c.id);
-        c.mode = CarMode.Patrol; c.t = 0; c.route = []; c.moved = h.tick;
+        c.mode = CarMode.Patrol; c.t = 0; c.v = 1; c.held = 0; c.route = []; c.moved = h.tick;
         c.off = (((near.s - (h.tick / 60) * CARS.speed) % len) + len) % len;
       }
     }

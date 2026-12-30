@@ -1,5 +1,6 @@
 // RB28: TRASHINGTON CENTRAL SQUARE 2.0. All four forts at their biggest, every merchant and way out reachable, nobody
 // luckier than anybody else, and how long every walk takes. Run: BFB_MAP=city BFB_SQUARE=1
+import { street } from "../tools/street-lab.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SQUARE, SQ, SQ_OUT, MERCHANTS, PODIUM, TOWER, padOf, plotBox } from "../src/sim/square.ts";
@@ -51,4 +52,10 @@ test("the cars go round the square on its road, and never over the park", { skip
   const c = { x: 0, z: 0, yaw: 0, colour: 0 }; let near = 0;
   for (let i = 0; i < CAR_COUNT; i++) for (let t = 0; t < 60 * 240; t += 20) { carAt(i, t, c); if (Math.abs(c.x) < SQ_OUT[0] && Math.abs(c.z) < SQ_OUT[1]) near++; assert.ok(onRoad(c.x, c.z), `car ${i} at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`); }
   assert.ok(near > 50, "cars do go round it");
+});
+test("cars turn steadily on the square: never more than two and a half degrees in a sixtieth of a second (RB40: it was nineteen)", { skip }, () => {
+  for (let i = 0; i < CAR_COUNT; i++) { let was = carAt(i, 0, { x: 0, z: 0, yaw: 0, colour: 0 }); for (let t = 1; t < 60 * 120; t++) { const c = carAt(i, t, { x: 0, z: 0, yaw: 0, colour: 0 }), d = Math.abs(Math.atan2(Math.sin(c.yaw - was.yaw), Math.cos(c.yaw - was.yaw))); assert.ok(d < 0.044, `car ${i} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); was = c; } }
+});
+test("nobody drives through anybody: ten minutes of traffic, and no two cars in one place for more than a breath (RB40)", { skip }, () => {
+  const r = street(10) as Record<string, unknown>; assert.ok((r["two cars in one place (car-seconds)"] as number) < 1, JSON.stringify(r)); assert.equal(r["corners off the tarmac"], 0); assert.ok((r["longest a car stood (s)"] as number) < 45, "a jam that never clears"); assert.equal(r["a MOVING car on a pedestrian (car-seconds)"], 0);
 });
