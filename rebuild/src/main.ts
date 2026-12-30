@@ -1,3 +1,4 @@
+import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
 import {createBox} from "./box.js";
 import { needsOf, noTrack, readyFor, afterBuild, starry, type Track } from "./ui/track.js";
@@ -133,7 +134,7 @@ function checkClearance(eye: Eye | null) {
 const view = await View.create($("view") as HTMLCanvasElement, settings.night, q.get("stream") !== "0");
 const loadMs = performance.now();
 /** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
-const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", "cop", "hatless", "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
+const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", ...BEAT, ...BARE, "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
@@ -1620,7 +1621,7 @@ let ampUntil = 0;
 const RIVET_AT = PLACED.findIndex((s) => s.plan.id === "rivet");
 let paSaid = -1;
 let nightShown: boolean | null = null, dimWas = false, dimBase = false;
-const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: k.y ?? 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? "cop" as const : k.role === "aloft" ? (k.shop === "flash" ? "rocker" as const : "posh" as const) : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] ?? "posh" }));
+const staff: DrawPlayer[] = KEEPERS.map((k) => ({ slot: 0, x: k.x, y: k.y ?? 0, z: k.z, yaw: k.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: k.shop==="bearly" ? "bear" : k.shop === "police" ? (k.guard ? "cop3" as const : "cop" as const) : k.role === "aloft" ? (k.shop === "flash" ? "rocker" as const : "posh" as const) : k.role ? k.role : k.guard ? "guard" as const : k.yard && k.shop === "rivet" ? "hivis" as const : STAFF_OUTFIT[k.shop] ?? "posh" }));
 const cops: DrawPlayer[] = [];
 const staffExtra: DrawPlayer[] = [];
 if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, z: YARD.tricksKeeper.z, yaw: YARD.tricksKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "dealer", key: 3002 });
@@ -1943,7 +1944,7 @@ function frame(now: number) {
   if (session) for (const [id, cv] of session.cops) {
     if (cv.mode === 8) continue; // (riding in a police car)
     const bare = copGags.bare(id, cv.mode === 5), ck = id + (cv.riot ? 100 : bare ? 200 : 0);
-    const d = (cops[ck] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: cv.riot ? "riot" : bare ? "hatless" : "cop", key: 2000 + ck });
+    const d = (cops[ck] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: cv.riot ? "riot" : (bare ? BARE : BEAT)[id % 4], key: 2000 + ck });
     const dur = cv.dur ?? 50, f = Math.max(0, Math.min(1, (now - cv.at) / dur));
     d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
     d.speed = now - cv.at > dur + 150 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 || cv.mode === 7 ? 0 : COPS.jog;

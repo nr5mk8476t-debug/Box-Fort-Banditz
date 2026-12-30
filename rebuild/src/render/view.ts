@@ -1,6 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { CAR_KINDS, carModel, policeModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
@@ -31,7 +32,7 @@ import { archArt } from "./archiart.js";
 import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
-import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose } from "./bean.js";
+import { Bean, beanGeometry, beanSpeck, remakeBeans, type Outfit, type Pose, isPolice } from "./bean.js";
 import { TRICKS } from "../sim/gear.js";
 import { BACK, Hands } from "./hands.js";
 import { holdOf } from "./grips.js";
@@ -221,7 +222,7 @@ export class View {
   ground: (x: number, z: number) => number = () => 0;
   private eyeDrop = 0;
   private cars: THREE.InstancedMesh[] = [];
-  private carColour = [0xe0452f, 0x2f8fd0, 0xf2bd2c, 0x4fae45, 0xf7f2e6, 0x8a5ad0].map((c) => new THREE.Color(c));
+  private carColour = [0xcf4a3a, 0x2f86bf, 0xf2bd2c, 0x4a9a4e, 0xefe6d0, 0x8466bd].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
   drawCars(list: { x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
@@ -487,46 +488,16 @@ export class View {
 
     // ---- the traffic (RB10): the original game's chunky toy cars, in four kinds, each kind one draw. Painted panels are
     // white and take the car's own colour; glass, tyres, bumpers and lamps are marked so they keep theirs (look.ts).
-    { const white = new THREE.Color(1, 1, 1), dark = new THREE.Color(0.11, 0.09, 0.13), glass = new THREE.Color(0.44, 0.71, 0.85), chrome = new THREE.Color(0.8, 0.82, 0.86);
-      for (let kind = 0; kind < 4; kind++) {
-        const g = new Geo(), box = (w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.Color, alpha = 1) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, alpha, flat: true }); b.dispose(); };
-        const wheel = (x: number, z: number, r = 0.38) => { const c = new THREE.CylinderGeometry(r, r, 0.32, 12); g.add(c, trs(x, r, z, 0, 0, Math.PI / 2), { color: dark, alpha: 0.5, flat: true }); c.dispose(); const h = new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.34, 8); g.add(h, trs(x, r, z, 0, 0, Math.PI / 2), { color: chrome, alpha: 0.5, flat: true }); h.dispose(); };
-        const len = kind === 2 ? 4.5 : kind === 3 ? 4.5 : 4.1, half = len / 2;
-        box(1.98, 0.24, 0.22, 0, 0.36, half + 0.04, dark, 0.5); box(1.98, 0.24, 0.22, 0, 0.36, -half - 0.04, dark, 0.5); // bumpers
-        for (const sx of [-0.62, 0.62]) { box(0.36, 0.2, 0.08, sx, 0.76, half + 0.02, new THREE.Color(1, 0.96, 0.75), 0); box(0.36, 0.17, 0.08, sx, 0.76, -half - 0.02, new THREE.Color(0.9, 0.22, 0.2), 0); }
-        for (const sx of [-0.94, 0.94]) { wheel(sx, half - 0.75); wheel(sx, -half + 0.75); }
-        if (kind === 2) { // a van: a tall box, a screen and two side windows at the front
-          box(1.95, 1.55, len, 0, 1.08, 0, white); box(1.7, 0.6, 0.1, 0, 1.4, half + 0.01, glass, 0.5);
-          for (const sx of [-0.985, 0.985]) box(0.06, 0.5, 1.0, sx, 1.42, half - 0.75, glass, 0.5);
-          box(0.05, 1.3, 0.05, 0, 1.05, -half - 0.01, dark, 0.5); // the back doors' seam
-        } else if (kind === 3) { // a pickup: a cab up front, an open bed with a crate in it
-          box(1.9, 0.62, len, 0, 0.62, 0, white); box(1.72, 0.72, 1.5, 0, 1.28, 0.55, new THREE.Color(0.93, 0.93, 0.93)); box(1.76, 0.44, 1.3, 0, 1.32, 0.55, glass, 0.5);
-          for (const sx of [-0.9, 0.9]) box(0.1, 0.4, 1.9, sx, 1.1, -1.2, white); box(1.9, 0.4, 0.1, 0, 1.1, -half + 0.05, white);
-          box(0.9, 0.6, 0.9, -0.25, 1.22, -1.2, new THREE.Color(0.8, 0.62, 0.4), 0.5);
-        } else { // a hatchback (and the taxi: the same with a sign on the roof and a chequered stripe)
-          box(1.9, 0.72, len, 0, 0.66, 0, white); box(1.68, 0.6, 2.1, 0, 1.3, -0.25, new THREE.Color(0.93, 0.93, 0.93)); box(1.72, 0.4, 1.9, 0, 1.32, -0.25, glass, 0.5);
-          if (kind === 1) { box(0.7, 0.24, 0.3, 0, 1.72, -0.2, new THREE.Color(1, 0.95, 0.7), 0); for (let k = 0; k < 8; k++) for (const sx of [-0.955, 0.955]) box(0.02, 0.16, 0.25, sx, 0.82, -1.75 + k * 0.5, dark, 0.5); }
-        }
-        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), CAR_ROOM);
-        m.frustumCulled = false; m.count = 0; m.name = "cars:" + kind;
-        m.setColorAt(0, white);
-        v.scene.add(m); v.cars.push(m);
-      } }
-    // ---- the police car (RB16): the same chunky toy car in black and white, a chequered stripe, a light bar on the roof
-    { const white = new THREE.Color(0.96, 0.96, 0.94), black = new THREE.Color(0.1, 0.1, 0.13), dark = new THREE.Color(0.11, 0.09, 0.13), glass = new THREE.Color(0.44, 0.71, 0.85), blue = new THREE.Color(0.16, 0.36, 0.78);
-      for (let state = 0; state < 3; state++) {
-        const g = new Geo(), box = (w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.Color, alpha = 1) => { const b = new THREE.BoxGeometry(w, h, d); g.add(b, trs(x, y, z), { color, alpha, flat: true }); b.dispose(); };
-        const len = 4.1, half = len / 2;
-        box(1.98, 0.24, 0.22, 0, 0.36, half + 0.04, dark, 0.5); box(1.98, 0.24, 0.22, 0, 0.36, -half - 0.04, dark, 0.5);
-        for (const sx of [-0.62, 0.62]) { box(0.36, 0.2, 0.08, sx, 0.76, half + 0.02, new THREE.Color(1, 0.96, 0.75), 0); box(0.36, 0.17, 0.08, sx, 0.76, -half - 0.02, new THREE.Color(0.9, 0.22, 0.2), 0); }
-        for (const sx of [-0.94, 0.94]) for (const sz of [half - 0.75, -half + 0.75]) { const c = new THREE.CylinderGeometry(0.38, 0.38, 0.32, 12); g.add(c, trs(sx, 0.38, sz, 0, 0, Math.PI / 2), { color: dark, alpha: 0.5, flat: true }); c.dispose(); }
-        box(1.9, 0.72, 1.5, 0, 0.66, 0, white); box(1.9, 0.72, 1.32, 0, 0.66, half - 0.66, black); box(1.9, 0.72, 1.28, 0, 0.66, -half + 0.64, black); // white doors, a black bonnet and boot
-        box(1.68, 0.6, 2.1, 0, 1.3, -0.25, white); box(1.72, 0.4, 1.9, 0, 1.32, -0.25, glass, 0.5);
-        for (let k = 0; k < 6; k++) for (const sx of [-0.955, 0.955]) box(0.02, 0.14, 0.25, sx, 0.72 + (k % 2) * 0.14, -0.62 + k * 0.25, blue, 0.5); // the chequers down each side
-        box(1.3, 0.07, 0.34, 0, 1.63, -0.2, dark, 0.5); // the light bar: red on one side, blue on the other, one of them lit
-        box(0.52, 0.2, 0.3, -0.36, 1.74, -0.2, state === 1 ? new THREE.Color(1, 0.2, 0.15) : new THREE.Color(0.5, 0.12, 0.1), state === 1 ? 0 : 0.5);
-        box(0.52, 0.2, 0.3, 0.36, 1.74, -0.2, state === 2 ? new THREE.Color(0.25, 0.5, 1) : new THREE.Color(0.1, 0.2, 0.5), state === 2 ? 0 : 0.5);
-        const m = new THREE.InstancedMesh(withInk(g.build(), 0.05), v.look.material(), 4);
+    // (RB40: the shapes are render/cars.ts)
+    for (let kind = 0; kind < CAR_KINDS; kind++) {
+      const m = new THREE.InstancedMesh(carModel(kind), v.look.material(), CAR_ROOM);
+      m.frustumCulled = false; m.count = 0; m.name = "cars:" + kind;
+      m.setColorAt(0, new THREE.Color(1, 1, 1));
+      v.scene.add(m); v.cars.push(m);
+    }
+    // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
+    { for (const state of [0, 1, 2] as const) {
+        const m = new THREE.InstancedMesh(policeModel(state), v.look.material(), 4);
         m.frustumCulled = false; m.count = 0; m.visible = false; m.name = "police:" + state;
         for (let i = 0; i < 4; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
         v.scene.add(m); v.police.push(m);
@@ -884,7 +855,7 @@ export class View {
     if (c && (this.gearOf.get(key) ?? 0) !== gear) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); c = undefined; }
     if (!c) {
       this.gearOf.set(key, gear);
-      c = new Bean(beanGeometry(outfit, gear), this.look.material(team));
+      c = new Bean(beanGeometry(outfit, gear), this.look.material(team)); c.police = isPolice(outfit);
       c.mesh.layers.enable(CAST_MOVING);
       this.chars.set(key, c);
       this.scene.add(c.mesh);

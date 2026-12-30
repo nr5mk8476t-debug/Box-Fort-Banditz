@@ -1,0 +1,22 @@
+// RB40: a line-up: every kind of car, the police car, and the police beside pedestrians, near, middling and far, by day and by night. The game itself draws them: they are only told where to stand.   node tests/rb-lineup-shots.mjs <dir>  (preview on 4183; NIGHT=1; ONLY=cars,cops)
+import { chromium } from "playwright"; import { mkdirSync } from "node:fs"; import { join } from "node:path";
+const OUT = process.argv[2] ?? "lineup", NIGHT = process.env.NIGHT === "1" ? 1 : 0, BASE = process.env.BASE ?? "http://localhost:4183", ONLY = process.env.ONLY?.split(","); mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.PW_CHROME ?? "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(), bad = [];
+p.on("pageerror", (e) => bad.push(String(e))); await p.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&hud=0&night=${NIGHT}&name=Blake`); await p.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 }); await p.waitForFunction(() => window.__rb.warmed(), null, { timeout: 180000, polling: 200 });
+await p.evaluate(() => { const v = window.__rb.stage; window.__cars = []; window.__pol = []; window.__ppl = []; const c = v.drawCars.bind(v), q = v.drawPolice.bind(v), f = v.frame.bind(v); v.drawCars = (l) => c([...(window.__cars.length || window.__ppl.length ? [] : l), ...window.__cars]); v.drawPolice = (l, n) => q(window.__pol.length || window.__ppl.length ? window.__pol : l, n); v.frame = (dt, eye, pl, it, pr, ex) => f(dt, eye, pl, it, pr, window.__ppl.length ? window.__ppl : ex); });
+const shot = async (name, cam, n = 8) => { await p.evaluate((x) => window.__rb.spectate(x), cam); await p.evaluate((x) => window.__rb.advance(x), n); const to = { path: join(OUT, `${name}${NIGHT ? "-night" : ""}.png`), timeout: 60000 }; await p.screenshot(to).catch(() => p.screenshot(to)); console.log(name, JSON.stringify(await p.evaluate(() => { const q = window.__rb.perf(); return [q.draws, q.triangles]; }))); };
+// (the avenue in front of the station: x runs across it, z along it; the station is to the west)
+if (!ONLY || ONLY.includes("cars")) {
+  await p.evaluate(() => { window.__cars = [0, 5, 1, 4, 2, 3].map((kind, i) => ({ x: 1.5, z: 88 + i * 4.2, yaw: -Math.PI / 2 + 0.55, colour: kind === 1 ? 2 : [0, 1, 0, 4, 3, 5][i], kind })); window.__pol = [{ x: 1.5, z: 88 + 6 * 4.2, yaw: -Math.PI / 2 + 0.55, lights: false }]; window.__rb.advance(2); });
+  await shot("cars-1-the-family", [-8.5, 4.2, 101, 2, 0.6, 100.6, 62]);
+  await p.evaluate(() => { window.__cars.forEach((c) => (c.yaw += Math.PI)); window.__pol[0].yaw += Math.PI; }); await shot("cars-2-from-behind", [-8.5, 4.2, 101, 2, 0.6, 100.6, 62]);
+  await p.evaluate(() => { window.__cars = [{ x: -1, z: 104, yaw: 0.3, colour: 1, kind: 5 }]; window.__pol = [{ x: -1.2, z: 97, yaw: 0.35, lights: true }]; }); await shot("cars-3-police-close", [-5.6, 1.7, 100.2, -0.6, 0.9, 97.4, 60]); await p.evaluate(() => { window.__pol[0].yaw = -2.7; }); await shot("cars-4-police-behind", [-5.6, 1.9, 100.4, -0.8, 0.9, 97.2, 60]);
+}
+if (!ONLY || ONLY.includes("cops")) {
+  const base = (o) => ({ slot: 0, y: 0, pitch: 0, speed: 0, flags: 2, held: 0, me: false, connected: true, pose: { mood: "calm" }, ...o });
+  const row = (x, yaw) => p.evaluate(([list, X, Y]) => { window.__cars = []; window.__pol = []; const g = 2; window.__ppl = list.map((o, i) => ({ ...o, x: X, z: 95.4 + i * 1.15, yaw: Y, key: 3000 + i, flags: g })); }, [["keeper", "cop", "w1", "cop2", "chief", "cop3", "w4", "riot", "cop4", "guard"].map((outfit) => base({ outfit })), x, yaw]);
+  await row(-6.4, Math.PI / 2); await shot("cops-1-near", [-1.9, 1.5, 100.6, -6.4, 0.95, 100.6, 74], 30); await row(-6.4, -Math.PI / 2); await shot("cops-2-from-behind", [-1.9, 1.5, 100.6, -6.4, 0.95, 100.6, 74], 30);
+  await row(-6.4, Math.PI / 2); await shot("cops-3-across-the-street", [6.5, 1.55, 100.6, -6.4, 1.0, 100.6, 60], 30); await shot("cops-4-from-the-corner", [-4, 1.7, 128, -6, 1.2, 100.6, 40], 30);
+  await p.evaluate(() => { window.__ppl = [window.__ppl[1]]; Object.assign(window.__ppl[0], { x: -4.6, z: 100, yaw: 1.2 }); }); await shot("cops-5-portrait", [-3.0, 1.45, 101.1, -4.6, 1.05, 100, 50], 40);
+}
+if (bad.length) console.log("page errors", bad); await b.close();

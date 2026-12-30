@@ -76,6 +76,8 @@ function days(): Day[] {
     shops.push({ node, out, in: inn, ins, ...(at?.length ? { at } : {}) });
   }
   // (RB39: with twelve small shops to look round, the big hardware shop still gets the crowd a big shop has: it goes in the hat three times)
+  // (RB40: the places prizes stand, all of them: the other half of a pair minds them too)
+  const PRIZES = PLACED.flatMap((q) => q.plan.loot.filter((l) => l.room && (l.y ?? 0) <= 1).map((l) => { const at = toWorld(q, l.u, l.v), turned = ((q.turn ?? 0) & 1) === 1; return [at[0], at[1], l.room![turned ? 1 : 0] / 2 + 0.34, l.room![turned ? 0 : 1] / 2 + 0.34]; })), prize = (x: number, z: number) => PRIZES.some((r) => Math.abs(x - r[0]) < r[2] && Math.abs(z - r[1]) < r[3]);
   const browsing = shops.filter((s) => s.at).flatMap((s) => (s.at!.length > 24 ? [s, s, s] : [s]));
   const make = (i: number, side: number, chatty: boolean): Day => {
     let seed = (Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
@@ -150,7 +152,7 @@ function days(): Day[] {
         // (never through a wall. RB40: and never onto the very spot the other one is on, which is where they used to end up whenever there was no room on their right: they try the left, then a step behind, then a step ahead, and only then fall in step)
         let [ax, az] = first ? shift(sg, sg.x0, sg.z0) : [px, pz]; first = false; const c = Math.cos(sg.yaw), n = Math.sin(sg.yaw); let to: [number, number] | null = null;
         const ways: [number, number][] = [[c, -n], [-c, n], [-n, -c], [n, c], [c - n, -n - c], [-c - n, n - c]];
-        for (const [far, onlyClear] of [[1.05, true], [0.8, true]] as const) for (const [ux, uz] of ways) { if (to) break; const qx = sg.x1 + ux * far, qz = sg.z1 + uz * far; if (nav.free(qx, qz) && !onRoad(qx, qz) === !onRoad(sg.x1, sg.z1) && nav.clearLine(ax, az, qx, qz) && (!onlyClear || nav.clearLine(sg.x1, sg.z1, qx, qz))) to = [qx, qz]; }
+        for (const [far, onlyClear] of [[1.05, true], [0.8, true]] as const) for (const [ux, uz] of ways) { if (to) break; const qx = sg.x1 + ux * far, qz = sg.z1 + uz * far; if (nav.free(qx, qz) && !prize(qx, qz) && !onRoad(qx, qz) === !onRoad(sg.x1, sg.z1) && nav.clearLine(ax, az, qx, qz) && (!onlyClear || nav.clearLine(sg.x1, sg.z1, qx, qz))) to = [qx, qz]; }
         if (!to) { to = [sg.x1, sg.z1]; if (!nav.clearLine(ax, az, to[0], to[1])) { ax = sg.x0; az = sg.z0; } }
         const [bx, bz] = to; px = bx; pz = bz;
         return { ...sg, x0: ax, z0: az, x1: bx, z1: bz, yaw: Math.atan2(bx - ax, bz - az) };

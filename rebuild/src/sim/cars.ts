@@ -95,8 +95,8 @@ function arc(from: number, to: number, r = (CITY.kerb + CITY.roadOut) / 2): [num
 
 /** every car: which loop it drives and how far round it starts */
 const FLEET: { route: number; off: number; colour: number; kind: number }[] = [];
-/** the kinds (the old game's chunky toy cars): 0 a hatchback, 1 a taxi (always yellow), 2 a van, 3 a pickup */
-ROUTES.forEach((rt, route) => { for (let k = 0; k < rt.cars; k++) { const n = FLEET.length, kind = [0, 2, 0, 1, 3, 0, 1][n % 7]; FLEET.push({ route, off: ((k + rt.phase) / rt.cars) * rt.len, colour: kind === 1 ? 2 : [0, 1, 3, 4, 5][n % 5], kind }); } });
+/** the kinds (the old game's chunky toy cars): 0 a hatchback, 1 a taxi (always yellow), 2 a van, 3 a pickup; (RB40) 4 an estate, 5 a saloon */
+ROUTES.forEach((rt, route) => { for (let k = 0; k < rt.cars; k++) { const n = FLEET.length, kind = [0, 2, 5, 1, 3, 4, 1][n % 7]; FLEET.push({ route, off: ((k + rt.phase) / rt.cars) * rt.len, colour: kind === 1 ? 2 : [0, 1, 3, 4, 5][n % 5], kind }); } });
 export const CAR_COUNT = FLEET.length;
 export interface CarAt { x: number; z: number; yaw: number; colour: number; kind?: number }
 
