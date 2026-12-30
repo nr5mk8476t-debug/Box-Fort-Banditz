@@ -18,7 +18,7 @@ import { SIM_DT } from "../../../shared/src/constants.js";
 import { CITY } from "./city.js";
 import { CARS, beatAt, beatLen, beatNear, type CarAt } from "./cars.js";
 import { SQUAD } from "./tune.js";
-import { CopMode, starsOf, type Cops, type CopHost } from "./cops.js";
+import { CopMode, starsOf, unanswered, type Cops, type CopHost } from "./cops.js";
 
 // ------------------------------------------------------------------------------------------------------ the roads
 interface Node { x: number; z: number; out: { to: number; cost: number }[] }
@@ -143,7 +143,7 @@ export class Squad {
     const known = this.cops.known;
     // ---- calls: at two stars the nearest patrolling car; at three, all of them
     if (h.tick % 30 === 7) for (const p of h.players.values()) {
-      const stars = p.connected && p.jailT <= 0 ? starsOf(p.heat) : 0;
+      const stars = p.connected && p.jailT <= 0 && !unanswered(p, h.tick) ? starsOf(p.heat) : 0;
       if (stars < SQUAD.callAt) continue;
       const want = stars >= SQUAD.allAt ? this.cars.length : 1, on = this.cars.filter((c) => c.target === p.slot).length;
       for (let need = want - on; need > 0; need--) {
@@ -160,7 +160,7 @@ export class Squad {
         c.x = a.x; c.z = a.z; c.yaw = a.yaw;
         // a wanted player in the road ahead? (a look four times a second)
         if ((h.tick + c.id * 7) % 15 === 0) for (const p of h.players.values()) {
-          if (!p.connected || p.jailT > 0 || starsOf(p.heat) < 1 || p.move.y > 2.4 || this.cars.some((o) => o.target === p.slot)) continue;
+          if (!p.connected || p.jailT > 0 || starsOf(p.heat) < 1 || unanswered(p, h.tick) || p.move.y > 2.4 || this.cars.some((o) => o.target === p.slot)) continue;
           const dx = p.move.x - c.x, dz = p.move.z - c.z, d = Math.hypot(dx, dz);
           if (d > SQUAD.sight || dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw) < 0 || h.walled(c.x, c.z, p.move.x, p.move.z, 1.3)) continue;
           known[p.slot].x = p.move.x; known[p.slot].z = p.move.z; known[p.slot].seen = h.tick;

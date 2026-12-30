@@ -150,6 +150,8 @@ export const COPS = {
   stars: [1, 3, 5], perStar: 1, heatMax: 5,
   /** unseen this long, your heat starts to cool: one off every so many seconds */
   coolAfter: 6, coolEvery: 5,
+  /** (RB39.5) a shop rings the police about somebody nobody was after: this long (s) before anybody is sent, or a police car minds. (A bug had shops minding only the first thief of the match. Put right, not one prize in forty got home
+   *  from THE UPPER CRUST or TICKED OFF; tools/fate-lab.ts) `posh`: from a posh SMALL shop, whose guard is never two steps from anything: it is his alarm that counts, not the telephone */ answer: 4, answerPosh: 10,
   /** seconds in the cell; your heat if you break out */
   jail: 20, breakoutHeat: 1,
 };

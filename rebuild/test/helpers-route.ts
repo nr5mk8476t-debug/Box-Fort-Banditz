@@ -8,9 +8,9 @@ export const awkward = (kinds: number[]): number[] => {
 };
 
 /** walk this thing from where it is to that fort. Says how far it got, how often it was lost hold of, and whether any of it was ever in anything */
-export function home(sim: Sim, id: number, fort: number, /** far enough (left out: banked) */ done?: (x: number, z: number) => boolean): { banked: boolean; snags: number; secs: number; inside: string } {
+export function home(sim: Sim, id: number, fort: number, /** far enough (left out: banked) */ done?: (x: number, z: number) => boolean, /** by this way first */ via?: [number, number]): { banked: boolean; snags: number; secs: number; inside: string } {
   const p = sim.players.get(fort)!, m = p.move, it = sim.item(id)!, nav = sim.cops.nav!, f = YARD.forts[fort], g = gateAt(fort);
-  const stand = (): boolean => { for (const r of [1.3, 1.6, 1.9, 1.0]) for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, x = it.x + Math.sin(a) * r, z = it.z + Math.cos(a) * r; if (nav.free(x, z) && nav.path(x, z, g.x, g.z + g.out)) { m.x = x; m.z = z; m.y = it.y > 2 ? it.y : 0; m.vx = m.vz = 0; return true; } } return false; };
+  const stand = (): boolean => { for (const r of [1.3, 1.6, 1.9, 1.0]) for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, x = it.x + Math.sin(a) * r, z = it.z + Math.cos(a) * r; if (nav.free(x, z) && nav.path(x, z, ...(via ?? [g.x, g.z + g.out] as [number, number]))) { m.x = x; m.z = z; m.y = it.y > 2 ? it.y : 0; m.vx = m.vz = 0; return true; } } return false; };
   let seq = p.ackSeq, act = p.actSeq, route: [number, number][] = [], ri = 0, snags = 0, t = 0;
   for (; t < 60 * 110; t++) {
     if (p.held !== id) {
@@ -20,7 +20,7 @@ export function home(sim: Sim, id: number, fort: number, /** far enough (left ou
       if (snags > 2 || !stand()) return { banked: false, snags, secs: t / 60, inside: "" };
       for (let i = 0; i < 20 && p.held !== id; i++) { if (i === 0) sim.action(fort, { seq: ++act, k: "grab", item: id } as never); sim.pushInput(fort, { seq: ++seq, mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false }); sim.step(); }
       if (p.held !== id) return { banked: false, snags: 99, secs: t / 60, inside: "" };
-      route = [...(nav.path(m.x, m.z, g.x, g.z + g.out) ?? []), [g.x, g.z + g.out], [g.x, g.z - g.out * 2.2], [f.x, (f.z + g.z) / 2]]; ri = 0;
+      route = via ? [...(nav.path(m.x, m.z, ...via) ?? []), via, [via[0] * 2 - m.x, via[1] * 2 - m.z]] : [...(nav.path(m.x, m.z, g.x, g.z + g.out) ?? []), [g.x, g.z + g.out], [g.x, g.z - g.out * 2.2], [f.x, (f.z + g.z) / 2]]; ri = 0;
     }
     while (ri < route.length - 1 && Math.hypot(route[ri][0] - m.x, route[ri][1] - m.z) < 0.5) ri++;
     const yaw = Math.atan2(route[ri][0] - m.x, route[ri][1] - m.z), there = ri === route.length - 1 && Math.hypot(route[ri][0] - m.x, route[ri][1] - m.z) < 0.4;

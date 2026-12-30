@@ -83,7 +83,7 @@ import { nextStep, helps, Steady, type Facts, type Goal } from "./ui/guide.js";
 import { SNARES, patchOf } from "./sim/snares.js";
 import { atGate, gateAt, GATES, overLine } from "./sim/gates.js";
 import { BankQueue } from "./ui/bankq.js";
-import { Slip, slip } from "./ui/nicked.js";
+import { Slip, slip } from "./ui/nicked.js"; import { CopGags } from "./copgags.js";
 import { securityHtml, daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/counter.js";
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
@@ -133,7 +133,7 @@ function checkClearance(eye: Eye | null) {
 const view = await View.create($("view") as HTMLCanvasElement, settings.night, q.get("stream") !== "0");
 const loadMs = performance.now();
 /** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
-const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", "cop", "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
+const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", "cop", "hatless", "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
@@ -301,7 +301,8 @@ function attach(link: Link, token?: string, spares: string[] = []) {
 }
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
-function freshMatch() { hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+const copGags = new CopGags(); let radioAt = 9000;
+function freshMatch() { copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -658,6 +659,12 @@ function gateHere(): Target {
   return null;
 }
 const PEN = PLACED.filter((s) => s.plan.id === "bearly").flatMap(penPlaces);
+/** (RB39.5) how far along this line of sight it meets the thing's own box (its real size, the way it is turned); 99: it doesn't */
+function meets(it: { kind: number; x: number; y: number; z: number; yaw?: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number): number {
+  const S = LOOT[it.kind].size, a = it.yaw ?? 0, ca = Math.cos(a), sa = Math.sin(a), ox = x - it.x, oz = z - it.z, O = [ox * ca - oz * sa, y - it.y, ox * sa + oz * ca], V = [dx * ca - dz * sa, dy, dx * sa + dz * ca]; let t0 = 0, t1 = 9;
+  for (let k = 0; k < 3; k++) { const lo = k === 1 ? 0 : -S[k] / 2, hi = k === 1 ? S[1] : S[k] / 2; if (Math.abs(V[k]) < 1e-6) { if (O[k] < lo || O[k] > hi) return 99; continue; } const p = (lo - O[k]) / V[k], q = (hi - O[k]) / V[k]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+  return t1 >= t0 ? t0 : 99;
+}
 /** The thing E would act on right now. */
 function target(): Target {
   const s = session;
@@ -689,9 +696,10 @@ function target(): Target {
     if (dist >= GRAB_REACH || Math.abs(it.y - s.me.y) > 2.2 || barred(it.x, it.z)) continue;
     const K = LOOT[it.kind], ty = reachPoint(it.kind, it.y), vx = it.x - s.me.x, vy = ty - ey, vz = it.z - s.me.z, along = vx * fx + vy * fy + vz * fz;
     const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2));
-    const aimed = along > 0 && off <= fat + 0.1;
+    // (RB39.5: or the line of sight really does meet it. A tall clock looked at in the face was "not under the crosshair": only its middle counted)
+    const met = along > -0.5 && meets(it, s.me.x, ey, s.me.z, fx, fy, fz) < 9, aimed = met || (along > 0 && off <= fat + 0.1);
     if (!aimed && (along <= 0 || off > Math.max(fat + 0.16, along * 0.65))) continue; // no stray grabs behind or beside the player
-    const d = aimed ? off - 10 : dist; // (anything under the crosshair beats everything that isn't)
+    const d = aimed ? (met ? Math.min(off, 0.15) : off) - 10 : dist; // (anything under the crosshair beats everything that isn't)
     const pen = PEN.some(([x, z]) => Math.abs(x - it.x) < 0.03 && Math.abs(z - it.z) < 0.03), fits = !pen && can(it.kind); // (RB39.3: a toy in the claw's pen said TAKE IT, and E did nothing)
     if (d >= (fits ? bd : nd)) continue;
     if (sightBlocked(arena, s.me.x, ey, s.me.z, it.x, ty, it.z)) continue;
@@ -704,7 +712,7 @@ function target(): Target {
   // (RB20) standing right at something to play, switch or turn up: that, before the loot beside it
   const spot = (reach: number): Target => { for (let n = 0; n < s.spotAt.length; n++) { const p = s.spotAt[n]; if (Math.abs(p.y - s.me.y) < 1.2 && Math.hypot(p.x - s.me.x, p.z - s.me.z) < reach) return { k: "spot", n, kind: p.kind, what: p.what }; } return null; };
   const close = s.spotAt.length ? spot(0.7) : null;
-  if (close) return close;
+  if (close && !(best && bd < 0)) return close; // (RB39.5: unless your crosshair is ON something you can take. A box of plectrums beside the guitars could only be had by backing away)
   // (RB23.1) at your own UPGRADES board, with nothing nearer to take
   if (!best && MAP === "city" && fort && !SQUARE) { const pad = FORT_AT[s.slot].pad, lv = s.forts[s.slot] ?? 1; if (Math.hypot(pad.x - s.me.x, pad.z - s.me.z) < pad.r) return { k: "fort", lv, cost: FORT.cost[lv] ?? 0 }; }
   if (best) return { k: "grab", item: best, kind: bk };
@@ -1047,10 +1055,10 @@ function onEvent(e: SimEvent) {
     else if (e.how === "oi") { hear(c, () => sfx.whistle(), "threat"); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
     else if (e.how === "freeze") { hear(c, () => sfx.npcVoice(0.75, 1, true), "threat"); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
     else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
-    else if (e.how === "lost") { if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
+    else if (e.how === "lost") { copGags.lost(e.cop, clockNow()); if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
     else if (e.how === "aim") { hear(c, () => sfx.slapWindup(), "threat"); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
     else if (e.how === "clang") { hear(c, () => sfx.bonk()); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
-    else if (e.how === "down") { hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { punchMet(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
+    else if (e.how === "down") { if (c && !c.riot) { const from = whereP(e.p); copGags.floored(e.cop, c.x, c.z, from?.x ?? c.x - 1, from?.z ?? c.z); } hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { punchMet(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
   } else if (e.t === "zap") {
     const c = session!.cops.get(e.cop), at = whereP(e.p);
     hear(c, () => sfx.zap(), "threat");
@@ -1109,7 +1117,7 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); if (!dirty) showTip(g.id, g.name, 10); }
     else toast(`${who(e.by)} bought ${dirty ? "a" : "the"} ${g.name}${dirty ? " from Shifty Pete" : ""}.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "wear") { if (e.by === me) { sfx.stash(); box.refresh(); }
-  } else if (e.t === "hatch") { if (e.by === me) { sfx.knock(); toast(e.left ? "Your hands are full: there is something in the back you can't carry with what you've got." : "Nothing in the back. The officer didn't look up.", "#1f6fb5"); }
+  } else if (e.t === "hatch") { if (e.by === me) { sfx.hinge(); sfx.knock(); toast(e.left ? "Your hands are full: there is something in the back you can't carry with what you've got." : "Nothing in the back. The officer didn't look up.", "#1f6fb5"); }
   } else if (e.t === "regear") {
     const names = listed(gearNames(e.gear));
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
@@ -1909,7 +1917,7 @@ function frame(now: number) {
           d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulSeen.yaw; d.by = "me"; who = eye; sp = eye.speed; }
         else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; d.by = "them"; } }
         { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
-        if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5); }); }
+        if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0 }; haulSound.set(it.id, w); w.d += sp * dt; const wheels = onWheels(it.kind); if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(surfaceAt(at.x, at.z, at.y), 3.5);  const L = LOOT[it.kind], made = (Object.entries(L.salvage) as [string, number][]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""; sfx.dragged(L.id, made, wheels, w.n); }); }
           // (it judders as it goes: a drag lurches, wheels rattle)
           if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : WOBBLY.has(LOOT[it.kind].id) ? 0.085 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
     }
@@ -1928,17 +1936,21 @@ function frame(now: number) {
   square(dt, extras);
   if (menuScene) for (const e of menuExtras) extras.push(e);
   beamList.length = 0;
+  copGags.step(dt, items);
+  // (RB39.5) a policeman's radio, now and then, when he is near enough to hear it: so you know there is one round the corner
+  if (session && now > radioAt) { radioAt = now + 7000 + Math.random() * 9000; let best = 26, at: { x: number; z: number } | null = null; for (const c of session.cops.values()) if (c.mode !== 8 && c.mode !== 5) { const d = Math.hypot(c.x - session.me.x, c.z - session.me.z); if (d < best) { best = d; at = c; } } if (at) hear(at, () => sfx.chatter(), "ambient"); }
   // the police: where the host last said, gliding; how fast they move sets their walk
   if (session) for (const [id, cv] of session.cops) {
     if (cv.mode === 8) continue; // (riding in a police car)
-    const ck = id + (cv.riot ? 100 : 0);
-    const d = (cops[ck] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: cv.riot ? "riot" : "cop", key: 2000 + ck });
+    const bare = copGags.bare(id, cv.mode === 5), ck = id + (cv.riot ? 100 : bare ? 200 : 0);
+    const d = (cops[ck] ??= { slot: 0, x: cv.x, y: 0, z: cv.z, yaw: cv.yaw, pitch: 0, speed: 0, flags: G0, held: 0, me: false, connected: true, outfit: cv.riot ? "riot" : bare ? "hatless" : "cop", key: 2000 + ck });
     const dur = cv.dur ?? 50, f = Math.max(0, Math.min(1, (now - cv.at) / dur));
     d.x = cv.px + (cv.x - cv.px) * f; d.z = cv.pz + (cv.z - cv.pz) * f; d.yaw = cv.yaw;
     d.speed = now - cv.at > dur + 150 ? 0 : cv.mode === 2 ? COPS.run : cv.mode === 0 ? COPS.walk : cv.mode === 3 || cv.mode === 5 || cv.mode === 7 ? 0 : COPS.jog;
     d.flags = cv.mode === 5 ? G0 | FLAG.knocked : G0;
     if (cv.mode === 2) footfalls(2000 + ck, d, d.speed, d.flags, dt, "threat"); // (A7) a cop running you down: you hear his boots
-    d.pose = { mood: (cv.mode >= 1 && cv.mode <= 4) || cv.mode === 7 ? "angry" : "calm" };
+    d.pose = { mood: (cv.mode >= 1 && cv.mode <= 4) || cv.mode === 7 ? "angry" : copGags.confused(id, now) ? "dizzy" : "calm" };
+    d.held = copGags.snack(id, cv.mode === 0 && !cv.riot && d.speed === 0, d.x, d.z, d.yaw, now, items) ? 1 : 0;
     if (cv.mode === 7 && (cv.target ?? -1) >= 0) { const tp = players.find((p) => p.slot === cv.target); if (tp) beamList.push([d.x, 1.05, d.z, tp.x, tp.y + 0.9, tp.z]); } // his taser's aim
     const cam = view.camera.position;
     if (Math.hypot(d.x - cam.x, d.z + cam.z) < 95) extras.push(d); // (a bean is the costly thing in a frame: only the ones near enough to see)
@@ -2435,7 +2447,7 @@ window.dispatchEvent(new Event("banditz-ready"));
 // ------------------------------------------------------------------------------------------------ test hooks (?test=1)
 if (TEST || SHOT) {
   (window as any).__rb = {
-    /** (RB31.5) the picture itself, so tools/art can stage a photograph in the real city */ stage: view, allLoot: () => LOOT.map((k, i) => ({ i, id: k.id })),
+    /** (RB31.5) the picture itself, so tools/art can stage a photograph in the real city */ stage: view, allLoot: () => LOOT.map((k, i) => ({ i, id: k.id, size: k.size })),
     /** A3: the main menu's scene, held still for pictures and tests */
     menu: { state: () => (menuScene ? { ...menuScene.state(), shots: SHOTS.length, gags: GAGS.map((g) => g.name), mix: MENU.mix, music: musicState() } : null), hold: (f: { shot?: number; k?: number; gag?: number; t?: number } | null) => { if (menuScene) menuScene.frozen = f; }, play: (g: number) => menuScene?.start(g), /** run the scene's script for `n` frames without drawing them (its schedule, its actors, its clean-up) */ run: (n: number) => { const p: DrawPlayer[] = [], it: DrawItem[] = [], ex: DrawPlayer[] = []; for (let i = 0; i < n && menuScene; i++) { p.length = it.length = ex.length = 0; menuScene.frame(1 / 60, p, it, ex); } }, sky: (k: Sky) => menuScene?.setSky(k) }, musicState, music: (on: boolean) => (on ? startTitleMusic() : stopMusic()),
     ears, /** A6: play a sound as if from `dx, dz` metres away, the listener facing +z */
@@ -2505,6 +2517,10 @@ if (TEST || SHOT) {
     snap: () => session?.latest ?? null,
     view: () => session?.view() ?? null,
     items: () => session?.items ?? [],
+    /** (RB39.5) if you stood there looking that way: the thing your crosshair is really on (the first box the line meets, nothing solid before it), how far off it is to reach, and what E would be about */
+    tryAim: (x: number, y: number, z: number, w: number, pitch: number) => { const s = session; if (!s) return null; const m = s.me as { x: number; y: number; z: number; yaw: number; pitch: number }, keep = { x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch }, ky = yaw; Object.assign(m, { x, y, z, yaw: w, pitch }); yaw = w; try {
+      const ey = eyeOf(s.me), c = Math.cos(pitch), D = [Math.sin(w) * c, Math.sin(pitch), Math.cos(w) * c]; let on = 0, bt = 4; for (const it of s.items) { if (it.state !== ItemState.World || Math.hypot(it.x - x, it.z - z) > 4) continue; const t = meets(it, x, ey, z, D[0], D[1], D[2]); if (t < bt) { bt = t; on = it.id; } }
+      const wall = on ? sightBlocked(arena, x, ey, z, x + D[0] * bt * 0.97, ey + D[1] * bt * 0.97, z + D[2] * bt * 0.97) : false, q = s.items.find((i) => i.id === on), t = target() as { k: string; item?: number; kind?: number } | null; return { on, wall, reach: q ? Math.hypot(q.x - x, q.z - z) : 9, shut: q ? sightBlocked(arena, x, ey, z, q.x, reachPoint(q.kind, q.y), q.z) : false, k: t?.k ?? "", item: t?.item ?? 0 }; } finally { Object.assign(m, keep); yaw = ky; } },
     /** (RB38.2) out of the picture: every loose thing of this kind */ clearAway: (id: string) => { for (const i of host?.sim.items ?? []) if (LOOT[i.kind].id === id && i.state === ItemState.World) { i.state = ItemState.Gone; i.respawnT = Infinity; i.moved = host!.sim.tick; } },
     /** (RB38.2) the prize places as they stand now */ prizes: () => (host?.sim.items ?? []).filter((i) => i.slot?.prize && i.state === ItemState.World).map((i) => ({ id: LOOT[i.kind].id, shop: i.slot!.shop, x: i.x, y: i.y, z: i.z })), doorOf: (id: string) => { const q = PLACED.find((w) => w.plan.id === id); if (!q) return null; const d = q.plan.doors[0], [x, z] = toWorld(q, d.at, 0), [x2, z2] = toWorld(q, d.at, -1); return [x, z, x2 - x, z2 - z]; },
     inv: () => session?.inv ?? null,

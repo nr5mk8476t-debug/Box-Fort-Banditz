@@ -27,3 +27,4 @@
 #stress .actions{display:flex;gap:9px;flex-wrap:wrap}
 #stress textarea{width:100%;height:95px}
 @media(max-width:680px){#stress .numbers{grid-template-columns:repeat(3,1fr)}#stress .sheet{padding:12px;font-size:12px}#stress table{font-size:10px}#stress td,#stress th{padding:2px}#stress button{font-size:11px;padding:6px}}
+.ask241{display:flex;gap:.5em;align-items:center;justify-content:center;margin:.4em 0;font-weight:800;cursor:pointer}.ask241 input{width:1.2em;height:1.2em}

@@ -44,7 +44,7 @@ export interface StaffState {
 /** what the staff need from the match (the Sim gives it) */
 export interface StaffHost {
   tick: number;
-  players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; blame?: string; move: { x: number; y: number; z: number; knockT: number } }>;
+  players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; blame?: string; callAt?: number; move: { x: number; y: number; z: number; knockT: number } }>;
   item(id: number): { id: number; serial: number; kind: number; homeX: number; homeZ: number } | undefined;
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
@@ -147,8 +147,9 @@ export class Staff {
     this.witness(h, p.slot, shop, itemId);
   }
   /** (RB39.2) heat for this theft, unless it has been booked already. A prize out of a posh small shop is never less than two stars */
-  private book(h: StaffHost, p: { slot: number; heat: number; invRev: number; blame?: string }, itemId: number, heat: number, least = 0): boolean {
+  private book(h: StaffHost, p: { slot: number; heat: number; invRev: number; blame?: string; callAt?: number }, itemId: number, heat: number, least = 0, posh = false): boolean {
     const mine = this.booked[p.slot], key = h.item(itemId)?.serial ?? itemId; if (p.heat <= 0) mine.clear(); if (mine.has(key)) return false; mine.add(key);
+    if (p.heat <= 0) p.callAt = (h.tick ?? 0) + Math.round((posh ? COPS.answerPosh : COPS.answer) * 60); // (RB39.5: it takes the station this long to pick up the telephone. Your stars are up at once)
     p.heat = Math.min(STAFF.heatMax, Math.max(least, p.heat + heat)); p.blame = "shop:" + (PLACED[this.shopOfItem(h, itemId)]?.plan.id ?? ""); p.invRev++; return true;
   }
   /** If any of the shop's staff can see this player with this thing right now, they react. */
@@ -175,7 +176,7 @@ export class Staff {
     // who goes after them: the guard if there is one, else (a low shop) the keeper
     const chaser = seen.find((st) => st.guard) ?? crew.find((st) => st.guard) ?? (cls === "low" || plan.id==="bearly" ? seen.find((st) => !st.guard && st.role !== "manager" && st.role !== "aloft") : undefined)
       ?? (plan.handChases ? crew.find((st) => st.yard) : undefined); // (the mechanic: the police are called AND he comes after you)
-    const told = cls === "low" || this.book(h, p, itemId, cls === "high" ? STAFF.heatAlarm : STAFF.heatCall, prize ? COPS.stars[1] : 0);
+    const told = cls === "low" || this.book(h, p, itemId, cls === "high" ? STAFF.heatAlarm : STAFF.heatCall, prize ? COPS.stars[1] : 0, plan.tier === "high" && !!plan.nook);
     if (chaser && chaser.mode !== StaffMode.Chase) this.chase(h, chaser, slot);
     if (!told) return; // (the big shops: their guard is after them again, and that's all)
     h.emit({ t: "spotted", staff: (chaser ?? seen[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });

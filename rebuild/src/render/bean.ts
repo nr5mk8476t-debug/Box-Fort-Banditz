@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { trs, withInk, seal, inkLast } from "./geo.js";
 import { BIT } from "../sim/gear.js";
 
-export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker | "penny" | "steve" | "dave" | "barry";
+export type Outfit = "bear" | "bandit" | "keeper" | "repair" | "attendant" | "posh" | "guard" | "cop" | "hatless" | "chief" | "hiker" | "dealer" | "riot" | "hivis" | "rocker" | "cashier" | "manager" | "driver" | Walker | "penny" | "steve" | "dave" | "barry";
 /** (A3) ten more townspeople, so a group on the pavement is never the same person several times */
 export type Walker = "w0" | "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "w8" | "w9";
 // (RB13: the face has bones of its own, so one mesh can look calm, scared, angry or dizzy: each eyebrow, the eyes,
@@ -25,7 +25,7 @@ export type Mood = "calm" | "scared" | "angry" | "dizzy" | /** (RB37) */ "please
 /** the ink's width on people (m): thick, as in the original */
 const INK = 0.028;
 
-interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "bowler" | "wild" | "hardhat" | "none"; glasses?: boolean; goggles?: boolean; gloves?: number; toolbelt?: boolean; bigpack?: boolean; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+interface Style { body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "bowler" | "wild" | "hardhat" | "none"; /** nothing up there but a shine and four hairs */ bald?: boolean; glasses?: boolean; goggles?: boolean; gloves?: number; toolbelt?: boolean; bigpack?: boolean; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // (RB28) THE MERCHANTS (nothing on their chests: it is all hats, faces, hair and backs)
   penny: { body: 0x5d2f78, legs: 0x2c2638, skin: 0xf0c4a0, shoes: 0x1c1410, hat: "bowler", hatCol: 0x7a3f9a, teamBody: false, mask: false, tash: true, glasses: true },
@@ -52,6 +52,8 @@ const STYLE: Record<Outfit, Style> = {
   // (RB13, Blake: "make the cops look like a real cop, with a badge and a police hat": a peaked cap with a chequered
   //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. RB14: and a badge on the chest, his exception to the rule, for the police only.)
   cop: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true },
+  /** (RB39.5) a policeman whose hat is somewhere else at the moment */
+  hatless: { body: 0x1f3f8a, legs: 0x141c38, skin: 0xe8b890, shoes: 0x14100c, hat: "none", hatCol: 0, teamBody: false, mask: false, belt: true, badge: true, bald: true },
   chief: { body: 0x141c38, legs: 0x141c38, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x141c38, teamBody: false, mask: false, belt: true, badge: true, braid: true, tash: true },
   // RITA, who runs the BUY stall (RB15): a cheery outdoors type in a bobble hat
   hiker: { body: 0xe8822b, legs: 0x4a6a3a, skin: 0xe9b48a, shoes: 0x5a3a24, hat: "beanie", hatCol: 0x2f8f4e, teamBody: false, mask: false },
@@ -199,6 +201,7 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
       f.add(dot, trs(0.138 * sx, 1.385, 0.138, 0, 0, 0, 0.036, 0.026, 0.02), 0xf08a8a, B.head); // a rosy cheek
     }
     if (s.shades) p.add(box, trs(0, 1.455, 0.185, 0, 0, 0, 0.3, 0.07, 0.05), INKC, B.head);
+    if (s.bald) { p.add(half, trs(0, 1.5, 0, 0, 0, 0, 0.2, 0.15, 0.2), s.skin, B.head); for (const a of [-0.06, -0.02, 0.02, 0.06]) p.add(box, trs(a, 1.67, 0.0, 0, 0, a * 6, 0.012, 0.1, 0.012), 0x3a2a1a, B.head); }
     if (s.tash) p.add(box, trs(0, 1.385, 0.2, 0, 0, 0, 0.17, 0.036, 0.04), 0x4a3320, B.head);
     if (s.glasses) { for (const sx of [1, -1]) p.add(new THREE.TorusGeometry(1, 0.16, 6, 14), trs(FACE.eyeX * sx, FACE.eyeY, FACE.z + 0.03, 0, 0, 0, 0.07, 0.076, 0.05), 0xd9a542, B.head); p.add(box, trs(0, FACE.eyeY + 0.01, FACE.z + 0.035, 0, 0, 0, 0.04, 0.014, 0.014), 0xd9a542, B.head); }
     if (s.goggles) { p.add(cyl, trs(0, 1.575, 0, 0.1, 0, 0, 0.217, 0.045, 0.21), 0x4a3320, B.head); for (const sx of [1, -1]) { p.add(cyl, trs(0.075 * sx, 1.585, 0.195, Math.PI / 2 - 0.25, 0, 0, 0.066, 0.06, 0.066), 0xd9a542, B.head); p.add(cyl, trs(0.075 * sx, 1.592, 0.222, Math.PI / 2 - 0.25, 0, 0, 0.048, 0.03, 0.048), 0x7dd0e8, B.head); } }

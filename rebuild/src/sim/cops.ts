@@ -232,7 +232,7 @@ export interface CopHost {
   tick: number;
   arena: ArenaLayout;
   night: boolean;
-  players: Map<number, { slot: number; connected: boolean; heat: number; invRev: number; blame?: string; jailT: number; move: { x: number; y: number; z: number; knockT: number; dodgeT: number; slideT: number } }>;
+  players: Map<number, { slot: number; connected: boolean; heat: number; invRev: number; blame?: string; callAt?: number; jailT: number; move: { x: number; y: number; z: number; knockT: number; dodgeT: number; slideT: number } }>;
   emit(e: CopEvent): void;
   bust(slot: number, cop: number): void;
   /** a taser lands on this player: are they floored? (not if nothing can knock them down just now) */
@@ -241,6 +241,8 @@ export interface CopHost {
   /** (RB39) anything solid between an eye and a spot, floors and all */
   blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean;
 }
+/** (RB39.5) a shop has rung, and the police haven't answered yet: you're wanted, and nobody has been told where to look */
+export const unanswered = (p: { callAt?: number }, tick: number): boolean => tick < (p.callAt ?? 0);
 export const starsOf = (heat: number): number => (heat >= COPS.stars[2] ? 3 : heat >= COPS.stars[1] ? 2 : heat >= COPS.stars[0] ? 1 : 0);
 
 export class Cops {
@@ -415,13 +417,13 @@ export class Cops {
       c.armor--; c.rest = Math.max(c.rest, RIOT.shaken); c.zapCd = Math.max(c.zapCd, RIOT.shaken); c.moved = h.tick;
       if (c.mode === CopMode.Wind || c.mode === CopMode.Aim) { c.mode = CopMode.Chase; c.t = 0; }
       const q = h.players.get(by);
-      if (q) { q.heat = Math.min(COPS.heatMax, q.heat + COPS.heatPunch); q.blame = "cop"; q.invRev++; }
+      if (q) { q.heat = Math.min(COPS.heatMax, q.heat + COPS.heatPunch); q.blame = "cop"; q.callAt = 0; q.invRev++; }
       h.emit({ t: "cop", cop: c.id, p: by, how: "clang" });
       return;
     }
     c.mode = CopMode.Down; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick;
     const p = h.players.get(by);
-    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.blame = "cop"; p.invRev++; }
+    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.blame = "cop"; p.callAt = 0; p.invRev++; }
     h.emit({ t: "cop", cop: c.id, p: by, how: "down" });
   }
   private release(h: CopHost, c: Cop) { if (c.mode === CopMode.Ride) { c.target = -1; return; } c.mode = CopMode.Back; c.target = -1; c.route = []; c.ask = null; c.t = 0; c.moved = h.tick; }
@@ -444,7 +446,7 @@ export class Cops {
     }
     // ---- who is sent after whom (twice a second)
     if (h.tick % 30 === 0) for (const p of h.players.values()) {
-      const want = p.connected && p.jailT <= 0 ? starsOf(p.heat) * COPS.perStar : 0;
+      const want = p.connected && p.jailT <= 0 && !unanswered(p, h.tick) ? starsOf(p.heat) * COPS.perStar : 0;
       const on = this.list.filter((c) => c.target === p.slot);
       if (on.length > want) { if (!want) this.callOff(h, p.slot); continue; }
       const k = this.known[p.slot];

@@ -18,7 +18,7 @@ if (!st) throw new Error("no police station on the map");
 // the station's own plan coordinates (u along the front, v into the building) -> the world: it faces east onto Binbag Avenue
 const X = (v) => st.door[0] - 1.5 - v + 0, Z = (u) => st.door[1] + (u - 12);
 const FILL = process.env.FILL?.split(",").map(Number); // FILL=6,16,3: so many big things, small things and this gear confiscated first
-if (FILL) { console.log("on the books:", await page.evaluate(([a, b, g]) => window.__rb.confiscate(0, a, b, g), FILL)); await adv(60); if (process.env.CELL) { await page.screenshot({ path: join(OUT, "station-0-the-slip.png") }); } await page.evaluate(() => window.__rb.skip(1300)); await adv(6); }
+if (FILL) { console.log("on the books:", await page.evaluate(([a, b, g]) => window.__rb.confiscate(0, a, b, g), FILL)); await page.evaluate(() => window.__rb.skip(50)); await adv(4); if (process.env.CELL) { await page.screenshot({ path: join(OUT, "station-0-the-slip.png") }); } await page.evaluate(() => window.__rb.skip(1300)); await adv(6); }
 const ONLY = process.env.ONLY?.split(",");
 const eyes = async (name, u, v, tu, tv, pitch = 0, up = 0) => {
   if (ONLY && !ONLY.some((o) => name.startsWith(`station-${o}-`))) return;

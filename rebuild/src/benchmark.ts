@@ -35,7 +35,7 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
  const intro=view.perf()
  const resources=()=>({...renderer.info.memory,programs:renderer.info.programs?.length??null})
  const initialResources=resources()
- root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB28</small><h2>The Trashington<br>Stress Test</h2><p>Eight stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and about two and a half timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
+ root.innerHTML='<div class="sheet intro"><small>DEVELOPER TOOLS &nbsp; / &nbsp; RB28</small><h2>The Trashington<br>Stress Test</h2><p>Nine stops. Four bandits. One very nervous forklift.</p><p>Keep this tab visible for a short warm-up and three timed minutes. Results stay on this device.</p><button id="run241">START TEST</button> <button class="plain" id="back241">RETURN TO MENU</button></div>'
  if(mascot)root.firstElementChild!.prepend(mascot)
  // (RB30) as the menu does: nothing starts until every shader and model is on the graphics card. (It used to start at once, and the first stop paid for it.)
  const run=$('run241') as HTMLButtonElement,label=run.textContent;run.disabled=true;run.textContent='GETTING READY…'
@@ -185,13 +185,26 @@ export function benchmark(view:View,loadMs:number,start:()=>void,stop:()=>void,a
   const colour=(v?:number|null)=>v==null?'grey':v>=target?'green':v>=target*.8?'orange':'red'
   const box=(label:string,value:string)=>'<div><small>'+label+'</small><b>'+value+'</b></div>'
   root.className=''
-  root.innerHTML='<div class="sheet results"><small class="'+(report.valid?'green':'red')+'">'+(report.valid?'VALID LOCAL RUN':'INVALID • '+[...errors].join(' / '))+'</small><h2>Trashington Stress Test Results</h2><div class="numbers">'+box('Average FPS',fmt(overall?.fps))+box('1% low',fmt(overall?.low1))+box('Mean frame',fmt(overall?.avgMs)+' ms')+box('Peak calls',fmt(overall?.calls.peak))+box('Peak triangles',fmt(overall?.triangles.peak))+box('Worst spike',fmt(overall?.worstMs)+' ms')+'</div><p>Slowest • '+(worst?.name??'—')+' &nbsp; / &nbsp; Largest spike • '+(spike?.name??'—')+'</p><table><thead><tr><th>Location</th><th>FPS</th><th>1% low</th><th>P99 ms</th><th>Calls ↑</th><th>Tris ↑</th></tr></thead><tbody>'+stages.map(({name,stats:s})=>'<tr><td>'+name+'</td><td class="'+colour(s?.fps)+'">'+fmt(s?.fps)+'</td><td>'+fmt(s?.low1)+'</td><td>'+fmt(s?.p99)+'</td><td>'+fmt(s?.calls.peak)+'</td><td>'+fmt(s?.triangles.peak)+'</td></tr>').join('')+'</tbody></table><p>60 FPS target · green ≥60 / orange ≥48 / red below 48 / grey unavailable. Display sync may cap FPS.</p><p id="observations"></p><div class="actions"><button id="copy241">COPY RESULTS</button><button id="save241">DOWNLOAD REPORT</button><button id="again241">RUN AGAIN</button><button id="menu241" class="plain">RETURN TO MENU</button></div><textarea id="manual241" hidden aria-label="Select and copy report"></textarea></div>'
+  root.innerHTML='<div class="sheet results"><small class="'+(report.valid?'green':'red')+'">'+(report.valid?'VALID LOCAL RUN':'INVALID • '+[...errors].join(' / '))+'</small><h2>Trashington Stress Test Results</h2><div class="numbers">'+box('Average FPS',fmt(overall?.fps))+box('1% low',fmt(overall?.low1))+box('Mean frame',fmt(overall?.avgMs)+' ms')+box('Peak calls',fmt(overall?.calls.peak))+box('Peak triangles',fmt(overall?.triangles.peak))+box('Worst spike',fmt(overall?.worstMs)+' ms')+'</div><p>Slowest • '+(worst?.name??'—')+' &nbsp; / &nbsp; Largest spike • '+(spike?.name??'—')+'</p><table><thead><tr><th>Location</th><th>FPS</th><th>1% low</th><th>P99 ms</th><th>Calls ↑</th><th>Tris ↑</th></tr></thead><tbody>'+stages.map(({name,stats:s})=>'<tr><td>'+name+'</td><td class="'+colour(s?.fps)+'">'+fmt(s?.fps)+'</td><td>'+fmt(s?.low1)+'</td><td>'+fmt(s?.p99)+'</td><td>'+fmt(s?.calls.peak)+'</td><td>'+fmt(s?.triangles.peak)+'</td></tr>').join('')+'</tbody></table><p>60 FPS target · green ≥60 / orange ≥48 / red below 48 / grey unavailable. Display sync may cap FPS.</p><p id="observations"></p><label class="ask241"><input type="checkbox" id="card241"> Put my graphics card\'s name in what I copy</label><p>Nothing is sent anywhere. Press COPY RESULTS and paste it to whoever asked for it.</p><div class="actions"><button id="copy241">COPY RESULTS</button><button id="save241">DOWNLOAD REPORT</button><button id="again241">RUN AGAIN</button><button id="packed241">'+(new URLSearchParams(location.search).get('future')?'TEST TODAY\'S CITY':'TEST THE PACKED CITY')+'</button><button id="menu241" class="plain">RETURN TO MENU</button></div><textarea id="manual241" hidden aria-label="Select and copy report"></textarea></div>'
   $('observations').textContent=obs.join(' ')||'No measured budget overrun. Averages alone cannot identify a bottleneck.'
-  const json=()=>JSON.stringify({...report,observations:obs},(_,v)=>typeof v==='number'?+v.toFixed(4):v,2)
+  /** (RB39.5) the part a person reads: the same words on the screen, in the clipboard and in the file. The name of the graphics card goes in only if they tick the box */
+  const card241=()=>($('card241') as HTMLInputElement|null)?.checked&&gpuName?gpuName:null
+  const plain=()=>overall?[
+   'Average '+fmt(overall.fps)+' FPS, and '+fmt(overall.low1)+' in the slowest 1% of frames'+(software?' (drawn in software: not a graphics card)':''),
+   'Long frames: '+(overall.overMs[33.33]??0)+' over 33 ms, '+(overall.overMs[50]??0)+' over 50, '+(overall.overMs[100]??0)+' over 100. The worst was '+fmt(overall.worstMs)+' ms'+(spike?', at '+spike.name:''),
+   'Steadiness: half of all frames within '+fmt(overall.medianMs)+' ms, 95% within '+fmt(overall.p95)+', 99% within '+fmt(overall.p99),
+   'Most in one picture: '+fmt(overall.triangles.peak)+' triangles, '+fmt(overall.calls.peak)+' draws',
+   'Memory: '+fmt(overall.heapMiB?.peak)+' MiB in the browser at most, '+fmt(overall.cardMiB?.peak)+' MiB on the graphics card',
+   'Picture: '+canvas.width+' x '+canvas.height+', '+config.graphics+' graphics'+(new URLSearchParams(location.search).get('future')?', THE PACKED FUTURE CITY':', today\'s city'),
+   'Browser: '+(report.browser??'?')+' on '+(report.os??'?')+(card241()?' • '+card241():''),
+   ...stages.filter(s=>s.stats).map(s=>'  '+s.name+': '+fmt(s.stats!.fps)+' FPS, slowest 1% '+fmt(s.stats!.low1))
+  ].join('\n'):'The route did not finish.'
+  const json=()=>JSON.stringify({...report,graphicsCard:card241()??undefined,summary:plain(),observations:obs},(_,v)=>typeof v==='number'?+v.toFixed(4):v,2)
   $('again241').onclick=()=>location.reload()
   $('menu241').onclick=()=>go(false)
+  $('packed241').onclick=()=>location.replace('?map=city&benchmark=1'+(new URLSearchParams(location.search).get('future')?'':'&future=1')) // (RB39.5: fifteen more shops and four landmarks in stand-ins: will tomorrow's city run on this computer?)
   $('copy241').onclick=async()=>{
-   const value='TRASHINGTON STRESS TEST • '+release.version+'\n'+$('observations').textContent+'\n'+json()
+   const value='TRASHINGTON STRESS TEST • '+release.version+'\n'+plain()+'\n\n'+$('observations').textContent+'\n\nEVERYTHING ELSE (for whoever is reading the numbers)\n'+json()
    try{await navigator.clipboard.writeText(value);$('copy241').textContent='COPIED!'}catch{
     const box=$('manual241') as HTMLTextAreaElement;box.hidden=false;box.value=value;box.select();box.scrollIntoView();$('copy241').textContent='PRESS CTRL/CMD + C'
    }

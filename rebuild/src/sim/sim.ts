@@ -126,7 +126,7 @@ export interface SimPlayer {
   /** ticks left in the holding cell (0 = free) */
   jailT: number;
   /** (RB39.5) what was taken off them the last time they were nicked */ nicked?: { kinds: number[]; gear: number; why: string };
-  /** (RB39.5) what they are wanted for: the last thing that put a star on them ("shop:tock", "hit", "rob", "fork", "vandal", "cop", "horn", "break") */ blame?: string;
+  /** (RB39.5) what they are wanted for: the last thing that put a star on them ("shop:tock", "hit", "rob", "fork", "vandal", "cop", "horn", "break") */ blame?: string; /** (RB39.5) the tick the police pick up the telephone (a shop has just rung about you) */ callAt?: number;
   /** the cell's lock, once you've started on it, and the tick its clock started */
   lock: LockRun | null; lockT0: number;
   /** (RB37) LOCKPICKS on them; the way in they have right now; whose gate `lock` is on (undefined: the cell's) and where they stood; the tick they may try a gate again */
@@ -489,7 +489,7 @@ export class Sim {
   private report(p: SimPlayer, heat: number, why: "hit" | "rob" | "fork" | "vandal", by: "cop" | "walker" | "staff") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
     p.seenT = this.tick + Math.round(CROWD.heatEvery * SIM_HZ);
-    p.heat = Math.min(COPS.heatMax, p.heat + heat); p.blame = why; p.invRev++;
+    p.heat = Math.min(COPS.heatMax, p.heat + heat); p.blame = why; p.callAt = 0; p.invRev++;
     this.events.push({ t: "seen", p: p.slot, why, by });
   }
   /** the shops' keepers and guards (RB8) */
@@ -517,12 +517,14 @@ export class Sim {
       if (at < 0) continue; const p = I.places[at]; r.at = at; I.rev++; it.state = ItemState.World; it.x = p.x; it.y = p.y; it.z = p.z; it.yaw = r.sort === "big" ? this.evidenceYaw(it.kind, p) : Math.PI / 2; it.rest = true; it.moved = this.tick; }
   }
   private evidenceYaw(kind: number, p: { x: number; z: number }): number { const s = LOOT[kind].size, along = toYaw(0, 1, this.impound.at!) + (s[0] > s[2] ? Math.PI / 2 : 0); /* (the long way of it down the bay) */ for (const a of [along, along + Math.PI, along + Math.PI / 2, along - Math.PI / 2]) if (footClear(this.arena, kind, p.x, 0, p.z, a, 0.03)) return a; return 0; }
+  /** is anybody in the evidence room to see it done? */
+  private watched(): boolean { return [...this.players.values()].some((p) => p.connected && p.jailT <= 0 && this.impound.inRoom(p.move.x, p.move.z)); }
   /** Each half second: what has been taken off its place is off the books; what has left the building is nobody's evidence; and with nobody in the room to see it happen, empty places are filled from the back. */
   private evidenceStep() {
     const I = this.impound; if (!I.at || this.tick % 30) return;
-    for (const r of [...I.records]) { const it = this.item(r.item); if (!it || r.at < 0) continue; const p = I.places[r.at]; if (!it.held || it.state !== ItemState.World || it.cart || Math.abs(it.x - p.x) + Math.abs(it.z - p.z) > 0.05) I.drop(r); }
+    for (const r of [...I.records]) { const it = this.item(r.item); if (!it || r.at < 0) continue; const p = I.places[r.at]; if (!it.held || it.state !== ItemState.World || it.cart || Math.abs(it.x - p.x) + Math.abs(it.z - p.z) > 0.05) { if (!it.gear) I.drop(r); else if (it.state !== ItemState.World || !this.watched()) this.putBack(r); } } // (a bag of gear knocked off the lockers is still a bag of gear: it is tidied away, when nobody is looking, and put out again)
     for (const it of this.items) if (it.held && !I.of(it.id)) { const by = it.owner >= 0 ? this.players.get(it.owner)?.move : it; if (it.state === ItemState.Gone || !by || !I.indoors(by.x, by.z)) { it.held = false; I.rev++; } }
-    if (I.back.length && ![...this.players.values()].some((p) => p.connected && p.jailT <= 0 && I.inRoom(p.move.x, p.move.z))) this.evidenceOut();
+    if (I.back.length && !this.watched()) this.evidenceOut();
   }
   /** what every player is told about it (the `held` message): whose each thing is by the staff's own rule, and what is in the back */
   heldNow(): { o: string; b: [number, number, number]; k: number; g: [number, number, number][] } {
@@ -2547,6 +2549,10 @@ export class Sim {
       for (const id of t.load) { const it = this.item(id)!; if (it.state !== ItemState.World || it.cart !== t.id) bad.push(`item ${id} is listed in trolley ${t.id} but isn't riding in it`); }
     }
     for (const it of this.items) if (it.cart && !this.trolleys[it.cart - 1]?.load.includes(it.id)) bad.push(`item ${it.id} says it rides in trolley ${it.cart}, which doesn't have it`);
+    // (RB39.5) the police: a thing is on their books once, and it is theirs; what they show is out in the world, in its own place; what they don't isn't anywhere else
+    { const I = this.impound, on = new Set<number>(), at = new Set<number>(); for (const r of I.records) { const it = this.item(r.item); if (r.item) { if (on.has(r.item)) bad.push(`evidence: item ${r.item} is on the books twice`); on.add(r.item); if (!it?.held && it?.owner === -1) bad.push(`evidence: item ${r.item} is on the books, and isn't held`); if (r.at < 0 && it && it.state !== ItemState.Gone) bad.push(`evidence: item ${r.item} is in the back, and in state ${it.state}`); } else if (r.at >= 0) bad.push("evidence: gear with no bag is on show");
+      if (r.at >= 0) { if (at.has(r.at)) bad.push(`evidence: two things in place ${r.at}`); at.add(r.at); } if ((r.sort === "gear") !== r.gear > 0) bad.push(`evidence: record ${r.n} is ${r.sort} with gear ${r.gear}`); }
+      for (const it of this.items) if (it.gear && !on.has(it.id)) bad.push(`item ${it.id} is a bag of gear nobody has a record of`); }
     const recs = new Set<number>();
     for (const p of ps) {
       if (p.pockets.length > this.pocketsOf(p)) bad.push("Pocket capacity exceeded for " + p.slot);

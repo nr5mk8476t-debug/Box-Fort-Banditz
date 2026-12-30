@@ -3,10 +3,13 @@ import { toWorld, toYaw } from './sim/shops.js'
 import { FORT_MAX, fortBuild, shelfSized } from './sim/forts.js'
 import { LOOT,kindOf } from './sim/loot.js'
 import { forkliftWorld } from './sim/sim.js'
+import { CLOCK } from './sim/clock.js'
+import { ItemState } from './sim/sim.js'
+import { hauled } from './sim/haul.js'
 import type { HostSession } from './net/host.js'
 import type { ClientSession,RawInput } from './net/client.js'
 
-export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos','In and out of the shops','Round the clock tower']
+export const stops=['Central marketplace','Busy streets','Rivet Hardware','Bass & Disorder','Bowl Movement','Absolute chaos','In and out of the shops','Round the clock tower','Police, heavy loot, after dark']
 type Bot={s:ClientSession;script:Partial<RawInput>|null}
 export function route(host:HostSession,player:ClientSession,bots:Bot[]){
  const sim=host.sim, clients=[player,...bots.map(b=>b.s)]
@@ -103,6 +106,18 @@ export function route(host:HostSession,player:ClientSession,bots:Bot[]){
    const k=Math.min(four.length-1,Math.floor(t/5)),s=four[k],away=65-(t%5)*13
    const door=toWorld(s,s.plan.doors[0].at,-1.5-away),into=toWorld(s,s.plan.doors[0].at,4)
    camera=[door[0],1.8+away*.42,door[1],into[0],1.4,into[1],78]
+  }else if(i===8){
+   // (RB39.5) NIGHT, and everything the police do at once: an evidence room with every place in it full; then a grand piano hauled down a street of shops with a squad after you; then along the small shops with their lamps on
+   const st=PLACED.find(p=>p.plan.id==='police')!
+   once('dusk',()=>{if(!CLOCK.rounds)CLOCK.day=Math.max(5,sim.tick/60-2);bots.forEach(b=>b.script={mz:0})
+    const l=sim.items.filter(it=>it.slot&&it.state===ItemState.World&&!it.held),big=l.filter(it=>hauled(it.kind)).slice(0,8),little=l.filter(it=>!hauled(it.kind)).slice(0,16)
+    for(let k=0;k<4;k++){const s=1+k%3,p=sim.players.get(s)!;p.jailT=0;p.gear=p.owned=1<<(k%3);p.held=0;p.pockets=[...big.splice(0,2),...little.splice(0,4)].map(it=>{it.state=ItemState.Pocket;it.owner=s;it.rest=false;return it.id});sim.bust(s,0)}})
+   if(t<7){const a=-.9+t*.26,[x,z]=toWorld(st,17.6+Math.sin(t*.5)*1.5,19.2),[tx,tz]=toWorld(st,17.6+Math.cos(a)*8,18+Math.sin(a)*8);once('visit',()=>warp(0,...toWorld(st,15.6,17.8),0));camera=[x,1.6,z,tx,1.1,tz,86]}
+   else if(t<14){
+    once('piano',()=>{warp(0,5.6,-110,0);const p=sim.players.get(0)!,it=sim.addItem(kindOf('grand_piano'),5.6,0,-108.6);it.moved=sim.tick;clients[0].act('grab',it.id);p.heat=5;p.callAt=0;p.invRev++
+     sim.cops.list.filter(c=>c.car<0).slice(0,5).forEach((c,k)=>{c.x=4.4+k*.8;c.z=-133-k*2;c.mode=2;c.target=0;c.t=0;c.route=[];c.ask=null;c.moved=sim.tick})})
+    input.mz=1;yaw=0;pitch=-.12
+   }else{const s=['tock','stan','crust'].map(id=>PLACED.find(p=>p.plan.id===id)!)[Math.min(2,Math.floor((t-14)/2))],q=((t-14)%2)/2,[x,z]=toWorld(s,s.plan.doors[0].at-5+q*7,-4.2),[tx,tz]=toWorld(s,s.plan.doors[0].at+q*2,2);camera=[x,1.7,z,tx,1.9,tz,82]}
   }else if(i===7){
    // (RB28) THE SQUARE AT EYE LEVEL: a bandit at every merchant, you walk right round the tower between them, then look out over
    // the forts of loot

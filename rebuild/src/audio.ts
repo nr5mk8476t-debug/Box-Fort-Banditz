@@ -445,6 +445,18 @@ export const sfx = {
   squeakSlide() { for (let i = 0; i < 4; i++) blip(1150 + i * 90, 0.09, "square", 0.045, 1600 + i * 90, i * 0.13); },
   // ---- A7: slapstick extras
   boing() { blip(180, 0.42, "sine", 0.14, 520); blip(360, 0.3, "triangle", 0.05, 900, 0.04); },
+  /** (RB39.5) what a big thing being hauled adds to its own scrape, a little of it every few strides: what it's made of, or what it is. `n`: which stride */
+  dragged(id: string, made: string, wheels: boolean, n: number) {
+    const p = 0.92 + Math.random() * 0.16;
+    if (/duck/.test(id)) { if (n % 3 === 0) { blip(1150 * p, 0.09, "square", 0.035, 1650 * p); blip(1450 * p, 0.1, "square", 0.022, 900 * p, 0.09); } return; }
+    if (/piano|organ/.test(id)) { if (n % 4 === 0) [131, 165, 208, 262].forEach((f, i) => blip(f * p * (0.97 + Math.random() * 0.06), 0.7, "triangle", 0.03, f, i * 0.02)); return; }
+    if (/clock|tuba|cymbal|drum/.test(id) && n % 5 === 0) { blip(392 * p, 0.9, "sine", 0.035, 388); blip(988 * p, 0.6, "sine", 0.014, 980, 0.01); return; }
+    if (wheels) { if (n % 5 === 0) blip(2050 * p, 0.16, "sine", 0.02, 2600 * p); return; } // (one wheel always wants oil)
+    if (n % 2) return;
+    if (made === "metal" || made === "electronics") { blip(290 * p, 0.14, "triangle", 0.03, 250 * p); noise(0.09, 0.035, 3100 * p, 0, 2.2); }
+    else if (made === "wood" || made === "luxury") { blip(150 * p, 0.12, "sawtooth", 0.022, 118 * p); blip(720 * p, 0.07, "sine", 0.014, 1010 * p, 0.03); }
+    else if (made === "rubber") blip(520 * p, 0.09, "sine", 0.03, 760 * p); else noise(0.12, 0.03, 900 * p, 0, 0.7);
+  },
   squeak() { blip(1250, 0.1, "square", 0.07, 1750); blip(1500, 0.13, "square", 0.05, 950, 0.1); },
   slip() { blip(420, 0.3, "sine", 0.1, 1500); noise(0.12, 0.14, 320, 0.3, 0.7); blip(85, 0.14, "sine", 0.16, 50, 0.3); },
   /** A7: what a particular thing does when it lands. Returns false if it is not one of the memorable ones. */
@@ -658,6 +670,8 @@ export const sfx = {
   siren(gain = 1) { blip(700, 0.42, "square", 0.045 * gain, 1000); blip(1000, 0.42, "square", 0.045 * gain, 700, 0.45); },
   whistle(gain = 1) { blip(2400, 0.12, "sine", 0.12 * gain, 2600); blip(2400, 0.35, "sine", 0.12 * gain, 2500, 0.16); },
   radio() { noise(0.25, 0.05, 2400, 0, 0.5); blip(1200, 0.05, "square", 0.04, undefined, 0.26); },
+  /** (RB39.5) a policeman's radio: a click, somebody talking with their mouth full, a click. No words: there never are */
+  chatter() { blip(1250, 0.03, "square", 0.03); noise(0.75, 0.018, 2600, 0.03, 0.7); for (let i = 0, t = 0.08; i < 7; i++) { const d = 0.05 + Math.random() * 0.07; blip(190 + Math.random() * 130, d, "sawtooth", 0.03, 150 + Math.random() * 160, t); t += d + 0.015 + (i === 3 ? 0.09 : 0); } blip(980, 0.06, "square", 0.03, 820, 0.82); },
   cuffs() { blip(1800, 0.05, "square", 0.08); noise(0.05, 0.1, 5000, 0.02); blip(1400, 0.06, "square", 0.08, undefined, 0.12); noise(0.05, 0.1, 5000, 0.13); },
   cellDoor() { noise(0.4, 0.2, 400, 0, 0.6); blip(110, 0.5, "sawtooth", 0.1, 60); blip(1200, 0.08, "square", 0.05, undefined, 0.35); },
   pickTick() { blip(2200 + Math.random() * 300, 0.02, "square", 0.03); },
