@@ -43,6 +43,8 @@ export const STATION: ShopPlan = {
     { side: "front", at: 12.0, w: 2.6, kind: "entrance", name: "front doors" },
     { side: "back", at: 11.0, w: 2.4, kind: "staff", name: "back door to the yard" },
   ],
+  // (RB40) the front's ground-floor windows, one to a bay. Real holes as far as the eye goes, still wall to walk into
+  windows: [1.55, 4.3, 7.05, 16.95, 19.7, 22.45].map((at) => ({ at, w: 1.3, sill: 1.0, head: 2.5 })),
   fixtures: [
     // ---- RECEPTION: the desk faces the doors; a doorway either side of it leads on
     F("seat", 0, 0.9, 0.7, 4.2, 0.5, "WAIT HERE (FOREVER)"),
@@ -114,14 +116,9 @@ export const STATION: ShopPlan = {
     // the lounge: a worn red carpet with a gold edge, and a doughnut poster
     D(15.2, 9.6, 6.6, 3.6, 0.02, 0.012, 0xb0863a), D(15.35, 9.75, 6.3, 3.3, 0.034, 0.008, 0x6e2430),
     D(18.0, 7.62, 1.4, 0.04, 1.2, 1.4, 0x5c3722, { ink: true }), D(18.1, 7.66, 1.2, 0.03, 1.3, 1.2, 0xe6d7ad),
-    // upstairs: the window frames (a post every 2 m, a beam over them), a blue carpet in the chief's office, his Zzz,
+    // upstairs (its windows and walls are drawn in render/precinct.ts): a blue carpet in the chief's office,
     // a case board with string in the detectives' room, a handrail's worth of post at the top of the stairs
-    ...Array.from({ length: 13 }, (_, i) => D(Math.min(23.86, i * 2), 0.03, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f4d3d, { ink: true })),
-    D(0, 0.03, 24, 0.14, UP.top - 0.3, 0.3, 0x1f4d3d), D(0, 0.0, 24, 0.24, UP.y + UP.sill - 0.06, 0.08, 0x1f4d3d),
-    ...[2, 4, 6].map((v) => D(23.83, v, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f4d3d, { ink: true })),
-    D(23.83, 0.2, 0.14, 7.6, UP.top - 0.3, 0.3, 0x1f4d3d), D(23.76, 0.2, 0.24, 7.6, UP.y + UP.sill - 0.06, 0.08, 0x1f4d3d),
     D(16.4, 0.8, 7.0, 6.2, UP.y, 0.012, 0x1f3f8a), D(16.8, 1.2, 6.2, 5.4, UP.y + 0.01, 0.008, 0x2a5aa8),
-    D(19.6, 4.5, 0.5, 0.06, UP.y + 2.0, 0.5, 0xf7f2e6, { ink: true }), D(20.3, 4.5, 0.36, 0.06, UP.y + 2.4, 0.36, 0xf7f2e6, { ink: true }), D(20.8, 4.5, 0.24, 0.06, UP.y + 2.7, 0.24, 0xf7f2e6, { ink: true }),
     D(3.0, 7.72, 3.6, 0.06, UP.y + 0.9, 1.6, 0x8a5a3c, { ink: true }), ...[[3.3, 1.9], [4.4, 1.3], [5.6, 2.0], [4.0, 1.0], [5.9, 1.2]].map(([u, y], i) => D(u, 7.68, 0.34, 0.03, UP.y + y, 0.3, [0xf7f2e6, 0xffe14d, 0xf7f2e6, 0xff8fb5, 0xf7f2e6][i])),
     ...[[3.6, 1.95, 1.0], [4.6, 1.4, 1.2]].map(([u, y, w]) => D(u, 7.66, w, 0.02, UP.y + y, 0.04, 0xe0452f)),
     D(1.62, 8.0, 0.12, 0.12, UP.y, 1.0, 0x34323c, { ink: true }),

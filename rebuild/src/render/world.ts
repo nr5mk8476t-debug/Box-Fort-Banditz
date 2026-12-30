@@ -185,7 +185,7 @@ export const buildYard = (signRect: SignRect, parts: Part[] = ALL_PARTS, whole =
 /** (RB35.1) the same, a bit at a time: a fort going up in the middle of a match was one lump of 35 ms */
 function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generator<void, Yard> {
   const rooms = ROOMS(), put = painter(signRect), signs = new Geo(), roofs = new Map<string, Geo>(), far = new Geo();
-  const over = (p: Part): Geo => { const k = `${Math.floor(p.x / 70)},${Math.floor(p.z / 70)}`; let g = roofs.get(k); if (!g) roofs.set(k, (g = new Geo())); return g; };
+  const over = (p: Part): Geo => { const k = `${Math.floor(p.x / 70)},${Math.floor(p.z / 70)}${p.clean ? " clean" : ""}`; let g = roofs.get(k); if (!g) roofs.set(k, (g = new Geo())); return g; };
   // the map's own pieces, by the square they stand in: [outlined things, flat ground, heavy-lined things]
   const cells = new Map<string, Bins>(), later = new Map<string, number[]>();
   const fine = new Map<string, Geo>(), arts = new Map<string, Geo>(), none = { main: signs, ground: signs, bold: signs, roof: signs, far, signs };
@@ -234,7 +234,7 @@ function* yardSteps(signRect: SignRect, parts: Part[], whole: boolean): Generato
         return out;
       } };
   });
-  const yard: Yard = { chunks, reach, signs: signs.build(), roof: [...roofs.values()].filter((g) => g.triangles).map((g) => withInk(g.build(), INK)), far: far.build(), insides, art: [...arts.values()].filter((g) => g.triangles).map((g) => g.build()) };
+  const yard: Yard = { chunks, reach, signs: signs.build(), roof: [...roofs].filter(([, g]) => g.triangles).map(([k, g]) => k.endsWith("clean") ? g.build() : withInk(g.build(), INK)), far: far.build(), insides, art: [...arts.values()].filter((g) => g.triangles).map((g) => g.build()) };
   // (RB34: the shops' insides are built much later, from this same place, and would keep all this scratch paper alive for the whole match: 37 MB)
   for (const g of [signs, far, ...fine.values(), ...arts.values(), ...roofs.values()]) g.clear(); fine.clear(); arts.clear(); roofs.clear(); cells.clear();
   return yard;

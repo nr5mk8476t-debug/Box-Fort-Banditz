@@ -11,6 +11,7 @@ page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error" || /sign sheet/.test(m.text())) errors.push(m.text()); });
 await page.goto(`${BASE}/?solo&test=1&map=city&clock=manual&bots=0&hud=0&night=${NIGHT}&name=Blake`);
 await page.waitForFunction(() => window.__rb?.status() === "live", null, { timeout: 120000 });
+await page.waitForFunction(() => window.__rb.warmed(), null, { timeout: 180000, polling: 200 }); // (RB40: until it is, getting ready draws small pictures of its own between ours, and one in ten of these came out empty)
 const adv = (t) => page.evaluate((x) => window.__rb.advance(x), t);
 await adv(30);
 const st = (await page.evaluate(() => window.__rb.map())).shops.find((s) => s.id === "police");
@@ -25,11 +26,15 @@ const eyes = async (name, u, v, tu, tv, pitch = 0, up = 0) => {
   const x = X(v), z = Z(u), yaw = Math.atan2(X(tv) - x, Z(tu) - z);
   await page.evaluate(([a, b, y, p, h]) => { window.__rb.place(window.__rb.slot(), a, b, h); window.__rb.look(y, p); window.__rb.drive({ yaw: y, pitch: p }); }, [x, z, yaw, pitch, up]);
   await adv(24);
-  await page.screenshot({ path: join(OUT, `${name}${NIGHT ? "-night" : ""}.png`) });
+  const to = { path: join(OUT, `${name}${NIGHT ? "-night" : ""}.png`), timeout: 60000 }; await page.screenshot(to).catch(() => page.screenshot(to)); // (software drawing can miss one)
   const p = await page.evaluate(() => window.__rb.perf());
   console.log(name, "draws", p.draws, "triangles", p.triangles);
 };
 await eyes("station-1-front", 12, -11, 12, 0, 0.2);
+await eyes("station-1b-oblique", 27, -13, 11, 2, 0.16);
+await eyes("station-1c-the-way-in", 12, -4.2, 12, 5, 0.1);
+await eyes("station-1d-oblique-left", -5, -10, 9, 0, 0.12);
+await eyes("station-1e-the-back", 6, 25, 13, 22, 0.1);
 await eyes("station-2-reception", 12, 0.8, 12, 6, -0.05);
 await eyes("station-3-booking-and-cell", 11.5, 9.2, 4, 18, -0.05);
 await eyes("station-4-the-cell-bars", 9.6, 17, 3, 18, -0.05);

@@ -37,6 +37,8 @@ export interface Part {
   /** an exact colour instead of the surface's usual one; no outline; which layer it's drawn in; which shop it belongs to */
   /** (RB17) a HEAVY outline: building silhouettes, roof edges, awnings, big signs (Blake's three weights of line) */
   bold?: boolean;
+  /** (RB40) no outline, even up among the roofs (where `noInk` has never counted) */
+  clean?: boolean;
   /** (RB17) a wall's own colour that KEEPS its material's painted pattern (`color` loses it) */
   hue?: number;
   color?: number; noInk?: boolean; layer?: "roof" | "far" | /** (RB20) inside a shop but above its ceiling line (a mezzanine and what stands on it): drawn with the shop's inside, hidden with the roofs */ "loft"; tag?: string;
@@ -84,6 +86,8 @@ export const makeOut = (): Out => ({ parts: [], pools: [], keepers: [], loot: []
 export const signPart = (x: number, y: number, z: number, w: number, h: number, ry: number, text: string, board = "#f1e2b6", ink = "#2a2622", o: Partial<Part> = {}): Part =>
   P("sign", x, y, z, w, h, 0.02, "sign", { ry, text, board, ink, ...o });
 
+/** (RB40) the police station's brick */
+export const CIVIC_BRICK = 0x7f3529;
 const WALLMAT: Record<ShopPlan["tier"], Mat> = { low: "wallLow", mid: "wallMid", high: "wallHigh" };
 /** One shop, from its plan: floor, walls and fixtures (grey boxes: the dressing goes on top), signs, staff posts, stock. */
 export function emitShop(placed: PlacedShop, out: Out) {
@@ -112,7 +116,7 @@ function buildShop(s: PlacedShop, out: Out) {
     if (!p.nook && !p.civic) for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
-      const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
+      const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? (p.civic ? "townBrick" : WALLMAT[p.tier]) : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
       const y0 = f.y ?? 0;
       // (RB39) a small shop's wall along a lane is the building's own brick, not its shopfront's paint
       if (p.nook && f.kind === "wall" && f.u === -WALL_T && !y0 && f.d > f.w && !p.windows?.some((w) => w.side)) { add(P("box", x, f.h / 2, z, f.w, f.h, f.d, p.doors.some((d) => d.side === "left") ? "brick" : mat, { solid: true, wonk: 0, tag: p.id, ...(p.doors.some((d) => d.side === "left") ? { hue: 0x7a4232 } : { color: p.paint }) })); continue; }
@@ -120,7 +124,7 @@ function buildShop(s: PlacedShop, out: Out) {
       //  and the wall over each head are drawn
       if (f.kind === "wall" && p.windows && f.v === -WALL_T && (f.w > f.d || !p.windows.some((w) => w.side)) && !y0 && f.h >= WALL_H) {
         add(P("box", x, f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
-        const piece = (a: number, b: number, lo: number, hi: number) => { if (b - a < 0.02 || hi - lo < 0.02) return; const [px, pz] = toWorld(s, (a + b) / 2, f.v + f.d / 2); add(P("box", px, (lo + hi) / 2, pz, b - a, hi - lo, f.d, mat, { wonk: 0, tag: p.id, ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) })); };
+        const piece = (a: number, b: number, lo: number, hi: number) => { if (b - a < 0.02 || hi - lo < 0.02) return; const [px, pz] = toWorld(s, (a + b) / 2, f.v + f.d / 2); add(P("box", px, (lo + hi) / 2, pz, b - a, hi - lo, f.d, mat, { wonk: 0, tag: p.id, ...(p.civic ? { noInk: true, hue: CIVIC_BRICK } : {}), ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) })); };
         let a = f.u;
         for (const w of p.windows.filter((q) => !q.side).sort((m, n) => m.at - n.at)) { const w0 = Math.max(f.u, w.at - w.w / 2), w1 = Math.min(f.u + f.w, w.at + w.w / 2); if (w1 <= w0) continue; piece(a, w0, 0, f.h); piece(w0, w1, 0, w.sill); piece(w0, w1, w.head, f.h); a = w1; }
         piece(a, f.u + f.w, 0, f.h);
@@ -137,7 +141,7 @@ function buildShop(s: PlacedShop, out: Out) {
       const drawn = (p.id==="bowl" && f.kind!=="wall") || f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen || (!!p.civic && f.kind !== "wall" && f.kind !== "step")
         || (!!p.shed && (f.kind === "shelf" || f.kind === "rack" || f.kind === "case" || f.kind === "crate" || f.kind === "bench" || f.kind === "counter"));
       if (drawn) add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
-      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(p.civic && f.kind === "step" ? { color: 0x4b3020 } : {}), ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
+      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.civic && f.kind === "wall" ? { hue: CIVIC_BRICK } : {}), ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(p.civic && f.kind === "step" ? { color: 0x4b3020 } : {}), ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
       if (p.id!=="bowl" && !p.nook && !p.civic && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         const bd = p.shed && tall ? p.sign?.board ?? "#f4efe2" : "#f4efe2", ik = p.shed && tall ? p.sign?.ink ?? "#3a3640" : "#3a3640", sh = p.shed && tall ? 0.46 : 0.32;
@@ -151,7 +155,7 @@ function buildShop(s: PlacedShop, out: Out) {
       const [u, v] = d.side === "front" ? [d.at, -WALL_T / 2] : d.side === "back" ? [d.at, p.D + WALL_T / 2] : d.side === "left" ? [-WALL_T / 2, d.at] : [p.W + WALL_T / 2, d.at];
       const [x, z] = toWorld(s, u, v);
       if (inYard(p, d.side === "left" ? 0.1 : d.side === "right" ? p.W - 0.1 : d.at, along ? (d.side === "front" ? 0.1 : p.D - 0.1) : d.at)) continue; // (a yard's gate: no lintel, the dressing hangs its sign)
-      add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, WALLMAT[p.tier], { wonk: 0, tag: p.id, ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) }));
+      add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, p.civic ? "townBrick" : WALLMAT[p.tier], { wonk: 0, tag: p.id, ...(p.civic ? { noInk: true, hue: CIVIC_BRICK } : {}), ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) }));
       if (d.side === "back" && !p.civic && p.id !== "police") {
         // One collider and one replicated break ID per grate, including both visible faces.
         const smash=10000+out.parts.length; // remapped when this shop joins the map
@@ -164,15 +168,16 @@ function buildShop(s: PlacedShop, out: Out) {
           sign(x,2.72,z+side*(WALL_T/2+.03),Math.min(d.w,2.3),.43,side<0?Math.PI:0,"SMASH VENT","#142836","#ffcb44");
         }
       } else if (d.kind !== "entrance") {
-        const word = d.kind === "loading" || d.kind === "roller" ? "LOADING" : d.kind === "staff" ? "STAFF ONLY" : "SIDE DOOR";
+        const word = d.kind === "loading" || d.kind === "roller" ? "LOADING" : d.kind === "staff" ? (p.civic ? "STAFF. NOT YOU." : "STAFF ONLY") : "SIDE DOOR";
         const o = WALL_T / 2 + 0.03;
-        if (d.side === "back") sign(x, 2.75, z - o, 1.5, 0.4, Math.PI, word, "#3a3640", "#f4efe2");
+        if (d.side === "back") sign(x, 2.75, z - o - (p.civic ? 0.13 : 0), p.civic ? 2.3 : 1.5, 0.4, Math.PI, word, p.civic ? "#163a2e" : "#3a3640", "#f4efe2");
         else if (d.side === "left") sign(x + o, 2.75, z, 1.5, 0.4, Math.PI / 2, word, "#3a3640", "#f4efe2");
         else if (d.side === "right") sign(x - o, 2.75, z, 1.5, 0.4, -Math.PI / 2, word, "#3a3640", "#f4efe2");
       }
     }
     const tierInk = p.tier === "low" ? "#c8351f" : p.tier === "mid" ? "#1f6fb5" : "#8a6a12";
-    if (!p.shed && p.id!=="bowl") sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, p.sign?.board ?? "#f4efe2", p.sign?.ink ?? tierInk, { glow: true });
+    if (p.civic) sign(cx, 4.02, s.zFront + WALL_T + 0.1, 6.0, 0.62, 0, p.name, p.sign!.board, p.sign!.ink, { glow: true }); // (RB40: one line on the band between its floors, between the two big piers)
+    else if (!p.shed && p.id!=="bowl") sign(cx, WALL_H + 0.75, s.zFront + WALL_T + 0.06, Math.min(p.W + 0.4, 2 + p.name.length * 0.62), 1.3, 0, p.name, p.sign?.board ?? "#f4efe2", p.sign?.ink ?? tierInk, { glow: true });
     if (!p.shed && p.id!=="bowl") add(P("box", cx, WALL_H + 0.75, s.zFront + WALL_T / 2, Math.min(p.W + 0.6, 2.3 + p.name.length * 0.62), 1.5, 0.12, "woodDark", { wonk: 0.3 }));
     pools.push({ x: toWorld(s, p.doors[0].at, 0)[0], z: s.zFront + 2.2, r: 3.6 });
     // the centrepiece's joke, on a board above it
