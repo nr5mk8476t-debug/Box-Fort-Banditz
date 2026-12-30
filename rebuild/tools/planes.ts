@@ -1,16 +1,21 @@
 // RB39.2: TWO SURFACES IN ONE PLACE SHIMMER as you walk past (the card can't tell which is in front). Every flat face the small shops' dressing draws, checked against every other: same way round, same plane to within 1.5 mm, overlapping where neither is
 // buried in something else, different colours.   BFB_MAP=city BFB_SQUARE=1 npx tsx tools/planes.ts [shop ...]     (test/planes.test.ts keeps it at none)
-import { SMALL_SHOPS } from "../src/sim/shops7.js"; import { nookDress, nookFixture } from "../src/render/nook.js"; import { stationDress, stationFixture } from "../src/render/station.js"; import { STATION } from "../src/sim/station.js"; import { perimeter, type ShopPlan } from "../src/sim/shops.js"; import type { PlacedShop } from "../src/sim/shops.js";
+import { SMALL_SHOPS } from "../src/sim/shops7.js"; import { nookDress, nookFixture } from "../src/render/nook.js"; import { stationDress, stationFixture } from "../src/render/station.js"; import { precinctFront, precinctRooms } from "../src/render/precinct.js"; import { STATION } from "../src/sim/station.js"; import { perimeter, type ShopPlan } from "../src/sim/shops.js"; import type { PlacedShop } from "../src/sim/shops.js";
 interface B { lo: [number, number, number]; hi: [number, number, number]; c: number; from: string }
 export function shimmers(plan: ShopPlan): { axis: string; at: number; area: number; a: B; b: B; where: number[] }[] {
   const all: B[] = []; let from = ""; const put = (u: number, v: number, w: number, d: number, y: number, h: number, c: number) => { if (w > 0 && d > 0 && h > 0) all.push({ lo: [u, v, y], hi: [u + w, v + d, y + h], c, from }); };
   const t = { box: put, round: () => {} }, s: PlacedShop = { plan, xEast: 0, zFront: 0, turn: 0 } as unknown as PlacedShop; let lift = 0; const putUp = (u: number, v: number, w: number, d: number, y: number, h: number, c: number) => put(u, v, w, d, y + lift, h, c), tp = { box: putUp, round: () => {} };
   if (plan.id === "police") { plan.fixtures.forEach((f) => { from = f.kind + " " + (f.label ?? "") + " " + f.u + "," + f.v; lift = f.y ?? 0; stationFixture(tp as never, s, f); }); lift = 0; from = "decor"; for (const d of plan.decor ?? []) put(d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, d.color); from = "dress"; stationDress(tp as never, s, () => {}, () => {}); }
-  else {
+  if (plan.id === "police") { // (RB40: the building itself, inside and out)
+    const add = ((shape: string, u: number, v: number, y: number, w: number, h: number, d: number, c: number, o?: { rx?: number; ry?: number; rz?: number }) => { if (shape === "box" && !o?.rx && !o?.ry && !o?.rz) put(u - w / 2, v - d / 2, w, d, y - h / 2, h, c); }) as never, tb = { box: (u: number, v: number, w: number, d: number, y: number, h: number, c: number, o?: { hue?: number }) => put(u, v, w, d, y, h, o?.hue ?? c), round: () => {} } as never;
+    from = "rooms"; precinctRooms(tb, add); from = "front"; precinctFront(tb, s, () => {}, add);
+  }
+  if (plan.id !== "police") {
   plan.fixtures.forEach((f, n) => { from = f.kind + " " + (f.label ?? f.style ?? "") + " " + f.u + "," + f.v; nookFixture(t as never, s, f, n); }); from = "room"; nookDress(t as never, s, () => {}, ((shape: string, u: number, v: number, y: number, w: number, h: number, d: number, c: number, o?: { rx?: number; ry?: number; rz?: number }) => { if (shape === "box" && !o?.rx && !o?.ry && !o?.rz) put(u - w / 2, v - d / 2, w, d, y - h / 2, h, c); }) as never);
   }
   // (what nobody can see past: the outer walls and the partitions)
   const walls: B[] = [...perimeter(plan), ...plan.fixtures].filter((f) => f.kind === "wall").map((f) => ({ lo: [f.u, f.v, f.y ?? 0], hi: [f.u + f.w, f.v + f.d, (f.y ?? 0) + f.h], c: 0, from: "wall" }));
+  if (plan.id === "police") for (const [a, b, c, d, y] of [[-0.3, 0, 0, 22.3, 3.2], [24, 24.3, 0, 22.3, 3.2], [-0.3, 24.3, 22, 22.3, 3.2], [10.7, 13.3, -0.3, 0, 2.3]]) walls.push({ lo: [a, c, y], hi: [b, d, 6.95], c: 0, from: "wall" }); // (RB40: its upper storey, and the lintel over its door)
   const out: ReturnType<typeof shimmers> = [];
   for (let ax = 0; ax < 3; ax++) for (const side of [1, -1]) { const face = (b: B) => (side > 0 ? b.hi[ax] : b.lo[ax]), list = all.map((b) => b).sort((p, q) => face(p) - face(q)), [i1, i2] = [0, 1, 2].filter((k) => k !== ax);
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length && face(list[j]) - face(list[i]) < 0.0015; j++) { const a = list[i], b = list[j]; if (a.c === b.c) continue; const l1 = Math.max(a.lo[i1], b.lo[i1]), h1 = Math.min(a.hi[i1], b.hi[i1]), l2 = Math.max(a.lo[i2], b.lo[i2]), h2 = Math.min(a.hi[i2], b.hi[i2]); if (h1 - l1 < 0.02 || h2 - l2 < 0.02) continue;
