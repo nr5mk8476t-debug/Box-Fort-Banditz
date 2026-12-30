@@ -1,0 +1,1 @@
+{"frames":14400,"mean":1.76,"p50":1.4,"p95":4,"p99":5.6,"worst":23.9,"over8ms":22,"over16ms":1,"slow":[[931,15,"day 1 16.5","shop building 0 ms","freed -1 MB"],[11064,24,"night 1 5.4","shop building 0 ms","freed -1 MB"]],"heap":[225,222,242,231,239,264,273,263,288,271,294,311,290,291,303,328],"rivals":3,"bad":[]}

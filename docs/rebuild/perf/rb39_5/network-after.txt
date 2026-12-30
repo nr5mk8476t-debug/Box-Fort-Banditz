@@ -1,0 +1,12 @@
+four players standing at their forts: kB/s to each player, by message: snapshot (binary) 7.73, cops 1.34, cars 0.32, pcars 0.08, shop 0.05, gears 0.03, held 0.02
+all four running round the roundabout: kB/s to each player, by message: snapshot (binary) 7.73, cops 1.33, cars 0.55, pcars 0.08, shop 0.05, gears 0.03, held 0.02
+all four in RIVET, the staff set off every 6 s: kB/s to each player, by message: snapshot (binary) 7.73, cops 1.35, cars 0.52, staff 0.40, pcars 0.08, shop 0.05, gears 0.03
+one drives the forklift up and down the avenue, three watch: kB/s to each player, by message: snapshot (binary) 7.73, cops 1.45, trolleys 0.93, cars 0.49, pcars 0.08, shop 0.05, fork 0.04
+| What is going on | down, each (kB/s) | down, worst | up, each (kB/s) | host tick (ms) | worst tick | corrections |
+|---|---|---|---|---|---|---|
+| four players standing at their forts | 9.6 | 9.6 | 1.0 | 0.34 | 10.6 | 0 |
+| all four running round the roundabout | 9.8 | 9.8 | 1.0 | 0.39 | 13.4 | 0 |
+| all four in RIVET, the staff set off every 6 s | 10.2 | 10.2 | 1.0 | 0.40 | 16.5 | 0 |
+| one drives the forklift up and down the avenue, three watch | 10.9 | 10.9 | 1.0 | 0.46 | 19.1 | 4 |
+
+problems the rules' own check found: 0

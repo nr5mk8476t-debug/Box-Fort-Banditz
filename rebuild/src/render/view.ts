@@ -410,7 +410,7 @@ export class View {
     const loader = new GLTFLoader();
     const modelUrl = new Map<string, string>();
     for (const [file, url] of Object.entries(LOOT_MODELS)) modelUrl.set(file.split("/").pop()!.replace(".glb", ""), url);
-    const used = new Set<number>([kindOf(DUCK), ...(MAP === "city" ? [...TRICKS.map((t) => kindOf(t.loot)), ...HOTS.map((h) => kindOf(h.id)), ...(YARD.finds ? findKinds() : [])] : []), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
+    const used = new Set<number>([kindOf(DUCK), kindOf("confiscated_gear"), ...(MAP === "city" ? [...TRICKS.map((t) => kindOf(t.loot)), ...HOTS.map((h) => kindOf(h.id)), ...(YARD.finds ? findKinds() : [])] : []), ...LOOT_SPAWNS.map((l) => l.kind), ...(MAP === "city" || LOOT_SPAWNS.some((l) => l.dept) ? rollable(LOOT_SPAWNS) : [])]); // only what this map stocks is downloaded
     const wanted = LOOT.map((k, i) => (used.has(i) ? modelUrl.get(k.id) : undefined));
     const [fort, grain, ...models] = await Promise.all([
       loadGeometry(loader, fortUrl), new THREE.TextureLoader().loadAsync(grainUrl),

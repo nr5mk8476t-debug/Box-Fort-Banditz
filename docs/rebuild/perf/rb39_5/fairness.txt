@@ -1,0 +1,28 @@
+== fair-n5.json: 192 matches, 48 seeds; minutes median 27.5; {'rich': 114, 'time': 78}; books wrong 0
+   wins {'NW': 45, 'NE': 50, 'SE': 41, 'SW': 56} (chance alone does this or worse 45 times in 100); by character {'Nigel': 64, 'Mavis': 71, 'Greg': 22, 'Vicky': 35}
+   earned $             NW  3317.4 ±65.7  NE  3120.1 ±69.0  SE  3067.2 ±66.9  SW  3290.2 ±78.3   widest gap 8%
+   fort level           NW     3.8 ±0.1  NE     4.0 ±0.1  SE     4.0 ±0.1  SW     3.9 ±0.1   widest gap 5%
+   prizes taken         NW    11.2 ±0.2  NE    11.4 ±0.2  SE    12.9 ±0.3  SW    11.4 ±0.2   widest gap 13%
+   prizes home          NW     6.9 ±0.2  NE     6.5 ±0.2  SE     6.4 ±0.2  SW     5.7 ±0.2   widest gap 17%
+   pocket things home   NW    54.8 ±0.8  NE    54.2 ±1.0  SE    57.1 ±1.0  SW    54.1 ±0.9   widest gap 5%
+   caught by staff      NW    18.1 ±0.4  NE    17.5 ±0.4  SE    26.7 ±0.6  SW    23.9 ±0.5   widest gap 34%
+   arrests              NW     2.8 ±0.1  NE     2.3 ±0.1  SE     1.6 ±0.1  SW     2.2 ±0.1   widest gap 41%
+   seconds in jail      NW    55.2 ±2.7  NE    45.9 ±2.3  SE    32.0 ±2.1  SW    43.1 ±2.5   widest gap 42%
+   shop         visits  prizes taken  got home  average $  what stopped the rest
+   rivet         40.2     21.94       45%       258   staff 33%, taken off them 21%, left lying 0%, police 0%, run over 0%   | share of all money 28.0%
+   crust         21.2      1.54       28%       488   police 63%, run over 3%, staff 2%, taken off them 2%, dropped 1%, left lying 0%   | share of all money 2.4%
+   tock          15.1      1.32       29%       506   police 57%, run over 6%, staff 5%, taken off them 2%, left lying 1%, dropped 0%   | share of all money 3.3%
+   bearly         8.9      2.30       27%       328   police 28%, staff 23%, taken off them 21%, run over 1%, left lying 0%   | share of all money 2.5%
+   pawn           8.1      2.74       68%       277   staff 24%, taken off them 6%, dropped 1%, left lying 0%   | share of all money 5.7%
+   grind          7.8      2.01       99%       256   left lying 1%, police 0%   | share of all money 6.3%
+   bowl           7.6      1.60       45%       285   police 49%, dropped 4%, run over 2%, left lying 1%   | share of all money 2.3%
+   battery        6.8      0.47       21%       387   police 79%   | share of all money 0.9%
+   snip           6.2      1.64       98%       309   left lying 1%, police 0%   | share of all money 5.5%
+   stan           6.2      3.13       45%       249   staff 38%, taken off them 16%, run over 0%, dropped 0%   | share of all money 3.3%
+   suds           5.4      1.68       96%       250   left lying 3%, dropped 2%   | share of all money 4.2%
+   sole           5.3      2.90       41%       254   staff 47%, taken off them 11%, police 0%, left lying 0%, run over 0%   | share of all money 3.2%
+   cheap          4.5      2.20       99%       230   left lying 1%   | share of all money 5.7%
+   bass           4.5      0.19       46%       218   police 51%, run over 3%   | share of all money 0.4%
+   flash          3.6      0.52       99%       333   police 1%   | share of all money 1.8%
+   reel           3.4      0.78       99%       375   left lying 1%   | share of all money 3.1%
+   lorry          3.2      0.00        0%         0      | share of all money 5.7%

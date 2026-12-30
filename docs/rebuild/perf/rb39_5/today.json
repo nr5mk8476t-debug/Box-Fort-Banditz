@@ -1,0 +1,3530 @@
+{
+ "slowFrames": {
+  "longestRun": 548,
+  "worst": []
+ },
+ "worstView": {
+  "stage": "Round the clock tower",
+  "triangles": 585973,
+  "calls": 114,
+  "eye": [
+   8.67,
+   1.6,
+   9.68,
+   -0.37,
+   5.05,
+   -7.82,
+   90
+  ],
+  "parts": [
+   [
+    "streets",
+    766578,
+    1
+   ],
+   [
+    "bean",
+    75784,
+    20
+   ],
+   [
+    "loot",
+    52324,
+    24
+   ],
+   [
+    "architecture",
+    46914,
+    1
+   ],
+   [
+    "?",
+    38540,
+    18
+   ],
+   [
+    "roofs",
+    27512,
+    1
+   ],
+   [
+    "the clock tower",
+    26004,
+    2
+   ],
+   [
+    "fort 0",
+    22866,
+    1
+   ],
+   [
+    "fort 2",
+    22626,
+    1
+   ],
+   [
+    "fort 3",
+    22398,
+    1
+   ],
+   [
+    "fort 1",
+    22302,
+    1
+   ],
+   [
+    "park tree",
+    10368,
+    1
+   ],
+   [
+    "park lamp",
+    10348,
+    1
+   ],
+   [
+    "cars",
+    10208,
+    4
+   ],
+   [
+    "search",
+    8112,
+    6
+   ],
+   [
+    "pigeons",
+    7728,
+    1
+   ],
+   [
+    "counter SCRAP",
+    6842,
+    2
+   ],
+   [
+    "park planter",
+    6512,
+    1
+   ],
+   [
+    "counter SELL",
+    6072,
+    2
+   ],
+   [
+    "park bush",
+    3900,
+    1
+   ],
+   [
+    "loot boxes",
+    3744,
+    1
+   ],
+   [
+    "park bed",
+    3024,
+    1
+   ],
+   [
+    "police",
+    2016,
+    1
+   ],
+   [
+    "park bench",
+    1408,
+    1
+   ],
+   [
+    "corner 3",
+    1174,
+    2
+   ],
+   [
+    "gate 2",
+    1152,
+    2
+   ]
+  ]
+ },
+ "scenarioSetup": "Four max-level forts, full display slots. Seeded city, scripted steering and camera cuts. Street sprint, hardware throw and forklift patrol, instruments and amp, four lane throws, four-way brawl.",
+ "game": "RB39.5.0",
+ "commit": "2ad00860b86818e5612b8279c0849f0be206eeb9",
+ "benchmark": "RB27.1",
+ "seed": 241,
+ "valid": true,
+ "issues": [],
+ "localPlayers": 4,
+ "network": "In-memory solo host, no live network",
+ "secondsPerStage": 20,
+ "config": {
+  "graphics": "High",
+  "dayCycle": true,
+  "resolution": [
+   480,
+   270,
+   480,
+   270,
+   1
+  ],
+  "scale": 1,
+  "fov": 110,
+  "night": false,
+  "pratfall": true,
+  "reducedMotion": true,
+  "screenShake": 1,
+  "muted": false,
+  "masterVolume": 0.8,
+  "sfxVolume": 0.8,
+  "ambienceVolume": 0.6,
+  "audio": true,
+  "antialias": true,
+  "software": true
+ },
+ "browser": "Chrome/158.0.0.0",
+ "os": "Linux",
+ "frameLimit": "Browser display sync possible. No explicit game cap. Refresh rate unknown.",
+ "targetFps": 60,
+ "overall": {
+  "frames": 537,
+  "elapsedMs": 180009.5,
+  "fps": 2.9832,
+  "medianFps": 3.0003,
+  "low1": 1.1961,
+  "low01": null,
+  "avgMs": 335.2132,
+  "medianMs": 333.3,
+  "p95": 683.3,
+  "p99": 799.9,
+  "worstMs": 933.3,
+  "overMs": {
+   "50": 537,
+   "100": 476,
+   "16.67": 537,
+   "33.33": 537
+  },
+  "calls": {
+   "avg": 63.4302,
+   "peak": 136,
+   "samples": 537
+  },
+  "triangles": {
+   "avg": 285561.2719,
+   "peak": 589375,
+   "samples": 537
+  },
+  "visibleMeshes": {
+   "avg": 102.0833,
+   "peak": 148,
+   "samples": 12
+  },
+  "geometry": {
+   "avg": 628.6778,
+   "peak": 656,
+   "samples": 537
+  },
+  "textures": {
+   "avg": 79.0745,
+   "peak": 87,
+   "samples": 537
+  },
+  "programs": {
+   "avg": 70,
+   "peak": 70,
+   "samples": 537
+  },
+  "heapMiB": {
+   "avg": 250.3428,
+   "peak": 316.1834,
+   "samples": 12
+  },
+  "cardMiB": {
+   "avg": 397.1977,
+   "peak": 411.3965,
+   "samples": 12
+  },
+  "streaming": {
+   "whileLoading": {
+    "frames": 303,
+    "avgMs": 385.7376,
+    "p99": 816.6,
+    "worstMs": 933.3
+   },
+   "otherwise": {
+    "frames": 234,
+    "avgMs": 269.7906,
+    "p99": 733.3,
+    "worstMs": 749.9
+   },
+   "workMs": {
+    "avg": 4.0904,
+    "worst": 119.3
+   }
+  },
+  "hostTicks": 6641,
+  "meanHostTickMs": 0.3391,
+  "msPerFrame": {
+   "client": {
+    "avg": 11.4356,
+    "peak": 134.9,
+    "samples": 537
+   },
+   "hostWithBots": {
+    "avg": 4.1939,
+    "peak": 32,
+    "samples": 537
+   },
+   "movementAndPhysics": {
+    "avg": 2.3123,
+    "peak": 20.3,
+    "samples": 537
+   },
+   "staffPolice": {
+    "avg": 0.3399,
+    "peak": 13,
+    "samples": 537
+   },
+   "viewSubmission": {
+    "avg": 9.8696,
+    "peak": 133.9,
+    "samples": 537
+   },
+   "gpu": null
+  }
+ },
+ "stages": [
+  {
+   "name": "Central marketplace",
+   "events": {},
+   "stats": {
+    "frames": 42,
+    "elapsedMs": 20399.2,
+    "fps": 2.0589,
+    "medianFps": 2.0691,
+    "low1": null,
+    "low01": null,
+    "avgMs": 485.6952,
+    "medianMs": 483.3,
+    "p95": 750,
+    "p99": 933.3,
+    "worstMs": 933.3,
+    "overMs": {
+     "50": 42,
+     "100": 42,
+     "16.67": 42,
+     "33.33": 42
+    },
+    "calls": {
+     "avg": 114,
+     "peak": 136,
+     "samples": 42
+    },
+    "triangles": {
+     "avg": 502145.881,
+     "peak": 547798,
+     "samples": 42
+    },
+    "visibleMeshes": {
+     "avg": 101,
+     "peak": 101,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 589.0952,
+     "peak": 615,
+     "samples": 42
+    },
+    "textures": {
+     "avg": 79.5238,
+     "peak": 84,
+     "samples": 42
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 42
+    },
+    "heapMiB": {
+     "avg": 251.3322,
+     "peak": 251.3322,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 368.7363,
+     "peak": 368.7363,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 39,
+      "avgMs": 489.2949,
+      "p99": 933.3,
+      "worstMs": 933.3
+     },
+     "otherwise": {
+      "frames": 3,
+      "avgMs": 438.9,
+      "p99": 483.3,
+      "worstMs": 483.3
+     },
+     "workMs": {
+      "avg": 4.9,
+      "worst": 83.5
+     }
+    },
+    "hostTicks": 621,
+    "meanHostTickMs": 0.2787,
+    "msPerFrame": {
+     "client": {
+      "avg": 21.6476,
+      "peak": 102.6,
+      "samples": 42
+     },
+     "hostWithBots": {
+      "avg": 4.1214,
+      "peak": 11.6,
+      "samples": 42
+     },
+     "movementAndPhysics": {
+      "avg": 2.4048,
+      "peak": 6.5,
+      "samples": 42
+     },
+     "staffPolice": {
+      "avg": 0.1976,
+      "peak": 0.5,
+      "samples": 42
+     },
+     "viewSubmission": {
+      "avg": 19.5905,
+      "peak": 96.3,
+      "samples": 42
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Busy streets",
+   "events": {
+    "slide": 2
+   },
+   "stats": {
+    "frames": 50,
+    "elapsedMs": 19632.6,
+    "fps": 2.5468,
+    "medianFps": 2.2227,
+    "low1": null,
+    "low01": null,
+    "avgMs": 392.652,
+    "medianMs": 449.9,
+    "p95": 766.6,
+    "p99": 833.4,
+    "worstMs": 833.4,
+    "overMs": {
+     "50": 50,
+     "100": 50,
+     "16.67": 50,
+     "33.33": 50
+    },
+    "calls": {
+     "avg": 75.7,
+     "peak": 132,
+     "samples": 50
+    },
+    "triangles": {
+     "avg": 315914.8,
+     "peak": 500486,
+     "samples": 50
+    },
+    "visibleMeshes": {
+     "avg": 109,
+     "peak": 109,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 625.64,
+     "peak": 634,
+     "samples": 50
+    },
+    "textures": {
+     "avg": 82.02,
+     "peak": 86,
+     "samples": 50
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 50
+    },
+    "heapMiB": {
+     "avg": 295.944,
+     "peak": 295.944,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 380.3992,
+     "peak": 380.3992,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 19,
+      "avgMs": 461.3789,
+      "p99": 833.4,
+      "worstMs": 833.4
+     },
+     "otherwise": {
+      "frames": 31,
+      "avgMs": 350.529,
+      "p99": 650,
+      "worstMs": 650
+     },
+     "workMs": {
+      "avg": 3.2053,
+      "worst": 18.9
+     }
+    },
+    "hostTicks": 664,
+    "meanHostTickMs": 0.3458,
+    "msPerFrame": {
+     "client": {
+      "avg": 13.04,
+      "peak": 39.8,
+      "samples": 50
+     },
+     "hostWithBots": {
+      "avg": 4.592,
+      "peak": 11.2,
+      "samples": 50
+     },
+     "movementAndPhysics": {
+      "avg": 2.792,
+      "peak": 7.1,
+      "samples": 50
+     },
+     "staffPolice": {
+      "avg": 0.184,
+      "peak": 0.7,
+      "samples": 50
+     },
+     "viewSubmission": {
+      "avg": 10.902,
+      "peak": 36.4,
+      "samples": 50
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Rivet Hardware",
+   "events": {
+    "grab": 1,
+    "spotted": 1,
+    "duck": 1,
+    "throw": 1,
+    "thud": 1,
+    "splat": 1
+   },
+   "stats": {
+    "frames": 52,
+    "elapsedMs": 20399.2,
+    "fps": 2.5491,
+    "medianFps": 2.3076,
+    "low1": null,
+    "low01": null,
+    "avgMs": 392.2923,
+    "medianMs": 433.35,
+    "p95": 750,
+    "p99": 833.2,
+    "worstMs": 833.2,
+    "overMs": {
+     "50": 52,
+     "100": 52,
+     "16.67": 52,
+     "33.33": 52
+    },
+    "calls": {
+     "avg": 61.8462,
+     "peak": 133,
+     "samples": 52
+    },
+    "triangles": {
+     "avg": 299149.3077,
+     "peak": 558000,
+     "samples": 52
+    },
+    "visibleMeshes": {
+     "avg": 148,
+     "peak": 148,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 635.9423,
+     "peak": 638,
+     "samples": 52
+    },
+    "textures": {
+     "avg": 83.8269,
+     "peak": 87,
+     "samples": 52
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 52
+    },
+    "heapMiB": {
+     "avg": 295.536,
+     "peak": 295.536,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 396.4287,
+     "peak": 396.4287,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 18,
+      "avgMs": 412.95,
+      "p99": 833.2,
+      "worstMs": 833.2
+     },
+     "otherwise": {
+      "frames": 34,
+      "avgMs": 381.3559,
+      "p99": 749.9,
+      "worstMs": 749.9
+     },
+     "workMs": {
+      "avg": 2.1667,
+      "worst": 11.1
+     }
+    },
+    "hostTicks": 672,
+    "meanHostTickMs": 0.3686,
+    "msPerFrame": {
+     "client": {
+      "avg": 10.2558,
+      "peak": 28.9,
+      "samples": 52
+     },
+     "hostWithBots": {
+      "avg": 4.7635,
+      "peak": 14.6,
+      "samples": 52
+     },
+     "movementAndPhysics": {
+      "avg": 2.5096,
+      "peak": 7.9,
+      "samples": 52
+     },
+     "staffPolice": {
+      "avg": 0.425,
+      "peak": 6.2,
+      "samples": 52
+     },
+     "viewSubmission": {
+      "avg": 8.4577,
+      "peak": 26.8,
+      "samples": 52
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Bass & Disorder",
+   "events": {
+    "play": 3,
+    "amp": 1,
+    "blast": 1
+   },
+   "stats": {
+    "frames": 81,
+    "elapsedMs": 19765.8,
+    "fps": 4.098,
+    "medianFps": 3.7495,
+    "low1": null,
+    "low01": null,
+    "avgMs": 244.0222,
+    "medianMs": 266.7,
+    "p95": 483.3,
+    "p99": 683.2,
+    "worstMs": 683.2,
+    "overMs": {
+     "50": 81,
+     "100": 58,
+     "16.67": 81,
+     "33.33": 81
+    },
+    "calls": {
+     "avg": 32.5062,
+     "peak": 58,
+     "samples": 81
+    },
+    "triangles": {
+     "avg": 130090.9753,
+     "peak": 251926,
+     "samples": 81
+    },
+    "visibleMeshes": {
+     "avg": 73,
+     "peak": 77,
+     "samples": 2
+    },
+    "geometry": {
+     "avg": 621.8272,
+     "peak": 622,
+     "samples": 81
+    },
+    "textures": {
+     "avg": 78.284,
+     "peak": 83,
+     "samples": 81
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 81
+    },
+    "heapMiB": {
+     "avg": 300.3795,
+     "peak": 309.3182,
+     "samples": 2
+    },
+    "cardMiB": {
+     "avg": 398.3698,
+     "peak": 405.1778,
+     "samples": 2
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 4,
+      "avgMs": 349.975,
+      "p99": 683.2,
+      "worstMs": 683.2
+     },
+     "otherwise": {
+      "frames": 77,
+      "avgMs": 238.5182,
+      "p99": 616.7,
+      "worstMs": 616.7
+     },
+     "workMs": {
+      "avg": 13.875,
+      "worst": 51.5
+     }
+    },
+    "hostTicks": 869,
+    "meanHostTickMs": 0.236,
+    "msPerFrame": {
+     "client": {
+      "avg": 6.3975,
+      "peak": 67.5,
+      "samples": 81
+     },
+     "hostWithBots": {
+      "avg": 2.5321,
+      "peak": 10.6,
+      "samples": 81
+     },
+     "movementAndPhysics": {
+      "avg": 1.4901,
+      "peak": 4.9,
+      "samples": 81
+     },
+     "staffPolice": {
+      "avg": 0.0988,
+      "peak": 0.4,
+      "samples": 81
+     },
+     "viewSubmission": {
+      "avg": 5.042,
+      "peak": 63.3,
+      "samples": 81
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Bowl Movement",
+   "events": {
+    "grab": 4,
+    "spotted": 1,
+    "throw": 4,
+    "thud": 8,
+    "cop": 3,
+    "bust": 1
+   },
+   "stats": {
+    "frames": 79,
+    "elapsedMs": 20182.5,
+    "fps": 3.9143,
+    "medianFps": 3.1586,
+    "low1": null,
+    "low01": null,
+    "avgMs": 255.4747,
+    "medianMs": 316.6,
+    "p95": 533.3,
+    "p99": 733.3,
+    "worstMs": 733.3,
+    "overMs": {
+     "50": 79,
+     "100": 57,
+     "16.67": 79,
+     "33.33": 79
+    },
+    "calls": {
+     "avg": 28.3165,
+     "peak": 45,
+     "samples": 79
+    },
+    "triangles": {
+     "avg": 98303.038,
+     "peak": 189773,
+     "samples": 79
+    },
+    "visibleMeshes": {
+     "avg": 75,
+     "peak": 81,
+     "samples": 2
+    },
+    "geometry": {
+     "avg": 628.9494,
+     "peak": 632,
+     "samples": 79
+    },
+    "textures": {
+     "avg": 75.8101,
+     "peak": 81,
+     "samples": 79
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 79
+    },
+    "heapMiB": {
+     "avg": 312.0195,
+     "peak": 316.1834,
+     "samples": 2
+    },
+    "cardMiB": {
+     "avg": 408.2881,
+     "peak": 411.3965,
+     "samples": 2
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 34,
+      "avgMs": 284.7912,
+      "p99": 733.3,
+      "worstMs": 733.3
+     },
+     "otherwise": {
+      "frames": 45,
+      "avgMs": 233.3244,
+      "p99": 549.9,
+      "worstMs": 549.9
+     },
+     "workMs": {
+      "avg": 1.9147,
+      "worst": 2.9
+     }
+    },
+    "hostTicks": 845,
+    "meanHostTickMs": 0.3052,
+    "msPerFrame": {
+     "client": {
+      "avg": 6.8165,
+      "peak": 48.3,
+      "samples": 79
+     },
+     "hostWithBots": {
+      "avg": 3.2646,
+      "peak": 10.8,
+      "samples": 79
+     },
+     "movementAndPhysics": {
+      "avg": 1.838,
+      "peak": 5.9,
+      "samples": 79
+     },
+     "staffPolice": {
+      "avg": 0.2709,
+      "peak": 1.8,
+      "samples": 79
+     },
+     "viewSubmission": {
+      "avg": 5.4962,
+      "peak": 47.5,
+      "samples": 79
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Absolute chaos",
+   "events": {
+    "grab": 4,
+    "swing": 10,
+    "punch": 10,
+    "throw": 2,
+    "knockout": 1,
+    "drop": 2,
+    "bowl": 2,
+    "thud": 2
+   },
+   "stats": {
+    "frames": 50,
+    "elapsedMs": 19949.2,
+    "fps": 2.5064,
+    "medianFps": 2.3079,
+    "low1": null,
+    "low01": null,
+    "avgMs": 398.984,
+    "medianMs": 433.3,
+    "p95": 733.3,
+    "p99": 816.6,
+    "worstMs": 816.6,
+    "overMs": {
+     "50": 50,
+     "100": 50,
+     "16.67": 50,
+     "33.33": 50
+    },
+    "calls": {
+     "avg": 92.1,
+     "peak": 123,
+     "samples": 50
+    },
+    "triangles": {
+     "avg": 455165.88,
+     "peak": 583681,
+     "samples": 50
+    },
+    "visibleMeshes": {
+     "avg": 127,
+     "peak": 127,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 635.62,
+     "peak": 649,
+     "samples": 50
+    },
+    "textures": {
+     "avg": 82.66,
+     "peak": 85,
+     "samples": 50
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 50
+    },
+    "heapMiB": {
+     "avg": 304.0624,
+     "peak": 304.0624,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 405.3587,
+     "peak": 405.3587,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 50,
+      "avgMs": 398.984,
+      "p99": 816.6,
+      "worstMs": 816.6
+     },
+     "otherwise": null,
+     "workMs": {
+      "avg": 2.704,
+      "worst": 5.2
+     }
+    },
+    "hostTicks": 697,
+    "meanHostTickMs": 0.3981,
+    "msPerFrame": {
+     "client": {
+      "avg": 12.55,
+      "peak": 23.6,
+      "samples": 50
+     },
+     "hostWithBots": {
+      "avg": 5.55,
+      "peak": 32,
+      "samples": 50
+     },
+     "movementAndPhysics": {
+      "avg": 3.264,
+      "peak": 20.3,
+      "samples": 50
+     },
+     "staffPolice": {
+      "avg": 0.206,
+      "peak": 0.7,
+      "samples": 50
+     },
+     "viewSubmission": {
+      "avg": 11.016,
+      "peak": 21.2,
+      "samples": 50
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "In and out of the shops",
+   "events": {
+    "grab": 5,
+    "spotted": 3,
+    "throw": 4,
+    "thud": 10,
+    "hit": 1,
+    "cop": 3,
+    "free": 1
+   },
+   "stats": {
+    "frames": 55,
+    "elapsedMs": 19849.2,
+    "fps": 2.7709,
+    "medianFps": 2.6089,
+    "low1": null,
+    "low01": null,
+    "avgMs": 360.8945,
+    "medianMs": 383.3,
+    "p95": 633.3,
+    "p99": 683.3,
+    "worstMs": 683.3,
+    "overMs": {
+     "50": 55,
+     "100": 53,
+     "16.67": 55,
+     "33.33": 55
+    },
+    "calls": {
+     "avg": 58.6364,
+     "peak": 127,
+     "samples": 55
+    },
+    "triangles": {
+     "avg": 264936.2,
+     "peak": 552579,
+     "samples": 55
+    },
+    "visibleMeshes": {
+     "avg": 138,
+     "peak": 138,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 632.3818,
+     "peak": 644,
+     "samples": 55
+    },
+    "textures": {
+     "avg": 80.8909,
+     "peak": 84,
+     "samples": 55
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 55
+    },
+    "heapMiB": {
+     "avg": 136.6176,
+     "peak": 136.6176,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 401.1274,
+     "peak": 401.1274,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 51,
+      "avgMs": 363.3843,
+      "p99": 683.3,
+      "worstMs": 683.3
+     },
+     "otherwise": {
+      "frames": 4,
+      "avgMs": 329.15,
+      "p99": 500,
+      "worstMs": 500
+     },
+     "workMs": {
+      "avg": 3.5824,
+      "worst": 25
+     }
+    },
+    "hostTicks": 732,
+    "meanHostTickMs": 0.4019,
+    "msPerFrame": {
+     "client": {
+      "avg": 13.2455,
+      "peak": 37.7,
+      "samples": 55
+     },
+     "hostWithBots": {
+      "avg": 5.3491,
+      "peak": 30.2,
+      "samples": 55
+     },
+     "movementAndPhysics": {
+      "avg": 2.8182,
+      "peak": 20.3,
+      "samples": 55
+     },
+     "staffPolice": {
+      "avg": 0.6455,
+      "peak": 3.7,
+      "samples": 55
+     },
+     "viewSubmission": {
+      "avg": 11.4782,
+      "peak": 36.2,
+      "samples": 55
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Round the clock tower",
+   "events": {
+    "grab": 7,
+    "swing": 7,
+    "punch": 7
+   },
+   "stats": {
+    "frames": 49,
+    "elapsedMs": 20132.6,
+    "fps": 2.4339,
+    "medianFps": 2.1432,
+    "low1": null,
+    "low01": null,
+    "avgMs": 410.8694,
+    "medianMs": 466.6,
+    "p95": 683.3,
+    "p99": 766.7,
+    "worstMs": 766.7,
+    "overMs": {
+     "50": 49,
+     "100": 49,
+     "16.67": 49,
+     "33.33": 49
+    },
+    "calls": {
+     "avg": 104.102,
+     "peak": 118,
+     "samples": 49
+    },
+    "triangles": {
+     "avg": 550937.0408,
+     "peak": 589375,
+     "samples": 49
+    },
+    "visibleMeshes": {
+     "avg": 136,
+     "peak": 136,
+     "samples": 1
+    },
+    "geometry": {
+     "avg": 646.1429,
+     "peak": 656,
+     "samples": 49
+    },
+    "textures": {
+     "avg": 83.4082,
+     "peak": 86,
+     "samples": 49
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 49
+    },
+    "heapMiB": {
+     "avg": 140.9604,
+     "peak": 140.9604,
+     "samples": 1
+    },
+    "cardMiB": {
+     "avg": 395.4201,
+     "peak": 395.4201,
+     "samples": 1
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 45,
+      "avgMs": 415.9089,
+      "p99": 766.7,
+      "worstMs": 766.7
+     },
+     "otherwise": {
+      "frames": 4,
+      "avgMs": 354.175,
+      "p99": 533.4,
+      "worstMs": 533.4
+     },
+     "workMs": {
+      "avg": 3.34,
+      "worst": 19.6
+     }
+    },
+    "hostTicks": 672,
+    "meanHostTickMs": 0.2732,
+    "msPerFrame": {
+     "client": {
+      "avg": 12.5265,
+      "peak": 28.9,
+      "samples": 49
+     },
+     "hostWithBots": {
+      "avg": 3.7469,
+      "peak": 6.4,
+      "samples": 49
+     },
+     "movementAndPhysics": {
+      "avg": 2.1918,
+      "peak": 3.9,
+      "samples": 49
+     },
+     "staffPolice": {
+      "avg": 0.2367,
+      "peak": 0.9,
+      "samples": 49
+     },
+     "viewSubmission": {
+      "avg": 11.4041,
+      "peak": 27.8,
+      "samples": 49
+     },
+     "gpu": null
+    }
+   }
+  },
+  {
+   "name": "Police, heavy loot, after dark",
+   "events": {
+    "bust": 5,
+    "grab": 1,
+    "pcar": 2,
+    "cop": 9
+   },
+   "stats": {
+    "frames": 79,
+    "elapsedMs": 19699.2,
+    "fps": 4.0103,
+    "medianFps": 5.4555,
+    "low1": null,
+    "low01": null,
+    "avgMs": 249.357,
+    "medianMs": 183.3,
+    "p95": 583.3,
+    "p99": 799.9,
+    "worstMs": 799.9,
+    "overMs": {
+     "50": 79,
+     "100": 65,
+     "16.67": 79,
+     "33.33": 79
+    },
+    "calls": {
+     "avg": 56.6076,
+     "peak": 116,
+     "samples": 79
+    },
+    "triangles": {
+     "avg": 231338.7722,
+     "peak": 485950,
+     "samples": 79
+    },
+    "visibleMeshes": {
+     "avg": 85,
+     "peak": 88,
+     "samples": 2
+    },
+    "geometry": {
+     "avg": 635.8101,
+     "peak": 644,
+     "samples": 79
+    },
+    "textures": {
+     "avg": 71.6962,
+     "peak": 83,
+     "samples": 79
+    },
+    "programs": {
+     "avg": 70,
+     "peak": 70,
+     "samples": 79
+    },
+    "heapMiB": {
+     "avg": 177.4317,
+     "peak": 190.5656,
+     "samples": 2
+    },
+    "cardMiB": {
+     "avg": 402.7934,
+     "peak": 409.1073,
+     "samples": 2
+    },
+    "streaming": {
+     "whileLoading": {
+      "frames": 43,
+      "avgMs": 309.6791,
+      "p99": 799.9,
+      "worstMs": 799.9
+     },
+     "otherwise": {
+      "frames": 36,
+      "avgMs": 177.3056,
+      "p99": 516.6,
+      "worstMs": 516.6
+     },
+     "workMs": {
+      "avg": 8.3628,
+      "worst": 119.3
+     }
+    },
+    "hostTicks": 869,
+    "meanHostTickMs": 0.4412,
+    "msPerFrame": {
+     "client": {
+      "avg": 12.9101,
+      "peak": 134.9,
+      "samples": 79
+     },
+     "hostWithBots": {
+      "avg": 4.8532,
+      "peak": 24.5,
+      "samples": 79
+     },
+     "movementAndPhysics": {
+      "avg": 2.2671,
+      "peak": 11,
+      "samples": 79
+     },
+     "staffPolice": {
+      "avg": 0.7101,
+      "peak": 13,
+      "samples": 79
+     },
+     "viewSubmission": {
+      "avg": 11.5038,
+      "peak": 133.9,
+      "samples": 79
+     },
+     "gpu": null
+    }
+   }
+  }
+ ],
+ "slowest": "Central marketplace",
+ "largestSpikeAt": "Central marketplace",
+ "shops": {
+  "streamed": true,
+  "loads": [
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 6.6,
+    "worstFrameMs": 4.6,
+    "frames": 2,
+    "metresToSpare": 12.4467,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 8.2289,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 8.3,
+    "worstFrameMs": 5,
+    "frames": 3,
+    "metresToSpare": 7.1232,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": 3.0113,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 3.9,
+    "worstFrameMs": 2,
+    "frames": 2,
+    "metresToSpare": 14.8917,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 8.8,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 10.7761,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 8.9,
+    "worstFrameMs": 2,
+    "frames": 5,
+    "metresToSpare": 14.347,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 1.4,
+    "worstFrameMs": 1.4,
+    "frames": 1,
+    "metresToSpare": 10.3785,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 118.8,
+    "worstFrameMs": 79,
+    "frames": 9,
+    "metresToSpare": -0.6543,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 2.5,
+    "worstFrameMs": 2.5,
+    "frames": 1,
+    "metresToSpare": -0.0598,
+    "putThere": true
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 1,
+    "worstFrameMs": 1,
+    "frames": 1,
+    "metresToSpare": -0.7367,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 7.3,
+    "worstFrameMs": 5.3,
+    "frames": 2,
+    "metresToSpare": -14.838,
+    "putThere": false
+   },
+   {
+    "shop": "THE UPPER CRUST",
+    "triangles": 10120,
+    "workMs": 10.8,
+    "worstFrameMs": 10.8,
+    "frames": 1,
+    "metresToSpare": -11.0149,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.4,
+    "worstFrameMs": 0.4,
+    "frames": 1,
+    "metresToSpare": -14.1435,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST loft",
+    "triangles": 324,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": -10.8268,
+    "putThere": true
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 13.3,
+    "worstFrameMs": 2.4,
+    "frames": 7,
+    "metresToSpare": 19.6327,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0.7,
+    "worstFrameMs": 0.7,
+    "frames": 1,
+    "metresToSpare": 18.95,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 9.8,
+    "worstFrameMs": 3.8,
+    "frames": 4,
+    "metresToSpare": -28.6682,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": -28.4616,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 4.2,
+    "worstFrameMs": 4.2,
+    "frames": 1,
+    "metresToSpare": 7.4752,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 6,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 6.004,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 5.8,
+    "worstFrameMs": 2,
+    "frames": 3,
+    "metresToSpare": 18.4882,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.8,
+    "worstFrameMs": 0.8,
+    "frames": 1,
+    "metresToSpare": 19.341,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 8.5,
+    "worstFrameMs": 8.5,
+    "frames": 1,
+    "metresToSpare": -4.8043,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.3,
+    "worstFrameMs": 0.3,
+    "frames": 1,
+    "metresToSpare": -4.5911,
+    "putThere": true
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 5.4,
+    "worstFrameMs": 2,
+    "frames": 3,
+    "metresToSpare": 28.1844,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 0.7,
+    "worstFrameMs": 0.7,
+    "frames": 1,
+    "metresToSpare": 28.302,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE",
+    "triangles": 8926,
+    "workMs": 8.8,
+    "worstFrameMs": 2,
+    "frames": 5,
+    "metresToSpare": 20.3766,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE loft",
+    "triangles": 564,
+    "workMs": 1.2,
+    "worstFrameMs": 1.2,
+    "frames": 1,
+    "metresToSpare": 21.3564,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 12.3,
+    "worstFrameMs": 2.3,
+    "frames": 6,
+    "metresToSpare": 27.5607,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0.7,
+    "worstFrameMs": 0.7,
+    "frames": 1,
+    "metresToSpare": 27.7504,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER",
+    "triangles": 26076,
+    "workMs": 24.2,
+    "worstFrameMs": 24.2,
+    "frames": 1,
+    "metresToSpare": -34.0759,
+    "putThere": true
+   },
+   {
+    "shop": "BASS & DISORDER loft",
+    "triangles": 4680,
+    "workMs": 5.1,
+    "worstFrameMs": 5.1,
+    "frames": 1,
+    "metresToSpare": -32.4241,
+    "putThere": true
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 19.3,
+    "worstFrameMs": 19.3,
+    "frames": 1,
+    "metresToSpare": -6.7213,
+    "putThere": true
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 5.5,
+    "worstFrameMs": 2,
+    "frames": 3,
+    "metresToSpare": 27.0328,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": 27.66,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 5,
+    "worstFrameMs": 2,
+    "frames": 3,
+    "metresToSpare": 16.9176,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 15.6,
+    "worstFrameMs": 2.9,
+    "frames": 7,
+    "metresToSpare": 17.6772,
+    "putThere": false
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 20.9,
+    "worstFrameMs": 2.1,
+    "frames": 11,
+    "metresToSpare": 18.5212,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES",
+    "triangles": 10016,
+    "workMs": 12.4,
+    "worstFrameMs": 2.4,
+    "frames": 6,
+    "metresToSpare": 35.6063,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES loft",
+    "triangles": 156,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 35.7567,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 8.5,
+    "worstFrameMs": 2.5,
+    "frames": 4,
+    "metresToSpare": 38.347,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 38.5439,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 5.1,
+    "worstFrameMs": 5.1,
+    "frames": 1,
+    "metresToSpare": 11.1554,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 1.3,
+    "worstFrameMs": 1.3,
+    "frames": 1,
+    "metresToSpare": 9.9515,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 17.1,
+    "worstFrameMs": 5.1,
+    "frames": 6,
+    "metresToSpare": 8.2086,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0.4,
+    "worstFrameMs": 0.4,
+    "frames": 1,
+    "metresToSpare": 6.7753,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 84.1,
+    "worstFrameMs": 5.2,
+    "frames": 26,
+    "metresToSpare": 15.2458,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 4.3,
+    "worstFrameMs": 2.3,
+    "frames": 2,
+    "metresToSpare": 14.3476,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 5.8,
+    "worstFrameMs": 2.2,
+    "frames": 3,
+    "metresToSpare": 21.6669,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 21.5721,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 9.2,
+    "worstFrameMs": 2,
+    "frames": 5,
+    "metresToSpare": 31.4825,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0.7,
+    "worstFrameMs": 0.7,
+    "frames": 1,
+    "metresToSpare": 31.7203,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 9.8,
+    "worstFrameMs": 3.8,
+    "frames": 4,
+    "metresToSpare": -9.816,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": -11.9855,
+    "putThere": true
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": -9.6461,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 2.9,
+    "worstFrameMs": 2.9,
+    "frames": 1,
+    "metresToSpare": 3.8744,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 9.1,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 1.2448,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": -3.6319,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 8.5,
+    "worstFrameMs": 5,
+    "frames": 3,
+    "metresToSpare": 28.5194,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER",
+    "triangles": 26076,
+    "workMs": 25.7,
+    "worstFrameMs": 7.6,
+    "frames": 7,
+    "metresToSpare": 4.8032,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER loft",
+    "triangles": 4680,
+    "workMs": 9.4,
+    "worstFrameMs": 9.4,
+    "frames": 1,
+    "metresToSpare": 1.9064,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 21.8,
+    "worstFrameMs": 6.8,
+    "frames": 4,
+    "metresToSpare": 4.6324,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 9.1,
+    "worstFrameMs": 2.3,
+    "frames": 5,
+    "metresToSpare": 27.064,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 8.9339,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 3.7,
+    "worstFrameMs": 2,
+    "frames": 2,
+    "metresToSpare": 17.0117,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 8.5,
+    "worstFrameMs": 2.3,
+    "frames": 4,
+    "metresToSpare": 32.0309,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 11.4,
+    "worstFrameMs": 11.4,
+    "frames": 1,
+    "metresToSpare": -5.4966,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 4.1,
+    "worstFrameMs": 4.1,
+    "frames": 1,
+    "metresToSpare": -5.5393,
+    "putThere": true
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 12.8,
+    "worstFrameMs": 9,
+    "frames": 2,
+    "metresToSpare": -1.6742,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": -1.5125,
+    "putThere": true
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 1.1,
+    "worstFrameMs": 1.1,
+    "frames": 1,
+    "metresToSpare": 16.9597,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 7.6,
+    "worstFrameMs": 2.9,
+    "frames": 3,
+    "metresToSpare": 18.9852,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 8.2,
+    "worstFrameMs": 5.1,
+    "frames": 2,
+    "metresToSpare": 7.6963,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": 4.309,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 7.5,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 10.1093,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": 10.3895,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 85.7,
+    "worstFrameMs": 17.5,
+    "frames": 14,
+    "metresToSpare": -2.3951,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 13.8,
+    "worstFrameMs": 3.8,
+    "frames": 6,
+    "metresToSpare": 13.7476,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 10.9706,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 5.2,
+    "worstFrameMs": 5.2,
+    "frames": 1,
+    "metresToSpare": 12.8361,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 2,
+    "worstFrameMs": 2,
+    "frames": 1,
+    "metresToSpare": 11.3715,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES",
+    "triangles": 10016,
+    "workMs": 10.1,
+    "worstFrameMs": 2.1,
+    "frames": 5,
+    "metresToSpare": 15.7589,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES loft",
+    "triangles": 156,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 13.713,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE",
+    "triangles": 8926,
+    "workMs": 8.4,
+    "worstFrameMs": 2.3,
+    "frames": 4,
+    "metresToSpare": 42.2832,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE loft",
+    "triangles": 564,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": 45.9693,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 7.8,
+    "worstFrameMs": 2.2,
+    "frames": 4,
+    "metresToSpare": 25.208,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.6,
+    "worstFrameMs": 0.6,
+    "frames": 1,
+    "metresToSpare": 26.1124,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": 34.5819,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 3.4,
+    "worstFrameMs": 2,
+    "frames": 2,
+    "metresToSpare": 38.238,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 6.8,
+    "worstFrameMs": 2,
+    "frames": 4,
+    "metresToSpare": 36.6114,
+    "putThere": false
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 16.5,
+    "worstFrameMs": 16.5,
+    "frames": 1,
+    "metresToSpare": -40.6993,
+    "putThere": true
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 6.4,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 13.5185,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 15.1,
+    "worstFrameMs": 5.2,
+    "frames": 3,
+    "metresToSpare": 13.6552,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 21.4,
+    "worstFrameMs": 2.1,
+    "frames": 11,
+    "metresToSpare": 28.4282,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": -0.7352,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 7.6,
+    "worstFrameMs": 7.6,
+    "frames": 1,
+    "metresToSpare": -14.8342,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST",
+    "triangles": 10120,
+    "workMs": 8.6,
+    "worstFrameMs": 8.6,
+    "frames": 1,
+    "metresToSpare": -11.0185,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": -14.1397,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST loft",
+    "triangles": 324,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": -10.8303,
+    "putThere": true
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 82.1,
+    "worstFrameMs": 9.3,
+    "frames": 12,
+    "metresToSpare": 2.6464,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 2.7,
+    "worstFrameMs": 2.7,
+    "frames": 1,
+    "metresToSpare": 5.0815,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 8.2,
+    "worstFrameMs": 5,
+    "frames": 2,
+    "metresToSpare": 13.5282,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 2.6,
+    "worstFrameMs": 2.6,
+    "frames": 1,
+    "metresToSpare": 13.3273,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 13.1,
+    "worstFrameMs": 13.1,
+    "frames": 1,
+    "metresToSpare": -29.7959,
+    "putThere": true
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 4,
+    "worstFrameMs": 4,
+    "frames": 1,
+    "metresToSpare": -30.3794,
+    "putThere": true
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 15.8,
+    "worstFrameMs": 15.8,
+    "frames": 1,
+    "metresToSpare": -8.4211,
+    "putThere": true
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 13.8,
+    "worstFrameMs": 9,
+    "frames": 2,
+    "metresToSpare": 3.2434,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 5.6,
+    "worstFrameMs": 2,
+    "frames": 3,
+    "metresToSpare": 29.5193,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.8,
+    "worstFrameMs": 0.8,
+    "frames": 1,
+    "metresToSpare": 29.7292,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 94.4,
+    "worstFrameMs": 94.4,
+    "frames": 1,
+    "metresToSpare": -5.0269,
+    "putThere": true
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 11.6,
+    "worstFrameMs": 11.6,
+    "frames": 1,
+    "metresToSpare": -31.272,
+    "putThere": true
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0.7,
+    "worstFrameMs": 0.7,
+    "frames": 1,
+    "metresToSpare": -31.1096,
+    "putThere": true
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 3.2,
+    "worstFrameMs": 3.2,
+    "frames": 1,
+    "metresToSpare": -5.8423,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 10.7,
+    "worstFrameMs": 9,
+    "frames": 2,
+    "metresToSpare": 2.3559,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": 2.1645,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 1,
+    "worstFrameMs": 1,
+    "frames": 1,
+    "metresToSpare": 7.2234,
+    "putThere": false
+   },
+   {
+    "shop": "THE UPPER CRUST",
+    "triangles": 10120,
+    "workMs": 8,
+    "worstFrameMs": 8,
+    "frames": 1,
+    "metresToSpare": -29.723,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST loft",
+    "triangles": 324,
+    "workMs": 0.4,
+    "worstFrameMs": 0.4,
+    "frames": 1,
+    "metresToSpare": -29.5273,
+    "putThere": true
+   }
+  ],
+  "unloads": [
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 60.7486,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 60.0055,
+    "putThere": false
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 60.3425,
+    "putThere": true
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 58.2444,
+    "putThere": true
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 91.9486,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 128.9482,
+    "putThere": true
+   },
+   {
+    "shop": "DESPERATE MEASURES",
+    "triangles": 10016,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 130.6547,
+    "putThere": true
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 71.363,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 77.8415,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 77.7988,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 92.1497,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 129.2318,
+    "putThere": true
+   },
+   {
+    "shop": "DESPERATE MEASURES loft",
+    "triangles": 156,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 130.8797,
+    "putThere": true
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 71.7758,
+    "putThere": false
+   },
+   {
+    "shop": "THE UPPER CRUST loft",
+    "triangles": 324,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.0182,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST",
+    "triangles": 10120,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.0318,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 58.299,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.3913,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 75.7277,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 75.9854,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 58.0638,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 58.0211,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 58.1363,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.3428,
+    "putThere": true
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 63.4323,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 63.6965,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 0.3,
+    "worstFrameMs": 0.3,
+    "frames": 1,
+    "metresToSpare": 117.2263,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 114.6098,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 106.0001,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 123.8238,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 140.2512,
+    "putThere": true
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 136.2791,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE",
+    "triangles": 8926,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 155.3118,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 114.7996,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 106.1616,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 140.6036,
+    "putThere": true
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 136.6721,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE loft",
+    "triangles": 564,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 155.9816,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 118.2755,
+    "putThere": true
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 69.7689,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER",
+    "triangles": 26076,
+    "workMs": 0.9,
+    "worstFrameMs": 0.9,
+    "frames": 1,
+    "metresToSpare": 70.9969,
+    "putThere": true
+   },
+   {
+    "shop": "BASS & DISORDER loft",
+    "triangles": 4680,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 71.6111,
+    "putThere": true
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 69.9754,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 77.9,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 77.2204,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 94.7325,
+    "putThere": true
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 75.3776,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 83.2117,
+    "putThere": false
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 118.2488,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES",
+    "triangles": 10016,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 95.4696,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 82.0679,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 75.7244,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 83.4015,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES loft",
+    "triangles": 156,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 95.6549,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 82.5881,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 1.5,
+    "worstFrameMs": 1.5,
+    "frames": 1,
+    "metresToSpare": 77.705,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 64.6161,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 87.5079,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 87.9156,
+    "putThere": true
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 77.5638,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.9476,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 59.1092,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 60.826,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 60.7833,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 60.3807,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 60.3379,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER",
+    "triangles": 26076,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 69.5407,
+    "putThere": false
+   },
+   {
+    "shop": "BASS & DISORDER loft",
+    "triangles": 4680,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 71.1123,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 59.6502,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.0536,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0.3,
+    "worstFrameMs": 0.3,
+    "frames": 1,
+    "metresToSpare": 60.6425,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0.2,
+    "worstFrameMs": 0.2,
+    "frames": 1,
+    "metresToSpare": 65.2899,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.2063,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.2702,
+    "putThere": true
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.2275,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 58.2144,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 0.5,
+    "worstFrameMs": 0.5,
+    "frames": 1,
+    "metresToSpare": 99.3028,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR",
+    "triangles": 8468,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 83.2649,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND",
+    "triangles": 9564,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 106.6726,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 125.2957,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 161.5763,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 153.6421,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN",
+    "triangles": 8208,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 129.7423,
+    "putThere": false
+   },
+   {
+    "shop": "FLASH IN THE PAN loft",
+    "triangles": 3128,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 129.6996,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED",
+    "triangles": 6152,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 82.1986,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE",
+    "triangles": 8926,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 89.1898,
+    "putThere": false
+   },
+   {
+    "shop": "SOLE SURVIVOR loft",
+    "triangles": 168,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 83.4705,
+    "putThere": false
+   },
+   {
+    "shop": "THE DAILY GRIND loft",
+    "triangles": 180,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 106.8697,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 125.464,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 153.8744,
+    "putThere": false
+   },
+   {
+    "shop": "BATTERY INCLUDED loft",
+    "triangles": 180,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 82.497,
+    "putThere": false
+   },
+   {
+    "shop": "REEL TROUBLE loft",
+    "triangles": 564,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 89.7651,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 104.7314,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 155.4087,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 128.9521,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 207.9147,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 207.2206,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS",
+    "triangles": 11562,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 94.4864,
+    "putThere": false
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 158.9505,
+    "putThere": true
+   },
+   {
+    "shop": "DESPERATE MEASURES",
+    "triangles": 10016,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 130.6585,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 129.2356,
+    "putThere": false
+   },
+   {
+    "shop": "CHEAP THRILLS loft",
+    "triangles": 132,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 94.6762,
+    "putThere": false
+   },
+   {
+    "shop": "DESPERATE MEASURES loft",
+    "triangles": 156,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 130.8834,
+    "putThere": false
+   },
+   {
+    "shop": "RIVET HARDWARE",
+    "triangles": 85954,
+    "workMs": 0.3,
+    "worstFrameMs": 0.3,
+    "frames": 1,
+    "metresToSpare": 127.2349,
+    "putThere": false
+   },
+   {
+    "shop": "SECOND HAND STAN'S",
+    "triangles": 10102,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 141.7724,
+    "putThere": false
+   },
+   {
+    "shop": "BEARLY LEGAL",
+    "triangles": 504,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 174.3161,
+    "putThere": true
+   },
+   {
+    "shop": "SNIP HAPPENS",
+    "triangles": 7960,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 173.6968,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST",
+    "triangles": 10120,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 226.1749,
+    "putThere": true
+   },
+   {
+    "shop": "SECOND HAND STAN'S loft",
+    "triangles": 336,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 141.9376,
+    "putThere": false
+   },
+   {
+    "shop": "SNIP HAPPENS loft",
+    "triangles": 144,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 173.9551,
+    "putThere": true
+   },
+   {
+    "shop": "THE UPPER CRUST loft",
+    "triangles": 324,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 226.355,
+    "putThere": true
+   },
+   {
+    "shop": "RIVET HARDWARE loft",
+    "triangles": 2660,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 131.305,
+    "putThere": false
+   },
+   {
+    "shop": "BOWL MOVEMENT",
+    "triangles": 19470,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 86.6935,
+    "putThere": false
+   },
+   {
+    "shop": "SUDS & DUDS",
+    "triangles": 6398,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 61.7267,
+    "putThere": false
+   },
+   {
+    "shop": "TICKED OFF",
+    "triangles": 14264,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 141.8868,
+    "putThere": true
+   },
+   {
+    "shop": "TICKED OFF loft",
+    "triangles": 5032,
+    "workMs": 0,
+    "worstFrameMs": 0,
+    "frames": 1,
+    "metresToSpare": 141.1766,
+    "putThere": true
+   },
+   {
+    "shop": "TRASHINGTON POLICE",
+    "triangles": 22312,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 98.35,
+    "putThere": true
+   },
+   {
+    "shop": "SUDS & DUDS loft",
+    "triangles": 240,
+    "workMs": 0.1,
+    "worstFrameMs": 0.1,
+    "frames": 1,
+    "metresToSpare": 62.031,
+    "putThere": false
+   }
+  ]
+ },
+ "memory": {
+  "heapBudgetMiB": 400,
+  "cardBudgetMiB": 512,
+  "cardMiB": {
+   "meshes": 203.2386,
+   "pictures": 221.4117,
+   "surfaces": 1.0001,
+   "shopInsides": 12.1643
+  },
+  "initialResources": {
+   "geometries": 0,
+   "textures": 5,
+   "programs": 0
+  },
+  "finalResources": {
+   "geometries": 644,
+   "textures": 73,
+   "programs": 70
+  },
+  "startMiB": 192.0431,
+  "endMiB": 135.8118,
+  "postStopMiB": 137.2952
+ },
+ "loadMs": {
+  "page": 598.3,
+  "menuReady": 3702.6,
+  "cityReady": 3673.3,
+  "assets": 59.5,
+  "build": 3058.6,
+  "preparation": 342.4,
+  "warmup": 5116.416,
+  "slowResources": []
+ },
+ "gpuTimerAvailable": false,
+ "disjoint": 0,
+ "notes": [
+  "Resolution = viewport width, height, buffer width, height, DPR. Scale = buffer / CSS.",
+  "FPS = frames / elapsed seconds. Lows invert mean slowest ceil(1% or 0.1%) intervals, min 100 or 1000 samples. Intervals follow the frame that opened them.",
+  "CPU times overlap. Host includes bots. Physics includes movement and item processing. NPC timing covers staff and police. Submission includes view updates. GPU samples asynchronous, null if unavailable.",
+  "Visible mesh traversal sampled every 60 frames before frustum rejection. Resource counts are not VRAM. Card memory = what the page asked for: buffers, pictures and surfaces, without the driver's own. Heap sampled every 60 frames, browser-reported JS, no forced GC. Post-stop includes results and city.",
+  "Ball throws use loot physics. No scored lanes or rack knockdown in this build. Forklift runs its existing patrol. Audio CPU unavailable. Local only."
+ ],
+ "summary": "Average 3 FPS, and 1.2 in the slowest 1% of frames (drawn in software: not a graphics card)\nLong frames: 537 over 33 ms, 537 over 50, 476 over 100. The worst was 933.3 ms, at Central marketplace\nSteadiness: half of all frames within 333.3 ms, 95% within 683.3, 99% within 799.9\nMost in one picture: 589,375 triangles, 136 draws\nMemory: 316.2 MiB in the browser at most, 411.4 MiB on the graphics card\nPicture: 480 x 270, High graphics, today's city\nBrowser: Chrome/158.0.0.0 on Linux\n  Central marketplace: 2.1 FPS, slowest 1% —\n  Busy streets: 2.5 FPS, slowest 1% —\n  Rivet Hardware: 2.5 FPS, slowest 1% —\n  Bass & Disorder: 4.1 FPS, slowest 1% —\n  Bowl Movement: 3.9 FPS, slowest 1% —\n  Absolute chaos: 2.5 FPS, slowest 1% —\n  In and out of the shops: 2.8 FPS, slowest 1% —\n  Round the clock tower: 2.4 FPS, slowest 1% —\n  Police, heavy loot, after dark: 4 FPS, slowest 1% —",
+ "observations": [
+  "P99 exceeds 20 ms.",
+  "Shops loading: 385.7 ms a frame (worst 933.3), against 269.8 ms (worst 749.9) otherwise. 119 loads, 118 unloads.",
+  "Peak memory: 316.2 MiB in the browser, 411.4 MiB on the graphics card.",
+  "Software rendering detected. Do not use this run to rate your graphics card."
+ ]
+}

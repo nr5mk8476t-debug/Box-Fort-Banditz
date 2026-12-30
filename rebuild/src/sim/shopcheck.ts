@@ -254,7 +254,7 @@ function behindTheCounter(p: ShopPlan, at: [number, number]): boolean {
 export type { Fixture };
 /** (RB39.5) which squares a body of this radius can walk between, a number for each piece of floor (-1: too tight to stand in). Kept with the grid; one radius is all the staff use */
 const ROOMS = new WeakMap<Grid, Int32Array>();
-function pieces(g: Grid, r: number): Int32Array {
+export function pieces(g: Grid, r: number): Int32Array {
   let c = ROOMS.get(g); if (c) return c; c = new Int32Array(g.w * g.h).fill(-1); ROOMS.set(g, c); let n = 0; const st: number[] = [];
   for (let k = 0; k < c.length; k++) { if (c[k] >= 0 || g.clear[k] < r) continue; c[k] = n; st.push(k); while (st.length) { const q = st.pop()!, i = q % g.w; for (const [d, ok] of [[1, i < g.w - 1], [-1, i > 0], [g.w, q + g.w < c.length], [-g.w, q >= g.w]] as const) if (ok && c[q + d] < 0 && g.clear[q + d] >= r) { c[q + d] = n; st.push(q + d); } } n++; }
   return c;

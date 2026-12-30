@@ -14,7 +14,7 @@ import { DARK } from "./shops6.js";
 import { LOOT } from "./loot.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, holdSpots, UPPER, type PlacedShop } from "./shops.js";
-import { gridOf, nearest, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
+import { gridOf, nearest, pieces, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
 import { COPS, STAFF } from "./tune.js"; import { starsOf } from "./cops.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
@@ -94,7 +94,7 @@ export class Staff {
     this.quiet = placed.map(() => [0, 0, 0, 0]); this.loud = placed.map(() => [0, 0, 0, 0]);
     // (RB22.7) every shop's floor grid is made NOW, as the match is made, not in the middle of the first chase there
     // (RIVET's took 12.6 ms: most of a frame). It is kept by plan, so later matches don't make it again.
-    for (const r of this.rooms) r.grid = gridOf(r.s.plan);
+    for (const r of this.rooms) { r.grid = gridOf(r.s.plan); pieces(r.grid, BODY * 0.8); } // (RB39.5: and which of its floor hangs together: `nearest`)
     posts.forEach((k, id) => {
       const shop = placed.findIndex((s) => s.plan.id === k.shop);
       if (shop >= 0) this.list.push({ id, shop, guard: k.guard, role: k.role ?? (k.guard ? "guard" : k.yard ? "hand" : "keeper"), angry: false, rage: 0, grudge: -1, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, y: k.y ?? 0, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, moved: 0 });

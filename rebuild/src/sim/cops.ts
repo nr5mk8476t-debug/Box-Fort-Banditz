@@ -16,7 +16,7 @@
 //
 // They find their way on a grid of the whole map (Nav, half-metre squares), so they go round buildings and through
 // doors as a player must. No engine imports.
-import { footSd, type ArenaLayout } from "../../../shared/src/arena.js";
+import { footSd, nearBoxes, type ArenaLayout } from "../../../shared/src/arena.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 import { PLACED } from "./scene.js";
 import { toWorld, holdSpots, UPPER } from "./shops.js";
@@ -78,16 +78,17 @@ export class Nav {
     }
     return -1;
   }
-  /** (RB39.5) is there nothing solid at all between these two places (a wall, a shelf), if you breathed in? */
-  private open(x0: number, z0: number, x1: number, z1: number): boolean {
-    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.1)), l = this.arena.boxes.filter((b) => !b.off && b.y + b.h / 2 >= 0.45 && b.y - b.h / 2 <= 1.5 && Math.abs(b.x - x0) < b.w / 2 + d + 0.5 && Math.abs(b.z - z0) < b.d / 2 + d + 0.5);
+  /** (RB39.5) is there nothing solid at all between these two places (a wall, a shelf), if you breathed in? `l`: the boxes near enough to matter */
+  private open(l: ArenaLayout["boxes"], x0: number, z0: number, x1: number, z1: number): boolean {
+    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.1));
     for (let k = 0; k <= n; k++) for (const b of l) if (footSd(b, x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n).d < 0.04) return false;
     return true;
   }
   /** (RB39.5) where somebody stood HERE sets off from: the nearest square on his own side of the wall. (It was the nearest square, full stop. A cop leaning on THE UPPER CRUST's window set off from the inside of it, through the glass) */
   private from1(x: number, z: number): number {
-    const k = this.nearest(x, z); if (k < 0 || this.free(x, z) || this.open(x, z, this.at(k % this.n), this.at((k / this.n) | 0))) return k;
-    const n = this.n, ci = this.ix(x), cj = this.ix(z); let best = -1, bd = Infinity; for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) { if (i < 0 || j < 0 || i >= n || j >= n || this.blocked[j * n + i]) continue; const d = (this.at(i) - x) ** 2 + (this.at(j) - z) ** 2; if (d < bd && this.open(x, z, this.at(i), this.at(j))) { bd = d; best = j * n + i; } }
+    if (this.free(x, z)) return this.ix(z) * this.n + this.ix(x);
+    const k = this.nearest(x, z), l = nearBoxes(this.arena, x, z, 3.5).filter((b) => !b.off && b.y + b.h / 2 >= 0.45 && b.y - b.h / 2 <= 1.5); if (k < 0 || this.open(l, x, z, this.at(k % this.n), this.at((k / this.n) | 0))) return k;
+    const n = this.n, ci = this.ix(x), cj = this.ix(z); let best = -1, bd = Infinity; for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) { if (i < 0 || j < 0 || i >= n || j >= n || this.blocked[j * n + i]) continue; const d = (this.at(i) - x) ** 2 + (this.at(j) - z) ** 2; if (d < bd && this.open(l, x, z, this.at(i), this.at(j))) { bd = d; best = j * n + i; } }
     return best >= 0 ? best : k;
   }
   /** (RB39.5) shut in somewhere too tight for the map (between a display and the wall): the nearest place that is part of the city. Null if you are in the city already */

@@ -13,7 +13,8 @@ An outside review of RB39.4; each finding was reproduced before it was touched. 
 - **The police take a moment to answer the telephone,** because the first bug had been making the posh shops easy.
 - **SPEED TEST:** a ninth stop, a summary in plain words, and the packed future city a button away.
 - New: `test/evidence`, `lawful`, `again`; `tests/rb-evidence-net.mjs`, `rb-firsttry.mjs`, `rb-session.mjs`, `rb-load-heap.mjs`; `tools/police-lab.ts`, `fate-lab.ts`, `extract-lab.ts`.
-- @CLPERF@
+- **Performance impact:** today 589,375 triangles and 136 draws in the busiest view (593,967 and 136 before); packed future city 667,586 and 163. Processor time a frame 1.76 ms (1.75). Ten matches in one sitting: kept memory level at about 112 MiB. The packed city's browser memory still peaks over 400 just after loading (scrap, not a leak: 185 kept). No limit raised. Software drawing: a real graphics card has not been measured.
+- Unit tests pass (286, 388, 336), two-browser tests pass at normal speed and with 110 ms. Not done: people, four households, a real graphics card.
 
 ## RB39.4: TWELVE DIFFERENT SHOPS (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.3, not `main`)
 The six older small shops shared one ceiling, one lamp, one counter and one yellow sign. Report: `docs/rebuild/RB39.4-twelve-different-shops.md`. Before and after: `screenshots/rb39_4/`.
