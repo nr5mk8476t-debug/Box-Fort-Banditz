@@ -30,7 +30,7 @@ export class Nav {
   readonly blocked: Uint8Array;
   private g!: Float32Array; private from!: Int32Array; private stamp!: Uint32Array; private gen = 0;
   private heap: number[] = []; private f!: Float32Array; private done!: Uint32Array;
-  constructor(arena: ArenaLayout, readonly half: number, r = 0.42) {
+  constructor(private readonly arena: ArenaLayout, readonly half: number, r = 0.42) {
     const n = (this.n = Math.ceil((half * 2) / this.cell));
     this.blocked = new Uint8Array(n * n);
     this.stamp1(arena.boxes, r, false);
@@ -78,6 +78,20 @@ export class Nav {
     }
     return -1;
   }
+  /** (RB39.5) is there nothing solid at all between these two places (a wall, a shelf), if you breathed in? */
+  private open(x0: number, z0: number, x1: number, z1: number): boolean {
+    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.1)), l = this.arena.boxes.filter((b) => !b.off && b.y + b.h / 2 >= 0.45 && b.y - b.h / 2 <= 1.5 && Math.abs(b.x - x0) < b.w / 2 + d + 0.5 && Math.abs(b.z - z0) < b.d / 2 + d + 0.5);
+    for (let k = 0; k <= n; k++) for (const b of l) if (footSd(b, x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n).d < 0.04) return false;
+    return true;
+  }
+  /** (RB39.5) where somebody stood HERE sets off from: the nearest square on his own side of the wall. (It was the nearest square, full stop. A cop leaning on THE UPPER CRUST's window set off from the inside of it, through the glass) */
+  private from1(x: number, z: number): number {
+    const k = this.nearest(x, z); if (k < 0 || this.free(x, z) || this.open(x, z, this.at(k % this.n), this.at((k / this.n) | 0))) return k;
+    const n = this.n, ci = this.ix(x), cj = this.ix(z); let best = -1, bd = Infinity; for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) { if (i < 0 || j < 0 || i >= n || j >= n || this.blocked[j * n + i]) continue; const d = (this.at(i) - x) ** 2 + (this.at(j) - z) ** 2; if (d < bd && this.open(x, z, this.at(i), this.at(j))) { bd = d; best = j * n + i; } }
+    return best >= 0 ? best : k;
+  }
+  /** (RB39.5) shut in somewhere too tight for the map (between a display and the wall): the nearest place that is part of the city. Null if you are in the city already */
+  wayOut(x: number, z: number): [number, number] | null { if (!this.regions) this.label(); const a = this.from1(x, z); if (a >= 0 && this.region[a] === this.main) return null; const k = this.nearest(x, z, this.main); return k < 0 ? null : [this.at(k % this.n), this.at((k / this.n) | 0)]; }
   /** can one be walked to from the other? */
   together(ax: number, az: number, bx: number, bz: number): boolean { if (!this.regions) this.label(); const n = this.n, a = this.region[this.ix(az) * n + this.ix(ax)], b = this.region[this.ix(bz) * n + this.ix(bx)]; return a > 0 && a === b; }
   /** is the straight line between two points clear of everything (for someone walking it)? */
@@ -91,10 +105,10 @@ export class Nav {
    * into one, the search looked at every square in the city before giving up: 70 ms, and it asked again every half second for as long as a
    * wanted player stood there. Now each square knows its region, so nobody ever searches for a way that isn't there.
    */
-  private region!: Int32Array; private regions = false; private todo!: Int32Array;
+  private region!: Int32Array; /** the biggest of them: the city */ private main = 0; private regions = false; private todo!: Int32Array;
   private label() {
     const n = this.n, R = (this.region ??= new Int32Array(n * n)), Q = (this.todo ??= new Int32Array(n * n)); R.fill(0);
-    let id = 0;
+    let id = 0, most = 0;
     for (let s = 0; s < R.length; s++) {
       if (R[s] || this.blocked[s]) continue;
       id++; let head = 0, tail = 0; Q[tail++] = s; R[s] = id;
@@ -105,6 +119,7 @@ export class Nav {
         if (k >= n && !R[k - n] && !this.blocked[k - n]) { R[k - n] = id; Q[tail++] = k - n; }
         if (k + n < R.length && !R[k + n] && !this.blocked[k + n]) { R[k + n] = id; Q[tail++] = k + n; }
       }
+      if (tail > most) { most = tail; this.main = id; }
     }
     this.regions = true;
   }
@@ -118,7 +133,7 @@ export class Nav {
   /** Start looking for the way from a to b. `near`: if b can't be got to, the way to the nearest place to it that can. */
   begin(ax: number, az: number, bx: number, bz: number, near = false) {
     if (!this.regions) this.label();
-    const n = this.n, a = this.nearest(ax, az); let b = this.nearest(bx, bz, near && a >= 0 ? this.region[a] : 0);
+    const n = this.n, a = this.from1(ax, az); let b = this.nearest(bx, bz, near && a >= 0 ? this.region[a] : 0);
     if (a < 0 || (b >= 0 && this.region[a] !== this.region[b])) b = -1; // (no way there: known at once)
     this.job = { a, b, ax, az, bx, bz, seen: 0 }; this.looked = 0;
     if (b < 0 || a === b) return;
@@ -183,7 +198,7 @@ export interface Cop {
   id: number; x: number; z: number; yaw: number; mode: CopMode;
   /** who he's after (a slot, or -1); seconds in this mode */
   target: number; t: number;
-  route: [number, number][]; ri: number; repath: number;
+  route: [number, number][]; ri: number; repath: number; /** (RB39.5) the corner of his round he is walking to now (the way there is looked at once) */ leg?: [number, number];
   /** (RB30) where he has asked the way to (x, z), while it is being worked out */
   ask: [number, number] | null;
   /** his beat (the corners he walks round and which he's heading for), or where he waits at the station */
@@ -327,7 +342,7 @@ export class Cops {
   /** whose way is being worked out (-1: nobody's), and who had the last turn */
   private finding = -1; private turn = 0;
   /** (RB34) others who find their way about the same map: the rival bandits. They wait their turn with the cops, so a search costs the same whoever it is for */
-  readonly guests: Walker[] = []; private sought: [number, number] = [0, 0];
+  readonly guests: Walker[] = []; private sought: [number, number] = [0, 0]; private setOff: [number, number] = [0, 0];
   private findWays() {
     let left = COPS.squares; const nav = this.grid(), C = this.list.length, N = C + this.guests.length, at = (i: number): Walker => (i < C ? this.list[i] : this.guests[i - C]);
     const may = (i: number) => { if (i >= C) return !!at(i).ask; const c = this.list[i]; return !!c.ask && c.mode !== CopMode.Ride && c.mode !== CopMode.Down; };
@@ -336,14 +351,16 @@ export class Cops {
       if (this.finding >= C && this.finding < N) { const w = at(this.finding).ask; if (w && Math.hypot(w[0] - this.sought[0], w[1] - this.sought[1]) > 4) this.finding = -1; }
       if (this.finding < 0 || this.finding >= N || !at(this.finding).ask) {
         this.finding = -1;
-        for (let k = 1; k <= N; k++) { const i = (this.turn + k) % N; if (may(i)) { const c = at(i); this.finding = this.turn = i; nav.begin(c.x, c.z, c.ask![0], c.ask![1], true); this.sought = [c.ask![0], c.ask![1]]; break; } }
+        for (let k = 1; k <= N; k++) { const i = (this.turn + k) % N; if (may(i)) { const c = at(i); this.finding = this.turn = i; this.setOff = [c.x, c.z]; nav.begin(c.x, c.z, c.ask![0], c.ask![1], true); this.sought = [c.ask![0], c.ask![1]]; break; } }
         if (this.finding < 0) return;
       }
       const c = at(this.finding), was = nav.looked, r = nav.carryOn(left);
       left -= nav.looked - was + 60; // (and a little for the straightening-out at the end)
       if (r === undefined) return;
-      c.route = r ?? []; c.ri = 0; c.ask = null; this.finding = -1;
+      const out = r ? null : nav.wayOut(c.x, c.z); c.route = r ?? (out ? [out] : []); c.ri = 0; c.ask = null; this.finding = -1;
       while (c.route.length > 1 && c.ri < c.route.length - 1 && nav.clearLine(c.x, c.z, c.route[c.ri + 1][0], c.route[c.ri + 1][1])) c.ri++; // (he has walked on while it was being worked out)
+      // (RB39.5: ... round a corner, even, so that the start of it is on the other side of something: he stops and thinks again)
+      if (r && this.list.includes(c as Cop) && Math.hypot(c.x - this.setOff[0], c.z - this.setOff[1]) > 0.25 && !nav.clearLine(c.x, c.z, c.route[c.ri][0], c.route[c.ri][1])) { c.ask = [...this.sought]; c.route = []; }
     }
   }
   /** nothing in the way between here and there, for somebody walking it? */
@@ -458,8 +475,10 @@ export class Cops {
           continue;
         }
         if (c.bi >= c.beat.length) this.newRound(c);
-        const [x, z] = c.beat[c.bi];
-        if (this.walk(h, c, x, z, COPS.walk)) {
+        const leg = c.beat[c.bi], [x, z] = leg;
+        // (RB39.5: from where he happens to be, the next corner of his round may be on the other side of a building: he goes round it. He used to go through)
+        if (c.leg !== leg) { c.leg = leg; c.route = []; c.ri = 0; c.ask = null; if (!this.grid().clearLine(c.x, c.z, x, z)) this.plan(c, x, z); }
+        if (c.ask || c.ri < c.route.length ? this.follow(h, c, COPS.walk) : this.walk(h, c, x, z, COPS.walk)) {
           c.bi++;
           const end = c.bi >= c.beat.length, r = this.dice(c);
           if (end || r < 0.3) { c.pause = end ? 3 + r * 4 : 1.5 + r * 8; c.look = c.yaw; c.t = 0; }

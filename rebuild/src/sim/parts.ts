@@ -109,7 +109,7 @@ function buildShop(s: PlacedShop, out: Out) {
     const [cx] = toWorld(s, p.W / 2, p.D / 2);
     // (its top is 13 mm clear of the yard under it and of the tiles over it)
     for (const r of floorRects(p)) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.017, z, r.w, 0.012, r.d, r.yard ? "soil" : p.boards ? "wood" : "floor", { flat: true, wonk: 0, ...(r.yard ? { hue: 0x9a9384 } : p.boards ? { hue: p.ground } : p.shed ? { color: p.ground ?? 0x8b8e94 } : {}) })); }
-    if (!p.nook) for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
+    if (!p.nook && !p.civic) for (const r of p.staff) { const [x, z] = toWorld(s, r.u + r.w / 2, r.v + r.d / 2); add(P("box", x, 0.02, z, r.w - 0.1, 0.012, r.d - 0.1, "staffFloor", { flat: true, wonk: 0 })); }
     for (const f of solids(p)) {
       const [x, z] = toWorld(s, f.u + f.w / 2, f.v + f.d / 2);
       const mat: Mat = f.kind === "pack" ? "crate" : f.kind === "wall" ? WALLMAT[p.tier] : f.kind === "rack" || f.kind === "case" ? "shelf" : f.kind === "table" ? "bench" : f.kind === "cabinet" ? "machine" : f.kind === "step" ? "floor" : (f.kind as Mat);
@@ -134,11 +134,11 @@ function buildShop(s: PlacedShop, out: Out) {
       }
       // (a cell's bars and the like: solid, drawn by the dressing. RB19.1: in a shed (the hardware store, the mechanic's)
       //  the shelving is too: the dressing builds real steel shelving with real stock on it, not a block)
-      const drawn = (p.id==="bowl" && f.kind!=="wall") || f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen
+      const drawn = (p.id==="bowl" && f.kind!=="wall") || f.kind === "bars" || f.kind === "fence" || f.kind === "lumber" || f.kind === "hoist" || f.kind === "tyres" || f.kind === "drum" || f.kind === "chest" || f.kind === "tyrerack" || f.kind === "prop" || f.kind === "inst" || !!f.unseen || (!!p.civic && f.kind !== "wall" && f.kind !== "step")
         || (!!p.shed && (f.kind === "shelf" || f.kind === "rack" || f.kind === "case" || f.kind === "crate" || f.kind === "bench" || f.kind === "counter"));
       if (drawn) add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, "metal", { solid: true, hidden: true, tag: p.id }));
-      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
-      if (p.id!=="bowl" && !p.nook && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
+      else add(P("box", x, y0 + f.h / 2, z, f.w, f.h, f.d, mat, { solid: true, ...(p.id==="bearly" && f.kind==="wall"?{pat:1}:{}), wonk: f.kind === "wall" || f.kind === "step" || f.kind === "pack" ? 0 : 0.5, tag: p.id, ...(p.civic && f.kind === "step" ? { color: 0x4b3020 } : {}), ...(y0 >= 1.9 ? { layer: p.shed ? "loft" as const : "roof" as const } : {}), ...(f.kind === "wall" && p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}), ...(f.kind === "pack" ? { color: PACK_COLOUR[f.style ?? 0] } : {}), ...(f.color !== undefined ? { color: f.color } : {}) }));
+      if (p.id!=="bowl" && !p.nook && !p.civic && f.label && !(drawn && (f.kind === "crate" || f.kind === "bench" || f.kind === "counter"))) { // its name, painted on both long sides
         const tall = f.h >= 1.7, alongU = f.w >= f.d, len = Math.min((alongU ? f.w : f.d) - 0.2, 0.3 + f.label.length * 0.2), y = y0 + (tall ? f.h + 0.24 : Math.min(f.h - 0.22, 1.55)), off = tall ? 0.02 : (alongU ? f.d : f.w) / 2 + 0.03; // (tall shelving: an aisle sign standing on top)
         const bd = p.shed && tall ? p.sign?.board ?? "#f4efe2" : "#f4efe2", ik = p.shed && tall ? p.sign?.ink ?? "#3a3640" : "#3a3640", sh = p.shed && tall ? 0.46 : 0.32;
         if (alongU) { sign(x, y + (sh - 0.32) / 2, z + off, len, sh, 0, f.label, bd, ik); sign(x, y + (sh - 0.32) / 2, z - off, len, sh, Math.PI, f.label, bd, ik); }

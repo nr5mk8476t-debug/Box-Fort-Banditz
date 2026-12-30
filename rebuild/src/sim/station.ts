@@ -37,7 +37,7 @@ export const RELEASE = { front: [12.0, -2.4] as [number, number], back: [11.0, 2
 
 export const STATION: ShopPlan = {
   id: "police", name: "TRASHINGTON POLICE", tier: "high", kind: "police station", layout: "reception, booking hall, cell, lounge and evidence room", W: 24, D: 22,
-  sign: { board: "#1f3f8a", ink: "#f4efe2" }, civic: true,
+  sign: { board: "#163a2e", ink: "#e8c46a" }, civic: true, jokeOwn: true,
   upper: { y: UP.y, top: UP.top, rooms: [{ u: 0, v: 0, w: 24, d: 8 }], well: { u: 0, v: 8, w: 2, d: 6 } },
   doors: [
     { side: "front", at: 12.0, w: 2.6, kind: "entrance", name: "front doors" },
@@ -50,7 +50,7 @@ export const STATION: ShopPlan = {
     F("shelf", 23.2, 1.0, 0.8, 4.2, 2.0, "LOST PROPERTY"),
     wall(0, 7.4, 2.0, 0.2), wall(4.0, 7.4, 15.0, 0.2), wall(21.5, 7.4, 2.5, 0.2),
     // ---- THE BOOKING HALL (left and middle), running back to the yard door
-    F("bench", 5.0, 9.6, 3.0, 1.0, 0.9, "FINGERPRINTS"),
+    F("bench", 5.0, 9.6, 3.0, 1.0, 0.9, "FINGERPRINTS"), F("bench", 5.2, 7.62, 2.42, 0.55, 1.35, "FILES"), F("bench", 12.92, 7.66, 0.95, 0.72, 1.0, "COPIER"),
     F("crate", 12.6, 20.3, 1.3, 1.3, 0.9, "RIOT GEAR"),
     // ---- THE HOLDING CELL (back left): bars on its two open sides, no door you can walk through
     bars(0, 14.0, 8.2, 0.2), bars(8.0, 14.2, 0.2, 7.8),
@@ -107,25 +107,25 @@ export const STATION: ShopPlan = {
     D(8.02, 14.2, 0.16, 7.8, 0.0, 0.14, 0x34323c, { ink: true }), D(8.02, 14.2, 0.16, 7.8, WALL_H - 0.5, 0.14, 0x34323c, { ink: true }),
     ...Array.from({ length: 27 }, (_, i) => D(0.15 + i * 0.3, 14.06, 0.07, 0.07, 0.14, WALL_H - 0.64, 0x4a4652)),
     ...Array.from({ length: 26 }, (_, i) => D(8.06, 14.3 + i * 0.3, 0.07, 0.07, 0.14, WALL_H - 0.64, 0x4a4652)),
-    D(6.9, 21.1, 0.6, 0.6, 0, 0.45, 0xf7f2e6, { ink: true }), // (the cell's only other furniture)
+    D(6.9, 21.1, 0.6, 0.6, 0, 0.45, 0x8f9aa0, { ink: true }), // (the cell's only other furniture)
     // the wanted board in reception (its faces are drawn by the game: stage 4), and a height chart in booking
-    D(17.0, 7.28, 3.2, 0.06, 1.0, 1.5, 0x8a5a3c, { ink: true }), D(17.15, 7.24, 2.9, 0.04, 1.12, 1.26, 0xf1e2b6),
-    D(9.0, 7.62, 1.6, 0.04, 0.4, 2.0, 0xf7f2e6, { ink: true }), ...[0.8, 1.2, 1.6, 2.0].map((y) => D(9.0, 7.67, 1.6, 0.02, y, 0.04, 0x1b1420)),
-    // the lounge: a blue rug, a doughnut poster, a ring of pink glaze on the wall
-    D(15.2, 9.6, 6.6, 3.6, 0.02, 0.012, 0x2a5aa8), D(15.5, 9.9, 6.0, 3.0, 0.03, 0.008, 0x3f7fd0),
-    D(18.0, 7.62, 1.4, 0.04, 1.2, 1.4, 0xff8fb5, { ink: true }), D(18.35, 7.66, 0.7, 0.03, 1.55, 0.7, 0xffe9a8),
+    D(15.6, 7.28, 3.2, 0.06, 1.0, 1.5, 0x5c3722, { ink: true }), D(15.75, 7.24, 2.9, 0.04, 1.12, 1.26, 0xf1e2b6),
+    D(9.0, 7.62, 1.6, 0.04, 0.4, 2.0, 0xe6d7ad, { ink: true }), ...[0.8, 1.2, 1.6, 2.0].map((y) => D(9.0, 7.67, 1.6, 0.02, y, 0.04, 0x1b1420)),
+    // the lounge: a worn red carpet with a gold edge, and a doughnut poster
+    D(15.2, 9.6, 6.6, 3.6, 0.02, 0.012, 0xb0863a), D(15.35, 9.75, 6.3, 3.3, 0.034, 0.008, 0x6e2430),
+    D(18.0, 7.62, 1.4, 0.04, 1.2, 1.4, 0x5c3722, { ink: true }), D(18.1, 7.66, 1.2, 0.03, 1.3, 1.2, 0xe6d7ad),
     // upstairs: the window frames (a post every 2 m, a beam over them), a blue carpet in the chief's office, his Zzz,
     // a case board with string in the detectives' room, a handrail's worth of post at the top of the stairs
-    ...Array.from({ length: 13 }, (_, i) => D(Math.min(23.86, i * 2), 0.03, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f3f8a, { ink: true })),
-    D(0, 0.03, 24, 0.14, UP.top - 0.3, 0.3, 0x1f3f8a), D(0, 0.0, 24, 0.24, UP.y + UP.sill - 0.06, 0.08, 0x1f3f8a),
-    ...[2, 4, 6].map((v) => D(23.83, v, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f3f8a, { ink: true })),
-    D(23.83, 0.2, 0.14, 7.6, UP.top - 0.3, 0.3, 0x1f3f8a), D(23.76, 0.2, 0.24, 7.6, UP.y + UP.sill - 0.06, 0.08, 0x1f3f8a),
+    ...Array.from({ length: 13 }, (_, i) => D(Math.min(23.86, i * 2), 0.03, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f4d3d, { ink: true })),
+    D(0, 0.03, 24, 0.14, UP.top - 0.3, 0.3, 0x1f4d3d), D(0, 0.0, 24, 0.24, UP.y + UP.sill - 0.06, 0.08, 0x1f4d3d),
+    ...[2, 4, 6].map((v) => D(23.83, v, 0.14, 0.14, UP.y + UP.sill, UP.top - UP.y - UP.sill, 0x1f4d3d, { ink: true })),
+    D(23.83, 0.2, 0.14, 7.6, UP.top - 0.3, 0.3, 0x1f4d3d), D(23.76, 0.2, 0.24, 7.6, UP.y + UP.sill - 0.06, 0.08, 0x1f4d3d),
     D(16.4, 0.8, 7.0, 6.2, UP.y, 0.012, 0x1f3f8a), D(16.8, 1.2, 6.2, 5.4, UP.y + 0.01, 0.008, 0x2a5aa8),
     D(19.6, 4.5, 0.5, 0.06, UP.y + 2.0, 0.5, 0xf7f2e6, { ink: true }), D(20.3, 4.5, 0.36, 0.06, UP.y + 2.4, 0.36, 0xf7f2e6, { ink: true }), D(20.8, 4.5, 0.24, 0.06, UP.y + 2.7, 0.24, 0xf7f2e6, { ink: true }),
     D(3.0, 7.72, 3.6, 0.06, UP.y + 0.9, 1.6, 0x8a5a3c, { ink: true }), ...[[3.3, 1.9], [4.4, 1.3], [5.6, 2.0], [4.0, 1.0], [5.9, 1.2]].map(([u, y], i) => D(u, 7.68, 0.34, 0.03, UP.y + y, 0.3, [0xf7f2e6, 0xffe14d, 0xf7f2e6, 0xff8fb5, 0xf7f2e6][i])),
     ...[[3.6, 1.95, 1.0], [4.6, 1.4, 1.2]].map(([u, y, w]) => D(u, 7.66, w, 0.02, UP.y + y, 0.04, 0xe0452f)),
     D(1.62, 8.0, 0.12, 0.12, UP.y, 1.0, 0x34323c, { ink: true }),
     // blue lines on the floor from reception to booking, as every station has
-    D(2.6, 5.6, 0.16, 8.0, 0.021, 0.006, 0x1f6fb5), D(19.8, 5.6, 0.16, 4.2, 0.021, 0.006, 0xe0452f),
+    D(2.6, 5.6, 0.16, 8.0, 0.028, 0.006, 0x1f4d3d), D(19.8, 5.6, 0.16, 4.2, 0.028, 0.006, 0xb8321f),
   ],
 };

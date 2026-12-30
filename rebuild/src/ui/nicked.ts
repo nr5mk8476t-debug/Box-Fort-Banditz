@@ -9,12 +9,12 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export function slip(n: Nick, secs: number, gear: string[], shopName: (id: string) => string, esc: (s: string) => string): string {
   const k = n.kinds.length;
   return `<h4>${icon("cuffs")}BUSTED</h4><p class="why">${esc(charge(n.why, shopName))}.</p>`
-    + (k ? `<p>${icon("loot")}<b>${count(k, "item", "items")} confiscated</b></p><div class="took">${n.kinds.slice(0, 7).map((q) => lootPic(q)).join("")}${k > 7 ? `<em>+${k - 7}</em>` : ""}</div>` : "")
+    + (k ? `<p>${icon("crate")}<b>${count(k, "item", "items")} confiscated</b></p><div class="took">${n.kinds.slice(0, 7).map((q) => lootPic(q)).join("")}${k > 7 ? `<em>+${k - 7}</em>` : ""}</div>` : "")
     + (gear.length ? `<p>${icon("pocket")}<b>${count(gear.length, "piece", "pieces")} of gear confiscated</b></p><p class="gear">${esc(gear.join(", "))}</p>` : "")
     + (k || gear.length ? `<p class="where">Property taken to POLICE EVIDENCE: the room past the bars. The guard thinks it's his now.</p>` : `<p class="where">You had nothing on you. They were very disappointed.</p>`)
     + `<p class="out">${icon("clock")}Release in <b>${Math.ceil(secs)}</b> ${Math.ceil(secs) === 1 ? "second" : "seconds"}</p>`;
 }
 export class Slip {
   private text = ""; constructor(private readonly el: HTMLElement) {}
-  draw(html: string) { if (html === this.text) return; this.text = html; this.el.innerHTML = html; this.el.classList.toggle("hidden", !html); }
+  draw(html: string) { if (html === this.text) return; this.text = html; this.el.innerHTML = html; this.el.classList.toggle("hidden", !html); document.body.classList.toggle("nicked", !!html); }
 }

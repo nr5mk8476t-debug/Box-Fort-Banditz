@@ -8,8 +8,9 @@ import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FE
 import { hash3 } from "./geo.js";
 import { bowlDress } from "./bowl.js";
 import { musicFixture, bassDress } from "./music.js";
+import { stationDress, stationFixture, stationFront } from "./station.js";
 import { rivetFixture, rivetDress } from "./rivet.js";
-import { nookDress, nookFixture } from "./nook.js";
+import { nookDress, nookFixture, type Add } from "./nook.js";
 import { BRICK, rivetWarehouse } from "./rivetfront.js";
 import { stockFixture, pegTools, type Tools } from "./stock.js";
 
@@ -34,8 +35,8 @@ export const IDENTITY: Record<string, Identity> = {
   bowl: { wall: 0x3a1f5c, trim: 0xff4fd8, awning: [0xff4fd8, 0x3fe0ff], floor: [0x2a2140, 0x231a36], tile: 2, upper: 0x2e184a, stock: [0xff4fd8, 0x3fe0ff, 0xffe14d, 0x7dff5a, 0xf7f2e6], body: 0x1b1420 },
   ink: { wall: 0x23232b, trim: 0xe0452f, awning: [0x1b1420, 0xe0452f], floor: [0xe9e4d8, 0x1b1420], tile: 1, upper: 0x1d1d24, stock: [0xe0452f, 0x1b1420, 0xf7f2e6, 0x2fb6ff, 0xf2bd2c], body: 0x34323c },
   handbags: { wall: 0x5a2a3c, trim: 0xc9a227, awning: [0xf7c6cf, 0xf7f2e6], floor: [0xf1e9da, 0xe6dcc8], tile: 3, upper: 0x4a2232, stock: [0xc9a227, 0x8e1f2e, 0xf7c6cf, 0x1b1420, 0xf7f2e6], body: 0x3a2a20 },
-  // (RB12: the old game's station: pale walls, blue trim)
-  police: { wall: 0x56607a, trim: 0x1f3f8a, awning: [0x1f3f8a, 0x1f3f8a], floor: [0xd9dde2, 0xc4cad2], tile: 2, upper: 0x4a546c, stock: [0x8a5a3c, 0xcfa468, 0xf7f2e6, 0x1f3f8a, 0xe0452f], body: 0x6f7682 },
+  // (RB12: the old game's station had pale walls and blue trim; RB39.5: dark brick, green iron, brass)
+  police: { wall: 0x6a3a30, trim: 0x1f4d3d, awning: [0x1f4d3d, 0x1f4d3d], floor: [0xb39a70, 0x46544c], tile: 1.5, upper: 0x5a2f28, stock: [0x8a5a3c, 0xcfa468, 0xe6d7ad, 0x1f4d3d, 0xb8321f], body: 0x5c3722 },
   // (RB18: teal, burnt orange and steel; the aisle signs are blue)
   rivet: { wall: BRICK, trim: 0xe8792a, awning: [0xe8792a, 0xf4efe2], floor: [0x8b8e94, 0x8b8e94], tile: 3, upper: BRICK, stock: [0xe8792a, 0xf2bd2c, 0x1f4fa8, 0x34323c, 0xd0342c, 0xf4efe2, 0x2f9e8f], body: 0x5a6068 },
   tickedoff: { wall: 0x3f2a48, trim: 0xc9a227, awning: [0x1b1420, 0xc9a227], floor: [0x8e1f2e, 0x7a1a28], tile: 2, upper: 0x35233d, stock: [0xc9a227, 0x1b1420, 0xf7f2e6, 0x8e1f2e], body: 0x3a2a20 },
@@ -65,6 +66,7 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
   // (RB19.1) in a shed the shelving, dump bins and counters are real furniture with real stock: render/stock.ts
   if (s.plan.id === "bass" && musicFixture(toolsFor(s), s, f, n)) return;
   if (s.plan.id === "rivet" && rivetFixture(toolsFor(s), s, f)) return;
+  if (s.plan.id === "police" && stationFixture(toolsFor(s), s, f)) return;
   if (s.plan.nook && nookFixture(toolsFor(s), s, f, n)) return;
   if (s.plan.shed && stockFixture(toolsFor(s), s, f, n, id.trim)) return;
   if (s.plan.shed && (f.kind === "bench" || f.kind === "table")) { // a workbench: a steel frame, a thick top, a shelf underneath with boxes on
@@ -241,6 +243,10 @@ function dressShop(s: PlacedShop) {
   for (const d of p.decor ?? []) pb(s, d.u, d.v, d.w, d.d, d.y < 0.2 ? d.y + 0.02 : d.y, d.h, // (a carpet or a painted line: lifted clear of the tiles)
     d.color, { noInk: !d.ink, glow: d.glow, flat: d.h < 0.02, ...(p.shed && d.y > 3 ? { layer: "loft" as const } : d.y >= WALL_H ? { layer: "roof" as const } : {}) });
   if (p.nook) { nookDress(toolsFor(s), s, (u, v, y, w, h, ry, text, board, ink, glow = false) => { const [x, z] = toWorld(s, u, v); parts.push({ shape: "sign", x, y, z, w, h, d: 0.02, mat: "sign", ry, text, board, ink, ...(glow ? { glow: true } : {}) }); }, (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); }); return; }
+  if (p.id === "police") {
+    const put: Add = (shape, u, v, y, w, h, d, color, o = {}) => { const [x, z] = toWorld(s, u, v); parts.push(P(shape, x, y, z, w, h, d, color, o)); };
+    stationDress(toolsFor(s), s, (u, v, y, w, h, ry, text, board, ink, glow = false) => { const [x, z] = toWorld(s, u, v); parts.push({ shape: "sign", x, y, z, w, h, d: 0.02, mat: "sign", ry, text, board, ink, ...(glow ? { glow: true } : {}) }); }, put); stationFront(toolsFor(s), s, put);
+  }
   if (p.shed) { dressShed(s, id); return; }
   // ---- the shopfront: a display window either side of the door where the wall allows, a striped awning, a step
   const door = p.doors[0], zOut = -WALL_T - 0.03;
@@ -256,7 +262,7 @@ function dressShop(s: PlacedShop) {
   const aw = Math.min(p.W + 0.4, 9), a0 = Math.max(-0.2, Math.min(p.W - aw + 0.2, door.at - aw / 2)), stripes = Math.round(aw / 0.7);
   if (p.civic) { // a flat blue canopy over the doors, a blue lamp either side, two steps, and the corner glass of the chief's office upstairs
     pb(s, door.at - 3.2, zOut - 1.7, 6.4, 1.7, 2.7, 0.22, id.trim);
-    for (const o of [-2.9, 2.9]) { pb(s, door.at + o - 0.08, zOut - 1.5, 0.16, 0.16, 0, 2.7, 0x34323c); pb(s, door.at + o - 0.22, zOut - 1.64, 0.44, 0.44, 2.05, 0.5, 0x3f8fff, { glow: true }); }
+    for (const o of [-2.9, 2.9]) { pb(s, door.at + o - 0.08, zOut - 1.5, 0.16, 0.16, 0, 2.7, 0x1f4d3d); pb(s, door.at + o - 0.22, zOut - 1.64, 0.44, 0.44, 2.05, 0.5, 0x3f8fff, { glow: true }); }
     pb(s, door.at - 2.4, zOut - 0.7, 4.8, 0.7, 0, 0.1, 0xb9b2a4); 
     if (!p.upper) { pb(s, p.W - 5.4, zOut - 0.08, 5.7, 0.1, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" }); pb(s, p.W + WALL_T - 0.02, zOut, 0.1, 6.4, WALL_H + 1.65, 1.75, 0xa9dcf2, { glow: true, layer: "roof" });
       pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 1.53, 0.12, id.trim, { layer: "roof" }); pb(s, p.W - 5.5, zOut - 0.12, 5.9, 0.14, WALL_H + 3.4, 0.12, id.trim, { layer: "roof" }); }
@@ -482,9 +488,9 @@ function dressUpper(s: PlacedShop, id: Identity) {
   for (let u = 0; u < p.W; u += 2) for (let v = 0; v < p.D; v += 2) {
     const w = Math.min(2, p.W - u), d = Math.min(2, p.D - v);
     if (inRoom(u + w / 2, v + d / 2)) continue;
-    pb(s, u, v, w, d, WALL_H - 0.05, 0.05, 0xcfc8b8, { ...R, glow: true, noInk: true });
+    pb(s, u, v, w, d, WALL_H - 0.05, 0.05, p.civic ? 0xa8895a : 0xcfc8b8, { ...R, glow: !p.civic, noInk: true });
   }
-  for (let v = 2; v < p.D - 1; v += 4) pb(s, p.W * 0.3, v, p.W * 0.5, 0.3, WALL_H - 0.11, 0.06, 0xfff6d0, { ...R, glow: true });
+  if (!p.civic) for (let v = 2; v < p.D - 1; v += 4) pb(s, p.W * 0.3, v, p.W * 0.5, 0.3, WALL_H - 0.11, 0.06, 0xfff6d0, { ...R, glow: true });
   // the closed part of the upper storey: everything that isn't a room, as blocks, with windows on the outside
   for (let u = 0; u < p.W; u += 2) for (let v = 0; v < p.D; v += 2) {
     const w = Math.min(2, p.W - u), d = Math.min(2, p.D - v);

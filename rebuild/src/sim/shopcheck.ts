@@ -252,3 +252,15 @@ function behindTheCounter(p: ShopPlan, at: [number, number]): boolean {
 }
 
 export type { Fixture };
+/** (RB39.5) which squares a body of this radius can walk between, a number for each piece of floor (-1: too tight to stand in). Kept with the grid; one radius is all the staff use */
+const ROOMS = new WeakMap<Grid, Int32Array>();
+function pieces(g: Grid, r: number): Int32Array {
+  let c = ROOMS.get(g); if (c) return c; c = new Int32Array(g.w * g.h).fill(-1); ROOMS.set(g, c); let n = 0; const st: number[] = [];
+  for (let k = 0; k < c.length; k++) { if (c[k] >= 0 || g.clear[k] < r) continue; c[k] = n; st.push(k); while (st.length) { const q = st.pop()!, i = q % g.w; for (const [d, ok] of [[1, i < g.w - 1], [-1, i > 0], [g.w, q + g.w < c.length], [-g.w, q >= g.w]] as const) if (ok && c[q + d] < 0 && g.clear[q + d] >= r) { c[q + d] = n; st.push(q + d); } } n++; }
+  return c;
+}
+/** The nearest square to `k` (within `far` metres) that somebody stood at `from` could walk to. -1: none. For getting as near as you can to somebody pressed into a corner, or out in the street */
+export function nearest(g: Grid, k: number, from: number, r: number, far = 3.2): number {
+  const c = pieces(g, r), at = (q: number, like: number): number => { const i0 = q % g.w, j0 = (q / g.w) | 0, R = Math.ceil(far / CELL); let best = -1, bd = Infinity; for (let m = 0; m <= R && m <= bd; m++) for (let a = -m; a <= m; a++) for (const [i, j] of m ? [[i0 + a, j0 - m], [i0 + a, j0 + m], [i0 - m, j0 + a], [i0 + m, j0 + a]] : [[i0, j0]]) { if (i < 0 || j < 0 || i >= g.w || j >= g.h) continue; const s = j * g.w + i; if (c[s] < 0 || (like >= 0 && c[s] !== like)) continue; const d = Math.hypot(i - i0, j - j0); if (d < bd) { bd = d; best = s; } } return best; };
+  const a = c[from] >= 0 ? from : at(from, -1); return a < 0 ? -1 : at(k, c[a]);
+}

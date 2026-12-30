@@ -1619,7 +1619,7 @@ if (YARD.tricksKeeper) staffExtra.push({ slot: 0, x: YARD.tricksKeeper.x, y: 0, 
 if (YARD.buyKeeper && !SQUARE) staffExtra.push({ slot: 0, x: YARD.buyKeeper.x, y: 0, z: YARD.buyKeeper.z, yaw: YARD.buyKeeper.yaw, pitch: 0, speed: 0, flags: FLAG.connected | FLAG.grounded, held: 0, me: false, connected: true, outfit: "hiker", key: 3001 });
 let forceMood = "";
 /** where the station's wanted board hangs (on the wall behind the reception desk, facing the doors) */
-const wantedAt = (() => { const st = PLACED.find((s) => s.plan === STATION); if (!st) return null; const [x, z] = toWorld(st, 18.6, 7.22); return { x, z, yaw: toYaw(0, -1, st) }; })();
+const wantedAt = (() => { const st = PLACED.find((s) => s.plan === STATION); if (!st) return null; const [x, z] = toWorld(st, 17.2, 7.22); return { x, z, yaw: toYaw(0, -1, st) }; })();
 /** the chief of police: upstairs, asleep at his desk (RB12: "a useless chief") */
 { const st = PLACED.find((s) => s.plan === STATION); if (st) { const [x, z] = toWorld(st, CHIEF.u, CHIEF.v); staffExtra.push({ slot: 0, x, y: UP.y, z, yaw: toYaw(CHIEF.face[0], CHIEF.face[1], st), pitch: 0, speed: 0, flags: G0 | FLAG.crouching, held: 0, me: false, connected: true, outfit: "chief", key: 3000 }); } }
 const crowd: (DrawPlayer & { a: number; r: number; w: number })[] = [];
@@ -2645,6 +2645,9 @@ if (TEST || SHOT) {
     pcarsDrawn: () => pcarList.map((c) => ({ ...c })),
     pcars: () => (host ? host.sim.squad.cars.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, yaw: c.yaw })) : []),
     riotAt: (id: number, slot: number, x: number, z: number) => { const c = host?.sim.cops.list[id]; if (!c) return; c.x = x; c.z = z; c.mode = 2; c.target = slot; c.riot = true; c.armor = 1; c.zapCd = 0; c.rest = 0; c.blind = 0; c.t = 0; c.route = []; c.moved = host!.sim.tick; },
+    /** (RB39.5) nicked, `n` big things, `m` small things and this gear on them: the evidence room fills up. (Pictures and tests: the real `bust`) */
+    confiscate: (slot: number, big: number, small: number, gear = 0) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return 0; const out = sim.items.filter((i) => i.slot && i.state === ItemState.World && !i.held), l = [...out.filter((i) => hauled(i.kind)).slice(0, big), ...out.filter((i) => !hauled(i.kind)).slice(0, small)]; if (gear) { p.gear = gear; p.owned |= gear; }
+      do { p.jailT = 0; const now = l.splice(0, 4); p.held = 0; p.pockets = now.map((i) => i.id); for (const i of now) { i.state = ItemState.Pocket; i.owner = slot; i.rest = false; } sim.bust(slot, 0); } while (l.length); return sim.impound.records.length; },
     jail: (slot: number) => host?.sim.players.get(slot)?.jailT ?? 0,
     /** the lock-picking screen: is it open, the lock as this player sees it, and a key press on it */
     lock: () => (lockUi.run ? { sel: lockUi.sel, set: lockUi.run.set, pins: lockUi.run.def.pins.length, order: lockUi.run.def.order, solved: lockUi.run.solved, now: lockUi.now(), history: lockUi.history, def: lockUi.run.def } : null),

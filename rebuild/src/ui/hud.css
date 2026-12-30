@@ -114,6 +114,7 @@ body.boxed #gatebar { left: auto; right: 1em; top: 1em; transform: none; }
 #nick.hidden, body.boxed #nick, body.shopping #nick, body.ended #nick, body.picking #nick { display: none; }
 #nick h4 { display: flex; align-items: center; gap: .3em; margin: 0; font: 400 1.7em/1.1 "Bungee", sans-serif; color: #b3281a; } #nick h4 .ic { width: 1.2em; height: 1.2em; }
 #nick p { display: flex; align-items: center; gap: .35em; margin: .22em 0 0; font-weight: 800; font-size: .95em; line-height: 1.25; } #nick .ic { flex: none; width: 1.3em; height: 1.3em; }
-#nick .why, #nick .gear, #nick .where { display: block; } #nick .why { font: 400 1.12em/1.15 "Covered By Your Grace", cursive; } #nick .gear, #nick .where { font-size: .86em; opacity: .82; }
+#nick .why, #nick .gear, #nick .where { display: block; } #nick .why { font: 400 1.35em/1.05 "Covered By Your Grace", cursive; } #nick .gear, #nick .where { font-size: .86em; opacity: .82; }
 #nick .took { display: flex; align-items: center; gap: .15em; margin: .1em 0; } #nick .took .pic { width: 2.1em; height: 2.1em; } #nick .took em { font-style: normal; font-weight: 900; }
 #nick .out { margin-top: .4em; padding-top: .35em; border-top: .13em dashed rgba(27, 20, 32, .35); } #nick .out b { font: 400 1.25em/1 "Bungee", sans-serif; }
+body.nicked #goal, body.nicked .st.jailed { display: none; } /* (one clock is enough) */

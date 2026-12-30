@@ -14,7 +14,7 @@ import { DARK } from "./shops6.js";
 import { LOOT } from "./loot.js";
 import { PLACED, KEEPERS } from "./scene.js";
 import { toWorld, toPlan, inYard, holdSpots, UPPER, type PlacedShop } from "./shops.js";
-import { gridOf, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
+import { gridOf, nearest, way, cellOf, posOf, sees, BODY, type Grid } from "./shopcheck.js";
 import { COPS, STAFF } from "./tune.js"; import { starsOf } from "./cops.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 
@@ -238,11 +238,13 @@ export class Staff {
   /** plan a way across the shop floor to a spot (false: there isn't one) */
   private plan(st: StaffState, x: number, z: number): boolean {
     const r = this.rooms[st.shop], g = this.grid(st.shop), [u, v] = toPlan(r.s, st.x, st.z), [tu, tv] = toPlan(r.s, x, z);
-    const cells = way(g, cellOf(g, u, v), cellOf(g, tu, tv), BODY * 0.8, 1.0);
+    let a = cellOf(g, u, v), b = cellOf(g, tu, tv), cells = way(g, a, b, BODY * 0.8, 1.0), whole = true;
+    // (RB39.5: pressed into a corner, up on a table, or a stride outside: there is no way to exactly there. They used to set off in a straight line instead, and the pawnbroker came through his own counter and the front wall. As near as they can walk, now)
+    if (!cells) { whole = false; const from = nearest(g, a, a, BODY * 0.8, 1.2), to = from < 0 ? -1 : nearest(g, b, from, BODY * 0.8); if (to >= 0) { a = from; b = to; cells = way(g, a, b, BODY * 0.8, 1.0); } }
     st.route = []; st.ri = 0;
     if (!cells) return false;
     for (let i = 4; i < cells.length; i += 4) st.route.push(toWorld(r.s, ...posOf(g, cells[i])));
-    st.route.push([x, z]);
+    st.route.push(whole ? [x, z] : toWorld(r.s, ...posOf(g, b)));
     return true;
   }
   private follow(h: StaffHost, st: StaffState, speed: number): boolean {
@@ -304,7 +306,7 @@ export class Staff {
           this.quiet[st.shop][p!.slot] = h.tick + Math.round(STAFF.calm * 60);
           continue;
         }
-        if ((--st.repath <= 0 || st.ri >= st.route.length) && this.plans-- > 0) { st.repath = STAFF.repathEvery; if (!this.plan(st, gx, gz)) st.route = [[gx, gz]]; }
+        if ((--st.repath <= 0 || st.ri >= st.route.length) && this.plans-- > 0) { st.repath = STAFF.repathEvery; if (!this.plan(st, gx, gz)) { st.route = []; st.yaw = Math.atan2(gx - st.x, gz - st.z); st.moved = h.tick; } } // (no way at all: he stands and shakes his fist)
         this.follow(h, st, saw ? STAFF.sawSpeed : this.rooms[st.shop].s.plan.id==="bearly" ? STAFF.speed*1.35 : STAFF.speed);
       } else { // on the way back to their post
         if (!st.route.length && this.plans-- <= 0) continue; // (their turn comes in a step or two)
