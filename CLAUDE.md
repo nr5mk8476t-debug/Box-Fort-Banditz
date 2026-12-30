@@ -682,6 +682,15 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
   Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
 
+- **RB39.5 (done, on `claude/rb39-5-crime-and-consequences`, on top of RB39.4; NOT merged): CRIME & CONSEQUENCES.** Read `docs/rebuild/RB39.5-crime-and-consequences.md`; the brief is `RB39.5-brief.md` (section 17: what to ask Blake before doing).
+  - What the police hold is a RECORD (`sim/evidence.ts`, `Sim.impound`), never a place on a shelf. `it.held` = theirs. A thing used again goes through `renew()`; a pool asks `idle()`, not `state === Gone`. Places: `EVIDENCE` in `station.ts`.
+  - Whose a thing is: `Staff.shopOf(it)`, worked out each time; every screen has it (`session.shopOf(id)`, the `held` message). Never cache it, never guess it from where a thing stands.
+  - `COPS.answer` / `answerPosh` = seconds before anybody is sent when a SHOP rings (`unanswered` in `cops.ts`). They hold the posh shops' difficulty where Blake approved it: after any change to shop security run `tools/fate-lab.ts 18 100`, and compare with an older commit. About 0.35 arrests a minute is normal.
+  - Staff and police go round things: no way exactly there = as near as they can walk (`nearest` in `shopcheck.ts`), never a straight line. After a change to either: `tools/police-lab.ts 5 1` must say "nothing wrong"; `test/lawful`.
+  - Aiming: the crosshair's line against the thing's real box (`meets` in `main.ts`). After a change: `tests/rb-firsttry.mjs 1/3` to `3/3`.
+  - `render/station.ts` = the station's look (its own plan coordinates); `copgags.ts` = police comedy, this screen only: a `DrawItem` with `prop: true` never gets the coloured outline that means "you can take this".
+  - `tests/rb-evidence-net.mjs` (two browsers), `rb-session.mjs` (memory over ten matches), `rb-load-heap.mjs`. The browser's memory peak is rubbish left by loading: judge KEPT memory, not the peak.
+
 ## The asset workshop (AS, from 2026-12-05)
 - Assets for the rebuild are made in `assets/` (read `assets/README.md`): Blender scripts in `assets/src/`, built with
   `assets/build.sh`, viewed in `assets/viewer/` (three.js), screenshots with `node assets/shots.mjs <dir>`.

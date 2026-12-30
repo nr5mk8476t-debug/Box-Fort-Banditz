@@ -2,6 +2,19 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB39.5: CRIME & CONSEQUENCES (2026-12-30; branch `claude/rb39-5-crime-and-consequences`, on top of RB39.4, not `main`)
+An outside review of RB39.4; each finding was reproduced before it was touched. Brief: `docs/rebuild/RB39.5-brief.md`. Report: `docs/rebuild/RB39.5-crime-and-consequences.md`. Pictures: `screenshots/rb39_5/`.
+- **Shops never stop minding.** After somebody was nicked with a shop's things, that shop ignored whoever took the next ones, for the rest of the match.
+- **Nobody keeps gear they were nicked with.** The fifth bandit did. Everything the police take is on their books first, whatever there is room to show.
+- **Evidence has room:** 14 trays, four lockers, six floor bays at full size, and a hatch for what waits in the back. In person only.
+- **The police station,** done up in brick, brass and green iron. An arrest slip, the same after dropping out and coming back.
+- **Nobody walks through walls.** Staff in every shop came through their own counters; policemen on their rounds went through buildings.
+- **Look at it, press E, get it.** 50,000 looks at everything on every shelf: 6 named the thing beside it, none named nothing (it was 14 and 275).
+- **The police take a moment to answer the telephone,** because the first bug had been making the posh shops easy.
+- **SPEED TEST:** a ninth stop, a summary in plain words, and the packed future city a button away.
+- New: `test/evidence`, `lawful`, `again`; `tests/rb-evidence-net.mjs`, `rb-firsttry.mjs`, `rb-session.mjs`, `rb-load-heap.mjs`; `tools/police-lab.ts`, `fate-lab.ts`, `extract-lab.ts`.
+- @CLPERF@
+
 ## RB39.4: TWELVE DIFFERENT SHOPS (2026-12-29; branch `claude/rb39-2-after-review`, on top of RB39.3, not `main`)
 The six older small shops shared one ceiling, one lamp, one counter and one yellow sign. Report: `docs/rebuild/RB39.4-twelve-different-shops.md`. Before and after: `screenshots/rb39_4/`.
 - **Each has its own ceiling, lamps and sign;** four have a counter of their own (one is a battery).

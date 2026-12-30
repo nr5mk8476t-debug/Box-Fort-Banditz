@@ -10,10 +10,10 @@
 // Shadows are not affected (render/sun.ts draws from its own list), and neither is anything in the simulation. `?sight=0` turns it off, to compare.
 import * as THREE from "three";
 import type { Part } from "../sim/parts.js";
-import { toWorld, type PlacedShop } from "../sim/shops.js";
+import { toWorld, WALL_H, type PlacedShop } from "../sim/shops.js";
 
 /** a shop, for looking into: its outline and its openings (sim coordinates; `n` = which way an opening faces, 0 0 = both) */
-export interface Room { x0: number; x1: number; z0: number; z1: number; /** the top of its openings (m) */ high: number; ops: { ax: number; az: number; bx: number; bz: number; nx: number; nz: number }[] }
+export interface Room { x0: number; x1: number; z0: number; z1: number; /** the top of its openings (m) */ high: number; /** (RB39.5) its ceiling: above that you aren't in it, whatever the plan says */ roof: number; ops: { ax: number; az: number; bx: number; bz: number; nx: number; nz: number }[] }
 /** shops with more glass than their plan says: these whole sides count as openings, up to the eaves */
 const GLASSY: Record<string, string[]> = { bowl: ["front"], bearly: ["front"], police: ["front", "back", "left", "right"] };
 export function roomsOf(placed: readonly PlacedShop[]): Room[] {
@@ -25,7 +25,7 @@ export function roomsOf(placed: readonly PlacedShop[]): Room[] {
     for (const w of p.windows ?? []) side(w.side ?? "front", w.at - w.w / 2 - m, w.at + w.w / 2 + m);
     for (const w of GLASSY[p.id] ?? []) side(w, -m, (w === "front" || w === "back" ? p.W : p.D) + m);
     for (const y of [...(p.yards ?? []), ...(p.cuts ?? [])]) { open(y.u, y.v, y.u + y.w, y.v, 0, 0); open(y.u, y.v + y.d, y.u + y.w, y.v + y.d, 0, 0); open(y.u, y.v, y.u, y.v + y.d, 0, 0); open(y.u + y.w, y.v, y.u + y.w, y.v + y.d, 0, 0); } // (a yard is open to the sky, and its fence is only wire)
-    return { x0: Math.min(c[0][0], c[1][0]), x1: Math.max(c[0][0], c[1][0]), z0: Math.min(c[0][1], c[1][1]), z1: Math.max(c[0][1], c[1][1]), high: GLASSY[p.id] ? 9 : 3.3, ops };
+    return { x0: Math.min(c[0][0], c[1][0]), x1: Math.max(c[0][0], c[1][0]), z0: Math.min(c[0][1], c[1][1]), z1: Math.max(c[0][1], c[1][1]), high: GLASSY[p.id] ? 9 : 3.3, roof: Math.max(p.upper?.top ?? 0, p.shed ?? 0, WALL_H) + 0.3, ops };
   });
 }
 
@@ -72,7 +72,7 @@ export class Sight {
     const { low } = this; this.on = true; see.fill(0); low.fill(0);
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = (ex >> 2) + i, b = (ez >> 2) + j; if (a >= 0 && b >= 0 && a < m && b < m) see[b * m + a] = low[b * m + a] = 1; }
     // inside a shop, the street is only seen through its doors and windows: any other ray stops at its walls
-    const X = eye.x, Z = -eye.z, R = y < 8 ? this.rooms.find((q) => X > q.x0 && X < q.x1 && Z > q.z0 && Z < q.z1) : undefined;
+    const X = eye.x, Z = -eye.z, R = y < 8 ? this.rooms.find((q) => y < q.roof && X > q.x0 && X < q.x1 && Z > q.z0 && Z < q.z1) : undefined;
     for (let k = 0; k < Sight.RAYS; k++) {
       const dx = D[k * 2], dz = D[k * 2 + 1]; let line = -Infinity, stop = Infinity;
       if (R && !R.ops.some((o) => { const ux = o.bx - o.ax, uz = o.bz - o.az, q = dx * uz - dz * ux; if (Math.abs(q) < 1e-6) return false; const px = o.ax - X, pz = o.az - Z, t = (px * uz - pz * ux) / q, s = (px * dz - pz * dx) / q; return t > -0.5 && s >= -0.02 && s <= 1.02; }))
