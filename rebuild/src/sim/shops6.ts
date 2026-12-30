@@ -109,7 +109,7 @@ export const DARK = { sight: 0.4 };
 export const PLAY = { every: 0.8, reach: 1.5 };
 
 /** A thing you can use, as it stands in the world. Its number in this list is its number everywhere. */
-export interface SpotAt { shop: number; kind: "amp" | "lights" | "play"; what: string; x: number; y: number; z: number; yaw: number }
+export interface SpotAt { shop: number; kind: "amp" | "lights" | "play" | "hatch"; what: string; x: number; y: number; z: number; yaw: number }
 export function spotsIn(placed: PlacedShop[]): SpotAt[] {
   const out: SpotAt[] = [];
   placed.forEach((s, shop) => (s.plan.spots ?? []).forEach((p) => { const [x, z] = toWorld(s, p.u, p.v); out.push({ shop, kind: p.kind, what: p.what ?? "", x, y: p.y ?? 0, z, yaw: p.face ? toYaw(p.face[0], p.face[1], s) : 0 }); }));

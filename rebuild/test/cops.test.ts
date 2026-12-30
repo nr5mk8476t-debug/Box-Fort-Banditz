@@ -62,7 +62,7 @@ test("wanted and standing still: a cop comes, shouts, grabs; you're in the cell 
   assert.equal(p.held, 0); assert.equal(p.heat, 0);
   assert.ok(p.jailT > 60 * (COPS.jail - 1));
   const [eu, ev] = toPlan(st, loot.x, loot.z);
-  assert.ok(EVIDENCE.spots.some(([a, b]) => Math.abs(a - eu) < 0.01 && Math.abs(b - ev) < 0.01) && (loot.state as number) === ItemState.World && loot.rest, "the loot is on the CONFISCATED shelf");
+  assert.ok([...EVIDENCE.small, ...EVIDENCE.big].some((q) => Math.abs(q.u - eu) < 0.01 && Math.abs(q.v - ev) < 0.01) && (loot.state as number) === ItemState.World && loot.rest, "the loot is in a place of its own in the evidence room");
   assert.deepEqual(sim.check(), []);
   // you can walk about the cell but not out of it
   for (let i = 0; i < 60 * 6; i++) { sim.pushInput(p.slot, { seq: sim.tick + 1, mz: 1, yaw: (i % 240) * 0.026 }); sim.step(); }

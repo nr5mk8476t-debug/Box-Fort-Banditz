@@ -11,7 +11,7 @@ import { decodeSnapshot, encodeInput, decodeInput, quantizeInput, FLAG, type Sna
 import { wireBytes, type Link } from "./transport.js";
 import { lockedTo } from "../sim/gates.js";
 import { STUCK, stuckAt } from "../sim/snares.js";
-import { unpackBits } from "../sim/finds.js";
+import { unpackBits } from "../sim/finds.js"; import { ownerAt } from "../sim/evidence.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
 import { CLOCK, frozenAt, timeOfDay } from "../sim/clock.js";
 import type { Over } from "../sim/sim.js";
@@ -34,7 +34,7 @@ export const INTERP_MS = 100;
 export type RawInput = Omit<MoveInput, "seq">;
 export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
-export interface Inventory { /** (RB37) which pockets hold something taken at night (bits) */ nights: number; /** (RB37) lockpicks; the tick you may try a gate again; what is on its way into your stash: [item, kind, the tick it goes in] */ picks: number; pickAt: number; banking: [number, number, number][]; /** (RB37) every piece of gear that is yours, on or off */ owned: number; /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
+export interface Inventory { /** (RB39.5) in the cell: what they took off you when you were nicked (what they were, and your gear) */ nick?: { kinds: number[]; gear: number; why: string }; /** (RB39.5) the things out in the world you have already been reported for */ booked?: number[]; /** (RB37) which pockets hold something taken at night (bits) */ nights: number; /** (RB37) lockpicks; the tick you may try a gate again; what is on its way into your stash: [item, kind, the tick it goes in] */ picks: number; pickAt: number; banking: [number, number, number][]; /** (RB37) every piece of gear that is yours, on or off */ owned: number; /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
 export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
@@ -100,6 +100,10 @@ export class ClientSession {
   /** (RB20) the things you can use (instruments, the amp, the lights), and the shops whose lights are off */
   readonly spotAt = spotsIn(PLACED);
   readonly dark: boolean[] = PLACED.map(() => false);
+  /** (RB39.5) whose things are, as the host has it; and what the police have in the back (small, gear, big), what is next out of the hatch, and the name on each bag of gear */
+  owners = ""; inBack: [number, number, number] = [0, 0, 0]; backNext = 0; bagTags = new Map<number, { by: number; gear: number }>();
+  /** the shop (or the police) this thing belongs to, by its place in `PLACED`; -1: nobody's */
+  shopOf(id: number): number { return this.owners ? ownerAt(this.owners, id) : -1; }
   /** what the movement code is told: your gear, and whether your hands are on a trolley */
   private get gearNow(): number {
     if (!this.inv.push) return this.inv.gear;
@@ -185,7 +189,7 @@ export class ClientSession {
     else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; }
     else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
-    else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, nights: m.pn ?? 0, picks: m.picks ?? 0, pickAt: m.pickAt ?? 0, banking: m.bq ?? [], push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift }, this.resolid();
+    else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, nights: m.pn ?? 0, picks: m.picks ?? 0, pickAt: m.pickAt ?? 0, banking: m.bq ?? [], push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift, nick: m.nick, booked: m.bk ?? [] }, this.resolid();
     else if (m.t === "over") { if (m.end) CLOCK.end = m.end; const { t: _t, end: _e, ...o } = m; this.over = o; }
     else if (m.t === "tnn") this.tnn = m.b;
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
@@ -200,6 +204,7 @@ export class ClientSession {
       }
        (m.lv as number[]).forEach((lv, slot) => { if (this.forts[slot] !== lv) { this.forts[slot] = lv; setFortLevel(this.arena, slot, lv); } }); }
     else if (m.t === "finds") this.findRev++, this.finds = unpackBits(m.b as string, YARD.finds?.length ?? 0);
+    else if (m.t === "held") { this.owners = m.o; this.inBack = m.b; this.backNext = m.k; this.bagTags = new Map((m.g as [number, number, number][]).map(([id, by, gear]) => [id, { by, gear }])); }
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "fork") { const [mode, lag, x, z, yaw] = m.f; this.fork = { mode, lag, x, z, yaw }; if (mode === 0) this.trolleys.delete(FORK_ID); }

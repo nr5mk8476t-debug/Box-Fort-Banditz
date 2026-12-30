@@ -35,6 +35,6 @@ await eyes("station-7-the-stairs", 3.4, 13.0, 0.8, 9, 0.25);
 await eyes("station-8-upstairs-detectives", 1.2, 6.8, 12, 2, -0.1, 3.38);
 await eyes("station-9-the-chiefs-office", 16.6, 6.6, 21, 2.5, -0.12, 3.38);
 await eyes("station-10-the-chief-overlooks-the-avenue", 22, 6.4, 19.5, -6, -0.2, 3.38);
-await eyes("station-1-front", 12, -11, 12, 0, 0.2, 0);
+
 if (errors.length) console.log("page errors:", errors); else console.log("no page errors");
 await browser.close();

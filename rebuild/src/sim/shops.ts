@@ -56,7 +56,7 @@ export interface ShopPlan {
   /** (RB21) display windows in the FRONT wall: open to the eye (you see the stock from the street), still solid */
   windows?: { at: number; w: number; sill: number; head: number; /** (RB38) in the LEFT wall instead (a corner shop): `at` runs into the shop */ side?: "left" }[];
   /** (RB20) things you can USE with E: play an instrument (`what`), turn the big amp up (it blasts along `face`), flick the lights */
-  spots?: { u: number; v: number; y?: number; kind: "amp" | "lights" | "play"; what?: string; face?: [number, number] }[];
+  spots?: { u: number; v: number; y?: number; kind: "amp" | "lights" | "play" | "hatch"; what?: string; face?: [number, number] }[];
   hoists?: { u: number; v: number; up: boolean; colour: number; face: number }[];
   /** staff-only floor (painted differently) */
   staff: { u: number; v: number; w: number; d: number }[];

@@ -2,11 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WEAR_SLING, Sim, ItemState, sightBlocked, eyeOf, reachPoint, clearOf } from "../src/sim/sim.ts";
-import { yardArena, MAP, YARD } from "../src/sim/scene.ts";
+import { yardArena, MAP, PLACED, YARD } from "../src/sim/scene.ts";
 import { GEAR, BIT, GEAR_FX, gearBit, pocketsWith, wearNo } from "../src/sim/gear.ts";
 import { kindOf, LOOT, POCKETS } from "../src/sim/loot.ts";
 import { CLOCK } from "../src/sim/clock.ts";
 import { stepPlayer } from "../src/sim/rules.ts";
+import { toPlan, toWorld } from "../src/sim/shops.ts";
 import { makeMoveState } from "../../shared/src/movement.ts";
 
 const skip = MAP === "city" ? false : "the city map only";
@@ -130,7 +131,7 @@ test("nicked: your gear is bagged up on the evidence shelf, and whoever takes th
   assert.equal(a.gear, 0, "the police took it");
   const bag = sim.items.find((i) => i.state === ItemState.World && LOOT[i.kind].id === "confiscated_gear")!;
   assert.ok(bag && bag.gear === (BIT.backpack | BIT.skates), "a bag of it is on the shelf");
-  b.move.x = bag.x - 0.8; b.move.z = bag.z; b.move.y = 0;
+  { const st = PLACED.find((s) => s.plan.id === "police")!, [u, v] = toPlan(st, bag.x, bag.z), [x, z] = toWorld(st, u + 0.9, v); b.move.x = x; b.move.z = z; b.move.y = 0; } // (in front of the lockers)
   sim.action(b.slot, { seq: 1, k: "grab", item: bag.id });
   for (let i = 0; i < 40; i++) { sim.pushInput(b.slot, { seq: sim.tick + 1 }); sim.step(); }
   assert.equal(b.gear, BIT.backpack | BIT.skates, "the rival is wearing it now (the backpack replaced his sack)");

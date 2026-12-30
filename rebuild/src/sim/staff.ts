@@ -44,7 +44,7 @@ export interface StaffState {
 /** what the staff need from the match (the Sim gives it) */
 export interface StaffHost {
   tick: number;
-  players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; move: { x: number; y: number; z: number; knockT: number } }>;
+  players: Map<number, { slot: number; connected: boolean; held: number; pockets: number[]; heat: number; invRev: number; blame?: string; move: { x: number; y: number; z: number; knockT: number } }>;
   item(id: number): { id: number; serial: number; kind: number; homeX: number; homeZ: number } | undefined;
   emit(e: StaffEvent): void;
   /** knock what this player carries out of their hands */
@@ -73,7 +73,7 @@ interface Room { s: PlacedShop; grid: Grid | null; x0: number; x1: number; z0: n
 function offence(plan: PlacedShop["plan"], kind: number) { const posh = plan.tier === "high" && !!plan.nook, prize = posh && kind >= 0 && LOOT[kind].carry === "drag"; return { prize, cls: posh && !prize ? "mid" as const : plan.tier, size: prize ? 2 : 1 }; }
 /** (RB39.2) what the card on a thing says BEFORE you take it: what happens if one of the staff sees you. `stars`: for a bandit who isn't wanted. Null: there's nobody to mind. (The words follow `witness`; `test/risk.test.ts` steals one of each in every shop and compares) */
 export function riskOf(plan: PlacedShop["plan"], kind: number): { stars: number; how: "chase" | "bell" | "call" | "alarm"; after: boolean } | null {
-  if (plan.unmanned || plan.civic) return null; if (plan.minds) return plan.minds === "bell" ? { stars: 0, how: "bell", after: false } : { stars: starsOf(STAFF.heatCall), how: "call", after: false };
+  if (plan.unmanned) return null; if (plan.minds) return plan.minds === "bell" ? { stars: 0, how: "bell", after: false } : { stars: starsOf(STAFF.heatCall), how: "call", after: false };
   const { cls, prize } = offence(plan, kind), after = cls === "low" || !!plan.guard || plan.id === "bearly" || !!plan.handChases;
   return cls === "low" ? { stars: 0, how: "chase", after } : { stars: starsOf(Math.max(prize ? COPS.stars[1] : 0, cls === "high" ? STAFF.heatAlarm : STAFF.heatCall)), how: cls === "high" ? "alarm" : "call", after };
 }
@@ -85,7 +85,6 @@ export class Staff {
   private quiet: number[][]; private loud: number[][];
   /** (RB39.2) which stolen things each bandit has already been reported for. One theft is one offence: being looked at with it for a minute isn't ten. Wiped once they aren't wanted any more */
   private booked: Set<number>[] = [new Set(), new Set(), new Set(), new Set()];
-  private itemShop = new Map<number, number>();
 
   constructor(placed: PlacedShop[] = PLACED, posts = KEEPERS) {
     this.rooms = placed.map((s) => {
@@ -105,13 +104,13 @@ export class Staff {
   shopAt(x: number, z: number, margin = 0): number {
     return this.rooms.findIndex((r) => x > r.x0 - margin && x < r.x1 + margin && z > r.z0 - margin && z < r.z1 + margin);
   }
-  private shopOfItem(h: StaffHost, id: number): number {
-    let s = this.itemShop.get(id);
-    if (s === undefined) { const it = h.item(id); s = it ? this.shopAt(it.homeX, it.homeZ, 0.4) : -1; this.itemShop.set(id, s); }
-    return s;
-  }
-  /** this thing belongs to another shop now (the police's evidence shelf) */
-  rehome(id: number, shop: number) { this.itemShop.set(id, shop); }
+  /** (RB39.5) whose this thing is, asked afresh each time: the police's while they hold it, else the shop's where its shelf is. (It used to be worked out once and kept. A fresh cake on a shelf whose last cake had been confiscated was "the
+   *  police's", and the shop let you walk out with it; the wanted thing, and a lockpick on a floor, belonged to wherever the last one had been) */
+  shopOf(it: { homeX: number; homeZ: number; held?: boolean }): number { return it.held ? this.police : this.shopAt(it.homeX, it.homeZ, 0.4); }
+  /** (RB39.5) which of these things, lying about, this bandit has already been reported for (the card on them says so) */
+  knownThings(slot: number, items: readonly { id: number; serial: number; state: number }[]): number[] { const mine = this.booked[slot]; return mine?.size ? items.filter((it) => it.state === 0 && mine.has(it.serial)).map((it) => it.id) : []; }
+  private readonly police = PLACED.findIndex((s) => s.plan.id === "police");
+  private shopOfItem(h: StaffHost, id: number): number { const it = h.item(id); return it ? this.shopOf(it) : -1; }
   private grid(shop: number): Grid { const r = this.rooms[shop]; return (r.grid ??= gridOf(r.s.plan)); }
   /** is this player carrying this shop's goods, in their hands (or, with `pockets`, anywhere on them)? */
   private carrying(h: StaffHost, p: { held: number; pockets: number[] }, shop: number, pockets: boolean): boolean {
@@ -148,9 +147,9 @@ export class Staff {
     this.witness(h, p.slot, shop, itemId);
   }
   /** (RB39.2) heat for this theft, unless it has been booked already. A prize out of a posh small shop is never less than two stars */
-  private book(h: StaffHost, p: { slot: number; heat: number; invRev: number }, itemId: number, heat: number, least = 0): boolean {
+  private book(h: StaffHost, p: { slot: number; heat: number; invRev: number; blame?: string }, itemId: number, heat: number, least = 0): boolean {
     const mine = this.booked[p.slot], key = h.item(itemId)?.serial ?? itemId; if (p.heat <= 0) mine.clear(); if (mine.has(key)) return false; mine.add(key);
-    p.heat = Math.min(STAFF.heatMax, Math.max(least, p.heat + heat)); p.invRev++; return true;
+    p.heat = Math.min(STAFF.heatMax, Math.max(least, p.heat + heat)); p.blame = "shop:" + (PLACED[this.shopOfItem(h, itemId)]?.plan.id ?? ""); p.invRev++; return true;
   }
   /** If any of the shop's staff can see this player with this thing right now, they react. */
   private witness(h: StaffHost, slot: number, shop: number, itemId: number) {
@@ -279,7 +278,7 @@ export class Staff {
         if (st.role === "cashier") { st.mode = StaffMode.Duck; st.t = STAFF.duck; h.emit({ t: "duck", staff: st.id }); continue; }
         if (!g || !g.connected || this.shopAt(g.move.x, g.move.z, STAFF.leash) !== st.shop) continue;
         if (st.role === "manager") { if (st.rage < STAFF.sawGiveUp) { const r = st.rage; this.outrage(h, st, g.slot); st.rage = r; } }
-        else if (st.role === "aloft" || (st.role === "keeper" && plan.tier !== "low" && !plan.handChases)) { g.heat = Math.min(STAFF.heatMax, g.heat + STAFF.heatCall); g.invRev++; h.emit({ t: "spotted", staff: st.id, p: g.slot, how: "call", shop: plan.id }); }
+        else if (st.role === "aloft" || (st.role === "keeper" && plan.tier !== "low" && !plan.handChases)) { g.heat = Math.min(STAFF.heatMax, g.heat + STAFF.heatCall); g.blame = "hit"; g.invRev++; h.emit({ t: "spotted", staff: st.id, p: g.slot, how: "call", shop: plan.id }); }
         else if (this.theirs(st, g.move.x, g.move.z, 1.5)) { st.mode = StaffMode.Chase; st.target = g.slot; st.t = 0; st.angry = true; st.repath = 0; }
       } else if (st.mode === StaffMode.Duck) {
         if ((st.t -= SIM_DT) <= 0) { st.mode = StaffMode.Post; st.moved = h.tick; }

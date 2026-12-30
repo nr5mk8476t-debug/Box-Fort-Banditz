@@ -154,5 +154,5 @@ export function lootCard(kind: number, act: string, need: Partial<Record<string,
 }
 /** (RB39.2) in as few words as it takes. The stars are the ones the WANTED sign shows (never the gold star, which means "your fort needs this") */
 export function riskWords(r: { stars: number; how: string; after: boolean }): string {
-  return r.how === "chase" ? "they come after you" : r.how === "bell" ? "a policeman comes to look" : `<b class="no">${"★".repeat(r.stars)}</b> ${r.how === "alarm" ? "alarm and the guard" : r.after ? "police, and a chase" : "on the police's list"}`;
+  return r.how === "known" ? "they know about this one, and they'll have it back" : r.how === "chase" ? "they come after you" : r.how === "bell" ? "a policeman comes to look" : `<b class="no">${"★".repeat(r.stars)}</b> ${r.how === "alarm" ? "alarm and the guard" : r.after ? "police, and a chase" : "on the police's list"}`;
 }

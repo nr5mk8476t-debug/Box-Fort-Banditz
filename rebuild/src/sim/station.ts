@@ -23,8 +23,15 @@ export const CHIEF = { u: 20.1, v: 4.7, face: [0, -1] as [number, number] };
 
 /** the holding cell: the inside of it (plan coordinates), and where the people in it stand */
 export const CELL = { u0: 0, v0: 14.2, u1: 8.0, v1: 22, spots: [[2.0, 16.2], [4.0, 17.8], [6.0, 16.2], [2.6, 19.4]] as [number, number][] };
-/** where the confiscated things go in the evidence room: spots along the CONFISCATED shelf, and how high */
-export const EVIDENCE = { spots: [[23.5, 15.6], [23.5, 16.4], [23.5, 17.2], [23.5, 18.0], [23.5, 18.8], [23.5, 19.6], [23.5, 20.4]] as [number, number][], y: 1.0 };
+/** (RB39.5) WHERE THE POLICE PUT THINGS, by what they are. Small things on the CONFISCATED shelf, two boards of it; gear on the property lockers; and anything too big for a shelf on a marked bay on the floor, whole (a review found
+ *  a bowling pin standing inside a duck: there were seven places, all of them on the shelf). `yaw`: the way a big thing faces, in the plan. Everything else they hold waits in the lockers' back room: see `Impound` in sim/evidence.ts */
+export const EVIDENCE = {
+  small: [1.0, 1.45].flatMap((y) => [15.6, 16.4, 17.2, 18.0, 18.8, 19.6, 20.4].map((v) => ({ u: 23.5, v, y }))),
+  gear: [19.55, 20.2, 20.85, 21.5].map((v) => ({ u: 14.62, v, y: 1.0 })),
+  big: [17.75, 20.55].flatMap((v) => [16.9, 19.15, 21.4].map((u) => ({ u, v, y: 0 }))),
+  /** the hatch: E here for whatever there was no room to put out */
+  hatch: { u: 15.35, v: 20.5 },
+};
 /** out the front after serving your time; out the back after picking the lock */
 export const RELEASE = { front: [12.0, -2.4] as [number, number], back: [11.0, 24.2] as [number, number] };
 
@@ -34,17 +41,17 @@ export const STATION: ShopPlan = {
   upper: { y: UP.y, top: UP.top, rooms: [{ u: 0, v: 0, w: 24, d: 8 }], well: { u: 0, v: 8, w: 2, d: 6 } },
   doors: [
     { side: "front", at: 12.0, w: 2.6, kind: "entrance", name: "front doors" },
-    { side: "back", at: 11.0, w: 1.9, kind: "staff", name: "back door to the yard" },
+    { side: "back", at: 11.0, w: 2.4, kind: "staff", name: "back door to the yard" },
   ],
   fixtures: [
     // ---- RECEPTION: the desk faces the doors; a doorway either side of it leads on
     F("seat", 0, 0.9, 0.7, 4.2, 0.5, "WAIT HERE (FOREVER)"),
     F("counter", 8.0, 4.4, 8.0, 0.9, 1.0, "RECEPTION"),
     F("shelf", 23.2, 1.0, 0.8, 4.2, 2.0, "LOST PROPERTY"),
-    wall(0, 7.4, 2.0, 0.2), wall(4.0, 7.4, 15.0, 0.2), wall(21.0, 7.4, 3.0, 0.2),
+    wall(0, 7.4, 2.0, 0.2), wall(4.0, 7.4, 15.0, 0.2), wall(21.5, 7.4, 2.5, 0.2),
     // ---- THE BOOKING HALL (left and middle), running back to the yard door
     F("bench", 5.0, 9.6, 3.0, 1.0, 0.9, "FINGERPRINTS"),
-    F("crate", 12.4, 20.3, 1.3, 1.3, 0.9, "RIOT GEAR"),
+    F("crate", 12.6, 20.3, 1.3, 1.3, 0.9, "RIOT GEAR"),
     // ---- THE HOLDING CELL (back left): bars on its two open sides, no door you can walk through
     bars(0, 14.0, 8.2, 0.2), bars(8.0, 14.2, 0.2, 7.8),
     F("seat", 0.3, 20.7, 3.2, 1.0, 0.5, "BUNK"),
@@ -53,10 +60,12 @@ export const STATION: ShopPlan = {
     F("seat", 15.0, 8.0, 3.4, 0.9, 0.5, "SOFA"),
     F("table", 17.6, 10.4, 2.4, 1.4, 0.8, "DOUGHNUTS"),
     F("counter", 23.1, 8.0, 0.9, 2.9, 1.0, "COFFEE"), F("shelf", 23.2, 11.3, 0.8, 2.6, 2.0, "MUGS"),
-    wall(14.0, 14.5, 7.0, 0.2), wall(22.6, 14.5, 1.4, 0.2),
+    wall(14.0, 14.5, 6.4, 0.2), wall(22.9, 14.5, 1.1, 0.2),
     // ---- THE EVIDENCE ROOM (back right): a door from the hall, where the guard stands
-    wall(14.0, 14.7, 0.2, 2.3), wall(14.0, 18.8, 0.2, 3.2),
-    F("shelf", 16.6, 16.6, 0.8, 4.2, 2.0, "EXHIBITS A-M"), F("shelf", 19.6, 16.6, 0.8, 4.2, 2.0, "EXHIBITS N-Z"),
+    wall(14.0, 14.7, 0.2, 1.9), wall(14.0, 19.1, 0.2, 2.9),
+    // (RB39.5: and that door and the yard door are both wide enough for a grand piano: 1.8 m and 1.9 m were not)
+    // (RB39.5: the two exhibits shelves stood in the middle of the floor; it is marked out in bays now, and they are along the wall. Property lockers beside the door)
+    F("shelf", 15.2, 14.7, 5.0, 0.7, 2.0, "EXHIBITS"), F("bench", 14.2, 19.2, 0.85, 2.7, 1.0, "PROPERTY"),
     F("shelf", 23.2, 15.2, 0.8, 6.2, 2.0, "CONFISCATED"),
     // ---- THE STAIRS: up the left wall of the booking hall, towards the front (each step a block from the floor up)
     ...Array.from({ length: UP.steps }, (_, i) => F("step", 0, UP.foot - (i + 1) * UP.run, 1.6, UP.run, ((i + 1) * UP.y) / UP.steps)),
@@ -78,8 +87,8 @@ export const STATION: ShopPlan = {
     { u: 6.0, v: 10.0, item: "handcuffs", y: 0.95 },
     { u: 18.3, v: 11.0, item: "box_of_doughnuts", y: 0.85 }, { u: 19.4, v: 11.2, item: "box_of_doughnuts", y: 0.85 },
     { u: 23.5, v: 9.0, item: "coffee_pot", y: 1.05 },
-    { u: 16.9, v: 17.6, item: "rubber_chicken", y: 1.0 }, { u: 16.9, v: 19.6, item: "evidence_box", y: 1.0 },
-    { u: 19.9, v: 18.6, item: "canned_beans", y: 1.0 },
+    { u: 16.2, v: 15.05, item: "rubber_chicken", y: 1.0 }, { u: 17.8, v: 15.05, item: "evidence_box", y: 1.0 },
+    { u: 19.4, v: 15.05, item: "canned_beans", y: 1.0 },
     { u: 13.2, v: 19.2, item: "riot_shield" },
     // upstairs (the heights put them on the upper floor's furniture)
     { u: 18.6, v: 7.5, item: "chief_trophy", optional: true, y: UP.y + 1.0 }, { u: 21.4, v: 7.5, item: "chief_trophy", optional: true, y: UP.y + 1.0 },
@@ -89,6 +98,7 @@ export const STATION: ShopPlan = {
   centre: { u: 16.6, v: 12.8, item: "emergency_doughnut" }, joke: "EMERGENCY DOUGHNUT",
   keeper: { u: 12.0, v: 6.3, face: [0.3, -1], name: "the desk sergeant" },
   guard: { u: 12.8, v: 16.2, face: [-0.2, -1], name: "the evidence guard" },
+  spots: [{ u: EVIDENCE.hatch.u, v: EVIDENCE.hatch.v, kind: "hatch" }],
   staff: [{ u: 8.0, v: 5.3, w: 8.0, d: 2.1 }, { u: 0, v: 7.6, w: 24, d: 14.4 }],
   decor: [
     // the cell: a grim floor, and its bars (a rail top and bottom, a bar every 30 cm)

@@ -83,6 +83,7 @@ import { nextStep, helps, Steady, type Facts, type Goal } from "./ui/guide.js";
 import { SNARES, patchOf } from "./sim/snares.js";
 import { atGate, gateAt, GATES, overLine } from "./sim/gates.js";
 import { BankQueue } from "./ui/bankq.js";
+import { Slip, slip } from "./ui/nicked.js";
 import { securityHtml, daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/counter.js";
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
@@ -625,17 +626,27 @@ function readInput(): RawInput {
 }
 
 const inRing = (c: { x: number; z: number; r: number }) => { const m = session!.me, dx = m.x - c.x, dz = m.z - c.z; return dx * dx + dz * dz <= c.r * c.r; };
-type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number; /** (RB39) WHICH thing: its night price is its own */ item: number; pen?: boolean } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play"; what: string } | null;
+type Target = { k: "find"; n: number; empty: boolean } | { k: "gate"; fort: number; how: "pick" | "none" | "wait" | "shut"; wait: number } | { k: "fort"; lv: number; cost: number } | { k: "grab"; item: number; kind: number } | { k: "bank" } | { k: "sell"; kind: number } | { k: "shop"; at: "buy" | "tricks" | "build" } | { k: "scrap"; n: number } | { k: "home" } | { k: "lift"; from: number; n: number; kind: number; left: boolean; /** (RB33.1) this fort has lost all it can tonight; somebody else has hands on this very thing */ no?: "done" | "taken" } | { k: "full"; kind: number; /** (RB39) WHICH thing: its night price is its own */ item: number; pen?: boolean } | { k: "hoist"; n: number; up: boolean } | { k: "spot"; n: number; kind: "amp" | "lights" | "play" | "hatch"; what: string } | null;
 /** (RB22.4) The card for the loot you're looking at: its rarity (a symbol, a word and a colour), what it's worth, what it scraps into, and what E will do. */
 let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
   const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort, id ? nightly(id) : "", id ? riskAt(id, kind) : null);
 }
-/** (RB39.2) what being seen with it would mean: only for a thing stood in its own place in a shop with somebody in it */
-function riskAt(id: number, kind: number) {
-  const it = session!.items.find((i) => i.id === id); if (!it) return null; const at = stockSpots.find((l) => Math.abs(l.x - it.x) < 0.3 && Math.abs(l.z - it.z) < 0.3 && Math.abs(l.y - it.y) < 0.6); if (!at || at.drop) return null;
-  const s = PLACED.find((p) => { const [u, v] = toPlan(p, it.x, it.z); return inShop(p.plan, u, v); }); return s ? riskOf(s.plan, kind) : null;
+/** (RB39.5) the property hatch: what the police have had no room to put out, and what comes over the counter next */
+function hatchWords(): string {
+  const s = session!, n = s.inBack[0] + s.inBack[1] + s.inBack[2]; if (!n) return `PROPERTY HATCH<small>${icon("lock")} nothing in the back: it is all on the shelves and in the bays</small>`;
+  return `<kbd>E</kbd>${s.backNext < 0 ? "ASK FOR A BAG OF GEAR" : `ASK FOR THE ${esc(lootName(s.backNext).toUpperCase())}`}<small>${n} ${n === 1 ? "thing" : "things"} in the back, no room to put ${n === 1 ? "it" : "them"} out${s.backNext >= 0 ? " &middot; the evidence guard minds" : ""}</small>`;
 }
+/** (RB39.2) what being seen with it would mean. (RB39.5: whose it is comes from the host, by the staff's own rule. It used to be guessed from whether the thing stood on its shelf, so a clock dropped on the shop floor looked free to take, and the police's evidence looked like
+ *  nobody's.) Staff mind about their own things in their own shop, wherever in it they are lying; so: is it theirs, and are you in there? A bag of gear is yours for the taking: they let that go. */
+function riskAt(id: number, kind: number) {
+  const s = session!, shop = s.shopOf(id); if (shop < 0 || LOOT[kind].id === "confiscated_gear") return null; const p = PLACED[shop], [u, v] = toPlan(p, s.me.x, s.me.z); if (u < -0.5 || v < -0.5 || u > p.plan.W + 0.5 || v > p.plan.D + 0.5) return null;
+  const r = riskOf(p.plan, kind); return r && s.inv.booked?.includes(id) ? { ...r, stars: 0, how: "known" } : r;
+}
+const nickSlip = new Slip($("nick"));
+/** (RB39.5) gear by name, the padded sling too */
+const gearNames = (bits: number): string[] => [...GEAR.filter((_, i) => bits & (1 << i)).map((g) => g.name), ...(bits & SLING ? ["padded sling"] : [])];
+const listed = (l: string[]): string => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
 /** (RB37) is that spot on somebody else's private property, with no way in for you? */
 const barred = (x: number, z: number): boolean => { const s = session!; return s.locksOn && YARD.forts.some((f, n) => n !== s.slot && Math.abs(f.x - x) < 14 && inPlot(f, x, z) && !s.letIn(n)); };
 /** the gate you are standing at, from outside, if it is locked to you */
@@ -1050,7 +1061,7 @@ function onEvent(e: SimEvent) {
     else if (e.p === me && e.how === "spotted") { sfx.siren(0.9); pop("SPOTTED!", "#3f8fff"); toast("A patrol car has seen you.", "#1f6fb5"); }
     else if (e.p === me && e.how === "stopped") toast("The police car has pulled up: two cops are out and after you.", "#1f6fb5");
   } else if (e.t === "bust") {
-    if (e.p === me) { closeLock(); sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); toast(e.lost ? `NICKED. ${e.lost === 1 ? "What you were carrying has" : e.lost + " things have"} gone to the evidence room. ${COPS.jail} seconds in the cell.` : `NICKED. ${COPS.jail} seconds in the cell.`, "#1f6fb5"); }
+    if (e.p === me) { closeLock(); sfx.cuffs(); sfx.cellDoor(); feel.hurt(0.5); pop("NICKED!", "#3f8fff"); /* (the slip says the rest: ui/nicked.ts) */ }
     else toast(`${who(e.p)} got nicked!${e.lost ? " Their loot is in the police evidence room." : ""}`, PLAYER_COLORS[e.p]);
   } else if (e.t === "buy" && e.gear === SHOP_SIZE) {
     if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); showTip("trolley", TROLLEY.name, 10); }
@@ -1098,8 +1109,9 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); if (!dirty) showTip(g.id, g.name, 10); }
     else toast(`${who(e.by)} bought ${dirty ? "a" : "the"} ${g.name}${dirty ? " from Shifty Pete" : ""}.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "wear") { if (e.by === me) { sfx.stash(); box.refresh(); }
+  } else if (e.t === "hatch") { if (e.by === me) { sfx.knock(); toast(e.left ? "Your hands are full: there is something in the back you can't carry with what you've got." : "Nothing in the back. The officer didn't look up.", "#1f6fb5"); }
   } else if (e.t === "regear") {
-    const names = GEAR.filter((_, i) => e.gear & (1 << i)).map((g) => g.name).join(" and ");
+    const names = listed(gearNames(e.gear));
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
     else toast(`${who(e.by)} took the ${names} from the evidence room.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "trap") {
@@ -1493,18 +1505,21 @@ function hud(now: number) {
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
   if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else { drawShop(); drawModel(); } }
+  nickSlip.draw(live && jailLeft() > 0 && s!.inv.nick && !lockUi.open ? slip(s!.inv.nick, jailLeft(), gearNames(s!.inv.nick.gear), (id) => PLACED.find((p) => p.plan.id === id)?.plan.name ?? "", esc) : "");
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
-  if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + `<small>or wait: out the front in ${Math.ceil(jailLeft())} s, no longer wanted. Pick it and you're out the back, still wanted.</small>`;
+  if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + "<small>out the back, still wanted. Or wait: out the front, no longer wanted.</small>";
   else if (live && s!.me.knockT <= 0) {
     if (s!.pendingGrab) prompt = "...";
     else if (t?.k === "grab") { const k = t.kind, L = LOOT[k], inv = s!.inv, room = inv.pockets.length < capOf(inv.gear); if (aimAt !== t.item) { aimAt = t.item; aimT = clockNow(); }
-      prompt = lootCard(k, key("E", inv.push && !autoPocket(k) ? "LOAD IT" : "TAKE IT") + (inv.push && !autoPocket(k) ? "" : `<i> ${(autoPocket(k) && room) ? "into a pocket" : L.carry === "drag" ? (onWheels(k) ? "wheel it home" : "drag it home") : L.carry === "heave" ? "with both hands" : "in your hand"}</i>`), t.item); }
+      const tag = s!.bagTags.get(t.item);
+      if (tag) prompt = key("E", "PUT IT ON") + `<small>${tag.by === s!.slot ? "your gear, bagged and tagged" : `property of ${esc(named(tag.by))}`}: ${esc(listed(gearNames(tag.gear)))}</small>`;
+      else prompt = lootCard(k, key("E", inv.push && !autoPocket(k) ? "LOAD IT" : "TAKE IT") + (inv.push && !autoPocket(k) ? "" : `<i> ${(autoPocket(k) && room) ? "into a pocket" : L.carry === "drag" ? (onWheels(k) ? "wheel it home" : "drag it home") : L.carry === "heave" ? "with both hands" : "in your hand"}</i>`), t.item); }
     else if (t?.k === "fort") prompt = t.lv >= FORT_MAX ? `${FORT_NAMES[FORT_MAX]}<small>the top: there is nothing grander to build</small>` : building(s!.slot) ? "hammering..." : s!.inv.cash >= t.cost ? key("E", `BUILD ${FORT_NAMES[t.lv + 1]} for $${t.cost}`) + `<small>level ${t.lv} &rarr; ${t.lv + 1} &middot; what your fort cost still counts toward your worth</small>` : `${FORT_NAMES[t.lv + 1]} costs $${t.cost}<small>you have $${s!.inv.cash}</small>`;
     else if (t?.k === "find") { const f = FINDS[YARD.finds![t.n].kind]; prompt = t.empty ? `EMPTY<small>somebody has been through it &middot; try again tomorrow</small>` : key("E", `PUNCH THE ${f.name.toUpperCase()}`) + (f.minds ? "<small>it makes a racket, and the police mind</small>" : "<small>you never know</small>"); }
     else if (t?.k === "gate") prompt = t.how === "pick" ? key("E", "PICK THE LOCK") + `<small>${icon("lockpick")} ${esc(named(t.fort))}'s gate &middot; opens for ${GATES.open} seconds &middot; you have ${s!.inv.picks}</small>` : t.how === "wait" ? `JAMMED<small>${icon("gate")} try again in ${t.wait} s</small>` : t.how === "shut" ? `LOCKED<small>${icon("lock")} private property</small>` : `LOCKED<small>${icon("lockpick")} Requires a lockpick. Shifty Pete sells them, Steve can make one</small>`;
     else if (t?.k === "lift") prompt = s!.inv.lift ? "" : t.no ? "NOTHING ELSE HERE THIS ROUND" + `<small>${icon("lock")} three things a round is the most one fort can lose</small>` : t.left ? key("E", `LIFT ${named(t.from)}'S ${esc(lootName(t.kind).toUpperCase())}`) + `<small>${RAID.secs} seconds, standing still &middot; they'll know &middot; ${money(LOOT[t.kind].cash)}</small>` : "YOUR HANDS ARE FULL";
     else if (t?.k === "hoist") prompt = t.up ? key("E", "DROP THE CAR") + "<small>the big red button &middot; whoever is under it gets flattened &middot; its wheels come within reach</small>" : key("E", "send the car back up");
-    else if (t?.k === "spot") prompt = t.what==="claw" ? (crane.owner>=0?"CLAW IN USE":key("E","OPERATE THE BIG SQUEEZE")+"<small>WASD to steer · Space to drop · Esc to leave</small>")
+    else if (t?.k === "spot") prompt = t.kind === "hatch" ? hatchWords() : t.what==="claw" ? (crane.owner>=0?"CLAW IN USE":key("E","OPERATE THE BIG SQUEEZE")+"<small>WASD to steer · Space to drop · Esc to leave</small>")
       : t.what==="sling" ? (s!.inv.owned & SLING ? "YOU HAVE A PADDED SLING" : key("E","Sew padded sling") + `<small>${s!.inv.mats.fabric}/${COST} fabric · Steve scraps soft things for it</small>`)
       : t.kind === "amp" ? (performance.now() < ampUntil ? "THE BIG AMP is cooling down" : key("E", "turn THE BIG AMP up to 11") + "<small>everyone in front of it goes flying &middot; not you: you've got your fingers in your ears</small>")
       : t.kind === "lights" ? key("E", PLACED[s!.spotAt[t.n].shop] && s!.dark[s!.spotAt[t.n].shop] ? "lights on" : "LIGHTS OFF") + "<small>in the dark the staff can't see half as far</small>" : key("E", t.what === "bell" ? "ring the bell" : `have a go on the ${t.what}`) + (t.what === "bell" ? "<small>as often as you like &middot; he loves it</small>" : "");

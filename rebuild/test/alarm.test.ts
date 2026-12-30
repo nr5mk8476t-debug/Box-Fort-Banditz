@@ -49,7 +49,7 @@ test("the other shops are as they were: a low one chases (no stars), a bell brin
 });
 test("the card on a thing says what being seen with it means, and it is what happens, in every shop with somebody in it", { skip }, () => {
   let seen = 0; for (const p of PLACED) for (const prize of [false, true]) {
-    if (p.plan.civic || p.plan.unmanned) { assert.equal(riskOf(p.plan, 0), null); continue; }
+    if (p.plan.unmanned) { assert.equal(riskOf(p.plan, 0), null); continue; }
     const t = scene(p.plan.id), it = t.sim.items.find((i) => i.slot?.shop === p.plan.id && !!i.slot.prize === prize && i.state === ItemState.World); if (!it) continue;
     const r = riskOf(p.plan, it.kind)!, e = t.take(0, prize, it); if (!e.length) { console.log(`(${p.plan.id}: nobody could see that spot)`); continue; } seen++;
     assert.equal(e[0].how, r.how, `${p.plan.id} ${prize}`); assert.equal(t.stars(), r.stars, `${p.plan.id} ${prize}: stars`); t.run(0.1);

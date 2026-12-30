@@ -210,14 +210,14 @@ export type CopEvent =
   | { t: "zap"; cop: number; p: number; hit: boolean }
   /** a police car is called to someone, spots them itself, pulls up (its crew get out), drives off again */
   | { t: "pcar"; car: number; p: number; how: "called" | "spotted" | "stopped" | "left" }
-  | { t: "bust"; p: number; cop: number; lost: number }
+  | { t: "bust"; p: number; cop: number; lost: number; /** (RB39.5) what they took: things, and gear */ kinds?: number[]; gear?: number }
   | { t: "free"; p: number; how: "served" | "picked" };
 /** what the cops need from the match (the Sim gives it) */
 export interface CopHost {
   tick: number;
   arena: ArenaLayout;
   night: boolean;
-  players: Map<number, { slot: number; connected: boolean; heat: number; invRev: number; jailT: number; move: { x: number; y: number; z: number; knockT: number; dodgeT: number; slideT: number } }>;
+  players: Map<number, { slot: number; connected: boolean; heat: number; invRev: number; blame?: string; jailT: number; move: { x: number; y: number; z: number; knockT: number; dodgeT: number; slideT: number } }>;
   emit(e: CopEvent): void;
   bust(slot: number, cop: number): void;
   /** a taser lands on this player: are they floored? (not if nothing can knock them down just now) */
@@ -398,13 +398,13 @@ export class Cops {
       c.armor--; c.rest = Math.max(c.rest, RIOT.shaken); c.zapCd = Math.max(c.zapCd, RIOT.shaken); c.moved = h.tick;
       if (c.mode === CopMode.Wind || c.mode === CopMode.Aim) { c.mode = CopMode.Chase; c.t = 0; }
       const q = h.players.get(by);
-      if (q) { q.heat = Math.min(COPS.heatMax, q.heat + COPS.heatPunch); q.invRev++; }
+      if (q) { q.heat = Math.min(COPS.heatMax, q.heat + COPS.heatPunch); q.blame = "cop"; q.invRev++; }
       h.emit({ t: "cop", cop: c.id, p: by, how: "clang" });
       return;
     }
     c.mode = CopMode.Down; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick;
     const p = h.players.get(by);
-    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.invRev++; }
+    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.blame = "cop"; p.invRev++; }
     h.emit({ t: "cop", cop: c.id, p: by, how: "down" });
   }
   private release(h: CopHost, c: Cop) { if (c.mode === CopMode.Ride) { c.target = -1; return; } c.mode = CopMode.Back; c.target = -1; c.route = []; c.ask = null; c.t = 0; c.moved = h.tick; }
