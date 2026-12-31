@@ -6,7 +6,7 @@ import { LOOT, MATERIALS, type Yield } from "./sim/loot.js";
 import { RARITY } from "./sim/rarity.js";
 import type { Rec } from "./sim/sim.js";
 import type { ClientSession } from "./net/client.js";
-import { paysFor } from "./sim/wealth.js";
+import { offer as paysFor } from "./sim/wealth.js";
 import { settings } from "./settings.js";
 import { SLING } from "./sim/claw.js";
 import { icon, matChip, MAT_LABEL, money, rarityIcon } from "./ui/icons.js";

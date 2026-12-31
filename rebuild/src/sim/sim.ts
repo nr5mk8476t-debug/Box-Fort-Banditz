@@ -177,7 +177,7 @@ export type SimEvent =
   | { t: "lost"; item: number; p: number; to: number }
   | { t: "drop"; item: number; by: number }
   | { t: "bank"; by: number; kinds: number[]; /** (RB38.1) what PENNY's price for them comes to, night prices and all, before any fort bonus */ worth: number }
-  | { t: "sold"; by: number; kind: number; cash: number; /** (RB30) of which the fort's bonus */ bonus?: number }
+  | { t: "sold"; by: number; kind: number; cash: number; /** (RB30) of which the fort's bonus */ bonus?: number; /** (RB42) and what a run on something added */ craze?: number }
   | { t:"trade"; by:number; count:number; cash:number; bonus?:number; parts:Partial<Record<Material,number>> }
   | { t: "salvage"; by: number; kind: number }
   | { t: "wear"; by: number; /** which (its bit) */ gear: number; on: boolean }
@@ -1828,8 +1828,8 @@ export class Sim {
     for(const m of MATERIALS)p.mats[m]+=parts[m]??0;
     rows.forEach((r,i)=>this.ledger.push({tick:this.tick,slot:p.slot,rec:r.id,kind:r.kind,cash:sell?saleValue(r)+(i?0:bonus+craze):0,salvaged:!sell}));
     this.stashRev++;p.invRev++;
-    if(rows.length>1||boom)this.events.push({t:"trade",by:p.slot,count:rows.length,cash,parts,...(bonus?{bonus}:{})});
-    else if(sell)this.events.push({t:"sold",by:p.slot,kind:rows[0].kind,cash,...(bonus?{bonus}:{})});
+    if(rows.length>1||boom)this.events.push({t:"trade",by:p.slot,count:rows.length,cash,parts,...(craze?{craze}:{}),...(boom?{boom}:{}),...(bonus?{bonus}:{})});
+    else if(sell)this.events.push({t:"sold",by:p.slot,kind:rows[0].kind,cash,...(craze?{craze}:{}),...(bonus?{bonus}:{})});
     else this.events.push({t:"salvage",by:p.slot,kind:rows[0].kind});
   }
 

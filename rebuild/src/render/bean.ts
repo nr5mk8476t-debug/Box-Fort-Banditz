@@ -337,7 +337,7 @@ const makers = new Map<string, () => THREE.BufferGeometry>();
 /** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
 export function remakeBeans() { for (const [key, old] of [...cache]) { const fresh = makers.get(key)!(); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); cache.set(key, old); } }
 
-export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood; /** (RB41) looking that way (radians from straight ahead); sat down; reading the paper */ glance?: number; sit?: boolean; read?: boolean; /** (RB38.1) hauling something: which way it is from the way they face (radians) */ toward?: number }
+export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood; /** (RB41) looking that way (radians from straight ahead); sat down; reading the paper */ glance?: number; sit?: boolean; read?: boolean; /** (RB42) holding an umbrella up */ brolly?: boolean; /** (RB38.1) hauling something: which way it is from the way they face (radians) */ toward?: number }
 /** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */
 const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7], pleased: [0.026, 0.12, 1.12, 1.35, 0], shifty: [-0.012, -0.28, 0.5, 0.35, 0] };
 
@@ -364,7 +364,7 @@ export class Bean {
   /** (RB40) on the force: chest out, and a policeman's idea of standing about (a word on the radio, a note in the book, a straightened cap, a hitched belt) */
   police = false;
   /** (RB41) wearing a cap that has to be held on */ capped = false; private ran = 0; private puffT = 9;
-  private look = 0; private paper = 0; private seat = 0;
+  private look = 0; private paper = 0; private seat = 0; private brolly = 0;
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
 
@@ -494,7 +494,7 @@ export class Bean {
     // (RB41) turned to look; the paper held up; sat on a bench with their feet swinging
     this.look = ease(this.look, s.glance ?? 0, 7); if (Math.abs(this.look) > 0.01) { b[B.head].rotation.y += this.look * 0.85 * k; b[B.body].rotation.y += this.look * 0.18 * k; }
     this.paper = ease(this.paper, s.read ? 1 : 0, 6); if (this.paper > 0.01) { for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x += (-1.42 - b[arm].rotation.x) * this.paper; b[arm].rotation.z += (-sgn * 0.42 - b[arm].rotation.z) * this.paper; } b[B.head].rotation.x += (0.2 + 0.05 * Math.sin(t * 0.9)) * this.paper; b[B.head].rotation.y += Math.sin(t * 0.7) * 0.16 * this.paper; }
-    this.seat = ease(this.seat, s.sit ? 1 : 0, 8);
+    this.seat = ease(this.seat, s.sit ? 1 : 0, 8); this.brolly = ease(this.brolly, s.brolly ? 1 : 0, 6); if (this.brolly > 0.01) { b[B.armR].rotation.x += (-1.75 - b[B.armR].rotation.x) * this.brolly; b[B.armR].rotation.z += (0.12 - b[B.armR].rotation.z) * this.brolly; }
     // under something heavy: it is winning
     if (this.carry > 0.5 && move > 0.1) { b[B.body].rotation.z += Math.sin(ph * 0.5) * 0.07 * this.carry; b[B.head].rotation.y += Math.sin(t * 9) * 0.05 * this.carry; }
     // built it, bought it, picked it: both arms up and a hop

@@ -6,6 +6,7 @@
 //
 // WEALTH: get your fort to level 5 and have the cash (economy.ts WIN), both at once, and the match is yours that instant. Only cash you could spend counts: not
 // your stash, your materials, your gear or your fort. The host decides, after every sale and every level built (Sim.wealthCheck); everyone else is told.
+import { crazePays } from "./trouble.js";
 import { SNARES } from "./snares.js";
 import { FORT, MATCH } from "./tune.js";
 import { BONUS, FORT_GOODS, NIGHT, PREMIUM, WIN, type Wanted } from "./economy.js";
@@ -55,6 +56,9 @@ export const shownPrice = (kind: number, tag: "" | "is" | "now"): number => LOOT
 export const stashValue = (l: readonly { kind: number; night?: boolean }[]): number => l.reduce((n, r) => n + saleValue(r), 0);
 /** what PENNY would pay for all of these */
 export const paysFor = (l: readonly { kind: number; night?: boolean }[], level: number) => payout(l.map(saleValue), level, l.map((r) => LOOT[r.kind].rarity));
+/** (RB42) a run on something, as this player's own machine has been told it (the host keeps its own count: sim/troublemaker.ts). `offer` is what the counter and the folder show: what Penny pays, and what she pays on top just now */
+export const RUSH = { shop: -1, much: 0, had: 0 };
+export const offer = (l: readonly { kind: number; night?: boolean }[], level: number) => { const p = paysFor(l, level), extra = RUSH.shop < 0 ? 0 : crazePays(l.map((r) => r.kind), RUSH.shop, RUSH.much, RUSH.had); return { ...p, total: p.total + extra, extra }; };
 /** What PENNY pays for these things (each its price, and whether it is dear enough for PREMIUM TRADE), for a fort of this level. The host pays by this and
  *  the counter shows it, so they can never differ by a dollar. Rounded DOWN, once, on the whole sale: selling one at a time never pays more. */
 export function payout(prices: readonly number[], level: number, rarity?: readonly number[]): { base: number; bonus: number; premium: number; total: number; rate: number } {

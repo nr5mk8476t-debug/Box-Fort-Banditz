@@ -66,6 +66,7 @@ varying vec4 vCol; varying vec3 vN; varying vec3 vW; varying vec2 vUv; varying f
 // ---- THE NEW LIGHT (RB26.1; uLit 0 = the flat look as it was): see render/sun.ts for the maps
 #define LAMPS 8
 uniform float uLit, uShadowOn, uInHalf, uIndoor; uniform vec3 uTop;
+uniform vec3 uWet; /* (RB42) how wet the ground is, how much is falling on it, and whether to draw the rings */ uniform vec2 uCut; /* a part of town with no power (0 north, 1 east, 2 south, 3 west), and how far gone it is */
 uniform mat4 uCityM, uMoveM; uniform vec4 uCityAt, uMoveAt;
 uniform highp sampler2DShadow uCityMap; uniform highp sampler2DShadow uMoveMap; uniform sampler2D uHighMap; uniform sampler2D uInMap;
 uniform vec4 uLamp[LAMPS]; uniform vec3 uLampCol[LAMPS];
@@ -271,7 +272,7 @@ void main() {
   vec3 base = mix(vCol.rgb, vCol.rgb * uTeam, team);
   float lamp = 0.0; // (a lit window's own glow)
   float ndl = dot(n, uSun);
-  vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5);
+  vec3 amb = mix(uGnd, uSky, n.y * 0.5 + 0.5); float cut = 0.0; if (uCut.y > 0.0) { float az = abs(vW.z), ax = abs(vW.x), q = az > ax ? (vW.z < 0.0 ? 0.0 : 2.0) : (vW.x > 0.0 ? 1.0 : 3.0); cut = uCut.y * step(abs(q - uCut.x), 0.5) * smoothstep(34.0, 40.0, max(ax, az)); }
 #ifdef SIGN
 #ifdef ART
   { // (RB29) the architect's sheet: nothing there, lamplight, or paint (see archiart.ts)
@@ -290,6 +291,7 @@ void main() {
     else base = mix(base, painted(base, pid, vUv, vW, abs(n.y)), far);
   }
 #endif
+  if (cut > 0.0 && vInk < 0.5) base *= 1.0 - cut * 0.82 * max(step(0.3, lamp), glow); // (RB42: nobody is in, or they are sat in the dark)
   // cel shading, as in the original game: flat colour in two hard bands (lit, and a cooler shadow), nothing else
   float d = smoothstep(0.02, 0.07, ndl);
   vec3 c;
@@ -311,23 +313,29 @@ void main() {
     if (vBody < 0.5) d = smoothstep(0.10, 0.25, ndl); // (a wall the sun only skims along fades out of it: a shadow that shallow smears)
     if (d > 0.0) d *= sunAt(vW, n);
     float open_ = mix(openSky(vW, n), 1.0, inside);
+    // (RB42) WET GROUND: darker, a flat sheen of sky where you look along it, and the rings the drops make. Nothing is reflected: it only looks as if it might be
+    if (uWet.x > 0.0 && inside < 0.5 && vBody < 0.5 && n.y > 0.7 && vW.y < 1.4) {
+      float puddle = smoothstep(0.35, 0.65, texture2D(uGrain, vW.xz * 0.021).r + 0.12 * uWet.x), far2 = distance(cameraPosition, vW), f = pow(1.0 - max(dot(view, n), 0.0), 2.5); base *= 1.0 - uWet.x * (0.22 + 0.16 * puddle);
+      base = mix(base, mix(uHor, uTop, 0.35) * 0.9, uWet.x * f * (0.22 + 0.4 * puddle));
+      if (uWet.z > 0.5 && far2 < 13.0) { vec2 g = vW.xz * 1.35, id = floor(g); float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453), t = fract(uTime * (0.9 + h * 0.5) + h * 7.0); vec2 c0 = 0.3 + 0.4 * vec2(fract(h * 17.0), fract(h * 31.0)); float ring = length(fract(g) - c0) - t * 0.26; base += vec3(0.16, 0.18, 0.2) * step(abs(ring), 0.018) * (1.0 - t) * step(h, uWet.y * 0.8) * (1.0 - far2 / 13.0) * mix(1.0, 0.45, uNight); }
+    }
     // three flat tones: shadow (cool, with a little warmth off the ground), sun, and full in the sun's face
     vec3 shadeTint = mix(vec3(0.90, 0.88, 1.03), vec3(0.92, 0.94, 1.02), uNight);
     vec3 lightIn = amb * mix(shadeTint * open_, vec3(1.0), d) + uSunCol * d * (1.0 + 0.16 * smoothstep(0.60, 0.66, ndl));
     float key = smoothstep(0.02, 0.07, dot(n, vec3(0.2425, 0.8729, 0.4235)));
     vec3 room = mix(vec3(0.50, 0.47, 0.47), vec3(1.10, 1.01, 0.86), key) * uIndoor + amb * (1.0 - uIndoor) * 0.8 + uSunCol * d * 0.55;
-    lightIn = mix(lightIn, room, inside);
+    room *= 1.0 - 0.6 * cut; lightIn = mix(lightIn, room, inside);
     // the street lamps nearest you, and the police's lights
     for (int i = 0; i < LAMPS; i++) {
       vec3 to = uLamp[i].xyz - vW; float far_ = length(to);
-      if (far_ < uLamp[i].w) { float k = 1.0 - far_ / uLamp[i].w; lightIn += uLampCol[i] * k * k * (0.35 + 0.65 * max(dot(n, to / far_), 0.0)) * (1.0 - inside); }
+      if (far_ < uLamp[i].w) { float k = 1.0 - far_ / uLamp[i].w; lightIn += uLampCol[i] * k * k * (0.35 + 0.65 * max(dot(n, to / far_), 0.0)) * (1.0 - inside) * (1.0 - cut); }
     }
     c = base * lightIn;
     // people: a thin edge of light on the sun's side, so they stand out from the street
     if (vBody > 0.5) c += (uSunCol * 0.55 + amb * 0.25) * smoothstep(0.62, 0.70, 1.0 - max(dot(view, n), 0.0)) * smoothstep(-0.1, 0.4, dot(n, uSun)) * 0.35;
   }
-  c += base * glow * mix(0.5, 2.6, uNight);
-  c += base * lamp * 1.5;
+  c += base * glow * mix(0.5, 2.6, max(uNight, uWet.y * 0.45)) * (1.0 - cut * 0.93);
+  c += base * lamp * 1.5 * (1.0 - cut);
   c = mix(c, uInk * mix(1.0, 0.55, uNight), step(0.5, vInk));
 #ifdef LOOT
   { // rarity: a rim of its colour where the surface turns away, a slow band of light across the best things, and the halo shell in flat colour
@@ -352,6 +360,7 @@ void main() {
 #endif
 }`;
 
+const OVER = new THREE.Color(), OVER2 = new THREE.Color(), OVER3 = new THREE.Color();
 export class Look {
   readonly uniforms = {
     uSun: { value: new THREE.Vector3(-0.5, 0.8, 0.45).normalize() }, uSunCol: { value: new THREE.Color() },
@@ -359,6 +368,7 @@ export class Look {
     uNight: { value: 0 }, uTime: { value: 0 }, uGrain: { value: null as THREE.Texture | null }, uSign: { value: null as THREE.Texture | null },
     // (RB26.1) the new light: 1 = on; how lit the shops' insides are; the sky's colours; the eight lamps nearest you
     uLit: { value: 1 }, uIndoor: { value: 1 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uUnder: { value: new THREE.Color() },
+    uWet: { value: new THREE.Vector3(0, 0, 0) }, uCut: { value: new THREE.Vector2(0, 0) },
     uDisc: { value: new THREE.Vector3(0, 1, 0) }, uMoon: { value: new THREE.Vector3(0, 1, 0) },
     uLamp: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLampCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   };
@@ -415,6 +425,12 @@ export class Look {
     const f = scene.fog as THREE.Fog; f.color.copy(h.hor); this.fogBase.near = 50 - 18 * n; this.fogBase.far = 170 - 38 * n;
     f.near = this.fogBase.near * this.hazeK; f.far = this.fogBase.far * this.hazeK;
     if (scene.background instanceof THREE.Color) scene.background.copy(h.hor); else scene.background = h.hor.clone();
+  }
+  /** (RB42) the same hour under a cloud: call it after `setHour`, every time. `k`: how grey, `rain`: how much of the distance it hides */
+  overcast(scene: THREE.Scene, k: number, rain: number) {
+    if (k <= 0.001) return; const u = this.uniforms, n = u.uNight.value, l = 0.62 * (1 - n) + 0.05 * n, grey = OVER.setRGB(l * 0.86, l * 0.95, l * 1.06), low = OVER2.setRGB(l * 1.12, l * 1.17, l * 1.2);
+    u.uSunCol.value.multiplyScalar(1 - 0.7 * k); u.uSky.value.lerp(OVER3.setRGB(l * 0.98, l * 1.02, l * 1.12), 0.55 * k * (1 - n)); u.uTop.value.lerp(grey, 0.85 * k); u.uHor.value.lerp(low, 0.8 * k); u.uGlow.value.multiplyScalar(1 - 0.9 * k); u.uCloud.value.lerp(low, 0.7 * k); u.uUnder.value.lerp(grey, 0.75 * k);
+    this.sky.top.copy(u.uTop.value); this.sky.horizon.copy(u.uHor.value); const f = scene.fog as THREE.Fog | null; if (f) { f.color.copy(u.uHor.value); f.near *= 1 - 0.25 * rain; f.far *= 1 - 0.2 * rain; } if (scene.background instanceof THREE.Color) scene.background.copy(u.uHor.value);
   }
   /** `dusk` (A3, the menu's sunset): a low orange sun, long warm light, the windows and lamps coming on */
   setTime(scene: THREE.Scene, night: boolean, dusk = false) {

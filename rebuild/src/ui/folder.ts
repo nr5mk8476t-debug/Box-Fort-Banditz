@@ -10,7 +10,7 @@ import { FORT, MATCH } from "../sim/tune.js";
 import { FORT_MAX } from "../sim/forts.js";
 import { SAFE } from "../sim/raid.js";
 import { SNARE_ROOM, snareCount } from "../sim/snares.js";
-import { goodsFrom, paysFor, stashValue, PRIVATE_SALE, snareWorth, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
+import { goodsFrom, offer as paysFor, stashValue, PRIVATE_SALE, snareWorth, spentOn, stepOf, WEALTH, worthOf } from "../sim/wealth.js";
 import type { Rec } from "../sim/sim.js";
 import { bigPic, lootPic } from "../render/portraits.js";
 import { icon, MAT_LABEL, money, rarityIcon } from "./icons.js";

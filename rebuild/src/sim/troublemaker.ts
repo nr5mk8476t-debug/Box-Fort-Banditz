@@ -56,7 +56,7 @@ export class Troublemaker {
   /** out of the back it comes (unless somebody has got to it on its shelf in the meantime: then it is theirs, and one fewer falls out) */
   private drop(d: { it: SimItem; n: number }) {
     const s = this.sim, t = this.find("delivery") ?? this.find("moving"), it = d.it; if (!t || !this.k.idleOnShelf(it) || [...s.players.values()].some((p) => p.connected && Math.hypot(p.move.x - it.x, p.move.z - it.z) < 6)) return;
-    const S = SITES[t.arg], dx = S.long === "x" ? S.out : 0, dz = S.long === "z" ? S.out : 0, side = d.n === 0 ? 0 : ((d.n % 2) * 2 - 1) * (0.45 + (d.n >> 1) * 0.42), far = d.n === 0 ? 2.1 : 1.1 + (d.n % 3) * 0.7; it.x = S.x + dx * far + dz * side; it.z = S.z + dz * far + dx * side; it.y = 0.9; it.vx = dx * 0.7; it.vz = dz * 0.7; it.vy = 1.4; it.spin = 1.5; it.yaw = this.rnd() * 6; it.rest = false; it.moved = s.tick; it.by = -1; this.k.say({ t: "spill", item: it.id, kind: it.kind });
+    const S = SITES[t.arg], dx = S.long === "x" ? S.out : 0, dz = S.long === "z" ? S.out : 0, bulky = LOOT[it.kind].carry === "drag", side = bulky ? (d.n ? -1.25 : 0.45) : ((d.n % 2) * 2 - 1) * (0.45 + (d.n >> 1) * 0.42), far = bulky ? 2.2 : 1.1 + (d.n % 3) * 0.7; it.x = S.x + dx * far + dz * side; it.z = S.z + dz * far + dx * side; it.y = 0.9; it.vx = dx * 0.7; it.vz = dz * 0.7; it.vy = 1.4; it.spin = 1.5; it.yaw = this.rnd() * 6; it.rest = false; it.moved = s.tick; it.by = -1; this.k.say({ t: "spill", item: it.id, kind: it.kind });
   }
   /** the lorry is in your way */
   solids(out: { x: number; z: number; r?: number }[]) { for (const t of this.on) if (TROUBLES[t.def].id === "delivery" || TROUBLES[t.def].id === "moving") out.push(...lorrySolids(t)); }

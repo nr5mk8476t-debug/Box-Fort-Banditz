@@ -62,3 +62,5 @@ test("THE WEATHER: everybody has the same, mostly fine, never wet twice running,
     WEATHER.force = 3; const [ix, iz] = toWorld(PLACED[0], PLACED[0].plan.W / 2, PLACED[0].plan.D / 2); assert.equal(wetHere(1, 100, { x: ix, z: iz, slideT: 1 }), 0); assert.ok(wetHere(1, 100, { x: 0, z: 60, slideT: 1 }) > 0); void kindOf; void WET;
   } finally { WEATHER.on = false; WEATHER.force = -1; }
 }));
+
+test("everything trouble draws can be drawn: both lorries, the fountain, an umbrella, wheels, lamps and drivers", async () => { const C = await import("../src/render/cars.ts"); for (const g of [C.lorryModel("dodgy"), C.lorryModel("moving"), C.geyserModel(), C.brollyModel(), C.wheelModel(), C.brakeModel(), C.driverModel(), C.policeModel(0)]) { const n = g.getAttribute("position").count; assert.ok(n >= 24 && n < 12000, String(n)); for (const v of g.getAttribute("position").array as Float32Array) assert.ok(Number.isFinite(v)); } });

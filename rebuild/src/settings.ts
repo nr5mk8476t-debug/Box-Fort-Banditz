@@ -17,7 +17,7 @@ export interface Settings {
   /** (RB31.3) your own arms don't swing and the folder doesn't unfold: it is simply there. Apart from `reducedMotion`, which is about the CAMERA and is on unless you turn it off */
   stillHands: boolean;
   screenShake: number; // 0..1
-  graphics: number;
+  graphics: number; /** (RB42) how much rain is drawn: 0 none, 1 a little, 2 usual, 3 all of it. It is only the picture: it rains the same for everybody */ rain: number;
   /** (RB26.1) the new lighting: sun, shadows, sky, lamps (off = the flat look as it was) */
   sunlight: boolean;
   showFps: boolean;
@@ -39,7 +39,7 @@ function defaults(): Settings {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     reducedMotion: true, stillHands: prefersReduced, screenShake: prefersReduced ? 0 : 1,
-    graphics: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2,
+    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2,
   };
 }
 

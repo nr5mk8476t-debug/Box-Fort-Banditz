@@ -2,7 +2,8 @@
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
 import { Watchman } from "./watch.js";
-import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, driverModel, carModel, policeModel, wheelModel } from "./cars.js";
+import { Rain } from "./weather.js";
+import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, geyserModel, lorryModel, driverModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
@@ -84,6 +85,8 @@ function lootMesh(geo: THREE.BufferGeometry, mat: THREE.Material, room: number, 
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c, fabric: 0xf57394 };
 
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
+/** (RB42) umbrellas */
+const BROLLY = [0xc8351f, 0x23212b, 0x2b4fa8, 0xf2bd2c, 0x2f8f5a, 0x7a3f9a].map((c) => new THREE.Color(c));
 /** how far off (m) a loose or shelved thing is still drawn */
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
@@ -226,6 +229,27 @@ export class View {
   private carColour = [0xcf4a3a, 0x2f86bf, 0xf2bd2c, 0x4a9a4e, 0xefe6d0, 0x8466bd].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
   /** (RB41) every car's wheels, and the brake lights of the ones that are stopping. `roll`: how far round each car's wheels have gone, and the way its front ones point: worked out from where it has been drawn, so it is right whatever moves it */
+  /** (RB42) THE SKY: what `sky` says (sim/wet.ts), put over the hour just set. And the part of town with no power (-1: none), which goes with a flicker and comes back with one */
+  private rain!: Rain; rainLevel = 2; private cutAt = -1; private cutK = 0; wetness = { rain: 0, cloud: 0, wet: 0 };
+  setWeather(sky: { rain: number; cloud: number; wet: number }, cut: number, dt: number, seconds: number) {
+    const u = this.look.uniforms, w = this.wetness; w.rain = sky.rain; w.cloud = sky.cloud; w.wet = sky.wet; u.uWet.value.set(sky.wet, sky.rain, this.rainLevel >= 2 ? 1 : 0); if (this.sunlit) this.look.overcast(this.scene, sky.cloud, sky.rain);
+    if (cut >= 0) { this.cutAt = cut; this.cutK = Math.min(1, this.cutK + dt * 1.1); } else this.cutK = Math.max(0, this.cutK - dt * 1.1); const flick = this.cutK > 0 && this.cutK < 1 ? (Math.sin(seconds * 47) + Math.sin(seconds * 31) > 0.2 ? 1 : this.cutK * 0.4) : this.cutK; u.uCut.value.set(this.cutAt, flick);
+    this.rain.level = this.rainLevel; this.rain.step(seconds, sky.rain, this.camera.position, u.uNight.value);
+  }
+  /** (RB42) what trouble looks like: a lorry (which kind), a fountain, a banner over a door. Made the first time they are wanted, hidden the rest of the time */
+  private lorries: Partial<Record<"dodgy" | "moving", THREE.Mesh>> = {}; private geyser: THREE.Mesh | null = null; private banner: THREE.Mesh | null = null; private brollies: THREE.InstancedMesh | null = null;
+  drawTrouble(l: { lorry: { kind: "dodgy" | "moving"; x: number; z: number; yaw: number; age: number } | null; burst: { x: number; z: number } | null; banner: { x: number; z: number; yaw: number } | null }, seconds: number) {
+    const add = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, this.look.material()); m.name = name; m.castShadow = false; m.layers.enable(CAST_MOVING); this.scene.add(m); return m; };
+    for (const k of ["dodgy", "moving"] as const) { const on = l.lorry?.kind === k ? l.lorry : null; let m = this.lorries[k]; if (on && !m) m = this.lorries[k] = add(lorryModel(k), "lorry:" + k); if (!m) continue; m.visible = !!on && Math.hypot(on.x - this.camera.position.x, rz(on.z) - this.camera.position.z) < 110; if (on) { const s = Math.min(1, on.age / 0.35), b = on.age < 3 ? Math.abs(Math.sin(on.age * 9)) * 0.05 : 0; m.position.set(on.x, this.ground(on.x, on.z) + b, rz(on.z)); m.rotation.set(0, ryaw(on.yaw), on.age < 3 ? Math.sin(on.age * 14) * 0.02 : 0); m.scale.setScalar(0.4 + 0.6 * s); } }
+    if (l.burst && !this.geyser) this.geyser = add(geyserModel(), "burst main"); if (this.geyser) { this.geyser.visible = !!l.burst; if (l.burst) { const w = 1 + Math.sin(seconds * 9) * 0.07 + Math.sin(seconds * 23) * 0.04; this.geyser.position.set(l.burst.x, this.ground(l.burst.x, l.burst.z), rz(l.burst.z)); this.geyser.scale.set(1 / w, w, 1 / w); this.geyser.rotation.y = seconds * 1.7; if (Math.random() < 0.3) this.burst(l.burst.x, 2.2, l.burst.z, 3, 0x9fd8ee, 0.8); } }
+    if (l.banner && !this.banner) { const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 192; const g = cv.getContext("2d")!; g.fillStyle = "#c8261e"; g.fillRect(0, 0, 1024, 192); g.strokeStyle = "#ffd62e"; g.lineWidth = 14; g.strokeRect(14, 14, 996, 164); g.fillStyle = "#ffe9a8"; g.font = '84px Bungee, Impact, "Arial Black", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("EVERYTHING MUST GO", 512, 102, 950); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; this.banner = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.82, 8, 1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); this.banner.name = "banner"; this.scene.add(this.banner); }
+    if (this.banner) { this.banner.visible = !!l.banner; if (l.banner) { this.banner.position.set(l.banner.x + Math.sin(l.banner.yaw) * 0.55, 3.05 + Math.sin(seconds * 2.1) * 0.03, rz(l.banner.z + Math.cos(l.banner.yaw) * 0.55)); this.banner.rotation.set(0, ryaw(l.banner.yaw), Math.sin(seconds * 1.7) * 0.02); const p = this.banner.geometry.getAttribute("position") as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 1.6 + seconds * 3.4) * 0.07); p.needsUpdate = true; const n = 1 - 0.45 * this.look.uniforms.uNight.value; (this.banner.material as THREE.MeshBasicMaterial).color.setScalar(n); } }
+  }
+  /** umbrellas, at these hands (the right one, held up): sim coordinates, and whose */
+  drawBrollies(at: readonly { x: number; y: number; z: number; yaw: number; hue: number }[]) {
+    if (!this.brollies) { if (!at.length) return; const m = (this.brollies = new THREE.InstancedMesh(brollyModel(), this.look.material(), 16)); m.name = "umbrellas"; m.frustumCulled = false; for (let i = 0; i < 16; i++) m.setColorAt(i, BROLLY[i % BROLLY.length]); this.scene.add(m); }
+    const m = this.brollies; m.count = Math.min(16, at.length); for (let i = 0; i < m.count; i++) { const b = at[i]; m.setMatrixAt(i, this.m4.compose(this.v3.set(b.x, b.y + this.ground(b.x, b.z), rz(b.z)), this.qa.setFromAxisAngle(this.up, ryaw(b.yaw)), this.s3.set(1, 1, 1))); m.setColorAt(i, BROLLY[b.hue % BROLLY.length]); } m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
   /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private drivers!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); private readonly qx = new THREE.Vector3(1, 0, 0);
   private underneath(key: string, kind: number, car: { x: number; z: number; yaw: number; brake?: boolean }, still = false) {
     const R = RUNNING[kind], W = this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
@@ -509,6 +533,7 @@ export class View {
       v.scene.add(m); v.cars.push(m);
     }
     { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; v.drivers = new THREE.InstancedMesh(driverModel(), M, 48); v.drivers.name = "drivers"; for (const m of [v.wheels, v.brakes, v.drivers]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
+    v.rain = new Rain(v.sun.uniforms.uInMap as { value: THREE.Texture | null }, v.sun.uniforms.uInHalf); v.scene.add(v.rain.mesh);
     // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
     { for (const state of [0, 1, 2] as const) {
         const m = new THREE.InstancedMesh(policeModel(state), v.look.material(), 4);
@@ -599,6 +624,7 @@ export class View {
 
     // ---- night pools, and what the shop staff can see (test dressing for the blockout: V hides it)
     v.pools = buildPools();
+    { const m = v.pools.material as THREE.Material, cut = v.look.uniforms.uCut; m.onBeforeCompile = (q) => { q.uniforms.uCut = cut; q.vertexShader = q.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAtW;").replace("#include <project_vertex>", "#include <project_vertex>\nvec4 wAt = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwAt = instanceMatrix * wAt;\n#endif\nvAtW = (modelMatrix * wAt).xyz;"); q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAtW; uniform vec2 uCut;").replace("#include <opaque_fragment>", "float az = abs(vAtW.z), ax = abs(vAtW.x), qt = az > ax ? (vAtW.z < 0.0 ? 0.0 : 2.0) : (vAtW.x > 0.0 ? 1.0 : 3.0); outgoingLight *= 1.0 - uCut.y * step(abs(qt - uCut.x), 0.5) * smoothstep(34.0, 40.0, max(ax, az));\n#include <opaque_fragment>"); }; } // (RB42: a lamp with no power makes no pool)
     v.cones = v.buildCones();
     v.scene.add(v.pools, v.cones);
     const blobGeo = new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2);

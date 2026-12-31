@@ -249,6 +249,16 @@ export function trafficMotor(pan:number,volume:number,speed:number,approach:numb
   motor.pan.pan.setTargetAtTime(pan,t,.08);
   motor.slot.g.gain.setTargetAtTime(volume*(blocked?.016:.044)*(.58+.42*speed),t,.086);
 }
+/** (RB42) RAIN: one loop of noise, kept as long as there is any, softer and duller under a roof. `amount` 0 to 1 */
+let drops: { src: AudioBufferSourceNode; low: BiquadFilterNode; slot: Slot } | undefined;
+export function rainSound(amount: number, indoors: boolean) {
+  if (!ctx) return; const t = ctx.currentTime; if (drops && !live.has(drops.slot)) drops = undefined;
+  if (amount < 0.02 || settings.ambienceVolume === 0 || settings.muted) { if (drops) { drops.slot.g.gain.setTargetAtTime(0, t, 0.3); drops.src.stop(t + 1.5); drops.slot.end = t + 1.5; drops = undefined; } return; }
+  if (!drops) { const c = ctx; sfxPlaced(0, 0.5, () => { if (!room()) return; const src = c.createBufferSource(), g = c.createGain(), low = c.createBiquadFilter(), high = c.createBiquadFilter(); src.buffer = noiseBuffer(); src.loop = true; low.type = "lowpass"; low.frequency.value = 2600; high.type = "highpass"; high.frequency.value = 420; g.gain.value = 0; src.connect(high).connect(low).connect(g).connect(lanes.city); drops = { src, low, slot: track(src, g) }; src.start(t); }, "ambient"); }
+  if (!drops) return; drops.low.frequency.setTargetAtTime(indoors ? 620 : 1800 + 1600 * amount, t, 0.35); drops.slot.g.gain.setTargetAtTime((indoors ? 0.05 : 0.075) * (0.35 + 0.65 * amount), t, 0.4);
+}
+/** is it raining in the loudspeakers (tests) */
+export const raining = (): boolean => !!drops;
 /** stop every effect now (the sound test page; leaving a match) */
 export function stopAllSfx(): void { for (const v of [...live]) cut(v); }
 /** The real output, read AFTER the limiter: each ear's loudness (root mean square) and the largest sample of the last

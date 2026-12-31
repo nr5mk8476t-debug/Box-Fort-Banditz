@@ -1,4 +1,5 @@
-import { shownPrice } from "./sim/wealth.js";
+import { shownPrice, RUSH } from "./sim/wealth.js";
+import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
 import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
 import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
@@ -91,7 +92,7 @@ import { securityHtml, daveHtml, barryHtml, tricksHtml, tradeOffs } from "./ui/c
 import { resultsHtml } from "./ui/results.js";
 import { PARTY, CAPTIONS, scene as partyScene } from "./ui/party.js";
 import { FINDS, GAGS as SURPRISES, findFace } from "./sim/finds.js"; import { RARITY } from "./sim/rarity.js";
-import { goodsFrom, nightTag, paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
+import { goodsFrom, nightTag, offer as paysFor, stashValue, WEALTH, PRIVATE_SALE } from "./sim/wealth.js";
 import { Stutter } from "./stutter.js";
 import release from "./release.json";
 import { Show, shot, sweepFor, type Sweep } from "./ui/show.js";
@@ -636,6 +637,26 @@ let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
   const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort, id ? nightly(id) : "", id ? riskAt(id, kind) : null);
 }
+/** (RB42) THE WEATHER, AND WHATEVER IS GOING ON: the sky over the hour just set, the rain and its noise, the lorry, the fountain, the banner, the bear, the card in the corner, and what a run on something adds at Penny's */
+let skyWas = 0, cardSaid = "", cardAt = 0, wasIn = false; const bearDraw: DrawPlayer = { slot: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, flags: FLAG.grounded, held: 0, me: false, connected: true, outfit: "bear", key: 4000, pose: { mood: "pleased" } }, NOTHING = { kind: 0, rain: 0, cloud: 0, wet: 0 };
+const roughly = (t: Trouble) => spotName(t.x, t.z);
+function troubleFrame(now: number, dt: number) {
+  if (MAP !== "city") return; const s = session, live = !!s?.latest && playing(), sky = live ? s!.sky() : NOTHING, tick = s?.latest?.tick ?? 0, out = live && s!.latest ? s!.troubles.filter((t) => tick >= t.from && tick < t.until) : []; const cut = out.find((t) => idOf(t) === "blackout");
+  if (live && sky.kind !== skyWas) { if (sky.kind >= 2 && skyWas < 2) newsroom?.report({ head: sky.kind === 3 ? "HEAVY RAIN" : "RAIN", sub: "Pavements are slippery. So is everybody on them", says: pickOne(["Fort owners say cardboard is '100% waterproof. Probably.'", "The council would like its puddles back.", "Umbrellas are advised. Stealing them is not."]), icon: "clock", fact: true, tag: "Weather, probably" }, 1, performance.now() / 1000); skyWas = sky.kind; }
+  view.rainLevel = settings.rain; view.setWeather(sky, cut ? cut.arg : -1, dt, now / 1000); if (live) wasIn = indoors(s!.me.x, s!.me.z); rainSound(live && !paused ? sky.rain : 0, wasIn);
+  const L = out.find((t) => idOf(t) === "delivery" || idOf(t) === "moving"), S = L ? SITES[L.arg] : null, B = out.find((t) => idOf(t) === "burst"), M = out.find((t) => idOf(t) === "mustgo"), D = M ? PLACED[M.arg] : null, face = D ? toYaw(0, -1, D) : 0;
+  view.drawTrouble({ lorry: L && S ? { kind: idOf(L) === "delivery" ? "dodgy" : "moving", x: S.x - (S.long === "x" ? S.out : 0) * 1.9, z: S.z - (S.long === "z" ? S.out : 0) * 1.9, yaw: Math.atan2(S.long === "x" ? -S.out : 0, S.long === "z" ? -S.out : 0), age: (tick - L.from) / SIM_HZ } : null, burst: B ? { x: B.x, z: B.z } : null, banner: M && D ? (() => { const [x, z] = toWorld(D, D.plan.doors[0].at, 0); return { x, z, yaw: face }; })() : null }, now / 1000);
+  const R = out.find((t) => idOf(t) === "panic"); RUSH.shop = R ? R.arg : -1; RUSH.much = R?.much ?? 0; if (!R) RUSH.had = 0;
+  if (now < cardAt) return; cardAt = now + 200; const T = out[out.length - 1], el = $("trouble"); if (!T || !s) { if (cardSaid) { cardSaid = ""; el.classList.add("hidden"); } return; }
+  const c = cardOf(T, roughly(T)), left = Math.max(0, Math.ceil((T.until - tick) / SIM_HZ)), say = `${c.title}|${c.line}|${c.clock ? left : ""}`; if (say === cardSaid) return; const fresh = !cardSaid.startsWith(c.title + "|"); cardSaid = say; if (fresh) { el.classList.add("hidden"); void el.offsetWidth; } el.innerHTML = `${icon(c.icon)}<div><b>${c.title}</b><span>${c.line}</span></div>${c.clock ? `<em>${left}</em>` : ""}`; el.classList.toggle("last", c.clock && left <= 10); el.classList.remove("hidden");
+}
+const pickOne = <T>(l: T[]): T => l[Math.floor(Math.random() * l.length)];
+function troubleSpot() { const tick = session?.latest?.tick ?? 0, t = session?.troubles.filter((q) => tick >= q.from && tick < q.until).at(-1), r = t ? ringOf(t) : null; return t && r ? { ...r, name: TROUBLES[t.def].name.toUpperCase() } : null; }
+/** the bear, wherever it has got to: drawn like anybody else */
+function bearNow(into: DrawPlayer[]) { const t = session?.trouble("mascot"); if (!t || !session?.latest) return; const at = mascotAt((session.latest.tick - t.from) / SIM_HZ), d = bearDraw; d.x = at.x; d.z = at.z; d.yaw = at.yaw; d.speed = TROUBLE.mascot.speed; into.push(d); footfalls(4000, d, d.speed, d.flags, 0.016, "threat"); }
+/** umbrellas for whoever is out in it (two in three: the rest are hurrying) */
+const brollies: { x: number; y: number; z: number; yaw: number; hue: number }[] = [];
+function umbrellas(l: DrawPlayer[]) { brollies.length = 0; const on = view.wetness.rain > 0.2; if (on) for (const d of l) { const k = (d.key ?? 0) - 1000; if (k < 0 || k >= 1000 || k % 3 === 2 || d.flags & FLAG.knocked || indoors(d.x, d.z) || d.pose?.sit) continue; d.pose = { ...d.pose, brolly: true, read: false }; brollies.push({ x: d.x - Math.cos(d.yaw) * 0.3 + Math.sin(d.yaw) * 0.32, y: d.y + 0.72, z: d.z + Math.sin(d.yaw) * 0.3 + Math.cos(d.yaw) * 0.32, yaw: d.yaw, hue: k }); } view.drawBrollies(brollies); }
 let stareAt = 0, forkEek = 0;
 /** (RB41) when you last lifted something out of somebody's fort */
 let lastLift = 0;
@@ -1203,6 +1224,10 @@ function onEvent(e: SimEvent) {
     if (hear(e, () => { sfx.punchPlayer(); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, 1, true); })) view.burst(e.x, 1.2, e.z);
     if (e.by === me) { punchMet(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
+  else if (e.t === "trouble") { if (e.how === "start") { const id = idOf(e); newsroom?.report(newsOf(e, roughly(e), pickOne), TROUBLES[e.def].news === "local" ? 1 : 2, performance.now() / 1000); if (id === "blackout") sfx.zap(0.5); else if (id === "burst") hear({ x: e.x, z: e.z }, () => sfx.splash()); } else if (idOf(e) === "panic") RUSH.had = 0; }
+  else if (e.t === "spill") { const it = session?.items.find((q) => q.id === e.item); hear(it, () => sfx.impact(isBig(e.kind) ? "wood" : "cardboard", 5, 0.8)); if (it) { view.burst(it.x, 0.6, it.z, 5, 0xc9a274); fuss(it.x, it.z, session?.latest?.tick ?? 0, isBig(e.kind), 12, 3); } }
+  else if (e.t === "whoosh") { const w = whereP(e.p); hear(w, () => sfx.splash()); if (w) { view.burst(w.x, 0.8, w.z, 14, 0x9fd8ee, 1.5); fuss(w.x, w.z, session?.latest?.tick ?? 0, true); } if (e.p === session?.slot) pop("WHOOSH!", "#9fd8ee"); }
+  else if (e.t === "bearhug") { const w = whereP(e.p); hear(w, () => sfx.squeak()); if (w) view.burst(w.x, 1, w.z, 9, 0xffc48c); if (e.p === session?.slot) pop("BEAR HUG!", "#ffb46e"); }
   else if (e.t === "hoot") { const c = carList[e.car]; if (c) { hear({ x: c.x, z: c.z }, () => sfx.honk()); fuss(c.x, c.z, session?.latest?.tick ?? 0, false, 8, 2); } }
   else if (e.t === "splat") { { const w = whereP(e.p); if (w) fuss(w.x, w.z, session?.latest?.tick ?? 0, true); }
     const g = gainAt(whereP(e.p));
@@ -1861,8 +1886,8 @@ function frame(now: number) {
   }
   if (session?.wrongMap && roomCode) { location.replace(`?room=${roomCode}&square=${SQUARE ? 0 : 1}${TEST ? "&test=1&map=city" : ""}`); return; }
   updateSignals?.(session?.latest?.tick ?? 0);
-  if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,pin,goalAt,hotSpot(session));
-  if (session && chart.open) chart.update({ hot: hotSpot(session), pennyShut: pennyOut(), x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
+  if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,pin,goalAt,hotSpot(session),troubleSpot());
+  if (session && chart.open) chart.update({ hot: hotSpot(session), also: troubleSpot(), pennyShut: pennyOut(), x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
   view.want = upNow(); layPage(); if (session && playing()) pointPin(session);
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
@@ -2156,6 +2181,7 @@ function frame(now: number) {
   view.lightsOff = dim;
   if (skyLab && playing()) { if (!paused) skyLab.step(dt); HOUR = skyLab.hour; }
   if (HOUR !== null) view.setHour(HOUR); else if (CYCLE && session?.latest && !dim) view.setHour(hourOf(timeOfDay(session.latest.tick)), dt);
+  troubleFrame(now, dt);
   if (!CYCLE && dim !== dimWas) { if (dim) dimBase = view.night; view.setNight(dim || dimBase); }
   dimWas = dim;
   if ((CYCLE || CLOCK.rounds > 0) && session?.latest) {
@@ -2198,6 +2224,7 @@ function frame(now: number) {
     view.drawTrolleys(cartList);
   }
   if (session) view.drawFinds(dt, clockNow() / 1000, session.finds, `${session.findRev}`);
+  if (MAP === "city") { bearNow(extras); umbrellas(extras); }
   if (session) view.drawForklift(forkPose.on ? forkPose : null);
   // (RB22.7) the forklift is heard: a chug while it moves, quicker the faster it goes, and a beep when it backs up.
   // Worked out from where it is drawn, so everybody near hears the same thing and nothing is sent.
@@ -2677,6 +2704,9 @@ if (TEST || SHOT) {
     cops: () => (host ? host.sim.cops.list.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, riot: c.riot, car: c.car })) : []),
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
     // every pedestrian right now: where, which way, and what they're doing (0 walk, 1 stand, 2 window, 3 in a shop, 4 chat)
+    /** (RB42) make this happen now; what is on; what the weather is; what weather it should be ("" = as it was going to be) */
+    bear: () => { const t = session?.trouble("mascot"); return t ? mascotAt(((session!.latest?.tick ?? 0) - t.from) / SIM_HZ) : null; }, site: (i: number) => SITES[i],
+    trouble: (id: TroubleId, secs = 60) => host?.sim.trouble?.start(id, secs, timeOfDay(host.sim.tick)), troubles: () => session?.troubles.map((t) => ({ id: idOf(t), ...t })), troubleOn: () => TROUBLING.on, sky: () => ({ ...session?.sky() }), weather: (k: number) => { WEATHER.force = k; },
     walkers: () => { const t = session?.latest?.tick ?? 0, out = []; for (let i = 0; i < 84; i++) { const w = walkers.at(i, t, { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }); out.push({ id: i, x: w.x, z: w.z, yaw: w.yaw, doing: w.doing ?? 0, speed: w.speed }); } return out; },
     pcarsDrawn: () => pcarList.map((c) => ({ ...c })),
     pcars: () => (host ? host.sim.squad.cars.map((c) => ({ id: c.id, mode: c.mode, target: c.target, x: c.x, z: c.z, yaw: c.yaw })) : []),

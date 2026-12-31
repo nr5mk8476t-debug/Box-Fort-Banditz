@@ -97,6 +97,7 @@ export const MAINS: { x: number; z: number }[] = [{ x: 45, z: -17 }, { x: -43, z
 /** the four parts of town a blackout can take, and what they are called */
 export const DISTRICTS = [{ name: "NORTH TRASHINGTON", x: 0, z: 95 }, { name: "EAST TRASHINGTON", x: 95, z: 0 }, { name: "SOUTH TRASHINGTON", x: 0, z: -95 }, { name: "WEST TRASHINGTON", x: -95, z: 0 }];
 export const districtOf = (x: number, z: number): number => (Math.abs(z) > Math.abs(x) ? (z > 0 ? 0 : 2) : x > 0 ? 1 : 3);
-/** the mascot's round: out of Bearly Legal's door and round the edge of the square, for ever. Where it is `s` metres along */
-export const ROUND: [number, number][] = [[31, -31], [31, 31], [-31, 31], [-31, -31]];
-export function mascotAt(secs: number): { x: number; z: number; yaw: number } { const side = 62; let s = (secs * TROUBLE.mascot.speed) % (side * 4), i = 0; while (s >= side) { s -= side; i++; } const a = ROUND[i], b = ROUND[(i + 1) % 4], k = s / side, wob = Math.sin(secs * 1.9) * 1.1, dx = (b[0] - a[0]) / side, dz = (b[1] - a[1]) / side; return { x: a[0] + (b[0] - a[0]) * k + dz * wob, z: a[1] + (b[1] - a[1]) * k - dx * wob, yaw: Math.atan2(dx, dz) + Math.cos(secs * 1.9) * -0.35 }; }
+/** the mascot's round: a lap of the square, past every counter, inside the lamp posts, never into a road or a fort. Where it is after so many seconds */
+export const ROUND: [number, number][] = [[19, -10.2], [19, 10.2], [-19, 10.2], [-19, -10.2]];
+const LEGS = ROUND.map((a, i) => { const b = ROUND[(i + 1) % ROUND.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }), LAP = LEGS.reduce((a, b) => a + b, 0);
+export function mascotAt(secs: number): { x: number; z: number; yaw: number } { let s = (secs * TROUBLE.mascot.speed) % LAP, i = 0; while (s >= LEGS[i]) s -= LEGS[i++]; const a = ROUND[i], b = ROUND[(i + 1) % ROUND.length], k = s / LEGS[i], dx = (b[0] - a[0]) / LEGS[i], dz = (b[1] - a[1]) / LEGS[i]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(dx, dz) }; }

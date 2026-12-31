@@ -11,7 +11,7 @@ type V3 = [number, number, number];
 
 class Kit {
   readonly big = new Geo(); readonly small = new Geo();
-  private put(g: THREE.BufferGeometry, m: THREE.Matrix4, color: THREE.Color, alpha: number, ink: boolean) { (ink ? this.big : this.small).add(g, m, { color, alpha, flat: true }); g.dispose(); }
+  put(g: THREE.BufferGeometry, m: THREE.Matrix4, color: THREE.Color, alpha: number, ink: boolean) { (ink ? this.big : this.small).add(g, m, { color, alpha, flat: true }); g.dispose(); }
   /** a block: its size, its middle */
   box(w: number, h: number, d: number, x: number, y: number, z: number, c = WHITE, a = PAINT, ink = true, rx = 0, ry = 0, rz = 0) { this.put(new THREE.BoxGeometry(w, h, d), trs(x, y, z, rx, ry, rz), c, a, ink); }
   /** something small, with no outline: always its own colour */
@@ -84,7 +84,7 @@ export function carModel(kind: number): THREE.BufferGeometry {
 export const POLICE_BLUE = 0x2456c4, POLICE_NAVY = 0x16244f, POLICE_GOLD = 0xf6bf2e;
 /** letters out of bars (each 3 wide and 5 high): [x, y, w, h] */
 const LETTER: Record<string, [number, number, number, number][]> = { P: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 2, 1]], O: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 0, 1, 1]], L: [[0, 0, 1, 5], [1, 0, 2, 1]], I: [[1, 0, 1, 5]], C: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1]], E: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 2, 1.6, 1], [1, 0, 2, 1]],
-  T: [[1, 0, 1, 4], [0, 4, 3, 1]], R: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 1.7, 1], [2, 0, 1, 2]], A: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 2, 1, 1]], S: [[0, 0, 3, 1], [2, 1, 1, 1], [0, 2, 3, 1], [0, 3, 1, 1], [0, 4, 3, 1]], H: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2, 1, 1]], N: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2.4, 1, 1.6]], G: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1], [2, 1, 1, 1.4]], "1": [[1, 0, 1, 5], [0.2, 3.4, 0.8, 0.9]], "3": [[2, 0, 1, 5], [0, 4, 2, 1], [0.6, 2, 1.4, 1], [0, 0, 2, 1]] };
+  T: [[1, 0, 1, 4], [0, 4, 3, 1]], R: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 1.7, 1], [2, 0, 1, 2]], A: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 2, 1, 1]], S: [[0, 0, 3, 1], [2, 1, 1, 1], [0, 2, 3, 1], [0, 3, 1, 1], [0, 4, 3, 1]], H: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2, 1, 1]], N: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2.4, 1, 1.6]], G: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1], [2, 1, 1, 1.4]], B: [[0, 0, 1, 5], [1, 4, 1.6, 1], [1, 2, 1.6, 1], [1, 0, 1.6, 1], [2, 3, 0.8, 1], [2, 1, 1, 1]], D: [[0, 0, 1, 5], [1, 4, 1, 1], [1, 0, 1, 1], [2, 0.7, 1, 3.6]], Y: [[0, 3, 1, 2], [2, 3, 1, 2], [0, 2, 3, 1], [1, 0, 1, 2]], V: [[0, 1, 1, 4], [2, 1, 1, 4], [1, 0, 1, 1.5]], M: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2.6, 1, 1.3]], F: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 2, 1.6, 1]], U: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 0, 1, 1]], " ": [], ".": [[1, 0, 1, 1]], "1": [[1, 0, 1, 5], [0.2, 3.4, 0.8, 0.9]], "3": [[2, 0, 1, 5], [0, 4, 2, 1], [0.6, 2, 1.4, 1], [0, 0, 2, 1]] };
 export function policeModel(lit: 0 | 1 | 2): THREE.BufferGeometry {
   const k = new Kit(), BLUE = C(POLICE_BLUE), NAVY = C(POLICE_NAVY), GOLD = C(POLICE_GOLD), PALE = C(0xf6f3ea);
   k.taper(1.9, -2.1, 2.1, 0.34, 1.88, -2.1, 2.08, 0.78, BLUE, FIXED); k.taper(1.86, 0.62, 2.06, 0.78, 1.78, 0.62, 1.98, 0.92, BLUE, FIXED); k.taper(1.86, -2.08, -1.1, 0.78, 1.78, -2.02, -1.1, 0.94, BLUE, FIXED); k.box(1.8, 0.14, 1.76, 0, 0.85, -0.24, PALE, FIXED);
@@ -127,3 +127,22 @@ export function driverModel(): THREE.BufferGeometry {
   for (const x of [-0.13, 0.13]) flat(disc(), x, -0.2, 0.014, 0x9c7d6c, 0.04, 0.04);
   const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; }
 }
+
+// ---------------------------------------------------------------- (RB42) THE LORRIES that turn up in sim/trouble.ts: a cab, a tall box with its back open, and whose it is written down both sides. DODGY DELIVERIES ("EVENTUALLY.") and MOST OF IT REMOVALS. Its back is at -z
+export function lorryModel(kind: "dodgy" | "moving"): THREE.BufferGeometry {
+  const k = new Kit(), BODY = C(kind === "dodgy" ? 0xb5651d : 0x2a7f86), PALE = C(0xf4e4bc), INKY = C(0x2a1a1c), RED = C(0xc8351f), IN = C(0x4a3626);
+  k.box(1.9, 0.22, 4.9, 0, 0.52, 0, DARK, FIXED); k.taper(1.95, 1.35, 2.5, 0.42, 1.9, 1.35, 2.42, 1.15, RED, FIXED); k.taper(1.86, 1.35, 2.4, 1.15, 1.66, 1.42, 2.02, 1.92, GLASS, FIXED); k.box(1.76, 0.12, 0.86, 0, 1.96, 1.74, RED, FIXED); k.box(0.1, 0.8, 0.1, 0.88, 1.52, 1.44, RED, FIXED); k.box(0.1, 0.8, 0.1, -0.88, 1.52, 1.44, RED, FIXED);
+  k.both((s) => { k.round(0.13, 0.06, s * 0.68, 0.78, 2.5, LAMP, "z", true, LIT); k.box(0.12, 0.34, 0.16, s * 1.06, 1.5, 2.1, DARK, FIXED); }); k.box(1.96, 0.18, 0.16, 0, 0.5, 2.54, CHROME, FIXED); k.bit(0.9, 0.24, 0.04, 0, 0.88, 2.5, DARK);
+  // the box: a floor, two sides, a front and a roof. The back is open, and one door has given up
+  k.box(2.1, 0.1, 3.7, 0, 0.72, -0.62, IN, FIXED); k.both((s) => k.box(0.07, 1.95, 3.7, s * 1.03, 1.7, -0.62, BODY, FIXED)); k.box(2.1, 1.95, 0.07, 0, 1.7, 1.2, IN, FIXED); k.box(2.2, 0.09, 3.8, 0, 2.7, -0.62, PALE, FIXED);
+  k.box(0.06, 1.9, 0.98, 1.1, 1.7, -2.92, BODY, FIXED, true, 0, 0.12); k.box(0.06, 1.9, 0.98, -1.12, 1.5, -2.95, BODY, FIXED, true, 0.18, 0.3); k.box(1.1, 0.06, 1.5, 0.1, 0.38, -3.05, C(0x8a8f98), FIXED, true, -0.42);
+  k.box(0.7, 0.55, 0.6, -0.55, 1.05, -0.4, C(0xc9a274), FIXED); k.box(0.55, 0.45, 0.5, -0.5, 1.56, -0.42, C(0xb98a55), FIXED, true, 0, 0.3); k.box(0.6, 0.7, 0.6, 0.55, 1.12, 0.3, C(0xc9a274), FIXED, true, 0, -0.2);
+  const word = (t: string, u: number, y0: number, c: THREE.Color, s: number) => { const w = t.length * 3.7 * u - 0.7 * u; [...t].forEach((ch, i) => { for (const [x, y, a, h] of LETTER[ch] ?? []) k.bit(0.02, h * u, a * u, s * 1.075, y0 + (y + h / 2) * u, -0.62 - s * (-w / 2 + (i * 3.7 + x + a / 2) * u), c); }); };
+  k.both((s) => { k.bit(0.015, 1.5, 3.4, s * 1.068, 1.74, -0.62, PALE); word(kind === "dodgy" ? "DODGY" : "MOST OF IT", kind === "dodgy" ? 0.115 : 0.078, kind === "dodgy" ? 1.78 : 1.9, INKY, s); word(kind === "dodgy" ? "DELIVERIES" : "REMOVALS", kind === "dodgy" ? 0.072 : 0.092, 1.3, RED, s); word(kind === "dodgy" ? "EVENTUALLY." : "PROBABLY", 0.034, 1.06, INKY, s); });
+  for (const z of [1.72, -1.55]) k.both((s) => { k.round(0.46, 0.3, s * 0.84, 0.46, z, RUBBER, "x"); k.round(0.24, 0.02, s * 1.0, 0.46, z, CHROME, "x", false, FIXED, 8); });
+  return k.mesh();
+}
+/** the water: a fat column with a mushroom on top, in two blues, a metre and a half across. And the hole in the road */
+export function geyserModel(): THREE.BufferGeometry { const k = new Kit(), A = C(0x9fd8ee), B = C(0xe8f8ff), W = C(0x5fb0d8); k.round(0.34, 2.2, 0, 1.1, 0, A, "y"); k.round(0.2, 2.5, 0.08, 1.3, 0.08, B, "y", false); k.round(0.72, 0.22, 0, 2.3, 0, B, "y"); k.round(0.95, 0.16, 0, 2.08, 0, A, "y"); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; k.box(0.16, 0.6, 0.16, Math.sin(a) * 0.98, 1.7, Math.cos(a) * 0.98, i % 2 ? A : B, FIXED, false, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); } k.round(1.7, 0.02, 0, 0.015, 0, W, "y", false, FIXED, 18); return k.mesh(); }
+/** an umbrella, open, its handle at the hand: painted white, so it can be anybody's colour */
+export function brollyModel(): THREE.BufferGeometry { const k = new Kit(); k.round(0.016, 0.95, 0, 0.42, 0, DARK, "y", false, FIXED, 5); const g = new THREE.ConeGeometry(0.62, 0.3, 8); k.put(g, trs(0, 0.98, 0), WHITE, PAINT, true); k.round(0.02, 0.1, 0, 1.17, 0, DARK, "y", false, FIXED, 5); return k.mesh(); }
