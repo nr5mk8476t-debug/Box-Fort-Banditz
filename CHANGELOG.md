@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB42: TROUBLE IN TRASHINGTON (2026-12-31; branch `claude/rb42-trouble-in-trashington`, on top of RB41, not `main`)
+Blake's brief "RB39.7". Report: `docs/rebuild/RB42-trouble-in-trashington.md`. Pictures: `screenshots/rb42/`.
+- **Nine things that happen,** four to seven a match: a delivery disaster, moving day, a scrap boom, panic buying, everything must go, a golden dumpster, a power cut, a burst water main, and the bear is loose. Goods are moved, never made.
+- **Weather:** mostly fine. Rain, wet streets, umbrellas, slippery belly slides. It never touches a fort.
+- **The great duck escape.**
+- **Not built:** Storage Wars, the Estate Sale, the Auction.
+- **Performance impact:** 179 draws at most in the square with heavy rain (177). Processor time a frame 1.44 ms (1.31), one run each.
+- Unit tests pass (290, 336, 410), two browsers pass at normal speed. Not done: people, real connections, a real graphics card.
+
 ## RB41: BRINGING TRASHINGTON TO LIFE (2026-12-31; branch `claude/rb41-bringing-trashington-to-life`, on top of RB40, not `main`)
 Blake's brief "RB39.6". Report: `docs/rebuild/RB41-bringing-trashington-to-life.md`. Pictures: `screenshots/rb41/`.
 - **Four review bugs, all real, all fixed:** evidence being recycled, a jammed prize moving bins, the hatch giving the wrong thing, security remembering a sentence already served.

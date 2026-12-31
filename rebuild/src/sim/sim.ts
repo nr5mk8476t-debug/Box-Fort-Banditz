@@ -598,7 +598,7 @@ export class Sim {
   }
   private body: ItemBody = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, resting: false };
   /** every reward ever given (tests check nothing is paid twice): cash from a sale, or materials from salvage */
-  readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean }[] = [];
+  readonly ledger: { tick: number; slot: number; rec: number; kind: number; cash: number; salvaged: boolean; /** (RB42) and what a scrap boom put on top */ boom?: { m: Material; n: number } }[] = [];
 
   /** `stock: false` leaves the shops empty (tests that only want the duck). */
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true, private readonly trafficEnabled = true) {
@@ -1826,7 +1826,7 @@ export class Sim {
     p.bank=p.bank.filter(r=>!wanted.has(r.id));
     p.cash+=cash;
     for(const m of MATERIALS)p.mats[m]+=parts[m]??0;
-    rows.forEach((r,i)=>this.ledger.push({tick:this.tick,slot:p.slot,rec:r.id,kind:r.kind,cash:sell?saleValue(r)+(i?0:bonus+craze):0,salvaged:!sell}));
+    rows.forEach((r,i)=>this.ledger.push({tick:this.tick,slot:p.slot,rec:r.id,kind:r.kind,cash:sell?saleValue(r)+(i?0:bonus+craze):0,salvaged:!sell,...(boom&&!i?{boom}:{})}));
     this.stashRev++;p.invRev++;
     if(rows.length>1||boom)this.events.push({t:"trade",by:p.slot,count:rows.length,cash,parts,...(craze?{craze}:{}),...(boom?{boom}:{}),...(bonus?{bonus}:{})});
     else if(sell)this.events.push({t:"sold",by:p.slot,kind:rows[0].kind,cash,...(craze?{craze}:{}),...(bonus?{bonus}:{})});
@@ -2625,7 +2625,7 @@ export class Sim {
       if (paid - p.spent - p.fortSpent !== p.cash) bad.push(`slot ${p.slot}: cash ${p.cash} but the ledger says ${paid} earned, ${p.spent} spent and ${p.fortSpent} built`);
       if (p.cash < 0) bad.push(`slot ${p.slot} is in debt`);
       for (const m of MATERIALS) {
-        const got = this.ledger.filter((l) => l.slot === p.slot && l.salvaged).reduce((s, l) => s + (LOOT[l.kind].salvage[m] ?? 0), 0);
+        const got = this.ledger.filter((l) => l.slot === p.slot && l.salvaged).reduce((s, l) => s + (LOOT[l.kind].salvage[m] ?? 0) + (l.boom?.m === m ? l.boom.n : 0), 0);
         if (got !== p.mats[m] + p.matsUsed[m]) bad.push(`slot ${p.slot}: ${p.mats[m]} ${m} but the ledger says ${got}`);
       }
       if (snareCount(this.snares[p.slot] ?? 0) > SNARE_ROOM[this.fortLv[p.slot] ?? 1]) bad.push(`slot ${p.slot}'s fort has more fitted than it has room for`);
