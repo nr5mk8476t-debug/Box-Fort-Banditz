@@ -1,5 +1,5 @@
 import { shownPrice, RUSH } from "./sim/wealth.js";
-import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
+import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, ducksAt, lapAt, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
 import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
 import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
@@ -650,6 +650,9 @@ function troubleFrame(now: number, dt: number) {
   if (now < cardAt) return; cardAt = now + 200; const T = out[out.length - 1], el = $("trouble"); if (!T || !s) { if (cardSaid) { cardSaid = ""; el.classList.add("hidden"); } return; }
   const c = cardOf(T, roughly(T)), left = Math.max(0, Math.ceil((T.until - tick) / SIM_HZ)), say = `${c.title}|${c.line}|${c.clock ? left : ""}`; if (say === cardSaid) return; const fresh = !cardSaid.startsWith(c.title + "|"); cardSaid = say; if (fresh) { el.classList.add("hidden"); void el.offsetWidth; } el.innerHTML = `${icon(c.icon)}<div><b>${c.title}</b><span>${c.line}</span></div>${c.clock ? `<em>${left}</em>` : ""}`; el.classList.toggle("last", c.clock && left <= 10); el.classList.remove("hidden");
 }
+/** (RB42) the ducks */
+let quackAt = 0; const DUCKS = [LOOT.findIndex((k) => k.id === "huge_duck"), LOOT.findIndex((k) => k.id === "cheap_duck")];
+function ducks(into: DrawItem[], now: number) { const t = session?.latest?.tick, far = t !== undefined && TROUBLING.on && !session!.trouble("mascot") && DUCKS[0] > 0 && timeOfDay(t).phase === "day" ? ducksAt(session!.skySeed, t) : -1; if (far < 0) return; for (let i = 0; i < 6; i++) { const p = lapAt(far - (i ? 0.75 + i * 0.36 : 0)), w = now * 0.011 + i * 1.9; into.push({ id: -(920000 + i), kind: DUCKS[i ? 1 : 0], x: p.x + Math.cos(p.yaw) * Math.sin(w * 0.5) * 0.04, y: Math.abs(Math.sin(w)) * (i ? 0.05 : 0.07), z: p.z, yaw: p.yaw, tilt: Math.sin(w) * 0.12, hidden: false, inMyHands: false, prop: true }); if (!i && now > quackAt) { quackAt = now + 1600; hear(p, () => sfx.squeak(), "ambient"); } } }
 const pickOne = <T>(l: T[]): T => l[Math.floor(Math.random() * l.length)];
 function troubleSpot() { const tick = session?.latest?.tick ?? 0, t = session?.troubles.filter((q) => tick >= q.from && tick < q.until).at(-1), r = t ? ringOf(t) : null; return t && r ? { ...r, name: TROUBLES[t.def].name.toUpperCase() } : null; }
 /** the bear, wherever it has got to: drawn like anybody else */
@@ -2224,7 +2227,7 @@ function frame(now: number) {
     view.drawTrolleys(cartList);
   }
   if (session) view.drawFinds(dt, clockNow() / 1000, session.finds, `${session.findRev}`);
-  if (MAP === "city") { bearNow(extras); umbrellas(extras); }
+  if (MAP === "city") { bearNow(extras); umbrellas(extras); ducks(items, now); }
   if (session) view.drawForklift(forkPose.on ? forkPose : null);
   // (RB22.7) the forklift is heard: a chug while it moves, quicker the faster it goes, and a beep when it backs up.
   // Worked out from where it is drawn, so everybody near hears the same thing and nothing is sent.
@@ -2705,6 +2708,7 @@ if (TEST || SHOT) {
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
     // every pedestrian right now: where, which way, and what they're doing (0 walk, 1 stand, 2 window, 3 in a shop, 4 chat)
     /** (RB42) make this happen now; what is on; what the weather is; what weather it should be ("" = as it was going to be) */
+    ducks: () => { const f = ducksAt(session?.skySeed ?? 0, session?.latest?.tick ?? 0); return f < 0 ? null : lapAt(f); },
     bear: () => { const t = session?.trouble("mascot"); return t ? mascotAt(((session!.latest?.tick ?? 0) - t.from) / SIM_HZ) : null; }, site: (i: number) => SITES[i],
     trouble: (id: TroubleId, secs = 60) => host?.sim.trouble?.start(id, secs, timeOfDay(host.sim.tick)), troubles: () => session?.troubles.map((t) => ({ id: idOf(t), ...t })), troubleOn: () => TROUBLING.on, sky: () => ({ ...session?.sky() }), weather: (k: number) => { WEATHER.force = k; },
     walkers: () => { const t = session?.latest?.tick ?? 0, out = []; for (let i = 0; i < 84; i++) { const w = walkers.at(i, t, { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }); out.push({ id: i, x: w.x, z: w.z, yaw: w.yaw, doing: w.doing ?? 0, speed: w.speed }); } return out; },

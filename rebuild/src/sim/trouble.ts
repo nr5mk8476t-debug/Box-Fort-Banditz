@@ -100,4 +100,8 @@ export const districtOf = (x: number, z: number): number => (Math.abs(z) > Math.
 /** the mascot's round: a lap of the square, past every counter, inside the lamp posts, never into a road or a fort. Where it is after so many seconds */
 export const ROUND: [number, number][] = [[19, -10.2], [19, 10.2], [-19, 10.2], [-19, -10.2]];
 const LEGS = ROUND.map((a, i) => { const b = ROUND[(i + 1) % ROUND.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }), LAP = LEGS.reduce((a, b) => a + b, 0);
-export function mascotAt(secs: number): { x: number; z: number; yaw: number } { let s = (secs * TROUBLE.mascot.speed) % LAP, i = 0; while (s >= LEGS[i]) s -= LEGS[i++]; const a = ROUND[i], b = ROUND[(i + 1) % ROUND.length], k = s / LEGS[i], dx = (b[0] - a[0]) / LEGS[i], dz = (b[1] - a[1]) / LEGS[i]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(dx, dz) }; }
+/** a place so many metres along that lap */
+export function lapAt(m: number): { x: number; z: number; yaw: number } { let s = ((m % LAP) + LAP) % LAP, i = 0; while (s >= LEGS[i] && i < LEGS.length - 1) s -= LEGS[i++]; const a = ROUND[i], b = ROUND[(i + 1) % ROUND.length], k = s / LEGS[i], dx = (b[0] - a[0]) / LEGS[i], dz = (b[1] - a[1]) / LEGS[i]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(dx, dz) }; }
+export const mascotAt = (secs: number) => lapAt(secs * TROUBLE.mascot.speed);
+/** THE GREAT DUCK ESCAPE: now and then a very large duck leads five small ones across the square. Only to look at: worked out from the clock, the same on every screen, and in nobody's way. How far along they are, or -1 */
+export function ducksAt(seed: number, tick: number): number { const s = tick / 60 + (seed % 97), every = 170, k = s % every; return k < 38 && (Math.floor(s / every) * 7 + seed) % 3 !== 0 ? (seed % 40) + k * 0.9 : -1; }
