@@ -40,6 +40,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
+import { LOOT_PLANS, STOCKING, filled, type Stocking } from "./scarcity.js";
 import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, bareShops, NOTHING, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
@@ -619,7 +620,7 @@ export class Sim {
       const [x,z]=toWorld(this.crane.shop,u,v);
       this.crane.stock.push(this.addItem(kindOf(name),x,1,z));
     }
-    if (retail) this.topUp();
+    if (retail) { this.scarceDice = makeRng((seed * 29 + 11) >>> 0); this.thin(); this.topUp(); }
     // (RB15) the weapons DIRTY TRICKS sells: a box of each, out of the world until somebody pays for one
     if (SQUARE && MAP === "city") for (let i = 0; i < GATES.found; i++) { this.pickDice = makeRng(this.seed * 23 + 9); const it = this.addItem(kindOf(LOCKPICK), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; this.loosePicks.push(it); }
     if (this.cops.list.length) for (let i = 0; i < 4; i++) { const it = this.addItem(kindOf("confiscated_gear"), 0, -20, 0); it.state = ItemState.Gone; it.respawnT = Infinity; this.bags.push(it); }
@@ -1840,6 +1841,31 @@ export class Sim {
   /** MORNING: every shop shelf that was emptied (its thing banked) gets fresh stock: a new individual thing in that place. */
   /** (RB39) the small shops whose best place stands empty this morning */
   noPrize: ReadonlySet<string> = new Set();
+  /** (RB41) how this match is stocked (sim/scarcity.ts), which shops had a delivery this morning, and dice of its own (so plan A throws exactly what it always threw) */
+  readonly stocking: Stocking = LOOT_PLANS[STOCKING.plan]; deliveries: string[] = []; private scarceDice = makeRng(1); private lastRich: string[] = [];
+  /** the places a plan has a say over */
+  private rationed(it: SimItem): boolean { return !!it.slot && !it.slot.drop && !it.loan && !this.riders.some((q) => q.it === it) && LOOT[it.kind].shop !== "police"; }
+  /** which shops have a delivery this morning: never the ones that had yesterday's */
+  private pickDeliveries() { const S = this.stocking; this.deliveries = []; if (!S.deliver) return; const l = [...new Set(this.items.filter((i) => i.slot?.prize && this.rationed(i)).map((i) => i.slot!.shop))].filter((q) => !this.lastRich.includes(q)); for (let k = 0; k < S.deliver && l.length; k++) this.deliveries.push(l.splice(Math.floor(this.scarceDice() * l.length), 1)[0]); this.lastRich = this.deliveries; }
+  /** opening time on the first day: the plan's share of every shop's places is cleared, and the deliveries put out */
+  private thin() {
+    const S = this.stocking; if (!S.shelf && !S.prize && !S.deliver) return; this.pickDeliveries(); const R = this.scarceDice;
+    for (const [prize, l] of this.shelves()) { const rich = prize && this.deliveries.includes(l[0].slot!.shop), out = l.filter((i) => !i.sold); if (rich) { for (const it of l) this.putOutRich(it, true); continue; } for (let n = out.length - filled(l.length, prize ? S.prize : S.shelf, R); n > 0; n--) { const it = out.splice(Math.floor(R() * out.length), 1)[0]; it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; } }
+  }
+  /** every shop's shelves, and every shop's prize places */
+  private shelves(): [boolean, SimItem[]][] { const m = new Map<string, SimItem[]>(); for (const i of this.items) if (this.rationed(i)) { const k = `${i.slot!.shop}/${i.slot!.prize ? 1 : 0}`; m.set(k, [...(m.get(k) ?? []), i]); } return [...m].map(([k, l]) => [k.endsWith("1"), l]); }
+  /** the bare places that are to be filled this morning */
+  private rations(): Set<SimItem> {
+    const S = this.stocking, out = new Set<SimItem>(), R = this.scarceDice; this.pickDeliveries();
+    for (const [prize, l] of this.shelves()) { const bare = l.filter((i) => i.sold && i.state === ItemState.Gone), rich = prize && this.deliveries.includes(l[0].slot!.shop), want = rich ? l.length : filled(l.length, prize ? S.prize : S.shelf, R); for (let n = want - (l.length - bare.length); n > 0 && bare.length; n--) out.add(bare.splice(Math.floor(R() * bare.length), 1)[0]); }
+    return out;
+  }
+  /** one place, rolled afresh and put out (false: nothing it may hold) */
+  private putOutRich(it: SimItem, rich: boolean): boolean {
+    this.renew(it); it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
+    const k = rollSlot(it.slot!, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind, rich); if (k === NOTHING) { it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; return false; }
+    it.kind = k; it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = facing(it.slot!, k) ?? 0; it.by = it.owner = -1; it.rest = true; it.moved = this.tick; return true;
+  }
   restockShops(): number {
     this.restockAt = 0;
     // (RB22.6) a forklift left lying about the city is back in the yard by morning (one that's being driven stays stolen)
@@ -1847,10 +1873,12 @@ export class Sim {
     let n = 0; const bare = this.noPrize = bareShops(this.stockRng);
     // (RB39) a small shop with nothing in its best place this morning: what stood there untouched was sold before you were up. What somebody has moved is theirs
     for (const it of this.items) if (it.slot?.main && bare.has(it.slot.shop) && it.state === ItemState.World && !it.sold && !it.taken && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) { it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; it.moved = this.tick; }
+    const S = this.stocking, ration = S.shelf || S.prize || S.deliver ? this.rations() : null; // (RB41: which places are filled today. Plan A: all of them)
     for (const it of this.items) {
-      if (!it.sold || it.state !== ItemState.Gone || (it.slot?.main && bare.has(it.slot.shop))) continue;
+      if (!it.sold || it.state !== ItemState.Gone || (it.slot?.main && bare.has(it.slot.shop) && !this.deliveries.includes(it.slot.shop))) continue;
+      if (ration && this.rationed(it) && !ration.has(it)) continue;
       this.renew(it); it.sold = false; it.serial = ++this.serials; it.respawnT = 0;
-      if (it.slot) { const k = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind); // (fresh stock: never the same thing in the same place again)
+      if (it.slot) { const k = rollSlot(it.slot, this.items.filter((o) => o !== it && o.slot?.shop === it.slot!.shop && o.state === ItemState.World && !o.sold).map((o) => o.kind), this.stockRng, it.kind, this.deliveries.includes(it.slot.shop)); // (fresh stock: never the same thing in the same place again)
         if (k === NOTHING) { it.sold = true; it.serial = 0; continue; } it.kind = k; } // (RB39: the shop is full of all this place could hold. It stays bare till tomorrow, rather than break a cap)
       it.taken = it.night = false; it.state = ItemState.World; it.x = it.homeX; it.y = it.homeY; it.z = it.homeZ; it.yaw = it.slot ? facing(it.slot, it.kind) ?? 0 : 0; it.vx = it.vy = it.vz = 0; it.spin = 0; it.by = -1; it.owner = -1; it.rest = true; it.moved = this.tick;
       n++;

@@ -8,6 +8,7 @@ import { ALSO, BARE, CAPS, LEGENDS, LIST, ODDS, ROUNDS, SMALL_BARE, type ShopCla
 export type { ShopClass } from "./economy.js";
 export { ODDS } from "./economy.js";
 
+import { DELIVERY } from "./scarcity.js";
 /** shop -> department -> what it can stock */
 export const DEPTS: Record<string, Record<string, string[]>> = {};
 const deptOf = new Map<string, string>();
@@ -57,8 +58,8 @@ export function bareShops(rnd: () => number): Set<string> {
 }
 
 /** Fill one place. `there`: the kinds standing in the shop now; `last`: what stood here before (never the same again). `rnd`: the match's own dice. */
-export function rollSlot(s: Slot, there: readonly number[], rnd: () => number, last = -1): number {
-  const p = pool(s), cap = capsFor(s), odds = oddsFor(s), have = [0, 0, 0, 0, 0]; for (const k of there) have[LOOT[k].rarity]++;
+export function rollSlot(s: Slot, there: readonly number[], rnd: () => number, last = -1, /** (RB41) this shop has had a delivery */ rich = false): number {
+  const p = pool(s), cap = capsFor(s), odds = oddsFor(s); if (rich && s.prize) { cap[3]++; odds[2] *= DELIVERY.rare; odds[3] *= DELIVERY.epic; } const have = [0, 0, 0, 0, 0]; for (const k of there) have[LOOT[k].rarity]++;
   const open = p.map((l, r) => (have[r] < cap[r] ? (s.prize && l.length === 1 ? l : l.filter((k) => k !== last)) : [])), // (RB38.2: a prize place may have only one rare thing it can hold; ruling that out handed it an epic every other morning)
     w = open.map((l, r) => (l.length ? odds[r] : 0)), sum = w.reduce((a, b) => a + b, 0);
   // (RB39, the review: this used to hand back the cheapest thing in the whole pool, which in a place that holds only epics is an epic: one more than the shop's cap. Now: what stood here before, if the cap still has
