@@ -2,6 +2,12 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## Second check of RB42, on the machine that made RB39.5 (2026-12-31)
+All three branches are on GitHub, exactly as made. On that code:
+- Unit tests 290, 336 and 410 pass, 0 fail. Every two-browser test passes, **the slow line (110 ms) too: 65 of 65**.
+- 107 minutes of machine matches with trouble on: one "guard stuck" was a guard on his radio through two robberies in a row. Nothing wrong with the game; `tools/police-lab.ts` now knows.
+- [ ] **TO FIX: the packed future city is over the limit: 717,409 triangles of 700,000** (667,586 in RB39.5), standing in the middle of Central Square. The new wheels are 23,000 of them, people 80,000. Trim before anything more goes in the square.
+
 ## RB42: TROUBLE IN TRASHINGTON (Blake's brief "RB39.7"): MOSTLY DONE, branch `claude/rb42-trouble-in-trashington`
 - [x] A. The event system, the goods budget, test controls (`?trouble=`, `?weather=`)
 - [~] B. Delivery Disaster, Scrap Boom, Everything Must Go, Golden Dumpster, Panic Buying. NOT Storage Wars

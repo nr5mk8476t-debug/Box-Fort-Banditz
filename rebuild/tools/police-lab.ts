@@ -1,7 +1,7 @@
 // RB39.5: ARE THE POLICE ALL RIGHT? Whole matches of four rivals, and every step of every policeman and shop guard in them looked at: stood in something solid, walked through a wall, jumped, run on the spot while after somebody, grabbed or
 // zapped anybody through a wall or a floor, gone on chasing somebody already in the cell, a police car that isn't getting anywhere.
 //   BFB_MAP=city BFB_SQUARE=1 npx tsx tools/police-lab.ts [matches] [first seed]
-import { footSd } from "../../shared/src/arena.js"; import { Sim } from "../src/sim/sim.js"; import { CLOCK } from "../src/sim/clock.js"; import { Crew, PEOPLE } from "../src/sim/rival.js"; import { CopMode } from "../src/sim/cops.js"; import { StaffMode } from "../src/sim/staff.js"; import { COPS } from "../src/sim/tune.js";
+import { footSd } from "../../shared/src/arena.js"; import { Sim } from "../src/sim/sim.js"; import { CLOCK } from "../src/sim/clock.js"; import { Crew, PEOPLE } from "../src/sim/rival.js"; import { CopMode } from "../src/sim/cops.js"; import { StaffMode } from "../src/sim/staff.js"; import { COPS, STAFF } from "../src/sim/tune.js";
 /** `n` matches from this seed on: what was seen, and how often */
 export function patrol(n: number, seed: number) {
 const bad: Record<string, { n: number; eg: string[] }> = {}, say = (k: string, eg: string) => { const b = (bad[k] ??= { n: 0, eg: [] }); b.n++; if (b.eg.length < 6) b.eg.push(eg); };
@@ -22,7 +22,7 @@ for (let g = 0; g < n; g++) {
       if (after && !resting) { if (Math.hypot(q.x - w.ax, q.z - w.az) > 0.5) { w.ax = q.x; w.az = q.z; w.at = sim.tick; } else if (sim.tick - w.at === 240) say(`${where} stuck`, `match ${seed + g} tick ${sim.tick} ${id} mode ${q.mode} at ${q.x.toFixed(1)},${q.z.toFixed(1)} route ${q.route.length}`); } else { w.ax = q.x; w.az = q.z; w.at = sim.tick; }
       w.x = q.x; w.z = q.z; w.mode = q.mode; };
     for (const c of sim.cops.list) { const p = c.target >= 0 ? sim.players.get(c.target) : undefined, up = !!p && p.move.y > 1.6; watch("cop " + c.id, c, c.mode === CopMode.Ride, c.mode === CopMode.Sent || c.mode === CopMode.Chase || c.mode === CopMode.Back, "a cop", c.rest > 0 || up); if (p && p.jailT > 60 && c.mode !== CopMode.Down) say("still after somebody in the cell", `match ${seed + g} tick ${sim.tick} cop ${c.id} mode ${c.mode}`); }
-    for (const q of sim.staff.list) { if (q.role === "driver") continue; const p = q.target >= 0 ? sim.players.get(q.target) : undefined; watch("staff " + q.id, q, false, q.mode === StaffMode.Chase || q.mode === StaffMode.Back, "a guard", !!p && p.move.y > 1.6); }
+    for (const q of sim.staff.list) { if (q.role === "driver") continue; const p = q.target >= 0 ? sim.players.get(q.target) : undefined; watch("staff " + q.id, q, false, q.mode === StaffMode.Chase || q.mode === StaffMode.Back, "a guard", (!!p && p.move.y > 1.6) || (q.guard && q.mode === StaffMode.Chase && !q.angry && q.t < STAFF.radio)); } // (on his radio: two robberies one after the other keep him at it for five seconds)
     for (const v of sim.squad.cars) { const id = "car " + v.id, w = was.get(id); if (v.mode === 1 || v.mode === 3) { if (!w || Math.hypot(v.x - w.x, v.z - w.z) > 0.5) was.set(id, { x: v.x, z: v.z, mode: v.mode, ax: 0, az: 0, at: sim.tick, still: 0 }); else if (sim.tick - w.at === 600) say("a police car stuck", `match ${seed + g} tick ${sim.tick} mode ${v.mode} at ${v.x.toFixed(1)},${v.z.toFixed(1)}`); } else was.delete(id); }
   }
   tot.mins += sim.tick / 3600;
