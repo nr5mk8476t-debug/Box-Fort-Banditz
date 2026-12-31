@@ -1,5 +1,6 @@
 // TRASHINGTON 350 as a map the rules run on (RB6): built from the plan, walked with the real movement code.
 // (The city is loaded by BFB_MAP=city; this file runs in its own process with that set: see package.json's "test".)
+import { SQUARE } from "../src/sim/square.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAP, YARD, PLACED, YARD_PARTS, LOOT_SPAWNS, yardArena } from "../src/sim/scene.ts";
@@ -133,16 +134,17 @@ test("pedestrians have days of their own (RB17): different routes, stops, shops 
   const days = crowdDays(), nav = new Nav(yardArena(), YARD.half);
   assert.equal(days.length, CROWD_COUNT);
   let stretches = 0, grazes = 0;
-  const time = [0, 0, 0, 0, 0];
-  for (const d of days) for (const s of d as unknown as { t0: number; t1: number; x0: number; z0: number; x1: number; z1: number; doing: number }[]) {
+  const time = [0, 0, 0, 0, 0, 0, 0]; let up = 0; const sat = (d: unknown[], k: number) => [d[k - 1], d[k], d[k + 1]].some((q) => (q as { doing: number } | undefined)?.doing === Doing.Sit);
+  for (const d of days) for (const [k, s] of (d as unknown as { t0: number; t1: number; x0: number; z0: number; x1: number; z1: number; doing: number }[]).entries()) {
     stretches++; time[s.doing] += s.t1 - s.t0;
+    if (sat(d as unknown as unknown[], k)) { up++; assert.ok(Math.hypot(s.x1 - s.x0, s.z1 - s.z0) < 1.2 || s.doing === Doing.Walk); continue; } // (RB41: up onto a bench, sat on it, and off again)
     if (s.doing === Doing.Walk ? !nav.clearLine(s.x0, s.z0, s.x1, s.z1) : !nav.free(s.x0, s.z0)) grazes++;
   }
   // (a handful of long stretches clip the corner of a lamp post's square on the grid: under a tenth of one in a hundred)
   assert.ok(grazes <= stretches * 0.002, `${grazes} of ${stretches} stretches touch something solid`);
   const all = time.reduce((a, b) => a + b, 0);
   assert.ok(time[Doing.Walk] / all < 0.85 && time[Doing.Walk] / all > 0.5, `walking ${(100 * time[Doing.Walk] / all).toFixed(0)}% of the time`);
-  for (const k of [Doing.Stand, Doing.Window, Doing.Shop, Doing.Chat]) assert.ok(time[k] > 0, `somebody does thing ${k}`);
+  for (const k of [Doing.Stand, Doing.Window, Doing.Shop, Doing.Chat, Doing.Read, ...(SQUARE ? [Doing.Sit] : [])]) assert.ok(time[k] > 0, `somebody does thing ${k}`);
   // no two days are the same length (so the street never repeats), bar the pairs, who share one
   const lens = days.map((d) => (d as unknown as { t1: number }[])[d.length - 1].t1.toFixed(2));
   assert.ok(new Set(lens).size >= CROWD_COUNT - 14, "everyone's day is their own");

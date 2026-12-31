@@ -98,7 +98,7 @@ const FLEET: { route: number; off: number; colour: number; kind: number }[] = []
 /** the kinds (the old game's chunky toy cars): 0 a hatchback, 1 a taxi (always yellow), 2 a van, 3 a pickup; (RB40) 4 an estate, 5 a saloon */
 ROUTES.forEach((rt, route) => { for (let k = 0; k < rt.cars; k++) { const n = FLEET.length, kind = [0, 2, 5, 1, 3, 4, 1][n % 7]; FLEET.push({ route, off: ((k + rt.phase) / rt.cars) * rt.len, colour: kind === 1 ? 2 : [0, 1, 3, 4, 5][n % 5], kind }); } });
 export const CAR_COUNT = FLEET.length;
-export interface CarAt { x: number; z: number; yaw: number; colour: number; kind?: number }
+export interface CarAt { /** (RB41) its brake lights are on */ brake?: boolean; x: number; z: number; yaw: number; colour: number; kind?: number }
 
 /** Where car `i` is at this tick (written into `out`), if it has never had to stop. */
 export function carAt(i: number, tick: number, out: CarAt): CarAt { return carAfter(i, tick / 60, out); }
@@ -113,7 +113,7 @@ export function carAfter(i: number, secs: number, out: CarAt): CarAt {
 // must stop (a pedestrian on the road ahead of it, or a stopped car ahead on the same loop) and tells everyone when
 // that changes; every machine then eases the car to a stop and away again in the same way.
 // Players are not braked for (his call): run out in front of one and you're still thrown.
-export const BRAKE = { /** seconds to stop, or to get going */ time: 0.45, /** how far ahead of its nose it looks, and how far either side of its middle */ ahead: 6.5, side: 1.45, /** it also looks at where a pedestrian will be in this many ticks */ soon: 40, /** the room it leaves behind a stopped car on its loop */ gap: 3.2, /** (RB40) how far along its own road it looks for other cars; how long two of them glare at each other */ look: 5.6, patience: 4, /** ... and the shortest stop (s) */ dwell: 0.7 };
+export const BRAKE = { /** seconds to stop, or to get going */ time: 0.45, /** how far ahead of its nose it looks, and how far either side of its middle */ ahead: 6.5, side: 1.45, /** it also looks at where a pedestrian will be in this many ticks */ soon: 40, /** the room it leaves behind a stopped car on its loop */ gap: 3.2, /** (RB40) how far along its own road it looks for other cars; how long two of them glare at each other */ look: 5.6, patience: 4, /** ... and the shortest stop (s) */ dwell: 0.7, /** (RB41) how long it waits for a wardrobe to get out of the way (s) */ fedUp: 6 };
 export class Traffic {
   /** seconds each car is behind the clock; its speed now (0..1); whether it may go; the tick these are true at */
   readonly behind = new Float32Array(CAR_COUNT);
@@ -136,7 +136,7 @@ export class Traffic {
     this.tick = tick;
   }
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
-  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean, police: readonly CarAt[] = []) {
+  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean, police: readonly CarAt[] = [], /** (RB41) things left lying in the road, and trolleys: [x, z, how big round] */ junk: readonly (readonly [number, number, number])[] = []) {
     // (RB27.1: where every car is, worked out once: it was done again for every PAIR of cars, most of what the host's whole step cost)
     for (let i = 0; i < CAR_COUNT; i++) { this.at(i, tick, NOW[i]); this.stood[i] = this.v[i] < 0.02 ? this.stood[i] + 1 : 0; }
     for (let i = 0; i < CAR_COUNT; i++) {
@@ -166,13 +166,16 @@ export class Traffic {
       if (go) { const me = FLEET[i], rt = ROUTES[me.route], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed;
         for (let j = 0; j < CAR_COUNT && go; j++) { if (j === i || FLEET[j].route !== me.route || this.v[j] > 0.95) continue; let gap = (FLEET[j].off + (tick / 60 - this.behind[j]) * CARS.speed - s) % rt.len; if (gap < 0) gap += rt.len; if (gap < CARS.halfLen * 2 + BRAKE.gap) go = 0; } }
       if (go && !this.clearAhead(i, tick, police)) go = 0;
+      // (RB41) something lying in the lane: it stops, hoots, thinks about it, and then goes over it at a crawl's notice, as you would. One lost wardrobe can't stop a city
+      if (go && tick >= this.fedUp[i]) { let hit = false; if (junk.length) { const me = FLEET[i], rt = ROUTES[me.route], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed; for (const [x, z, r] of junk) { if (hit || (x - here.x) ** 2 + (z - here.z) ** 2 > 90) continue; for (const d of [1.5, 3, 4.5]) { const c = along(rt, s + d, TMP_CAR), dx = x - c.x, dz = z - c.z, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), a = dx * fx + dz * fz; if (a > 0 && a < CARS.halfLen + r + 0.6 && Math.abs(dx * fz - dz * fx) < CARS.halfW + r) { hit = true; break; } } } }
+        if (hit) { go = 0; this.wait[i]++; if (this.wait[i] === 100 || this.wait[i] === 260) this.hoots.push(i); if (this.wait[i] > BRAKE.fedUp * 60) { this.wait[i] = 0; this.fedUp[i] = tick + 240; go = 1; } } else this.wait[i] = 0; }
       // (RB40) once it has stopped it stays stopped for a moment, and wants a little more room before it goes: following something slow, a car twitched between the two several times a second
       if (go && !this.go[i] && tick - this.since[i] < BRAKE.dwell * 60) go = 0;
       if (go !== this.go[i]) { this.since[i] = tick; this.go[i] = go; this.news.push(i); }
     }
   }
   /** (the host) how many ticks each car has been standing */
-  private readonly stood = new Int32Array(CAR_COUNT); private readonly since = new Int32Array(CAR_COUNT).fill(-999);
+  private readonly stood = new Int32Array(CAR_COUNT); private readonly wait = new Int32Array(CAR_COUNT); private readonly fedUp = new Int32Array(CAR_COUNT); /** (RB41) cars that have just leant on the horn */ hoots: number[] = []; private readonly since = new Int32Array(CAR_COUNT).fill(-999);
   /** (RB40) GIVING WAY. Is the next bit of this car's own loop free of other cars? Loops share corners and cross on the square, and cars used to drive through each other there.
    *  Two looks, along the road it is really going to take: is somebody's car standing in it; and will somebody be in it when this car is? If both are coming, the one already moving faster goes first, or the lower number: always
    *  the same answer from both sides, so they can't wait for each other. Two cars that HAVE stopped nose to nose for `BRAKE.patience` seconds: the lower number edges out. */

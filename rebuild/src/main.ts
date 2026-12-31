@@ -32,7 +32,7 @@ import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
 import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { facing, pool, rollable } from "./sim/stockroll.js";
-import { ambient } from "./ambient.js";
+import { ambient, fuss } from "./ambient.js";
 import { Crowd } from "./sim/crowd.js";
 import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
@@ -105,7 +105,7 @@ let bench:ReturnType<typeof benchmark>|undefined, runRoute:ReturnType<typeof rou
 let movedIntoSlide=false
 let stopHost:(()=>void)|undefined
 const $ = (id: string) => document.getElementById(id)!;
-const hudUi = new Hud(); const bankQ = new BankQueue($("bankq"));
+const hudUi = new Hud(); const bankQ = new BankQueue($("bankq")); bankQ.onSlip = (rare, worth) => { sfx.stampDown(); setTimeout(() => sfx.paper(), 140); if (rare >= 3 || worth >= 400) setTimeout(() => sfx.confirm(), 260); };
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
 const SHOT = q.has("shot");
@@ -636,6 +636,11 @@ let aimAt = 0, aimT = 0;
 function lootCard(kind: number, action: string, id = 0): string {
   const s = session!; return lootCardHtml(kind, action, helps([kind], s.forts[s.slot] ?? 1, s.inv.mats), clockNow() - aimT > 850, track.fort, id ? nightly(id) : "", id ? riskAt(id, kind) : null);
 }
+let stareAt = 0, forkEek = 0;
+/** (RB41) when you last lifted something out of somebody's fort */
+let lastLift = 0;
+/** ... and what is on its way in would fetch, night prices and all */
+const bankWorth = (l: readonly [number, number, number][]): number => l.reduce((n, [id, kind]) => n + shownPrice(kind, nightly(id) === "is" ? "is" : ""), 0);
 /** (RB39.5) the property hatch: what the police have had no room to put out, and what comes over the counter next */
 function hatchWords(): string {
   const s = session!, n = s.inBack[0] + s.inBack[1] + s.inBack[2]; if (!n) return `PROPERTY HATCH<small>${icon("lock")} nothing in the back: it is all on the shelves and in the bays</small>`;
@@ -971,7 +976,8 @@ function onEvent(e: SimEvent) {
     } else if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (autoPocket(e.kind)) sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
-  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); toast(`Banked ${e.kinds.length === 1 ? the(LOOT[e.kinds[0]].name) : e.kinds.length + " things"}, worth ${money(v)}.`, "#5fc35f", "fort"); }
+  else if (e.t === "raid" && e.by === me) { lastLift = clockNow(); }
+  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); bankQ.delivered(e.kinds, v, session!.inv.heat > 0 ? "WITH THE POLICE STILL LOOKING." : lastLift && clockNow() - lastLift < 120000 ? "AND IT WASN'T EVEN YOURS." : ""); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
     if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
@@ -1197,7 +1203,8 @@ function onEvent(e: SimEvent) {
     if (hear(e, () => { sfx.punchPlayer(); sfx.knockdown(); sfx.npcVoice(0.9 + (e.id % 5) * 0.08, 1, true); })) view.burst(e.x, 1.2, e.z);
     if (e.by === me) { punchMet(); pop(e.how === "slide" ? "STRIKE!" : e.how === "trap" ? "GOT ONE!" : "BOP!", "#ffcf3a"); toast(e.how === "slide" ? "You bowled a pedestrian over." : e.how === "trap" ? "A pedestrian went over on your trap. Oops." : "You decked a pedestrian. Rude.", "#ffcf3a"); }
   }
-  else if (e.t === "splat") {
+  else if (e.t === "hoot") { const c = carList[e.car]; if (c) { hear({ x: c.x, z: c.z }, () => sfx.honk()); fuss(c.x, c.z, session?.latest?.tick ?? 0, false, 8, 2); } }
+  else if (e.t === "splat") { { const w = whereP(e.p); if (w) fuss(w.x, w.z, session?.latest?.tick ?? 0, true); }
     const g = gainAt(whereP(e.p));
     hear(whereP(e.p), () => { sfx.splat(); sfx.fart(); }, "threat");
     if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
@@ -1233,7 +1240,7 @@ function onEvent(e: SimEvent) {
     } else if (e.p === me) { feel.hurt(e.ko ? 0.9 : 0.45); pop(e.ko ? "SPLAT!" : "BONK!", "#ff5a3c"); toast(`${who(e.by)} hit you with ${the(LOOT[e.kind].name)}!`, PLAYER_COLORS[e.by]); }
     else if (e.by === me) { pop(e.ko ? "LIGHTS OUT!" : "DIRECT HIT!", "#ffcf3a"); }
   }
-  else if (e.t === "thud") {
+  else if (e.t === "thud") { if (LOOT[e.kind].carry === "drag" || e.speed > 7) { const it = session?.items.find((q) => q.id === e.item); if (it) fuss(it.x, it.z, session?.latest?.tick ?? 0, LOOT[e.kind].carry === "drag", 9, 3); }
     const at = whereI(e.item), g = gainAt(at);
     hear(at, () => thump(e.kind, e.speed));
     if (at && e.speed > 6) view.burst(at.x, at.y + 0.1, at.z, 4, 0xffffff, 0.6);
@@ -1325,7 +1332,7 @@ function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const cue=on ? depositCue(at,s.latest?.tick ?? at,duck ? MATCH.duck : MATCH.bank,SIM_HZ) : 0;
   if (!paused && cue && (lastDeposit!==cue || lastStart!==at)) sfx.depositTick(cue);
   lastDeposit=cue; lastStart=at;
-  bankQ.draw(s.over || (tod.phase !== "day" && tod.phase !== "night") ? [] : s.inv.banking, s.latest?.tick ?? 0, clockNow(), MATCH.bank, true);
+  bankQ.draw(s.over || (tod.phase !== "day" && tod.phase !== "night") ? [] : s.inv.banking, s.latest?.tick ?? 0, clockNow(), MATCH.bank, true, bankWorth(s.inv.banking));
   { const el = $("gatebar"), tick = s.latest?.tick ?? 0, p = s.passes.find((q) => q.p === s.slot && tick < q.until), inn = p ? -1 : YARD.forts.findIndex((_, n) => n !== s.slot && s.locksOn && overLine(n, s.me.x, s.me.z)); if (inn < 0) leaveAt = 0; else if (!leaveAt) leaveAt = tick;
     const text = s.over ? "" : p ? `${icon("gate")}Gate unlocked · ${Math.ceil((p.until - tick) / SIM_HZ)}s` : inn >= 0 ? `${icon("gate")}Get out · ${Math.max(0, Math.ceil(GATES.leave - (tick - leaveAt) / SIM_HZ))}s` : ""; if (text !== gateText) { gateText = text; el.innerHTML = text; el.classList.toggle("hidden", !text); el.classList.toggle("out", !p && inn >= 0); } }
   bar.classList.toggle("hidden", !(on && duck) && !lift); bar.classList.toggle("lifting", !!lift);
@@ -1679,6 +1686,7 @@ function reportNews(e: SimEvent) {
   else if (e.t === "find" && !e.again && e.loot >= 0 && LOOT[e.loot].rarity >= 3) { const f = YARD.finds![e.n], what = LOOT[e.loot].name.replace(/ \(.*/, ""), four = LOOT[e.loot].rarity === 4; // (RB38: everybody is told where, so everybody can come)
     n.report({ fact: four, tower: !four, head: `${what} FOUND IN A ${FINDS[f.kind].name.toUpperCase()}`, sub: `Last seen near ${spotName(f.x, f.z)}`, says: pick(["Refuse collectors are being asked some questions.", "I'm told it smells, but expensively.", "This is why you should always look in the bin."]), icon: "loot", kind: e.loot, who: e.by, mood: "shock" }, 2, now); }
   else if (e.t === "raid") n.report({ tower: e.from === session?.slot || e.by === session?.slot || LOOT[e.kind].cash < 180, kind: e.kind, who: e.by, mood: "shock", head: `BREAK-IN AT ${named(e.from)}'S`, sub: `${lootName(e.kind)} last seen under somebody's arm`, says: pick(["The owner is said to be furious. The owner is also a thief.", "Police say it was already stolen, so it doesn't count.", "Residents describe the crime as deeply unboxing."]), icon: "loot" }, 1, now);
+  else if (e.t === "delivery") { const what = LOOT[e.kind].name.replace(/ \(.*/, "").toUpperCase(), where = nice(PLACED[e.shop]?.plan.name ?? "a shop"); n.report({ fact: true, when: "day", head: `BIG DELIVERY AT ${where.toUpperCase()}`, sub: `Seen going in: ${what.toLowerCase()}, and more like it`, says: pick(["It's worth more than the building. We checked. It's a low bar.", "Police advise residents to stop asking what it costs.", "The driver has asked us not to say where he got it."]), icon: "loot", tag: "Shopping, allegedly", kind: e.kind, mood: "shock" }, 1, now); }
   else if (e.t === "bust") n.report({ head: `${named(e.p)} NICKED BY POLICE`, sub: "Officers celebrate with a sit down", says: pick(["Justice has been served. It was lukewarm.", "The suspect asked for a lawyer. They were given a leaflet."]), icon: "cops", tag: "Crime, probably", who: e.p, mood: "sad", tower: true }, 1, now);
   else if (e.t === "free" && e.how === "picked") n.report({ head: `JAILBREAK! ${named(e.p)} IS OUT`, sub: "Police blame 'a really good lock-picker, or the lock'", says: "The cell door was found open, and the guard was found asleep.", icon: "cops", who: e.p, mood: "panic" }, 1, now);
   else if (e.t === "fork" && e.how === "stolen") n.report({ head: `${named(e.by)} STEALS A FORKLIFT`, sub: "Kev from RIVET HARDWARE 'gutted'", says: "Drivers are advised to look both ways. And up.", icon: "fork", who: e.by, mood: "panic" }, 2, now);
@@ -2106,7 +2114,7 @@ function frame(now: number) {
     { const tr = session.traffic, to = session.latest.tick; // (ease each car on, tick by tick, as the host does)
       if (to - tr.tick > 120 || to < tr.tick) tr.tick = to;
       while (tr.tick < to) tr.step(tr.tick + 1);
-      for (let i = 0; i < CAR_COUNT; i++) tr.at(i, t, carList[i]); }
+      for (let i = 0; i < CAR_COUNT; i++) { tr.at(i, t, carList[i]); carList[i].brake = !tr.go[i]; } }
     view.drawCars(carList);
     forkPose.on = false; if (session.fork.mode === 0) { const f = forkliftWorld(t - session.fork.lag); if (f) { forkPose.x = f.x; forkPose.z = f.z; forkPose.yaw = f.yaw; forkPose.y = 0; forkPose.on = true; } } // (RB18: RIVET HARDWARE's yard; RB22.6: drawn below, once the trolleys are placed)
     { const s = session; hoistList.length = 0; // (RB19: the mechanic's)
@@ -2162,7 +2170,7 @@ function frame(now: number) {
     if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
     clockShown = true;
   }
-  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); cityAudio(session,now,extras); }
+  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); if (now > stareAt) { stareAt = now + 1400; for (const p of players) { const it = p.held ? items.find((q) => q.id === p.held) : undefined; if (it && LOOT[it.kind].carry === "drag") fuss(p.x, p.z, session.latest.tick, false, 9, 1); } if (sirenCars.length) for (const q of sirenCars) fuss(q.x, q.z, session.latest.tick, false, 12, 2); } /* (RB41: people look at somebody hauling a wardrobe down the street; and at a siren) */ cityAudio(session,now,extras); }
   // the shopping trolleys: yours rides on your own predicted steps, anyone else's on where they're drawn; a parked one glides to where the host said
   if (session && session.trolleys.size) {
     cartList.length = 0;
@@ -2198,6 +2206,7 @@ function frame(now: number) {
     forkSnd.x = forkPose.x; forkSnd.z = forkPose.z;
     forkSnd.v += (Math.min(v, 12) - forkSnd.v) * Math.min(1, dt * 8); // (smoothed: positions arrive in steps)
     const g = forkSnd.v > 0.6 ? gainAt({ x: forkPose.x, y: 0, z: forkPose.z }) : 0;
+    if (forkSnd.v > 3.2 && now > forkEek) { forkEek = now + 500; fuss(forkPose.x + vx * 0.5, forkPose.z + vz * 0.5, session.latest?.tick ?? 0, true, 4.5, 2); } // (RB41: people jump out of a forklift's way)
     if (g > 0.05) {
       if ((forkSnd.chug -= dt) <= 0) { forkSnd.chug = 0.2 - Math.min(0.08, forkSnd.v * 0.01); hear(forkPose, () => sfx.chug(1, 0.9 + forkSnd.v * 0.06)); }
       const back = vx * Math.sin(forkPose.yaw) + vz * Math.cos(forkPose.yaw) < -0.5;

@@ -7,6 +7,7 @@ import { MAP, PLACED, YARD, yardArena } from "./scene.js";
 import { toWorld, inYard } from "./shops.js";
 import { makeGrid, standFor, posOf } from "./shopcheck.js";
 import { onRoad } from "./city.js";
+import { PROPS, SQUARE } from "./square.js";
 import { Nav } from "./cops.js";
 import { Walks } from "./walks.js";
 // Still to come (with the cops): a walker who's been hit, or who sees a theft, calling it in.
@@ -35,8 +36,8 @@ export const CROWD = {
 // A day is a list of stretches on the pedestrian's OWN clock, so where anyone is still comes from the match's tick
 // alone: every machine works out the same days and nothing is sent.
 /** what they're doing: walking, stood about, looking in a window, inside a shop, chatting with the one they're with */
-export const Doing = { Walk: 0, Stand: 1, Window: 2, Shop: 3, Chat: 4 } as const;
-interface Seg { t0: number; t1: number; x0: number; z0: number; x1: number; z1: number; yaw: number; doing: number }
+export const Doing = { Walk: 0, Stand: 1, Window: 2, Shop: 3, Chat: 4, /** (RB41) sat on a bench */ Sit: 5, /** stood reading the paper (whoever has one) */ Read: 6 } as const;
+interface Seg { t0: number; t1: number; x0: number; z0: number; x1: number; z1: number; yaw: number; doing: number; /** (RB41) stood waiting to cross */ kerb?: boolean }
 interface Day { segs: Seg[]; total: number; v: number; look: number }
 export const CROWD_COUNT = 84;
 /** how many of them go about in pairs (two each) */
@@ -78,6 +79,10 @@ function days(): Day[] {
   // (RB39: with twelve small shops to look round, the big hardware shop still gets the crowd a big shop has: it goes in the hat three times)
   // (RB40: the places prizes stand, all of them: the other half of a pair minds them too)
   const PRIZES = PLACED.flatMap((q) => q.plan.loot.filter((l) => l.room && (l.y ?? 0) <= 1).map((l) => { const at = toWorld(q, l.u, l.v), turned = ((q.turn ?? 0) & 1) === 1; return [at[0], at[1], l.room![turned ? 1 : 0] / 2 + 0.34, l.room![turned ? 0 : 1] / 2 + 0.34]; })), prize = (x: number, z: number) => PRIZES.some((r) => Math.abs(x - r[0]) < r[2] && Math.abs(z - r[1]) < r[3]);
+  /** (RB41) somewhere to sit: each end of every bench in the square, the clear ground in front of it to get up onto, and the pavement it is reached from */
+  const seats: { node: number; front: [number, number]; at: [number, number]; yaw: number }[] = [];
+  if (SQUARE) for (const b of PROPS) if (b.kind === "bench") for (const e of [-0.5, 0.5]) { const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), at: [number, number] = [b.x + fz * e + fx * 0.06, b.z - fx * e + fz * 0.06], front: [number, number] = [b.x + fz * e + fx * 0.95, b.z - fx * e + fz * 0.95]; if (!nav.free(front[0], front[1]) || onRoad(front[0], front[1])) continue; const node = live.slice().sort((p, q) => Math.hypot(N[p].x - at[0], N[p].z - at[1]) - Math.hypot(N[q].x - at[0], N[q].z - at[1])).slice(0, 4).find((n) => nav.path(N[n].x, N[n].z, front[0], front[1], 60000)); if (node !== undefined) seats.push({ node, front, at, yaw: b.yaw }); }
+  const taken = new Set<number>(); // (a seat belongs to one person's day: nobody sits on anybody)
   const browsing = shops.filter((s) => s.at).flatMap((s) => (s.at!.length > 24 ? [s, s, s] : [s]));
   const make = (i: number, side: number, chatty: boolean): Day => {
     let seed = (Math.imul(i + 1, 2654435761) ^ 0x9e3779b9) >>> 0;
@@ -97,9 +102,9 @@ function days(): Day[] {
         walkTo(a.x + (off ? nx : 0), a.z + (off ? nz : 0));
         const endX=b.x+(off?nx:0),endZ=b.z+(off?nz:0);
         const wait=crossingWait(x,z,endX,endZ,t,Math.hypot(endX-x,endZ-z)/v);
-        if(wait && !onRoad(x,z)) stop(wait,Doing.Stand,Math.atan2(endX-x,endZ-z));
+        if(wait && !onRoad(x,z)) { stop(wait,Doing.Stand,Math.atan2(endX-x,endZ-z)); segs[segs.length-1].kerb=true; }
         walkTo(endX,endZ);
-        if (k < path.length - 1 && rnd() < 0.32 && !onRoad(x, z) && !onRoad(x + 1.1, z) && !onRoad(x - 1.1, z) && !onRoad(x, z + 1.1) && !onRoad(x, z - 1.1)) stop(3 + rnd() * 9, chatty ? Doing.Chat : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
+        if (k < path.length - 1 && rnd() < 0.32 && !onRoad(x, z) && !onRoad(x + 1.1, z) && !onRoad(x - 1.1, z) && !onRoad(x, z + 1.1) && !onRoad(x, z - 1.1)) stop(3 + rnd() * 9, chatty ? Doing.Chat : rnd() < 0.35 ? Doing.Read : Doing.Stand, chatty ? yaw : yaw + (rnd() - 0.5) * 2.4);
       }
       cur = to;
     };
@@ -128,6 +133,8 @@ function days(): Day[] {
           stroll(sh.in[0], sh.in[1]);
         } else { const q = sh.ins[(i * 3 + e) % sh.ins.length]; if (q !== sh.in && nav.clearLine(x, z, q[0], q[1])) walkTo(q[0], q[1]); stop(14 + rnd() * 26, Doing.Shop, yaw + (rnd() - 0.5) * 2); walkTo(sh.in[0], sh.in[1]); }
         walkTo(sh.out[0], sh.out[1]); walkTo(N[sh.node].x, N[sh.node].z);
+      } else if (!chatty && r > 0.68 && seats.length > taken.size && !segs.some((g) => g.doing === Doing.Sit)) { // a sit down in the square, and home by the way they came
+        let k = Math.floor(rnd() * seats.length); while (taken.has(k)) k = (k + 1) % seats.length; taken.add(k); const s = seats[k]; along(s.node); if (stroll(s.front[0], s.front[1])) { segs.push({ t0: t, t1: t + 0.5, x0: x, z0: z, x1: s.at[0], z1: s.at[1], yaw: s.yaw, doing: Doing.Walk }); t += 0.5; x = s.at[0]; z = s.at[1]; stop(28 + rnd() * 32, Doing.Sit, s.yaw); segs.push({ t0: t, t1: t + 0.5, x0: x, z0: z, x1: s.front[0], z1: s.front[1], yaw: s.yaw, doing: Doing.Walk }); t += 0.5; x = s.front[0]; z = s.front[1]; stroll(N[s.node].x, N[s.node].z); }
       } else {
         let to = cur;
         for (let k = 0; k < 8; k++) { const q = live[Math.floor(rnd() * live.length)], d = Math.hypot(N[q].x - x, N[q].z - z); if (d > 25 && d < 150) { to = q; break; } }
@@ -181,6 +188,16 @@ export class Crowd {
   reset() { this.behind.fill(0); this.downUntil.fill(0); this.hx.fill(0); this.hz.fill(0); this.hyaw.fill(0); this.fleeAt.fill(-1); this.ahead.fill(0); }
   private fleeing(i: number, tick: number) { return this.fleeAt[i] >= 0 && tick < this.fleeAt[i] + CROWD.flee * 60; }
 
+  /** how far through their day they are (s), and which stretch of it that is */
+  private now(i: number, tick: number, run = 0): { s: number; lo: number } {
+    const w = days()[i];
+    // (everyone starts somewhere different in their day; the two of a pair start at the same point of theirs)
+    let s = (cycle * Math.floor(w.total / cycle * (((i < PAIRS * 2 ? i >> 1 : i) * 0.37) % 1)) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
+    // (which stretch of their day: a binary search of its times)
+    let lo = 0, hi = w.segs.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (w.segs[m].t0 <= s) lo = m; else hi = m - 1; }
+    NOWAT.s = s; NOWAT.lo = lo; return NOWAT;
+  }
   at(i: number, tick: number, out: WalkerAt): WalkerAt {
     const w = days()[i];
     out.look = w.look;
@@ -188,11 +205,7 @@ export class Crowd {
     // (a fright puts their own clock ahead: the extra ground they cover while hurrying)
     const run = this.fleeAt[i] >= 0 ? Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1) : 0, flee = this.fleeing(i, tick);
     out.mood = flee ? 1 : this.downUntil[i] > 0 && tick < this.downUntil[i] + CROWD.angry * 60 ? 2 : 0;
-    // (everyone starts somewhere different in their day; the two of a pair start at the same point of theirs)
-    let s = (cycle * Math.floor(w.total / cycle * (((i < PAIRS * 2 ? i >> 1 : i) * 0.37) % 1)) + tick / 60 - this.behind[i] + this.ahead[i] + run) % w.total; if (s < 0) s += w.total;
-    // (which stretch of their day: a binary search of its times)
-    let lo = 0, hi = w.segs.length - 1;
-    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (w.segs[m].t0 <= s) lo = m; else hi = m - 1; }
+    const { s, lo } = this.now(i, tick, run);
     const g = w.segs[lo], k = g.t1 > g.t0 ? Math.min(1, (s - g.t0) / (g.t1 - g.t0)) : 0;
     out.x = g.x0 + (g.x1 - g.x0) * k; out.z = g.z0 + (g.z1 - g.z0) * k; out.yaw = g.yaw; out.doing = g.doing;
     out.down = false; out.speed = g.doing === Doing.Walk ? w.v * (flee ? CROWD.fleeSpeed : 1) : 0;
@@ -202,6 +215,8 @@ export class Crowd {
   scare(i: number, tick: number): boolean {
     if (i < 0 || i >= CROWD_COUNT || tick < this.downUntil[i] || this.fleeing(i, tick)) return false;
     if (this.fleeAt[i] >= 0) this.ahead[i] += CROWD.flee * (CROWD.fleeSpeed - 1); // (the last fright's ground is theirs to keep)
+    // (RB41) sat down, reading the paper or looking in a window: never mind that now, they are off (somebody waiting at a kerb still waits: it is a road)
+    const was = this.now(i, tick), g = days()[i].segs[was.lo]; if (g.doing !== Doing.Walk && !g.kerb) this.ahead[i] += Math.max(0, g.t1 - was.s);
     this.fleeAt[i] = tick;
     return true;
   }
@@ -217,4 +232,5 @@ export class Crowd {
     return true;
   }
 }
+const NOWAT = { s: 0, lo: 0 };
 const TMP: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };

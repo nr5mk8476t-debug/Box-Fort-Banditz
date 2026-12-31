@@ -6,6 +6,7 @@
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
+import { LOOT_SPAWNS } from "../sim/scene.js"; import { slotOf } from "../sim/stockroll.js"; import { LOOT } from "../sim/loot.js";
 import { bowlDress } from "./bowl.js";
 import { musicFixture, bassDress } from "./music.js";
 import { stationDress, stationFixture } from "./station.js";
@@ -547,5 +548,10 @@ function dressStreet() {
 }
 
 for (const s of PLACED) { const from = parts.length; dressShop(unturned(s)); for (let i = from; i < parts.length; i++) swingPart(s, parts[i]); }
+// (RB41) WHERE THE GOOD THINGS STAND: under every shop's prize places a mat with a border and a price card on a wire, so that when the thing has gone you can see that it has, and that somebody got here first. No words, no floating signs, and nothing to send: the mat is always there
+if (MAP === "city") for (const l of LOOT_SPAWNS) { const g = slotOf(l); if (!g?.prize || g.drop || l.centre) continue; const s = PLACED.find((q) => q.plan.id === l.shop); if (!s) continue;
+  const odd = ((s.turn ?? 0) & 1) === 1, sz = l.room ?? [LOOT[l.kind].size[0], LOOT[l.kind].size[2]], w = Math.min(1.7, sz[odd ? 1 : 0] + 0.1), d = Math.min(1.7, sz[odd ? 0 : 1] + 0.1), y = l.y + 0.052, up = l.y > 1.9 ? { layer: s.plan.shed ? "loft" as const : "roof" as const, clean: true } : {}, c = IDENTITY[l.shop]?.awning[0] ?? 0x8e1f2e, q = { noInk: true, flat: true, ...up };
+  parts.push(P("box", l.x, y, l.z, w, 0.008, d, c, q), P("box", l.x, y + 0.007, l.z, w - 0.12, 0.006, d - 0.12, 0xe9dcb8, q), P("box", l.x, y + 0.013, l.z, w - 0.2, 0.006, d - 0.2, shade(c, 0.72), q));
+  const cx = l.x + w / 2 - 0.02, cz = l.z + d / 2 - 0.02; parts.push(P("box", cx, l.y + 0.16, cz, 0.02, 0.24, 0.02, 0x34323c, { noInk: true, ...up }), P("box", cx, l.y + 0.33, cz, 0.2, 0.14, 0.2, 0xf4efe2, { ry: Math.PI / 4, ...up, h: 0.14, w: 0.22, d: 0.03 }), P("box", cx, l.y + 0.35, cz, 0.14, 0.03, 0.036, 0xc8351f, { ry: Math.PI / 4, noInk: true, ...up })); }
 if (MAP === "yard") dressStreet(); // (the city furnishes its own streets: sim/cityscene.ts)
 export const DRESS_PARTS: Part[] = parts;

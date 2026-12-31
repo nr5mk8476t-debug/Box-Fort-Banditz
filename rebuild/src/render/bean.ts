@@ -29,23 +29,28 @@ const INK = 0.028;
 const PB = 0x2456c4, PN = 0x16244f, PG = 0xf6bf2e, PW = 0xf6f3ea;
 /** is somebody dressed like this in the police (render/view.ts: they stand and fidget like it)? */
 export const isPolice = (o: string): boolean => /^(cop|hatless|chief|riot)/.test(o);
-interface Style { /** (RB40) a police uniform: shoulders, a collar and tie, pockets, a radio, a proper belt, stripes down the trousers */ police?: boolean; /** (RB40) how wide they are round the middle (1 = everybody) */ wide?: number; /** (RB40) what is under their nose, and its colour */ lip?: "walrus" | "handlebar" | "brush"; lipCol?: number; /** (RB40) a big square chin; eyebrows this many times as thick; dark glasses with gold rims */ jaw?: boolean; brow?: number; aviators?: boolean; body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "bowler" | "wild" | "hardhat" | "none"; /** nothing up there but a shine and four hairs */ bald?: boolean; glasses?: boolean; goggles?: boolean; gloves?: number; toolbelt?: boolean; bigpack?: boolean; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
+/** (RB41) the rookie's cap: everybody else's, a fifth bigger and down over his ears */
+const HAT = new THREE.Matrix4().makeTranslation(0, 1.545, 0).multiply(new THREE.Matrix4().makeRotationZ(0.09)).multiply(new THREE.Matrix4().makeScale(1.2, 1.16, 1.2)).multiply(new THREE.Matrix4().makeTranslation(0, -1.6, 0));
+function bigHat(...a: Parameters<typeof trs>): THREE.Matrix4 { return trs(...a).premultiply(HAT); }
+/** (RB41) does somebody dressed like this carry a newspaper? */
+export const hasPaper = (o: Outfit): boolean => STYLE[o]?.hold === "paper";
+interface Style { /** (RB41) which of the four on the beat: a sergeant's stripes, a traffic officer's white cap and gloves, a veteran's coffee, a rookie's hat, two sizes too big. Looks only: they all police alike */ rank?: "sergeant" | "traffic" | "veteran" | "rookie"; /** (RB41) what a pedestrian has with them: in the left hand, or round the neck. A few boxes, on bones they have already */ hold?: "paper" | "case" | "bags" | "coffee" | "camera" | "sandwich"; scarf?: number; /** glasses the size of saucers */ specs?: boolean; /** (RB40) a police uniform: shoulders, a collar and tie, pockets, a radio, a proper belt, stripes down the trousers */ police?: boolean; /** (RB40) how wide they are round the middle (1 = everybody) */ wide?: number; /** (RB40) what is under their nose, and its colour */ lip?: "walrus" | "handlebar" | "brush"; lipCol?: number; /** (RB40) a big square chin; eyebrows this many times as thick; dark glasses with gold rims */ jaw?: boolean; brow?: number; aviators?: boolean; body: number; legs: number; skin: number; shoes: number; hat: "beanie" | "flatcap" | "cap" | "tophat" | "police" | "riot" | "mullet" | "bowler" | "wild" | "hardhat" | "none"; /** nothing up there but a shine and four hairs */ bald?: boolean; glasses?: boolean; goggles?: boolean; gloves?: number; toolbelt?: boolean; bigpack?: boolean; /** (RB16) riot gear: a clear shield on the left arm, pads on the shoulders */ shield?: boolean; /** (RB22.5) a handsaw in the right hand */ saw?: boolean; hatCol: number; teamBody: boolean; mask: boolean; shades?: boolean; tash?: boolean; monocle?: boolean; /** a gold shield on the chest (the police ONLY: Blake's exception to the no-chest-plates rule, RB14) */ badge?: boolean; /** a long coat: the body's colour down to the knees (round, not a plate) */ coat?: boolean; /** a dark duty belt round the middle (round, not a plate on the front) */ belt?: boolean; /** gold braid on the hat's peak (the chief) */ braid?: boolean }
 const STYLE: Record<Outfit, Style> = {
   // (RB28) THE MERCHANTS (nothing on their chests: it is all hats, faces, hair and backs)
   penny: { body: 0x5d2f78, legs: 0x2c2638, skin: 0xf0c4a0, shoes: 0x1c1410, hat: "bowler", hatCol: 0x7a3f9a, teamBody: false, mask: false, tash: true, glasses: true },
   steve: { body: 0xe4dac6, legs: 0x274a6a, skin: 0xe9b48a, shoes: 0x3a2a20, hat: "wild", hatCol: 0xc9c6cc, teamBody: false, mask: false, goggles: true, gloves: 0x8a5a34, belt: true, coat: true },
   dave: { body: 0x3b6cc0, legs: 0x2c4a8a, skin: 0xe0a47c, shoes: 0x6b4a2a, hat: "hardhat", hatCol: 0xf2b52a, teamBody: false, mask: false, tash: true, gloves: 0xe08a2e, toolbelt: true },
   barry: { body: 0x3f7a4a, legs: 0x6a5232, skin: 0xf2c39a, shoes: 0x5a3a24, hat: "wild", hatCol: 0xc2521f, teamBody: false, mask: false, goggles: true, bigpack: true },
-  w0: { body: 0xc8503c, legs: 0x2c3550, skin: 0xf2c39a, shoes: 0x2a2018, hat: "beanie", hatCol: 0x2a5aa8, teamBody: false, mask: false },
-  w1: { body: 0x3f6fb5, legs: 0x4a3a2a, skin: 0x8d5a3c, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
-  w2: { body: 0x7a3f8a, legs: 0x2a2a30, skin: 0xe9b48a, shoes: 0x14100c, hat: "cap", hatCol: 0xd9a22e, teamBody: false, mask: false, shades: true },
-  w3: { body: 0xd9a22e, legs: 0x34333b, skin: 0xc98a5a, shoes: 0x5a3a24, hat: "mullet", hatCol: 0x1b1420, teamBody: false, mask: false },
-  w4: { body: 0x2a8a8a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0x2a2028, hat: "flatcap", hatCol: 0x3a3028, teamBody: false, mask: false, tash: true },
-  w5: { body: 0x8a2f3a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "none", hatCol: 0, teamBody: false, mask: false, tash: true },
-  w6: { body: 0x55606e, legs: 0x7a5a3a, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "beanie", hatCol: 0xc8503c, teamBody: false, mask: false },
-  w7: { body: 0xe07a2f, legs: 0x2a3a5a, skin: 0x6e4630, shoes: 0xf4f1ea, hat: "cap", hatCol: 0x1f5a45, teamBody: false, mask: false },
+  w0: { hold: "bags", body: 0xc8503c, legs: 0x2c3550, skin: 0xf2c39a, shoes: 0x2a2018, hat: "beanie", hatCol: 0x2a5aa8, teamBody: false, mask: false },
+  w1: { hold: "coffee", body: 0x3f6fb5, legs: 0x4a3a2a, skin: 0x8d5a3c, shoes: 0xf4f1ea, hat: "none", hatCol: 0, teamBody: false, mask: false },
+  w2: { scarf: 0x2a8a8a, body: 0x7a3f8a, legs: 0x2a2a30, skin: 0xe9b48a, shoes: 0x14100c, hat: "cap", hatCol: 0xd9a22e, teamBody: false, mask: false, shades: true },
+  w3: { hold: "sandwich", wide: 1.12, body: 0xd9a22e, legs: 0x34333b, skin: 0xc98a5a, shoes: 0x5a3a24, hat: "mullet", hatCol: 0x1b1420, teamBody: false, mask: false },
+  w4: { hold: "paper", specs: true, body: 0x2a8a8a, legs: 0x5a4a7a, skin: 0xf2c39a, shoes: 0x2a2028, hat: "flatcap", hatCol: 0x3a3028, teamBody: false, mask: false, tash: true },
+  w5: { hold: "case", body: 0x8a2f3a, legs: 0x1b2040, skin: 0xb07a52, shoes: 0x14100c, hat: "none", hatCol: 0, teamBody: false, mask: false, tash: true },
+  w6: { scarf: 0xd9a22e, body: 0x55606e, legs: 0x7a5a3a, skin: 0xe8c0a0, shoes: 0x8e1f2e, hat: "beanie", hatCol: 0xc8503c, teamBody: false, mask: false },
+  w7: { hold: "camera", body: 0xe07a2f, legs: 0x2a3a5a, skin: 0x6e4630, shoes: 0xf4f1ea, hat: "cap", hatCol: 0x1f5a45, teamBody: false, mask: false },
   w8: { body: 0x4a7a3a, legs: 0x3a3340, skin: 0xeab892, shoes: 0x3a2a20, hat: "mullet", hatCol: 0xb5651d, teamBody: false, mask: false, shades: true },
-  w9: { body: 0x9a8ad0, legs: 0x4a3a2a, skin: 0xd9a07a, shoes: 0x2a2018, hat: "tophat", hatCol: 0x3a2a44, teamBody: false, mask: false },
+  w9: { hold: "paper", wide: 1.1, body: 0x9a8ad0, legs: 0x4a3a2a, skin: 0xd9a07a, shoes: 0x2a2018, hat: "tophat", hatCol: 0x3a2a44, teamBody: false, mask: false },
   // a player: the whole bean in their colour (it reads from across the street), a bandit's mask, a bobble hat
   bandit: { body: 0xffffff, legs: 0x2c2a3a, skin: 0xf2c39a, shoes: 0x3a2a20, hat: "beanie", hatCol: 0xffffff, teamBody: true, mask: true },
   bear: {body:0xc54035,legs:0x683e28,skin:0x9c5c31,shoes:0x492d20,hat:"none",hatCol:0,teamBody:false,mask:false},
@@ -56,10 +61,10 @@ const STYLE: Record<Outfit, Style> = {
   // (RB13, Blake: "make the cops look like a real cop, with a badge and a police hat": a peaked cap with a chequered
   //  band and a gold badge ON THE HAT, a navy uniform, a duty belt. RB14: and a badge on the chest, his exception to the rule, for the police only.)
   // (RB40, Blake: "when I look around Trashington, I want to recognise a policeman immediately". Four of them on the beat, one uniform: SGT. BRISTLE, all moustache; a dark-glasses one who has seen every film; a wide old one near his pension; a keen thin one.)
-  cop: { body: PB, legs: PN, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, lip: "walrus", lipCol: 0x5a3320, brow: 1.9, jaw: true },
-  cop2: { body: PB, legs: PN, skin: 0x8d5a3c, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, aviators: true, brow: 1.4, jaw: true },
-  cop3: { body: PB, legs: PN, skin: 0xf0bfa2, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, lip: "handlebar", lipCol: 0xd9d2c4, brow: 2.2, wide: 1.16 },
-  cop4: { body: PB, legs: PN, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, glasses: true, brow: 1.2, lip: "brush", lipCol: 0xb5651d, wide: 0.92 },
+  cop: { rank: "sergeant", body: PB, legs: PN, skin: 0xe8b890, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, lip: "walrus", lipCol: 0x5a3320, brow: 1.9, jaw: true },
+  cop2: { rank: "traffic", gloves: PW, body: PB, legs: PN, skin: 0x8d5a3c, shoes: 0x14100c, hat: "police", hatCol: PW, teamBody: false, mask: false, police: true, badge: true, aviators: true, brow: 1.4, jaw: true },
+  cop3: { rank: "veteran", hold: "coffee", body: PB, legs: PN, skin: 0xf0bfa2, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, lip: "handlebar", lipCol: 0xd9d2c4, brow: 2.2, wide: 1.16 },
+  cop4: { rank: "rookie", body: PB, legs: PN, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: PB, teamBody: false, mask: false, police: true, badge: true, glasses: true, brow: 1.2, lip: "brush", lipCol: 0xb5651d, wide: 0.92 },
   /** (RB39.5) a policeman whose hat is somewhere else at the moment (the same four, bareheaded: see below) */
   hatless: null as never, hatless2: null as never, hatless3: null as never, hatless4: null as never,
   chief: { body: 0x1b2c66, legs: PN, skin: 0xd9a07a, shoes: 0x14100c, hat: "police", hatCol: 0x1b2c66, teamBody: false, mask: false, police: true, badge: true, braid: true, lip: "walrus", lipCol: 0xe6e0d4, brow: 2.4, wide: 1.2 },
@@ -185,6 +190,16 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   }
   if (s.police) for (const sx of [1, -1]) { const bone = sx > 0 ? B.armL : B.armR; // a patch on each sleeve, a white cuff
     f.add(dot, trs(0.424 * sx, 1.0, 0.012, 0, 0, 0.1 * sx, 0.014, 0.058, 0.052), PG, bone); f.add(dot, trs(0.432 * sx, 1.002, 0.012, 0, 0, 0.1 * sx, 0.012, 0.034, 0.03), PN, bone); p.add(cyl, trs(0.367 * sx, 0.685, 0.004, 0, 0, 0.1 * sx, 0.084, 0.045, 0.084), PN, bone); if (!far) f.add(cyl, trs(0.364 * sx, 0.712, 0.004, 0, 0, 0.1 * sx, 0.086, 0.014, 0.086), PG, bone); }
+  if (s.rank === "sergeant") for (const sx of [1, -1]) for (let k = 0; k < 3; k++) for (const q of [1, -1]) f.add(box, trs(0.43 * sx, 0.915 - k * 0.042, q * 0.026 + 0.012, q * 0.6, 0, 0.1 * sx, 0.014, 0.02, 0.066), PG, sx > 0 ? B.armL : B.armR); // three stripes on each sleeve
+  if (s.rank === "traffic") for (const sx of [1, -1]) p.add(cyl, trs(0.366 * sx, 0.7, 0.005, 0, 0, 0.1 * sx, 0.09, 0.12, 0.09), PW, sx > 0 ? B.armL : B.armR); // white gauntlets, to be seen waving
+  if (s.hold) { const X = 0.37, Y = 0.58, at = (w: number, h: number, d: number, x: number, y: number, z: number, c: number, rz = 0) => p.add(box, trs(x, y, z, 0, 0, rz, w, h, d), c, B.armL);
+    if (s.hold === "paper") { p.add(box, trs(X - 0.1, Y - 0.03, 0.1, 0, 0, 0, 0.42, 0.022, 0.32), 0xf1ead6, B.armL); f.add(box, trs(X - 0.1, Y - 0.045, 0.2, 0, 0, 0, 0.36, 0.006, 0.05), INKC, B.armL); for (let k = 0; k < 3; k++) f.add(box, trs(X - 0.1, Y - 0.045, 0.12 - k * 0.05, 0, 0, 0, 0.34, 0.006, 0.014), 0x8a8478, B.armL); }
+    else if (s.hold === "case") { at(0.1, 0.27, 0.4, X, Y - 0.23, 0.02, 0x5a3420); f.add(box, trs(X + 0.054, Y - 0.18, 0.02, 0, 0, 0, 0.01, 0.03, 0.12), 0xd6a23c, B.armL); at(0.03, 0.05, 0.13, X, Y - 0.08, 0.02, 0x3a2214); }
+    else if (s.hold === "bags") { at(0.17, 0.3, 0.24, X + 0.02, Y - 0.24, 0.02, 0xc79a62); at(0.05, 0.16, 0.05, X + 0.04, Y - 0.04, 0.05, 0x5f9a3a, 0.25); at(0.045, 0.2, 0.045, X - 0.01, Y - 0.03, -0.04, 0xe0b36a, -0.15); }
+    else if (s.hold === "coffee") { p.add(cyl, trs(X, Y - 0.02, 0.1, 0, 0, 0, 0.05, 0.14, 0.05), 0xf4efe2, B.armL); f.add(cyl, trs(X, Y - 0.02, 0.1, 0, 0, 0, 0.053, 0.05, 0.053), 0x8a4a2a, B.armL); f.add(cyl, trs(X, Y + 0.055, 0.1, 0, 0, 0, 0.055, 0.02, 0.055), INKC, B.armL); }
+    else if (s.hold === "sandwich") { at(0.16, 0.07, 0.12, X - 0.02, Y - 0.01, 0.1, 0xd9a860); f.add(box, trs(X - 0.02, Y - 0.01, 0.1, 0, 0, 0, 0.175, 0.024, 0.135), 0x5f9a3a, B.armL); }
+    else { at(0.2, 0.13, 0.1, X - 0.02, Y - 0.04, 0.1, 0x23212b); p.add(cyl, trs(X - 0.02, Y - 0.04, 0.17, Math.PI / 2, 0, 0, 0.05, 0.08, 0.05), 0x5a6068, B.armL); f.add(box, trs(X - 0.08, Y + 0.035, 0.1, 0, 0, 0, 0.05, 0.03, 0.05), 0xf4efe2, B.armL); } } // (a camera: in the hand, never on the chest)
+  if (s.scarf) { p.add(cyl, trs(0, 1.235, 0.01, 0, 0, 0, 0.19, 0.085, 0.18), s.scarf, B.body); p.add(box, trs(0.09, 1.07, 0.245, -0.25, 0, 0.12, 0.085, 0.27, 0.03), s.scarf, B.body, 1, 0.9); }
   if (s.toolbelt) { p.add(cyl, trs(0, 0.62, 0, 0, 0, 0, 0.3, 0.1, 0.27), 0x6b4a2a, B.body); for (const sx of [1, -1]) { p.add(box, trs(0.27 * sx, 0.54, 0.06, 0, 0, 0, 0.1, 0.18, 0.16), 0x7d5630, B.body); p.add(box, trs(0.28 * sx, 0.68, 0.06, 0.2, 0, 0, 0.03, 0.2, 0.04), sx > 0 ? 0xc8351f : 0xb9c2ca, B.body); } }
   if (s.bigpack) { // BARRY's: taller than he is, with a rolled mat, pans, a lamp and another backpack on it
     p.add(box, trs(0, 1.12, -0.46, 0.05, 0, 0, 0.72, 0.98, 0.42), 0x4f7a3a, B.body); p.add(box, trs(0, 0.86, -0.7, 0.05, 0, 0, 0.5, 0.4, 0.14), 0x3f6430, B.body); p.add(box, trs(0, 1.62, -0.46, 0.05, 0, 0, 0.78, 0.16, 0.48), 0x3f6430, B.body);
@@ -240,6 +255,7 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
       else p.add(box, trs(0, y + 0.004, 0.2, 0, 0, 0, 0.13, 0.03, 0.035), c, B.head); }
     if (s.aviators) { for (const sx of [1, -1]) { p.add(dot, trs(0.078 * sx, 1.45, 0.188, 0, 0, -0.12 * sx, 0.075, 0.062, 0.03), PG, B.head); f.add(dot, trs(0.078 * sx, 1.45, 0.199, 0, 0, -0.12 * sx, 0.062, 0.05, 0.028), 0x1b1420, B.head); f.add(box, trs(0.062 * sx, 1.468, 0.226, 0, 0, 0.5, 0.045, 0.011, 0.006), 0xffffff, B.head); } f.add(box, trs(0, 1.468, 0.212, 0, 0, 0, 0.05, 0.014, 0.014), PG, B.head); }
     if (s.tash) p.add(box, trs(0, 1.385, 0.2, 0, 0, 0, 0.17, 0.036, 0.04), 0x4a3320, B.head);
+    if (s.specs) { for (const sx of [1, -1]) p.add(new THREE.TorusGeometry(1, 0.17, 5, 12), trs(0.1 * sx, FACE.eyeY, FACE.z + 0.02, 0, -0.25 * sx, 0, 0.1, 0.105, 0.05), 0x2a2028, B.head); }
     if (s.glasses) { for (const sx of [1, -1]) p.add(new THREE.TorusGeometry(1, 0.16, 6, 14), trs(FACE.eyeX * sx, FACE.eyeY, FACE.z + 0.03, 0, 0, 0, 0.07, 0.076, 0.05), 0xd9a542, B.head); p.add(box, trs(0, FACE.eyeY + 0.01, FACE.z + 0.035, 0, 0, 0, 0.04, 0.014, 0.014), 0xd9a542, B.head); }
     if (s.goggles) { p.add(cyl, trs(0, 1.575, 0, 0.1, 0, 0, 0.217, 0.045, 0.21), 0x4a3320, B.head); for (const sx of [1, -1]) { p.add(cyl, trs(0.075 * sx, 1.585, 0.195, Math.PI / 2 - 0.25, 0, 0, 0.066, 0.06, 0.066), 0xd9a542, B.head); p.add(cyl, trs(0.075 * sx, 1.592, 0.222, Math.PI / 2 - 0.25, 0, 0, 0.048, 0.03, 0.048), 0x7dd0e8, B.head); } }
     if (s.monocle) { p.add(new THREE.TorusGeometry(1, 0.2, 6, 14), trs(FACE.eyeX, FACE.eyeY, FACE.z + 0.02, 0, 0, 0, 0.062, 0.07, 0.05), 0xc9a227, B.head); }
@@ -268,15 +284,15 @@ export function beanGeometry(outfit: Outfit, gear = 0, far = false): THREE.Buffe
   } else if (s.hat === "cap") {
     p.add(half, trs(0, 1.52, 0, 0, 0, 0, 0.215, 0.17, 0.21), s.hatCol, B.head);
     p.add(box, trs(0, 1.535, 0.25, 0.05, 0, 0, 0.28, 0.03, 0.2), s.hatCol, B.head, 1, 0.85);
-  } else if (s.hat === "police") {
+  } else if (s.hat === "police") { const fit = s.rank === "rookie" ? bigHat : trs;
     // THE CAP (RB40: half as big again, so it is a policeman from the far end of the street): a chequered band, a wide crown standing up at the front like a sail, gold piping, a long shiny peak, and the badge
-    p.add(cyl, trs(0, 1.650, 0, 0, 0, 0, 0.222, 0.12, 0.216), PN, B.head);
-    p.add(new THREE.CylinderGeometry(1, 0.7, 1, far ? 8 : 16), trs(0, 1.780, -0.005, 0.2, 0, 0, 0.345, 0.15, 0.325), s.hatCol, B.head); p.add(half, trs(0, 1.845, -0.018, 0.2, 0, 0, 0.325, 0.055, 0.305), s.hatCol, B.head);
-    f.add(new THREE.CylinderGeometry(1, 1, 1, far ? 8 : 16), trs(0, 1.838, 0.008, 0.2, 0, 0, 0.356, 0.024, 0.336), PG, B.head);
-    p.add(cyl, trs(0, 1.612, 0.135, 0.27, 0, 0, 0.235, 0.026, 0.215), 0x0c0c14, B.head); f.add(box, trs(0, 1.614, 0.322, 0.27, 0, 0, 0.2, 0.008, 0.02), 0x8a8f98, B.head);
-    if (!far) for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; f.add(box, trs(Math.sin(a) * 0.223, 1.657 + (i % 2) * 0.034 - 0.017, Math.cos(a) * 0.217, 0, a, 0, 0.1, 0.032, 0.012), PW, B.head); }
-    { const m = (w: number, h: number, dz: number, c: number, dy = 0, tip = false) => f.add(box, trs(0, 1.765 + dy, 0.285 + dz, 0.2 - 0.32, 0, tip ? Math.PI / 4 : 0, w, h, 0.03), c, B.head); m(0.165, 0.13, 0, INKC, 0.02); m(0.123, 0.123, 0, INKC, -0.046, true); m(0.138, 0.104, 0.008, PG, 0.022); m(0.102, 0.102, 0.008, PG, -0.032, true); m(0.07, 0.07, 0.017, PN, 0.006); m(0.034, 0.044, 0.024, PG, 0.0); }
-    if (s.braid) { f.add(cyl, trs(0, 1.619, 0.137, 0.27, 0, 0, 0.215, 0.026, 0.195), PG, B.head); f.add(cyl, trs(0, 1.622, 0.137, 0.27, 0, 0, 0.18, 0.027, 0.16), 0x0c0c14, B.head); }
+    p.add(cyl, fit(0, 1.650, 0, 0, 0, 0, 0.222, 0.12, 0.216), PN, B.head);
+    p.add(new THREE.CylinderGeometry(1, 0.7, 1, far ? 8 : 16), fit(0, 1.780, -0.005, 0.2, 0, 0, 0.345, 0.15, 0.325), s.hatCol, B.head); p.add(half, fit(0, 1.845, -0.018, 0.2, 0, 0, 0.325, 0.055, 0.305), s.hatCol, B.head);
+    f.add(new THREE.CylinderGeometry(1, 1, 1, far ? 8 : 16), fit(0, 1.838, 0.008, 0.2, 0, 0, 0.356, 0.024, 0.336), PG, B.head);
+    p.add(cyl, fit(0, 1.612, 0.135, 0.27, 0, 0, 0.235, 0.026, 0.215), 0x0c0c14, B.head); f.add(box, fit(0, 1.614, 0.322, 0.27, 0, 0, 0.2, 0.008, 0.02), 0x8a8f98, B.head);
+    if (!far) for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; f.add(box, fit(Math.sin(a) * 0.223, 1.657 + (i % 2) * 0.034 - 0.017, Math.cos(a) * 0.217, 0, a, 0, 0.1, 0.032, 0.012), PW, B.head); }
+    { const m = (w: number, h: number, dz: number, c: number, dy = 0, tip = false) => f.add(box, fit(0, 1.765 + dy, 0.285 + dz, 0.2 - 0.32, 0, tip ? Math.PI / 4 : 0, w, h, 0.03), c, B.head); m(0.165, 0.13, 0, INKC, 0.02); m(0.123, 0.123, 0, INKC, -0.046, true); m(0.138, 0.104, 0.008, PG, 0.022); m(0.102, 0.102, 0.008, PG, -0.032, true); m(0.07, 0.07, 0.017, PN, 0.006); m(0.034, 0.044, 0.024, PG, 0.0); }
+    if (s.braid) { f.add(cyl, fit(0, 1.619, 0.137, 0.27, 0, 0, 0.215, 0.026, 0.195), PG, B.head); f.add(cyl, fit(0, 1.622, 0.137, 0.27, 0, 0, 0.18, 0.027, 0.16), 0x0c0c14, B.head); }
   } else if (s.hat === "riot") {
     // a round helmet down over the ears, a neck guard, a clear visor tipped up a little so the face shows
     p.add(half, trs(0, 1.47, -0.01, 0, 0, 0, 0.24, 0.24, 0.235), s.hatCol, B.head);
@@ -321,7 +337,7 @@ const makers = new Map<string, () => THREE.BufferGeometry>();
 /** (RB27.1) the graphics card lost everything: every bean's mesh again, in place */
 export function remakeBeans() { for (const [key, old] of [...cache]) { const fresh = makers.get(key)!(); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.getAttribute(k)); cache.set(key, old); } }
 
-export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood; /** (RB38.1) hauling something: which way it is from the way they face (radians) */ toward?: number }
+export interface Pose { speed: number; grounded: boolean; crouching: boolean; sliding: boolean; knocked: boolean; mantling: boolean; carrying: boolean; pitch: number; /** the face (calm if left out; knocked flat = dizzy) */ mood?: Mood; /** (RB41) looking that way (radians from straight ahead); sat down; reading the paper */ glance?: number; sit?: boolean; read?: boolean; /** (RB38.1) hauling something: which way it is from the way they face (radians) */ toward?: number }
 /** each mood as: brows up (m), brows tilted (inner end up +), eyes wide, the smile (1 = smile, -1 = frown, 0 = gone), the gasp */
 const MOODS: Record<Mood, [number, number, number, number, number]> = { calm: [0, 0, 1, 1, 0], scared: [0.034, 0.42, 1.28, 0, 1], angry: [-0.024, -0.5, 0.82, -1, 0], dizzy: [0.012, 0.3, 0.3, 0, 0.7], pleased: [0.026, 0.12, 1.12, 1.35, 0], shifty: [-0.012, -0.28, 0.5, 0.35, 0] };
 
@@ -347,6 +363,8 @@ export class Bean {
   get dizzy(): number { return this.wasDown ? Math.min(1, this.downFor * 3) : Math.max(0, 1 - this.riseT / DIZZY); }
   /** (RB40) on the force: chest out, and a policeman's idea of standing about (a word on the radio, a note in the book, a straightened cap, a hitched belt) */
   police = false;
+  /** (RB41) wearing a cap that has to be held on */ capped = false; private ran = 0; private puffT = 9;
+  private look = 0; private paper = 0; private seat = 0;
   private fist = 1; private wasSliding = false;
   private face = [0, 0, 1, 1, 0];
 
@@ -460,6 +478,10 @@ export class Bean {
     this.cheerT += dt; this.fidgetT += dt; const idle = s.speed < 0.25 && !s.crouching && !s.carrying && s.grounded && free > 0.95 && !this.far; this.still = idle ? this.still + dt : 0;
     if (this.still > this.nextFidget) { this.still = 0; this.nextFidget = 5 + Math.random() * 8; this.fidget = this.police ? [0, 3, 4, 5, 6, 0, 2][Math.floor(Math.random() * 7)] : Math.floor(Math.random() * 3); this.fidgetT = 0; }
     if (this.police && free > 0.5) { const beat = move * (1 - run) * free, cross = s.mood === "angry" ? 1 : 0; b[B.body].rotation.x -= (0.13 * beat - 0.12 * cross * (1 - move)) * k; b[B.head].rotation.x += 0.05 * beat - 0.05 * cross; for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x *= 1 + 0.35 * beat; b[arm].rotation.z += sgn * (0.13 + 0.3 * cross * (1 - move)); } } // (the strut; and, when he has seen something, leaning in with his arms out)
+    // (RB41) THE POLICE RUN: flat out, a hand on the cap, the other arm going like a piston; and when it is over, a stamp of the foot, or hands on knees until they get their breath
+    if (this.police) { const pel = Math.max(0, Math.min(1, (s.speed - 4.6) / 1)); this.puffT += dt; if (pel > 0.5) this.ran = Math.min(12, this.ran + dt); else if (s.speed < 0.4) { if (this.ran > 1.6 && k > 0.9) this.puffT = 0; this.ran = 0; } else this.ran = Math.max(0, this.ran - dt * 0.5);
+      const go = pel * free * k; if (go > 0.05) { for (const [leg, sgn] of [[B.legL, 1], [B.legR, -1]] as const) b[leg].rotation.x -= sw * sgn * 0.32 * go; b[B.body].rotation.x += 0.1 * go; b[B.armL].rotation.x *= 1 + 0.45 * go; if (this.capped) { b[B.armR].rotation.x += (-2.62 + Math.sin(ph * 2) * 0.05 - b[B.armR].rotation.x) * go; b[B.armR].rotation.z += (0.2 - b[B.armR].rotation.z) * go; } }
+      if (this.puffT < 2.6 && s.speed < 0.6 && free > 0.95) { const p = this.puffT, e = Math.min(1, p * 5) * Math.min(1, (2.6 - p) * 3); if (s.mood === "angry" && !this.capped) { const st = Math.max(0, Math.sin(p * 9)); b[B.legL].rotation.x = -0.75 * st * e; b[B.body].position.y += 0.03 * st * e; } else { b[B.body].rotation.x += (0.62 + Math.sin(p * 9) * 0.05) * e; b[B.head].rotation.x -= 0.3 * e; for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x += (-0.95 - b[arm].rotation.x) * e; b[arm].rotation.z += (sgn * 0.06 - b[arm].rotation.z) * e; } } } }
     b[B.head].rotation.z += this.crook * k * (1 - 0.6 * run);
     if (idle && this.fidgetT < 2.4) { const p = this.fidgetT / 2.4, e = Math.sin(Math.min(1, p * 5) * Math.PI / 2) * Math.sin(Math.min(1, (1 - p) * 5) * Math.PI / 2);
       if (this.fidget === 0) { b[B.head].rotation.y += (p < 0.5 ? 1 : -1) * 0.85 * Math.min(1, Math.abs(p - 0.5) * 8) * e; b[B.body].rotation.y += b[B.head].rotation.y * 0.25; } // both ways, like somebody with something to hide
@@ -469,13 +491,17 @@ export class Bean {
       else if (this.fidget === 5) { b[B.armR].rotation.x = -2.62 * e; b[B.armR].rotation.z = 0.2 * e; b[B.head].rotation.x -= 0.1 * e; b[B.head].rotation.z += Math.sin(this.fidgetT * 15) * 0.07 * e; } // the cap, a shade straighter
       else if (this.fidget === 6) { for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.z += sgn * 0.42 * e; b[arm].rotation.x -= 0.3 * e; } const up = Math.max(0, Math.sin(this.fidgetT * 7.5)) * e; b[B.body].position.y += 0.035 * up; b[B.body].scale.y *= 1 + 0.05 * up; b[B.body].rotation.x -= 0.1 * e; } // the belt, up
       else { for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.z += sgn * 0.75 * e; b[arm].rotation.x += 0.35 * e; } b[B.body].rotation.x -= 0.1 * e; b[B.head].rotation.x -= 0.12 * e; } } // hands on hips: very pleased with this fort
+    // (RB41) turned to look; the paper held up; sat on a bench with their feet swinging
+    this.look = ease(this.look, s.glance ?? 0, 7); if (Math.abs(this.look) > 0.01) { b[B.head].rotation.y += this.look * 0.85 * k; b[B.body].rotation.y += this.look * 0.18 * k; }
+    this.paper = ease(this.paper, s.read ? 1 : 0, 6); if (this.paper > 0.01) { for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x += (-1.42 - b[arm].rotation.x) * this.paper; b[arm].rotation.z += (-sgn * 0.42 - b[arm].rotation.z) * this.paper; } b[B.head].rotation.x += (0.2 + 0.05 * Math.sin(t * 0.9)) * this.paper; b[B.head].rotation.y += Math.sin(t * 0.7) * 0.16 * this.paper; }
+    this.seat = ease(this.seat, s.sit ? 1 : 0, 8);
     // under something heavy: it is winning
     if (this.carry > 0.5 && move > 0.1) { b[B.body].rotation.z += Math.sin(ph * 0.5) * 0.07 * this.carry; b[B.head].rotation.y += Math.sin(t * 9) * 0.05 * this.carry; }
     // built it, bought it, picked it: both arms up and a hop
     if (this.cheerT < 1.1 && this.down < 0.3) { const p = this.cheerT / 1.1, e = Math.sin(Math.min(1, p * 4) * Math.PI / 2) * Math.min(1, (1 - p) * 5); if (!s.carrying) for (const [arm, sgn] of [[B.armL, 1], [B.armR, -1]] as const) { b[arm].rotation.x = -2.75 * e; b[arm].rotation.z = sgn * (0.35 + Math.sin(t * 20) * 0.15) * e; } b[B.body].position.y += Math.abs(Math.sin(p * Math.PI * 3)) * 0.16 * e; b[B.head].rotation.x -= 0.2 * e; }
     const land = Math.sin(Math.min(1, this.down) * Math.PI) * 0.28;
     b[B.root].rotation.x = -this.down * (Math.PI / 2) + this.belly * 1.42;
-    b[B.root].position.y = this.down * 0.27 + this.belly * 0.2;
+    b[B.root].position.y = this.down * 0.27 + this.belly * 0.2 + this.seat * 0.02; if (this.seat > 0.01) for (const [leg, sgn] of [[B.legL, 1], [B.legR, -1]] as const) { b[leg].rotation.x = -1.35 * this.seat + Math.sin(t * 1.9 + sgn) * 0.12 * this.seat; b[leg].rotation.z = sgn * 0.12 * this.seat; }
     b[B.root].position.z = this.down * 0.5 - this.belly * 0.4;
     b[B.root].scale.set(1 + land, 1 - land, 1 + land);
     if (this.down > 0.01 || this.riseT < RISE) this.tumble(s);

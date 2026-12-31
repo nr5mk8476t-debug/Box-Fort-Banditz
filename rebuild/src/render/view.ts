@@ -1,7 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
-import { CAR_KINDS, carModel, policeModel } from "./cars.js";
+import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, driverModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
@@ -224,15 +224,26 @@ export class View {
   private cars: THREE.InstancedMesh[] = [];
   private carColour = [0xcf4a3a, 0x2f86bf, 0xf2bd2c, 0x4a9a4e, 0xefe6d0, 0x8466bd].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
-  drawCars(list: { x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
+  /** (RB41) every car's wheels, and the brake lights of the ones that are stopping. `roll`: how far round each car's wheels have gone, and the way its front ones point: worked out from where it has been drawn, so it is right whatever moves it */
+  private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private drivers!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); private readonly qx = new THREE.Vector3(1, 0, 0);
+  private underneath(key: string, kind: number, car: { x: number; z: number; yaw: number; brake?: boolean }, still = false) {
+    const R = RUNNING[kind], W = this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
+    if (!still) { const dx = car.x - r.x, dz = car.z - r.z, d = Math.min(1.5, Math.hypot(dx, dz)), dy = Math.atan2(Math.sin(car.yaw - r.yaw), Math.cos(car.yaw - r.yaw)); if (d > 0.002) { r.a = (r.a + d / R.r) % (Math.PI * 2); r.st += (Math.max(-0.55, Math.min(0.55, Math.atan((dy / d) * (R.f - R.b)))) - r.st) * 0.25; } r.x = car.x; r.z = car.z; r.yaw = car.yaw; }
+    for (const z of [R.f, R.b]) for (const s of [1, -1]) { this.qa.setFromAxisAngle(this.up, (z > 0 ? -r.st : 0) + (s > 0 ? 0 : Math.PI)); this.qb.setFromAxisAngle(this.vb.set(1, 0, 0), s > 0 ? r.a : -r.a); W.setMatrixAt(W.count++, this.mb.compose(this.vb.set(s * 0.85, R.r, z), this.qa.multiply(this.qb), this.s3.set(1, R.r / 0.4, R.r / 0.4)).premultiply(this.m4)); }
+    if (!still && this.drivers.count < 48) { const [z, y, sc, tilt] = R.seat; this.drivers.setMatrixAt(this.drivers.count++, this.mb.compose(this.vb.set(0.37, y, z), this.qa.setFromAxisAngle(this.qx, -tilt), this.s3.set(sc, sc, sc)).premultiply(this.m4)); }
+    if (car.brake && this.brakes.count < 60) for (const s of [1, -1]) this.brakes.setMatrixAt(this.brakes.count++, this.mb.makeTranslation(s * 0.72, R.y, R.z - 0.01).premultiply(this.m4));
+  }
+  private wheelsDone() { for (const m of [this.wheels, this.brakes, this.drivers]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
+  drawCars(list: { brake?: boolean; x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
-    for (const m of this.cars) m.count = 0;
-    for (const some of SQUARE ? [list, PARKED] : [list]) for (const car of some) { // (RB28: and the ones parked round the square)
+    for (const m of this.cars) m.count = 0; this.wheels.count = this.brakes.count = this.drivers.count = 0; let nth = 0;
+    for (const some of SQUARE ? [list, PARKED] : [list]) for (const car of some) { nth++; // (RB28: and the ones parked round the square)
       const m = this.cars[car.kind ?? 0];
       if (!m || m.count >= CAR_ROOM || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
       m.setColorAt(m.count, this.carColour[car.colour % this.carColour.length]);
-      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1))); this.underneath(`${some === list ? "c" : "p"}${nth}`, car.kind ?? 0, car as { x: number; z: number; yaw: number; brake?: boolean }, some !== list);
     }
+    this.wheelsDone();
     for (const m of this.cars) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
@@ -260,13 +271,14 @@ export class View {
   /** `lights`: 0 off, 1 flashing. One draw for each state in view. */
   drawPolice(list: { x: number; z: number; yaw: number; lights: boolean }[], now: number) {
     for (const m of this.police) m.count = 0;
-    const flash = 1 + (Math.floor(now / 170) & 1);
+    let nth = 0; const flash = 1 + (Math.floor(now / 170) & 1);
     for (const car of list) {
       const m = this.police[car.lights ? flash : 0];
       if (!m || m.count >= 4) continue;
       if (car.lights) this.flashes.push({ x: car.x, y: 2.6, z: rz(car.z), r: 15, c: flash === 1 ? [2.2, 0.25, 0.25] : [0.25, 0.5, 2.4] }); // (RB26.1: they light the street)
-      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1)));
+      m.setMatrixAt(m.count++, this.m4.compose(this.v3.set(car.x, this.ground(car.x, car.z), rz(car.z)), this.q.setFromAxisAngle(this.up, ryaw(car.yaw)), this.s3.set(1, 1, 1))); this.underneath("b" + nth++, POLICE_KIND, car);
     }
+    this.wheelsDone();
     for (const m of this.police) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   }
   /** a taser's aim: thin crackling lines from each aiming cop to whoever he's aiming at (sim coordinates) */
@@ -495,6 +507,7 @@ export class View {
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.cars.push(m);
     }
+    { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; v.drivers = new THREE.InstancedMesh(driverModel(), M, 48); v.drivers.name = "drivers"; for (const m of [v.wheels, v.brakes, v.drivers]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
     // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
     { for (const state of [0, 1, 2] as const) {
         const m = new THREE.InstancedMesh(policeModel(state), v.look.material(), 4);
@@ -595,7 +608,7 @@ export class View {
     v.sky = new THREE.Mesh();
     v.dome = buildDome(v.look.uniforms); v.scene.add(v.dome);
     // (RB26.1) what moves casts its shadow every frame: the vehicles, the trolleys, the crates
-    for (const m of [...v.cars, ...v.police, v.carts, v.crates, v.chest, v.hoistCars, v.hoistLifts, v.fork]) m?.layers.enable(CAST_MOVING);
+    for (const m of [...v.cars, ...v.police, v.wheels, v.carts, v.crates, v.chest, v.hoistCars, v.hoistLifts, v.fork]) m?.layers.enable(CAST_MOVING);
     v.lamps = YARD_POOLS.map((p) => ({ x: p.x, y: 3.1, z: rz(p.z), r: 3.5 + p.r * 1.7 }));
     v.setNight(night);
     v.resize();
@@ -855,7 +868,7 @@ export class View {
     if (c && (this.gearOf.get(key) ?? 0) !== gear) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); c = undefined; }
     if (!c) {
       this.gearOf.set(key, gear);
-      c = new Bean(beanGeometry(outfit, gear), this.look.material(team)); c.police = isPolice(outfit);
+      c = new Bean(beanGeometry(outfit, gear), this.look.material(team)); c.police = isPolice(outfit); c.capped = /^(cop|chief)/.test(outfit);
       c.mesh.layers.enable(CAST_MOVING);
       this.chars.set(key, c);
       this.scene.add(c.mesh);

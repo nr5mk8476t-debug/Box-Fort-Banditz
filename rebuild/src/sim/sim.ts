@@ -210,6 +210,8 @@ export type SimEvent =
   | { t: "restock" }
   /** (RB22.4) morning: this many emptied shop shelves were filled again */
   | { t: "stocked"; n: number }
+  /** (RB41) a shop has had a delivery (TNN says so, some mornings): the dearest thing in it */
+  | { t: "delivery"; shop: number; kind: number }
   /** (RB23.0) the match moves on: to the day, the night, the preparation or its end. `lost`: how many things each
    *  player was still carrying when scavenging stopped (they are gone); `took`: what each banked this round ($) */
   | { t: "phase"; to: Phase; round: number; lost?: number[]; took?: number[]; /** loose loot swept up at the bell */ swept?: number }
@@ -247,6 +249,8 @@ export type SimEvent =
   | { t: "use"; by: number; what: "chicken" | "horn"; hit: boolean; x: number; z: number }
   /** run over (RB9): which car */
   | { t: "splat"; p: number; car: number }
+  /** (RB41) a driver has had enough */
+  | { t: "hoot"; car: number }
   /** (RB19) a hoist's button was pressed: its car is on its way down (or up) */
   | { t: "hoist"; n: number; up: boolean; by: number }
   /** (RB23.1) a fort is being built up to level `to` (paid for by `by`); and, `FORT.build` seconds later, it stands */
@@ -1843,6 +1847,9 @@ export class Sim {
   noPrize: ReadonlySet<string> = new Set();
   /** (RB41) how this match is stocked (sim/scarcity.ts), which shops had a delivery this morning, and dice of its own (so plan A throws exactly what it always threw) */
   readonly stocking: Stocking = LOOT_PLANS[STOCKING.plan]; deliveries: string[] = []; private scarceDice = makeRng(1); private lastRich: string[] = [];
+  private newsAt = 0;
+  /** one delivery of the morning's, at most, and not every morning: what is really standing in there, dearest first, and only if it is worth the walk. The other shop's you find for yourself */
+  private deliveryNews() { this.newsAt = 0; if (!this.deliveries.length || this.scarceDice() < 0.3) return; const best = this.items.filter((i) => i.slot?.prize && i.state === ItemState.World && !i.taken && this.deliveries.includes(i.slot.shop) && LOOT[i.kind].rarity >= 2).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash)[0]; if (best) this.events.push({ t: "delivery", shop: PLACED.findIndex((p) => p.plan.id === best.slot!.shop), kind: best.kind }); }
   /** the places a plan has a say over */
   private rationed(it: SimItem): boolean { return !!it.slot && !it.slot.drop && !it.loan && !this.riders.some((q) => q.it === it) && LOOT[it.kind].shop !== "police"; }
   /** which shops have a delivery this morning: never the ones that had yesterday's */
@@ -1978,6 +1985,7 @@ export class Sim {
       }
     }
     if (this.restockAt && this.tick >= this.restockAt) this.restockShops();
+    if (this.newsAt && this.tick >= this.newsAt) this.deliveryNews();
     if (MAP === "city") { this.brakes(); if (this.trafficEnabled) this.traffic(); this.skittles(); this.forkStep(); }
     if (this.trolleys.length) this.carts();
     if (this.tricks.length) this.traps();
@@ -2289,7 +2297,7 @@ export class Sim {
       return;
     }
     void was;
-    this.events.push({ t: "phase", to: phase, round });
+    this.events.push({ t: "phase", to: phase, round }); if (phase === "day") this.newsAt = this.tick + 8 * SIM_HZ;
   }
   private standings(): Score[] { return [...this.players.values()].map((p) => this.scoreOf(p)).sort((a, b) => b.total - a.total || a.slot - b.slot); }
   /** the match is over: `winner` is a slot, or -1 for a draw */
@@ -2445,13 +2453,17 @@ export class Sim {
   readonly cars = new Traffic();
   private carsSet = false;
   private pedX = new Float32Array(CROWD_COUNT * 2); private pedZ = new Float32Array(CROWD_COUNT * 2);
+  private junk: [number, number, number][] = [];
+  /** (RB41) what is lying in the road that a car would mind: anything big enough to haul, and trolleys. Looked at twice a second */
+  private roadJunk(): readonly [number, number, number][] { if (this.tick % 30) return this.junk; this.junk = []; for (const i of this.items) if (i.state === ItemState.World && i.rest && !i.cart && i.y < 0.5 && isBig(i.kind) && onRoad(i.x, i.z)) this.junk.push([i.x, i.z, Math.max(LOOT[i.kind].size[0], LOOT[i.kind].size[2]) / 2]); for (const t of this.trolleys) if (t.state !== 0 && t.pusher < 0 && onRoad(t.x, t.z)) this.junk.push([t.x, t.z, t.fork ? 0.9 : 0.45]); return this.junk; }
   private beatHeld = (c: { id: number }, s: number) => this.cars.beatBlocked(c.id, s, this.squad.cars as unknown as CarAt[], this.pedX, this.pedZ, CROWD_COUNT, onRoad);
   private brakes() {
     for (let i = 0; i < CROWD_COUNT; i++) {
       let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
-    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.cars as unknown as CarAt[]);
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.cars as unknown as CarAt[], this.roadJunk());
+    for (const i of this.cars.hoots.splice(0)) this.events.push({ t: "hoot", car: i });
     // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
     // "moving" only because every car starts at speed, and it drove through them for half a second)
     if (!this.carsSet) { this.carsSet = true; for (let i = 0; i < CAR_COUNT; i++) if (!this.cars.go[i]) this.cars.v[i] = 0; }

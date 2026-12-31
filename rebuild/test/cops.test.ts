@@ -193,7 +193,7 @@ test("hit a passer-by with another one near: the other takes fright and runs, an
   for (let t = 0; t < 60 * 240 && a < 0; t++) {
     sim.step();
     if (sim.tick % 20) continue;
-    for (let i = 0; i < CROWD_COUNT && a < 0; i++) { sim.crowd.at(i, sim.tick, w); if (!far(w.x, w.z) || !w.speed) continue; for (let j = 0; j < CROWD_COUNT; j++) { if (j === i) continue; sim.crowd.at(j, sim.tick, o); const d = Math.hypot(o.x - w.x, o.z - w.z); if (d > 2.5 && d < 6 && o.speed > 0 && !sim.walled(w.x, w.z, o.x, o.z, 1.3)) { a = i; b = j; break; } } }
+    for (let i = 0; i < CROWD_COUNT && a < 0; i++) { sim.crowd.at(i, sim.tick, w); if (!far(w.x, w.z) || !w.speed) continue; for (let j = 0; j < CROWD_COUNT; j++) { if (j === i) continue; sim.crowd.at(j, sim.tick, o); const d = Math.hypot(o.x - w.x, o.z - w.z); if (d > 2.5 && d < 6 && o.speed > 0 && sim.crowd.at(j, sim.tick + 70, { ...o }).speed > 0 && !sim.walled(w.x, w.z, o.x, o.z, 1.3)) { a = i; b = j; break; } } }
   }
   assert.ok(a >= 0, "two passers-by near each other");
   sim.crowd.at(a, sim.tick, w);

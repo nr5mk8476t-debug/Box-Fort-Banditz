@@ -72,3 +72,12 @@ test("a moving fleet queues at signal lines and releases after a phase change",(
   assert.ok(stopped.size>=4);
   assert.ok(resumed.size>=4);
 });
+
+test("(RB41) a wardrobe in the road: the car waits, hoots, and then gets on with its life",()=>{
+  const cars=new Traffic(),none=new Float32Array(0),c={x:0,z:0,yaw:0,colour:0};
+  let tick=0; const go=(n:number,junk:[number,number,number][]=[])=>{ for(let k=0;k<n;k++){ tick++; cars.decide(tick,none,none,0,()=>false,[],junk); cars.step(tick); } };
+  go(600); let i=-1; for(let t=0;t<4000&&i<0;t++){ go(1); for(let q=0;q<CAR_COUNT;q++){ const a=cars.at(q,tick,{...c}),b=cars.soon(q,tick,1.6,{...c}); if(cars.v[q]===1&&Math.cos(a.yaw-b.yaw)>.999&&!redAhead(b.x,b.z,b.yaw,tick+96)){ i=q; break; } } }
+  assert.ok(i>=0); const at=cars.soon(i,tick,1.6,{...c}),junk:[number,number,number][]=[[at.x,at.z,.7]];
+  let waited=0,hoots=0,past=false; for(let t=0;t<60*30&&!past;t++){ go(1,junk); if(cars.v[i]===0)waited++; hoots+=cars.hoots.splice(0).filter((q)=>q===i).length; const p=cars.at(i,tick,{...c}); if((p.x-at.x)*Math.sin(at.yaw)+(p.z-at.z)*Math.cos(at.yaw)>3)past=true; }
+  assert.ok(waited>120,`it stopped (${waited} ticks)`); assert.ok(hoots>=1&&hoots<=3,`it hooted ${hoots} times`); assert.ok(past,"and nothing blocks a road for good");
+});

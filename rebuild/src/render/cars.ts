@@ -27,14 +27,8 @@ class Kit {
   mesh(width = 0.045): THREE.BufferGeometry { const g = tileSteps([[this.big, width], [this.small, 0]]); for (;;) { const r = g.next(); if (r.done) return r.value[0]; } }
 
   // ---- the parts every car has
-  /** a chunky tyre in a black arch, with a hubcap you can read from across the road */
-  wheels(front: number, back: number, r = 0.4, cap: "disc" | "star" | "steel" = "disc") {
-    const face = (rad: number, x: number, y: number, z: number, side: number, c: THREE.Color, n: number) => this.put(new THREE.CircleGeometry(rad, n), trs(x, y, z, 0, (side * Math.PI) / 2), c, FIXED, false); // (flat discs, seen from outside only: a wheel's detail was most of what a car cost)
-    this.both((s) => { for (const z of [front, back]) { face(r + 0.09, s * 0.957, r + 0.02, z, s, DARK, 14); this.round(r, 0.3, s * 0.85, r, z, RUBBER, "x", true, FIXED, 12); const x = s * 1.004; face(r * 0.62, x, r, z, s, cap === "steel" ? GREY : CHROME, 12);
-      if (cap === "star") for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; this.box(0.004, r * 0.5, 0.07, x + s * 0.003, r + Math.cos(a) * r * 0.32, z + Math.sin(a) * r * 0.32, DARK, FIXED, false, a); }
-      else for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; face(0.036, x + s * 0.004, r + Math.cos(a) * r * 0.42, z + Math.sin(a) * r * 0.42, s, DARK, 6); }
-      face(r * 0.2, x + s * 0.007, r, z, s, cap === "steel" ? DARK : GREY, 8); } });
-  }
+  /** the black arch a wheel turns in (the wheels themselves are one mesh for every car there is: `wheelModel`) */
+  wheels(front: number, back: number, r = 0.4, _cap = "") { this.both((s) => { for (const z of [front, back]) this.put(new THREE.CircleGeometry(r + 0.09, 14), trs(s * 0.957, r + 0.02, z, 0, (s * Math.PI) / 2), DARK, FIXED, false); }); }
   /** bumpers, lamps, grille, plates, an exhaust: `f`, `b` how far the nose and the tail go; `y` the height of the lamps */
   ends(f: number, b: number, y = 0.72, bumper = DARK, wide = 1.96, grille = true) {
     this.box(wide, 0.25, 0.24, 0, 0.42, f + 0.03, bumper, FIXED); this.box(wide, 0.25, 0.24, 0, 0.42, -b - 0.03, bumper, FIXED);
@@ -89,7 +83,8 @@ export function carModel(kind: number): THREE.BufferGeometry {
 // ---------------------------------------------------------------- THE POLICE CAR: the boxy saloon in the uniform's own blue, white doors with the badge and the word on them, a push bar, a searchlight, a whip of an aerial. `lit`: 0 no lights, 1 the red one, 2 the blue
 export const POLICE_BLUE = 0x2456c4, POLICE_NAVY = 0x16244f, POLICE_GOLD = 0xf6bf2e;
 /** letters out of bars (each 3 wide and 5 high): [x, y, w, h] */
-const LETTER: Record<string, [number, number, number, number][]> = { P: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 2, 1]], O: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 0, 1, 1]], L: [[0, 0, 1, 5], [1, 0, 2, 1]], I: [[1, 0, 1, 5]], C: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1]], E: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 2, 1.6, 1], [1, 0, 2, 1]] };
+const LETTER: Record<string, [number, number, number, number][]> = { P: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 2, 1]], O: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 0, 1, 1]], L: [[0, 0, 1, 5], [1, 0, 2, 1]], I: [[1, 0, 1, 5]], C: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1]], E: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 2, 1.6, 1], [1, 0, 2, 1]],
+  T: [[1, 0, 1, 4], [0, 4, 3, 1]], R: [[0, 0, 1, 5], [1, 4, 2, 1], [2, 3, 1, 1], [1, 2, 1.7, 1], [2, 0, 1, 2]], A: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 4, 1, 1], [1, 2, 1, 1]], S: [[0, 0, 3, 1], [2, 1, 1, 1], [0, 2, 3, 1], [0, 3, 1, 1], [0, 4, 3, 1]], H: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2, 1, 1]], N: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 2.4, 1, 1.6]], G: [[0, 0, 1, 5], [1, 4, 2, 1], [1, 0, 2, 1], [2, 1, 1, 1.4]], "1": [[1, 0, 1, 5], [0.2, 3.4, 0.8, 0.9]], "3": [[2, 0, 1, 5], [0, 4, 2, 1], [0.6, 2, 1.4, 1], [0, 0, 2, 1]] };
 export function policeModel(lit: 0 | 1 | 2): THREE.BufferGeometry {
   const k = new Kit(), BLUE = C(POLICE_BLUE), NAVY = C(POLICE_NAVY), GOLD = C(POLICE_GOLD), PALE = C(0xf6f3ea);
   k.taper(1.9, -2.1, 2.1, 0.34, 1.88, -2.1, 2.08, 0.78, BLUE, FIXED); k.taper(1.86, 0.62, 2.06, 0.78, 1.78, 0.62, 1.98, 0.92, BLUE, FIXED); k.taper(1.86, -2.08, -1.1, 0.78, 1.78, -2.02, -1.1, 0.94, BLUE, FIXED); k.box(1.8, 0.14, 1.76, 0, 0.85, -0.24, PALE, FIXED);
@@ -97,6 +92,8 @@ export function policeModel(lit: 0 | 1 | 2): THREE.BufferGeometry {
   k.box(0.12, 0.45, 0.012, -0.34, 1.2, 0.545, SHINE, FIXED, false, -0.69, 0, 0.35);
   k.both((s) => { // the doors: white, the word along them, the badge behind it, a gold line under it all
     k.bit(0.016, 0.54, 1.86, s * 0.951, 0.63, -0.22, PALE); k.bit(0.02, 0.04, 4.1, s * 0.953, 0.4, 0, GOLD); const u = 0.052, w0 = 6 * 3.7 * u - 0.7 * u; [..."POLICE"].forEach((ch, i) => { for (const [x, y, w, h] of LETTER[ch]) k.bit(0.02, h * u, w * u, s * 0.956, 0.53 + (y + h / 2) * u, -0.23 - s * (-w0 / 2 + (i * 3.7 + x + w / 2) * u), NAVY); });
+    // (RB41) whose police they are, under it; and which car this is, big, on the back wing (thirteen: nobody else would have it)
+    const small = (word: string, u: number, y0: number, z0: number, c: THREE.Color) => { const w = word.length * 3.7 * u - 0.7 * u; [...word].forEach((ch, i) => { for (const [x, y, a, h] of LETTER[ch]) k.bit(0.02, h * u, a * u, s * 0.9565, y0 + (y + h / 2) * u, z0 - s * (-w / 2 + (i * 3.7 + x + a / 2) * u), c); }); }; small("TRASHINGTON", 0.0185, 0.426, -0.23, NAVY); small("13", 0.056, 0.55, -1.86, GOLD);
     for (const z of [-1.15, 0.71]) k.bit(0.02, 0.5, 0.025, s * 0.954, 0.64, z, DARK); k.bit(0.02, 0.5, 0.02, s * 0.9545, 0.64, -0.24, DARK);
     // the badge (the one on the station's gable and on every officer): a gold shield, a blue middle, a dustbin
     const z = 0.5, y = 0.68; k.bit(0.02, 0.24, 0.27, s * 0.956, y + 0.03, z, GOLD); k.box(0.02, 0.19, 0.19, s * 0.956, y - 0.09, z, GOLD, FIXED, false, Math.PI / 4); k.bit(0.026, 0.17, 0.19, s * 0.957, y + 0.03, z, BLUE); k.bit(0.032, 0.11, 0.09, s * 0.958, y + 0.0, z, GOLD); k.bit(0.032, 0.025, 0.13, s * 0.958, y + 0.075, z, GOLD);
@@ -110,4 +107,23 @@ export function policeModel(lit: 0 | 1 | 2): THREE.BufferGeometry {
   // the roof says so too (for whoever is up on one)
   { const u = 0.05, w0 = 6 * 3.7 * u - 0.7 * u; [..."POLICE"].forEach((ch, i) => { for (const [x, y, w, h] of LETTER[ch]) k.bit(w * u, 0.02, h * u, w0 / 2 - (i * 3.7 + x + w / 2) * u, 0.945, -1.72 + (y + h / 2) * u, PALE); }); }
   return k.mesh();
+}
+
+// ---------------------------------------------------------------- (RB41) WHEELS THAT GO ROUND, and brake lights: one mesh each for every car in the city, so a turning wheel costs one draw and no more triangles than a painted-on one
+/** where each kind's wheels are: front, back, how big; and its brake lights: how far back, how high. The last is the police car */
+export const RUNNING: { f: number; b: number; r: number; z: number; y: number; /** (RB41) where somebody shows through the windscreen: z, y, how big, how far it leans */ seat: [number, number, number, number] }[] = [{ f: 1.24, b: -1.24, r: 0.4, z: -2.02, y: 0.78, seat: [0.475, 1.2, 1, 0.833] }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8, seat: [0.535, 1.2, 1, 0.688] }, { f: 1.4, b: -1.4, r: 0.41, z: -2.27, y: 0.84, seat: [1.125, 1.46, 1.2, 0.51] }, { f: 1.36, b: -1.36, r: 0.46, z: -2.25, y: 0.86, seat: [0.885, 1.32, 1.05, 0.588] }, { f: 1.34, b: -1.34, r: 0.4, z: -2.23, y: 0.8, seat: [0.595, 1.19, 0.97, 0.747] }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8, seat: [0.535, 1.2, 1, 0.688] }, { f: 1.34, b: -1.3, r: 0.41, z: -2.17, y: 0.8, seat: [0.535, 1.19, 1, 0.688] }];
+export const POLICE_KIND = 6;
+/** one wheel, lying on its axle along x, its hubcap on +x, a metre across the radius of 0.4 it is drawn at */
+export function wheelModel(): THREE.BufferGeometry {
+  const big = new Geo(), small = new Geo(), put = (g: THREE.BufferGeometry, m: THREE.Matrix4, color: THREE.Color, to: Geo) => { to.add(g, m, { color, alpha: FIXED, flat: true }); g.dispose(); }, r = 0.4, disc = (rad: number, x: number, y: number, z: number, c: THREE.Color, n: number) => put(new THREE.CircleGeometry(rad, n), trs(x, y, z, 0, Math.PI / 2), c, small);
+  put(new THREE.CylinderGeometry(r, r, 0.3, 12), trs(0, 0, 0, 0, 0, Math.PI / 2), RUBBER, big); disc(r * 0.62, 0.154, 0, 0, CHROME, 12); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; put(new THREE.BoxGeometry(0.004, r * 0.46, 0.075), trs(0.157, Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33, a), DARK, small); } disc(r * 0.2, 0.161, 0, 0, GREY, 8);
+  const g = tileSteps([[big, 0.045], [small, 0]]); for (;;) { const q = g.next(); if (q.done) return q.value[0]; }
+}
+export function brakeModel(): THREE.BufferGeometry { const g = new Geo(), b = new THREE.BoxGeometry(0.34, 0.15, 0.03); g.add(b, trs(0, 0, 0), { color: C(0xff4030), alpha: LIT, flat: true }); b.dispose(); const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; } }
+/** (RB41) whoever is driving: a flat face and shoulders behind the glass, both hands on the wheel, looking like they have been in this queue before */
+export function driverModel(): THREE.BufferGeometry {
+  const g = new Geo(), flat = (q: THREE.BufferGeometry, x: number, y: number, z: number, c: number, sx = 1, sy = 1) => { g.add(q, trs(x, y, z, 0, 0, 0, sx, sy, 1), { color: C(c), alpha: FIXED, flat: true }); q.dispose(); }, disc = () => new THREE.CircleGeometry(1, 14), sq = () => new THREE.PlaneGeometry(1, 1);
+  flat(disc(), 0, -0.21, 0.004, 0x1a2430, 0.23, 0.16); flat(sq(), 0, -0.3, 0.005, 0x1a2430, 0.46, 0.1); flat(disc(), 0, 0.02, 0.008, 0x9c7d6c, 0.125, 0.135); flat(disc(), 0, 0.105, 0.01, 0x241c22, 0.13, 0.065); for (const x of [-0.045, 0.045]) { flat(disc(), x, 0.03, 0.012, 0xdfe6ea, 0.028, 0.036); flat(disc(), x, 0.024, 0.014, 0x17131a, 0.013, 0.017); flat(sq(), x, 0.074, 0.014, 0x17131a, 0.05, 0.012); } flat(sq(), 0, -0.05, 0.012, 0x3a2224, 0.07, 0.014);
+  for (const x of [-0.13, 0.13]) flat(disc(), x, -0.2, 0.014, 0x9c7d6c, 0.04, 0.04);
+  const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; }
 }
