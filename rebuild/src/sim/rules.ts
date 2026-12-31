@@ -6,7 +6,7 @@ import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.j
 import { PLAYER, SIM_DT } from "../../../shared/src/constants.js";
 import { YARD, MAP } from "./scene.js";
 import { CITY } from "./city.js";
-import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK } from "./gear.js";
+import { BIT, GEAR_FX, PUSHING, TROLLEY, DRIVING, LADEN, FORK, WETGROUND } from "./gear.js"; import { WET } from "./wet.js";
 import { SLING } from "./claw.js";
 import { STUCK, SNARE_FX } from "./snares.js";
 import { keepOut } from "./gates.js";
@@ -137,7 +137,7 @@ function stepBody(s: MoveState, inp: MoveInput, arena: ArenaLayout, gear: number
   const heavy0 = s.carryHeavy;
   if (driving) { s.carryMul = FORK.speed * (gear & LADEN ? FORK.laden : 1) * (soft(s.x, s.z) ? FORK.soft : 1); s.carryHeavy = false; }
   // Only query floor materials during a slide. Prediction and host use the same plan.
-  const drag = s.slideT > 0 ? bellyDrag(surfaceAt(s.x, s.z, s.y)) : undefined;
+  const drag = s.slideT > 0 ? bellyDrag(surfaceAt(s.x, s.z, s.y)) * (gear & WETGROUND ? WET.slide : 1) : undefined;
   stepMovement(s, inp, arena, SIM_DT, drag);
   s.carryMul = carry0; s.carryHeavy = heavy0;
   // ITS BODY (RB22.7): four discs along its length, turned the way it points. Where one of them is in a wall the

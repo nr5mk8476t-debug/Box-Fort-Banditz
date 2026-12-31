@@ -4,6 +4,9 @@ import { hauled } from "../sim/haul.js";
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
 import type { Broadcast } from "../sim/broadcast.js";
 import { NO_HOT, type HotNews } from "../sim/hot.js";
+import { TROUBLES, isOn, lorrySolids, received, type Trouble, type TroubleId } from "../sim/trouble.js";
+import { WEATHER, skyAt, type Sky } from "../sim/wet.js";
+import { wetHere } from "../sim/wethere.js";
 import { SQUARE } from "../sim/square.js";
 import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import type { ArenaLayout } from "../../../shared/src/arena.js";
@@ -78,13 +81,17 @@ export class ClientSession {
   /** (RB33.1) tonight, as the host has it: how many things have gone from each fort, and everybody who has their hands on something right now. (State, not a story pieced together from events: two thieves, a dropped line or a late joiner can't confuse it.) */
   /** (RB35) the wanted thing, as the news has it */
   hot: HotNews = { ...NO_HOT };
+  /** (RB42) what is going on in the city, as the host last said; and the seed the weather goes by */
+  troubles: Trouble[] = []; skySeed = 0;
+  trouble(id: TroubleId): Trouble | undefined { return isOn(this.troubles, id, this.latest?.tick ?? 0); }
+  sky(): Sky { return skyAt(this.skySeed, this.latest?.tick ?? 0); }
   raided: number[] = [0, 0, 0, 0]; lifts: { by: number; from: number; kind: number; rec: number }[] = [];
   /** the shopping trolleys, as last heard (and where each was before that, to glide from) */
   trolleys = new Map<number, { id: number; state: number; x: number; y: number; z: number; yaw: number; pusher: number; load: number[]; px: number; pz: number; pyaw: number; at: number }>();
   /** the trolleys in your way (every one but yours), kept up to date as the host reports them */
   private solids: { x: number; z: number; r?: number }[] = [];
   private resolid() {
-    this.solids = [];
+    this.solids = []; for (const t of this.troubles) if (TROUBLES[t.def]?.category === "goods" && TROUBLES[t.def].id !== "mustgo") this.solids.push(...lorrySolids(t));
     for (const t of this.trolleys.values()) if (t.state !== 0 && t.id !== this.inv.push) { if (t.id === FORK_ID) forkSolids(t, this.solids); else this.solids.push(t); }
     // (RB19) a car let down off its hoist is in your way too, exactly when the host says it is
     const tick = this.latest?.tick ?? 0;
@@ -197,7 +204,7 @@ export class ClientSession {
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
-    else if (m.t === "hot") this.hot = m.h; else if (m.t === "gates") { this.passes = m.p.map(([p, fort, until]) => ({ p, fort, until })); this.atGates = m.w.map(([p, fort]) => ({ p, fort })); } else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
+    else if (m.t === "trouble") { this.troubles = m.l.map(received); this.skySeed = m.s; WEATHER.on = m.w !== -2; WEATHER.force = Math.max(-1, m.w); this.resolid(); } else if (m.t === "hot") this.hot = m.h; else if (m.t === "gates") { this.passes = m.p.map(([p, fort, until]) => ({ p, fort, until })); this.atGates = m.w.map(([p, fort]) => ({ p, fort })); } else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
       this.snares = m.sn ?? this.snares;
@@ -279,7 +286,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.locks | this.stuck(s), this.solids);
+    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.locks | this.stuck(s) | wetHere(this.skySeed, this.latest?.tick ?? 0, s), this.solids);
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -319,7 +326,7 @@ export class ClientSession {
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
     if (this.hoistMoving) this.resolid();
-    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.locks | this.stuck(this.me), this.solids);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.locks | this.stuck(this.me) | wetHere(this.skySeed, this.latest?.tick ?? 0, this.me), this.solids);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;

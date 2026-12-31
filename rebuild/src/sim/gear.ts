@@ -120,6 +120,8 @@ export const CHEST_ID = TROLLEY.pool + 1;
  *  yours), it loads and banks like a trolley, and it is driven, not pushed. */
 export const FORK_ID = CHEST_ID + 1;
 /** given to `stepPlayer` while you're in the seat (host and your own machine): `DRIVING`, and `LADEN` with a big thing on the forks */
+/** (RB42) on wet ground, out of doors (sim/wethere.ts): a belly slide goes a bit further */
+export const WETGROUND = 1 << 24;
 export const DRIVING = 1 << 21, LADEN = 1 << 22;
 export const FORK = {
   /** its speed as a multiple of your walk (6.67 m/s): about 8 m/s (Blake: "a bit faster than a walk"); with a big

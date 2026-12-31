@@ -55,6 +55,8 @@ export interface StaffHost {
   bell?(x: number, z: number): boolean;
   /** (RB39) is there something solid (a floor, a wall) between an eye and a spot? Only asked when one of the two is upstairs */
   blocked?(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean;
+  /** (RB42) EVERYTHING MUST GO: are they past caring in that shop, just now? */
+  past?(shop: string): boolean;
   /** (RB39) somebody is looking straight at this wanted player: the police still know where they are */
   spotting?(slot: number): void;
   /** (RB20) the shops whose lights are off */
@@ -157,7 +159,7 @@ export class Staff {
   }
   /** If any of the shop's staff can see this player with this thing right now, they react. */
   private witness(h: StaffHost, slot: number, shop: number, itemId: number) {
-    const p = h.players.get(slot)!, thing = h.item(itemId), plan = this.rooms[shop].s.plan;
+    const p = h.players.get(slot)!, thing = h.item(itemId), plan = this.rooms[shop].s.plan; if (h.past?.(plan.id)) return;
     // (RB39) in a posh SMALL shop the alarm is for the good thing. Somebody seen pocketing a watch strap gets a telephone call: one star, as in any smart shop. (RB39.2: it goes by the thing just TAKEN, not by whatever else is in their hands)
     const { prize, cls, size } = offence(plan, thing?.kind ?? -1);
     const again = p.heat > 0 && this.booked[slot].has(thing?.serial ?? itemId);
