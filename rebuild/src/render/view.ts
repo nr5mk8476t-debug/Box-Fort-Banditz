@@ -1,6 +1,7 @@
 // Everything drawn: the map (one merged mesh, plus one for all the signs), the sky, the four forts (one instanced
 // draw), each Bandit (one each), every kind of loot (one instanced draw a kind), all the blob shadows (one), the
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
+import { Watchman } from "./watch.js";
 import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, driverModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
@@ -96,7 +97,7 @@ export interface Eye { x: number; y: number; z: number; yaw: number; pitch: numb
   air?: boolean; vy?: number; steer?: number; winded?: boolean; push?: boolean; /** (RB35.1) something solid this close in front (0 none .. 1 touching) */ near?: number; /** the arms and the board keep still (a setting) */ still?: boolean }
 /** the hands were modelled for a 76 degree (vertical) view: at any other angle they are scaled to sit where they did */
 const HANDS_TAN = Math.tan((76 / 2) * Math.PI / 180);
-export interface Perf { fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; held: Held; insides: number; insideMB: number; streamMs: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
+export interface Perf { /** (RB41) what the watchman has noted (render/watch.ts) */ seen?: { why: string; at: number; times: number; note: string }[]; fps: number; p50: number; p99: number; draws: number; meshes: number; triangles: number; geometries: number; textures: number; programs: number; heapMB: number; textureMB: number; held: Held; insides: number; insideMB: number; streamMs: number; yardTris: number; charTris: number; assetLoadMs: number; buildMs: number; lootModels: number;
   /** (RB26.1) drawn on top of the above for the moving shadows each frame; and the last redraw of the city's own (not every frame) */
   shadowDraws: number; shadowTriangles: number; cityShadow: { cityDraws: number; cityTriangles: number; cityTimes: number } }
 
@@ -225,7 +226,7 @@ export class View {
   private carColour = [0xcf4a3a, 0x2f86bf, 0xf2bd2c, 0x4a9a4e, 0xefe6d0, 0x8466bd].map((c) => new THREE.Color(c));
   /** The traffic this frame (sim/cars.ts): only the cars near enough to see are drawn. */
   /** (RB41) every car's wheels, and the brake lights of the ones that are stopping. `roll`: how far round each car's wheels have gone, and the way its front ones point: worked out from where it has been drawn, so it is right whatever moves it */
-  private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private drivers!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); private readonly qx = new THREE.Vector3(1, 0, 0);
+  /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private drivers!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); private readonly qx = new THREE.Vector3(1, 0, 0);
   private underneath(key: string, kind: number, car: { x: number; z: number; yaw: number; brake?: boolean }, still = false) {
     const R = RUNNING[kind], W = this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
     if (!still) { const dx = car.x - r.x, dz = car.z - r.z, d = Math.min(1.5, Math.hypot(dx, dz)), dy = Math.atan2(Math.sin(car.yaw - r.yaw), Math.cos(car.yaw - r.yaw)); if (d > 0.002) { r.a = (r.a + d / R.r) % (Math.PI * 2); r.st += (Math.max(-0.55, Math.min(0.55, Math.atan((dy / d) * (R.f - R.b)))) - r.st) * 0.25; } r.x = car.x; r.z = car.z; r.yaw = car.yaw; }
@@ -1070,7 +1071,7 @@ export class View {
       this.look.uniforms.uIndoor.value = this.lightsOff ? 0 : 1 - 0.18 * this.hourNow.night;
       this.light(); this.shadows(dt);
     }
-    if (!this.blind) this.renderer.render(this.scene, this.camera);
+    this.watch.before(this.camera); if (!this.blind) { this.renderer.render(this.scene, this.camera); this.watch.after(this.renderer.info.render.calls, this.scene.children.length); }
     this.frames.push(now);
     if (this.frames.length > 400) this.frames.shift();
   }
@@ -1153,7 +1154,7 @@ export class View {
     const mem = (performance as any).memory;
     return {
       fps: d.length ? 1000 / (d.reduce((a, b) => a + b, 0) / d.length) : 0, p50: q(0.5), p99: q(0.99),
-      draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
+      seen: this.watch.seen, draws: info.render.calls, meshes, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       programs: info.programs?.length ?? 0, heapMB: mem ? mem.usedJSHeapSize / 1048576 : 0, textureMB: (this.textureBytes + Picture.bytes) / 1048576,
       shadowDraws: this.sunlit ? this.sun.cost.draws : 0, shadowTriangles: this.sunlit ? this.sun.cost.triangles : 0, cityShadow: { ...this.sun.cost },
       held: { buffers: this.held.buffers / 1048576, pictures: this.held.pictures / 1048576, surfaces: this.held.surfaces / 1048576 }, insides: this.stream.loaded, insideMB: this.stream.bytes / 1048576, streamMs: this.stream.frameMs,

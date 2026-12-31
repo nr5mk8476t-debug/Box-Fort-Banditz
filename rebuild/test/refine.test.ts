@@ -15,11 +15,11 @@ function setup(n = 2, seed = 5) {
 const bin = (kind: string, not: number[] = []) => finds.findIndex((f, i) => f.kind === kind && !not.includes(i));
 
 test("the street's pool is full: nothing that was rolled is ever lost, the pool stops growing, and good things lie where they fell", { skip }, () => clocked(C, () => {
-  const t = setup(); t.until("day"); let made = 0;
-  for (let i = 0; i < finds.length; i++) { if (finds[i].kind === "washer") continue; t.sim.rig("good_watch"); t.front(0, i); t.act(0, { k: "search", item: i }); t.run(12); if (t.sim.searched[i]) made++; for (const it of t.sim.items) if (it.find && it.state === ItemState.World) it.rest = true; }
+  const t = setup(); t.until("day"); let made = 0; const n = bin("dumpster"); // (RB41: one left alone: a bin that jams keeps what it rolled, so what turns up in it later is that)
+  for (let i = 0; i < finds.length; i++) { if (finds[i].kind === "washer" || i === n) continue; t.sim.rig("good_watch"); t.front(0, i); t.act(0, { k: "search", item: i }); t.run(12); if (t.sim.searched[i]) made++; for (const it of t.sim.items) if (it.find && it.state === ItemState.World) it.rest = true; }
   const lying = t.sim.items.filter((i) => i.find && i.state === ItemState.World); assert.equal(lying.length, made, "every one that opened gave its watch"); assert.equal(made, FIND.most - FIND.spare); assert.equal(t.of("find").filter((e) => !e.again && e.loot < 0).length, 0, "none came up empty because there was no room");
   // ... and still a legendary one has somewhere to go
-  const n = finds.findIndex((f, i) => f.kind === "dumpster" && !t.sim.searched[i]); assert.ok(n >= 0); t.sim.rig("golden_bag"); t.front(0, n); t.act(0, { k: "search", item: n }); t.run(12); assert.ok(t.sim.searched[n]); assert.equal(t.sim.items.filter((i) => i.find && i.state === ItemState.World && LOOT[i.kind].id === "golden_bag").length, 1);
+  assert.ok(!t.sim.searched[n]); t.sim.rig("golden_bag"); t.front(0, n); t.act(0, { k: "search", item: n }); t.run(12); assert.ok(t.sim.searched[n]); assert.equal(t.sim.items.filter((i) => i.find && i.state === ItemState.World && LOOT[i.kind].id === "golden_bag").length, 1);
   assert.ok(t.sim.items.filter((i) => i.find).length <= FIND.most); assert.deepEqual(t.sim.check(), []);
   t.until("prep"); t.until("day"); assert.equal(t.sim.items.filter((i) => i.find && i.state === ItemState.World).length, 0, "swept up at the bell"); assert.ok(t.sim.items.filter((i) => i.find).length <= FIND.most);
 }));

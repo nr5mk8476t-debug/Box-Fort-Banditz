@@ -2,6 +2,17 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB41: BRINGING TRASHINGTON TO LIFE (2026-12-31; branch `claude/rb41-bringing-trashington-to-life`, on top of RB40, not `main`)
+Blake's brief "RB39.6". Report: `docs/rebuild/RB41-bringing-trashington-to-life.md`. Pictures: `screenshots/rb41/`.
+- **Four review bugs, all real, all fixed:** evidence being recycled, a jammed prize moving bins, the hatch giving the wrong thing, security remembering a sentence already served.
+- **Pedestrians** sit, read, carry things, look round at trouble and jump out of its way.
+- **Cars** wait for what is left in the road, hoot, and go on after six seconds. Turning wheels, brake lights, drivers.
+- **Four ranks of police,** who hold their caps on when they run.
+- **A banking card that counts, and a delivery slip.**
+- **Six ways to stock the city** (`?loot=A` to `F`), compared over 240 matches. A, as it was, is still what everybody gets.
+- **Performance impact:** 567,191 triangles (549,635) and 177 draws (173) at most in the square. Processor time a frame the same within the noise. Memory kept 158 MB (157).
+- Unit tests pass (288, 336, 396), two browsers pass at normal speed. Not done: people, real connections, a real graphics card.
+
 ## RB40: THE OLD PRECINCT (2026-12-31; branch `claude/rb40-the-old-precinct`, on top of RB39.5, not `main`)
 Two briefs of Blake's. Report: `docs/rebuild/RB40-the-old-precinct.md`. Before and after: `screenshots/rb40/`.
 - **The police station is a red-brick precinct of the 1890s** still at work in the early 2000s: bays, sash windows, a stone arch, a stepped gable. Cream and green rooms, a boarded ceiling, a cell built in brick, computers from 1997.
