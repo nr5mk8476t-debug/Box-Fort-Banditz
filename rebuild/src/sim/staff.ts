@@ -108,7 +108,10 @@ export class Staff {
    *  police's", and the shop let you walk out with it; the wanted thing, and a lockpick on a floor, belonged to wherever the last one had been) */
   shopOf(it: { homeX: number; homeZ: number; held?: boolean }): number { return it.held ? this.police : this.shopAt(it.homeX, it.homeZ, 0.4); }
   /** (RB39.5) which of these things, lying about, this bandit has already been reported for (the card on them says so) */
-  knownThings(slot: number, items: readonly { id: number; serial: number; state: number }[]): number[] { const mine = this.booked[slot]; return mine?.size ? items.filter((it) => it.state === 0 && mine.has(it.serial)).map((it) => it.id) : []; }
+  knownThings(slot: number, items: readonly { id: number; serial: number; state: number }[], heat = 1): number[] { const mine = this.booked[slot]; return mine?.size && heat > 0 ? items.filter((it) => it.state === 0 && mine.has(it.serial)).map((it) => it.id) : []; }
+  /** (RB41) the slate is clean: nicked, or cooled off, or somebody new in the seat. It used to be wiped only when the NEXT theft was written on it: so the card on a thing in the evidence room said they knew about it already, and taking it was a fresh star; and a
+   *  punch after the stars had gone brought last week's theft back with it, forgiven */
+  forget(slot: number) { this.booked[slot]?.clear(); }
   private readonly police = PLACED.findIndex((s) => s.plan.id === "police");
   private shopOfItem(h: StaffHost, id: number): number { const it = h.item(id); return it ? this.shopOf(it) : -1; }
   private grid(shop: number): Grid { const r = this.rooms[shop]; return (r.grid ??= gridOf(r.s.plan)); }
@@ -261,6 +264,7 @@ export class Staff {
   /** (RB27.1) at most two routes are worked out in one step, whoever is asking: a shop full of angry staff all planning at once was a 21 ms step */
   private plans = 0;
   step(h: StaffHost) {
+    for (const p of h.players.values()) if (p.heat <= 0) this.forget(p.slot);
     this.plans = 2;
     for (const st of this.list) {
       const room = this.rooms[st.shop];

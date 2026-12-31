@@ -102,6 +102,8 @@ export class ClientSession {
   readonly dark: boolean[] = PLACED.map(() => false);
   /** (RB39.5) whose things are, as the host has it; and what the police have in the back (small, gear, big), what is next out of the hatch, and the name on each bag of gear */
   owners = ""; inBack: [number, number, number] = [0, 0, 0]; backNext = 0; bagTags = new Map<number, { by: number; gear: number }>();
+  /** (RB41) what is waiting behind the hatch: [its number in the book, what it is (-1: a bag of gear), taken at night, the gear] */
+  backList: [number, number, number, number][] = [];
   /** the shop (or the police) this thing belongs to, by its place in `PLACED`; -1: nobody's */
   shopOf(id: number): number { return this.owners ? ownerAt(this.owners, id) : -1; }
   /** what the movement code is told: your gear, and whether your hands are on a trolley */
@@ -204,7 +206,7 @@ export class ClientSession {
       }
        (m.lv as number[]).forEach((lv, slot) => { if (this.forts[slot] !== lv) { this.forts[slot] = lv; setFortLevel(this.arena, slot, lv); } }); }
     else if (m.t === "finds") this.findRev++, this.finds = unpackBits(m.b as string, YARD.finds?.length ?? 0);
-    else if (m.t === "held") { this.owners = m.o; this.inBack = m.b; this.backNext = m.k; this.bagTags = new Map((m.g as [number, number, number][]).map(([id, by, gear]) => [id, { by, gear }])); }
+    else if (m.t === "held") { this.owners = m.o; this.inBack = m.b; this.backNext = m.k; this.backList = (m.l as typeof this.backList) ?? []; this.bagTags = new Map((m.g as [number, number, number][]).map(([id, by, gear]) => [id, { by, gear }])); }
     else if (m.t === "dark") { this.dark.fill(false); for (const i of m.s as number[]) this.dark[i] = true; }
     else if (m.t === "hoists") { for (const [k, up, at] of m.c as number[][]) if (this.hoists[k]) this.hoists[k] = { up: !!up, at }; this.resolid(); }
     else if (m.t === "fork") { const [mode, lag, x, z, yaw] = m.f; this.fork = { mode, lag, x, z, yaw }; if (mode === 0) this.trolleys.delete(FORK_ID); }

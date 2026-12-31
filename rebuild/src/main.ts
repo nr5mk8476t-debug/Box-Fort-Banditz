@@ -1,3 +1,5 @@
+import { shownPrice } from "./sim/wealth.js";
+import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
 import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
 import {createBox} from "./box.js";
@@ -637,7 +639,7 @@ function lootCard(kind: number, action: string, id = 0): string {
 /** (RB39.5) the property hatch: what the police have had no room to put out, and what comes over the counter next */
 function hatchWords(): string {
   const s = session!, n = s.inBack[0] + s.inBack[1] + s.inBack[2]; if (!n) return `PROPERTY HATCH<small>${icon("lock")} nothing in the back: it is all on the shelves and in the bays</small>`;
-  return `<kbd>E</kbd>${s.backNext < 0 ? "ASK FOR A BAG OF GEAR" : `ASK FOR THE ${esc(lootName(s.backNext).toUpperCase())}`}<small>${n} ${n === 1 ? "thing" : "things"} in the back, no room to put ${n === 1 ? "it" : "them"} out${s.backNext >= 0 ? " &middot; the evidence guard minds" : ""}</small>`;
+  return `<kbd>E</kbd>SEE WHAT'S IN THE BACK<small>${n} ${n === 1 ? "thing" : "things"} they had no room to put out</small>`;
 }
 /** (RB39.2) what being seen with it would mean. (RB39.5: whose it is comes from the host, by the staff's own rule. It used to be guessed from whether the thing stood on its shelf, so a clock dropped on the shop floor looked free to take, and the police's evidence looked like
  *  nobody's.) Staff mind about their own things in their own shop, wherever in it they are lying; so: is it theirs, and are you in there? A bag of gear is yours for the taking: they let that go. */
@@ -782,7 +784,7 @@ lockUi.onCancel = () => { if (lockUi.gate) session?.act("gateOff"); closeLock();
 /** the BUY stall's card: open while you stand at the stall; 1 to 7 buys */
 /** (RB33) DAVE's order book is open at home security, not at the fort */
 let daveBook = false, daveSure = 0, davePeek = 0;
-let shopOpen = false, shopText = "", shopAt: "buy" | "tricks" | "build" = "buy";
+let shopOpen = false, shopText = "", shopAt: "buy" | "tricks" | "build" | "hatch" = "buy";
 /** (RB28) which of the clock tower's merchants you are at: in reach of the counter and turned toward it (or already in its menu) */
 function counterAt(): (typeof MERCHANTS)[number] | null {
   const s = session; if (!s || s.me.knockT > 0 || jailLeft() > 0) return null;
@@ -794,17 +796,21 @@ const slingAt = () => session?.spotAt.findIndex((p) => p.what === "sling") ?? -1
 /** what you're holding, if it's one of DIRTY TRICKS' weapons */
 const heldTrick = () => { const s = session; if (!s || !s.inv.held) return undefined; const it = s.items.find((i) => i.id === s.inv.held); return it ? TRICKS.find((t) => t.loot === LOOT[it.kind].id) : undefined; };
 /** (RB37, Blake: "I want to be able to move my mouse around and click the options I want") a counter's menu: the pointer is free, your view stays put, your feet still work and walking off shuts it. The match goes on */
-function openShop(on: boolean, at: "buy" | "tricks" | "build" = shopAt) {
+function openShop(on: boolean, at: typeof shopAt = shopAt) {
   if (!on && !shopOpen) return; if (on) { endCharge(false); keys.clear(); }
   shopOpen = on; shopAt = at; daveBook = false; daveSure = davePeek = 0; if (!on) view.dropFortView(); $("shop").classList.toggle("hidden", !on); document.body.classList.toggle("shopping", on);
-  if (on) { sfx.shopBell(); resumeAsk(false); ++captureRequest; resetFreeLook(); if (locked()) document.exitPointerLock(); }
+  if (on) { if (at === "hatch") { sfx.hinge(); sfx.knock(); } else sfx.shopBell(); resumeAsk(false); ++captureRequest; resetFreeLook(); if (locked()) document.exitPointerLock(); }
   else { shopText = ""; $("shop").replaceChildren(); shutAt = performance.now(); if (playing() && !paused && !ended && !box.open && !chart.open) grabMouse(); }
 }
 /** when a counter was last shut: the click that shut it is never a punch */
 let shutAt = -1e9, shopDid = -1e9;
+/** (RB41) what the property hatch is told about you */
+const hatchState = (): HatchState => { const s = session!, i = s.inv; return { list: s.backList, pockets: i.pockets.length, room: pocketsWith(i.gear), hands: i.held > 0, pushing: !!i.push, gear: (b) => gearNames(b).join(", ") || "odds and ends", worth: (k, night) => shownPrice(k, night ? "is" : "") }; };
+/** are you at the hatch? */
+const atHatch = (): boolean => { const s = session; if (!s || s.me.knockT > 0 || jailLeft() > 0) return false; const p = s.spotAt.find((q) => q.kind === "hatch"); return !!p && Math.abs(p.y - s.me.y) < 1.2 && Math.hypot(p.x - s.me.x, p.z - s.me.z) < PLAY.reach; };
 function drawShop() {
   const s = session!, inv = s.inv, st = { cash: inv.cash, level: s.forts[s.slot] ?? 1, snares: s.snares[s.slot] ?? 0, building: building(s.slot), mats: inv.mats, gear: inv.gear, owned: inv.owned, hands: inv.held > 0, pushing: !!inv.push, stock: s.stock, locks: s.locksOn, picks: inv.picks, bank: inv.bank, sure: performance.now() < daveSure, peek: davePeek };
-  const html = shopAt === "build" ? (daveBook ? securityHtml(st) : daveHtml(st, track.fort)) : shopAt === "tricks" ? tricksHtml(st) : barryHtml(st);
+  const html = shopAt === "hatch" ? hatchHtml(hatchState()) : shopAt === "build" ? (daveBook ? securityHtml(st) : daveHtml(st, track.fort)) : shopAt === "tricks" ? tricksHtml(st) : barryHtml(st);
   if (html !== shopText) { const had = (document.activeElement as HTMLElement | null)?.dataset?.do; shopText = html; $("shop").innerHTML = html; if (had) $("shop").querySelector<HTMLElement>(`[data-do="${had}"]`)?.focus({ preventScroll: true }); }
 }
 /** (RB37) the model on Dave's table: put together a little each frame, drawn when it's new or turned */
@@ -825,6 +831,7 @@ function shopDo(op: string) {
   if (what === "book") { if (daveBook !== (n === 1)) { daveBook = n === 1; sfx.paper(); } return; }
   if (what === "track") { track = { ...track, fort: !track.fort, folded: false }; hudT = -Infinity; sfx.stampDown(); return; }
   if (performance.now() - shopDid < 350) return; shopDid = performance.now();
+  if (what === "evidence") { const q = s.backList.find((x) => x[0] === n); if (!q || hatchNo(hatchState(), q[1])) sfx.error(); else s.act("evidence", n); return; }
   if (what === "gear") { const g = GEAR[n - 1]; if (!g || inv.owned & (1 << (n - 1))) sfx.full(); else if ((s.stock[n - 1] ?? 1) <= 0 || inv.cash < g.price) sfx.error(); else s.act("buy", n); }
   else if (what === "wear") wearIt(a, true);
   else if (what === "trolley") { if (inv.push || (s.stock[SHOP_SIZE] ?? 1) <= 0 || inv.cash < TROLLEY.price) sfx.error(); else s.act("buy", SHOP_SIZE + 1); }
@@ -856,6 +863,8 @@ function interact() {
   else if (t?.k === "sell" || t?.k === "scrap") { if (session!.inv.bank.length) showBox(); else { sfx.full(); merchants?.empty(t.k); } }
   else if (t?.k === "shop") openShop(!shopOpen, t.at);
   else if (t?.k === "hoist") session!.act("hoist", t.n);
+  else if (shopOpen && shopAt === "hatch") openShop(false);
+  else if (t?.k === "spot" && t.kind === "hatch") openShop(true, "hatch");
   else if (t?.k === "spot") session!.act("spot", t.n);
   else if (t?.k === "fort") { if (t.lv < FORT_MAX && session!.inv.cash >= t.cost && !building(session!.slot)) session!.act("fortUp"); else sfx.full(); }
   else if (t?.k === "full") sfx.full();
@@ -1118,7 +1127,7 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.cash(); pop("SOLD!", "#5fc35f"); if (!dirty) showTip(g.id, g.name, 10); }
     else toast(`${who(e.by)} bought ${dirty ? "a" : "the"} ${g.name}${dirty ? " from Shifty Pete" : ""}.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "wear") { if (e.by === me) { sfx.stash(); box.refresh(); }
-  } else if (e.t === "hatch") { if (e.by === me) { sfx.hinge(); sfx.knock(); toast(e.left ? "Your hands are full: there is something in the back you can't carry with what you've got." : "Nothing in the back. The officer didn't look up.", "#1f6fb5"); }
+  } else if (e.t === "hatch") { if (e.by === me) { sfx.error(); toast({ none: "Nothing in the back. The officer didn't look up.", gone: "Somebody had that one just before you.", full: "You've no room for that. Put something down first.", push: "Let go of the trolley first." }[e.why], "#1f6fb5"); }
   } else if (e.t === "regear") {
     const names = listed(gearNames(e.gear));
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
@@ -1173,6 +1182,7 @@ function onEvent(e: SimEvent) {
       if (!e.again) session.finds[e.n] = true; view.rummage?.hit(e.n, !e.again, e.gag, clockNow() / 1000, mine ? session.me : who);
       hear(f, () => { sfx.impact(r.sound, e.again ? 5 : 11, e.again ? 0.6 : 1); if (e.again) return; if (f.kind === "dumpster" || f.kind === "bin") sfx.hinge(); if (f.kind === "crate") sfx.smash("pallet"); if (f.kind === "vending") { sfx.thing("metal", 6); if (e.coins) sfx.cash(); } if (gag === "duck") sfx.squeak(); else if (gag === "fumes") sfx.fart(); else if (gag === "papers" || gag === "packing") { sfx.paper(); sfx.paper(); } else if (gag === "smaller") sfx.boing(); else if (gag === "pigeon") { sfx.flutter(); sfx.coo(); } else if (gag === "peel") sfx.whiff(); else if (gag === "cans") for (let k = 0; k < 5; k++) setTimeout(() => hear(f, () => sfx.thing("metal", 4 + k % 3)), 120 + k * 130); if (rare >= 2) sfx.confirm(); });
       if (!e.again) { view.burst(f.x + Math.sin(f.yaw) * r.r, r.h, f.z + Math.cos(f.yaw) * r.r, rare >= 2 ? 16 : 7, rare >= 0 ? RARITY[rare].colour : 0xcbb79a, rare >= 3 ? 1.8 : 1); if (gag === "clock") for (let k = 0; k < 6; k++) setTimeout(() => hear(f, () => sfx.shopBell()), 250 + k * 380); if (gag === "bag") setTimeout(() => hear(f, () => sfx.thing("rubber", 6)), 800); }
+      if (mine && e.stuck) { pop("IT'S JAMMED!", "#ffcf3a"); toast("There's something in there, and no room for it to come out. Clear the way and try again.", "#c98a2a", "crate"); }
       if (mine && !e.again) { punchMet(); if (rare >= 3) pop(rare === 4 ? "LEGENDARY!" : "EPIC!", RARITY[rare].css); else if (rare === 2) pop("RARE!", RARITY[2].css); else if (e.coins) pop(`+$${e.coins}`, "#7dff5a"); else if (e.loot < 0) pop({ duck: "QUACK", fumes: "PHWOAR", papers: "OLD NEWS", smaller: "A SMALLER BOX", clock: "BRRRING!", bag: "BONK", packing: "JUST PACKING", pigeon: "OCCUPIED", peel: "MIND YOUR STEP", cans: "BUY ONE, GET ELEVEN", bubbles: "SOAP" }[gag as string] ?? "NOTHING", "#cbb79a"); } } }
   else if (e.t === "scare") { for (const id of e.ids) walkers.scare(id, e.tick); }
   else if (e.t === "seen") {
@@ -1513,7 +1523,7 @@ function hud(now: number) {
 
   const t = target(), sv = canSalvage(), key = (k: string, text: string) => `<kbd>${k}</kbd>${text}`;
   view.aimed = t?.k === "grab" ? t.item : 0; // (RB22.3: the thing E would take wears a stronger highlight)
-  if (shopOpen) { if (!live || t?.k !== "shop") openShop(false); else { drawShop(); drawModel(); } }
+  if (shopOpen) { if (!live || (shopAt === "hatch" ? !atHatch() : t?.k !== "shop")) openShop(false); else { drawShop(); drawModel(); } }
   nickSlip.draw(live && jailLeft() > 0 && s!.inv.nick && !lockUi.open ? slip(s!.inv.nick, jailLeft(), gearNames(s!.inv.nick.gear), (id) => PLACED.find((p) => p.plan.id === id)?.plan.name ?? "", esc) : "");
   let prompt = live && !t && jumpHint ? key("SPACE", "Jump over") : "";
   if (live && jailLeft() > 0) prompt = key("E", "pick the lock") + "<small>out the back, still wanted. Or wait: out the front, no longer wanted.</small>";

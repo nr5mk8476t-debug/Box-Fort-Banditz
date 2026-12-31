@@ -62,7 +62,7 @@ export type HostMsg =
   /** (RB20) the shops whose lights are off */
   | { t: "dark"; s: number[] }
   /** (RB39.5) whose each thing is, a letter for each in order of its number (see `Sim.ownersKey`): the rule the staff go by, so a card can't say otherwise. `b`: how much the police have in the back, small, gear and big; `k`: what comes out of the hatch next (-1: gear); `g`: the bags of gear standing out: [the bag, who it was taken off, what's in it] */
-  | { t: "held"; o: string; b: [number, number, number]; k: number; g: [number, number, number][] }
+  | { t: "held"; /** (RB41) the back, thing by thing (Sim.heldNow) */ l: [number, number, number, number][]; o: string; b: [number, number, number]; k: number; g: [number, number, number][] }
   /** (RB38) which of the bins have been searched, a bit each */
   | { t: "finds"; b: string }
   /** (RB23.1) each fort's level */
@@ -315,7 +315,7 @@ export class HostSession {
         const p = sim.players.get(seat.slot);
         if (p && p.invRev !== seat.invSent) { // your pockets, stash, materials and cash: only when they change
           seat.invSent = p.invRev;
-          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, own: p.owned, push: p.pushing, bankAt: p.bankAt, ...((n) => (n ? { pn: n } : {}))(p.pockets.reduce((n, id, i) => n | (sim.item(id)!.night ? 1 << i : 0), 0)), ...(p.picks ? { picks: p.picks } : {}), ...(p.pickAt > sim.tick ? { pickAt: p.pickAt } : {}), ...(p.banking.length ? { bq: p.banking } : {}), ...(p.lying ? { lying: p.lying } : {}), ...(p.jailT > 0 && p.nicked ? { nick: p.nicked } : {}), ...((b) => (b.length ? { bk: b } : {}))(sim.staff.knownThings(p.slot, sim.items)), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
+          this.send(seat.link, { t: "inv", hits: p.hits, recoverAt: p.hits ? sim.tick + Math.ceil(p.hitT * 60) : 0, held: p.held, pockets: p.pockets.map((id) => sim.item(id)!.kind), bank: p.bank, mats: p.mats, cash: p.cash, heat: p.heat, jail: Math.ceil(p.jailT / 60), gear: p.gear, own: p.owned, push: p.pushing, bankAt: p.bankAt, ...((n) => (n ? { pn: n } : {}))(p.pockets.reduce((n, id, i) => n | (sim.item(id)!.night ? 1 << i : 0), 0)), ...(p.picks ? { picks: p.picks } : {}), ...(p.pickAt > sim.tick ? { pickAt: p.pickAt } : {}), ...(p.banking.length ? { bq: p.banking } : {}), ...(p.lying ? { lying: p.lying } : {}), ...(p.jailT > 0 && p.nicked ? { nick: p.nicked } : {}), ...((b) => (b.length ? { bk: b } : {}))(sim.staff.knownThings(p.slot, sim.items, p.heat)), ...(p.lift ? { lift: { kind: p.lift.kind, at: p.lift.at, from: p.lift.from } } : {}) });
         }
       }
     }

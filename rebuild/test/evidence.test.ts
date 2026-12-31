@@ -1,7 +1,7 @@
 // RB39.5: WHAT THE POLICE HOLD. (Three findings of an outside review, each reproduced here before it was fixed, and their neighbours.) A thing is the police's while they hold it and its shop's again the moment they don't; nobody
 // keeps gear they were nicked with, however many bags there are; nothing in the evidence room stands in anything else, and everything in it can be got out. City with the square: BFB_MAP=city BFB_SQUARE=1.
 import { test } from "node:test"; import assert from "node:assert/strict"; import { MAP, PLACED, YARD, LOOT_SPAWNS } from "../src/sim/scene.js"; import { SQUARE } from "../src/sim/square.js"; import { ItemState, Sim, type SimItem } from "../src/sim/sim.js"; import { LOOT, kindOf } from "../src/sim/loot.js"; import { starsOf } from "../src/sim/cops.js"; import { toWorld, toPlan } from "../src/sim/shops.js"; import { GEAR } from "../src/sim/gear.js"; import { BIT } from "../src/sim/gear.js"; import { hauled } from "../src/sim/haul.js";
-import { home, quiet } from "./helpers-route.js"; import { slotOf, pool } from "../src/sim/stockroll.js"; import { footClear } from "../src/sim/haul.js";
+import { home, quiet } from "./helpers-route.js"; import { FINDS } from "../src/sim/finds.js"; import { slotOf, pool } from "../src/sim/stockroll.js"; import { footClear } from "../src/sim/haul.js";
 const skip = MAP !== "city" || !SQUARE, still = { mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false }, POLICE = PLACED.findIndex((s) => s.plan.id === "police");
 export function town(seed = 9) {
   const sim = new Sim(seed, undefined, true, false); for (const n of ["A", "B", "C", "D"]) sim.addPlayer(n); for (const k of ["cops", "squad"] as const) (sim[k] as unknown as { step(): void }).step = () => {}; const P = (s: number) => sim.players.get(s)!; const seq = [0, 0, 0, 0];
@@ -107,3 +107,55 @@ test("at the bell the shops' things in evidence are gone, back room and all; the
   const t = town(41), it = t.sim.items.find((i) => i.slot && !hauled(i.kind) && i.state === ItemState.World)!; t.P(0).owned = t.P(0).gear = BIT.shoes; t.take(0, it); t.sim.bust(0, 0); const I = t.sim.impound; assert.equal(I.records.length, 2);
   for (const r of I.records) if (r.sort === "gear") assert.ok(t.sim.item(r.item)!.held); (t.sim as unknown as { forfeit(i: SimItem): void }).forfeit(it); assert.equal(I.records.length, 1); assert.equal(I.records[0].sort, "gear"); morning(t); assert.equal(t.sim.staff.shopOf(it), PLACED.findIndex((s) => s.plan.id === it.slot!.shop));
 });
+
+// ==== RB41: four findings of an outside review of RB39.5, each reproduced first
+const street = (t: ReturnType<typeof town>) => t.sim as unknown as { found: SimItem[]; findRoom(r: number): SimItem | null; findSpot(...a: unknown[]): unknown; search(p: unknown, n: number): boolean; rig(w: string | number): void; stuckIn(n: number): { loot: number } | undefined; refillFinds(): void; askHatch(p: unknown, n: number): void; tick: number };
+const FULL = 400;
+/** every spare thing the streets have, lying about somewhere of nobody's, and as many as there may ever be */
+function litter(t: ReturnType<typeof town>) { const g = street(t); for (let k = 0; k < FULL; k++) { const it = g.findRoom(4); if (!it) break; Object.assign(it, { kind: kindOf("lonely_sock"), state: ItemState.World, x: 0.5 * (k % 40) - 10, y: 0, z: 150, rest: true, owner: -1, moved: t.sim.tick, serial: 9000 + k }); } assert.equal(g.findRoom(0), null, "no room left anywhere"); return g.found; }
+test("RB41 (1): what the police hold is never made way for, however long it has stood there with nobody near; honest litter is", { skip }, () => {
+  const t = town(), g = street(t), all = litter(t), mine = all.slice(0, 20); for (let s = 0; s < 4; s++) { for (const it of mine.slice(s * 5, s * 5 + 5)) t.take(s, it); t.sim.bust(s, 0); t.P(s).jailT = 0; t.away(s); }
+  t.run(1); const books = t.sim.impound.records.filter((r) => r.item).map((r) => `${r.item}:${r.at}`); assert.equal(books.length, 20); assert.ok(t.sim.impound.back.length > 0, "and some in the back");
+  for (const it of all) it.moved = -1e6; const was = new Map(mine.map((i) => [i.id, i.serial])), got = new Set<number>(); let n = 0;
+  for (;;) { const it = g.findRoom(0); if (!it) break; assert.ok(!mine.includes(it), `item ${it.id} is evidence`); got.add(it.id); it.moved = t.sim.tick; if (++n > FULL) break; }
+  assert.ok(got.size > 10, `honest litter is still cleared up (${got.size})`); t.run(1); assert.deepEqual(t.sim.impound.records.filter((r) => r.item).map((r) => `${r.item}:${r.at}`), books); for (const i of mine) { assert.equal(i.serial, was.get(i.id)); assert.ok(i.held); } assert.deepEqual(t.sim.check(), []);
+});
+test("RB41 (1): nor anything in a basket, on a plot, being banked, in a bag of gear, in somebody's hands, or being grabbed for", { skip }, () => {
+  const t = town(), g = street(t), all = litter(t); for (const it of all) it.moved = -1e6; const free = () => { const it = g.findRoom(0); return it?.id; }, first = all.find((i) => i.id === free())!; const f = YARD.forts[1];
+  for (const [what, bad, good] of [["in a basket", { cart: 1 }, { cart: 0 }], ["being banked", { fortAt: 5 }, { fortAt: 0 }], ["gear", { gear: 1 }, { gear: 0 }], ["somebody's", { owner: 2 }, { owner: -1 }], ["the police's", { held: true }, { held: false }], ["on a plot", { x: f.x, z: f.z }, { x: first.x, z: first.z }]] as const) { Object.assign(first, bad); assert.notEqual(free(), first.id, what); Object.assign(first, good); assert.equal(free(), first.id, `not ${what} any more`); }
+});
+const nth = (t: ReturnType<typeof town>, kind: string, k = 0) => t.sim.finds.map((f, i) => [f, i] as const).filter(([f]) => f.kind === kind)[k][1];
+const blocked = (t: ReturnType<typeof town>, on: boolean) => { const g = street(t) as unknown as Record<string, unknown>; if (on) g.findSpot = () => null; else delete g.findSpot; };
+const fist = (t: ReturnType<typeof town>, s: number, n: number) => { const f = t.sim.finds[n], r = FINDS[f.kind].r + 0.75, S = t.sim as unknown as { findAt: number[]; search(p: unknown, n: number): boolean }; t.sim.drainEvents(); S.findAt[n] = -1e6; for (const da of [0, 0.6, -0.6, 1.2, -1.2, 3.14]) { const a = f.yaw + da; t.at(s, f.x + Math.sin(a) * r, f.z + Math.cos(a) * r, (f as { y?: number }).y ?? 0); t.P(s).move.yaw = t.P(s).punchYaw = a + Math.PI; if (S.search(t.P(s), n)) break; } return t.sim.drainEvents().find((e) => e.t === "find") as unknown as { n: number; loot: number; again: boolean; stuck?: boolean } | undefined; };
+test("RB41 (2): a jackpot that can't come out stays in the dumpster it is in, and comes out of that one, for whoever goes back", { skip }, () => {
+  const t = town(), g = street(t), d = nth(t, "dumpster"), c = nth(t, "crate"), gold = kindOf("golden_bag"), epic = LOOT.findIndex((l) => l.rarity === 3 && l.carry === "drag"); assert.ok(gold >= 0 && epic >= 0);
+  blocked(t, true); g.rig(LOOT[gold].id); let e = fist(t, 0, d); assert.deepEqual([e?.loot, e?.again, e?.stuck], [-1, true, true]); g.rig(LOOT[epic].id); e = fist(t, 1, c); assert.ok(e?.stuck, JSON.stringify(e)); assert.equal(g.stuckIn(d)?.loot, gold); assert.equal(g.stuckIn(c)?.loot, epic); assert.ok(!t.sim.searched[d] && !t.sim.searched[c]);
+  // everybody else goes through every bin and vending machine there is: nothing in them that has no business there
+  blocked(t, false); let looked = 0; t.sim.finds.forEach((f, n) => { if (f.kind !== "bin" && f.kind !== "vending") return; const q = fist(t, 2 + (n % 2), n); looked++; assert.notEqual(q?.loot, gold); if (q && q.loot >= 0 && f.kind === "bin") assert.ok(LOOT[q.loot].rarity < 4, `${LOOT[q.loot].name} out of a bin`); }); assert.ok(looked > 20);
+  blocked(t, true); assert.ok(fist(t, 0, d)?.stuck, "still jammed, still in there"); assert.equal(g.stuckIn(d)?.loot, gold); blocked(t, false);
+  assert.equal(fist(t, 3, d)?.loot, gold, "somebody else gets it"); assert.equal(fist(t, 0, d)?.loot ?? -1, -1, "once"); assert.equal(fist(t, 1, c)?.loot, epic); assert.equal(g.stuckIn(d), undefined); assert.deepEqual(t.sim.check(), []);
+});
+test("RB41 (2): the same with nowhere left to put anything; and it is gone with the rubbish in the morning, and in a new match", { skip }, () => {
+  const t = town(), g = street(t), d = nth(t, "dumpster", 1); litter(t); g.rig("golden_bag"); { const e = fist(t, 0, d); assert.ok(e?.stuck, JSON.stringify(e)); } assert.ok(g.stuckIn(d)); for (const it of g.found) it.moved = -1e6; assert.equal(fist(t, 1, d)?.loot, kindOf("golden_bag"));
+  const e = nth(t, "dumpster", 2); blocked(t, true); g.rig("golden_bag"); fist(t, 0, e); assert.ok(g.stuckIn(e)); g.refillFinds(); assert.equal(g.stuckIn(e), undefined); assert.equal(street(town(10)).stuckIn(e), undefined);
+});
+test("RB41 (3): the hatch gives you the thing you asked for or says why not, and never another; one of a thing goes to one person", { skip }, () => {
+  const t = town(), h = t.sim.spotAt.find((s) => s.kind === "hatch")!, g = street(t), I = t.sim.impound; const bigs = t.sim.items.filter((i) => hauled(i.kind) && i.state === ItemState.World).slice(0, 9), small = t.sim.items.filter((i) => LOOT[i.kind].carry === "pocket" && i.state === ItemState.World && i.slot).slice(0, 18);
+  for (const it of [...bigs, ...small]) { t.take(0, it); t.sim.bust(0, 0); t.P(0).jailT = 0; t.away(0); } t.run(0.6); const list = t.sim.heldNow().l; assert.equal(list.length, I.back.length); assert.ok(list.some((r) => hauled(r[1])) && list.some((r) => !hauled(r[1])));
+  const ask = (s: number, n: number) => { t.P(s).spotT = 0; t.sim.drainEvents(); t.act(s, "evidence", n); return t.sim.drainEvents().filter((e) => e.t === "hatch" || e.t === "grab") as unknown as { t: string; why?: string; kind?: number }[]; };
+  const big = list.filter((r) => hauled(r[1])), sm = list.filter((r) => !hauled(r[1]));
+  assert.deepEqual(ask(1, big[0][0]), [], "from across town: nothing at all"); t.at(1, h.x, h.z); let e = ask(1, big[0][0]); assert.equal(e[0].t, "grab"); assert.equal(e[0].kind, big[0][1]);
+  e = ask(1, big[1][0]); assert.deepEqual([e[0].t, e[0].why], ["hatch", "full"], "hands full: told so, and nothing else handed over"); assert.equal(t.P(1).pockets.length, 0); assert.ok(I.back.some((r) => r.n === big[1][0]));
+  e = ask(1, sm[0][0]); assert.equal(e[0].kind, sm[0][1], "a pocket is free"); t.at(2, h.x, h.z); e = ask(2, sm[0][0]); assert.deepEqual([e[0].t, e[0].why], ["hatch", "gone"], "somebody else had it"); assert.equal(t.P(2).pockets.length, 0);
+  t.sim.bust(2, 0); assert.deepEqual(ask(2, sm[1][0]), [], "not from the cell"); assert.deepEqual(ask(1, 1e6)[0].why, "gone"); void g; assert.deepEqual(t.sim.check(), []);
+});
+test("RB41 (4): the slate is clean after an arrest, after cooling off and for a new face; and what the card says is what happens", { skip }, () => {
+  const t = town(), it = t.sim.items.find((i) => i.slot?.shop === "tock" && !i.slot.prize && i.state === ItemState.World)!, card = (s: number) => t.sim.staff.knownThings(s, t.sim.items, t.P(s).heat); assert.equal(seen(t, "tock", it), 1);
+  { const p = t.P(0); p.pockets = p.pockets.filter((i) => i !== it.id); if (p.held === it.id) p.held = 0; Object.assign(it, { state: ItemState.World, owner: -1 }); assert.ok(card(0).includes(it.id), "while you are wanted for it they know"); t.take(0, it); assert.equal(starsOf(t.P(0).heat), 1, "and one theft is one star"); }
+  t.sim.bust(0, 0); assert.deepEqual(card(0), []); t.P(0).jailT = 0; t.away(0); t.run(0.6); assert.equal(starsOf(t.P(0).heat), 0); assert.deepEqual(card(0), []);
+  // the evidence guard watches it go: a star, and now it IS known
+  const guard = t.sim.staff.list.find((s) => PLACED[s.shop].plan.id === "police" && s.guard)!; t.at(0, guard.x + Math.sin(guard.yaw) * 1.5, guard.z + Math.cos(guard.yaw) * 1.5); t.take(0, it); assert.ok(t.P(0).heat > 0, "a fresh offence is a fresh star");
+  // cooled off, then wanted for something else: last time's thing is not "known"
+  t.P(0).heat = 0; t.away(0); t.run(0.1); t.P(0).heat = 2; assert.deepEqual(t.sim.staff.knownThings(0, [{ id: it.id, serial: it.serial, state: 0 }], 2), []);
+});
+
