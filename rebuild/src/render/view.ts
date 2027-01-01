@@ -3,6 +3,7 @@
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
 import { Watchman } from "./watch.js";
 import { Rain } from "./weather.js";
+import { ODD_PROPS, oddProp } from "./oddprops.js";
 import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, geyserModel, lorryModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
@@ -84,7 +85,7 @@ function lootMesh(geo: THREE.BufferGeometry, mat: THREE.Material, room: number, 
 }
 const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6, electronics: 0x3f8fd0, rubber: 0x3a3a3e, luxury: 0xe2b21c, fabric: 0xf57394 };
 
-export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
+export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** (RB43) how big they are (1 = everybody) */ scale?: number; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 /** (RB42) umbrellas */
 const BROLLY = [0xc8351f, 0x23212b, 0x2b4fa8, 0xf2bd2c, 0x2f8f5a, 0x7a3f9a].map((c) => new THREE.Color(c));
 const EUL = new THREE.Euler(), YELLOW = new THREE.Color(0xf2c02e);
@@ -92,6 +93,9 @@ const EUL = new THREE.Euler(), YELLOW = new THREE.Color(0xf2c02e);
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
 const CRATES = 64;
+/** (RB43) one prop of an oddity */
+export interface OddDraw { name: string; x: number; y: number; z: number; yaw: number; rx?: number; rz?: number; s?: number | [number, number, number]; c?: number }
+const ODD_MANY: Record<string, number> = { balloon: 40, pigeon: 24, wings: 24, strip: 24, pizza: 12, dog: 10, box: 12, boot: 8 };
 export interface DrawItem { id: number; kind: number; x: number; y: number; z: number; yaw: number; hidden: boolean; inMyHands: boolean; /** (RB38.1) rocking from side to side as it is hauled along (radians) */ tilt?: number; /** (RB39.5) only for show (a hat in the air): it never has a coloured outline, which means "you can take this" */ prop?: boolean; /** (RB38.2) being hauled, by you or by somebody else */ by?: "me" | "them" }
 /** `cam` is the old game's camera feel (feel.ts): the eye height, the view angle, the lean and the shake. */
 export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; knocked: boolean; speed: number; cam?: CamFeel;
@@ -246,6 +250,18 @@ export class View {
     if (l.banner && !this.banner) { const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 192; const g = cv.getContext("2d")!; g.fillStyle = "#c8261e"; g.fillRect(0, 0, 1024, 192); g.strokeStyle = "#ffd62e"; g.lineWidth = 14; g.strokeRect(14, 14, 996, 164); g.fillStyle = "#ffe9a8"; g.font = '84px Bungee, Impact, "Arial Black", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("EVERYTHING MUST GO", 512, 102, 950); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; this.banner = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.82, 8, 1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); this.banner.name = "banner"; this.scene.add(this.banner); }
     if (this.banner) { this.banner.visible = !!l.banner; if (l.banner) { this.banner.position.set(l.banner.x + Math.sin(l.banner.yaw) * 0.55, 3.05 + Math.sin(seconds * 2.1) * 0.03, rz(l.banner.z + Math.cos(l.banner.yaw) * 0.55)); this.banner.rotation.set(0, ryaw(l.banner.yaw), Math.sin(seconds * 1.7) * 0.02); const p = this.banner.geometry.getAttribute("position") as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 1.6 + seconds * 3.4) * 0.07); p.needsUpdate = true; const n = 1 - 0.45 * this.look.uniforms.uNight.value; (this.banner.material as THREE.MeshBasicMaterial).color.setScalar(n); } }
   }
+  /** (RB43) what the oddities carry (render/oddprops.ts): one draw for each kind in sight. `rx`, `rz`: tipped forwards, rolled; `s` = its size each way; `c` = the colour of its painted parts */
+  private odds = new Map<string, THREE.InstancedMesh>(); private readonly oddCol = new THREE.Color();
+  /** (RB43) could somebody stood there be seen from here: in front of you, and no building in the way? */
+  canSee(x: number, z: number): boolean { const b = this.thing; b.center.set(x, 1, rz(z)); return this.clip.intersectsSphere(b) && this.seen(x, rz(z)); }
+  drawOdd(list: readonly OddDraw[]) {
+    for (const m of this.odds.values()) m.count = 0;
+    for (const p of list) { if (!this.seen(p.x, rz(p.z))) continue; let m = this.odds.get(p.name); if (!m) { m = new THREE.InstancedMesh(oddProp(p.name), this.look.material(), ODD_MANY[p.name] ?? 8); m.name = "odd " + p.name; m.frustumCulled = false; m.setColorAt(0, this.oddCol.setHex(0xffffff)); m.count = 0; this.odds.set(p.name, m); this.scene.add(m); } if (m.count >= m.instanceMatrix.count) continue;
+      const s = p.s; m.setMatrixAt(m.count, this.m4.compose(this.v3.set(p.x, p.y + (p.y < 2.5 ? this.ground(p.x, p.z) : 0), rz(p.z)), this.qa.setFromEuler(EUL.set(p.rx ?? 0, ryaw(p.yaw), p.rz ?? 0, "YXZ")), s === undefined ? this.s3.set(1, 1, 1) : typeof s === "number" ? this.s3.set(s, s, s) : this.s3.set(s[0], s[1], s[2]))); m.setColorAt(m.count++, this.oddCol.setHex(p.c ?? 0xffffff)); }
+    for (const m of this.odds.values()) { m.visible = m.count > 0; if (!m.visible) continue; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  /** make one that hasn't been wanted yet (false: they are all made): called now and then, so that none of them is made in the middle of anything */
+  oddReady(): boolean { const n = ODD_PROPS.find((k) => !this.odds.has(k)); if (!n) return false; this.drawOdd([{ name: n, x: this.camera.position.x, y: -50, z: -this.camera.position.z, yaw: 0 }]); return true; }
   /** umbrellas, at these hands (the right one, held up): sim coordinates, and whose */
   drawBrollies(at: readonly { x: number; y: number; z: number; yaw: number; hue: number; step?: number }[]) {
     if (!this.brollies) { if (!at.length) return; this.brollies = [0, 1, 2].map((p) => { const m = new THREE.InstancedMesh(brollyModel(p), this.look.material(), 12); m.name = "umbrellas"; m.frustumCulled = false; for (let i = 0; i < 12; i++) m.setColorAt(i, BROLLY[i % BROLLY.length]); this.scene.add(m); return m; }); }
@@ -998,7 +1014,7 @@ export class View {
       c.mesh.visible = (show || ghost) && this.seen(p.x, rz(p.z));
       if (!show && !ghost) return;
       c.mesh.position.set(p.x, p.y + this.ground(p.x, p.z), rz(p.z));
-      c.mesh.rotation.y = ryaw(p.yaw);
+      c.mesh.rotation.y = ryaw(p.yaw); c.mesh.scale.setScalar(p.scale ?? 1);
       { // (RB22.1) far away, the same bean in a quarter of the triangles (swapped back a little nearer, so it never flickers at the line)
         const cp = this.camera.position, d2 = (cp.x - p.x) ** 2 + (cp.y - p.y) ** 2 + (cp.z - rz(p.z)) ** 2, far = c.far ? d2 > BEAN_NEAR * BEAN_NEAR : d2 > BEAN_FAR * BEAN_FAR;
         if (!ghost && far !== c.far) { c.far = far; c.mesh.geometry = beanGeometry(p.outfit ?? "bandit", p.outfit ? 0 : p.gear ?? 0, far); }

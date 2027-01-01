@@ -1,5 +1,5 @@
 import { shownPrice, RUSH } from "./sim/wealth.js";
-import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, ducksAt, lapAt, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
+import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, duckFamily, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { ODD_OUTFITS, Oddities } from "./oddities.js"; import { ODDLY, alongTrail, oddSites, stageOddity, type OddId } from "./sim/oddities.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
 import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
 import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
@@ -137,7 +137,7 @@ function checkClearance(eye: Eye | null) {
 const view = await View.create($("view") as HTMLCanvasElement, settings.night, q.get("stream") !== "0");
 const loadMs = performance.now();
 /** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
-const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", ...BEAT, ...BARE, "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19"]).catch((e) => console.warn("warm-up:", e));
+const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", ...BEAT, ...BARE, "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(MAP === "city" && ODDLY.on ? ODD_OUTFITS : []), ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19"]).catch((e) => console.warn("warm-up:", e));
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
@@ -306,7 +306,7 @@ function attach(link: Link, token?: string, spares: string[] = []) {
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
 const copGags = new CopGags(); let radioAt = 9000;
-function freshMatch() { copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+function freshMatch() { odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -652,7 +652,13 @@ function troubleFrame(now: number, dt: number) {
 }
 /** (RB42) the ducks */
 let quackAt = 0; const DUCKS = [LOOT.findIndex((k) => k.id === "huge_duck"), LOOT.findIndex((k) => k.id === "cheap_duck")];
-function ducks(into: DrawItem[], now: number) { const t = session?.latest?.tick, far = t !== undefined && TROUBLING.on && !session!.trouble("mascot") && DUCKS[0] > 0 && timeOfDay(t).phase === "day" ? ducksAt(session!.skySeed, t) : -1; if (far < 0) return; for (let i = 0; i < 6; i++) { const p = lapAt(far - (i ? 0.75 + i * 0.36 : 0)), w = now * 0.011 + i * 1.9; into.push({ id: -(920000 + i), kind: DUCKS[i ? 1 : 0], x: p.x + Math.cos(p.yaw) * Math.sin(w * 0.5) * 0.04, y: Math.abs(Math.sin(w)) * (i ? 0.05 : 0.07), z: p.z, yaw: p.yaw, tilt: Math.sin(w) * 0.12, hidden: false, inMyHands: false, prop: true }); if (!i && now > quackAt) { quackAt = now + 1600; hear(p, () => sfx.squeak(), "ambient"); } } }
+function ducks(into: DrawItem[], now: number) { const t = session?.latest?.tick, fam = t !== undefined && TROUBLING.on && !session!.trouble("mascot") && DUCKS[0] > 0 && timeOfDay(t).phase === "day" ? duckFamily(session!.skySeed, smoothTick(now)) : null; if (!fam) return; fam.forEach((p, i) => { const w = now * (i ? 0.011 : 0.009) * (p.v || 0.15) + i * 1.9; into.push({ id: -(920000 + i), kind: DUCKS[i ? 1 : 0], x: p.x + (p.v ? Math.cos(p.yaw) * Math.sin(w * 0.5) * 0.04 : 0), y: p.v ? Math.abs(Math.sin(w)) * (i ? 0.05 : 0.07) : 0, z: p.z, yaw: p.yaw + (p.nose ? Math.sin(now * 0.002) * 0.9 : 0), tilt: p.v ? Math.sin(w) * 0.12 : p.nose ? Math.sin(now * 0.012) * 0.08 : 0, hidden: false, inMyHands: false, prop: true }); }); if (now > quackAt) { const calling = fam[0].v === 0, odd = calling && quackAt % 2 < 1; quackAt = now + (calling ? 700 : 2600) + Math.random() * 500; const d = odd ? fam[5] : fam[0]; if (calling || Math.random() < 0.6) hear(d, () => sfx.quack(odd ? 1.9 : 1), "ambient"); } }
+/** (RB43) the match's clock between two words from the host, so what is worked out from it moves smoothly */
+function smoothTick(now: number): number { const t = session!.latest!.tick; return carClock.tick === t ? t + Math.min(8, (now - carClock.at) * 0.06) : t; }
+let lastSeen: readonly DrawPlayer[] = []; if (MAP === "city" && ODDLY.on) setTimeout(oddSites, 900); const odds = new Oddities(); let oddWarm = 0;
+/** (RB43) THE TRASHINGTON ODDITIES (oddities.ts): what is going on near you, and how it sounds */
+const ODD_SOUNDS: Record<string, () => void> = { roll: () => sfx.skateRoll(), pop: () => sfx.skatePop(), land: () => sfx.thing("timber", 5), crash: () => { sfx.smash("crate"); sfx.bonk(); }, ow: () => sfx.npcVoice(0.9, 0.8, true), thud: () => sfx.thing("carpet", 9), grumble: () => sfx.npcVoice(0.7, 0.8, true), rustle: () => sfx.rustle(), paper: () => sfx.paper(), hm: () => sfx.npcVoice(1.2, 0.6), flock: () => { sfx.flutter(); sfx.coo(); }, coo: () => sfx.coo(0.6), whee: () => sfx.npcVoice(1.6, 1), gust: () => sfx.gust(), slap: () => sfx.slap(), card: () => sfx.card(), whistle: () => sfx.hum(), yap: () => sfx.yap(), bounce: () => sfx.boing(), oi: () => sfx.npcVoice(0.85, 1, true), squeak: () => sfx.squeak(), poof: () => sfx.poof(), tada: () => sfx.confirm(), tape: () => sfx.tapeShot(), hero: () => sfx.heroTune(), splat: () => sfx.splat(), peel: () => sfx.tapePeel(), puff: () => sfx.pant(), clang: () => sfx.thing("metal", 8), quack: () => sfx.quack(1) };
+function oddities(now: number, players: readonly { x: number; z: number; speed: number }[], into: DrawPlayer[]) { const s = session; if (!s?.latest || !ODDLY.on) return; const c = view.camera.position; if (now > oddWarm && view.warmed) { oddWarm = now + 350; view.oddReady(); } lastSeen = players as readonly DrawPlayer[]; odds.step(s.skySeed, smoothTick(now), { x: c.x, z: -c.z }, (x, z) => view.canSee(x, z), players, into, (name, x, z) => hear({ x, z }, () => ODD_SOUNDS[name]?.(), "ambient")); view.drawOdd(odds.props); for (const o of odds.near) if (o.t > 0.5 && Math.random() < 0.004) fuss(o.x, o.z, s.latest.tick, false, 9, 2); }
 const pickOne = <T>(l: T[]): T => l[Math.floor(Math.random() * l.length)];
 function troubleSpot() { const tick = session?.latest?.tick ?? 0, t = session?.troubles.filter((q) => tick >= q.from && tick < q.until).at(-1), r = t ? ringOf(t) : null; return t && r ? { ...r, name: TROUBLES[t.def].name.toUpperCase() } : null; }
 /** the bear, wherever it has got to: drawn like anybody else */
@@ -1241,7 +1247,7 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { feel.hurt(1); pop("SPLAT!", "#ff5a3c"); toast(e.car === -3 ? "Something very heavy just landed on you." : e.car === -2 ? "Flattened by a car off a hoist. Mind the big red button." : "Run over. Look both ways next time.", "#ff5a3c"); }
     else if (g > 0.05) toast(e.car === -3 ? `${who(e.p)} was flattened by something falling from a great height.` : e.car === -2 ? `${who(e.p)} got a car dropped on them.` : `${who(e.p)} got run over.`, PLAYER_COLORS[e.p]);
   }
-  else if (e.t === "swing") { if (e.by !== me) { view.cue(e.by, "punch", !!e.heavy); hear(whereP(e.by), () => e.heavy ? sfx.bigSwing() : sfx.punchWhoosh(), "threat"); } }
+  else if (e.t === "swing") { { const w = lastSeen.find((p) => p.slot === e.by), at = e.by === me ? { x: session!.me.x, z: session!.me.z, yaw: session!.me.yaw } : w; if (at && session?.latest) { const hit = odds.swung(at.x, at.z, at.yaw, session.latest.tick + 6); if (hit) setTimeout(() => { view.cue(hit.key, "hit", true); view.burst(hit.x, 1.2, hit.z, 9); hear(hit, () => { sfx.punchHit(); sfx.npcVoice(1.1, 1, true); }, "normal"); }, 110); } } if (e.by !== me) { view.cue(e.by, "punch", !!e.heavy); hear(whereP(e.by), () => e.heavy ? sfx.bigSwing() : sfx.punchWhoosh(), "threat"); } }
   else if (e.t === "punch") {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
@@ -2232,7 +2238,7 @@ function frame(now: number) {
     view.drawTrolleys(cartList);
   }
   if (session) view.drawFinds(dt, clockNow() / 1000, session.finds, `${session.findRev}`);
-  if (MAP === "city") { bearNow(extras); umbrellas(extras); ducks(items, now); }
+  if (MAP === "city") { bearNow(extras); umbrellas(extras); ducks(items, now); oddities(now, players, extras); }
   if (session) view.drawForklift(forkPose.on ? forkPose : null);
   // (RB22.7) the forklift is heard: a chug while it moves, quicker the faster it goes, and a beep when it backs up.
   // Worked out from where it is drawn, so everybody near hears the same thing and nothing is sent.
@@ -2713,7 +2719,7 @@ if (TEST || SHOT) {
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
     // every pedestrian right now: where, which way, and what they're doing (0 walk, 1 stand, 2 window, 3 in a shop, 4 chat)
     /** (RB42) make this happen now; what is on; what the weather is; what weather it should be ("" = as it was going to be) */
-    ducks: () => { const f = ducksAt(session?.skySeed ?? 0, session?.latest?.tick ?? 0); return f < 0 ? null : lapAt(f); },
+    ducks: () => { const f = duckFamily(session?.skySeed ?? 0, session?.latest?.tick ?? 0); return f ? { ...f[0] } : null; }, oddWho: () => { const l = odds.folk; return l.length ? { x: l.reduce((a, q) => a + q.x, 0) / l.length, z: l.reduce((a, q) => a + q.z, 0) / l.length } : null; }, oddNear: () => odds.near.map((o) => ({ ...o })), oddPut: (id: OddId, x: number, z: number, secs = 0, luck = 0.5) => { odds.reset(); const o = stageOddity(id, x, z, session!.latest!.tick, secs, luck); odds.extra.push(o); const r = o.site.roofs; return { x: o.site.x, z: o.site.z, wall: o.site.wall, off: o.site.off, top: o.site.top, roofs: r, dur: o.kind.dur, room: o.site.room, ...(() => { const q = alongTrail(o.site.trail, o.site.a + 0.5, { x: 0, z: 0, ux: 0, uz: 1 }); return { sx: q.x, sz: q.z, ux: q.ux, uz: q.uz, nx: -q.uz * o.site.wall, nz: q.ux * o.site.wall }; })() }; },
     bear: () => { const t = session?.trouble("mascot"); return t ? mascotAt(((session!.latest?.tick ?? 0) - t.from) / SIM_HZ) : null; }, site: (i: number) => SITES[i],
     trouble: (id: TroubleId, secs = 60) => host?.sim.trouble?.start(id, secs, timeOfDay(host.sim.tick)), troubles: () => session?.troubles.map((t) => ({ id: idOf(t), ...t })), troubleOn: () => TROUBLING.on, sky: () => ({ ...session?.sky() }), weather: (k: number) => { WEATHER.force = k; },
     walkers: () => { const t = session?.latest?.tick ?? 0, out = []; for (let i = 0; i < 84; i++) { const w = walkers.at(i, t, { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }); out.push({ id: i, x: w.x, z: w.z, yaw: w.yaw, doing: w.doing ?? 0, speed: w.speed }); } return out; },

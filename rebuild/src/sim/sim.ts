@@ -11,7 +11,7 @@
 //  - RB5: a loose thing is a small physics body (the old game's tested `stepItem`: a bouncing sphere that goes to
 //    sleep). THROWING and PUNCHING are actions like the rest: the host decides who was hit. A thing in the air has
 //    no owner; it can be caught (grabbed) like anything else lying about.
-import { Troublemaker } from "./troublemaker.js"; import { TROUBLING, type Trouble } from "./trouble.js"; import { wetHere } from "./wethere.js";
+import { Troublemaker } from "./troublemaker.js"; import { TROUBLING, duckFamily, type Trouble } from "./trouble.js"; import { wetHere } from "./wethere.js";
 import { HOT, HOTS, NO_HOT, type HotNews } from "./hot.js";
 import { pennyShut, recordAt, inReach, liftable, onShow, RAID, SAFE, type Lift } from "./raid.js";
 import { GATES, LOCKPICK, atGate, gateLock, lockedTo, overLine, putOut, type Pass } from "./gates.js";
@@ -2482,7 +2482,7 @@ export class Sim {
   /** the traffic's brakes (RB18): cars stop for pedestrians */
   readonly cars = new Traffic();
   private carsSet = false;
-  private pedX = new Float32Array(CROWD_COUNT * 2); private pedZ = new Float32Array(CROWD_COUNT * 2);
+  private pedX = new Float32Array((CROWD_COUNT + 2) * 2); private pedZ = new Float32Array((CROWD_COUNT + 2) * 2);
   private junk: [number, number, number][] = [];
   /** (RB41) what is lying in the road that a car would mind: anything big enough to haul, and trolleys. Looked at twice a second */
   private roadJunk(): readonly [number, number, number][] { if (this.tick % 30) return this.junk; this.junk = []; for (const i of this.items) if (i.state === ItemState.World && i.rest && !i.cart && i.y < 0.5 && isBig(i.kind) && onRoad(i.x, i.z)) this.junk.push([i.x, i.z, Math.max(LOOT[i.kind].size[0], LOOT[i.kind].size[2]) / 2]); for (const t of this.trolleys) if (t.state !== 0 && t.pusher < 0 && onRoad(t.x, t.z)) this.junk.push([t.x, t.z, t.fork ? 0.9 : 0.45]); return this.junk; }
@@ -2491,7 +2491,8 @@ export class Sim {
       let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
-    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.onRoad() as unknown as PoliceAt[], this.roadJunk());
+    /* (RB43) and the ducks: the first and the last of them, now and in a moment */ { const f = TROUBLING.on && this.phase === "day" ? duckFamily(this.seed, this.tick) : null; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const d = f?.[k ? 5 : 0], a = (CROWD_COUNT + k) * 2 + j; this.pedX[a] = d ? d.x : 9999; this.pedZ[a] = d ? d.z + (j ? Math.cos(d.yaw) * d.v * 0.9 : 0) : 9999; } }
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT + 2, onRoad, this.squad.onRoad() as unknown as PoliceAt[], this.roadJunk());
     for (const i of this.cars.hoots.splice(0)) this.events.push({ t: "hoot", car: i });
     // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
     // "moving" only because every car starts at speed, and it drove through them for half a second)

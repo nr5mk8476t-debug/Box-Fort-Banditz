@@ -4,6 +4,7 @@
 //      (a run on something, a scrap boom) are capped for each player.
 //   2. THE HOST DECIDES, from the match's own seed with dice of its own (so the shelves are dealt as they always were). Everybody else is told what is on: [which, from, until, where, about what].
 //   3. NOBODY'S DOORSTEP. Places are chosen so that over a match no fort has been nearer to them than any other (`pickSite`).
+import { SQUARE } from "./square.js";
 import { FINDS, findPool } from "./finds.js";
 import { LOOT } from "./loot.js";
 import type { Material } from "./loot.js";
@@ -103,5 +104,17 @@ const LEGS = ROUND.map((a, i) => { const b = ROUND[(i + 1) % ROUND.length]; retu
 /** a place so many metres along that lap */
 export function lapAt(m: number): { x: number; z: number; yaw: number } { let s = ((m % LAP) + LAP) % LAP, i = 0; while (s >= LEGS[i] && i < LEGS.length - 1) s -= LEGS[i++]; const a = ROUND[i], b = ROUND[(i + 1) % ROUND.length], k = s / LEGS[i], dx = (b[0] - a[0]) / LEGS[i], dz = (b[1] - a[1]) / LEGS[i]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(dx, dz) }; }
 export const mascotAt = (secs: number) => lapAt(secs * TROUBLE.mascot.speed);
-/** THE GREAT DUCK ESCAPE: now and then a very large duck leads five small ones across the square. Only to look at: worked out from the clock, the same on every screen, and in nobody's way. How far along they are, or -1 */
-export function ducksAt(seed: number, tick: number): number { const s = tick / 60 + (seed % 97), every = 170, k = s % every; return k < 38 && (Math.floor(s / every) * 7 + seed) % 3 !== 0 ? (seed % 40) + k * 0.9 : -1; }
+/** THE GREAT DUCK ESCAPE: now and then a very large duck leads five small ones about: round the square, or out of it and over the road, and the cars wait. Only to look at: worked out from the clock, the same on every screen, and in nobody's way.
+ *  (RB43) Not in a straight line any more. The last one always finds something more interesting than keeping up; the mother stops, looks round, and waits until it comes running. The first is the mother. null: no ducks just now */
+export interface Duckling { x: number; z: number; yaw: number; /** how fast its feet are going (0 = stood still) */ v: number; /** head down at something in a puddle */ nose: boolean }
+const FAMILY: Duckling[] = Array.from({ length: 6 }, () => ({ x: 0, z: 0, yaw: 0, v: 0, nose: false })), DUCK = { every: 170, lasts: 46, speed: 0.95, /** the mother stops here, and for this long (s) */ wait: [19, 24.5] as const, gap: 0.42 };
+const duckWalk = (t: number) => (t < DUCK.wait[0] ? t : t < DUCK.wait[1] ? DUCK.wait[0] : t - DUCK.wait[1] + DUCK.wait[0]) * DUCK.speed;
+export function duckFamily(seed: number, tick: number): Duckling[] | null {
+  const s = tick / 60 + (seed % 97), n = Math.floor(s / DUCK.every), t = s % DUCK.every; if (t > DUCK.lasts || (n * 7 + seed) % 4 === 0) return null;
+  const street = SQUARE && (n * 5 + seed) % 3 !== 0, side = (n + seed) % 2 ? 5 : -5, way = (n >> 1) % 2 ? 1 : -1, off = seed % 40, M = duckWalk(t), moving = t < DUCK.wait[0] || t > DUCK.wait[1];
+  FAMILY.forEach((d, i) => { const back = i ? 0.75 + (i - 1) * DUCK.gap : 0; let m = M - back, v: number = moving ? 1 : 0; d.nose = false;
+    if (i) { m += Math.sin(t * 0.9 + i * 2.1) * 0.07; if (!moving) m += Math.min(0.12 * i, (t - DUCK.wait[0]) * 0.1); } // (they bunch up behind her)
+    if (i === 5) { const lag = t < 11 ? 0 : t < 17 ? (t - 11) * DUCK.speed : t < 19 ? 5.7 : Math.max(0, 5.7 - (t - 19) * 1.25); m -= lag; if (t > 11 && t < 19) { v = 0; d.nose = t < 18; m = duckWalk(11) - back; } else if (t >= 19 && lag > 0) v = 2.2; }
+    const wob = i ? Math.sin(t * 0.7 + i * 1.7) * 0.16 + (i % 2 ? 0.08 : -0.08) : 0; if (street) { const z = 15.5 + m; d.x = side + wob; d.z = way * z; d.yaw = way > 0 ? 0 : Math.PI; } else { const q = lapAt(off + m); d.x = q.x + Math.cos(q.yaw) * wob; d.z = q.z - Math.sin(q.yaw) * wob; d.yaw = q.yaw; }
+    if (!i && !moving) d.yaw += Math.sin((Math.min(1, (t - DUCK.wait[0]) * 1.5)) * Math.PI / 2) * (t < DUCK.wait[1] - 0.7 ? 2.4 : Math.max(0, (DUCK.wait[1] - t) / 0.7) * 2.4); d.v = v; }); return FAMILY;
+}

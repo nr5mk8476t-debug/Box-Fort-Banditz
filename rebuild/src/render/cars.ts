@@ -9,7 +9,7 @@ const WHITE = C(0xffffff), SHADE = C(0xe4e4e4), DARK = C(0x1c1720), RUBBER = C(0
 const FIXED = 0.5, PAINT = 1, LIT = 0;
 type V3 = [number, number, number];
 
-class Kit {
+export class Kit {
   readonly big = new Geo(); readonly small = new Geo();
   put(g: THREE.BufferGeometry, m: THREE.Matrix4, color: THREE.Color, alpha: number, ink: boolean) { (ink ? this.big : this.small).add(g, m, { color, alpha, flat: true }); g.dispose(); }
   /** a block: its size, its middle */

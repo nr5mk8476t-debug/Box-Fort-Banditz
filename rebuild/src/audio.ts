@@ -544,6 +544,18 @@ export const sfx = {
   scream(gain = 1, pitch = 1) { blip(700 * pitch, 0.5, "sawtooth", 0.035 * gain, 1100 * pitch); voice([1.8, 2.0], pitch * 1.2, 0.03 * gain, 0.05); },
   slapWindup(gain = 1) { sweepNoise(0.3, 0.05 * gain, 400, 1600); },
   cameraFlash() { noise(0.04, 0.15, 5000); blip(2600, 0.05, "square", 0.05, undefined, 0.02); blip(4000, 0.25, "sine", 0.03, 2000, 0.05); },
+  // (RB43) the oddities' own: a skateboard, a duck, small dogs, a bush, duct tape and somebody who thinks he is a hero
+  quack(pitch = 1, gain = 1) { for (let i = 0; i < (pitch > 1.4 ? 2 : 1 + Math.floor(Math.random() * 2)); i++) { blip(520 * pitch, 0.11, "sawtooth", 0.045 * gain, 330 * pitch, i * 0.16); blip(1040 * pitch, 0.08, "square", 0.014 * gain, 640 * pitch, i * 0.16); } },
+  skateRoll() { for (let i = 0; i < 5; i++) noise(0.11, 0.035, 480 + i * 30, i * 0.1, 0.8); noise(0.02, 0.05, 1500, 0.24, 1.5); },
+  skatePop() { noise(0.03, 0.13, 1700, 0, 1.2); blip(210, 0.06, "square", 0.05, 120); },
+  yap() { for (let i = 0; i < 4; i++) blip(880 + Math.random() * 420, 0.06, "sawtooth", 0.04, 520, i * 0.13 + Math.random() * 0.05); },
+  rustle() { for (let i = 0; i < 4; i++) noise(0.05, 0.05, 2600 + Math.random() * 1500, i * 0.045, 0.7); },
+  gust() { noise(0.9, 0.05, 620, 0, 0.6); noise(0.5, 0.035, 1100, 0.25, 0.6); },
+  slap() { noise(0.05, 0.16, 1300, 0, 0.8); blip(190, 0.07, "sine", 0.08, 90); },
+  hum() { [392, 440, 494, 392, 330].forEach((f, i) => blip(f, 0.16, "sine", 0.05, f * 1.01, i * 0.2)); },
+  poof() { noise(0.28, 0.14, 700, 0, 0.5); blip(300, 0.2, "sine", 0.06, 900); },
+  tapeShot() { noise(0.42, 0.13, 2400, 0, 2.2); for (let i = 0; i < 9; i++) noise(0.03, 0.06, 1800 + i * 240, i * 0.045, 2); blip(140, 0.1, "square", 0.06, 420); },
+  heroTune() { ([[392, 0], [392, 0.14], [523, 0.28], [659, 0.56]] as const).forEach(([f, t]) => { blip(f, 0.2, "sawtooth", 0.05, f, t); blip(f / 2, 0.2, "square", 0.03, f / 2, t); }); },
   coo(gain = 1) { for (let i = 0; i < 3; i++) blip(300 + Math.random() * 60, 0.18, "sine", 0.07 * gain, 240, i * 0.14 + Math.random() * 0.05); },
   mimeBox() { blip(200, 0.12, "square", 0.06, 180); blip(200, 0.12, "square", 0.06, 180, 0.2); noise(0.04, 0.06, 2000, 0.4); },
   // ---- Phase 3: round loop + city events (synthesized placeholders) ----
