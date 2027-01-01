@@ -461,13 +461,21 @@ export interface SignSpec { text: string; board: string; ink: string; aspect: nu
 export const signKey = (s: { text?: string; board?: string; ink?: string }) => `${s.text}|${s.board}|${s.ink}`;
 
 /** Every sign in the map, hand-lettered on one sheet (parody names only). Returns the texture and each sign's UVs. */
+const SHEET = 4096;
+/** Where each different sign goes on the sheet, and how tall the lettering is. (RB43) The widest first, each on the first row with room for it: in the order they came, one row in eight was wasted. If they still don't all fit at 64 pixels tall they ALL get a
+ *  little smaller, a step at a time: it used to leave out the ones it came to last, and a board with no place on the sheet is a bright red blank (the alleys' name boards were) */
+export function packSigns(specs: SignSpec[]) {
+  const seen = new Set<string>(), each = specs.filter((s) => { const k = signKey(s); if (seen.has(k)) return false; seen.add(k); return true; });
+  for (let row = 64; ; row -= 2) {
+    const rows: number[] = [], spot = new Map<string, [number, number]>(), list = each.map((s) => ({ s, w: Math.min(SHEET, Math.max(Math.round(row * 0.94), Math.round(row * s.aspect))) })), most = Math.floor(SHEET / (row + 4)); let fits = true;
+    for (const { s, w } of [...list].sort((m, n) => n.w - m.w)) { let r = rows.findIndex((u) => u + w <= SHEET); if (r < 0) { if (rows.length >= most) { fits = false; break; } r = rows.push(0) - 1; } spot.set(signKey(s), [rows[r], r * (row + 4)]); rows[r] += w + 4; }
+    if (fits || row <= 24) { if (!fits) console.warn("the sign sheet is full"); return { row, rows: rows.length, spot, list }; }
+  }
+}
 export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; height: number; rects: Map<string, [number, number, number, number]> } {
   // (RB27.1: only as tall as the words need: it was always 4096 x 4096, 85 MB on the graphics card)
-  const W = 4096, ROW = 64, cv = document.createElement("canvas"), seen = new Set<string>();
-  // (RB43) packed: the widest first, each on the first row with room for it. In the order they came, one row in eight was wasted; and with the two passages open there were more words than sheet
-  const rowsUsed: number[] = [], spot = new Map<string, [number, number]>(), list = specs.filter((s) => { const k = signKey(s); if (seen.has(k)) return false; seen.add(k); return true; }).map((s) => ({ s, w: Math.min(W, Math.max(60, Math.round(ROW * s.aspect))) })), most = Math.floor(4096 / (ROW + 4));
-  for (const { s, w } of [...list].sort((m, n) => n.w - m.w)) { let r = rowsUsed.findIndex((u) => u + w <= W); if (r < 0) { if (rowsUsed.length >= most) { console.warn("the sign sheet is full:", s.text); continue; } r = rowsUsed.push(0) - 1; } spot.set(signKey(s), [rowsUsed[r], r * (ROW + 4)]); rowsUsed[r] += w + 4; }
-  const H = Math.min(4096, Math.ceil((Math.max(1, rowsUsed.length) * (ROW + 4)) / 64) * 64);
+  const W = SHEET, cv = document.createElement("canvas"), { row: ROW, rows, spot, list } = packSigns(specs);
+  const H = Math.min(4096, Math.ceil((Math.max(1, rows) * (ROW + 4)) / 64) * 64);
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;

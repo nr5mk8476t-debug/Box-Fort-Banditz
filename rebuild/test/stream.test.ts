@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { MAP, PLACED } from "../src/sim/scene.ts";
 import { ALL_PARTS, buildYard, type Inside } from "../src/render/world.ts";
+import { packSigns, signKey } from "../src/render/look.js";
 import { Geo, TILE, finish, pack, trs, withInk } from "../src/render/geo.ts";
 import { ALLOW, allowanceOf } from "../src/budget.ts";
 import { STREAM } from "../src/render/stream.ts";
@@ -46,4 +47,13 @@ test("packing a mesh keeps every number to within what the eye could see", () =>
     for (const f of ["getX", "getY", "getZ", "getW"] as const) assert.ok(Math.abs(a.getAttribute("color")[f](i) - b.getAttribute("color")[f](i)) < 0.001, "a colour (and the pattern number in its fourth part)");
   }
   assert.ok(bytes(b) < bytes(a) * 0.72);
+});
+// (RB43) a board whose words have no place on the sheet is drawn as a bright red blank: the alleys' name boards were, and nothing said so but a line in the browser's log
+test("every sign in the city has its words on the painted sheet, in letters big enough to read", { skip }, () => {
+  const specs = ALL_PARTS.filter((p) => p.shape === "sign").map((p) => ({ text: p.text ?? "", board: p.board ?? "#f1e2b6", ink: p.ink ?? "#2a2622", aspect: p.w / p.h }));
+  for (const extra of [0, 120]) { // (as it is, and with a good few more shops' worth)
+    const all = [...specs, ...Array.from({ length: extra }, (_, i) => ({ text: `ANOTHER SHOP ${i}`, board: "#111111", ink: "#eeeeee", aspect: 8 }))], { row, spot } = packSigns(all);
+    for (const s of all) assert.ok(spot.has(signKey(s)), `nowhere to paint "${s.text}"`);
+    assert.ok(row >= (extra ? 48 : 58), `the lettering is down to ${row} pixels`);
+  }
 });
