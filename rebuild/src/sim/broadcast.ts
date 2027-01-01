@@ -8,7 +8,7 @@ import type { Tally } from "./tally.js";
 import type { Mood } from "../ui/buck.js";
 
 /** seconds: the opening, each bandit, the countdown to the morning; and the most one bandit is given when somebody has left since */
-export const SHOW = { /** (RB43.2: two seconds more than it was: TNN's long jingle and his opening line are four) */ open: 4, each: 6, close: 5, cap: 7 };
+export const SHOW = { /** (RB43.2: it was 2 and 5. "Time's up!" has to be finished, and then TNN's long jingle and his opening line) */ open: 7, each: 6, close: 4, cap: 7 };
 /** how long the whole thing is, for this many bandits (31 seconds for four: RB43 gave everybody a second more, so that the camera can stop before it moves on). On your own there is nobody to read it to you, so it moves along. */
 export const showSecs = (n: number): number => SHOW.open + Math.max(1, n) * (n <= 1 ? 6 : SHOW.each) + SHOW.close;
 /** one bandit's bit. `line`: what BUCK says; `money`: what they took this round; `best`: the dearest thing they got home (a loot kind; -1: nothing, or it is locked away and nobody's business) */

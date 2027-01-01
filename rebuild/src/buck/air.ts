@@ -1,6 +1,6 @@
 // RB43.1: BUCK ON THE AIR: the one place where what he says (desk.ts), his voice (voice.ts), his face (ui/buck.ts) and the card under the clock come together. The written news (tnn.ts) uses the same card: when he has something to say about the same thing it is one card, not two.
 import type { Story } from "../tnn.js"; import { Buck, type Mood } from "../ui/buck.js"; import { icon } from "../ui/icons.js"; import { lootPic } from "../render/portraits.js"; import { settings } from "../settings.js"; 
-import { clipOf } from "../sim/buck.js"; import { Beat, type Scene } from "./beat.js"; import { Desk, RANK, type Chatty, type Now, type OnAir, type Offer } from "./desk.js"; import { bring, inHand, mouthNow, ready, silence, speak, speaking, stage, warm } from "./voice.js"; import { Snow } from "../ui/snow.js"; import type { SimEvent } from "../sim/sim.js";
+import { clipOf } from "../sim/buck.js"; import { Beat, type Scene } from "./beat.js"; import { Desk, RANK, type Chatty, type Now, type OnAir, type Offer } from "./desk.js"; import { bring, inHand, mouthNow, ready, silence, speak, speaking, stage, warm } from "./voice.js"; import { deskReady } from "../audio.js"; import { Snow } from "../ui/snow.js"; import type { SimEvent } from "../sim/sim.js";
 /** what the card says over his words, by what they are about; the little picture; the look on his face */
 export const CARD: Record<string, [head: string, icon: string, mood: Mood]> = {
   half: ["THIRTY SECONDS", "clock", "panic"], ten: ["TEN SECONDS", "clock", "panic"], end: ["THAT'S TIME", "clock", "news"], pursuit: ["POLICE PURSUIT", "police", "chase"], backup: ["MORE POLICE", "police", "chase"], assault: ["OFFICER DOWN", "police", "shock"], arrest: ["ARREST REPORT", "police", "smug"], escape: ["SUSPECT AT LARGE", "police", "suspicious"],
@@ -23,15 +23,15 @@ export class Air {
   /** his own voice, not the jingle */
   get talking(): boolean { return speaking.sound; }
   get still(): boolean { return settings.stillHands || settings.reducedMotion; }
-  offer(o: Offer): string { return this.desk.offer(o, this.now); }
+  offer(o: Offer): string { this.now.mode = settings.tnnMode as Chatty; /* (as it is now, not as it was a picture ago) */ return this.desk.offer(o, this.now); }
   /** something the host says he says, to everybody. The thirty and the ten are told a few seconds early: his first word belongs ON the mark */
   shared(clip: string, n: number, match: number) { const c = clipOf(clip); if (!c) return; const mark = c.event === "half" ? 30 : c.event === "ten" ? 10 : undefined; this.offer({ event: c.event, clip, key: `all:${match}:${n}`, rank: c.event === "win" ? RANK.win : c.event === "end" ? RANK.end : c.rank === "timer" ? RANK.half : c.rank === "news" ? RANK.news : RANK.rare, mark, big: c.event === "win" || c.event === "close", life: c.event === "win" ? 4 : c.event === "end" ? 1.6 : c.rank === "news" ? 8 : 12, after: c.event === "win" ? 0.6 : c.rank === "timer" ? 0 : 1.2 }); }
   /** on the round-up, as its picture comes up: `left` = how long that picture stays (s) */
-  remark(clip: string, key: string, left: number, opening: boolean) { const c = clipOf(clip); if (c) this.offer({ event: c.event, clip, key: `recap:${key}`, rank: RANK.recap, big: opening, life: opening ? 2.2 : 2.4, after: opening ? 0.05 : 0.3, by: opening ? left + 1.6 : left - 0.1 }); }
-  hear(e: SimEvent, s: Scene) { if (this.now.mode > 1) this.beat.hear(e, s); }
+  remark(clip: string, key: string, left: number, opening: boolean) { const c = clipOf(clip); if (c) this.offer({ event: c.event, clip, key: `recap:${key}`, rank: RANK.recap, big: opening, life: opening ? 4.2 : 2.4, after: opening ? 0.05 : 0.1, by: opening ? left + 1.6 : left - 0.1 }); }
+  hear(e: SimEvent, s: Scene) { if (e.t === "bust" && e.p === s.me && /^(pursuit|backup|escape)$/.test(this.desk.onAir?.event ?? "")) this.desk.cut("they have got you"); /* ("a suspect is fleeing", over a cell door, would be a lie) */ if (this.now.mode > 1) this.beat.hear(e, s); }
   /** each frame of a match. `bell` = seconds to it. `watch` = he may notice things; `free` = a joke would be in nobody's way */
   step(s: Scene, bell: number, watch: boolean, free = watch) {
-    this.now = { t: s.t, round: s.round, bell, mode: settings.tnnMode as Chatty, free }; if (watch && this.now.mode > 1) this.beat.step(s); this.desk.step(this.now);
+    this.now = { t: s.t, round: s.round, bell, mode: settings.tnnMode as Chatty, free, deaf: !deskReady() }; if (watch && this.now.mode > 1) this.beat.step(s); this.desk.step(this.now);
     const t = performance.now(); if (this.line?.phase === "sting") this.snow.step(t, this.still);
     // (what will certainly be wanted is fetched now, and the rest comes down in the background, one at a time)
     if (this.now.mode > 0 && s.t > this.next) { this.next = s.t + 1.2; warm(this.desk.tally.spoken ? [] : ["BX002", "BX001", "BX003"]); if (bell < 50 && bell > 31) ready("BB011"); if (bell < 26 && bell > 11) { ready("BB012"); ready("BB013"); } bring(); }

@@ -27,9 +27,9 @@ export class Beat {
   hear(e: SimEvent, s: Scene) {
     const k = `${s.round}:${s.tick}`, near = (slot: number) => slot === s.me || (slot >= 0 && s.dist(slot) < NEAR.fight);
     if (e.t === "cop" && e.p === s.me) {
-      if (e.how === "oi" && !this.chased) { this.chased = true; this.busted = false; this.from = this.chaseAt = s.t; this.offer({ event: "pursuit", key: `chase:${++this.chase}`, rank: RANK.news, after: 0.7, life: 3 }); }
+      if (e.how === "oi" && !this.chased) { this.chased = true; this.busted = false; this.from = this.chaseAt = s.t; this.offer({ event: "pursuit", key: `chase:${++this.chase}`, rank: RANK.news, after: 0.7, life: 3, still: () => this.chased }); }
       else if (e.how === "down") this.offer({ event: "assault", key: `cop:${k}`, rank: RANK.news, after: 0.5, life: 2.5 });
-    } else if (e.t === "pcar" && e.p === s.me && this.chased && (e.how === "called" || e.how === "stopped")) this.offer({ event: "backup", key: `backup:${this.chase}`, rank: RANK.news, after: 1, life: 6, fits: (c) => this.he(s.me, s)(c) && (c.id !== "BB018" || s.after >= 4) });
+    } else if (e.t === "pcar" && e.p === s.me && this.chased && (e.how === "called" || e.how === "stopped")) this.offer({ event: "backup", key: `backup:${this.chase}`, rank: RANK.news, after: 1, life: 6, still: () => this.chased, fits: (c) => this.he(s.me, s)(c) && (c.id !== "BB018" || s.after >= 4) });
     else if (e.t === "bust" && near(e.p)) { if (e.p === s.me) { this.chased = false; this.busted = true; } this.offer({ event: "arrest", key: `bust:${k}:${e.p}`, rank: RANK.news, after: 0.8, life: 3, fits: this.he(e.p, s) }); }
     else if (e.t === "punch" && e.hit >= 0 && !e.blocked) {
       if (!near(e.hit) && !near(e.by)) return; this.blows = this.blows.filter((b) => s.t - b.t < 11); this.blows.push({ t: s.t, a: e.by, b: e.hit }); const who = new Set(this.blows.flatMap((b) => [b.a, b.b]));
@@ -40,11 +40,11 @@ export class Beat {
     else if (e.t === "splat" && e.car >= 0 && near(e.p)) this.offer({ event: "car", key: `car:${k}:${e.p}`, rank: RANK.joke, after: 0.7, life: 1.8 });
     else if (e.t === "find" && e.by === s.me && !e.again && e.loot >= 0 && LOOT[e.loot].rarity === 4) { this.bins.set(e.loot, s.t); this.offer({ event: "bin", key: `bin:${e.n}:${s.round}`, rank: RANK.rare, after: 0.7, life: 3 }); }
     // (yours, and only yours to hear about: and the first time you have your hands on that very thing)
-    else if (e.t === "bank" && e.by === s.me && e.kinds.length) { const more = s.t - this.banked < 14; this.banked = s.t; if (!more) this.offer({ event: "bank", key: `bank:${k}`, rank: RANK.small, after: 0.9, life: 9 }); }
-    else if (e.t === "grab" && e.by === s.me && LOOT[e.kind].shop !== "hot") { if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].id !== "confiscated_gear") { if (LOOT[e.kind].carry === "pocket") this.offer({ event: "pocket", key: `pocket:${e.item}:${k}`, rank: RANK.small, after: 1.1, life: 9 }); else this.big = s.t; } const r = LOOT[e.kind].rarity; if (r === 4 && s.t - (this.bins.get(e.kind) ?? -99) > 40) this.offer({ event: "legend", key: `got:${e.item}:${s.round}`, rank: RANK.rare, after: 0.5, life: 3 }); else if (r === 3) this.offer({ event: "epic", key: `got:${e.item}:${s.round}`, rank: RANK.joke, after: 0.5, life: 2.5 }); }
+    else if (e.t === "bank" && e.by === s.me && e.kinds.length) { const more = s.t - this.banked < 14; this.banked = s.t; if (!more) this.offer({ event: "bank", key: `bank:${k}`, rank: RANK.small, after: 0.9, life: 14 }); }
+    else if (e.t === "grab" && e.by === s.me && LOOT[e.kind].shop !== "hot") { if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].id !== "confiscated_gear") { if (LOOT[e.kind].carry === "pocket") this.offer({ event: "pocket", key: `pocket:${e.item}:${k}`, rank: RANK.small, after: 1.1, life: 14, fits: (c) => (this.now?.t ?? s.t) - s.t < 6 || c.id === "BX012" || c.id === "BX013" /* ("straight into the pocket" is for when it has just gone in) */ }); else this.big = s.t; } const r = LOOT[e.kind].rarity; if (r === 4 && s.t - (this.bins.get(e.kind) ?? -99) > 40) this.offer({ event: "legend", key: `got:${e.item}:${s.round}`, rank: RANK.rare, after: 0.5, life: 3 }); else if (r === 3) this.offer({ event: "epic", key: `got:${e.item}:${s.round}`, rank: RANK.joke, after: 0.5, life: 2.5 }); }
   }
   step(s: Scene) {
-    this.now = s; { const y = s.you; if (y) { if (this.wasHome === false && y.home) this.offer({ event: "home", key: `home:${s.tick}`, rank: RANK.small, after: 0.8, life: 9, still: () => !!this.now?.you?.home }); this.wasHome = y.home; } }
+    this.now = s; { const y = s.you; if (y) { if (this.wasHome === false && y.home) this.offer({ event: "home", key: `home:${s.tick}`, rank: RANK.small, after: 0.8, life: 14, still: () => !!this.now?.you?.home }); this.wasHome = y.home; } }
     if (this.chased && s.heat > 0 && s.t - this.chaseAt > 15 && s.after > 0) { this.chaseAt = s.t; this.offer({ event: "pursuit", key: `still:${this.chase}:${Math.round(s.t)}`, rank: RANK.rare, life: 8, still: () => this.chased && (this.now?.after ?? 0) > 0 }); } // (they are still after you, and he is still watching)
     if (this.chased && s.heat <= 0) { this.chased = false; if (!this.busted && s.t - this.from > 8) this.offer({ event: "escape", key: `away:${this.chase}`, rank: RANK.news, after: 0.4, life: 4 }); }
     if (s.slid > NEAR.slide && !this.slide) { this.slide = true; this.offer({ event: "slide", key: `slide:${++this.slides}`, rank: RANK.joke, after: 0.5, life: 1.6 }); } else if (s.slid <= 0) this.slide = false;
@@ -56,7 +56,7 @@ export class Beat {
   small(): Offer[] {
     const s = this.now, y = s?.you; if (!s || !y || this.chased || s.after > 0) return []; const out: Offer[] = [], add = (event: string, fits: (id: string) => boolean = () => true) => out.push({ event, key: event, rank: RANK.small, fits: (c) => fits(c.id) });
     if (y.hauling > 2.5) add("haul");
-    if (y.shop && y.inFor > 1.5) add("shop", (id) => (id === "BX007" ? y.eyes : id === "BX008" ? y.shop === "rivet" : id === "BX009" ? s.t - this.big < 14 : id === "BX010" ? s.t - y.bell < 16 : true));
+    if (y.shop && y.inFor > 1.5) add("shop", (id) => (id === "BX007" ? y.eyes : id === "BX008" ? y.shop === "rivet" || y.inFor > 9 : id === "BX009" ? s.t - this.big < 14 : id === "BX010" ? s.t - y.bell < 16 : true));
     if (y.out && !y.home ? y.idle < 75 : y.out && y.idle < 30) add("walk", (id) => (id === "BX004" ? y.fine : id === "BX006" ? s.t - y.map < 15 : true));
     return out;
   }

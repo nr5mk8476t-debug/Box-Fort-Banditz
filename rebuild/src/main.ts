@@ -598,7 +598,7 @@ addEventListener("keydown", (e) => {
     else if (!slot && !inv.held) toast("Use a pocket number to equip loot", "#ffcf3a");
     else if (!slot && inv.pockets.length >= cap) toast("Pockets full · press a number to swap", "#ffcf3a");
     else if (slot > inv.pockets.length) toast("No loot in that slot", "#ffcf3a");
-    else if (!chargeBy) session.act("pocket",slot);
+    else if (!chargeBy) { if (!slot) stowing = [inv.held, clockNow(), inv.pockets.length]; session.act("pocket",slot); }
     return;
   }
   if (SQUARE && e.code === "KeyL" && host && !roomCode && new URLSearchParams(location.search).has("fort")) { squareLv = squareLv === 6 ? 1 : squareLv + 1; fortWant = squareLv; toast(`All four forts: level ${squareLv}`, "#ffcf3a"); return; } // (RB27.0, the grey-box: see every size in place)
@@ -1025,7 +1025,7 @@ function onEvent(e: SimEvent) {
     }
     if (e.by!==me) hear(whereP(e.by),()=>sfx.grab(bite(e.kind)));
     // (RB43.2, Blake: "particularly likes the merchandise pickup and pocket insertion sounds") one gesture in two halves: your hand on it, where it stood; then, if it is going in a pocket, the pocket. Nobody talks over either
-    else { sfx.grab(bite(e.kind)); if (autoPocket(e.kind) || LOOT[e.kind].id === "confiscated_gear") setTimeout(() => sfx.pocket(), 165 + Math.random() * 45); air.hold(1); if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].shop !== "hot" && !nicked.has(e.item)) { nicked.add(e.item); score.mind.stole(clockNow() / 1000); } if (LOOT[e.kind].shop === "hot") score.mind.stole(clockNow() / 1000); }
+    else { sfx.grab(bite(e.kind)); if (autoPocket(e.kind) || LOOT[e.kind].id === "confiscated_gear") setTimeout(() => { if (session?.inv.held !== e.item) sfx.pocket(); /* (no room for it: it is in your hand, and nothing went in a pocket) */ }, 165 + Math.random() * 45); air.hold(1); if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].shop !== "hot" && !nicked.has(e.item)) { nicked.add(e.item); score.mind.stole(clockNow() / 1000); } if (LOOT[e.kind].shop === "hot") score.mind.stole(clockNow() / 1000); }
     if(LOOT[e.kind].rarity===4){
       sfx.lootChime(4);
       if (e.by === me) pop("LEGENDARY!", "#ffd438");
@@ -1852,7 +1852,9 @@ const afterMe = (s: ClientSession) => { for (const c of s.cops.values()) if (c.t
 /** (RB43.2) DEVELOPMENT ONLY, `?buckdev`: what the desk is thinking, what is playing, what is in memory */
 const DEV = q.has("buckdev"); let devAt = 0; function devView() { const now = clockNow(); if (now < devAt) return; devAt = now + 250; let el = document.getElementById("buckdev"); if (!el) { el = document.createElement("pre"); el.id = "buckdev"; document.body.append(el); }
   const a = air.desk, y = a.tally, v = voiceState(), p = packState(), e = ears(), on = a.onAir, gaps = y.starts.slice(1).map((s, i) => s - y.starts[i]).sort((a, b) => a - b); el.textContent = [`ON AIR   ${on ? `${on.clip.id} ${on.event} ${on.phase}` : "-"}   next window ${a.quietFor.toFixed(1)} s`, `waiting  ${a.waiting.map((q) => q.event).join(" ") || "-"}`, `spoken ${y.spoken}  jingles ${y.stings}  finished ${y.finished}  cut ${y.cut}  failed ${y.failed}  again ${y.repeats}  gap ${gaps.length ? `${gaps[gaps.length >> 1].toFixed(1)} (most ${gaps[gaps.length - 1].toFixed(1)})` : "-"}`, `not said ${Object.entries(y.why).map(([k, n]) => `${k} ${n}`).join("; ") || "-"}`, `score    ${score.mood} / ${score.sounding} x${score.voices()}   city ${JSON.stringify(bed.state())}`, `memory   voice ${(v.bytes / 1048576).toFixed(1)} + jingles ${(v.jingles / 1048576).toFixed(1)}, tunes ${(p.tunes / 1048576).toFixed(1)}, city ${(p.city / 1048576).toFixed(1)} MB; down ${((v.packedBytes + p.downloaded) / 1048576).toFixed(1)} MB`, `sources  ${e.voices}  peak ${e.peak.toFixed(2)}`, ...a.log.slice(-9).reverse().map((n) => `${n.t.toFixed(0).padStart(5)} ${n.clip.padEnd(6)} ${n.event.padEnd(9)} ${n.what}`)].join("\n"); }
+/** (RB43.2) what you have just asked to put in your pocket yourself: heard when it is really in there, and not if it isn't */ let stowing: [id: number, at: number, had: number] = [0, 0, 0];
 function soundscape(now: number) {
+  if (stowing[0] && session) { if (session.inv.held !== stowing[0] && session.inv.pockets.length > stowing[2]) { sfx.pocket(); air.hold(0.6); stowing[0] = 0; } else if (now - stowing[1] > 1500) stowing[0] = 0; }
   if (now < soundAt) return; soundAt = now + 90; const s = session, tod = timeOfDay(s?.latest?.tick ?? 0), t = now / 1000; if (!s || !isAudioUnlocked()) return; const on = !!s.latest && mode !== "menu" && atLarge(s, tod.phase), me = s.me;
   score.step({ t, playing: on, chased: on && afterMe(s), caught: jailLeft() > 0, indoors: lastShop >= 0, night: view.night, radio: radios.some((r) => r.shop === PLACED[lastShop]) });
   bed.step({ t, playing: on || (!!s.latest && onAir()), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });

@@ -1,30 +1,26 @@
 {
-  "version": "RB43.1",
-  "title": "The Voice of Trashington",
+  "version": "RB43.2",
+  "title": "Buck Goes Live",
   "notes": [
     [
-      "Buck Boxley is on the air",
-      "TNN's finest has sixty things to say about you. He picks his moments. How often he talks, how loud, and his subtitles are in Settings, under THE NEWS."
+      "He's live, about every fifteen seconds",
+      "Buck talks about whatever you're up to: walking, shopping, your pockets, dragging a piano home. Too much? Settings, THE NEWS: Often, Reduced, Essential or Off."
     ],
     [
-      "One tackle, one thing",
-      "A shopkeeper who catches you takes back one thing of theirs. What you got from other shops stays yours."
+      "A jingle before every word",
+      "The screen goes to static, TNN plays, and there he is. His face is only there when his voice is."
     ],
     [
-      "They stand over it",
-      "If it's something big, they guard it with their arms folded. The countdown says how long you've got to knock them down and take it back."
+      "Music that knows what you're doing",
+      "Strolling, sneaking off with something, in a scrap, or running from the police. It's yours alone: your friends hear their own."
     ],
     [
-      "No more grabbing through walls",
-      "Shopkeepers need a clear way to you now."
+      "The city has its own noise",
+      "Streets, the market, birds, passing cars, a bell over every shop door, a hand closing on something and then a pocket."
     ],
     [
-      "Awnings work",
-      "Step under one and it stops raining on you. The passages echo and drip."
-    ],
-    [
-      "Mind the car",
-      "Pedestrians wait for a stopped car, check their watches, and eventually climb over the bonnet."
+      "On the second",
+      "Thirty seconds and ten seconds are said on the dot."
     ]
   ]
 }

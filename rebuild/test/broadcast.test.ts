@@ -16,10 +16,10 @@ const skip = MAP !== "city", PLAIN = { ...CLOCK };
 const facts = (r: Partial<Tally>, more: Partial<Facts> = {}): Facts => ({ slot: 0, name: "Ann", r: { ...newTally(), ...r }, money: 0, worth: 0, lost: 0, level: 1, cash: 0, round: 1, last: false, best: -1, others: [], ...more });
 const kind = (id: string) => LOOT.findIndex((k) => k.id === id);
 
-test("how long: 27 seconds for four, less for fewer, and every second of it belongs to somebody", () => {
-  assert.deepEqual([1, 2, 3, 4].map(showSecs), [13, 19, 25, 31]);
-  const b = { at: 600, secs: 27, per: 5, reports: [0, 1, 2, 3].map((slot) => ({ slot })) } as unknown as Broadcast, seen: string[] = [];
-  for (let t = 600; t < 600 + 27 * 60; t++) { const p = partAt(b, t), k = p.part + p.i; if (seen[seen.length - 1] !== k) seen.push(k); assert.ok(p.t >= 0 && p.left > 0); } assert.deepEqual(seen, ["open0", "report0", "report1", "report2", "report3", "close0"]);
+test("how long: 35 seconds for four, less for fewer, and every second of it belongs to somebody", () => {
+  assert.deepEqual([1, 2, 3, 4].map(showSecs), [17, 23, 29, 35]);
+  const b = { at: 600, secs: 31, per: 5, reports: [0, 1, 2, 3].map((slot) => ({ slot })) } as unknown as Broadcast, seen: string[] = [];
+  for (let t = 600; t < 600 + 31 * 60; t++) { const p = partAt(b, t), k = p.part + p.i; if (seen[seen.length - 1] !== k) seen.push(k); assert.ok(p.t >= 0 && p.left > 0); } assert.deepEqual(seen, ["open0", "report0", "report1", "report2", "report3", "close0"]);
 });
 test("a line is only ever said when it is true, says a real number, and isn't said twice while there is another", () => {
   // (a round in which nothing happened: nothing that claims something did)
@@ -46,7 +46,7 @@ test("the whole thing, through the host: everybody is told the same, the numbers
     const mine = b.reports.find((r) => r.slot === p.slot)!; assert.equal(mine.banked, 1); assert.equal(mine.best, it.kind); assert.equal(mine.level, 1); assert.equal(b.reports[2].slot, p.slot, "the one to beat goes last");
     // (frozen, and deaf to everything... except that whoever's fort is on the screen may run about inside their own fence: RB43)
     const own = () => [...sim.players.values()].map((q) => [q.cash, q.bank.length, q.spent, q.pockets.length, q.held]), was = own(), at = new Map([...sim.players.values()].map((q) => [q.slot, [q.move.x, q.move.z]])), danced = new Set<number>();
-    for (let k = 0; k < 60 * 19; k++) { if (k % 30 === 0) for (const c of all) for (const act of ["punch", "grab", "throw", "sell", "buy", "fortUp", "search", "lift", "safe", "snare", "salvage", "gate"]) c.act(act as never, p.bank[0].id); const on = starOf(b, sim.tick + 1); t += 1000 / 60; host.tick(); for (const c of all) c.input({ mx: Math.sin(k / 40), mz: Math.cos(k / 40), yaw: k / 90, pitch: 0, sprint: true, jump: k % 70 < 3, crouch: k % 200 > 160, dodge: k % 130 === 0 });
+    for (let k = 0; k < 60 * 26; k++) { if (k % 30 === 0) for (const c of all) for (const act of ["punch", "grab", "throw", "sell", "buy", "fortUp", "search", "lift", "safe", "snare", "salvage", "gate"]) c.act(act as never, p.bank[0].id); const on = starOf(b, sim.tick + 1); t += 1000 / 60; host.tick(); for (const c of all) c.input({ mx: Math.sin(k / 40), mz: Math.cos(k / 40), yaw: k / 90, pitch: 0, sprint: true, jump: k % 70 < 3, crouch: k % 200 > 160, dodge: k % 130 === 0 });
       for (const q of sim.players.values()) { const w = at.get(q.slot)!, d = Math.hypot(q.move.x - w[0], q.move.z - w[1]); if (d > 0.02 && on === q.slot) danced.add(q.slot); const home = sim.arena.spawns[q.slot]; if (on !== q.slot) assert.ok(d < 0.6 || Math.hypot(q.move.x - home.x, q.move.z - home.z) < 0.05, `player ${q.slot} moved ${d.toFixed(2)} m out of turn`); at.set(q.slot, [q.move.x, q.move.z]); assert.ok(inPlot(YARD.forts[q.slot], q.move.x, q.move.z, 0.3), "out of their own plot"); } }
     assert.equal(danced.size, 3, "everybody had a go"); assert.deepEqual(own(), was); assert.deepEqual(sim.check(), []); for (const c of all) { const q = sim.players.get(c.slot)!; assert.ok(Math.hypot(c.me.x - q.move.x, c.me.z - q.move.z) < 0.7, "and each screen agrees where they ended up"); }
     while ((sim.phase as string) !== "day") step(1); assert.equal(sim.show, null); { const z = p.move.z; step(40); assert.ok(Math.abs(p.move.z - z) > 0.5, "and off they go"); }

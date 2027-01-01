@@ -17,13 +17,13 @@ export const LEAD: Record<Sting, number> = { flash: 0.35, opener: 1.04 };
 export const PACE: Record<2 | 3 | 4, { gap: [number, number]; first: [number, number]; news: number; each: number; rest: number; tired: number; chance: number; local: number }> = {
   2: { gap: [40, 56], first: [14, 24], news: 18, each: 100, rest: 300, tired: 0.5, chance: 90, local: 2 },
   3: { gap: [24, 36], first: [8, 14], news: 10, each: 55, rest: 180, tired: 0.4, chance: 100, local: 3 },
-  4: { gap: [12, 18], first: [5, 8], news: 4, each: 26, rest: 90, tired: 0.35, chance: 100, local: 99 },
+  4: { gap: [12, 18], first: [5, 8], news: 4, each: 26, rest: 78, tired: 0.2, chance: 100, local: 99 },
 };
 export const AIR = { /** a thing is worth mentioning for this long unless it says otherwise (s) */ wait: 6, /** how long he takes to stop when something better comes in (s) */ cut: 0.1, /** clear air before a mark on the clock, on top of its own jingle (s) */ hush: 0.5, /** REDUCED: no jokes at all from this near the bell (s) */ last: 34, /** the look into the camera after he has finished (s) */ hold: 0.24, /** this late for a mark on the clock and it isn't said (s) */ late: 0.7, /** how long both sounds may take to arrive (s) */ fetch: 2.5, /** quiet after something has failed (s) */ backoff: 4, /** nothing to say: look again in (s) */ again: 1.5 };
 export interface Offer { /** what it is about: the manifest's word for it */ event: string; /** this very incident: heard of once, whatever the network says twice */ key: string; rank: number; /** the host has picked the recording */ clip?: string; /** let the joke land first (s) */ after?: number; /** too late to mention after this long (s, from when it happened) */ life?: number; /** the next part of a story he has started (the ducks): said whatever the gaps, or not at all if he never told the first part */ story?: string; part?: number; /** only recordings that suit */ fits?: (c: Clip) => boolean; /** one of the city's oddities */ odd?: boolean;
   /** is it STILL true? asked again the moment before he opens his mouth */ still?: () => boolean; /** his first word belongs exactly this many seconds before the bell */ mark?: number; /** the long jingle */ big?: boolean; /** he must have finished this many seconds from now (the round-up's pictures change) */ by?: number; /** (the audition page) say it now */ force?: boolean }
 interface Waiting extends Offer { from: number; until: number; end: number; /** when its recordings were first asked for */ asked?: number; pick?: Clip; drawn?: boolean }
-export interface Now { /** seconds, any clock that only goes forward */ t: number; round: number; /** seconds to the bell; Infinity when there is none coming */ bell: number; mode: Chatty; /** there is nothing else going on that a joke would be in the way of (not a menu, a cell, a pause, the round-up) */ free?: boolean }
+export interface Now { /** seconds, any clock that only goes forward */ t: number; round: number; /** seconds to the bell; Infinity when there is none coming */ bell: number; mode: Chatty; /** there is nothing else going on that a joke would be in the way of (not a menu, a cell, a pause, the round-up) */ free?: boolean; /** no sound is coming out at all (muted, turned right down, not allowed yet): then he isn't on, and nothing has gone wrong */ deaf?: boolean }
 export type Phase = "sting" | "speech" | "hold";
 export interface OnAir { clip: Clip; rank: number; event: string; key: string; sting: Sting; phase: Phase; /** the jingle's first note */ from: number; /** his first word, once he has said it */ spoke: number; until: number; story?: string; odd?: boolean; part?: number }
 export interface Note { t: number; event: string; key: string; clip: string; what: string }
@@ -41,7 +41,7 @@ export interface Tally { offered: number; stings: number; spoken: number; finish
 
 export class Desk {
   onAir: OnAir | null = null; readonly log: Note[] = []; tally: Tally = { offered: 0, stings: 0, spoken: 0, finished: 0, cut: 0, failed: 0, repeats: 0, starts: [], ids: [], why: {} };
-  private queue: Waiting[] = []; private heard = new Set<string>(); private readonly plays = new Map<string, { at: number; n: number }>(); private lastEnd = -1e9; private window = Infinity; private free = false; private readonly since = new Map<string, number>(); private lastEvent = ""; private story = ""; private part = 0; private odds: [number, number] = [0, 0]; private was = -1; private round = 0; private rested = -1e9; private look = -1e9; private quiet = -1e9; private n = 0;
+  private queue: Waiting[] = []; private heard = new Set<string>(); private readonly plays = new Map<string, { at: number; n: number }>(); private lastEnd = -1e9; private window = Infinity; private free = false; private readonly since = new Map<string, number>(); private lastEvent = ""; private story = ""; private part = 0; private odds: [number, number] = [0, 0]; private was = -1; private round = 0; private rested = -1e9; private look = -1e9; private readonly lost = new Map<string, number>(); private quiet = -1e9; private n = 0;
   constructor(private readonly dice: () => number, private readonly studio: Studio) {}
   private note(o: { event: string; key: string }, clip: string, what: string, count = true) { this.log.push({ t: this.was, event: o.event, key: o.key, clip, what }); if (this.log.length > 240) this.log.shift(); if (count) this.tally.why[what] = (this.tally.why[what] ?? 0) + 1; }
   private pace(mode: Chatty) { return PACE[mode >= 4 ? 4 : mode === 3 ? 3 : 2]; }
@@ -50,14 +50,14 @@ export class Desk {
   offer(o: Offer, now: Now): string {
     if (this.was < 0) this.was = now.t; this.tally.offered++; const no = (why: string) => { this.note(o, o.clip ?? "", why); return why; };
     if (this.heard.has(o.key)) return no("heard already"); this.heard.add(o.key); if (this.heard.size > 600) this.heard = new Set([...this.heard].slice(-300));
-    if (now.mode === 0) return no("commentary is off"); if (now.mode === 1 && o.rank < RANK.half) return no("essential only");
+    if (now.mode === 0) return no("commentary is off"); if (now.deaf) return no("no sound"); if (now.mode === 1 && o.rank < RANK.half) return no("essential only");
     if (o.story && (o.part ?? 0) > 1 && !(o.story === this.story && (o.part ?? 0) === this.part + 1)) return no("never told the beginning");
     if (o.clip && !clipOf(o.clip)) return no("no such recording"); const from = now.t + (o.after ?? 0), q: Waiting = { ...o, from, until: o.mark !== undefined ? now.t + 30 : from + (o.life ?? AIR.wait), end: o.by !== undefined ? now.t + o.by : Infinity };
     this.queue.push(q); if (o.clip) this.studio.ready(clipOf(o.clip)!, o.big ? "opener" : "flash"); return "";
   }
   /** which recording: one he hasn't used; failing that the one heard longest ago, if it has been long enough. Nothing is used up by asking */
   private draw(q: Waiting, now: Now): Clip | null {
-    if (q.clip) return clipOf(q.clip) ?? null; const p = this.pace(now.mode), all = clipsFor(q.event).filter(q.fits ?? (() => true)), rest = (c: Clip) => { const h = this.plays.get(c.id); return !h ? true : q.force || q.rank >= RANK.half || now.t - h.at >= (q.rank === RANK.news ? 0.5 : 1) * p.rest * (1 + p.tired * (h.n - 1)); };
+    if (q.clip) return clipOf(q.clip) ?? null; const p = this.pace(now.mode), all = clipsFor(q.event).filter((c) => (this.lost.get(c.id) ?? -1e9) < now.t - 120 && (!q.fits || q.fits(c))), rest = (c: Clip) => { const h = this.plays.get(c.id); return !h ? true : q.force || q.rank >= RANK.half || now.t - h.at >= (q.rank === RANK.news ? 0.5 : 1) * p.rest * (1 + p.tired * Math.min(3, h.n - 1)); };
     const can = all.filter(rest); if (!can.length) return null; const never = can.filter((c) => !this.plays.has(c.id)); if (never.length) return never[Math.min(never.length - 1, Math.floor(this.dice() * never.length))]; return can.sort((a, b) => this.plays.get(a.id)!.at - this.plays.get(b.id)!.at)[0];
   }
   /** from the first note to the end of the look into the camera */
@@ -79,7 +79,7 @@ export class Desk {
     // (a tab that has been asleep: none of that is news any more)
     if (this.was >= 0 && now.t - this.was > 2.5) { this.hush("asleep"); this.cut("asleep"); this.window = Math.max(this.window === Infinity ? now.t : this.window, now.t + 3); } this.was = now.t;
     if (now.round !== this.round) { this.round = now.round; this.odds = [now.round, 0]; }
-    if (now.mode === 0) { this.cut("commentary is off"); this.hush("commentary is off"); return; } if (now.mode === 1) { this.hush("essential only", RANK.half); if (this.onAir && this.onAir.rank < RANK.half) this.cut("essential only"); }
+    if (now.mode === 0 || now.deaf) { const why = now.mode === 0 ? "commentary is off" : "no sound"; this.cut(why); this.hush(why); return; } if (now.mode === 1) { this.hush("essential only", RANK.half); if (this.onAir && this.onAir.rank < RANK.half) this.cut("essential only"); }
     const free = now.free !== false; if (free !== this.free) { this.free = free; if (free) this.window = Math.min(now.t + this.between(this.pace(now.mode).first), this.window === Infinity ? Infinity : Math.max(now.t + 3, this.window)); }
     this.follow(now);
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i], stale = q.mark !== undefined ? (now.bell < q.mark - AIR.late || now.bell > q.mark + 20 ? "the clock has moved on" : "") : now.t > q.until ? "too late to mention" : now.t >= q.from && q.still && !q.still() ? "no longer true" : ""; if (stale) { this.note(q, q.pick?.id ?? q.clip ?? "", stale); this.queue.splice(i, 1); } }
@@ -108,14 +108,13 @@ export class Desk {
     if (!this.studio.play(on)) { this.onAir = null; this.fail(q, clip, now, "the sound wouldn't start"); return; } this.tally.stings++; this.note(q, clip.id, "jingle", false); this.studio.turned?.(on);
   }
   /** it never got as far as his voice: nothing is used up, and it isn't tried again */
-  private fail(q: { event: string; key: string }, c: Clip, now: Now, why: string) { this.tally.failed++; this.rested = now.t + AIR.backoff; this.note(q, c.id, why); }
+  private fail(q: { event: string; key: string }, c: Clip, now: Now, why: string) { this.tally.failed++; if (/load/.test(why)) this.lost.set(c.id, now.t); /* (the others on the same subject aren't lost) */ this.rested = now.t + AIR.backoff; this.note(q, c.id, why); }
   /** what the sound has really done since last time */
   private follow(now: Now) {
-    const on = this.onAir; if (!on) return; const at = this.studio.at();
+    const on = this.onAir; if (!on) return; if (on.phase === "hold") { if (now.t >= on.until) { this.onAir = null; this.lastEnd = now.t; this.studio.turned?.(null); } return; } /* (the sound is over: there is nothing left to ask it) */ const at = this.studio.at();
     if (at === "gone") { this.onAir = null; if (on.phase === "sting") this.fail(on, on.clip, now, "the sound stopped before he spoke"); else { this.lastEnd = now.t; this.note(on, on.clip.id, "stopped early"); } this.studio.turned?.(null); return; }
     if (on.phase === "sting" && (at === "speech" || at === "done")) { on.phase = "speech"; on.spoke = now.t; this.aired(on, now); this.studio.turned?.(on); }
     if (on.phase === "speech" && at === "done") { on.phase = "hold"; on.until = now.t + (on.rank >= RANK.half || now.bell < 31 ? 0 : AIR.hold); this.tally.finished++; this.studio.turned?.(on); }
-    if (on.phase === "hold" && now.t >= on.until) { this.onAir = null; this.lastEnd = now.t; this.studio.turned?.(null); }
   }
   /** his voice has started. THIS is when a recording has been used, and when the next one's window is set */
   private aired(on: OnAir, now: Now) {
@@ -131,7 +130,7 @@ export class Desk {
   /** the day, the night, the news, the end: jokes about a minute ago belong to a minute ago */
   turn() { this.hush("the round has moved on", RANK.half); if (this.onAir && this.onAir.rank < RANK.half) this.cut("the round has moved on"); }
   /** out of the match, into another: nothing of this one comes along */
-  reset() { this.hush("another match"); this.cut("another match"); this.heard.clear(); this.plays.clear(); this.since.clear(); this.lastEvent = this.story = ""; this.window = Infinity; this.free = false; this.lastEnd = this.rested = this.look = this.quiet = -1e9; this.odds = [0, 0]; this.was = -1; this.tally = { offered: 0, stings: 0, spoken: 0, finished: 0, cut: 0, failed: 0, repeats: 0, starts: [], ids: [], why: {} }; }
+  reset() { this.hush("another match"); this.cut("another match"); this.heard.clear(); this.plays.clear(); this.lost.clear(); this.since.clear(); this.lastEvent = this.story = ""; this.window = Infinity; this.free = false; this.lastEnd = this.rested = this.look = this.quiet = -1e9; this.odds = [0, 0]; this.was = -1; this.tally = { offered: 0, stings: 0, spoken: 0, finished: 0, cut: 0, failed: 0, repeats: 0, starts: [], ids: [], why: {} }; }
   /** (tests, the development view) */
   get waiting(): readonly Offer[] { return this.queue; } get quietFor(): number { return Math.max(0, this.window === Infinity ? 0 : this.window - Math.max(0, this.was)); }
 }

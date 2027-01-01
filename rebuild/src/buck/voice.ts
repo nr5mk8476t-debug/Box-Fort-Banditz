@@ -10,16 +10,22 @@ interface Held { buf: AudioBuffer; bytes: number; used: number }
 const held = new Map<string, Held>(), packed = new Map<string, ArrayBuffer>(), coming = new Map<string, Promise<AudioBuffer | null>>(), broken = new Map<string, { why: string; at: number; n: number }>(), stings = new Set(Object.values(FILE)); let clock = 0, fetched = 0, unpacked = 0;
 const sum = () => { let n = 0; for (const [k, h] of held) if (!stings.has(k)) n += h.bytes; return n; }, hopeless = (id: string) => { const b = broken.get(id); return !!b && (b.n >= 2 || performance.now() - b.at < 20000); };
 function keep(id: string, buf: AudioBuffer) { const bytes = buf.length * buf.numberOfChannels * 4; held.set(id, { buf, bytes, used: ++clock }); while (sum() > KEEP.bytes) { let old = "", at = Infinity; for (const [k, h] of held) if (!stings.has(k) && h.used < at && k !== id && k !== saying) { at = h.used; old = k; } if (!old) break; held.delete(old); } }
+const downs = new Map<string, Promise<ArrayBuffer>>();
+/** the file itself, once, whether it is wanted now or only coming down in the background */
+function download(id: string): Promise<ArrayBuffer> {
+  const was = downs.get(id); if (was) return was; const job = (async () => { const url = urlOf.get(id); if (!url) throw new Error("no such file in this build"); const r = await fetch(url); if (!r.ok) throw new Error(`the server says ${r.status}`); const b = await r.arrayBuffer(); if (b.byteLength < 2000) throw new Error("the file is empty"); packed.set(id, b); fetched++; return b; })();
+  downs.set(id, job); void job.catch(() => undefined).finally(() => downs.delete(id)); return job;
+}
 /** fetch it and unpack it, once however many ask; null if it can't be had (it is tried once more, much later) */
 export function load(id: string): Promise<AudioBuffer | null> {
   const h = held.get(id); if (h) { h.used = ++clock; return Promise.resolve(h.buf); } if (hopeless(id)) return Promise.resolve(null); const c = coming.get(id); if (c) return c;
-  const job = (async () => { try { let bytes = packed.get(id); if (!bytes) { const url = urlOf.get(id); if (!url) throw new Error("no such file in this build"); const r = await fetch(url); if (!r.ok) throw new Error(`the server says ${r.status}`); bytes = await r.arrayBuffer(); if (bytes.byteLength < 2000) throw new Error("the file is empty"); packed.set(id, bytes); fetched++; }
+  const job = (async () => { try { const bytes = packed.get(id) ?? (await download(id));
     const buf = await deskDecode(bytes.slice(0)); unpacked++; broken.delete(id); keep(id, buf); return buf; } catch (e) { packed.delete(id); broken.set(id, { why: e instanceof Error ? e.message : String(e), at: performance.now(), n: (broken.get(id)?.n ?? 0) + 1 }); return null; } finally { coming.delete(id); } })(); coming.set(id, job); return job;
 }
 /** bring the next recording down, so that in a few minutes they are all here and no slow line can make him late. Only the download, one at a time: it is unpacked when it is wanted */
-let bringing = false;
-export function bring(): boolean { if (bringing || !deskReady()) return false; const c = CLIPS.find((c) => !packed.has(c.id) && !coming.has(c.id) && !broken.has(c.id)); if (!c) return false; const url = urlOf.get(c.id); if (!url) return false; bringing = true;
-  void fetch(url).then(async (r) => { const b = r.ok ? await r.arrayBuffer() : null; if (b && b.byteLength > 2000 && !packed.has(c.id)) { packed.set(c.id, b); fetched++; } }, () => undefined).finally(() => { bringing = false; }); return true; }
+let bringing = false; const skip = new Set<string>();
+export function bring(): boolean { if (bringing || !deskReady()) return false; const c = CLIPS.find((c) => !packed.has(c.id) && !coming.has(c.id) && !skip.has(c.id)); if (!c) return false; if (!urlOf.has(c.id)) return false; bringing = true;
+  void download(c.id).catch(() => { skip.add(c.id); /* (not over and over) */ }).finally(() => { bringing = false; }); return true; }
 /** have this one ready: it will be wanted in a moment */
 export function ready(id: string) { if (deskReady() && !held.has(id) && !coming.has(id)) void load(id); }
 /** both jingles, and whatever he is likely to say first */

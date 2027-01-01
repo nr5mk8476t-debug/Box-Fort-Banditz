@@ -1,4 +1,4 @@
-// Written by tools/buck/envelopes.py from assets/audio/tnn/buck-v1/manifest.json. Don't edit it by hand.
+// Written by tools/buck/envelopes.py from assets/audio/rb43-2/manifest.json. Don't edit it by hand.
 export interface Clip { id: string; /** what it is about */ event: string; /** word for word */ says: string; ms: number; /** the host picks it, for everybody */ shared: boolean; rank: string; /** his mouth, 16 numbers a second, 0 to 9 */ env: string; /** to bring them all to one loudness */ gain: number }
 export const CLIPS: Clip[] = [
   {"id": "BB011", "event": "half", "says": "Half a minute left! Move those little legs!", "ms": 3010, "shared": true, "rank": "timer", "env": "016913316440269500000001289713983297756898111100", "gain": 0.92},

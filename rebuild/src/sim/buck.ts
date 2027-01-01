@@ -8,7 +8,7 @@ import type { Facts } from "./broadcast.js";
 
 export const clipOf = (id: string): Clip | undefined => CLIPS.find((c) => c.id === id);
 export const clipsFor = (event: string): Clip[] => CLIPS.filter((c) => c.event === event);
-export const BUCK = { /** (RB43.2) the thirty- and ten-second calls are given out this long before (s), so that each machine has the recording in hand and his first word lands on the second */ ahead: 5, /** how near the winning money somebody has to be, with a winner's fort, before he says so */ close: 0.8, /** a recording isn't heard again for this many rounds */ rest: 2, /** the most of a bandit's turn on the news that a remark may take (s short of the end) */ spare: 1.15, /** at most this many remarks in one round-up, however much there is to say */ remarks: 3 };
+export const BUCK = { /** (RB43.2) the thirty- and ten-second calls are given out this long before (s), so that each machine has the recording in hand and his first word lands on the second */ ahead: 5, /** how near the winning money somebody has to be, with a winner's fort, before he says so */ close: 0.8, /** a recording isn't heard again for this many rounds */ rest: 2, /** the most of a bandit's turn on the news that a remark may take (s short of the end) */ spare: 0.6, /** at most this many remarks in one round-up, however much there is to say */ remarks: 3 };
 /** out of a hat: every recording about this once before any comes round again, and none within two rounds */
 export class Hat {
   private readonly last = new Map<string, number>();
