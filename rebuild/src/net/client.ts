@@ -6,7 +6,7 @@ import { hauled } from "../sim/haul.js";
 import { penIn, starOf, type Broadcast } from "../sim/broadcast.js";
 import { NO_HOT, type HotNews } from "../sim/hot.js";
 import { TROUBLES, isOn, lorrySolids, received, type Trouble, type TroubleId } from "../sim/trouble.js";
-import { WEATHER, skyAt, type Sky } from "../sim/wet.js";
+import { hearWeather, skyAt, type Sky } from "../sim/wet.js";
 import { wetHere } from "../sim/wethere.js";
 import { SQUARE } from "../sim/square.js";
 import { makeMoveState, cloneMoveState, sanitizeInput, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
@@ -208,7 +208,7 @@ export class ClientSession {
     else if (m.t === "sudden") { CLOCK.sudden = m.secs; this.sudden = m.tied; }
     else if (m.t === "shop") this.stock = m.stock;
     else if (m.t === "gears") this.gears = m.g;
-    else if (m.t === "trouble") { this.troubles = m.l.map(received); this.skySeed = m.s; WEATHER.on = m.w !== -2; WEATHER.force = Math.max(-1, m.w); this.resolid(); } else if (m.t === "hot") this.hot = m.h; else if (m.t === "gates") { this.passes = m.p.map(([p, fort, until]) => ({ p, fort, until })); this.atGates = m.w.map(([p, fort]) => ({ p, fort })); } else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
+    else if (m.t === "trouble") { this.troubles = m.l.map(received); this.skySeed = m.s; hearWeather(m.w !== -2, m.f ?? [[-1e9, Math.max(-1, m.w)]]); this.resolid(); } else if (m.t === "hot") this.hot = m.h; else if (m.t === "gates") { this.passes = m.p.map(([p, fort, until]) => ({ p, fort, until })); this.atGates = m.w.map(([p, fort]) => ({ p, fort })); } else if (m.t === "raids") { this.raided = m.n; this.lifts = (m.l as number[][]).map(([by, from, kind, rec]) => ({ by, from, kind, rec })); }
     else if (m.t === "stash") { this.stash = m.k; this.stashRev++; }
     else if (m.t === "forts") {
       this.snares = m.sn ?? this.snares;

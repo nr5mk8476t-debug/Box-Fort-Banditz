@@ -1,5 +1,5 @@
 import { shownPrice, RUSH } from "./sim/wealth.js";
-import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, duckFamily, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { ODD_OUTFITS, Oddities } from "./oddities.js"; import { ODDLY, alongTrail, oddSites, stageOddity, type OddId } from "./sim/oddities.js"; import { WEATHER } from "./sim/wet.js"; import { rainSound } from "./audio.js";
+import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, duckFamily, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { ODD_OUTFITS, Oddities } from "./oddities.js"; import { ODDLY, alongTrail, oddSites, stageOddity, type OddId } from "./sim/oddities.js"; import { WEATHER, turnWeather } from "./sim/wet.js"; import { rainSound } from "./audio.js";
 import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
 import { BARE, BEAT } from "./render/bean.js";
 import { ARCH } from "./sim/archi.js";
@@ -2382,7 +2382,7 @@ function wireUi() {
   }));
   let hadWeather = settings.weather;
   onSettingsChange((s) => {
-    syncSettingsUI(s); if (s.weather !== hadWeather) { hadWeather = s.weather; if (host && !TEST && !q.has("weather")) WEATHER.force = s.weather; }
+    syncSettingsUI(s); if (s.weather !== hadWeather) { hadWeather = s.weather; if (host && !TEST && !q.has("weather")) turnWeather(s.weather, host.sim.tick); }
     view.setSunlit(s.sunlight);
     view.applyGraphics(s.graphics);
     overlay = s.showFps;

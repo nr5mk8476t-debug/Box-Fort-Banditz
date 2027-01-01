@@ -76,7 +76,7 @@ export type HostMsg =
   /** (RB35) the wanted thing, as everyone has been told of it */
   | { t: "hot"; h: HotNews }
   /** (RB42) what is going on (sim/trouble.ts `sending`), and the weather: -1 = as the seed has it, -2 = none, or the one somebody has insisted on */
-  | { t: "trouble"; l: number[][]; w: number; /** the seed the clouds go by */ s: number }
+  | { t: "trouble"; l: number[][]; w: number; /** the seed the clouds go by */ s: number; /** (RB43.1) every weather that has been chosen this match, and when */ f: [number, number][] }
   /** (RB23.2) what each bandit has banked, by kind: it is on display in their fort for everyone to see */
   | { t: "stash"; k: number[][] }
   /** each police car: id, mode, x, z, yaw, how far round its beat it was at tick 0 */
@@ -142,6 +142,7 @@ export class HostSession {
   rematch(hold = false, seed = (this.sim.seed * 7 + 13) & 0xffff) {
     CLOCK.sudden = CLOCK.end = 0; CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
     const profile = this.sim.profile;
+    WEATHER.force = WEATHER.force; // (RB43.1: a new match, a new history: it has always been like this)
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
     this.crew = null; this.showSet = false;
     this.findSent = this.cartSent = this.forkSent = this.copBeatSent = this.hoistSent = this.staffSent = this.shopSent = this.gearSent = 0; this.spotSent = this.fortSent = this.stashSent = this.raidSent = this.gateSent = this.hotSent = this.troubleSent = 1; this.weatherSent = -1; this.wantedSent = ""; this.newsSent = 1; this.heldSent = "";
@@ -291,7 +292,7 @@ export class HostSession {
       if (sim.gateRev !== this.gateSent || (everything && sim.gateRev > 1)) { this.gateSent = sim.gateRev; const ps = [...sim.players.values()]; this.all({ t: "gates", p: ps.filter((p) => p.pass).map((p) => [p.slot, p.pass!.fort, p.pass!.until]), w: ps.filter((p) => p.lockOn).map((p) => [p.slot, p.lockOn!.fort]) }); }
       if (sim.finds.length && (sim.findRev !== this.findSent || (everything && sim.findRev > 1))) { this.findSent = sim.findRev; this.all({ t: "finds", b: sim.findBits }); }
       if (sim.raidRev !== this.raidSent || (everything && sim.raidRev > 1)) { this.raidSent = sim.raidRev; this.all({ t: "raids", n: sim.raided, l: [...sim.players.values()].filter((p) => p.lift).map((p) => [p.slot, p.lift!.from, p.lift!.kind, p.lift!.rec]) }); }
-      if ((sim.trouble || WEATHER.on || WEATHER.force >= 0) && ((sim.trouble?.rev ?? 1) !== this.troubleSent || late || this.weatherSent !== WEATHER.force || sim.tick % 300 === 0)) { this.troubleSent = sim.trouble?.rev ?? 1; this.weatherSent = WEATHER.force; this.all({ t: "trouble", l: (sim.trouble?.on ?? []).map(sending), w: WEATHER.on || WEATHER.force >= 0 ? WEATHER.force : -2, s: sim.seed }); }
+      if ((sim.trouble || WEATHER.on || WEATHER.force >= 0) && ((sim.trouble?.rev ?? 1) !== this.troubleSent || late || this.weatherSent !== WEATHER.rev || sim.tick % 300 === 0)) { this.troubleSent = sim.trouble?.rev ?? 1; this.weatherSent = WEATHER.rev; this.all({ t: "trouble", l: (sim.trouble?.on ?? []).map(sending), w: WEATHER.on || WEATHER.force >= 0 ? WEATHER.force : -2, s: sim.seed, f: WEATHER.log }); }
       if (sim.hotRev !== this.hotSent || (everything && sim.hotRev > 1)) { this.hotSent = sim.hotRev; this.all({ t: "hot", h: { ...sim.hot, x: r2(sim.hot.x), z: r2(sim.hot.z) } }); }
       if (sim.stashRev !== this.stashSent || ((late || sim.tick % 300 === 0) && sim.stashRev > 1)) { this.stashSent = sim.stashRev; this.all({ t: "stash", k: [0, 1, 2, 3].map((s) => { const b = sim.players.get(s)?.bank; return b ? onShow(b) : []; }) }); }
       if (sim.hoists.length && (sim.hoistRev !== this.hoistSent || everything)) { this.hoistSent = sim.hoistRev; this.all({ t: "hoists", c: sim.hoists.map((h, k) => [k, h.up ? 1 : 0, h.at]) }); }

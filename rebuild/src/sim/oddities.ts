@@ -6,8 +6,8 @@ import { MAP, YARD, YARD_PARTS, yardArena } from "./scene.js";
 import { onRoad } from "./city.js";
 import { Nav } from "./cops.js";
 import { Walks } from "./walks.js";
-import { timeOfDay } from "./clock.js";
-import { skyAt } from "./wet.js";
+import { CLOCK, timeOfDay } from "./clock.js";
+import { WEATHER, forceAt, skyFor } from "./wet.js";
 
 export type OddId = "skate" | "movers" | "bush" | "tourist" | "pigeons" | "balloons" | "paper" | "pizza" | "fridge" | "dogs" | "statue" | "nodog" | "boxes" | "tyre" | "cleaner" | "magician" | "tape" | "bride" | "knight" | "policeduck";
 export interface OddKind { id: OddId; /** local = any day; rare = one at a time, minutes apart; legend = not every match */ tier: "local" | "rare" | "legend"; /** how long the thing itself lasts (s), without walking on and off */ dur: number; /** how fast they come and go (m/s); 0 = it is simply there */ pace: number; /** what it needs: a pavement, a front door, a wall with a good height, or two roofs */ at: "walk" | "door" | "wall" | "roofs"; /** metres of pavement */ room: number; weight: number; day?: boolean; night?: boolean; dry?: boolean }
@@ -72,11 +72,14 @@ export function oddSites() {
   return SITES;
 }
 // ---- the diary: written a little at a time, the same on every machine
-interface Diary { seed: number; key: string; list: Oddity[]; free: number[]; rare: number; legend: number; upTo: number; r: () => number; last: OddId[]; n: number }
+/** (RB43.1) the page for a given moment goes by the weather as it was CHOSEN this many ticks before it. Everybody has only written as far as 20 seconds ahead, so a change of weather (and the time it takes to reach them) never touches a page somebody has already written: what is on carries on, in the rain,
+ *  and whoever joins later writes the same pages from the same history. (They went by whatever was chosen when they happened to write it: a friend who joined after the host had made it rain had other people in his streets for the rest of the match) */
+const LEAD = 30 * 60; const sig = (upTo: number) => WEATHER.log.filter((e, i) => !i || e[0] <= upTo * 60 - LEAD).map((e) => e.join()).join("|") + WEATHER.on;
+interface Diary { seed: number; key: string; /** the weather it was written by, and which version of the history that was checked against */ by: string; rev: number; list: Oddity[]; free: number[]; rare: number; legend: number; upTo: number; r: () => number; last: OddId[]; n: number }
 let DIARY: Diary | null = null;
 const between = (r: () => number, [a, b]: [number, number]) => a + r() * (b - a);
 function write(d: Diary, secs: number, slot: number): number { // one more, for this place in the queue, starting about `secs`
-  const r = d.r, tier = slot < ODD.locals ? "local" : slot === ODD.locals ? "rare" : "legend", sites = oddSites(), tick = Math.round(secs * 60), when = timeOfDay(tick).phase, night = when === "night", wet = skyAt(d.seed, tick + 600).rain > 0.1;
+  const r = d.r, tier = slot < ODD.locals ? "local" : slot === ODD.locals ? "rare" : "legend", sites = oddSites(), tick = Math.round(secs * 60), when = timeOfDay(tick).phase, night = when === "night", wet = skyFor(forceAt(tick - LEAD), d.seed, tick + 600).rain > 0.1;
   const fit = (k: OddKind) => k.tier === tier && !(k.day && night) && !(k.night && !night) && !(k.dry && wet) && sites[k.at].length > 0, pool = ODDS.filter((k) => fit(k) && !d.last.includes(k.id)), from = pool.length ? pool : ODDS.filter(fit); if (!from.length) return secs + 30;
   let w = r() * from.reduce((s, k) => s + k.weight, 0), kind = from[0]; for (const k of from) { kind = k; if ((w -= k.weight) < 0) break; }
   const busy = d.list.filter((o) => o.t0 / 60 + o.kind.dur + o.off > secs - 5).map((o) => o.site), recent = d.list.slice(-9).map((o) => o.site); let site: OddSite | null = null, best = -1e9;
@@ -88,9 +91,9 @@ function write(d: Diary, secs: number, slot: number): number { // one more, for 
 /** everything going on at this tick. (The same list each time: don't keep it) */
 const NOW: Oddity[] = [];
 export function odditiesAt(seed: number, tick: number): Oddity[] {
-  NOW.length = 0; if (MAP !== "city") return NOW; const key = `${seed}`, secs = tick / 60;
-  if (!DIARY || DIARY.key !== key || secs < DIARY.upTo - 400) { const r = rng(seed * 31 + 5); DIARY = { seed, key, list: [], free: Array.from({ length: ODD.locals }, (_, i) => 8 + i * 13 + r() * 10), rare: between(r, ODD.rare) * 0.6, legend: r() < ODD.legend ? 200 + r() * 1100 : 1e9, upTo: 0, r, last: [], n: 0 }; }
-  const d = DIARY; if (d.upTo < secs + 20) { for (;;) { let k = -1, at = secs + 20; d.free.forEach((f, i) => { if (f < at) { at = f; k = i; } }); if (d.rare < at) { at = d.rare; k = ODD.locals; } if (d.legend < at) { at = d.legend; k = ODD.locals + 1; } if (k < 0) break; const end = write(d, at, k); if (k < ODD.locals) d.free[k] = end + between(d.r, ODD.quiet); else if (k === ODD.locals) d.rare = end + between(d.r, ODD.rare); else d.legend = 1e9; } d.upTo = secs + 20; skyAt(seed, tick); while (d.list.length > 40) d.list.shift(); }
+  NOW.length = 0; if (MAP !== "city") return NOW; const key = `${seed},${CLOCK.day},${CLOCK.night},${CLOCK.prep},${CLOCK.start},${CLOCK.rounds}`, secs = tick / 60; if (DIARY && DIARY.rev !== WEATHER.rev) { if (sig(DIARY.upTo) !== DIARY.by) DIARY = null; else DIARY.rev = WEATHER.rev; }
+  if (!DIARY || DIARY.key !== key || secs < DIARY.upTo - 400) { const r = rng(seed * 31 + 5); DIARY = { seed, key, by: "", rev: WEATHER.rev, list: [], free: Array.from({ length: ODD.locals }, (_, i) => 8 + i * 13 + r() * 10), rare: between(r, ODD.rare) * 0.6, legend: r() < ODD.legend ? 200 + r() * 1100 : 1e9, upTo: 0, r, last: [], n: 0 }; }
+  const d = DIARY; if (d.upTo < secs + 20) { for (;;) { let k = -1, at = secs + 20; d.free.forEach((f, i) => { if (f < at) { at = f; k = i; } }); if (d.rare < at) { at = d.rare; k = ODD.locals; } if (d.legend < at) { at = d.legend; k = ODD.locals + 1; } if (k < 0) break; const end = write(d, at, k); if (k < ODD.locals) d.free[k] = end + between(d.r, ODD.quiet); else if (k === ODD.locals) d.rare = end + between(d.r, ODD.rare); else d.legend = 1e9; } d.upTo = secs + 20; d.by = sig(d.upTo); while (d.list.length > 40) d.list.shift(); }
   for (const o of d.list) { const t = (tick - o.t0) / 60; if (t > -o.on && t < o.kind.dur + o.off + 30) NOW.push(o); } return NOW;
 }
 /** (pictures and tests) put one on: this kind, at the place for it nearest here, its thing starting `inSecs` from now */
