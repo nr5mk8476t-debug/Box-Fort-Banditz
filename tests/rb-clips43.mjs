@@ -7,6 +7,9 @@ const SHOTS = {
   tape: { secs: 21, odd: ["tape", 20, 60, 0.5] }, movers: { secs: 15, odd: ["movers", 20, 60, 0.3] }, skate: { secs: 8, odd: ["skate", 20, 60, 0.6] },
   dispatch: { secs: 6, before: async (ev) => { await ev(() => { window.__rb.place(0, 40, 131); window.__rb.heat(window.__rb.slot(), 5); }); }, eye: () => [7, 3.4, 91, -7, 1, 84, 70] },
   gilded: { secs: 12, eye: (t) => { const z = -66 - t * 5; return [-35, 1.7, z, -35 + Math.sin(t * 0.9) * 1.6, 1.9, z - 9, 80]; } },
+  // (RB43.1) a shopkeeper standing over what he has taken back, counting down; somebody meeting a car that has stopped in their way
+  guard: { secs: 4, before: async (ev) => { globalThis.__q = await ev(() => { const q = window.__rb.caught("bearly"); window.__rb.advance(75); window.__rb.place(0, q.hx + (q.hx - q.x) * 1.35, q.hz + (q.hz - q.z) * 1.35, 0); return [q.hx, q.hz, q.x, q.z]; }); }, eye: () => { const [hx, hz, x, z] = globalThis.__q, l = Math.hypot(x - hx, z - hz), px = (z - hz) / l, pz = -(x - hx) / l, mx = (x + hx) / 2, mz = (z + hz) / 2; return [mx + px * 3.4, 1.9, mz + pz * 3.4, mx, 0.9, mz, 60]; } },
+  wait: { secs: 9, before: async (ev) => { for (let k = 0, w = null; k < 900 && !w; k++) { await ev(() => window.__rb.skip(20)); w = (await ev(() => window.__rb.waiting())).find((q) => q[3] > 0.2 && q[3] < 0.8); if (w) globalThis.__w = w; } }, eye: () => { const [x, z, y] = globalThis.__w; return [x + Math.cos(y) * 5.5 - Math.sin(y) * 2.5, 1.9, z - Math.sin(y) * 5.5 - Math.cos(y) * 2.5, x + Math.sin(y) * 1.2, 1.1, z + Math.cos(y) * 1.2, 62]; } },
   under: { secs: 8, eye: (t) => { const z = 72 - t * 4.2; return [-52.7, 1.7, z, -52.7 + Math.sin(t * 0.9) * 1.2, 1.7, z - 9, 80]; } },
 };
 for (const name of want) { const c = SHOTS[name], p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(), dir = mkdtempSync(join(tmpdir(), "clip-")); p.setDefaultTimeout(120000);

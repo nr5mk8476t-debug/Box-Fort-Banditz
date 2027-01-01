@@ -9,7 +9,7 @@ Blake's brief, after an outside review of RB43. Report: `docs/rebuild/RB43.1-the
 - **Everybody sees the same street oddities** whenever they join and whatever the weather was changed to.
 - **Pedestrians wait for a stopped car,** look at their watches, and go over the bonnet.
 - **Awnings keep the rain off;** passages echo and drip. Heavy rain no longer turns the street white when the hour stands still. The BUSTED sheet is clear of the news.
-- **Performance impact** (software drawing): @@CL@@
+- **Performance impact** (software drawing): loading today's city peaks at 338 to 349 MB in the browser (404 to 514), the packed one at 379 to 474 (588 to 645); the card holds 397 MB (459) and 433 (482); 604,699 triangles, 143 draws. About 6% more processor time a step, and the city takes a second longer to build here.
 - Not done: people, real connections, a real graphics card, hearing any of it.
 
 ## RB43: A CITY WITH CHARACTER (2027-01-01; branch `claude/rb43-a-city-with-character`, on top of RB42, not `main`)
