@@ -2,6 +2,16 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.1: THE VOICE OF TRASHINGTON (2027-01-01; branch `claude/rb43-1-the-voice-of-trashington`, on top of RB43, not `main`)
+Blake's brief, after an outside review of RB43. Report: `docs/rebuild/RB43.1-the-voice-of-trashington.md`. Pictures: `screenshots/rb43_1/`.
+- **BUCK BOXLEY:** sixty recordings, fifty-eight of them set off by something that really happens; a desk that knows when to keep quiet; a 2D face whose mouth goes by the recording; settings for how much, how loud and subtitles; an audition page (`?buck`).
+- **One tackle, one thing;** no grabbing through walls; what a shopkeeper guards stays guarded, with a countdown over it.
+- **Everybody sees the same street oddities** whenever they join and whatever the weather was changed to.
+- **Pedestrians wait for a stopped car,** look at their watches, and go over the bonnet.
+- **Awnings keep the rain off;** passages echo and drip. Heavy rain no longer turns the street white when the hour stands still. The BUSTED sheet is clear of the news.
+- **Performance impact** (software drawing): @@CL@@
+- Not done: people, real connections, a real graphics card, hearing any of it.
+
 ## RB43: A CITY WITH CHARACTER (2027-01-01; branch `claude/rb43-a-city-with-character`, on top of RB42, not `main`)
 Blake's brief "RB39.8", from his own playtest. Report: `docs/rebuild/RB43-a-city-with-character.md`. Pictures and films: `screenshots/rb43/`.
 - **Cars don't stop dead in corners; police cars don't shake or get stuck,** and two of them live at the station.

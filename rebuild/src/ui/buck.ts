@@ -2,15 +2,15 @@
 // (Blake, 2027-01-01: "I kind of like the 2d buck Boxley look". A sculpted one was tried for a day: commit 4224265. This is the drawing, and it is cheaper: no second 3D canvas.)
 // One small drawing, painted a dozen and a half times a second while he is on and never otherwise. His mouth goes by the recording (buck/voice.ts `mouthNow`: 0 when nothing is coming out of it); his eyebrows go by the news.
 export type Mood = "smug" | "shock" | "suspicious" | "panic" | "sad" | "thrilled" | /** professional; leaning in; can't stop smiling */ "news" | "chase" | "money";
-interface Face { /** eyebrows: up (px), tipped in (+ = cross, - = worried), the two of them different by */ brow: number; tip: number; odd: number; /** eyelids 0 shut to 1.5 staring; pupils; where he looks */ lid: number; pupil: number; look: number; /** mouth at rest: how wide, open, curved (+ = up), and how much of those teeth */ wide: number; open: number; curve: number; teeth: number; /** head: tilt, bob, shake; how near the camera he leans */ tilt: number; bob: number; shake: number; lean: number; sweat?: boolean }
-const F = (o: Partial<Face>): Face => ({ brow: 0, tip: 0.08, odd: 0, lid: 0.85, pupil: 1, look: 0, wide: 1, open: 0, curve: 5, teeth: 0, tilt: 0, bob: 0.8, shake: 0, lean: 0, ...o });
+interface Face { /** eyebrows: up (px), tipped in (+ = cross, - = worried), the two of them different by */ brow: number; tip: number; odd: number; /** eyelids 0 shut to 1.5 staring; pupils; where he looks */ lid: number; pupil: number; look: number; /** mouth at rest: how wide, open, curved (+ = up), and how much of those teeth */ wide: number; open: number; curve: number; teeth: number; /** head: tilt, bob, shake; how near the camera he leans */ tilt: number; bob: number; shake: number; lean: number; /** drops of it, once it's over a half */ sweat: number }
+const F = (o: Partial<Face>): Face => ({ brow: 0, tip: 0.08, odd: 0, lid: 0.85, pupil: 1, look: 0, wide: 1, open: 0, curve: 5, teeth: 0, tilt: 0, bob: 0.8, shake: 0, lean: 0, sweat: 0, ...o });
 const FACES: Record<Mood, Face> = {
   news: F({ odd: 3, curve: 6, teeth: 0.5, tilt: -0.02 }),
   smug: F({ odd: 9, lid: 0.58, look: 0.35, curve: 8, teeth: 0.7, tilt: -0.05 }),
   chase: F({ brow: 3, tip: 0.24, lid: 1, curve: 0, wide: 0.95, tilt: 0.03, bob: 1.8, lean: 1 }),
   shock: F({ brow: -14, tip: -0.12, lid: 1.45, pupil: 0.6, wide: 0.6, open: 15, curve: 0, bob: 0.4, lean: -0.5 }),
   suspicious: F({ brow: 4, tip: 0.26, odd: -8, lid: 0.45, look: -0.9, wide: 0.72, curve: -2, tilt: 0.08, bob: 0.5 }),
-  panic: F({ brow: -10, tip: -0.36, lid: 1.35, pupil: 0.55, wide: 1.1, open: 9, curve: -5, bob: 2.2, shake: 1.5, sweat: true }),
+  panic: F({ brow: -10, tip: -0.36, lid: 1.35, pupil: 0.55, wide: 1.1, open: 9, curve: -5, bob: 2.2, shake: 1.5, sweat: 1 }),
   sad: F({ brow: -2, tip: -0.38, lid: 0.72, pupil: 1.1, look: 0.1, wide: 0.78, curve: -7, tilt: 0.05, bob: 0.4 }),
   thrilled: F({ brow: -9, tip: -0.04, lid: 1.15, pupil: 1.2, wide: 1.2, open: 7, curve: 10, teeth: 1, tilt: -0.03, bob: 2.6 }),
   money: F({ brow: -5, tip: 0.02, odd: 4, lid: 0.95, pupil: 1.25, wide: 1.25, open: 5, curve: 12, teeth: 1, tilt: -0.05, bob: 1.6, lean: 0.4 }),
@@ -20,7 +20,7 @@ const INK = "#1f1720", SKIN = "#eeb27d", SHADE = "#cf8a57", HAIR = "#4b2a18", GL
 /** where his face is at `t` (s): a beat of professional calm, then the reaction. Pure, so a test can hold him to it */
 export function pose(mood: Mood, t: number, mouth: number, still = false): { face: Face; mouth: number; blink: number; nod: number; round: boolean } {
   const f = FACES[mood], base = FACES.news, k = still ? 1 : Math.max(0, Math.min(1, (t - 0.18) / 0.16)), over = still ? 0 : k * Math.max(0, 1 - (t - 0.34) / 0.35) * 0.3, m = k + over, mix = (a: number, b: number) => a + (b - a) * m, face = {} as Face;
-  for (const q of Object.keys(f) as (keyof Face)[]) (face as unknown as Record<string, unknown>)[q] = typeof f[q] === "number" ? mix(base[q] as number, f[q] as number) : f[q];
+  for (const q of Object.keys(f) as (keyof Face)[]) face[q] = mix(base[q], f[q]);
   // (now and then a word comes out round: an O rather than an AH)
   return { face, mouth, blink: !still && ((t + 0.9) % 3.1) < 0.12 ? 0.06 : 1, nod: still ? 0 : mouth * Math.sin(t * 9) * 1.6, round: Math.sin(t * 5.3) > 0.55 };
 }
@@ -52,7 +52,7 @@ export function paintBuck(g: CanvasRenderingContext2D, mood: Mood, t: number, ta
   const my = -14 + drop * 0.15, open = f.open * (1 - mouth * 0.5) + mouth * (round ? 15 : 19), w = 26 * f.wide * (round && mouth > 0.25 ? 0.62 : 1 - mouth * 0.06), c = f.curve;
   if (open < 2.6) { if (f.teeth > 0.55) { const d = `M${-w} ${my - c * 0.55}Q0 ${my + c * 0.5} ${w} ${my - c * 0.55}Q${w * 0.6} ${my + c * 1.3 + 3} 0 ${my + c * 1.35 + 3}Q${-w * 0.6} ${my + c * 1.3 + 3} ${-w} ${my - c * 0.55}Z`; shape(d, "#ffffff", 5); } else line(`M${-w} ${my - c * 0.4}Q0 ${my + c * 1.4} ${w} ${my - c * (f.odd ? 1 : 0.4)}`, 5.500); }
   else { const top = my - c * 0.5, d = `M${-w} ${top}Q0 ${my - c * 0.15 - 3} ${w} ${top}Q${w * 0.86} ${my + open * 1.15 + c * 0.5} 0 ${my + open * 1.25 + c * 0.5}Q${-w * 0.86} ${my + open * 1.15 + c * 0.5} ${-w} ${top}Z`; shape(d, "#6a1d24", 5); g.save(); g.clip(new Path2D(d)); g.fillStyle = "#ffffff"; g.fillRect(-w, top - 8, w * 2, 12 + open * 0.16 + c * 0.2); if (open > 9) { g.fillStyle = "#d9605f"; g.beginPath(); g.ellipse(0, my + open * 1.3 + c * 0.5, w * 0.6, open * 0.42, 0, 0, 7); g.fill(); } g.restore(); ln(5); g.stroke(new Path2D(d)); }
-  if (f.sweat) { const d = (t * 1.1) % 1; g.fillStyle = "#a8def5"; ln(3); for (const [x, k] of [[-64, 0], [66, 0.5]]) { const y = -96 + ((d + k) % 1) * 46; const p = new Path2D(`M${x} ${y - 9}Q${x + 7} ${y + 5} ${x} ${y + 6}Q${x - 7} ${y + 5} ${x} ${y - 9}Z`); g.fill(p); g.stroke(p); } }
+  if (f.sweat > 0.5) { const d = (t * 1.1) % 1; g.fillStyle = "#a8def5"; ln(3); for (const [x, k] of [[-64, 0], [66, 0.5]]) { const y = -96 + ((d + k) % 1) * 46; const p = new Path2D(`M${x} ${y - 9}Q${x + 7} ${y + 5} ${x} ${y + 6}Q${x - 7} ${y + 5} ${x} ${y - 9}Z`); g.fill(p); g.stroke(p); } }
   g.restore();
   if (!bare) { line(`M206 ${H - 32}Q225 ${H - 33} 224 ${H - 18}Q222 ${H - 5} 206 ${H - 7}`, 10); line(`M206 ${H - 32}Q225 ${H - 33} 224 ${H - 18}Q222 ${H - 5} 206 ${H - 7}`, 4, "#f4e4bc"); shape(`M156 ${H + 4}V${H - 42}H208V${H + 4}Z`, "#f4e4bc", 5); line(`M160 ${H - 41}H204`, 3, "#5a2f1a"); g.fillStyle = "#c8261e"; g.font = '900 9px "Nunito", sans-serif'; g.textAlign = "center"; g.fillText("WORLD'S", 182, H - 27); g.fillText("BEST", 182, H - 17); g.fillText("JOURNALIST", 182, H - 7, 44); }
 }

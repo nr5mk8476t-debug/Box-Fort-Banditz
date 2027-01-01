@@ -2,6 +2,18 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.1: THE VOICE OF TRASHINGTON: DONE, branch `claude/rb43-1-the-voice-of-trashington`
+- [x] The review's findings, each made to happen on RB43 first: tackles, guarded things, walls, oddities and weather, pedestrians and stopped cars, awnings
+- [x] Buck Boxley: recordings, face, card, tower, round-up, settings, audition page
+- [x] The loading spike; the graphics card's share
+- [x] Police and traffic tried again; balance run again (not changed)
+- [x] Checks, pictures, report
+
+### Left for later
+- [ ] Two of Buck's lines wait for something to happen: a runaway trolley (BB046), a garbage truck (BB048)
+- [ ] Blake: BB018, BB022, BB024 say "guy", "he", "businessman": about everybody, or only about the men the game already calls he?
+- [ ] Police voices, shopkeeper voices, impacts, footsteps: RB44
+
 ## RB43: A CITY WITH CHARACTER (Blake's brief "RB39.8"): DONE, branch `claude/rb43-a-city-with-character`
 - [x] A. What he found playing: corners, police cars, glasses, umbrellas, the golden duck, settings
 - [x] B. Police who mind being hit, station cars, shopkeepers who tackle
@@ -14,9 +26,9 @@ Kept up to date by whoever is working. Newest update first. (Blake is on holiday
 ### Left for later
 - [x] A passage below street level: no. Blake: "Keep it at street level"
 - [ ] PIZZA MY MIND and other parody brands on the oddities
-- [ ] An echo in the passages; awnings that keep the rain off
+- [x] An echo in the passages; awnings that keep the rain off (RB43.1)
 - [ ] Storage Wars, the Estate Sale, the Auction (RB42)
-- [ ] Voices: BROCK, shopkeepers, police
+- [x] The newsreader's voice: BUCK BOXLEY replaced Brock (RB43.1). Shopkeepers and police: RB44
 - [ ] The first landmark
 
 ## Second check of RB42, on the machine that made RB39.5 (2026-12-31)
