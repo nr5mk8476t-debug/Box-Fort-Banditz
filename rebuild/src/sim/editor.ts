@@ -35,8 +35,8 @@ export class Editor {
     // (everybody has been told of these in writing since RB37: a legendary thing that has gone from a shop, or come out of a bin)
     else if (e.t === "find" && !e.again && e.loot >= 0 && LOOT[e.loot].rarity === 4) { this.heard.add(`got:${e.loot}`); this.tip("bin", 1, `bin:${k}`, { after: 0.8 }); }
     else if (e.t === "grab" && LOOT[e.kind].rarity === 4 && LOOT[e.kind].shop !== "hot") this.tip("legend", 1, `got:${e.kind}`, { after: 0.8 });
-    // (that a fort has been broken into: which fort, and by whom, stays between the two of them)
-    else if (e.t === "raid") this.tip("news.robbery", 1, `raid:${k}:${e.from}`, { after: 1 });
+    // (an alarm can be heard streets away, so that a posh shop has lost its best thing is no secret. Who has it is not said. And that a FORT has been robbed stays between the two of them)
+    else if (e.t === "spotted" && e.how === "alarm") { const held = who(e.p)?.held ?? -1; if (held >= 0 && hauled(held)) this.tip("news.robbery", 1, `rob:${e.shop}:${Math.floor(f.tick / 3600)}`, { after: 1.5 }); }
     else if (e.t === "fortup" && e.level >= 4) this.tip("news.fort", 2, `fort:${e.slot}:${e.level}`, { after: 1 });
   }
   /** a chase is news when it is a big one: three stars, whenever it gets there, and once */

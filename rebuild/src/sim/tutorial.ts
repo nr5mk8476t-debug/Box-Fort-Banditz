@@ -4,7 +4,7 @@ export interface SceneDef { id: "welcome" | "loot" | "police" | "bank" | "trade"
 /** the keys of this game (main.ts reads the same codes; they can't be changed yet, and if that day comes this is the one place the tutorial asks) */
 export const KEYS = { take: "E", walk: "W A S D", run: "SHIFT", punch: "CLICK", dodge: "Q", drop: "G" };
 export const TUTORIAL = (): SceneDef[] => [
-  { id: "welcome", cue: "intro.welcome", head: "", secs: 5.4, keys: [] },
+  { id: "welcome", cue: "intro.welcome", head: "", secs: 7.6, keys: [] },
   { id: "loot", cue: "intro.loot", head: "STEAL EVERYTHING!", secs: 7.6, keys: [[KEYS.take, "take it. Small things go in a pocket"], [KEYS.walk, "drag big things home"]] },
   { id: "police", cue: "intro.police", head: "DON'T GET CAUGHT!", secs: 6.8, keys: [[KEYS.run, "run"], [KEYS.dodge, "dodge"]] },
   { id: "bank", cue: "intro.bank", head: "GET IT HOME!", secs: 7.4, keys: [["", `inside your fence, ${MATCH.bank} seconds`]] },

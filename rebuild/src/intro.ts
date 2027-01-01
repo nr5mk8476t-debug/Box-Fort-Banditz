@@ -12,7 +12,7 @@ const from = (s: Stage, d: number, side: number, y: number, ld: number, lside: n
 /** a big thing being dragged backwards out of somewhere: whoever it is looks the way they're going, and leans */
 function drag(s: Stage, slot: number, n: number, k: number, d: number, side: number, dir: number, speed: number, t: number) { const w = LOOT[k].size, back = 0.62 + w[2] / 2; s.bandit(slot, d, side, s.yaw(dir), { speed }); const me = s.players[s.players.length - 1]; me.pose = { toward: Math.PI, lean: 0.16 }; s.thing(n, k, d - dir * back, side, Math.abs(Math.sin(t * 11)) * (speed > 0.2 ? 0.03 : 0), s.yaw(dir)); }
 
-const welcome = (c: Ctx, t: number): [Cam, Extra] => { const k = ease(Math.max(0, t - 0.8) / 5), f = YARD.forts[c.slot] ?? YARD.forts[0]; return [[mix(-44, -30, k), mix(19, 13, k), mix(40, 46, k), mix(2, f.x * 0.3, k), 3, mix(-6, f.z * 0.3, k), 50], {}]; };
+const welcome = (c: Ctx, t: number): [Cam, Extra] => { const k = ease(Math.max(0, t - 4.6) / 3.4), f = YARD.forts[c.slot] ?? YARD.forts[0]; return [[mix(-44, -30, k), mix(19, 13, k), mix(40, 46, k), mix(2, f.x * 0.3, k), 3, mix(-6, f.z * 0.3, k), 50], {}]; };
 
 const loot = (c: Ctx, t: number): [Cam, Extra] => {
   const { s, slot } = c; doorway(s, "stan"); const ex: Extra = {};

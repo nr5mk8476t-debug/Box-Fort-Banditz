@@ -26,3 +26,5 @@ body.preshow #hud, body.preshow #tnn, body.preshow #speech, body.preshow #toasts
 /* nobody is speaking: only his picture, no empty card beside it */
 #pre .card.mute { width: auto !important; min-width: 0; } #pre .card.mute > div:last-child { display: none; }
 #pre.count .card { width: min(25em, 44vw); min-height: 7.6em; } #pre.count .says { font-size: 1.5em; }
+/* Buck at his desk: he has the whole screen, and what he says runs along the bottom of it */
+#pre .set { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } #pre.studio .card { left: 50%; transform: translateX(-50%); width: min(44em, 70vw); min-height: 0; } #pre.studio .desk { display: none; } #pre.studio .says { text-align: center; } #pre.studio .card small { text-align: center; } #pre.studio .card.mute { visibility: hidden; }
