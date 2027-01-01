@@ -40,7 +40,7 @@ import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
 import { STATION, CHIEF, UP } from "./sim/station.js";
-import { timeOfDay, clockText, scavengeLeft, CLOCK, holding } from "./sim/clock.js";
+import { timeOfDay, clockText, scavengeLeft, CLOCK, holding, frozenAt } from "./sim/clock.js";
 import { hourOf } from "./render/sky.js";
 import { createSkyLab, type SkyLab } from "./skylab.js";
 import { MATCH, FORT } from "./sim/tune.js";
@@ -80,7 +80,7 @@ import { cityMap } from "./citymap.js";
 import { artReady, boardPaper, createMap, type Pin } from "./foldmap.js";
 import { shapeOf } from "./render/boardart.js";
 import pinArt from "./art/pin.webp";
-import { Buck, type Mood } from "./ui/buck.js"; import { Air } from "./buck/air.js"; import type { Scene, Where } from "./buck/beat.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
+import { Buck, type Mood } from "./ui/buck.js"; import { Premiere } from "./premiere.js"; import "./ui/premiere.css"; import { Air } from "./buck/air.js"; import type { Scene, Where } from "./buck/beat.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 
@@ -110,6 +110,8 @@ const $ = (id: string) => document.getElementById(id)!;
 const hudUi = new Hud(); const bankQ = new BankQueue($("bankq")); let tillAt = -Infinity; bankQ.onSlip = () => { sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }; // (RB43.2: the till rings once for the lot, as the first of it goes in)
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
+/** (RB43.3) the television show before a match: for people always; in a test only if the link asks (`?show=1`) */
+const SHOWS = q.has("show") ? q.get("show") !== "0" : !TEST && !q.has("bench");
 const SHOT = q.has("shot");
 const LAG = TEST ? (Number(q.get("lag")) || 0) / 2 : 0; // each end delays what it sends by half the round trip
 if (q.has("night")) settings.night = q.get("night") !== "0"; // (a link can ask for day or night: this visit only)
@@ -221,7 +223,7 @@ function startHosting(online: boolean): Promise<void> {
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
   // (RB35.1) which fort is whose is dealt out afresh: the host used to have the same corner every match (net/host.ts, `order`). `?seats=2,0,3,1` for a test
   const deal = () => { const l = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, seats = q.get("seats")?.split(",").map(Number);
-  host = new HostSession({ order: seats ?? (testing || TEST || MANUAL || !online && spar || MAP !== "city" ? undefined : deal()), seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, hold: online && !TEST || q.has("lobby"), prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
+  host = new HostSession({ order: seats ?? (testing || TEST || MANUAL || !online && spar || MAP !== "city" ? undefined : deal()), seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, ...(SHOWS ? { show: { tut: q.has("tut") ? q.get("tut") !== "0" : settings.tutorial } } : {}), hold: online && !TEST || q.has("lobby"), prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
   // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
@@ -308,7 +310,7 @@ function attach(link: Link, token?: string, spares: string[] = []) {
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
 const copGags = new CopGags(); let radioAt = 9000;
-function freshMatch() { odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+function freshMatch() { premiere.reset(); odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -434,6 +436,10 @@ function putAway(quiet = false) { const was = box.open || chart.open; if (chart.
 /** (RB43.1) BUCK BOXLEY. There is only one of him: he sits in the corner of a card under the clock, or at the desk on the round-up */
 const buck = new Buck(Air.mouth), show38 = new Show($("show"), buck, (c) => air.stageOf(c), () => air.tuning.el); const sweeps: Sweep[] = []; const airLook = { x: 0, z: 0 }; let airCam: number[] | null = null, airMine = "", airBeep = 0;
 const onAir = () => show38.on;
+/** (RB43.3) THE SHOW BEFORE THE MATCH: the tutorial, READY, the countdown (src/premiere.ts). Once it is GO the confetti is all that is left of it */
+const premiere = new Premiere($("pre"), { view, colours: PLAYER_COLORS, session: () => session, grab: () => { if (!freeLook) grabMouse(); }, release: () => { if (locked()) document.exitPointerLock(); }, merchants: () => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); },
+  launched: () => { lastT = clockNow(); hudT = -Infinity; score.mind.kick(clockNow() / 1000); sfx.bigShot(); sfx.crash(0.8); setTimeout(() => sfx.cash(), 220); for (let k = 0; k < 2; k++) setTimeout(() => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); }, k * 1300); if (!locked() && !freeLook && !TEST) grabMouse(); } });
+addEventListener("keydown", (e) => { if (!premiere.on || paused || !playing() || e.ctrlKey || e.metaKey || e.altKey || ["Escape", "F3", "F5", "F8", "F11", "F12"].includes(e.code) || (e.target as HTMLElement)?.tagName === "INPUT") return; if (FEET.has(e.code)) keys.add(e.code); if (premiere.key(e)) { if (e.code !== "F5") e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 /** (RB43) it is your fort on the television, and you may run about in it (the host says so too: sim/broadcast.ts `onShow`) */
 const starring = (): boolean => !!session?.latest && session.starring(); let airStar = { x: 0, z: 0, slot: -1, yaw: 0 }; const STAR_KEYS = new Set(["Space", "KeyC", "KeyQ"]);
 addEventListener("keydown", (e) => { if (!onAir() || paused || e.code === "Escape" || e.code === "F8" || e.code === "F3") return; if (e.code === "Tab") e.preventDefault(); if (FEET.has(e.code) || (starring() && STAR_KEYS.has(e.code))) { keys.add(e.code); if (e.code === "Space") e.preventDefault(); } e.stopImmediatePropagation(); }, true);
@@ -546,7 +552,7 @@ addEventListener("mouseup", (e) => { if (e.button === 0 && (chargeBy === "mouse"
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerlockchange", () => {
   if(box.open||chart.open||shopOpen||labMouse){if(locked())document.exitPointerLock();return}
-  if (resultsOn || party) return;
+  if (resultsOn || party) return; if (premiere.on && !locked()) return; /* (RB43.3: let go of on purpose, to click) */
   if (locked()) {
     everLocked = true; resumeAsk(false);
     if (paused || spectate) { document.exitPointerLock(); return; }
@@ -581,7 +587,8 @@ addEventListener("keydown", (e) => {
   }
   if (party) { if ((clockNow() - party.at) / 1000 > PARTY.grace) endParty(true); return; }
   if (resultsOn) return;
-  if (e.code === "Enter" && host && holding() && playing() && !paused) { host.begin(); return; }
+  if (e.code === "KeyT" && host?.show && holding() && !CLOCK.pre && playing() && !paused) { host.show.tut = !host.show.tut; updateSettings({ tutorial: host.show.tut }); sfx.uiBack(); return; }
+  if (e.code === "Enter" && !e.repeat && host && holding() && !CLOCK.pre && playing() && !paused) { sfx.confirm(); host.begin(); return; }
   if (e.code === "Escape" && shopOpen && playing() && !paused) { e.preventDefault(); openShop(false); return; } // (Escape at a counter shuts the counter, not the game)
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
   if (!playing() || paused) return;
@@ -1381,7 +1388,7 @@ let lastBeat=-1, lastDeposit=0, lastStart=0;
 function matchHud(tod: ReturnType<typeof timeOfDay>) {
   const s = session!;
   nightShown = tod.night;
-  if (tod.phase === "ready") { const n = Math.ceil(tod.left); if (n !== readyShown) { readyShown = n; if (n <= 3 && n > 0) { sfx.beep(0.9); pop(String(n), "#fff7dc"); } } }
+  if (tod.phase === "ready" && !CLOCK.pre) { const n = Math.ceil(tod.left); if (n !== readyShown) { readyShown = n; if (n <= 3 && n > 0) { sfx.beep(0.9); pop(String(n), "#fff7dc"); } } }
   // (Blake: "Provide clear warnings at 60, 30 and 10 seconds remaining")
   const left = scavengeLeft(tod);
   if (tod.phase !== "day" && tod.phase !== "night") warned = 99;
@@ -1478,7 +1485,7 @@ function think(s: ClientSession, aiming: boolean) {
   const inv = s.inv, tick = s.latest?.tick ?? 0, tod = timeOfDay(tick), fort = YARD.forts[s.slot], on = carriedKinds(s), home = atHome(s), far = fort ? Math.hypot(fort.x - s.me.x, fort.z - s.me.z) : 0;
   if (!on.length || home) resetUntil = 0; else if (wasBanking) resetUntil = tick + 3 * SIM_HZ; wasBanking = home && !!on.length && !!inv.bankAt;
   const h = s.hot, hotName = h.state ? LOOT[h.kind].name : "", mineHot = (h.state === 1 || h.state === 2) && on.includes(h.kind);
-  const f: Facts = { hot: h.state === 1 || h.state === 2 ? { name: hotName, shop: PLACED[h.shop]?.plan.name ?? "a shop", who: h.by >= 0 && h.by !== s.slot ? who(h.by) : null, mine: mineHot, out: h.state === 2, fresh: clockNow() - hotAt < 20000, pays: HOT.bounty, near: h.state === 2 ? spotName(h.x, h.z) : undefined, ago: Math.floor(Math.max(0, tick - h.at) / SIM_HZ) } : undefined, shut: pennyOut(), last: tod.day >= CLOCK.rounds, phase: tod.phase, rounds: CLOCK.rounds, lobby: holding(), over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), ...raidFacts(s, tod.phase, tick), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: paysFor(inv.bank, s.forts[s.slot] ?? 1).total, onMe: onMe(s) };
+  const f: Facts = { hot: h.state === 1 || h.state === 2 ? { name: hotName, shop: PLACED[h.shop]?.plan.name ?? "a shop", who: h.by >= 0 && h.by !== s.slot ? who(h.by) : null, mine: mineHot, out: h.state === 2, fresh: clockNow() - hotAt < 20000, pays: HOT.bounty, near: h.state === 2 ? spotName(h.x, h.z) : undefined, ago: Math.floor(Math.max(0, tick - h.at) / SIM_HZ) } : undefined, shut: pennyOut(), last: tod.day >= CLOCK.rounds, phase: tod.phase, rounds: CLOCK.rounds, lobby: holding() && !CLOCK.pre, over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), ...raidFacts(s, tod.phase, tick), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: paysFor(inv.bank, s.forts[s.slot] ?? 1).total, onMe: onMe(s) };
   goal = MAP === "city" && !spar && !tour && !skyLab ? steady.step(nextStep(f), clockNow() / 1000) : null; goalAt = null;
   if (goal && tick < resetUntil && goal.id === "home") goal = { ...goal, line: "You stepped out: the count starts again. " + goal.line };
   if ((track.errand === "home" && home) || (track.errand === "hot" && h.state !== 1 && h.state !== 2)) track = { ...track, errand: null };
@@ -1590,7 +1597,7 @@ function hud(now: number) {
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
     };
     hudUi.draw(st);
-    { const wait = holding() && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the match` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
+    { const wait = holding() && !CLOCK.pre && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the show${host.show ? `<br><small><kbd>T</kbd> Tutorial first: <b>${host.show.tut ? "ON" : "OFF"}</b></small>` : ""}` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
     if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, (inRing(YARD.sellPad) && !pennyOut()) || cousin(s!) ? "sell" : (YARD.scrapPad ? inRing(YARD.scrapPad) : atHome(s!)) ? "salvage" : "inspect", { pennyShut: pennyOut(), lying: inv.lying ?? 0, cash: inv.cash, level: s!.forts[s!.slot] ?? 1, snares: s!.snares[s!.slot] ?? 0, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, queue: inv.banking.map((r) => r[1]), nights: inv.nights, heldNight: !!held?.night, onMe: onMe(s!), cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, owned: inv.owned, sling: !!(inv.gear & SLING), bend: s!.locksOn && !!YARD.scrapPad && inRing(YARD.scrapPad) && inv.picks < GATES.carry, sew: YARD.scrapPad && inRing(YARD.scrapPad) && slingAt() >= 0 && !(inv.owned & SLING) && !inv.push, rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0, banking: inv.bankAt ? Math.max(0, MATCH.bank - ((s!.latest?.tick ?? 0) - inv.bankAt) / SIM_HZ) : 0 }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
   }
 
@@ -1735,9 +1742,9 @@ const STORY_ICON: Record<Story["icon"], string> = { fort: "fort", crown: "crown"
 /** (RB43.1) what he says, when, and the card it is written on (buck/air.ts) */
 const air: Air = new Air(buck, () => onAir(), PLAYER_COLORS, (k) => STORY_ICON[k] ?? "clock");
 const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); air.write(s && session && session.status === "live" ? s : null); }) : null;
-view.newsFace = () => (buck.on && air.talking ? buck.cv : null); view.newsTalks = () => air.talking;
+view.newsFace = () => (premiere.part > 0 && premiere.buck.on ? premiere.buck.cv : buck.on && air.talking ? buck.cv : null); view.newsTalks = () => air.talking;
 const named = (slot: number) => (session?.roster.find((r) => r.slot === slot)?.name ?? "Someone").toUpperCase().slice(0, 14);
-let leader = -1, leadAt = 0, chimed = "";
+const preExtras: DrawPlayer[] = []; let leader = -1, leadAt = 0, chimed = "";
 /** (Blake) WHAT happened, and to whom; never where they are, nor exactly what they have */
 function reportNews(e: SimEvent) {
   const n = newsroom; if (!n) return; const now = clockNow() / 1000, pick = (l: string[]) => l[((session?.latest?.tick ?? 0) >> 4) % l.length];
@@ -1857,7 +1864,7 @@ function soundscape(now: number) {
   if (stowing[0] && session) { if (session.inv.held !== stowing[0] && session.inv.pockets.length > stowing[2]) { sfx.pocket(); air.hold(0.6); stowing[0] = 0; } else if (now - stowing[1] > 1500) stowing[0] = 0; }
   if (now < soundAt) return; soundAt = now + 90; const s = session, tod = timeOfDay(s?.latest?.tick ?? 0), t = now / 1000; if (!s || !isAudioUnlocked()) return; const on = !!s.latest && mode !== "menu" && atLarge(s, tod.phase), me = s.me;
   score.step({ t, playing: on, chased: on && afterMe(s), caught: jailLeft() > 0, indoors: lastShop >= 0, night: view.night, radio: radios.some((r) => r.shop === PLACED[lastShop]) });
-  bed.step({ t, playing: on || (!!s.latest && onAir()), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
+  bed.step({ t, playing: on || (!!s.latest && (onAir() || premiere.on)), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
   if (bed.wailing(t) && (s.inv.heat <= 0 || jailLeft() > 0 || [...s.pcars.values()].some((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 30))) bed.calledOff(); if (on) bringPack();
 }
 function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
@@ -2054,9 +2061,10 @@ function frame(now: number) {
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (party && session) partyFrame();
   { const cam = partyCam ?? (session?.over && !party && resultsOn ? endCam() : null); if (cam && eye) { view.lookFrom(cam[0], cam[1], cam[2], cam[3], cam[4], cam[5], cam[6] ?? 55); eye = null; } }
+  if (s && s.latest && s.status === "live") { const cam = premiere.step(dt, s, s.latest.tick, clockNow(), eye, (2 * Math.atan(Math.tan((settings.fov * Math.PI) / 360) / view.camera.aspect) * 180) / Math.PI, players, items, preExtras); if (cam && eye && !spectate) { view.lookFrom(...cam); eye = null; } } else if (premiere.part) premiere.reset(); if (view.tnn) view.tnn.show = premiere.picture;
   if (airCam && eye) { view.lookFrom(airCam[0], airCam[1], airCam[2], airCam[3], airCam[4], airCam[5], airCam[6]); eye = null; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
-  const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra];
+  const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra]; if (preExtras.length) { extras.push(...preExtras); preExtras.length = 0; }
   square(dt, extras);
   if (menuScene) for (const e of menuExtras) extras.push(e);
   beamList.length = 0;
@@ -2736,7 +2744,7 @@ if (TEST || SHOT) {
     hot: () => session?.hot,
     /** (RB34) where a trap lies in a fort of that level, in the fort's own frame */
     /** (RB37) gates and lockpicks: hand somebody picks, let them in somewhere, and what this machine knows */ picksSet: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.picks = n; p.invRev++; } }, letIn: (slot: number, fort: number, secs?: number) => host?.sim.grant(slot, fort, secs), gates: () => (session ? { passes: session.passes, picks: session.inv.picks, banking: session.inv.banking, chase, target: target() } : null), gateAt: (n: number) => gateAt(n),
-    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, force: true, life: 4 }),
+    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, /** (RB43.3) the show before the match: where it is up to here, what the host says, and a press */ pre: () => ({ ...premiere.state(), net: session?.pre ?? null, staged: !!host?.sim.staged, frozen: frozenAt(session?.latest?.tick ?? 0), tick: session?.latest?.tick ?? 0, confetti: view.cannons?.frames ?? 0, bits: view.cannons?.bits.count ?? 0 }), preDo: (k: string) => premiere.act(k), preAt: (n: number, t: number) => premiere.hold(n, t), begin: () => host?.begin(), air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, force: true, life: 4 }),
     /** (RB37) how often Dave's model has been drawn; give yourself banked things by name; the tracked list */ fortDrawn: () => view.fortDrawn, banked: (id: string, n = 1) => { const p = host?.sim.players.get(session?.slot ?? -1); if (p) { host!.sim.stockUp(p.slot, Array.from({ length: n }, () => LOOT.findIndex((k) => k.id === id)), 999); } },
     patch: (id: "mat" | "tape" | "glove", lv: number) => patchOf(id, lv),
     /** (RB34) the computer rivals: what each is up to */

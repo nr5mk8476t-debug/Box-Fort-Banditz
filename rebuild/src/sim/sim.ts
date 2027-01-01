@@ -927,6 +927,7 @@ export class Sim {
   private apply(p: SimPlayer, a: Action) {
     if (this.over) return; // (RB30: the match is won: no more business of any kind)
     const n = Number(a.item) | 0;
+    if (this.staged) return; // (RB43.3)
     if (this.matchOn && this.phase === "prep") return; // (RB38.1: the news is on. Nobody does anything, and nothing anybody presses is saved up for later)
     // (RB23.0) the countdown, the preparation and the end: no taking, hitting, throwing or dirty tricks. The market still trades.
     if (this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden" && (a.k === "grab" || a.k === "wind" || a.k === "punch" || a.k === "search" || a.k === "throw" || a.k === "use" || a.k === "push" || a.k === "hoist" || a.k === "spot" || a.k === "evidence" || a.k === "lift")) return;
@@ -1946,6 +1947,8 @@ export class Sim {
   step() {
     const tProfile=this.profile?performance.now():0;
     this.tick++;
+    // (RB43.3) THE SHOW BEFORE THE MATCH: the city is a stage set. Nobody moves, no policeman walks, nothing is rolled, earned or counted; what anybody presses is thrown away, not saved up
+    if (this.staged) { for (const p of this.players.values()) { const last = p.queue.length ? p.queue[p.queue.length - 1].seq : p.ackSeq; p.queue.length = p.deferred.length = 0; if (last > p.ackSeq) p.ackSeq = last; p.allowance = INPUT_ALLOWANCE; } return; }
     if (!this.over) this.fortStep(); // (RB23.1: a fort that is finished stands before anyone moves)
     this.hoistStep(); // (before anyone moves: a car on its way down catches whoever is under it, THEN it is in the way)
     for (const p of this.players.values()) {
@@ -2078,6 +2081,8 @@ export class Sim {
     return out;
   }
   /** (RB23.0.1) no player may floor another outside scavenging (the countdown, the preparation, the end) */
+  /** (RB43.3) is the show before the match on? From START to GO */
+  get staged(): boolean { return CLOCK.pre > 0 && timeOfDay(this.tick).phase === "ready"; }
   get truce(): boolean { return this.matchOn && this.phase !== "day" && this.phase !== "night" && this.phase !== "sudden"; }
   /** `winner` is a slot, or -1 for a draw (`tied`: the slots level at the top) */
   over: Over | null = null;

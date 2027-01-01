@@ -18,6 +18,7 @@ import { STUCK, stuckAt } from "../sim/snares.js";
 import { unpackBits } from "../sim/finds.js"; import { ownerAt } from "../sim/evidence.js";
 import { PUSHING, DRIVING, LADEN, FORK_ID, forkSolids } from "../sim/gear.js";
 import { CLOCK, frozenAt, timeOfDay } from "../sim/clock.js";
+import { NO_SHOW, fresher, type PreState, type PreWord } from "../sim/preshow.js";
 import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
@@ -125,6 +126,9 @@ export class ClientSession {
     const load = this.trolleys.get(FORK_ID)?.load ?? [];
     return this.inv.gear | DRIVING | (load.some((id) => { const it = this.table.get(id)?.cur; return !!it && isBig(it.kind); }) ? LADEN : 0);
   }
+  /** (RB43.3) the show before the match, as the host last said; and a word of yours about it (the same word twice is nothing: each has its own number) */
+  pre: PreState = { ...NO_SHOW }; private preSeq = 0;
+  say(k: PreWord) { this.sendRaw(JSON.stringify({ t: "pre", id: this.pre.id, q: ++this.preSeq, k })); }
   /** (RB23.0) how the match ended, once it has */
   over: Over | null = null;
   /** (RB38.1) the round-up between rounds, as the host wrote it (the last one that was on) */
@@ -195,11 +199,12 @@ export class ClientSession {
       this.wrongMap = !!m.sq !== SQUARE;
       this.slot = m.slot; this.token = m.token; this.back = m.back;
       CLOCK.sudden = CLOCK.end = 0;
-      if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; } // (RB23.0: this match's clock, as its host set it)
+      if (m.clock) { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; CLOCK.pre = m.clock[6] ?? 0; } // (RB23.0: this match's clock, as its host set it)
       this.seq = m.ackSeq; this.actSeq = m.actSeq; this.pending = []; this.fresh = true; this.grab = null; this.table.clear();
       this.setStatus("live");
     } else if (m.t === "rematch") this.onRematch();
-    else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; }
+    else if (m.t === "clock") { [CLOCK.day, CLOCK.night, CLOCK.prep, CLOCK.start, CLOCK.rounds] = m.clock; CLOCK.end = m.clock[5] ?? 0; CLOCK.pre = m.clock[6] ?? 0; }
+    else if (m.t === "pre") { if (fresher(this.pre, m.s)) this.pre = m.s; }
     else if (m.t === "full") this.setStatus("full");
     else if (m.t === "roster") this.roster = m.players;
     else if (m.t === "inv") this.inv = { lying: m.lying ?? 0, hits: m.hits, recoverAt: m.recoverAt, held: m.held, pockets: m.pockets, bank: m.bank, mats: m.mats, cash: m.cash, heat: m.heat ?? 0, jail: m.jail ?? 0, jailAt: this.latest?.tick ?? 0, gear: m.gear ?? 0, owned: m.own ?? 0, nights: m.pn ?? 0, picks: m.picks ?? 0, pickAt: m.pickAt ?? 0, banking: m.bq ?? [], push: m.push ?? 0, bankAt: m.bankAt ?? 0, lift: m.lift, nick: m.nick, booked: m.bk ?? [] }, this.resolid();

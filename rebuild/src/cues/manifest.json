@@ -1,0 +1,756 @@
+{
+ "version": 1,
+ "folder": "assets/audio/rb43-3",
+ "note": "One line for each recording Buck still has to make. Put the file in `folder`, set `status` to recorded and `ms` to its real length, and run: npx tsx tools/cues-check.ts",
+ "cues": [
+  {
+   "id": "intro.welcome",
+   "file": "intro.welcome.mp3",
+   "status": "pending",
+   "says": "Welcome, Bandits! I'm Buck Boxley. Here's the rundown. Linda, that's the lunch menu.",
+   "ms": 4700,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Welcome, Bandits! I'm Buck Boxley."
+    ],
+    [
+     2.1,
+     "Here's the rundown."
+    ],
+    [
+     3.2,
+     "Linda, that's the lunch menu."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     2.1,
+     "smug"
+    ],
+    [
+     2.9,
+     "confused"
+    ],
+    [
+     3.3,
+     "side"
+    ],
+    [
+     4.3,
+     "compose"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 1: he shuffles his papers and looks into the camera"
+  },
+  {
+   "id": "intro.loot",
+   "file": "intro.loot.mp3",
+   "status": "pending",
+   "says": "Pocket the little stuff. Drag the big prizes home. That television's still on!",
+   "ms": 6000,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Pocket the little stuff."
+    ],
+    [
+     1.9,
+     "Drag the big prizes home."
+    ],
+    [
+     4.1,
+     "That television's still on!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     1.9,
+     "smug"
+    ],
+    [
+     4.1,
+     "shock"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 2: a small thing goes in a pocket, then a television is dragged out of a shop"
+  },
+  {
+   "id": "intro.police",
+   "file": "intro.police.mp3",
+   "status": "pending",
+   "says": "Get spotted and the police can haul you off to jail. Gary's learnt to run.",
+   "ms": 5400,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Get spotted and the police can haul you off to jail."
+    ],
+    [
+     3.6,
+     "Gary's learnt to run."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "chase"
+    ],
+    [
+     3.6,
+     "brow"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 3: a shopkeeper sees it, a chase, a cell"
+  },
+  {
+   "id": "intro.bank",
+   "file": "intro.bank.mp3",
+   "status": "pending",
+   "says": "Get it inside your fort. Keep it there for {bank} seconds to bank it.",
+   "ms": 5200,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Get it inside your fort."
+    ],
+    [
+     2.0,
+     "Keep it there for {bank} seconds to bank it."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     3.4,
+     "smug"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 4: the television comes home, the bar fills, it is on the shelf",
+   "claims": {
+    "bank": 10
+   }
+  },
+  {
+   "id": "intro.trade",
+   "file": "intro.trade.mp3",
+   "status": "pending",
+   "says": "Sell for cash, scrap with Steve for materials, craft gear or buy it. Save some cash for fort upgrades!",
+   "ms": 7600,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Sell for cash,"
+    ],
+    [
+     1.7,
+     "scrap with Steve for materials,"
+    ],
+    [
+     3.7,
+     "craft gear or buy it."
+    ],
+    [
+     5.5,
+     "Save some cash for fort upgrades!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "money"
+    ],
+    [
+     3.7,
+     "news"
+    ],
+    [
+     5.5,
+     "smug"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 5: Penny, Steve, Barry and Dave, one after another (the pictures change at 2.1, 4.2, 5.7 and 7.2 seconds)"
+  },
+  {
+   "id": "intro.rivals",
+   "file": "intro.rivals.mp3",
+   "status": "pending",
+   "says": "Watch your friends. Especially the one who just said trust me.",
+   "ms": 4400,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Watch your friends."
+    ],
+    [
+     1.7,
+     "Especially the one who just said trust me."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "suspicious"
+    ],
+    [
+     3.2,
+     "side"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 6: a punch, and away with your loot"
+  },
+  {
+   "id": "intro.win",
+   "file": "intro.win.mp3",
+   "status": "pending",
+   "says": "A level {level} fort and {cash} dollars cash wins it instantly! Otherwise, highest net worth at the final bell wins.",
+   "ms": 8000,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "A level {level} fort and {cash} dollars cash wins it instantly!"
+    ],
+    [
+     4.4,
+     "Otherwise, highest net worth at the final bell wins."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ],
+    [
+     4.4,
+     "news"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 7: a fort goes up, the cash counts up",
+   "claims": {
+    "level": 5,
+    "cash": 2000
+   }
+  },
+  {
+   "id": "ready.prompt",
+   "file": "ready.prompt.mp3",
+   "status": "pending",
+   "says": "Understood everything? Hit Ready! I'll have another look myself.",
+   "ms": 4600,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Understood everything? Hit Ready!"
+    ],
+    [
+     2.5,
+     "I'll have another look myself."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     2.5,
+     "confused"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "You have just arrived in front of the tower"
+  },
+  {
+   "id": "ready.wait",
+   "file": "ready.wait.mp3",
+   "status": "pending",
+   "says": "Take your time. It's only live television.",
+   "ms": 3200,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Take your time."
+    ],
+    [
+     1.3,
+     "It's only live television."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "smug"
+    ],
+    [
+     1.3,
+     "brow"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": false,
+   "where": "Somebody has kept everybody waiting for about 20 seconds (once)"
+  },
+  {
+   "id": "ready.wait2",
+   "file": "ready.wait2.mp3",
+   "status": "pending",
+   "says": "Somebody's gone for a sandwich, haven't they.",
+   "ms": 3000,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Somebody's gone for a sandwich, haven't they."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "suspicious"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": false,
+   "where": "About 55 seconds (once, and then never again)"
+  },
+  {
+   "id": "ready.last",
+   "file": "ready.last.mp3",
+   "status": "pending",
+   "says": "Everybody's waiting for one of you. I won't say who. It's on the screen.",
+   "ms": 4200,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Everybody's waiting for one of you."
+    ],
+    [
+     1.9,
+     "I won't say who. It's on the screen."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     1.9,
+     "smug"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": false,
+   "where": "All but one are READY"
+  },
+  {
+   "id": "ready.all",
+   "file": "ready.all.mp3",
+   "status": "pending",
+   "says": "AND WE HAVE OUR CONTESTANTS!",
+   "ms": 2600,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "AND WE HAVE OUR CONTESTANTS!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "9 seconds before GO"
+  },
+  {
+   "id": "launch.three",
+   "file": "launch.three.mp3",
+   "status": "pending",
+   "says": "THREE!",
+   "ms": 800,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "THREE!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "5 seconds before GO"
+  },
+  {
+   "id": "launch.two",
+   "file": "launch.two.mp3",
+   "status": "pending",
+   "says": "TWO!",
+   "ms": 800,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "TWO!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "4 seconds before GO"
+  },
+  {
+   "id": "launch.one",
+   "file": "launch.one.mp3",
+   "status": "pending",
+   "says": "ONE!",
+   "ms": 800,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "ONE!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "3 seconds before GO"
+  },
+  {
+   "id": "launch.fart",
+   "file": "launch.fart.mp3",
+   "status": "pending",
+   "says": "(a ridiculous fart)",
+   "ms": 650,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     ""
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "shock"
+    ],
+    [
+     0.45,
+     "side"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "sfx:fart",
+   "required": true,
+   "where": "2 seconds before GO: the music has just stopped"
+  },
+  {
+   "id": "launch.excuse",
+   "file": "launch.excuse.mp3",
+   "status": "pending",
+   "says": "...That was the chair.",
+   "ms": 1150,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "...That was the chair."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "embarrassed"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "1.25 seconds before GO"
+  },
+  {
+   "id": "launch.go",
+   "file": "launch.go.mp3",
+   "status": "pending",
+   "says": "GOOOOOOOOOOO!",
+   "ms": 1900,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "GOOOOOOOOOOO!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "On the very tick of GO"
+  },
+  {
+   "id": "news.lead",
+   "file": "news.lead.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "breaking",
+   "fallback": "none",
+   "required": false,
+   "where": "Somebody has taken the lead from somebody else (money, all told). Say no name and no amount"
+  },
+  {
+   "id": "news.robbery",
+   "file": "news.robbery.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "breaking",
+   "fallback": "none",
+   "required": false,
+   "where": "A posh shop's alarm is ringing and somebody has gone off with its best thing"
+  },
+  {
+   "id": "news.fort",
+   "file": "news.fort.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "news",
+   "fallback": "none",
+   "required": false,
+   "where": "Somebody has built a big fort (level 4 or 5)"
+  },
+  {
+   "id": "news.knockout",
+   "file": "news.knockout.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "news",
+   "fallback": "none",
+   "required": false,
+   "where": "A knock-out that cost somebody something big"
+  },
+  {
+   "id": "news.pileup",
+   "file": "news.pileup.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "news",
+   "fallback": "none",
+   "required": false,
+   "where": "Several things have happened at once: one report about all of it"
+  },
+  {
+   "id": "fun.laugh",
+   "file": "fun.laugh.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "fun",
+   "fallback": "none",
+   "required": false,
+   "where": "A quiet minute: one of his own jokes, and he can't get through it"
+  },
+  {
+   "id": "fun.linda",
+   "file": "fun.linda.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "fun",
+   "fallback": "none",
+   "required": false,
+   "where": "A quiet minute: an argument with Linda"
+  },
+  {
+   "id": "fun.gary",
+   "file": "fun.gary.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "fun",
+   "fallback": "none",
+   "required": false,
+   "where": "A quiet minute: Gary the policeman"
+  },
+  {
+   "id": "fun.story",
+   "file": "fun.story.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "fun",
+   "fallback": "none",
+   "required": false,
+   "where": "A quiet minute: an embarrassing story about himself"
+  },
+  {
+   "id": "fun.technical",
+   "file": "fun.technical.mp3",
+   "status": "pending",
+   "says": "",
+   "ms": 5000,
+   "lead": 0,
+   "captions": [],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "fun",
+   "fallback": "none",
+   "required": false,
+   "where": "A quiet minute: technical difficulties"
+  }
+ ]
+}

@@ -10,6 +10,8 @@ export class Mind {
   constructor(private readonly dice: () => number = Math.random) {}
   /** something of a shop's is yours now */ stole(t: number) { this.theft = t; }
   /** a punch landed: on you, or from you */ hit(t: number) { this.blow = t; this.blows = this.blows.filter((b) => t - b < 9); this.blows.push(t); }
+  /** (RB43.3) GO! The tune is there at once: no quiet start */
+  kick(t: number) { this.began = t; this.resting = false; this.turn = t + SCORE.on[0]; }
   reset() { this.now = "none"; this.theft = this.blow = this.seen = -1e9; this.blows.length = 0; this.began = -1; this.resting = false; }
   step(f: Feel): Mood {
     if (!f.playing) { this.began = -1; this.seen = this.blow = -1e9; return (this.now = "none"); } if (this.began < 0) { this.began = f.t; this.turn = f.t + SCORE.first; this.resting = true; }

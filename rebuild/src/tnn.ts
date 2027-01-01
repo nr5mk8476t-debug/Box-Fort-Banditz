@@ -19,13 +19,23 @@ export class TnnScreen {
     g.translate(W / 2, H / 2); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.fillStyle = i % 2 ? "#ffffff12" : "#0a1c6a26"; g.beginPath(); g.moveTo(0, 0); g.lineTo(420, -42); g.lineTo(420, 42); g.fill(); }
     this.texture = new THREE.CanvasTexture(cv); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.flipY = false; this.texture.generateMipmaps = false; this.texture.minFilter = THREE.LinearFilter; this.paint();
   }
+  /** (RB43.3) the show before the match has the screens: his face, a number, a word, or who is READY */ show: { kind: "buck" | "number" | "word" | "ready"; text: string; sub?: string; at: number } | null = null;
   cut(s: Story | null) { this.story = s; this.snow = performance.now() + 240; }
   /** each frame: does the picture need painting again? */
   draw(near: boolean) {
-    if (!near) return; const now = performance.now(), talk = this.story ? Math.floor(now / (this.talking() ? 130 : 420)) % 30 : 0, fuzz = now < this.snow ? Math.floor(now / 60) : 0, key = `${this.line}|${this.sub}|${this.count}|${this.story?.head}|${this.count ? 0 : talk}|${fuzz}`;
+    if (!near) return; const now = performance.now(); { const w = this.show; if (w) { const pop = Math.min(4, Math.floor(w.at * 24)), key = `!${w.kind}|${w.text}|${w.sub ?? ""}|${w.kind === "buck" ? Math.floor(now / 90) : w.kind === "number" ? pop : w.kind === "word" ? Math.floor(now / 260) % 2 : 0}`; if (key !== this.shown) { this.shown = key; this.paintShow(w, pop); this.texture.needsUpdate = true; } return; } }
+    const talk = this.story ? Math.floor(now / (this.talking() ? 130 : 420)) % 30 : 0, fuzz = now < this.snow ? Math.floor(now / 60) : 0, key = `${this.line}|${this.sub}|${this.count}|${this.story?.head}|${this.count ? 0 : talk}|${fuzz}`;
     if (key === this.shown) return; this.shown = key; this.paint(fuzz); this.texture.needsUpdate = true;
   }
   private words(s: string, x: number, y: number, size: number, col: string, wide: number, edge = 0, font = FONT) { const g = this.g; g.font = `${font === FONT ? 400 : 900} ${size}px ${font}`; const w = g.measureText(s).width; if (w > wide) g.font = `${font === FONT ? 400 : 900} ${Math.floor((size * wide) / w)}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; if (edge) { g.lineWidth = edge; g.strokeStyle = INK; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
+  /** the grand countdown, and what comes before it. A number lands from twice its size in four pictures, and then stands still */
+  private paintShow(w: NonNullable<TnnScreen["show"]>, pop: number) {
+    const g = this.g; this.paints++; g.drawImage(this.back, 0, 0); const strip = (t: string, c = "#ffffff") => { g.fillStyle = INK; g.fillRect(0, 236, W, 60); g.fillStyle = "#c8261e"; g.fillRect(0, 236, W, 5); this.words(t, W / 2, 268, 32, c, 610); };
+    if (w.kind === "number") { const n = Number(w.text); g.fillStyle = ["#1f7a4c", "#c8261e", "#d9731c", "#1f3fb5"][n]; g.fillRect(0, 0, W, H); g.fillStyle = "#ffffff22"; g.save(); g.translate(W / 2, H / 2); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(460, -60); g.lineTo(460, 60); g.fill(); } g.restore(); const k = [1.9, 1.35, 0.9, 1.06, 1][pop]; this.words(w.text, W / 2, 158, 270 * k, "#ffd62e", 900, 26); }
+    else if (w.kind === "word") { g.fillStyle = Math.floor(performance.now() / 260) % 2 ? "#1f7a4c" : "#25a05f"; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, 148); g.rotate(-0.05); this.words(w.text, 0, 0, 120, "#ffd62e", 590, 20); g.restore(); }
+    else if (w.kind === "ready") { this.words(w.text, W / 2, 84, 70, "#ffd62e", 600, 14); this.words("TNN LIVE", W / 2, 158, 40, "#ffffff", 400, 9); strip(w.sub ?? ""); }
+    else { const f = this.face(); g.save(); g.beginPath(); g.rect(W / 2 - 150, 8, 300, 226); g.clip(); if (f) g.drawImage(f, W / 2 - 150, 4, 300, (300 * f.height) / f.width); g.restore(); g.lineWidth = 7; g.strokeStyle = INK; g.strokeRect(W / 2 - 150, 8, 300, 226); for (const x of [88, W - 88]) { g.save(); g.translate(x, 110); g.rotate(-0.1); this.words("TNN", 0, 0, 62, "#ffd62e", 150, 11); g.restore(); } strip(w.text); }
+  }
   private paint(fuzz = 0) {
     const g = this.g; this.paints++; g.drawImage(this.back, 0, 0); const s = this.count ? null : this.story;
     if (this.count) { g.fillStyle = this.count % 2 ? "#c8261e" : "#8f1713"; g.fillRect(0, 0, W, H); this.words(String(this.count), W / 2, 122, 210, "#ffd62e", 600, 22); g.fillStyle = INK; g.fillRect(0, 232, W, 64); this.words(this.line.replace(/ +[\d:]+$/, "") + " ENDS", W / 2, 265, 34, "#ffffff", 600); }

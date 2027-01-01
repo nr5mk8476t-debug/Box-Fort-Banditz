@@ -10,6 +10,7 @@
 export const CLOCK = { day: 180, night: 90, /** seconds of TNN's round-up after each night (RB38.1; it used to be a minute of preparation: 0 = none) */ prep: 0, /** the countdown before the first morning (s) */ start: 0, /** how many rounds a match is (0 = it never ends) */ rounds: 0,
   /** (RB23.0.2) SUDDEN DEATH: seconds added after the last night when the richest are level (0 = none). The host sets
    *  it at that moment and tells everyone; the clock then says `sudden` for that long before `over`. */ sudden: 0,
+  /** (RB43.3) 1 while the show before the match is on (sim/preshow.ts): the clock is held, as in the lobby, but nobody moves */ pre: 0,
   /** (RB30) the second a match was WON (0: it hasn't been): from then the clock says `over`, however many rounds were left */ end: 0 };
 /** (RB30) THE LOBBY: the countdown before the first morning is held here until the host presses START (seconds: longer than anyone will wait) */
 export const HOLD = 1e6;
@@ -32,7 +33,7 @@ export function timeOfDay(tick: number): TimeOfDay {
   return { day, night: true, into: at - CLOCK.day - CLOCK.night, left: len - at, phase: "prep" };
 }
 /** nobody moves: the countdown before the first morning, while the news is on between rounds, and once the match is over */
-export const frozenAt = (tick: number): boolean => { if (!CLOCK.rounds && !CLOCK.start) return false; const p = timeOfDay(tick).phase; return (p === "ready" && !holding()) || p === "prep" || p === "over"; }; // (in the lobby you can run about)
+export const frozenAt = (tick: number): boolean => { if (!CLOCK.rounds && !CLOCK.start) return false; const p = timeOfDay(tick).phase; return (p === "ready" && (!holding() || CLOCK.pre > 0)) || p === "prep" || p === "over"; }; // (in the lobby you can run about)
 /** seconds until scavenging stops (the end of this round's night): what the 60, 30 and 10 second warnings count */
 export function scavengeLeft(tod: TimeOfDay): number { return tod.phase === "day" ? tod.left + CLOCK.night : tod.phase === "night" ? tod.left : 0; }
 /** "DAY 2 · 1:07"; in a match "ROUND 2/6 · DAY · 1:07" */
@@ -41,7 +42,7 @@ export function clockText(tod: TimeOfDay): string {
   if (!CLOCK.rounds) return `${tod.night ? "NIGHT" : "DAY"} ${tod.day} · ${time}`;
   if (tod.phase === "over") return "MATCH OVER";
   if (tod.phase === "sudden") return `SUDDEN DEATH · ${time}`;
-  if (tod.phase === "ready" && holding()) return "WAITING TO START";
+  if (tod.phase === "ready" && holding()) return CLOCK.pre ? "TNN LIVE" : "WAITING TO START";
   if (tod.phase === "ready") return `GET READY · ${Math.ceil(tod.left)}`;
   return `ROUND ${tod.day}/${CLOCK.rounds} · ${tod.phase === "day" ? "DAY" : tod.phase === "night" ? "NIGHT" : "TNN"} · ${time}`;
 }

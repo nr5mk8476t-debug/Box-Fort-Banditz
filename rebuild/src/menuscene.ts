@@ -53,7 +53,7 @@ const arc = (t: number, v: number, y0: number, floor = 0) => Math.max(floor, y0 
 /** What a gag draws with for one frame. Distances are metres along the stage from its `a` end; `side` is to the
  *  right of that direction. */
 interface Crate { x: number; y: number; z: number; yaw: number; roll: number }
-class Stage {
+export class Stage {
   L = 1; ax = 0; az = 0; ux = 0; uz = 1; yawF = 0; cam: V3 = [0, 0, 0]; camYaw = 0;
   players: DrawPlayer[] = []; extras: DrawPlayer[] = []; items: DrawItem[] = [];
   /** props a gag has finished with, left where they fell until the next camera cut (one entry a prop) */
@@ -62,7 +62,7 @@ class Stage {
   /** cardboard boxes (the view's own instanced mesh), and the ones left lying about */
   crates: Crate[] = []; crateLitter = new Map<number, Crate>();
   private done = new Set<string>();
-  constructor(private view: View) {}
+  constructor(readonly view: View) {}
   set(s: Shot) { const [ax, az] = s.stage.a, [bx, bz] = s.stage.b; this.ax = ax; this.az = az; this.L = Math.hypot(bx - ax, bz - az); this.ux = (bx - ax) / this.L; this.uz = (bz - az) / this.L; this.yawF = Math.atan2(this.ux, this.uz); }
   begin() { this.done.clear(); }
   /** the props left lying about are cleared away (a camera cut) */
@@ -97,15 +97,17 @@ class Stage {
   /** run `fn` the first frame at or after `when` (a sound, a puff of stars, a punch) */
   once(tag: string, t: number, when: number, fn: () => void) { if (t >= when && !this.done.has(tag)) { this.done.add(tag); fn(); } }
   /** a sound from a place on the stage, as the camera hears it, kept under the music */
-  sound(d: number, side: number, fn: () => void, weight: Weight = "ambient") { const [x, z] = this.at(d, side); sfxPlaced(0, MENU.mix, () => sfxAt(x - this.cam[0], z - this.cam[2], this.camYaw, fn, weight)); }
+  /** how loud (the menu keeps its gags under the music; the tutorial is the music) */ mix = MENU.mix;
+  sound(d: number, side: number, fn: () => void, weight: Weight = "ambient") { const [x, z] = this.at(d, side); sfxPlaced(0, this.mix, () => sfxAt(x - this.cam[0], z - this.cam[2], this.camYaw, fn, weight)); }
   stars(d: number, side: number, y = 1.1, n = 8, hex = 0xffe02e) { const [x, z] = this.at(d, side); this.view.burst(x, y, z, n, hex, 1.1); }
   punch(slot: number) { this.view.cue(slot, "punch"); }
+  cheer(slot: number) { this.view.cue(slot, "cheer"); }
 }
 
 const TV = kindOf("crt_tv"), TOILET = kindOf("golden_toilet"), TYRE = kindOf("car_tyre"), PIANO = kindOf("grand_piano"), PEEL = kindOf("trick_peel");
 const KNOCK = G0 | FLAG.knocked;
 /** A gag: draw the moment `t` seconds in. Returns false once it is over. `hit` = something landed (the logo wobbles). */
-type Gag = (s: Stage, t: number, hit: () => void) => boolean;
+export type Gag = (s: Stage, t: number, hit: () => void) => boolean;
 
 /** 1. A bandit legs it with an enormous television; the one chasing him gets it anyway. */
 const tvChase: Gag = (s, t, hit) => {

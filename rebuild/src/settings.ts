@@ -32,7 +32,7 @@ export interface Settings {
   /** (RB43) the weather when YOU make the room (sim/wet.ts WEATHER_CHOICES): everybody in it gets the same. -1 = it changes by itself */
   weather: number; /** how loud the rain is */ weatherVolume: number;
   /** (RB43.1) BUCK BOXLEY: how much he says (0 off, 1 the clock and the winner, 2 reduced, 3 often, 4 LIVE: about every fifteen seconds), how loud, and whether his words are written out */
-  tnnMode: number; tnnVolume: number; tnnSubtitles: boolean; /** (RB43.2) TNN's jingle in front of every report */ tnnJingle: boolean;
+  /** (RB43.3) Buck's one-minute tutorial before the first match in a room */ tutorial: boolean; tnnMode: number; tnnVolume: number; tnnSubtitles: boolean; /** (RB43.2) TNN's jingle in front of every report */ tnnJingle: boolean;
 }
 
 /** nobody has played here before */ let fresh = false;
@@ -44,7 +44,7 @@ function defaults(): Settings {
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     // (RB43, Blake: both OFF for somebody new: "the full intended animation experience". Reduced motion was ON for everybody, and still hands copied Windows without saying so. What the computer asks for is SAID instead: `motionNote`)
     reducedMotion: false, stillHands: false, screenShake: 1,
-    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2, weather: -1, weatherVolume: 0.8, tnnMode: 4, tnnVolume: 0.9, tnnSubtitles: true, tnnJingle: true,
+    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2, weather: -1, weatherVolume: 0.8, tnnMode: 4, tnnVolume: 0.9, tnnSubtitles: true, tnnJingle: true, tutorial: true,
   };
 }
 

@@ -33,6 +33,7 @@ import { SunShadows, CAST_CITY, CAST_MOVING } from "./sun.js";
 import { SQUARE, PARKED } from "../sim/square.js";
 import { Tower } from "./tower.js";
 import { archArt } from "./archiart.js";
+import { Cannons } from "./cannons.js";
 import { Pigeons } from "./pigeons.js";
 import { TnnScreen } from "../tnn.js";
 import { YARD_POOLS } from "../sim/scene.js";
@@ -461,9 +462,10 @@ export class View {
     this.raiseTower(); remakeBeans(); this.repaintSigns(); this.sun.changed();
   }
   /** (RB28) put the clock tower, the park's furniture and the pigeons up: at load, and again if the graphics card was lost */
+  /** (RB43.3) the confetti cannons on the merchants' roof */ cannons: Cannons | null = null;
   private raiseTower() {
-    if (!this.tnn) return; for (const o of [this.tower?.root, this.pigeons?.mesh]) o?.removeFromParent();
-    this.tower = new Tower(this.look, this.tnn.texture); this.pigeons = new Pigeons(this.look.material()); this.scene.add(this.tower.root, this.pigeons.mesh); for (const m of this.tower.cast) m.layers.enable(CAST_CITY); this.tnn.texture.needsUpdate = true;
+    if (!this.tnn) return; for (const o of [this.tower?.root, this.pigeons?.mesh, this.cannons?.root]) o?.removeFromParent();
+    this.tower = new Tower(this.look, this.tnn.texture); this.pigeons = new Pigeons(this.look.material()); this.cannons = new Cannons(this.look.material()); this.scene.add(this.tower.root, this.pigeons.mesh, this.cannons.root); for (const m of this.tower.cast) m.layers.enable(CAST_CITY); this.tnn.texture.needsUpdate = true;
   }
   private repaintSigns = () => {};
   /** (RB43.1) hand finished meshes to the graphics card now (drawn once into a picture nobody sees), so that their numbers can be let go of */

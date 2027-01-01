@@ -27,7 +27,8 @@ export function shot(s: Sweep, f: { x: number; z: number }, k: number, still: bo
 }
 
 const WIRE = ["PIGEONS DENY INVOLVEMENT", "LOCAL DUCK STILL AT LARGE, STILL LARGE", "MAYOR: \"THE FORTS ARE A PHASE\"", "TRAFFIC: YES", "WEATHER: SOME", "SHOPKEEPERS ASKED TO COUNT THEIR FORKLIFTS", "CARDBOARD PRICES UP AGAIN", "MISSING: ONE CEMENT MIXER. SENTIMENTAL VALUE", "POLICE SEEK FOUR BOXES IN CONNECTION WITH EVERYTHING", "TNN: FIRST WITH THE NEWS, SECOND WITH THE FACTS"];
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), $ = (id: string) => document.getElementById(id)!;
+export const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const $ = (id: string) => document.getElementById(id)!;
 export class Show {
   private key = ""; private secs = -1; on = false; private line = "";
   /** `buck`: the man himself. There is only one of him: he comes here from under the clock */

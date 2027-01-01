@@ -1,7 +1,7 @@
 // RB43.1: BUCK BOXLEY, close up. TNN's lead presenter: mid forties, a jaw like a cash register, hair that has never been wrong, and a navy suit. "He believes he is one of the most respected journalists in America. He spends his career reporting on stolen rubber ducks."
 // (Blake, 2027-01-01: "I kind of like the 2d buck Boxley look". A sculpted one was tried for a day: commit 4224265. This is the drawing, and it is cheaper: no second 3D canvas.)
 // One small drawing, painted a dozen and a half times a second while he is on and never otherwise. His mouth goes by the recording (buck/voice.ts `mouthNow`: 0 when nothing is coming out of it); his eyebrows go by the news.
-export type Mood = "smug" | "shock" | "suspicious" | "panic" | "sad" | "thrilled" | /** professional; leaning in; can't stop smiling */ "news" | "chase" | "money";
+export type Mood = "smug" | "shock" | "suspicious" | "panic" | "sad" | "thrilled" | /** professional; leaning in; can't stop smiling */ "news" | "chase" | "money" | /** (RB43.3) his composure, and what becomes of it: one eyebrow; lost; trying not to laugh; not trying; wishing he were elsewhere; a look at Linda; clearing his throat; the professional again */ "brow" | "confused" | "stifle" | "laugh" | "embarrassed" | "side" | "throat" | "compose";
 interface Face { /** eyebrows: up (px), tipped in (+ = cross, - = worried), the two of them different by */ brow: number; tip: number; odd: number; /** eyelids 0 shut to 1.5 staring; pupils; where he looks */ lid: number; pupil: number; look: number; /** mouth at rest: how wide, open, curved (+ = up), and how much of those teeth */ wide: number; open: number; curve: number; teeth: number; /** head: tilt, bob, shake; how near the camera he leans */ tilt: number; bob: number; shake: number; lean: number; /** drops of it, once it's over a half */ sweat: number }
 const F = (o: Partial<Face>): Face => ({ brow: 0, tip: 0.08, odd: 0, lid: 0.85, pupil: 1, look: 0, wide: 1, open: 0, curve: 5, teeth: 0, tilt: 0, bob: 0.8, shake: 0, lean: 0, sweat: 0, ...o });
 const FACES: Record<Mood, Face> = {
@@ -14,6 +14,14 @@ const FACES: Record<Mood, Face> = {
   sad: F({ brow: -2, tip: -0.38, lid: 0.72, pupil: 1.1, look: 0.1, wide: 0.78, curve: -7, tilt: 0.05, bob: 0.4 }),
   thrilled: F({ brow: -9, tip: -0.04, lid: 1.15, pupil: 1.2, wide: 1.2, open: 7, curve: 10, teeth: 1, tilt: -0.03, bob: 2.6 }),
   money: F({ brow: -5, tip: 0.02, odd: 4, lid: 0.95, pupil: 1.25, wide: 1.25, open: 5, curve: 12, teeth: 1, tilt: -0.05, bob: 1.6, lean: 0.4 }),
+  brow: F({ brow: 1, tip: 0.04, odd: 15, lid: 0.72, curve: 2, tilt: -0.06, bob: 0.3 }),
+  confused: F({ brow: -5, tip: -0.2, odd: 10, lid: 1.05, pupil: 0.85, look: 0.5, wide: 0.66, open: 3, curve: -2, tilt: 0.11, bob: 0.4 }),
+  stifle: F({ brow: -7, tip: -0.16, lid: 0.5, pupil: 1.1, look: -0.2, wide: 0.55, curve: 9, tilt: 0.03, bob: 0.6, shake: 1.1, sweat: 0.6 }),
+  laugh: F({ brow: -9, tip: -0.2, lid: 0.16, wide: 1.3, open: 15, curve: 13, teeth: 1, tilt: -0.09, bob: 5.5, shake: 0.8 }),
+  embarrassed: F({ brow: -8, tip: -0.3, lid: 1.3, pupil: 0.62, look: 0.75, wide: 0.8, curve: 3, tilt: 0.05, bob: 0.2, lean: -0.4, sweat: 1 }),
+  side: F({ brow: -2, odd: 7, lid: 0.95, pupil: 0.9, look: 1.25, wide: 0.7, curve: -1, tilt: -0.02, bob: 0.1 }),
+  throat: F({ brow: 2, tip: 0.1, lid: 0.3, wide: 0.5, open: 4, curve: -1, tilt: 0.02, bob: 1.4, lean: -0.3 }),
+  compose: F({ brow: 1, tip: 0.12, odd: 2, lid: 0.8, curve: 3, tilt: 0, bob: 0.2, lean: 0.3 }),
 };
 /** (RB43.2) the punchline is out: he looks straight at you, says nothing, and one eyebrow goes up */
 const DRY: Face = F({ brow: 1, tip: 0.02, odd: 11, lid: 0.66, look: 0, curve: 1, teeth: 0, tilt: -0.07, bob: 0, lean: 0.5 });
@@ -66,6 +74,8 @@ export class Buck {
   /** how wide his mouth is just now: whoever is playing the recording says */
   constructor(private readonly mouth: () => number = () => 0) { this.cv = document.createElement("canvas"); this.cv.width = 464; this.cv.height = 416; this.cv.className = "buck"; this.cv.setAttribute("aria-hidden", "true"); this.g = this.cv.getContext("2d")!; this.g.scale(2, 2); }
   start(mood: Mood, now: number) { this.mood = mood; this.since = now; this.frame = -1; this.on = true; this.dried = 0; }
+  /** (RB43.3) his face changes in the middle of a line (the cue sheet says when) */
+  turnTo(mood: Mood, now: number) { if (mood === this.mood) return; this.mood = mood; this.since = now - 180; this.frame = -1; }
   /** he has finished: the look into the camera */
   dry(now: number) { this.dried = now; this.frame = -1; }
   stop() { this.on = false; }
