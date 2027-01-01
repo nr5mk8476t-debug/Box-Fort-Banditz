@@ -1,0 +1,11 @@
+Reserved scripts only. These ten IDs have no audio and are excluded from the playable manifest.
+BB001 Good morning, Trashington! I'm Buck Boxley, and you're watching T N N!
+BB002 Buck Boxley here. Four bandits, four boxes, one deeply concerned neighbourhood.
+BB003 Welcome back to Trashington, where the rent is high and the building standards are low.
+BB004 We're live? Nobody told me we were live!
+BB005 I'm Buck Boxley. Stay informed, stay indoors, and for goodness' sake, lock your fort!
+BB006 The streets are open, the shelves are stocked, and the police are already understaffed!
+BB007 Grab what you can and get it home!
+BB008 One minute left! That cement mixer isn't gonna carry itself!
+BB009 Sixty seconds, folks! Start heading home!
+BB010 Thirty seconds! If you're still shopping, you're cutting it fine!
