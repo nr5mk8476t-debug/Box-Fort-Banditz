@@ -3,7 +3,7 @@ import { CLIPS, type Clip } from "../sim/buckclips.js"; import { clipOf } from "
 let URLS: Record<string, string> = {};
 try { URLS = import.meta.glob("../../../assets/audio/tnn/buck-v1/audio/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build: the tests */ }
 const urlOf = new Map(Object.entries(URLS).map(([p, u]) => [p.slice(p.lastIndexOf("/") + 1, -4), u]));
-export const KEEP = { /** unpacked recordings kept (bytes) */ bytes: 8 * 1024 * 1024, /** this late and it isn't worth starting (s) */ late: 0.7 };
+export const KEEP = { /** unpacked recordings kept (bytes) */ bytes: 8 * 1024 * 1024, /** this late and it isn't worth starting (s) */ late: 1.6 };
 interface Held { buf: AudioBuffer; bytes: number; used: number }
 const held = new Map<string, Held>(), packed = new Map<string, ArrayBuffer>(), coming = new Map<string, Promise<AudioBuffer | null>>(), broken = new Map<string, string>(); let clock = 0, fetched = 0, unpacked = 0;
 const sum = () => { let n = 0; for (const h of held.values()) n += h.bytes; return n; };
@@ -14,6 +14,10 @@ export function load(id: string): Promise<AudioBuffer | null> {
   const job = (async () => { try { let bytes = packed.get(id); if (!bytes) { const url = urlOf.get(id); if (!url) throw new Error("no such file in this build"); const r = await fetch(url); if (!r.ok) throw new Error(`the server says ${r.status}`); bytes = await r.arrayBuffer(); if (bytes.byteLength < 2000) throw new Error("the file is empty"); packed.set(id, bytes); fetched++; }
     const buf = await deskDecode(bytes.slice(0)); unpacked++; keep(id, buf); return buf; } catch (e) { broken.set(id, e instanceof Error ? e.message : String(e)); return null; } finally { coming.delete(id); } })(); coming.set(id, job); return job;
 }
+/** (RB43.1.1) bring the next recording down, so that in a few minutes they are all here and no slow line can make him late. Only the download (2.3 MB in all, one at a time): it is unpacked when it is wanted */
+let bringing = false;
+export function bring(): boolean { if (bringing || !deskReady()) return false; const c = CLIPS.find((c) => !packed.has(c.id) && !coming.has(c.id) && !broken.has(c.id)); if (!c) return false; const url = urlOf.get(c.id); if (!url) return false; bringing = true;
+  void fetch(url).then(async (r) => { const b = r.ok ? await r.arrayBuffer() : null; if (b && b.byteLength > 2000 && !packed.has(c.id)) { packed.set(c.id, b); fetched++; } }, () => undefined).finally(() => { bringing = false; }); return true; }
 /** have this one ready: it will be wanted in a moment */
 export function ready(id: string) { if (deskReady() && !held.has(id)) void load(id); }
 let saying = "", halt: ((secs: number) => void) | null = null, turn = 0, endMute = 0, began = 0; export const speaking = { /** the recording he is in the middle of, when it began (ms, performance.now), and whether there is any sound to it */ clip: null as Clip | null, at: 0, sound: false };
