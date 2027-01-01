@@ -96,7 +96,7 @@ test("two keepers, a half each: the yard hand chases a thief in the yard and sto
   assert.equal(t.sim.players.get(0)!.held, it.id);
   const sp = t.of("spotted")[0] as Extract<SimEvent, { t: "spotted" }>;
   assert.ok(sp, "the yard hand saw it");
-  assert.deepEqual([sp.how, sp.staff], ["chase", t.hand.id]);
+  assert.deepEqual([sp.how, sp.staff], ["call", t.hand.id]); /* (RB43: RIVET is a medium shop now: he rings the police about a whole stack of lumber, and comes after you as well) */
   assert.equal(t.hand.mode, StaffMode.Chase);
   assert.equal(t.keeper.mode, StaffMode.Post, "the keeper stays at his counter");
   // step through the roller door into the hall: the hand gives up at the line

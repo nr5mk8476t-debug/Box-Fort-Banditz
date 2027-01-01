@@ -44,7 +44,11 @@ Two cars stand in marked bays beside the station (POLICE ONLY. YES, EVEN YOU). W
 - A tackle takes **one** thing: the best you are holding. You get a CONFISCATED receipt. Something big is stood over for 4.2 seconds first: punch the keeper in that time and it is loose again.
 
 ## 7. Tiers and stock
-RIVET, BOWL, BASS and BEARLY are the middle. REEL TROUBLE, SNIP HAPPENS and FLASH IN THE PAN moved down to small. TICKED OFF and THE UPPER CRUST are the posh end. The four new places sell second-hand goods only, so nothing new was invented: @@STOCK@@
+RIVET, BOWL, BASS and BEARLY are the middle. REEL TROUBLE, SNIP HAPPENS and FLASH IN THE PAN moved down to small. TICKED OFF and THE UPPER CRUST are the posh end. The four new places sell second-hand goods only, so nothing new was invented: things the other shops already know, at the same price wherever they come from.
+- THE GILDED PASSAGE: hats, sweets, old papers, trinkets, and one big thing worth dragging home.
+- THE UNDERPASS: news and tapes, records, odds and ends.
+- THE BACK DOOR: plugs and wires, now and then a sealed console.
+- ODDS & SODS: a china dog, a snow globe, somebody's mug.
 
 ## 8. Buildings
 - **BOWL MOVEMENT:** a music hall of 1911 with three round arches, a corner turret, a ticket window and a canopy with bulbs. The ball still crashes through the roof. The neon stays indoors.
@@ -76,18 +80,19 @@ The camera goes round slowly for two thirds of a bandit's time and then stands s
 
 ## 14. Bugs found on the way
 - A delivery lorry could be walked through (mine, made and fixed in this update).
-- Signs turned to nonsense when the sheet they are painted on was full. It is packed properly now and has room.
+- The sheet every sign is painted on was full, so the last few came out as red blanks or nonsense (the alleys' own name boards among them). It is packed properly now, makes the letters a touch smaller if it ever runs short, and a test fails if any sign has no place.
+- Two kinds of new awning hid the shop's name. They hang lower now.
 - "It is lying in the road" could follow other news about the wanted thing too soon.
 - Rain in two of my own test pictures was white fog: the test link pinned the hour. Not in the game.
 
 ## 15. Cost (drawn without a graphics card: compare the numbers with each other, not with your PC)
 | | RB42 | RB43 | Limit |
 |---|---|---|---|
-| Triangles at most, today's city | 644,421 | @@TRI@@ | 700,000 |
+| Triangles at most, today's city | 644,421 | 630,154 | 700,000 |
 | Draws at most | 177 | 143 | 250 |
 | Graphics memory at most | not measured the same way | 461 MiB | 512 MiB |
 | Browser memory at most | not measured the same way | 362 MiB | 400 MiB |
-| Triangles, the packed future city | 717,409 | @@FUT@@ | 700,000 |
+| Triangles, the packed future city | 717,409 (over) | 661,034 | 700,000 |
 The room came from two things you can't see: a shop's goods more than 30 metres off are drawn without an outline thinner than half a pixel, and wheels across the street are plainer.
 
 ## 16. Multiplayer
@@ -95,7 +100,22 @@ The room came from two things you can't see: a shop's goods more than 30 metres 
 **No four real people have played this.** Everything was browsers on one machine.
 
 ## 17. Money and difficulty (machine matches, not people)
-@@BAL@@
+The four computer bandits played 64 matches on this city. RB42's figures are 16 matches, so small differences mean nothing.
+
+| | RB42 | RB43 |
+|---|---|---|
+| Length of a match | 27.1 min (±1.1) | 28.1 min (±0.6) |
+| Money each player makes | $3,333 (±270) | $2,826 (±94) |
+| Won by getting rich, not by the bell | 10 of 16 | 21 of 64 |
+| Taken back by shopkeepers, all four players | 0 a match | 27 a match |
+| Arrests, all four players | 8 a match | 12 a match |
+| Fort level 3, in the middle case | 11.8 min | 11.3 min |
+| Wins by fort (NW, NE, SE, SW) | 5, 2, 4, 5 | 16, 10, 18, 20 |
+
+- **It is harder: about 15% less money, and fewer matches end early.** The computer bandits run away badly and never punch a gloating shopkeeper, so people should lose less than this. That is a guess.
+- The spread of wins over the four forts is what luck alone gives.
+- No broken rule in any match (money, things, records).
+- **What I recommend:** keep the police and the shopkeepers as they are until you have played. If it is too much, the first thing to turn down is how far a small shop's keeper will run, not the stars. Merchandise: leave it alone (plan A).
 
 ## 18. What is still wrong or not done
 - Pedestrians can still be drawn walking through a car that has stopped on a crossing now and then.
@@ -106,7 +126,7 @@ The room came from two things you can't see: a shop's goods more than 30 metres 
 - I can't open the preview page from here.
 
 ## 19. For you to decide
-1. **A real underground?** The whole city has one floor at street level. Cars, police routes, loot, the camera and the rain all rely on it. (a) Leave THE UNDERPASS as it is. (b) Sink one short stretch by a metre or so with ramps, a day or two's work and a good deal of testing. (c) A proper lower level, which means rebuilding how the police find their way: I'd want its own update. I recommend (a).
+1. **A real underground?** The whole city has one floor at street level. Cars, police routes, loot, the camera and the rain all rely on it. (a) Leave THE UNDERPASS as it is. (b) Sink one short stretch by a metre or so with ramps: a small, risky change to how everybody's feet, the police and dropped things find the floor. (c) A proper lower level, which means rebuilding how the police find their way: I'd want its own update. I recommend (a).
 2. **Is this enough police?** I'd keep these numbers until you have played it with friends.
 3. From before: claw toys, Penny shut at night, level six, trouble events for everybody, guards' jackets.
 
@@ -115,7 +135,7 @@ Play it with friends, then tune chases from what happens. After that: PIZZA MY M
 
 ## Will it hold at full size?
 **Yes for the processor and the network, and only with care for the picture.**
-- Measured: the packed stand-in for the finished city (15 more shops and 4 landmarks at full weight) peaks at @@FUT@@ triangles against a limit of 700,000, in the middle of the square. That view is the tightest thing in the game. Every new front that can be seen from the square has to pay for itself.
-- Measured: graphics memory in the packed city was 485 MiB of 512.
+- Measured: the packed stand-in for the finished city (15 more shops and 4 landmarks at full weight) peaks at 661,034 triangles against a limit of 700,000, in the middle of the square. That view is the tightest thing in the game. Every new front that can be seen from the square has to pay for itself.
+- Measured: graphics memory in the packed city was 482 MiB of 512.
 - Estimated: voices and sounds cost downloads and a little memory, not speed. More victory conditions cost almost nothing.
 - Not known: how it feels with four people on four home connections, and how it runs on your PC. Only you can tell me.

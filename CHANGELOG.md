@@ -2,6 +2,17 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43: A CITY WITH CHARACTER (2027-01-01; branch `claude/rb43-a-city-with-character`, on top of RB42, not `main`)
+Blake's brief "RB39.8", from his own playtest. Report: `docs/rebuild/RB43-a-city-with-character.md`. Pictures and films: `screenshots/rb43/`.
+- **Cars don't stop dead in corners; police cars don't shake or get stuck,** and two of them live at the station.
+- **Punch a policeman and that policeman comes for you.** Shopkeepers chase, tackle, take one thing back and give you a receipt.
+- **Twenty Trashington Oddities,** and a duck family that stops the traffic.
+- **THE GILDED PASSAGE and THE UNDERPASS** through two blocks; **THE BACK DOOR and ODDS & SODS** in the coat man's lane; four sorts of alley; six kinds of awning.
+- **BOWL MOVEMENT and BEARLY LEGAL** in red brick, BASS & DISORDER's bare sides dressed.
+- **Whoever is on TNN can run about in their fort.** A weather choice, sparkles on things to search, settings in five parts, REDUCE MOTION and STILL HANDS off to begin with.
+- **Performance impact** (software drawing, compare with each other only): 630,154 triangles at most on a lap of the city (644,421), 143 draws (177). The packed future city 661,034 of 700,000 (717,409: it was over).
+- @@TESTS@@ Not done: people, real connections, a real graphics card.
+
 ## RB42: TROUBLE IN TRASHINGTON (2026-12-31; branch `claude/rb42-trouble-in-trashington`, on top of RB41, not `main`)
 Blake's brief "RB39.7". Report: `docs/rebuild/RB42-trouble-in-trashington.md`. Pictures: `screenshots/rb42/`.
 - **Nine things that happen,** four to seven a match: a delivery disaster, moving day, a scrap boom, panic buying, everything must go, a golden dumpster, a power cut, a burst water main, and the bear is loose. Goods are moved, never made.

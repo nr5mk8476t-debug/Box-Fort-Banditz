@@ -34,6 +34,8 @@ six fort levels (RB23.1) NOT start until he has judged the menu.
 | **RB39.3** | SAME CITY, EVERY SCREEN: a hunt for bugs by machine: four screens against the host, every card in the city against what E does, every fort level hauled in and out of (`RB39.3-same-city.md`) | done on the same branch |
 | **RB39.4** | TWELVE DIFFERENT SHOPS: the six older small shops each get their own ceiling, lamps, counter and sign (`RB39.4-twelve-different-shops.md`) | done on the same branch |
 | **RB39.5** | CRIME & CONSEQUENCES: the outside review's three bugs, a proper police station and evidence room, staff and police who go round things, first-try pickup (`RB39.5-crime-and-consequences.md`) | done on `claude/rb39-5-crime-and-consequences` |
+| **RB40 to RB42** | THE OLD PRECINCT, BRINGING TRASHINGTON TO LIFE, TROUBLE IN TRASHINGTON (made on Duet) | done, each on its own branch |
+| **RB43** | A CITY WITH CHARACTER: his playtest's bugs, crime with consequences, oddities, passages, architecture (`RB43-a-city-with-character.md`) | done on its own branch; **next: a match with friends** |
 | **RB34** | Arms, memory halved, rival bandits for solo, traps moved (`RB34-35-rivals-and-wanted.md`) | done on its own branch; wants Blake's play |
 | **RB26.1 = RB35** | The citywide WANTED item | done, same branch as RB34 |
 | **RB35.1** | Refinement: arms, rivals, the wanted thing, the map, the hitch on upgrades (`RB35.1-refinement.md`) | done on its own branch; **next: a playtest with friends, then a low-end shop in the north-west** |

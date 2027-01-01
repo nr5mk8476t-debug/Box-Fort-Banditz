@@ -32,7 +32,7 @@ test("in a solo match they sit down after you; they leave the lobby's clock alon
   tick(5); assert.equal(host.sim.players.size, 0, "nobody sits down in an empty room"); const me = join("Blake"); tick(60);
   assert.equal(me.slot, 0); assert.deepEqual(me.roster.map((r) => r.name), ["Blake", ...PEOPLE.slice(0, 3).map((p) => p.name)]); assert.ok(me.roster.every((r) => r.connected));
   const home = host.crew!.rivals.map((r) => { const m = host.sim.players.get(r.slot)!.move; return [m.x, m.z]; }); tick(400); assert.ok(host.crew!.rivals.every((r, i) => { const m = host.sim.players.get(r.slot)!.move; return Math.hypot(m.x - home[i][0], m.z - home[i][1]) > 5; }), "off they go");
-  const friend = join("Tyson"); tick(30); assert.equal(friend.slot, 3); assert.equal(host.crew!.rivals.length, 2); assert.equal(host.sim.players.size, 4); assert.equal(host.sim.cops!.guests.length, 2);
+  const friend = join("Tyson"); tick(30); assert.equal(friend.slot, 3); assert.equal(host.crew!.rivals.length, 2); assert.equal(host.sim.players.size, 4); assert.equal(host.sim.cops!.guests.filter((g) => !host.sim.staff.list.includes(g as never)).length, 2); /* (RB43: shop staff ask the police for their way round the streets too) */
   host.rematch(); let again = 0; me.onRematch = () => { again++; }; tick(30); assert.equal(host.crew!.rivals.length, 2, "two seats were left"); assert.equal(host.sim.players.size, 4); assert.deepEqual(host.sim.check(), []); void again; void YARD;
 }));
 
@@ -47,7 +47,7 @@ function scene(who = 1, clock: Partial<typeof CLOCK> = {}, seed = 9) {
 }
 const worth = (id: string, lv: number) => payout([LOOT[kindOf(id)].cash], lv, [LOOT[kindOf(id)].rarity]).total;
 test("one sale from winning, with money for a backpack in hand: it sells, wins, and buys nothing", { skip }, () => clocked({}, () => { for (const who of [0, 1, 2, 3]) {
-  const t = scene(who); t.sim.setFort(0, 5); t.p.cash = WEALTH.cash - 40; t.bank("power_drill"); t.run(60, () => !!t.sim.over); assert.equal(t.sim.over?.how, "rich", PEOPLE[who].name); assert.equal(t.p.gear, 0); assert.ok(!t.ev.some((e) => e.t === "buy" || e.t === "fitted"));
+  const t = scene(who); t.sim.setFort(0, 5); t.p.cash = WEALTH.cash - worth("power_drill", 5); /* (RB43: exactly the drill short. It was a flat $40, and a drill only fetches $27: they won, when they did, by nicking something else on the way) */ t.bank("power_drill"); t.run(60, () => !!t.sim.over); assert.equal(t.sim.over?.how, "rich", PEOPLE[who].name); assert.equal(t.p.gear, 0); assert.ok(!t.ev.some((e) => e.t === "buy" || e.t === "fitted"));
 } }));
 test("a sale that only wins because of the fort's bonus: it knows, because it asks the counter's own sum", { skip }, () => clocked({}, () => {
   const lone = LOOT[kindOf("copper_boiler")].cash, real = worth("copper_boiler", 5); assert.ok(real > lone); const t = scene(); t.sim.setFort(0, 5); t.p.cash = WEALTH.cash - real; t.bank("copper_boiler"); t.run(60, () => !!t.sim.over); assert.equal(t.sim.over?.how, "rich");
