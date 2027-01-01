@@ -67,7 +67,7 @@ RIVET, BOWL, BASS and BEARLY are the middle. REEL TROUBLE, SNIP HAPPENS and FLAS
 - Both are shortcuts, both keep the rain off, and police follow you through them.
 - **THE BACK DOOR** (electrical repairs, no questions) and **ODDS & SODS** (with a back way into the yard).
 - The alleys are now of four sorts: pipes, parcels, washing and flowerpots, and a short cut (ish). Each has a board at its mouth, lamps and its own clutter.
-- **The Underpass is at street level, not underground.** See "For you to decide".
+- **The Underpass is at street level, not underground.** Blake: keep it so.
 
 ## 10 and 11. The oddities
 Skateboarder, mattress movers, suspicious bush, lost tourist, pigeon man, balloon man, flying newspaper, pizza disaster (PIZZA MY MIND is not written on him yet), the world's strongest resident, dog walker, human statue, invisible dog, too many boxes, runaway tyre. Rarer: the window cleaner, the street magician, the runaway bride, **the Amazing Tape Man**. Not every match: the cardboard knight and the police duck.
@@ -139,7 +139,7 @@ The four computer bandits played 64 matches on this city. RB42's figures are 16 
 - I can't open the preview page from here.
 
 ## 19. For you to decide
-1. **A real underground?** The whole city has one floor at street level. Cars, police routes, loot, the camera and the rain all rely on it. (a) Leave THE UNDERPASS as it is. (b) Sink one short stretch by a metre or so with ramps: a small, risky change to how everybody's feet, the police and dropped things find the floor. (c) A proper lower level, which means rebuilding how the police find their way: I'd want its own update. I recommend (a).
+1. ~~A real underground?~~ **Answered (2027-01-01): keep THE UNDERPASS at street level.** Don't sink it unless Blake asks.
 2. **Is this enough police?** I'd keep these numbers until you have played it with friends.
 3. From before: claw toys, Penny shut at night, level six, trouble events for everybody, guards' jackets.
 

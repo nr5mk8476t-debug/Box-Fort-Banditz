@@ -12,7 +12,7 @@ Kept up to date by whoever is working. Newest update first. (Blake is on holiday
 - [x] H. Checks, balance, pictures, report
 
 ### Left for later
-- [ ] A passage below street level: Blake to choose (report, section 19)
+- [x] A passage below street level: no. Blake: "Keep it at street level"
 - [ ] PIZZA MY MIND and other parody brands on the oddities
 - [ ] An echo in the passages; awnings that keep the rain off
 - [ ] Storage Wars, the Estate Sale, the Auction (RB42)
