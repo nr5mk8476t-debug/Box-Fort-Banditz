@@ -32,7 +32,7 @@ export function bowlArt(shop:PlacedShop) {
     text("BOWL",33,-58+dy,127,555,col,22);
     text("MOVEMENT",0,54+dy,122,923,col,21);
   }
-  g.restore();panel(0,0,1024,320,10.5,-1.24,3.12,11.7,3.8);
+  g.restore();panel(0,0,1024,320,7.9,-1.24,5.55,11.7,3.8); // (RB43: on the brickwork over the middle arch)
   // Pin deck mural.
   g.save();g.translate(1024,0);g.beginPath();g.rect(0,0,1024,256);g.clip();
   rect(0,0,1024,256,"#62266e");

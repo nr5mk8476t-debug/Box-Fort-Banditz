@@ -27,7 +27,7 @@ export const BARE = 0.2;
 export const LEGENDS: Record<string, number> = { bass: 3, bowl: 3, bearly: 3, tock: 3, crust: 3 };
 /** (RB39, Blake) A SMALL SHOP'S PRIZE ISN'T ALWAYS IN. Every morning one in four of them has nothing where its best thing stands. They are bare by ROUND: the shops you'd do on one walk. At most one of a round is bare at once, so
  *  there is always somewhere next door. Three shops to a round, and three mornings in four one of the three: a quarter each. The cheap things are there every morning */
-export const ROUNDS: Record<string, string[]> = { north: ["pawn", "suds", "tock"], west: ["cheap", "battery", "reel"], east: ["grind", "sole", "flash"], south: ["stan", "snip", "crust"] };
+export const ROUNDS: Record<string, string[]> = { north: ["pawn", "suds", "tock"], west: ["cheap", "battery", "reel"], east: ["grind", "sole", "flash"], south: ["stan", "snip", "crust", "gilded"] /* (RB43: and the arcade: four of them, so one is bare every morning. The other three new ones have no prize at all) */ };
 export const SMALL_BARE = 0.25;
 
 /**
@@ -476,6 +476,11 @@ export const ALSO: Record<string, Record<string, string[]>> = {
   flash: { film: ["box_of_batteries", "battery_pack"], lens: ["old_camera", "throwaway_camera", "memory_card", "web_camera"], costume: ["loud_shades", "fur_coat"] },
   tock: { bits: ["brass_fittings", "old_alarm", "padlock"], time: ["good_watch", "jewel_box", "tiny_drivers"] },
   crust: { cakes: ["cake_stand", "very_old_scone"], tools: ["milk_jug", "gold_spoon", "bean_grinder"] },
+  // (RB43) the passages and the lane's two: all of it second hand, so there is more to find without there being more to have
+  gilded: { hats: ["loud_shades", "hard_hat", "foam_finger", "safety_glasses", "earmuffs"], sweets: ["gold_spoon", "cake_stand", "popcorn_tub", "very_old_scone", "cup_tower", "cash_tin"], papers: ["board_game", "vhs_box", "sheet_music", "hat_pins", "picture_frame"], jewels: ["good_watch", "jewel_box", "hat_pins", "wedding_ring", "fake_trophy"], prize: ["ugly_chair", "sewing_table", "posh_clock", "floor_vase"] },
+  under: { news: ["vhs_tape", "sheet_music", "popcorn_tub", "masking_tape", "light_bulbs", "disc_set"], records: ["vinyl_record", "audio_lead", "harmonica", "headphones", "signed_record"], odds: ["old_alarm", "padlock", "lonely_sock", "stolen_mug", "dead_remote", "fake_trophy"] },
+  backdoor: { plugs: ["tape_player", "dead_remote", "battery_charger", "extension_lead", "lost_phone", "light_bulbs", "circuit_tester", "box_of_batteries"], best: ["pawn_radio", "sealed_console", "tiny_telly", "spy_bug"] },
+  odds: { odd: ["china_dog", "picture_frame", "hat_pins", "snow_globe", "odd_cutlery", "peg_bag", "old_alarm", "garden_gnome", "stolen_mug", "fake_trophy"] },
   cheap: { tat: ["toy_car", "tiny_cub", "board_game", "fake_trophy", "old_alarm", "bent_pan", "lonely_sock", "peg_bag", "soap_box", "squeak_bean"], luck: ["old_kettle", "steam_iron", "loud_shades", "collector_figure", "good_watch"] },
 };
 export interface Good { id: string; name?: string; shop: string; dept: string; carry: CarryTier; rarity: Rarity; cash: number; parts: Yield; size?: [number, number, number] }

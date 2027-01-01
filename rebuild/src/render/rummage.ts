@@ -2,7 +2,7 @@
 // place in the list. A lid is only ever moved by somebody's fist. What flies about (rubbish, papers, green fumes, a rubber duck) is a fixed pool, each player's own picture, and gone in a few seconds.
 import * as THREE from "three";
 import { Kit } from "./kit.js";
-import { seal, withInk } from "./geo.js";
+import { Geo, seal, withInk } from "./geo.js";
 import { rz, ryaw } from "./world.js";
 import { FINDS, GAGS, type FindKind, type FindSpot } from "../sim/finds.js";
 
@@ -43,6 +43,8 @@ type Toy = keyof typeof TOYS;
 const BITS = 90, PUFFS = 14, COLOURS: Record<FindKind, number[]> = { dumpster: [0x2b2e37, CREAM, CARD, 0x7f9a4c, RED], bin: [CREAM, CARD, 0x2f74a8, 0x7f9a4c], box: [CREAM, 0xf0b7c6, TAPE], crate: [WOOD, WOOD_D, TAPE], vending: [RED, 0x2f74a8, STEEL], washer: [0xf4f8fa, 0xbfe3ea, CREAM] };
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; w: number; h: number; d: number; c: number; spin: number; float: boolean }
 
+/** (RB43) the sparkles: how near (m), how often each thing (s), how long one lasts, how many at once, how big (m) */
+export const GLINT = { reach: 12, every: [3, 7] as const, lasts: 0.75, most: 2, size: 0.17 };
 export class Rummage {
   readonly meshes: Record<Part, THREE.InstancedMesh>; private readonly bitMesh: THREE.InstancedMesh; private readonly puffMesh: THREE.InstancedMesh; private readonly toys = {} as Record<Toy, THREE.Mesh>;
   private readonly bits: Bit[] = []; private readonly puffs: Bit[] = []; private playing: { toy: Toy; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; yaw: number }[] = [];
@@ -53,6 +55,7 @@ export class Rummage {
     const add = (g: THREE.BufferGeometry, n: number, name: string) => { const m = new THREE.InstancedMesh(g, paint, n); m.frustumCulled = false; m.count = 0; m.visible = false; m.name = name; for (let i = 0; i < n; i++) m.setColorAt(i, this.c.setHex(0xffffff)); scene.add(m); return m; };
     this.meshes = Object.fromEntries((Object.keys(MAKE) as Part[]).map((k) => [k, add(seal(withInk(MAKE[k]().g.build(), k === "dumpster" || k === "lid" || k === "vending" || k === "soldout" ? 0.024 : 0.018)), N[k], "search: " + k)])) as Record<Part, THREE.InstancedMesh>;
     const bit = new Kit().box(1, 1, 1, 0, 0, 0, 0xffffff), puff = new THREE.IcosahedronGeometry(0.5, 0), pk = new Kit(); puff.dispose(); pk.cyl(0.5, 0.5, 0, 0, 0, 0xffffff, "y", 1, 7, 0.36); this.bitMesh = add(seal(withInk(bit.g.build(), 0.02)), BITS, "rubbish"); this.puffMesh = add(seal(withInk(pk.g.build(), 0.03)), PUFFS, "fumes");
+    { const g = new Geo(), tri = new THREE.BufferGeometry(), P: number[] = []; for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2, l = k % 2 ? 0.72 : 1, b = a + Math.PI / 4, c = a - Math.PI / 4; P.push(0, 0, 0, Math.cos(c) * 0.17, Math.sin(c) * 0.17, 0, Math.cos(a) * l, Math.sin(a) * l, 0, 0, 0, 0, Math.cos(a) * l, Math.sin(a) * l, 0, Math.cos(b) * 0.17, Math.sin(b) * 0.17, 0); } tri.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); tri.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); tri.computeVertexNormals(); g.add(tri, new THREE.Matrix4(), { color: new THREE.Color(0xfff6cf), alpha: 0 }); this.stars = add(seal(g.build()), GLINT.most, "sparkles"); }
     for (const k of Object.keys(TOYS) as Toy[]) { const t = this.toys[k] = new THREE.Mesh(seal(withInk(TOYS[k]().g.build(), 0.014)), paint); t.visible = false; t.name = "surprise: " + k; scene.add(t); }
   }
   /** somebody hit number `i`. `opened`: it had not been searched; `gag`: which surprise; `towards`: whose head the bag is for */
@@ -70,6 +73,16 @@ export class Rummage {
     else if (g === "papers") throwBits(26, [CREAM, 0xe9dcc0, 0xd9cdb2], 0.3, 0.008, 0.22, 2.4, 5, 3.4, true); else if (g === "packing") throwBits(30, [0xf0b7c6, CREAM, 0xbfe0ea], 0.09, 0.07, 0.09, 2.2, 5.2, 3.6);
     else if (g === "fumes") for (let k = 0; k < 9; k++) { if (this.puffs.length >= PUFFS) this.puffs.shift(); this.puffs.push({ x: x + (rnd() - 0.5) * 0.5, y: y + rnd() * 0.2, z: z + (rnd() - 0.5) * 0.5, vx: (rnd() - 0.5) * 0.5 + fx * 0.3, vy: 0.5 + rnd() * 0.5, vz: (rnd() - 0.5) * 0.5 + fz * 0.3, t: -k * 0.09, life: 2.4 + rnd(), w: 0.34 + rnd() * 0.3, h: 1, d: 1, c: k % 3 ? 0x9ccb3a : 0x7aa92c, spin: rnd() * 6, float: true }); }
   }
+  /** (RB43) THE SPARKLE: a tiny four-pointed twinkle on something near you that nobody has been through yet, now and then, one or two at a time. It says "you can hit this" and nothing else: an empty one twinkles too until it has been looked in, and the rubbish inside is no better for it.
+   *  Each thing has its own odd little rhythm (3 to 7 seconds), so they never go off together */
+  private readonly stars: THREE.InstancedMesh; readonly glinting: { i: number; t0: number; x: number; y: number; z: number }[] = []; private readonly due = new Map<number, number>(); private glintAt = 0;
+  glint(now: number, cam: THREE.Vector3, open: readonly boolean[], see: (x: number, z: number) => boolean, clear?: (x: number, y: number, z: number) => boolean) {
+    const G = GLINT; for (let k = this.glinting.length - 1; k >= 0; k--) if (now - this.glinting[k].t0 > G.lasts || now < this.glinting[k].t0 || open[this.glinting[k].i]) this.glinting.splice(k, 1);
+    if (now >= this.glintAt || now < this.glintAt - 1) { this.glintAt = now + 0.2; for (let i = 0; i < this.spots.length; i++) { const s = this.spots[i], dx = cam.x - s.x, dz = -cam.z - s.z, d2 = dx * dx + dz * dz; if (d2 > G.reach * G.reach || open[i]) { this.due.delete(i); continue; } const at = this.due.get(i); if (at === undefined || at > now + 8) { this.due.set(i, now + 0.4 + Math.random() * G.every[1] * 0.6); continue; } if (now < at) continue;
+      this.due.set(i, now + G.every[0] + Math.random() * (G.every[1] - G.every[0])); if (this.glinting.length >= G.most || d2 < 1 || dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw) < 0.2) continue; const f = FINDS[s.kind], side = (Math.random() - 0.5) * f.r * 1.1, x = s.x + Math.sin(s.yaw) * f.r * 0.95 + Math.cos(s.yaw) * side, z = s.z + Math.cos(s.yaw) * f.r * 0.95 - Math.sin(s.yaw) * side, y = this.ground(s.x, s.z) + f.h * (0.62 + Math.random() * 0.3); if (!see(x, z) || clear && !clear(x + (dx > 0 ? 0.1 : -0.1), y, z + (dz > 0 ? 0.1 : -0.1))) continue; this.glinting.push({ i, t0: now, x, y, z }); } }
+    const n = this.glinting.length; if (!n && !this.stars.count) return; this.stars.count = n; this.stars.visible = n > 0; this.glinting.forEach((g, k) => { const u = (now - g.t0) / G.lasts, size = Math.sin(Math.min(1, u) * Math.PI) ** 1.5 * G.size; this.s.set(size, size, size); this.p.set(g.x, g.y, rz(g.z)); this.q.setFromRotationMatrix(this.m.lookAt(cam, this.p, this.up)).multiply(this.r.setFromAxisAngle(this.z1, u * 0.9 + g.i)); this.stars.setMatrixAt(k, this.m.compose(this.p, this.q, this.s)); }); this.s.set(1, 1, 1); if (n) this.stars.instanceMatrix.needsUpdate = true;
+  }
+  private readonly z1 = new THREE.Vector3(0, 0, 1);
   /** each frame. `open`: which have been searched (the host's word) */
   update(dt: number, now: number, cam: THREE.Vector3, open: readonly boolean[], seen: (x: number, z: number) => boolean, rev: string) {
     if (now >= this.next || now < this.busy || Math.abs(cam.x - this.lastX) + Math.abs(cam.z - this.lastZ) > 1.5 || rev !== this.stamp) { this.stamp = rev; this.lay(now, cam, open, seen); }

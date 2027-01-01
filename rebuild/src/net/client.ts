@@ -1,8 +1,9 @@
+import { inPlot } from "../sim/forts.js";
 import { hauled } from "../sim/haul.js";
 // A player's side of a match (RB1): predicts your own movement the instant you press a key, replays what the host
 // hasn't confirmed yet on top of each answer ("reconciliation"), and shows everyone else a moment in the past, smoothly.
 // No DOM here: the browser feeds it inputs and asks it what to draw; the headless tests do the same.
-import type { Broadcast } from "../sim/broadcast.js";
+import { penIn, starOf, type Broadcast } from "../sim/broadcast.js";
 import { NO_HOT, type HotNews } from "../sim/hot.js";
 import { TROUBLES, isOn, lorrySolids, received, type Trouble, type TroubleId } from "../sim/trouble.js";
 import { WEATHER, skyAt, type Sky } from "../sim/wet.js";
@@ -289,7 +290,7 @@ export class ClientSession {
     while (i < this.pending.length && this.pending[i].seq <= ackSeq) i++;
     if (i) this.pending.splice(0, i);
     const s = cloneMoveState(own);
-    for (const inp of this.pending) stepPlayer(s, inp, this.arena, this.gearNow | this.locks | this.stuck(s) | wetHere(this.skySeed, this.latest?.tick ?? 0, s), this.solids);
+    { const star = this.starring(); for (const inp of this.pending) { stepPlayer(s, inp, this.arena, this.gearNow | this.locks | this.stuck(s) | wetHere(this.skySeed, this.latest?.tick ?? 0, s), this.solids); if (star) penIn(YARD.forts[this.slot], s); } }
     this.me = s;
     const dx = bx - s.x, dy = by - s.y, dz = bz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (this.fresh) { this.fresh = false; this.err.x = this.err.y = this.err.z = 0; this.prev.x = s.x; this.prev.y = s.y; this.prev.z = s.z; return; } // first answer: that's simply where we are
@@ -318,18 +319,20 @@ export class ClientSession {
     return out;
   }
 
+  /** (RB43) it is your turn on the television: you may run about in your own plot (the host decides; this only agrees with it) */
+  starring(): boolean { const t = this.latest?.tick ?? 0; return SQUARE && !!this.tnn && !this.over && timeOfDay(t).phase === "prep" && starOf(this.tnn, t) === this.slot && inPlot(YARD.forts[this.slot], this.me.x, this.me.z, 0.3); }
   /** One 60 Hz step of your own player: predict it now, tell the host. */
   input(raw: RawInput) {
     if (this.status !== "live") return;
     // (RB23.0) the countdown before the first morning, and after the match ends: nobody moves (the host says the same)
-    if (frozenAt(this.latest?.tick ?? 0) || this.over) raw = { ...raw, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
+    if ((frozenAt(this.latest?.tick ?? 0) && !this.starring()) || this.over) raw = { ...raw, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
     const wire = encodeInput(quantizeInput({ ...raw, seq: ++this.seq }));
     const inp = sanitizeInput(decodeInput(wire))!; // exactly what the host will step
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.prev.x = this.me.x; this.prev.y = this.me.y; this.prev.z = this.me.z;
     if (this.hoistMoving) this.resolid();
-    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.locks | this.stuck(this.me) | wetHere(this.skySeed, this.latest?.tick ?? 0, this.me), this.solids);
+    this.lastStep = stepPlayer(this.me, inp, this.arena, this.gearNow | this.locks | this.stuck(this.me) | wetHere(this.skySeed, this.latest?.tick ?? 0, this.me), this.solids); if (this.starring()) penIn(YARD.forts[this.slot], this.me);
     this.sendRaw(wire);
     if (this.punchCd > 0) this.punchCd -= 1 / 60;
     if (this.throwCd > 0) this.throwCd -= 1 / 60;

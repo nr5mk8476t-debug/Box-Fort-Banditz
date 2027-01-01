@@ -136,7 +136,7 @@ test("(RB39 4.4) in a match: the bare place stays bare in the morning, breaks no
 import { PLACED } from "../src/sim/scene.ts";
 test("(RB39) the class a shop is stocked as is the class its plan says, for every place in every open shop", { skip: MAP !== "city" }, () => {
   for (const l of LOOT_SPAWNS) { const s = slotOf(l), p = PLACED.find((q) => q.plan.id === l.shop)?.plan; if (s && p && !s.drop) assert.equal(s.cls, p.tier, p.name); /* (RB43: what fell off RIVET's lorry is still the cheap end of it) */ }
-  const by = (t: string) => PLACED.filter((p) => p.plan.nook && p.plan.tier === t).length; if (PLACED.filter((p) => p.plan.nook).length === 12) assert.deepEqual([by("low"), by("mid"), by("high")], [10, 0, 2]);
+  const by = (t: string) => PLACED.filter((p) => p.plan.nook && p.plan.tier === t).length; if (PLACED.filter((p) => p.plan.nook).length === 16) assert.deepEqual([by("low"), by("mid"), by("high")], [13, 1, 2]);
 });
 test("(RB39) a legendary needs its shop's name on the list: no other small shop has one, whatever it stocks", { skip: MAP !== "city" }, () => {
   for (const p of PLACED) if (p.plan.nook) { const may = p.plan.id === "tock" || p.plan.id === "crust"; assert.equal(!!LEGENDS[p.plan.id], may, p.plan.name); assert.equal(capsFor({ shop: p.plan.id, cls: p.plan.tier })[4], may ? 1 : 0); }
@@ -146,7 +146,7 @@ test("(RB39) a legendary needs its shop's name on the list: no other small shop 
   LEGENDS.tock = 0; try { for (let i = 0; i < 3000; i++) assert.notEqual(LOOT[rollSlot(s, [], rnd)].rarity, 4); } finally { LEGENDS.tock = 3; }
 });
 test("(RB39) one small shop in four has no prize this morning, never two on the same round, and its cheap things are out as usual", { skip: MAP !== "city" }, () => {
-  const small = PLACED.filter((p) => p.plan.nook).map((p) => p.plan.id); if (small.length < 12) return; assert.deepEqual(Object.values(ROUNDS).flat().sort(), [...small].sort());
+  const small = PLACED.filter((p) => p.plan.nook).map((p) => p.plan.id); if (small.length < 12) return; const none = ["backdoor", "odds", "under"]; /* (RB43: a pocketful of small things, and nothing to drag home) */ for (const id of none) { const k = small.indexOf(id); if (k >= 0) small.splice(k, 1); } assert.deepEqual(Object.values(ROUNDS).flat().sort(), [...small].sort());
   for (const id of small) assert.equal(LOOT_SPAWNS.filter((l) => l.shop === id && slotOf(l)?.main).length, 1, id);
   const rnd = makeRng(77), n = 4000, count: Record<string, number> = {}; for (let i = 0; i < n; i++) { const b = bareShops(rnd); for (const l of Object.values(ROUNDS)) assert.ok(l.filter((x) => b.has(x)).length <= 1); for (const x of b) count[x] = (count[x] ?? 0) + 1; }
   for (const id of small) assert.ok(Math.abs(count[id] / n - 0.25) < 0.03, `${id} ${count[id] / n}`);

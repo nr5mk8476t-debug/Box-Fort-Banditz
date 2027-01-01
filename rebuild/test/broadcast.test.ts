@@ -2,13 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CLOCK } from "../src/sim/clock.js";
-import { extraFor, LINES, lineFor, partAt, roundAwards, SHOW, showSecs, type Broadcast, type Facts } from "../src/sim/broadcast.js";
+import { extraFor, LINES, lineFor, partAt, roundAwards, SHOW, showSecs, starOf, type Broadcast, type Facts } from "../src/sim/broadcast.js";
 import { newTally, type Tally } from "../src/sim/tally.js";
 import { ItemState } from "../src/sim/sim.js";
 import { LOOT, isBig } from "../src/sim/loot.js";
 import { MAP, YARD, yardArena } from "../src/sim/scene.js";
 import { sightBlocked } from "../src/sim/sim.js";
-import { fortFrame } from "../src/sim/forts.js";
+import { fortFrame, inPlot } from "../src/sim/forts.js";
 import { HostSession } from "../src/net/host.js";
 import { ClientSession } from "../src/net/client.js";
 import { memoryPair } from "../src/net/transport.js";
@@ -17,7 +17,7 @@ const facts = (r: Partial<Tally>, more: Partial<Facts> = {}): Facts => ({ slot: 
 const kind = (id: string) => LOOT.findIndex((k) => k.id === id);
 
 test("how long: 27 seconds for four, less for fewer, and every second of it belongs to somebody", () => {
-  assert.deepEqual([1, 2, 3, 4].map(showSecs), [13, 17, 22, 27]);
+  assert.deepEqual([1, 2, 3, 4].map(showSecs), [13, 19, 25, 31]);
   const b = { at: 600, secs: 27, per: 5, reports: [0, 1, 2, 3].map((slot) => ({ slot })) } as unknown as Broadcast, seen: string[] = [];
   for (let t = 600; t < 600 + 27 * 60; t++) { const p = partAt(b, t), k = p.part + p.i; if (seen[seen.length - 1] !== k) seen.push(k); assert.ok(p.t >= 0 && p.left > 0); } assert.deepEqual(seen, ["open0", "report0", "report1", "report2", "report3", "close0"]);
 });
@@ -44,8 +44,11 @@ test("the whole thing, through the host: everybody is told the same, the numbers
     const p = sim.players.get(A.slot)!, it = sim.items.find((i) => i.state === ItemState.World && isBig(i.kind) && LOOT[i.kind].cash > 0 && i.slot)!; it.state = ItemState.Held; it.owner = p.slot; it.rest = false; p.held = it.id; const f = YARD.forts[p.slot]; p.move.x = f.x; p.move.z = f.z; for (let i = 0; i < 60 * 13; i++) { p.move.x = f.x; p.move.z = f.z; step(1); } assert.equal(p.bank.length, 1);
     while (sim.phase !== "prep") step(1); step(4); assert.equal(CLOCK.prep, showSecs(3), "as long as there are bandits to talk about"); const b = sim.show!; assert.ok(b && b.reports.length === 3); for (const c of all) assert.deepEqual(c.tnn, JSON.parse(JSON.stringify(b)), "the same show on every screen");
     const mine = b.reports.find((r) => r.slot === p.slot)!; assert.equal(mine.banked, 1); assert.equal(mine.best, it.kind); assert.equal(mine.level, 1); assert.equal(b.reports[2].slot, p.slot, "the one to beat goes last");
-    // (frozen, and deaf to everything)
-    const was = [...sim.players.values()].map((q) => [q.move.x, q.move.z, q.cash, q.bank.length, q.spent]); for (const c of all) for (const k of ["punch", "grab", "throw", "sell", "buy", "fortUp", "search", "lift", "safe", "snare", "salvage", "gate"]) c.act(k as never, p.bank[0].id); step(60 * 5); assert.deepEqual([...sim.players.values()].map((q) => [q.move.x, q.move.z, q.cash, q.bank.length, q.spent]), was); assert.deepEqual(sim.check(), []);
+    // (frozen, and deaf to everything... except that whoever's fort is on the screen may run about inside their own fence: RB43)
+    const own = () => [...sim.players.values()].map((q) => [q.cash, q.bank.length, q.spent, q.pockets.length, q.held]), was = own(), at = new Map([...sim.players.values()].map((q) => [q.slot, [q.move.x, q.move.z]])), danced = new Set<number>();
+    for (let k = 0; k < 60 * 19; k++) { if (k % 30 === 0) for (const c of all) for (const act of ["punch", "grab", "throw", "sell", "buy", "fortUp", "search", "lift", "safe", "snare", "salvage", "gate"]) c.act(act as never, p.bank[0].id); const on = starOf(b, sim.tick + 1); t += 1000 / 60; host.tick(); for (const c of all) c.input({ mx: Math.sin(k / 40), mz: Math.cos(k / 40), yaw: k / 90, pitch: 0, sprint: true, jump: k % 70 < 3, crouch: k % 200 > 160, dodge: k % 130 === 0 });
+      for (const q of sim.players.values()) { const w = at.get(q.slot)!, d = Math.hypot(q.move.x - w[0], q.move.z - w[1]); if (d > 0.02 && on === q.slot) danced.add(q.slot); if (on !== q.slot) assert.ok(d < 0.6, `player ${q.slot} moved ${d.toFixed(2)} m out of turn`); at.set(q.slot, [q.move.x, q.move.z]); assert.ok(inPlot(YARD.forts[q.slot], q.move.x, q.move.z, 0.3), "out of their own plot"); } }
+    assert.equal(danced.size, 3, "everybody had a go"); assert.deepEqual(own(), was); assert.deepEqual(sim.check(), []); for (const c of all) { const q = sim.players.get(c.slot)!; assert.ok(Math.hypot(c.me.x - q.move.x, c.me.z - q.move.z) < 0.7, "and each screen agrees where they ended up"); }
     while ((sim.phase as string) !== "day") step(1); assert.equal(sim.show, null); { const z = p.move.z; step(40); assert.ok(Math.abs(p.move.z - z) > 0.5, "and off they go"); }
     host.sim.setConnected(C.slot, false); while (sim.phase !== "prep") step(1); assert.equal(sim.show!.reports.length, 2, "nobody reads the news about somebody who has left"); assert.ok(sim.show!.per <= SHOW.cap); assert.ok(SHOW.open + sim.show!.per * 2 + SHOW.close <= sim.show!.secs); assert.equal(sim.show!.reports.find((r) => r.slot === p.slot)!.banked, 0, "this round's numbers, not the match's");
     while ((sim.phase as string) !== "over") step(1); assert.ok(sim.over, "after the last night: the results, not the news");

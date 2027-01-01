@@ -22,6 +22,7 @@ import { SHOP_SIZE, BIT, GEAR, GEAR_FX, TRICK_FX, TRICKS } from "./gear.js";
 import { CAR_COUNT, CARS, type CarAt } from "./cars.js";
 import { Squad } from "./squad.js";
 import { CLOCK, scavengeLeft, timeOfDay } from "./clock.js";
+import { starOf } from "./broadcast.js";
 import { FINDS } from "./finds.js";
 
 /** how good they are: seconds to look something over before taking it; how long to notice being hit; how often they remember the way past a trap, throw a punch when they could, and keep running; how well they choose */
@@ -93,8 +94,10 @@ export class Rival {
     if (still || m.stumbleT > 0 || p.lift || p.lockOn) this.windAt = 0; // (RB37: a wind-up left over from before a fall used to go off the instant they were up, with no warning)
     if (still) { if (p.jailT > 0 || m.knockT > 0) { if (this.job.k === "raid") this.deeds.spoiled++; this.drop(); } }
     else { this.wresting = false; this.think(sim, p, tod); if (!this.wresting) this.work(sim, p, tod); if (this.job.k !== "chase") this.heckle(sim, p); }
-    let mz = 0, mx = 0; const want = this.moving ? Math.atan2(this.aim[0] - m.x, this.aim[1] - m.z) : this.face;
+    let mz = 0, mx = 0, star = false; const want = this.moving ? Math.atan2(this.aim[0] - m.x, this.aim[1] - m.z) : this.face;
     if (want !== null) { const d = turn(want - this.yaw); this.yaw = turn(this.yaw + Math.max(-0.16, Math.min(0.16, d))); if (this.moving) mz = Math.abs(d) < 0.9 ? 1 : 0.25; }
+    // (RB43) their turn on the television: round and round, a jump, a slide at the camera. They have waited all day for this
+    if (still && sim.matchOn && tod.phase === "prep" && starOf(sim.show, sim.tick) === this.slot) { const u = (sim.tick - sim.show!.at) / 60, f = YARD.forts[this.slot], A = u * 1.9 + this.slot, q = fortFrame(f).at(Math.sin(A) * 5.5, 7 + Math.cos(A) * 1.6); this.yaw = Math.atan2(q[0] - m.x, q[1] - m.z); mz = 1; const k = (u + this.slot) % 3; jump = k < 0.08; crouch = k > 1.5 && k < 2.1; star = true; }
     // stuck on something the map doesn't show (a trolley, a parked car, each other): hop, and lean to one side
     if (this.moving) { if (++this.jam % 45 === 0) { if (Math.hypot(m.x - this.jamX, m.z - this.jamZ) < 0.6) { this.side = this.side ? -this.side : this.rng() < 0.5 ? 1 : -1; this.hop = 14; if (this.jam > 200) { this.deeds.stuck++; this.give(sim); this.jam = 0; } else { b.route = []; b.ask = this.to; } } else { this.side = 0; this.jam = 0; } this.jamX = m.x; this.jamZ = m.z; } } else { this.jam = 0; this.side = 0; }
     if (this.side && this.moving) mx = this.side * 0.8; if (this.hop > 0) { this.hop--; jump = this.hop === 10; }
@@ -106,7 +109,7 @@ export class Rival {
     const sprint = mz === 1 && !crouch && !this.slow && !this.puff && (hurry || far > 9) && (hurry || this.pace > 0);
     if (sim.tick % 240 === this.slot * 17) this.pace = this.rng() < SKILL[this.skill].run ? 1 : 0;
     const dodge = !!this.duck && sim.tick >= this.duck && m.knockT <= 0; if (dodge) { if (sim.tick > this.duck + 2) this.duck = 0; mx = this.slot % 2 ? 1 : -1; }
-    sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint, jump, crouch, dodge });
+    sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint: sprint || star, jump, crouch, dodge });
   }
   private puff = false; private pace = 1; private waits = 0; private yet = false; private static readonly CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; private static readonly WILL: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** would the next second of walking put us under a car? (Asked ten times a second. A second and a half of waiting is the most: a jam isn't worth a night) */

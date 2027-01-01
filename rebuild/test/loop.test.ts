@@ -62,7 +62,7 @@ test("every shop has both: several small things to a prize, and only a few shops
     if (s.prize) { o.big++; o.leg ||= pool(s)[4].length > 0; } else o.small++;
     by.set(s.shop, o);
   }
-  assert.equal(by.size, 16);
+  assert.equal(by.size, 20); for (const id of ["backdoor", "odds", "under"]) { assert.equal(by.get(id)!.big, 0, id); by.delete(id); } // (RB43: the lane's three are pocketfuls only)
   for (const [shop, o] of by) assert.ok(o.big >= 1 && o.small >= o.big * 3, `${shop}: ${o.small} small, ${o.big} big`);
   const leg = [...by.values()].filter((o) => o.leg).length;
   assert.ok(leg >= 1 && leg <= 5, `${leg} shops`);
@@ -89,6 +89,6 @@ test("a fort can still be built: every material, and everything Dave wants whole
 test("nothing is listed that isn't there", () => {
   for (const [shop, depts] of Object.entries(ALSO)) for (const [dept, ids] of Object.entries(depts)) {
     assert.ok(DEPTS[shop][dept]);
-    for (const id of ids) { assert.ok(LIST.some((g) => g.id === id), `${shop}/${dept}: ${id} is nobody's stock any more`); assert.ok(autoPocket(kindOf(id)), id); }
+    for (const id of ids) { assert.ok(LIST.some((g) => g.id === id), `${shop}/${dept}: ${id} is nobody's stock any more`); assert.equal(autoPocket(kindOf(id)), dept !== "prize", id); /* (RB43: the arcade's one prize place borrows other shops') */ }
   }
 });

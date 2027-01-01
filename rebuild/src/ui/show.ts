@@ -21,7 +21,8 @@ export function sweepFor(arena: ArenaLayout, f: { x: number; z: number }, front:
 }
 /** the picture at `k` (0..1 of a bandit's time): in from a little higher, round, and to rest */
 export function shot(s: Sweep, f: { x: number; z: number }, k: number, still: boolean, tall: number, aspect = 1.78): number[] { // (a phone held upright, or a narrow window, sees it from a little further back)
-  const e = still ? 0.6 : k * k * (3 - 2 * k), a = s.a0 + (s.a1 - s.a0) * (still ? 0.5 : k), drop = still ? 0 : (1 - e) * 1.6, far = 1 + Math.max(0, 1.5 - aspect) * 0.3;
+  // (RB43, Blake: "a slower partial orbit followed by a short, stable presentation angle": it eases round for the first two thirds and then holds still while you read)
+  const go = Math.min(1, k / 0.66), e = still ? 1 : 1 - (1 - go) ** 2.4, a = s.a0 + (s.a1 - s.a0) * (still ? 0.72 : 0.1 + e * 0.62), drop = still ? 0 : (1 - e) * 1.1, far = 1 + Math.max(0, 1.5 - aspect) * 0.3;
   return [f.x + Math.sin(a) * s.r * far, s.h * far + drop, f.z + Math.cos(a) * s.r * far, f.x, tall, f.z, 56];
 }
 
@@ -44,8 +45,10 @@ export class Show {
   private wire(round: number): string { const n = WIRE.length; return [0, 1, 2, 3, 4].map((i) => WIRE[(round * 5 + i) % n]).join("<i></i>"); }
   private plate(b: Broadcast, i: number, colours: readonly string[], me: number): string {
     const r = b.reports[i], tile = (what: string, v: string) => `<li><small>${what}</small><b>${v}</b></li>`;
-    return `<div class="plate" style="--who:${colours[r.slot % 4]}"><header><h2>${esc(r.name)}${r.slot === me ? "<em>you</em>" : ""}</h2><p>${icon("fort")}${r.fort}<span>Level ${r.level}</span></p></header><ul>${tile("Made this round", (r.money < 0 ? "-" : "") + money(Math.abs(r.money)))}${tile("Things got home", String(r.banked))}${tile("Knock-outs", String(r.kos))}${tile(r.extra[0], r.extra[1])}</ul></div>` +
-      (r.best >= 0 ? `<div class="find"><small>Best thing they got home</small>${lootPic(r.best)}<b>${LOOT[r.best].name}</b></div>` : "");
+    // (RB43: whose fort, which level, and two or three numbers, big enough to read from a sofa)
+    const third: [string, string] | null = r.kos > 0 && r.extra[0] !== "Knock-outs" && r.kos >= 2 ? ["Knock-outs", String(r.kos)] : r.extra[1] !== "0" ? r.extra : r.kos ? ["Knock-outs", String(r.kos)] : null;
+    return `<div class="plate" style="--who:${colours[r.slot % 4]}"><header><h2>${esc(r.name)}${r.slot === me ? "<em>you</em>" : ""}</h2></header><div class="fortline">${icon("fort")}<p><b>FORT LEVEL ${r.level}</b><small>${r.fort}</small></p>${r.up ? "<i>NEW!</i>" : ""}</div><ul>${tile("Made this round", (r.money < 0 ? "-" : "") + money(Math.abs(r.money)))}${tile("Things got home", String(r.banked))}${third ? tile(third[0], third[1]) : ""}</ul></div>` +
+      (r.best >= 0 ? `<div class="find"><small>Best thing they got home</small>${lootPic(r.best)}<b>${LOOT[r.best].name}</b></div>` : "") + (r.slot === me ? `<div class="star-hint"><b>YOU'RE ON TV!</b> Run about. Jump. Belly slide.</div>` : "");
   }
   private closing(b: Broadcast, colours: readonly string[], me: number): string {
     const name = (s: number) => esc(b.reports.find((r) => r.slot === s)?.name ?? ""), last = b.round + 1 >= b.rounds;

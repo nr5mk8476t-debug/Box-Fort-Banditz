@@ -29,6 +29,8 @@ export interface Settings {
   uiScale: number; guide: number;
   /** (RB34) who is about when you play on your own: 0 nobody but the dummy, 1 easy rivals, 2 usual, 3 sharp */
   rivals: number;
+  /** (RB43) the weather when YOU make the room (sim/wet.ts WEATHER_CHOICES): everybody in it gets the same. -1 = it changes by itself */
+  weather: number; /** how loud the rain is */ weatherVolume: number;
 }
 
 /** nobody has played here before */ let fresh = false;
@@ -40,7 +42,7 @@ function defaults(): Settings {
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     // (RB43, Blake: both OFF for somebody new: "the full intended animation experience". Reduced motion was ON for everybody, and still hands copied Windows without saying so. What the computer asks for is SAID instead: `motionNote`)
     reducedMotion: false, stillHands: false, screenShake: 1,
-    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2,
+    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2, weather: -1, weatherVolume: 0.8,
   };
 }
 

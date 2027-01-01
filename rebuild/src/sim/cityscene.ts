@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toPlan, toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
+import { grandOutside } from "./fronts43.js"; import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toPlan, toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
@@ -361,7 +361,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       const mz = (b.z0 + b.z1) / 2;
       const s: PlacedShop = pl.faceX ? (pl.cx > 0 ? { plan: sp, xEast: b.x0 + 1.1 + WALL_T, zFront: mz + sp.W / 2, turn: 1 } : { plan: sp, xEast: b.x1 - 1.1 - WALL_T, zFront: mz - sp.W / 2, turn: 3 }) : pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
-      emitShop(s, out);
+      emitShop(s, out); if (ARCH && (pl.id === "bowl" || pl.id === "bearly")) grandOutside(s, add, prism, (x, y, z, w, h, ry, text, board, ink) => sign(x, y, z, w, h, ry, text, board, ink)); // (RB43)
       if (pl.kind === "station" && SQUARE) for (const b of policeBaysOf(s)) { // (RB43) a police car lives in the driveway on each side: bay lines, a post with a plate, two bollards at the mouth
         const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), rx = fz, rz = -fx, at = (f: number, r: number): [number, number] => [b.x + fx * f + rx * r, b.z + fz * f + rz * r], along = Math.abs(fx) > 0.5, bar = (f: number, r: number, l: number, across: boolean) => { const [x, z] = at(f, r), w = across === along ? 0.1 : l, d = across === along ? l : 0.1; add(P("box", x, 0.035, z, w, 0.012, d, "gold", { flat: true, wonk: 0, noInk: true })); };
         for (const r of [-1.16, 1.16]) bar(0, r, 4.9, false); bar(-2.45, 0, 2.32, true); for (const f of [2.9, 3.5, 4.1]) bar(f, 0, 1.7, true);
@@ -380,7 +380,9 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
         : pl.face === "W" ? { plan, xEast: b.x0 + M + T, zFront: flush ? b.z1 - M - T : mz + plan.W / 2, turn: 1 } : { plan, xEast: b.x1 - M - T, zFront: flush ? b.z0 + M + T : mz - plan.W / 2, turn: 3 };
       placed.push(s); emitShop(s, out);
       const [ax, az] = toWorld(s, -T, -T - M), [bx, bz] = toWorld(s, plan.W + T, plan.D + T), r = { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
-      for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]]) if (Math.min(x1 - x0, z1 - z0) > (flush ? 0.13 : 0.03)) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
+      for (const [x0, z0, x1, z1] of [[b.x0, b.z0, r.x0, b.z1], [r.x1, b.z0, b.x1, b.z1], [r.x0, b.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, b.z1]].slice(0, plan.through ? 2 : 4)) if (Math.min(x1 - x0, z1 - z0) > (flush ? 0.13 : 0.03)) add(P("box", (x0 + x1) / 2, 1.7, (z0 + z1) / 2, x1 - x0, 3.4, z1 - z0, "townBrick", { solid: true, hue: plan.paint, wonk: 0 }));
+      if (plan.id === "gilded") { // (RB43: a gatehouse of three floors over the arch at each end; between them only the glass, render/nook43.ts)
+        for (const [z0, z1] of [[b.z1 - 3.9, b.z1], [b.z0, b.z0 + 3.9]]) upstairs(pl, [[b.x0, z0], [b.x1, z0], [b.x1, z1], [b.x0, z1]], 4, 4.4); continue; }
       { const two = !!plan.shed && plan.shed > 5, F = Math.max(two ? 3 : 2, floorsFor(pl.cls, Math.max(2, Math.round(pl.floors)))), [cx0, cz0] = toWorld(s, 0, 0), [cx1, cz1] = toWorld(s, plan.W, plan.D);
         upstairs(pl, pl.poly.map(([x, z]) => [x, z] as Pt), F, two ? plan.shed! + 0.15 : 3.4, two ? { x0: Math.min(cx0, cx1), x1: Math.max(cx0, cx1), z0: Math.min(cz0, cz1), z1: Math.max(cz0, cz1) } : undefined); }
       if (ARCH && RESTYLED(mx, mz) && (pl.id === "battery" || pl.id === "reel")) add(P("art", b.x0 - 0.03, 1.95, (b.z0 + b.z1) / 2 - 0.4, Math.min(4.4, b.z1 - b.z0 - 1.5), 2.6, 0.02, "sign", { ry: -Math.PI / 2, art: pl.id === "battery" ? "adRacc" : "adSoap", wonk: 0 })); // (RB39.4: a bare wall the length of the shop, facing everybody on the pavement: an old advert, as on any other side street)
@@ -822,6 +824,9 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       for (let k = 0; k < 9; k++) { const t = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) / 4) * (w.l / 2 - half - 0.3), x = w.mx + w.nx * off + ((w.b[0] - w.a[0]) / w.l) * t, z = w.mz + w.nz * off + ((w.b[1] - w.a[1]) / w.l) * t, yaw = Math.atan2(w.nx, w.nz);
         if (inPile(x, z) || fronts.some((p) => Math.abs((p.x - x) * w.nx + (p.z - z) * w.nz) < 1.6 && Math.hypot(p.x - x, p.z - z) < p.w / 2 + half + 0.1) || finds.some((q) => q.kind === kind && Math.hypot(q.x - x, q.z - z) < 24) || !tidy(x, z, half) || hard.some((p) => !gone.has(p) && p.shape !== "prism" && Math.abs(p.x - x) < p.w / 2 + half && Math.abs(p.z - z) < p.d / 2 + half) || !reach(kind, x, z, yaw)) continue;
         find(kind, x, z, yaw, v ? (ax ? [0.8, 1.0] : [1.0, 0.8]) : ax ? [1.1, 1.9] : [1.9, 1.1]); hard.push(parts[parts.length - 1]); break; } } }
+
+  // (RB43) nothing that was painted on, or fixed to, the wall a passage now goes through
+  for (const q of placed) { const d = q.plan.nook ? q.plan.doors.find((e) => e.side === "back") : undefined; if (!d) continue; for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (p.solid || p.tag || p.y - p.h / 2 > 3.6 || p.y + p.h / 2 < 0.25 || p.layer) continue; const [u, v] = toPlan(q, p.x, p.z), wide = p.shape === "sign" || p.shape === "art" ? p.w / 2 : 0; if (v > q.plan.D - 1.5 && v < q.plan.D + 1.1 && Math.abs(u - d.at) < d.w / 2 + 0.25 + wide) parts.splice(i, 1); } }
 
   const meta: MapMeta = {
     half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),

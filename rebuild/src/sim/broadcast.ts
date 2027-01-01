@@ -3,15 +3,16 @@
 // morning comes. Everybody's screen shows the same thing at the same tick. Nothing here changes what anybody owns.
 import { LOOT, isBig } from "./loot.js";
 import { FORT_NAMES } from "./forts.js";
+import { plotBox } from "./square.js";
 import type { Tally } from "./tally.js";
 import type { Mood } from "../ui/brock.js";
 
 /** seconds: the opening, each bandit, the countdown to the morning; and the most one bandit is given when somebody has left since */
-export const SHOW = { open: 2, each: 5, close: 5, cap: 6 };
-/** how long the whole thing is, for this many bandits (27 seconds for four). On your own there is nobody to read it to you, so it moves along. */
+export const SHOW = { open: 2, each: 6, close: 5, cap: 7 };
+/** how long the whole thing is, for this many bandits (31 seconds for four: RB43 gave everybody a second more, so that the camera can stop before it moves on). On your own there is nobody to read it to you, so it moves along. */
 export const showSecs = (n: number): number => SHOW.open + Math.max(1, n) * (n <= 1 ? 6 : SHOW.each) + SHOW.close;
 /** one bandit's bit. `line`: what BROCK says; `money`: what they took this round; `best`: the dearest thing they got home (a loot kind; -1: nothing, or it is locked away and nobody's business) */
-export interface Report { slot: number; name: string; fort: string; level: number; money: number; banked: number; kos: number; extra: [string, string]; best: number; line: string; mood: Mood }
+export interface Report { slot: number; name: string; fort: string; level: number; /** (RB43) it went up this round */ up?: boolean; money: number; banked: number; kos: number; extra: [string, string]; best: number; line: string; mood: Mood }
 export interface RoundAward { slot: number; title: string; why: string; icon: string }
 /** `at`: the tick it starts on; `secs`: how long it is; `per`: seconds a bandit */
 export interface Broadcast { round: number; rounds: number; at: number; secs: number; per: number; open: string; reports: Report[]; awards: RoundAward[]; close: string; /** who is richest, and the best fort */ lead: number }
@@ -22,6 +23,11 @@ export function partAt(b: Broadcast, tick: number): Part {
   const i = Math.floor((s - SHOW.open) / b.per); if (i < n) return { part: "report", i, t: s - SHOW.open - i * b.per, left };
   return { part: "close", i: 0, t: s - SHOW.open - n * b.per, left };
 }
+
+/** (RB43, Blake: "allow a player to move around their own fort while their achievements are being showcased") whose turn it is to show off at this tick, or -1: not for the first moment, and stood still again just before the picture changes */
+export function starOf(b: Broadcast | null | undefined, tick: number): number { if (!b || tick < b.at) return -1; const p = partAt(b, tick); return p.part === "report" && p.t > 0.35 && p.t < b.per - 0.4 ? b.reports[p.i].slot : -1; }
+/** ... and they stay inside their own fence, whatever they jump off: no head start on the morning. Changes `m` in place */
+export function penIn(f: { x: number; z: number }, m: { x: number; z: number; vx: number; vz: number }, pad = 0.75) { const b = plotBox(f); if (m.x < b.x0 + pad) { m.x = b.x0 + pad; m.vx = Math.max(0, m.vx); } if (m.x > b.x1 - pad) { m.x = b.x1 - pad; m.vx = Math.min(0, m.vx); } if (m.z < b.z0 + pad) { m.z = b.z0 + pad; m.vz = Math.max(0, m.vz); } if (m.z > b.z1 - pad) { m.z = b.z1 - pad; m.vz = Math.min(0, m.vz); } }
 
 /** what a line may be about: this round's numbers, and nothing else */
 export interface Facts { slot: number; name: string; r: Tally; money: number; worth: number; lost: number; level: number; cash: number; round: number; last: boolean; best: number; /** the rival they lifted from or floored most, if any */ others: string[] }

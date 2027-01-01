@@ -369,7 +369,7 @@ export class View {
   }
   /** (RB38) the bins, dumpsters, boxes, crates and vending machines */
   rummage: Rummage | null = null;
-  drawFinds(dt: number, now: number, open: readonly boolean[], rev: string) { this.rummage?.update(dt, now, this.camera.position, open, (x, z) => this.seen(x, z), rev); }
+  drawFinds(dt: number, now: number, open: readonly boolean[], rev: string, clear?: (x: number, y: number, z: number) => boolean) { this.rummage?.update(dt, now, this.camera.position, open, (x, z) => this.seen(x, z), rev); this.rummage?.glint(now, this.camera.position, open, (x, z) => this.canSee(x, z), clear); }
   private crates!: THREE.InstancedMesh;
   /** (A3) the menu's cardboard boxes: one draw for up to sixteen. `roll` tumbles one about its own axis. */
   private party?: PartyProps;

@@ -15,37 +15,27 @@ export function bowlDress(s:PlacedShop, parts:Part[]) {
     put(u,v,y,w,.01,h,cream,{text,board,ink:fg,ry,glow:true},"sign");
   }
   // Exterior, stepped parapet and the giant crash sculpture.
-  put(12,11,4.97,24.52,22.5,3.58,plum,roof);
-  put(12,11,6.79,24.9,22.85,.24,ink,roof);
-  put(12,-.31,5.05,14,.35,4.25,0x782952,roof);
-  put(12,-.34,7.26,14.3,.55,.21,pink,roof);
+  // (RB43: the building itself is sim/fronts43.ts now: brick, arches, a cornice. What is left here is the bowling: the crash on the roof, the glass, a canopy with bulbs. The neon stays INDOORS)
+  const DU=-3.4, DY=3.1;
   for(const side of [-1,1]) {
-    for(const off of [8.35,10.65]) {
-      const u=12+off*side;
-      put(u,-.31,5.24,1.6,.12,1.89,ink);
-      put(u,-.39,5.24,1.35,.04,1.64,0x5f568a,clean);
-      put(u,-.43,5.39,1.43,.06,.095,ink,clean);
-      put(u,-.41,4.27,1.84,.32,.14,0xbc496d);
-    }
     const theta=.63*side;
-    const pin=(t:number,w:number,h:number,c:number,shape:Part["shape"])=>put(10.1+side*2.15+Math.sin(theta)*t,-.42,6.68+Math.cos(theta)*t,w,w,h,c,{rz:theta},shape);
+    const pin=(t:number,w:number,h:number,c:number,shape:Part["shape"])=>put(10.1+DU+side*2.15+Math.sin(theta)*t,-.42,6.68+DY+Math.cos(theta)*t,w,w,h,c,{rz:theta},shape);
     pin(0,1.44,2.8,cream,"ball");pin(1.14,.72,1.7,cream,"cyl");
     pin(2.06,1.03,1.19,cream,"ball");
     for(const t of [1.02,1.36])pin(t,.76,.16,red,"cyl");
-    for(let n=0;n<5;n++) put(10.1+side*(2.05+.45*n),-1.33+.12*n,6.28+(n*7%5)*.49,.66,.38,.36,n%2?0xb33c45:0xf36347,{rz:side*(n*.32-.7)});
+    for(let n=0;n<5;n++) put(10.1+DU+side*(2.05+.45*n),-1.33+.12*n,6.28+DY+(n*7%5)*.49,.66,.38,.36,n%2?0xb33c45:0xf36347,{rz:side*(n*.32-.7)});
   }
-  put(10.1,-.8,7.7,4.55,3.75,4.55,0x4a338d,{bold:true},"ball");
-  for(const [u,y] of [[-.68,.56],[.52,.65],[-.25,-.41]])put(10.1+u,-2.55,7.7+y,.52,.22,.56,ink,{},"ball");
-  put(9,-2.04,8.97,.7,.15,.27,0xccbfff,{...neon,rz:.6},"ball");
+  put(10.1+DU,-.8,7.7+DY,4.55,3.75,4.55,0x4a338d,{bold:true},"ball");
+  for(const [u,y] of [[-.68,.56],[.52,.65],[-.25,-.41]])put(10.1+DU+u,-2.55,7.7+DY+y,.52,.22,.56,ink,{},"ball");
+  put(9+DU,-2.04,8.97+DY,.7,.15,.27,0xccbfff,{...neon,rz:.6},"ball");
   for(const u of [5.5,18.5]) {
     for(let i=-2;i<=2;i++)put(u+i*1.83,-.21,1.54,.09,.28,2.07,ink);
-    for(const y of [.52,2.56])put(u,-.23,y,9.36,.34,.13,red);
-    for(const y of [3.18,3.48])put(u,-.62,y,11.6,.13,.105,cyan,neon);
+    for(const y of [.52,2.56])put(u,-.23,y,9.36,.34,.13,0xa9794e);
   }
   put(12,-1,2.74,5.65,1.94,.38,ink);
-  put(12,-2,2.86,5.72,.07,.11,pink,neon);
+  put(12,-2,2.86,5.72,.07,.11,gold,clean);
   for(let i=0;i<15;i++)put(9.47+.36*i,-2,2.64,.145,.14,.145,gold,neon,"hex");
-  for(const u of [10.62,13.38])put(u,-.36,1.2,.13,.16,2.4,pink,neon);
+  for(const u of [10.62,13.38])put(u,-.36,1.2,.13,.16,2.4,0xc9973a,clean);
   // Suspended ceiling, long neon runners and wall trim.
   put(12,11,3.15,24,22,.09,ink,roof);
   for(let i=0;i<12;i++) {

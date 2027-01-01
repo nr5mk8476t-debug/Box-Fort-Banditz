@@ -47,7 +47,7 @@ export const BALLS_UP: ShopPlan = {
 // ---- BOWL MOVEMENT (mid): an arcade at the front, six lanes you can walk (and slide) down, a bar and prizes on the right
 const PINS = 19.2;
 export const BOWL: ShopPlan = {
-  id: "bowl", paint: 0x4e2867, windows: [5.5,18.5].map(at=>({at,w:9.2,sill:.52,head:2.56})), name: "BOWL MOVEMENT", tier: "mid", kind: "bowling alley and arcade", layout: "arcade, lanes and bar", W: 24, D: 22,
+  id: "bowl", paint: 0x5a2420, windows: [5.5,18.5].map(at=>({at,w:9.2,sill:.52,head:2.56})), name: "BOWL MOVEMENT", tier: "mid", kind: "bowling alley and arcade", layout: "arcade, lanes and bar", W: 24, D: 22,
   doors: [
     { side: "front", at: 12.0, w: 2.6, kind: "entrance", name: "entrance" },
     { side: "back", at: 18.6, w: 2.4, kind: "loading", name: "fire exit by the prize counter" },

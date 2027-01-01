@@ -24,7 +24,7 @@ export const CROWD = {
   /** (RB22.5, Blake: "npcs from the streets who sometimes just path in, browse a bit then exit") the shops whose
    *  customers walk round the shelves (the rest still stand inside the door); how many shelves they look at, how long
    *  at each (s), and how much of all shop visits go to these shops */
-  browse: ["rivet", "pawn", "suds", "reel", "grind", "battery", "cheap", "sole", "stan", "snip", "tock", "crust"] as string[], shelves: [2, 4], look: [5, 12], share: 0.42,
+  browse: ["rivet", "pawn", "suds", "reel", "grind", "battery", "cheap", "sole", "stan", "snip", "tock", "crust", "gilded", "under", "odds", "backdoor"] as string[], shelves: [2, 4], look: [5, 12], share: 0.42,
   /** (RB13) hit one where another passer-by this near can see, and it's reported: heat +1, at most once every so many seconds */
   witness: 14, heat: 1, heatEvery: 4,
 };

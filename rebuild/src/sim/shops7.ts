@@ -2,12 +2,12 @@
 // was already there, its flats still over it. A small shop is an ordinary shop plan with `nook` set: the same walls, shelves, stock, staff, rivals and streaming as the big ones, and none of the extras.
 //   In and out in five to fifteen seconds: one door, everything in sight of it, eight to twelve things to take.
 //   Where each stands is `NOOKS` (city.ts cuts its lot out of a building there). What it looks like is render/nook.ts. What it sells is economy.ts.
-import { MORE_SMALL } from "./shops8.js";
+import { MORE_SMALL } from "./shops8.js"; import { PASSAGES } from "./shops9.js";
 import { F, wall, type Fixture, type LootSpot, type ShopPlan } from "./shops.js";
 
 export type Facing = "N" | "S" | "E" | "W";
 /** `at`: a spot in the building it goes into. `w`: its front (m), `end`: which end of that building's front it takes (-1 the west or south end, 1 the other, 0 all of it) */
-export interface NookSite { id: string; name: string; at: [number, number]; face: Facing; w: number; end: -1 | 0 | 1 }
+export interface NookSite { id: string; name: string; at: [number, number]; face: Facing; w: number; end: -1 | 0 | 1; /** (RB43) exactly this piece of the block [x0, z0, x1, z1], through as many buildings as it takes; what is left of them goes on being buildings */ rect?: [number, number, number, number] }
 const FIRST_NOOKS: NookSite[] = [
   // the north-west had no shop near it at all (city-growth-plan.md); the two of them stand either side of Binbag Avenue, between the two northern forts
   { id: "pawn", name: "DESPERATE MEASURES", at: [-25, 59], face: "N", w: 7.5, end: 1 },
@@ -15,7 +15,7 @@ const FIRST_NOOKS: NookSite[] = [
 ];
 type G7 = { location?: { search?: string }; process?: { env?: Record<string, string | undefined> } };
 /** for measuring only: `?nooks=0` (none), `2` (the first two) */
-const HOW_MANY = Number((() => { const g = globalThis as unknown as G7; return typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("nooks") : g.process?.env?.BFB_NOOKS; })() ?? 12);
+const HOW_MANY = Number((() => { const g = globalThis as unknown as G7; return typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("nooks") : g.process?.env?.BFB_NOOKS; })() ?? 16);
 /** (four of the six stand west of the square: the three big mid-range shops are all in the east, and with the small ones shared out evenly the two western forts won far less than their share)
  *  the other four: only once the first two had been measured (RB38, Blake: "Build and measure the first two before multiplying the system") */
 const MORE_NOOKS: NookSite[] = [
@@ -34,7 +34,14 @@ const NEWEST: NookSite[] = [
   { id: "tock", name: "TICKED OFF", at: [15, 144], face: "S", w: 8.8, end: 0 },
   { id: "crust", name: "THE UPPER CRUST", at: [-6, -144], face: "N", w: 12.1, end: 0 },
 ];
-export const NOOKS: NookSite[] = [...FIRST_NOOKS, ...MORE_NOOKS, ...NEWEST].slice(0, HOW_MANY);
+/** (RB43) the coat man's lane gets two doors and a tunnel; the smart end gets its arcade (shops9.ts) */
+const HIDDEN: NookSite[] = [
+  { id: "backdoor", name: "THE BACK DOOR", at: [-45, 46], face: "S", w: 7.7, end: 0, rect: [-48.79, 41.6, -41.09, 51.8] },
+  { id: "odds", name: "ODDS & SODS", at: [-37.6, 45], face: "S", w: 6.88, end: 0, rect: [-41.09, 41.6, -34.21, 50.22] },
+  { id: "under", name: "THE UNDERPASS", at: [-52.7, 52], face: "N", w: 7.8, end: 0, rect: [-56.6, 39.83, -48.79, 65] },
+  { id: "gilded", name: "THE GILDED PASSAGE", at: [-35, -99], face: "N", w: 8.6, end: 0, rect: [-39.32, -119, -30.72, -79] },
+];
+export const NOOKS: NookSite[] = [...FIRST_NOOKS, ...MORE_NOOKS, ...NEWEST, ...HIDDEN].slice(0, HOW_MANY);
 /** what an `inst` fixture is, in a small shop */
 export const NOOK = { bed: 100, washer: 101, dryer: 102, chair: 103, tv: 104, espresso: 105, cafe: 106, bin: 107, pcs: 108 } as const;
 const I = (style: number, u: number, v: number, w: number, d: number, h: number): Fixture => ({ kind: "inst", u, v, w, d, h, style });
@@ -117,4 +124,4 @@ export const CHEAP: ShopPlan = {
   loot: [S("tat", 0.32, 2.8, "cheap_duck"), S("tat", 0.32, 4.2, "storage_tub", 0.58), S("tat", 0.32, 5.6, "cheap_duck"), S("tat", 7.88, 2.2, "cheap_duck"), S("tat", 7.88, 3.8, "storage_tub", 0.58), S("luck", 7.88, 5.6, "cheap_duck"), S("tat", 3.5, 3.5, "cheap_duck"), S("tat", 3.9, 4.9, "cheap_duck"), S("tat", 5.8, 2.95, "cheap_duck", 0.77), S("tat", 5.8, 5.15, "pink_flamingo", 0.77), S("luck", 6.4, 8.3, "singing_fish"), { ...S("prize", 0.75, 1.2, "huge_duck"), y: 0 }],
   centre: S("luck", 3.4, 7.35, "lava_lamp", 1.03), joke: "EVERYTHING MUST GO. EVENTUALLY.", jokeY: 2.7, jokeOwn: true, keeper: { u: 2.4, v: 8.2, face: [0, -1], name: "nobody just now" }, staff: [{ u: 0.8, v: 7.7, w: 3.6, d: 0.9 }],
 };
-export const SMALL_SHOPS: ShopPlan[] = [PAWN, SUDS, REEL, GRIND, BATTERY, CHEAP, ...MORE_SMALL];
+export const SMALL_SHOPS: ShopPlan[] = [PAWN, SUDS, REEL, GRIND, BATTERY, CHEAP, ...MORE_SMALL, ...PASSAGES];

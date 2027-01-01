@@ -1,6 +1,6 @@
 // RB38: THE SMALL BUSINESSES, drawn (their plans are sim/shops7.ts). One kit for all of them: an old timber shopfront (a painted board, a window with things in it, a door folded back, an awning), plaster over a dado,
 // a pressed ceiling with two warm lamps, a glass counter, crowded shelves. A shop is its colours, its window, its sign over the pavement and a few things of its own. Nothing here is solid; only the outlined things can be taken.
-import { back39, counter39, room39 } from "./nook39.js"; import type { Part } from "../sim/scene.js";
+import { LOOKS43, dress43, fixture43, mine43 } from "./nook43.js"; import { back39, counter39, room39 } from "./nook39.js"; import type { Part } from "../sim/scene.js";
 import { WALL_H, WALL_T, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { NOOK, WASHERS } from "../sim/shops7.js";
 import { nookFun } from "./nookfun.js";
@@ -12,7 +12,7 @@ const N: Partial<Part> = { noInk: true }, G: Partial<Part> = { noInk: true, glow
 const BLACK = 0x1d1c22, STEEL = 0x8a8f98, PALE = 0xc4c8cf, GOLD = 0xe8b23a, CREAM = 0xf4e6c4, RED = 0xc8351f, WOOD = 0x8a5a34, DARKW = 0x5a3a24, CARD = 0xc48f55, LAMP = 0xffe2a0, BLUE = 0x2f6a86, WHITE = 0xe9ecef;
 /** what makes each one itself: the front's paint and its trim, the plaster and the dado under it, the ceiling, the awning's two stripes */
 export interface Look { front: number; trim: number; wall: number; dado: number; ceil: number; awning: [number, number]; small: string }
-export const LOOKS: Record<string, Look> = { ...LOOKS8,
+export const LOOKS: Record<string, Look> = { ...LOOKS8, ...LOOKS43,
   pawn: { front: 0x1f4a3a, trim: 0xc9973a, wall: 0x9a7b4f, dado: 0x4a3020, ceil: 0x7d6a50, awning: [0x1f5a45, 0xd9c08a], small: "WE BUY ANYTHING" },
   reel: { front: 0x2b4a86, trim: 0xf2bd2c, wall: 0x7a6aa0, dado: 0x2c3a63, ceil: 0x5a5478, awning: [0x2b4a86, 0xf2bd2c], small: "NEW IN: OLD ONES" },
   grind: { front: 0x1f4a3a, trim: 0xc9973a, wall: 0x9a4f3a, dado: 0x3a2a20, ceil: 0x7d6a50, awning: [0xe6d6b0, 0x1f5a45], small: "HOT. MOSTLY" },
@@ -40,6 +40,7 @@ function pledge(t: Tools, k: number, u: number, v: number, y: number) {
 }
 /** The fixtures only small shops have, and their own counters and shelves. True if it drew it (else render/stock.ts does) */
 export function nookFixture(t: Tools, s: PlacedShop, f: Fixture, n: number): boolean {
+  if (mine43(s.plan.id)) return fixture43(t, s, f, n);
   if (LOOKS8[s.plan.id]) return fixture8(t, s, f, n);
   if (counter39(t, s, f)) return true;
   const p = s.plan, rnd = (k: number) => hash3(f.u * 3.1 + k, f.v * 1.7, n, k), taken = [...p.loot, p.centre];
@@ -97,6 +98,8 @@ export function nookFixture(t: Tools, s: PlacedShop, f: Fixture, n: number): boo
     const c = 0xcfc3a4; t.box(f.u + 0.62, f.v + 0.14, 0.58, 0.44, f.h, 0.12, c); t.box(f.u + 0.7, f.v + 0.17, 0.42, 0.38, f.h + 0.12, 0.36, c); t.box(f.u + 0.75, f.v + 0.155, 0.32, 0.02, f.h + 0.18, 0.25, 0x2f5fc0, G); for (const y of [0.24, 0.3, 0.36]) t.box(f.u + 0.78, f.v + 0.15, 0.2, 0.01, f.h + y, 0.015, WHITE, G); t.box(f.u + 0.06, f.v + 0.1, 0.18, 0.44, f.h, 0.44, c); t.box(f.u + 0.09, f.v + 0.09, 0.12, 0.012, f.h + 0.3, 0.03, BLACK, N); return true; }
   return false;
 }
+/** (RB43) each shop's own awning (Blake: "avoid repeated identical awnings throughout an entire street"), most of them well out over the pavement: nothing of it solid, nothing lower than 1.95 m */
+const AWNING: Record<string, "stripe" | "scallop" | "solid" | "posh" | "round" | "arms" | "iron" | "panes" | "worn" | "none"> = { pawn: "scallop", suds: "stripe", reel: "round", grind: "arms", battery: "panes", cheap: "worn", sole: "solid", stan: "worn", snip: "stripe", flash: "panes", tock: "iron", crust: "posh", backdoor: "none", odds: "scallop" };
 /** THE OLD TIMBER SHOPFRONT, outside: posts, panels under the glass, the board with the name, an awning; round the corner too if the shop has a side window. Returns the plane it stands on and how far along it runs */
 export function shopFront(t: Tools, s: PlacedShop, sign: Sign, add: Add): { O: number; a0: number; a1: number } {
   const p = s.plan, L = LOOKS[p.id], T = WALL_T, W = p.W, door = p.doors[0], win = (p.windows ?? []).filter((w) => !w.side), sideWin = (p.windows ?? []).filter((w) => w.side), d0 = door.at - door.w / 2, d1 = door.at + door.w / 2;
@@ -110,8 +113,14 @@ export function shopFront(t: Tools, s: PlacedShop, sign: Sign, add: Add): { O: n
   t.box(a0, O - 0.08, a1 - a0, 0.2, 2.7, 0.62, L.front, { bold: true }); t.box(a0 - 0.08, O - 0.2, a1 - a0 + 0.16, 0.34, 3.3, 0.12, L.front, { bold: true }); t.box(a0 - 0.08, O - 0.215, a1 - a0 + 0.16, 0.02, 3.32, 0.05, L.trim, N);
   const nameW = Math.min(a1 - a0 - 0.5, 0.6 + p.name.length * 0.4); sign((a0 + a1) / 2, O - 0.1, 3.0, nameW, 0.5, 0, p.name, p.sign!.board, p.sign!.ink, true);
   // the awning over the window: stripes, a scalloped edge
-  for (const w of win) { const w0 = w.at - w.w / 2 - 0.1, n = Math.max(6, Math.round((w.w + 0.2) / 0.36)), k = (w.w + 0.2) / n; for (let i = 0; i < n; i++) { add("box", w0 + (i + 0.5) * k, O - 0.62, 2.42, k + 0.004, 0.05, 1.16, L.awning[i % 2], { rx: tilt(s, 0.42), noInk: true }); t.box(w0 + i * k, O - 1.16, k + 0.004, 0.03, 2.02, 0.17, L.awning[i % 2], N); }
-    t.box(w0, O - 1.17, n * k, 0.05, 2.17, 0.05, L.front); }
+  const kind = AWNING[p.id] ?? "stripe"; for (const w of win) { const w0 = w.at - w.w / 2 - 0.1, wide = w.w + 0.2, A = L.awning, mid = w0 + wide / 2, slab = (dv: number, y: number, h: number, d: number, c: number, r = 0, o: Partial<Part> = {}) => add("box", mid, O - dv, y, wide, h, d, c, { rx: tilt(s, r), ...o });
+    if (kind === "none") continue;
+    if (kind === "solid" || kind === "posh") { slab(0.86, 2.52, 0.06, 1.76, A[0], 0.26); slab(1.72, 2.2, 0.24, 0.04, A[0]); slab(1.745, 2.09, 0.05, 0.05, L.trim, 0, N); if (kind === "posh") { for (let k = 0; k < wide / 0.16; k++) t.box(w0 + k * 0.16 + 0.05, O - 1.75, 0.06, 0.03, 1.97, 0.12, L.trim, N); for (const e of [0.08, wide - 0.14]) t.box(w0 + e, O - 1.0, 0.06, 1.0, 2.42, 0.05, L.trim, N); } else sign(mid, O - 1.75, 2.22, Math.min(wide - 0.3, 2.6), 0.2, 0, L.small, "#" + A[0].toString(16).padStart(6, "0"), "#e8c46a"); } // one cloth, gold words along the edge; or a fringe, if you have to ask
+    else if (kind === "round") { slab(0.3, 2.66, 0.06, 0.64, A[0], 0.08); slab(0.84, 2.54, 0.06, 0.56, A[1], 0.5); slab(1.1, 2.26, 0.4, 0.05, A[0], -0.12); slab(1.14, 2.07, 0.05, 0.07, L.trim, 0, N); for (const e of [0, wide - 0.05]) t.box(w0 + e, O - 1.02, 0.05, 1.0, 2.1, 0.46, A[0], N); }
+    else if (kind === "arms") { const n = Math.max(6, Math.round(wide / 0.42)), k = wide / n; for (let i = 0; i < n; i++) add("box", w0 + (i + 0.5) * k, O - 0.95, 2.5, k + 0.004, 0.05, 1.92, A[i % 2], { rx: tilt(s, 0.2), noInk: true }); t.box(w0 - 0.04, O - 1.96, wide + 0.08, 0.09, 2.24, 0.09, L.front); t.box(w0 - 0.04, O - 0.2, wide + 0.08, 0.16, 2.62, 0.16, BLACK); for (const e of [0.2, wide - 0.25]) { add("box", w0 + e, O - 0.62, 2.34, 0.05, 0.05, 1.0, GOLD, { ...N, rx: tilt(s, -0.35) }); add("box", w0 + e, O - 1.48, 2.36, 0.05, 0.05, 0.94, GOLD, { ...N, rx: tilt(s, 0.28) }); } }
+    else if (kind === "iron") { slab(0.84, 2.62, 0.09, 1.66, L.front); slab(0.84, 2.56, 0.02, 1.5, 0x6f9a92, 0, N); slab(1.68, 2.7, 0.18, 0.05, L.trim); for (let k = 0; k <= 4; k++) t.box(w0 + (wide * k) / 4 - 0.025, O - 1.6, 0.05, 1.5, 2.49, 0.05, L.front, N); for (const e of [0.3, wide - 0.3]) add("box", w0 + e, O - 0.8, 3.16, 0.045, 0.045, 1.7, BLACK, { ...N, rx: tilt(s, 0.62) }); }
+    else if (kind === "panes") { const n = Math.max(2, Math.round(w.w / 1.3)), k = w.w / n; for (let i = 0; i < n; i++) { const c = w0 + 0.1 + (i + 0.5) * k; add("box", c, O - 0.5, 2.46, k - 0.12, 0.05, 1.0, A[i % 2], { rx: tilt(s, 0.46) }); t.box(c - k / 2 + 0.06, O - 0.97, k - 0.12, 0.04, 2.08, 0.17, A[(i + 1) % 2], N); } }
+    else { const n = Math.max(6, Math.round(wide / 0.36)), k = wide / n, sag = kind === "worn"; for (let i = 0; i < n; i++) { const e = i / (n - 1) - 0.5, dip = sag ? 0.16 * (0.25 - e * e) * 4 * 0.5 : 0, gone = sag && i === 2; add("box", w0 + (i + 0.5) * k, O - 0.7, 2.44 - dip, k + 0.004, 0.05, gone ? 0.7 : 1.34, sag && i === n - 3 ? 0x6a7a6a : A[i % 2], { rx: tilt(s, 0.38), noInk: true }); if (kind === "scallop") add("hex", w0 + (i + 0.5) * k, O - 1.32, 2.13, k, 0.03, 0.3, A[i % 2], { rx: Math.PI / 2, noInk: true }); else if (!gone) t.box(w0 + i * k, O - 1.34, k + 0.004, 0.03, 2.0 - dip, 0.17 - (sag ? (i % 3) * 0.04 : 0), A[i % 2], N); } t.box(w0, O - 1.35, wide, 0.05, 2.17, 0.05, L.front); } }
   // a corner shop's other side: the same front again, round the corner
   for (const w of sideWin) { const w0 = w.at - w.w / 2, w1 = w.at + w.w / 2, U = -T - 0.1, postS = (v: number) => { t.box(U - 0.06, v - 0.14, 0.16, 0.28, 0, 3.0, L.front); t.box(U - 0.1, v - 0.17, 0.2, 0.34, 2.62, 0.1, L.trim, N); }; postS(w0 - 0.18); postS(w1 + 0.18);
     t.box(U, w0 - 0.04, 0.1, w.w + 0.08, 0.05, w.sill - 0.05, L.front); t.box(U - 0.06, w0 - 0.06, 0.2, w.w + 0.12, w.sill - 0.02, 0.07, L.trim); const n = Math.max(2, Math.round(w.w / 1.3)); for (let k = 0; k <= n; k++) t.box(U + 0.02, w0 + (w.w * k) / n - 0.025, 0.05, 0.05, w.sill, w.head - w.sill, L.front, N); for (let k = 0; k < n; k++) t.box(U - 0.02, w0 + (w.w * k) / n + 0.12, 0.02, w.w / n - 0.24, 0.15, w.sill - 0.26, L.trim, N);
@@ -121,6 +130,7 @@ export function shopFront(t: Tools, s: PlacedShop, sign: Sign, add: Add): { O: n
 }
 /** the room and its front */
 export function nookDress(t: Tools, s: PlacedShop, sign: Sign, add: Add) {
+  if (mine43(s.plan.id)) { dress43(t, s, sign, add, () => shopFront(t, s, sign, add)); return; }
   if (LOOKS8[s.plan.id]) { dress8(t, s, sign, add); return; }
   const p = s.plan, L = LOOKS[p.id], W = p.W, D = p.front?.d ?? p.D, door = p.doors[0], win = (p.windows ?? []).filter((w) => !w.side), sideWin = (p.windows ?? []).filter((w) => w.side), d0 = door.at - door.w / 2, d1 = door.at + door.w / 2;
   // ---- inside: a dado, a rail, plaster over it; a picture rail; boards or tiles are the plan's

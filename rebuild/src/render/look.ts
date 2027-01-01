@@ -464,9 +464,10 @@ export const signKey = (s: { text?: string; board?: string; ink?: string }) => `
 export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; height: number; rects: Map<string, [number, number, number, number]> } {
   // (RB27.1: only as tall as the words need: it was always 4096 x 4096, 85 MB on the graphics card)
   const W = 4096, ROW = 64, cv = document.createElement("canvas"), seen = new Set<string>();
-  let rows = 1, wide = 0;
-  for (const s of specs) { const k = signKey(s); if (seen.has(k)) continue; seen.add(k); const w = Math.min(W, Math.max(60, Math.round(ROW * s.aspect))); if (wide + w > W) { wide = 0; rows++; } wide += w + 4; }
-  const H = Math.min(4096, Math.ceil((rows * (ROW + 4)) / 64) * 64);
+  // (RB43) packed: the widest first, each on the first row with room for it. In the order they came, one row in eight was wasted; and with the two passages open there were more words than sheet
+  const rowsUsed: number[] = [], spot = new Map<string, [number, number]>(), list = specs.filter((s) => { const k = signKey(s); if (seen.has(k)) return false; seen.add(k); return true; }).map((s) => ({ s, w: Math.min(W, Math.max(60, Math.round(ROW * s.aspect))) })), most = Math.floor(4096 / (ROW + 4));
+  for (const { s, w } of [...list].sort((m, n) => n.w - m.w)) { let r = rowsUsed.findIndex((u) => u + w <= W); if (r < 0) { if (rowsUsed.length >= most) { console.warn("the sign sheet is full:", s.text); continue; } r = rowsUsed.push(0) - 1; } spot.set(signKey(s), [rowsUsed[r], r * (ROW + 4)]); rowsUsed[r] += w + 4; }
+  const H = Math.min(4096, Math.ceil((Math.max(1, rowsUsed.length) * (ROW + 4)) / 64) * 64);
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d")!;
   let seed = 12345;
@@ -474,13 +475,8 @@ export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; h
   // (the chunky lettering the menus use, as the original game's shop signs had; it falls back if the font hasn't loaded)
   const FONT = "Bungee, Impact, 'Arial Black', 'DejaVu Sans Condensed', sans-serif";
   const rects = new Map<string, [number, number, number, number]>();
-  let x = 0, y = 0;
-  for (const s of specs) {
-    const key = signKey(s);
-    if (rects.has(key)) continue;
-    const w = Math.min(W, Math.max(60, Math.round(ROW * s.aspect)));
-    if (x + w > W) { x = 0; y += ROW + 4; }
-    if (y + ROW > H) { console.warn("the sign sheet is full"); break; }
+  for (const { s, w } of list) {
+    const key = signKey(s), at = spot.get(key); if (!at) continue; const [x, y] = at;
     g.save(); g.beginPath(); g.rect(x, y, w, ROW); g.clip();
     g.fillStyle = s.board; g.fillRect(x, y, w, ROW);
     for (let i = 0; i < Math.ceil(w / 40); i++) { // a few dry brush marks
@@ -502,7 +498,6 @@ export function paintSigns(specs: SignSpec[]): { texture: THREE.CanvasTexture; h
     });
     g.restore();
     rects.set(key, [(x + 1) / W, (y + 1) / H, (x + w - 1) / W, (y + ROW - 1) / H]);
-    x += w + 4;
   }
   const texture = new THREE.CanvasTexture(cv);
   texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = false; texture.anisotropy = 4;

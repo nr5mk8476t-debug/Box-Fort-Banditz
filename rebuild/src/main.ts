@@ -273,6 +273,7 @@ function startHosting(online: boolean): Promise<void> {
   h.accept(theirs);
   attach(mine);
   // on your own: one dummy to spar with, unless the link says otherwise (?bots=0..3). Never in a room with friends.
+  if (!TEST && !q.has("weather")) WEATHER.force = settings.weather; // (RB43) whoever makes the room chooses its weather, and everybody is told
   const foes = testing || online || skyLab || practice || preview || MAP !== "city" ? 0 : q.has("rivals") ? Math.max(0, Math.min(3, Number(q.get("rivals")) || 0)) : TEST || q.has("bots") || !rounds || !settings.rivals ? 0 : 3;
   if (foes) h.rivals = { n: foes, skill: (["easy", "easy", "usual", "sharp"] as const)[q.has("skill") ? Number(q.get("skill")) & 3 : settings.rivals] }; // (RB34: a proper match on your own)
   const nBots = foes ? 0 : testing ? 3 : online || skyLab ? 0 : practice ? 1 : Math.max(0, Math.min(3, q.has("bots") ? Number(q.get("bots")) || 0 : TEST ? 0 : 1));
@@ -418,9 +419,11 @@ function showMap(at = performance.now()) { if (MAP !== "city" || !handsFree()) r
 /** down it goes, and back to the game (a browser that won't take the mouse back is told how: a click) */
 function putAway(quiet = false) { const was = box.open || chart.open; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
 /** (RB38.1) THE NEWS IS ON: everybody stands still and watches. Nothing you press does anything (the host wouldn't have it either), but a key you're holding when the morning comes counts from then */
-const show38 = new Show($("show")); const sweeps: Sweep[] = []; let airCam: number[] | null = null, airMine = "", airBeep = 0;
+const show38 = new Show($("show")); const sweeps: Sweep[] = []; const airLook = { x: 0, z: 0 }; let airCam: number[] | null = null, airMine = "", airBeep = 0;
 const onAir = () => show38.on;
-addEventListener("keydown", (e) => { if (!onAir() || paused || e.code === "Escape" || e.code === "F8" || e.code === "F3") return; if (e.code === "Tab") e.preventDefault(); if (FEET.has(e.code)) keys.add(e.code); e.stopImmediatePropagation(); }, true);
+/** (RB43) it is your fort on the television, and you may run about in it (the host says so too: sim/broadcast.ts `onShow`) */
+const starring = (): boolean => !!session?.latest && session.starring(); let airStar = { x: 0, z: 0, slot: -1, yaw: 0 }; const STAR_KEYS = new Set(["Space", "KeyC", "KeyQ"]);
+addEventListener("keydown", (e) => { if (!onAir() || paused || e.code === "Escape" || e.code === "F8" || e.code === "F3") return; if (e.code === "Tab") e.preventDefault(); if (FEET.has(e.code) || (starring() && STAR_KEYS.has(e.code))) { keys.add(e.code); if (e.code === "Space") e.preventDefault(); } e.stopImmediatePropagation(); }, true);
 function airFrame(s: ClientSession, tod: ReturnType<typeof timeOfDay>) {
   const b = s.tnn, on = !!b && tod.phase === "prep" && b.round === tod.day && !s.over && mode !== "menu" && s.status === "live"; airCam = null;
   if (!on) { if (onAir()) { show38.hide(); document.body.classList.remove("onair"); hudT = -Infinity; airMine = ""; } return; }
@@ -428,7 +431,9 @@ function airFrame(s: ClientSession, tod: ReturnType<typeof timeOfDay>) {
   const tick = s.latest?.tick ?? b.at, { part, fresh } = show38.step(b, tick, clockNow(), PLAYER_COLORS, s.slot, airMine), r = part.part === "report" ? b.reports[part.i] : null, who = r ? r.slot : part.part === "open" ? b.reports[0].slot : b.lead, f = YARD.forts[who];
   sweeps[who] ??= sweepFor(arena, f, FORT_AT[who].yaw, (x1, y1, z1, x2, y2, z2) => sightBlocked(arena, x1, y1, z1, x2, y2, z2)); const lv = s.forts[who] ?? 1;
   airCam = shot(sweeps[who], f, r ? part.t / b.per : part.part === "open" ? 0 : 1, settings.reducedMotion, 0.2 + lv * 0.3, view.camera.aspect);
-  { const w = players.find((x) => x.slot === who); if (w && airCam) w.yaw = Math.atan2(airCam[0] - w.x, airCam[2] - w.z); } // (they know where the camera is)
+  { const w = players.find((x) => x.slot === who); if (w && airCam) { const lens = Math.atan2(airCam[0] - w.x, airCam[2] - w.z), dx = w.x - airStar.x, dz = w.z - airStar.z, moved = Math.hypot(dx, dz); if (airStar.slot !== who) airStar = { x: w.x, z: w.z, slot: who, yaw: lens }; // (they know where the camera is; and when they run about they face the way they run)
+      const to = moved > 0.02 && moved < 1.5 && w.speed > 0.6 ? Math.atan2(dx, dz) : w.speed > 0.6 ? airStar.yaw : lens; airStar.yaw += Math.atan2(Math.sin(to - airStar.yaw), Math.cos(to - airStar.yaw)) * 0.25; w.yaw = airStar.yaw; if (moved > 0.02) { airStar.x = w.x; airStar.z = w.z; }
+      airLook.x += (w.x - f.x - airLook.x) * 0.06; airLook.z += (w.z - f.z - airLook.z) * 0.06; airCam[3] += airLook.x * 0.4; airCam[5] += airLook.z * 0.4; } }
   if (fresh && r) { sfx.paper(); if (r.money > 0 || r.best >= 0) setTimeout(() => { if (onAir()) view.cue(r.slot, "cheer"); }, 900); }
   if (fresh && part.part === "close") sfx.tnn(false);
   const left = Math.ceil(part.left); if (part.part === "close" && left <= 3 && left > 0 && airBeep !== left) { airBeep = left; sfx.beep(0.8); }
@@ -625,7 +630,7 @@ function readInput(): RawInput {
   if (drive) return { mx: 0, mz: 0, yaw, pitch, sprint: false, jump: false, crouch: false, dodge: false, ...drive };
   const k = (...c: string[]) => !paused && c.some((x) => keys.has(x));
   return {
-    mx: (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0), mz: (k("KeyW", "ArrowUp") ? 1 : 0) - (k("KeyS", "ArrowDown") ? 1 : 0), yaw, pitch,
+    mx: (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0), mz: (k("KeyW", "ArrowUp") ? 1 : 0) - (k("KeyS", "ArrowDown") ? 1 : 0), yaw: airCam && starring() ? Math.atan2(airCam[3] - airCam[0], airCam[5] - airCam[2]) /* (RB43: on the television, W is away from the camera) */ : yaw, pitch,
     sprint: k("ShiftLeft", "ShiftRight"), jump: k("Space"), crouch: k("KeyC"), dodge: k("KeyQ"),
   };
 }
@@ -643,7 +648,7 @@ const roughly = (t: Trouble) => spotName(t.x, t.z);
 function troubleFrame(now: number, dt: number) {
   if (MAP !== "city") return; const s = session, live = !!s?.latest && playing(), sky = live ? s!.sky() : NOTHING, tick = s?.latest?.tick ?? 0, out = live && s!.latest ? s!.troubles.filter((t) => tick >= t.from && tick < t.until) : []; const cut = out.find((t) => idOf(t) === "blackout");
   if (live && sky.kind !== skyWas) { if (sky.kind >= 2 && skyWas < 2) newsroom?.report({ head: sky.kind === 3 ? "HEAVY RAIN" : "RAIN", sub: "Pavements are slippery. So is everybody on them", says: pickOne(["Fort owners say cardboard is '100% waterproof. Probably.'", "The council would like its puddles back.", "Umbrellas are advised. Stealing them is not."]), icon: "clock", fact: true, tag: "Weather, probably" }, 1, performance.now() / 1000); skyWas = sky.kind; }
-  view.rainLevel = settings.rain; view.setWeather(sky, cut ? cut.arg : -1, dt, now / 1000); if (live) wasIn = indoors(s!.me.x, s!.me.z); rainSound(live && !paused ? sky.rain : 0, wasIn);
+  view.rainLevel = settings.rain; view.setWeather(sky, cut ? cut.arg : -1, dt, now / 1000); if (live) wasIn = indoors(s!.me.x, s!.me.z); rainSound(live && !paused ? sky.rain * settings.weatherVolume / 0.8 : 0, wasIn);
   const L = out.find((t) => idOf(t) === "delivery" || idOf(t) === "moving"), S = L ? SITES[L.arg] : null, B = out.find((t) => idOf(t) === "burst"), M = out.find((t) => idOf(t) === "mustgo"), D = M ? PLACED[M.arg] : null, face = D ? toYaw(0, -1, D) : 0;
   view.drawTrouble({ lorry: L && S ? { kind: idOf(L) === "delivery" ? "dodgy" : "moving", x: S.x - (S.long === "x" ? S.out : 0) * 1.9, z: S.z - (S.long === "z" ? S.out : 0) * 1.9, yaw: Math.atan2(S.long === "x" ? -S.out : 0, S.long === "z" ? -S.out : 0), age: (tick - L.from) / SIM_HZ } : null, burst: B ? { x: B.x, z: B.z } : null, banner: M && D ? (() => { const [x, z] = toWorld(D, D.plan.doors[0].at, 0); return { x, z, yaw: face }; })() : null }, now / 1000);
   const R = out.find((t) => idOf(t) === "panic"); RUSH.shop = R ? R.arg : -1; RUSH.much = R?.much ?? 0; if (!R) RUSH.had = 0;
@@ -658,6 +663,8 @@ function smoothTick(now: number): number { const t = session!.latest!.tick; retu
 let lastSeen: readonly DrawPlayer[] = []; if (MAP === "city" && ODDLY.on) setTimeout(oddSites, 900); const odds = new Oddities(); let oddWarm = 0;
 /** (RB43) THE TRASHINGTON ODDITIES (oddities.ts): what is going on near you, and how it sounds */
 const ODD_SOUNDS: Record<string, () => void> = { roll: () => sfx.skateRoll(), pop: () => sfx.skatePop(), land: () => sfx.thing("timber", 5), crash: () => { sfx.smash("crate"); sfx.bonk(); }, ow: () => sfx.npcVoice(0.9, 0.8, true), thud: () => sfx.thing("carpet", 9), grumble: () => sfx.npcVoice(0.7, 0.8, true), rustle: () => sfx.rustle(), paper: () => sfx.paper(), hm: () => sfx.npcVoice(1.2, 0.6), flock: () => { sfx.flutter(); sfx.coo(); }, coo: () => sfx.coo(0.6), whee: () => sfx.npcVoice(1.6, 1), gust: () => sfx.gust(), slap: () => sfx.slap(), card: () => sfx.card(), whistle: () => sfx.hum(), yap: () => sfx.yap(), bounce: () => sfx.boing(), oi: () => sfx.npcVoice(0.85, 1, true), squeak: () => sfx.squeak(), poof: () => sfx.poof(), tada: () => sfx.confirm(), tape: () => sfx.tapeShot(), hero: () => sfx.heroTune(), splat: () => sfx.splat(), peel: () => sfx.tapePeel(), puff: () => sfx.pant(), clang: () => sfx.thing("metal", 8), quack: () => sfx.quack(1) };
+/** (RB43) nothing solid between your eye and there (the sparkles don't show through walls) */
+const canReachEye = (x: number, y: number, z: number): boolean => { const c = view.camera.position; return !sightBlocked(arena, c.x, c.y, -c.z, x, y, z, true); };
 function oddities(now: number, players: readonly { x: number; z: number; speed: number }[], into: DrawPlayer[]) { const s = session; if (!s?.latest || !ODDLY.on) return; const c = view.camera.position; if (now > oddWarm && view.warmed) { oddWarm = now + 350; view.oddReady(); } lastSeen = players as readonly DrawPlayer[]; odds.step(s.skySeed, smoothTick(now), { x: c.x, z: -c.z }, (x, z) => view.canSee(x, z), players, into, (name, x, z) => hear({ x, z }, () => ODD_SOUNDS[name]?.(), "ambient")); view.drawOdd(odds.props); for (const o of odds.near) if (o.t > 0.5 && Math.random() < 0.004) fuss(o.x, o.z, s.latest.tick, false, 9, 2); }
 const pickOne = <T>(l: T[]): T => l[Math.floor(Math.random() * l.length)];
 function troubleSpot() { const tick = session?.latest?.tick ?? 0, t = session?.troubles.filter((q) => tick >= q.from && tick < q.until).at(-1), r = t ? ringOf(t) : null; return t && r ? { ...r, name: TROUBLES[t.def].name.toUpperCase() } : null; }
@@ -1653,7 +1660,7 @@ const forkPose = { x: 0, y: 0, z: 0, yaw: 0, on: false };
 const forkSnd = { x: 0, z: 0, v: 0, chug: 0, beep: 0 };
 const G0 = FLAG.connected | FLAG.grounded;
 /** the shop staff: standing at their posts (cream hats; the guard's is dark) */
-const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", pawn: "repair", reel: "rocker", grind: "attendant", battery: "repair", cheap: "keeper", sole: "repair", stan: "keeper", snip: "attendant", flash: "attendant", tock: "posh", crust: "posh", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
+const STAFF_OUTFIT: Record<string, "keeper" | "repair" | "attendant" | "posh" | "cop" | "rocker"> = { screwloose: "keeper", plugpray: "repair", spinsin: "attendant", tickedoff: "posh", wheelie: "repair", rocker: "keeper", gilded: "posh", under: "keeper", backdoor: "repair", odds: "attendant", pawn: "repair", reel: "rocker", grind: "attendant", battery: "repair", cheap: "keeper", sole: "repair", stan: "keeper", snip: "attendant", flash: "attendant", tock: "posh", crust: "posh", bass: "rocker", boardsilly: "attendant", bolt: "repair", carat: "posh", sofa: "posh", richsounds: "posh", ballsup: "keeper", bowl: "attendant", ink: "repair", handbags: "posh", police: "cop", rivet: "keeper" };
 const CYCLE = !tour && MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
@@ -2237,7 +2244,7 @@ function frame(now: number) {
     }
     view.drawTrolleys(cartList);
   }
-  if (session) view.drawFinds(dt, clockNow() / 1000, session.finds, `${session.findRev}`);
+  if (session) view.drawFinds(dt, clockNow() / 1000, session.finds, `${session.findRev}`, canReachEye);
   if (MAP === "city") { bearNow(extras); umbrellas(extras); ducks(items, now); oddities(now, players, extras); }
   if (session) view.drawForklift(forkPose.on ? forkPose : null);
   // (RB22.7) the forklift is heard: a chug while it moves, quicker the faster it goes, and a beep when it backs up.
@@ -2362,8 +2369,9 @@ function wireUi() {
       default: sfx.lootChime(1);
     }
   }));
+  let hadWeather = settings.weather;
   onSettingsChange((s) => {
-    syncSettingsUI(s);
+    syncSettingsUI(s); if (s.weather !== hadWeather) { hadWeather = s.weather; if (host && !TEST && !q.has("weather")) WEATHER.force = s.weather; }
     view.setSunlit(s.sunlight);
     view.applyGraphics(s.graphics);
     overlay = s.showFps;
@@ -2719,7 +2727,7 @@ if (TEST || SHOT) {
     // the police cars as the host has them; and make one cop a riot cop chasing this player from this spot (pictures and checks)
     // every pedestrian right now: where, which way, and what they're doing (0 walk, 1 stand, 2 window, 3 in a shop, 4 chat)
     /** (RB42) make this happen now; what is on; what the weather is; what weather it should be ("" = as it was going to be) */
-    ducks: () => { const f = duckFamily(session?.skySeed ?? 0, session?.latest?.tick ?? 0); return f ? { ...f[0] } : null; }, oddWho: () => { const l = odds.folk; return l.length ? { x: l.reduce((a, q) => a + q.x, 0) / l.length, z: l.reduce((a, q) => a + q.z, 0) / l.length } : null; }, oddNear: () => odds.near.map((o) => ({ ...o })), oddPut: (id: OddId, x: number, z: number, secs = 0, luck = 0.5) => { odds.reset(); const o = stageOddity(id, x, z, session!.latest!.tick, secs, luck); odds.extra.push(o); const r = o.site.roofs; return { x: o.site.x, z: o.site.z, wall: o.site.wall, off: o.site.off, top: o.site.top, roofs: r, dur: o.kind.dur, room: o.site.room, ...(() => { const q = alongTrail(o.site.trail, o.site.a + 0.5, { x: 0, z: 0, ux: 0, uz: 1 }); return { sx: q.x, sz: q.z, ux: q.ux, uz: q.uz, nx: -q.uz * o.site.wall, nz: q.ux * o.site.wall }; })() }; },
+    ducks: () => { const f = duckFamily(session?.skySeed ?? 0, session?.latest?.tick ?? 0); return f ? { ...f[0] } : null; }, glints: () => view.rummage?.glinting.map((g) => ({ ...g, age: clockNow() / 1000 - g.t0 })) ?? [], oddWho: () => { const l = odds.folk; return l.length ? { x: l.reduce((a, q) => a + q.x, 0) / l.length, z: l.reduce((a, q) => a + q.z, 0) / l.length } : null; }, oddNear: () => odds.near.map((o) => ({ ...o })), oddPut: (id: OddId, x: number, z: number, secs = 0, luck = 0.5) => { odds.reset(); const o = stageOddity(id, x, z, session!.latest!.tick, secs, luck); odds.extra.push(o); const r = o.site.roofs; return { x: o.site.x, z: o.site.z, wall: o.site.wall, off: o.site.off, top: o.site.top, roofs: r, dur: o.kind.dur, room: o.site.room, ...(() => { const q = alongTrail(o.site.trail, o.site.a + 0.5, { x: 0, z: 0, ux: 0, uz: 1 }); return { sx: q.x, sz: q.z, ux: q.ux, uz: q.uz, nx: -q.uz * o.site.wall, nz: q.ux * o.site.wall }; })() }; },
     bear: () => { const t = session?.trouble("mascot"); return t ? mascotAt(((session!.latest?.tick ?? 0) - t.from) / SIM_HZ) : null; }, site: (i: number) => SITES[i],
     trouble: (id: TroubleId, secs = 60) => host?.sim.trouble?.start(id, secs, timeOfDay(host.sim.tick)), troubles: () => session?.troubles.map((t) => ({ id: idOf(t), ...t })), troubleOn: () => TROUBLING.on, sky: () => ({ ...session?.sky() }), weather: (k: number) => { WEATHER.force = k; },
     walkers: () => { const t = session?.latest?.tick ?? 0, out = []; for (let i = 0; i < 84; i++) { const w = walkers.at(i, t, { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }); out.push({ id: i, x: w.x, z: w.z, yaw: w.yaw, doing: w.doing ?? 0, speed: w.speed }); } return out; },

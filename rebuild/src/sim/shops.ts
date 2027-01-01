@@ -66,7 +66,7 @@ export interface ShopPlan {
   /** (RB39) how deep the front room is, where a small shop has a room behind it; and where the way through is (from, to; along u) */
   front?: { d: number; way: [number, number] };
   /** (RB38) a small business: one room under somebody else's flats, one door (shops7.ts); and one with nobody minding it */
-  nook?: boolean; unmanned?: boolean;
+  nook?: boolean; unmanned?: boolean; /** (RB43) a covered passage: a street at both ends, and nothing in the way from one to the other */ through?: boolean;
   /** (RB38) how a small shop minds its stock, if not the way its class does: `camera` = whoever is on the till rings the police about anything the camera sees go, looking or not (one star); `bell` = they never leave the counter, but the bell under it brings the nearest policeman on his beat to have a look (no star) */
   minds?: "camera" | "bell";
   /** (RB12) the name board's own colours, and a plain civic front: no awning or window display */

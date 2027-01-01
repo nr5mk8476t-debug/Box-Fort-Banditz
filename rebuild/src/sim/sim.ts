@@ -19,7 +19,7 @@ import { FIND, FINDS, findFace, GAGS, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { footClear, hauled, haulFrom, haulRest, haulStep, onWheels, roomFor, stepBig, type Haul } from "./haul.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
-import { CLOSERS, extraFor, lineFor, OPENERS, roundAwards, SHOW, type Broadcast, type Facts as RoundFacts } from "./broadcast.js";
+import { CLOSERS, extraFor, lineFor, OPENERS, penIn, roundAwards, SHOW, starOf, type Broadcast, type Facts as RoundFacts } from "./broadcast.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
 import { nearBoxes, footSd, type ArenaLayout } from "../../../shared/src/arena.js";
@@ -117,6 +117,7 @@ export interface SimItem {
 /** A banked thing: no longer in the world, just a line in your stash. */
 export interface Rec { /** (RB37) first taken at night: PENNY pays double for it */ night?: boolean; favourite?: boolean; /** (RB32) in the owner's safe: not on show, and nobody can lift it */ safe?: boolean; id: number; kind: number; /** (RB22.4) which individual thing it was: no two things in the match share one */ serial: number }
 export interface SimPlayer {
+  /** (RB43) was just on the television, running about in their own yard */ starred?: boolean;
   slot: number; name: string; move: MoveState;
   queue: MoveInput[]; allowance: number;
   ackSeq: number; actSeq: number;
@@ -1945,19 +1946,21 @@ export class Sim {
       let n = 0;
       while (p.queue.length && n < MAX_INPUTS_PER_TICK && p.allowance >= 1) {
         let inp = p.queue.shift()!;
-        if (this.matchOn && (frozenAt(this.tick) || this.over)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
+        const star = this.matchOn && !this.over && SQUARE && this.phase === "prep" && starOf(this.show, this.tick) === p.slot && inPlot(YARD.forts[p.slot], p.move.x, p.move.z, 0.3); // (RB43: their minute of fame)
+        if (star) p.starred = true; else if (p.starred) this.backstage(p); // (and back where the morning finds everybody, once the camera has gone)
+        if (this.matchOn && !star && (frozenAt(this.tick) || this.over)) inp = { ...inp, mx: 0, mz: 0, sprint: false, jump: false, crouch: false, dodge: false };
         const body = p.move;
         if (body.slideT > 0 && body.vx*body.vx + body.vz*body.vz > 100 && !this.truce)
           this.smash(p,Math.atan2(body.vx,body.vz),1.52);
         const wasX = body.x, wasZ = body.z;
-        const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p) | (this.snaresOn && stuckAt(YARD.forts, this.fortLv, this.snares, p.slot, p.move.x, p.move.y, p.move.z) ? STUCK : 0) | wetHere(this.seed, this.tick, p.move), this.solidsFor(p));
+        const ev = stepPlayer(p.move, inp, this.arena, this.gearOf(p) | (this.snaresOn && stuckAt(YARD.forts, this.fortLv, this.snares, p.slot, p.move.x, p.move.y, p.move.z) ? STUCK : 0) | wetHere(this.seed, this.tick, p.move), this.solidsFor(p)); if (star) penIn(YARD.forts[p.slot], p.move);
         if (ev === "slip") { // what's in your hands goes flying, and one thing from a pocket
           this.unclaim(p);
           this.spill(p);
           p.punchT = 0;
           this.events.push({ t: "slip", p: p.slot });
         } else if (ev === "bonk") this.events.push({ t: "bonk", p: p.slot });
-        if (this.matchOn) { const d = Math.sqrt((body.x - wasX) ** 2 + (body.z - wasZ) ** 2); if (d < 1) { p.tally.metres += d; p.round.metres += d; } }
+        if (this.matchOn && !star) { const d = Math.sqrt((body.x - wasX) ** 2 + (body.z - wasZ) ** 2); if (d < 1) { p.tally.metres += d; p.round.metres += d; } }
         p.ackSeq = inp.seq;
         p.allowance--; n++;
         while (p.deferred.length && p.deferred[0].a.at! <= p.ackSeq) this.apply(p, p.deferred.shift()!.a);
@@ -2212,11 +2215,12 @@ export class Sim {
     for (const p of this.players.values()) best.set(p.slot, p.round.best >= 0 && !p.bank.some((r) => r.safe && r.kind === p.round.best) ? p.round.best : -1);
     return [...this.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, name: p.name, r: { ...p.round, gear: p.spent - p.roundGear }, money: p.cash + p.spent + p.fortSpent - p.roundFrom, worth: p.round.worth ?? 0, lost: 0, level: this.fortLv[p.slot] ?? 1, cash: p.cash, round: 0, last: false, best: best.get(p.slot)!, others: [] }));
   }
+  private backstage(p: SimPlayer) { p.starred = false; const sp = this.arena.spawns[p.slot % this.arena.spawns.length], m = p.move; m.x = sp.x; m.z = sp.z; m.y = 0; m.vx = m.vy = m.vz = 0; m.knockT = m.stumbleT = m.slideT = m.dodgeT = m.mantleT = 0; m.grounded = true; if (sp.yaw !== undefined) m.yaw = sp.yaw; }
   private broadcast(facts: RoundFacts[], round: number) {
     if (!facts.length) { this.show = null; return; }
     const worth = new Map(this.standings().map((x) => [x.slot, x.total])), order = [...facts].sort((a, b) => worth.get(a.slot)! - worth.get(b.slot)! || a.slot - b.slot), rng = makeRng(this.seed * 131 + round * 17); // (the one to beat goes last)
     const secs = CLOCK.prep, per = Math.min(SHOW.cap, (secs - SHOW.open - SHOW.close) / order.length); // (however many there are, everybody gets a turn: friends who turned up in round four make it quicker, never cut off)
-    const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood }; });
+    const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, up: f.r.fort > 0, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood }; });
     this.show = { round, rounds: CLOCK.rounds, at: this.tick, secs, per, open: OPENERS[(round - 1 + this.seed) % OPENERS.length], reports, awards: roundAwards(facts, this.given), close: round + 1 >= CLOCK.rounds ? CLOSERS[4] : CLOSERS[(round - 1 + this.seed) % 4], lead: order[order.length - 1].slot };
     this.showRev++;
   }

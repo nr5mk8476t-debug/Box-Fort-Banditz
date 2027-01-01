@@ -155,7 +155,9 @@ function buildShop(s: PlacedShop, out: Out) {
       const [u, v] = d.side === "front" ? [d.at, -WALL_T / 2] : d.side === "back" ? [d.at, p.D + WALL_T / 2] : d.side === "left" ? [-WALL_T / 2, d.at] : [p.W + WALL_T / 2, d.at];
       const [x, z] = toWorld(s, u, v);
       if (inYard(p, d.side === "left" ? 0.1 : d.side === "right" ? p.W - 0.1 : d.at, along ? (d.side === "front" ? 0.1 : p.D - 0.1) : d.at)) continue; // (a yard's gate: no lintel, the dressing hangs its sign)
+      if (p.id === "gilded") continue; // (RB43: a great arch, not a lintel)
       add(P("box", x, 2.75, z, along ? d.w : WALL_T, WALL_H - 2.3, along ? WALL_T : d.w, p.civic ? "townBrick" : WALLMAT[p.tier], { wonk: 0, tag: p.id, ...(p.civic ? { noInk: true, hue: CIVIC_BRICK } : {}), ...(p.paint !== undefined ? (p.id === "rivet" ? { mat: "brick" as Mat, hue: p.paint } : { color: p.paint }) : {}) }));
+      if (p.nook && d.kind === "entrance") continue; // (RB43: a way through, not a vent)
       if (d.side === "back" && !p.civic && p.id !== "police") {
         // One collider and one replicated break ID per grate, including both visible faces.
         const smash=10000+out.parts.length; // remapped when this shop joins the map
