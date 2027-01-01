@@ -280,7 +280,7 @@ export class HostSession {
       // shop staff: only the ones on the move (the rest are at posts every player already knows)
       const r2 = (v: number) => Math.round(v * 100) / 100;
       const on = sim.staff.list.filter((st) => st.moved > this.staffSent || (everything && st.mode !== 0));
-      if (on.length) this.all({ t: "staff", s: on.map((st) => [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
+      if (on.length) this.all({ t: "staff", s: on.map((st) => st.mode === 5 ? [st.id, r2(st.x), r2(st.z), r2(st.yaw), 5, st.prize, Math.ceil(st.t * 10)] /* (RB43.1: what he is stood over, and for how much longer) */ : [st.id, r2(st.x), r2(st.z), r2(st.yaw), st.mode]) });
       { const w = [0, 1, 2, 3].map((s) => { const p = sim.players.get(s); return p && p.jailT <= 0 ? starsOf(p.heat) : 0; }), key = w.join("");
         if (key !== this.wantedSent || (everything && key !== "0000")) { this.wantedSent = key; this.all({ t: "wanted", w }); } }
       if (sim.gearRev !== this.gearSent || everything) { this.gearSent = sim.gearRev; this.all({ t: "gears", g: [0, 1, 2, 3].map((s) => sim.players.get(s)?.gear ?? 0) }); }

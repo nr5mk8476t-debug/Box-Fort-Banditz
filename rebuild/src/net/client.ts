@@ -22,7 +22,7 @@ import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
-import { isBig, type Material , LOOT } from "../sim/loot.js";
+import { isBig, type Material  } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
 import { CARS, Traffic } from "../sim/cars.js"; import { policeSolids } from "../sim/squad.js";
@@ -40,7 +40,7 @@ export interface ViewPlayer extends SnapPlayer { name: string; me: boolean }
 export interface ViewItem extends SnapItem { mine: boolean; pending: boolean }
 export interface Inventory { /** (RB39.5) in the cell: what they took off you when you were nicked (what they were, and your gear) */ nick?: { kinds: number[]; gear: number; why: string }; /** (RB39.5) the things out in the world you have already been reported for */ booked?: number[]; /** (RB37) which pockets hold something taken at night (bits) */ nights: number; /** (RB37) lockpicks; the tick you may try a gate again; what is on its way into your stash: [item, kind, the tick it goes in] */ picks: number; pickAt: number; banking: [number, number, number][]; /** (RB37) every piece of gear that is yours, on or off */ owned: number; /** (RB33.1) loose things banking on your plot, whether or not you are there */ lying?: number; hits?: number; recoverAt?: number; /** the trolley whose handle you have (0 = none) */ push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt?: number; /** (RB32) what you are lifting from a rival's fort, and since when */ lift?: { kind: number; at: number; from: number }; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; /** seconds left in the cell when the host last said, and the match tick then */ jail: number; jailAt: number; /** what you've bought (sim/gear.ts bits) */ gear: number }
 /** a member of shop staff away from their post: where the host last said they were, and where they were before that */
-export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
+export interface StaffView { x: number; z: number; yaw: number; mode: number; px: number; pz: number; at: number; /** (RB43.1) the thing he is standing over, and for how many seconds more (at `at`) */ prize?: number; left?: number; /** how long to glide from (px, pz) to (x, z), ms: the time since the last word of them (50 if left out) */ dur?: number }
 
 export class ClientSession {
   /** (RB27.1) the host is on the other map (Central Square, or the city without it): this page must load that one */
@@ -85,7 +85,7 @@ export class ClientSession {
   /** (RB42) what is going on in the city, as the host last said; and the seed the weather goes by */
   troubles: Trouble[] = []; skySeed = 0;
   /** (RB43) is one of the shop's people standing over this big thing? (They are drawn there, pleased with themselves; the host won't let you have it till they are hit) */
-  guarded(it: { kind: number; x: number; z: number }): boolean { if (LOOT[it.kind].carry !== "drag") return false; for (const q of this.staff.values()) if (q.mode === 5 && Math.hypot(q.x - it.x, q.z - it.z) < 2.6) return true; return false; }
+  guarded(it: { id: number }): boolean { for (const q of this.staff.values()) if (q.mode === 5 && q.prize === it.id) return true; return false; } // (RB43.1: the host says which. It used to be anything big near somebody looking pleased)
   trouble(id: TroubleId): Trouble | undefined { return isOn(this.troubles, id, this.latest?.tick ?? 0); }
   sky(): Sky { return skyAt(this.skySeed, this.latest?.tick ?? 0); }
   raided: number[] = [0, 0, 0, 0]; lifts: { by: number; from: number; kind: number; rec: number }[] = [];
@@ -231,10 +231,10 @@ export class ClientSession {
     else if (m.t === "cars") this.traffic.hear(m.c as number[][]);
     else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off, v = CARS.speed, side = 0, tick = 0] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), v, side, tick }); if (old ? old.mode !== mode : mode === 2 || mode === 4) this.resolid(); } }
     else if (m.t === "staff") {
-      for (const [id, x, z, yaw, mode] of m.s) {
+      for (const [id, x, z, yaw, mode, prize = 0, left = 0] of m.s) {
         const old = this.staff.get(id);
         if (mode === 0) this.staff.delete(id);
-        else this.staff.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: this.now() });
+        else this.staff.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), prize, left: left / 10 });
       }
     }
     else if (m.t === "ev") {

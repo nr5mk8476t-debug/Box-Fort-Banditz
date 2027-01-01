@@ -702,6 +702,7 @@ export class Sim {
   /** (RB38, StaffHost) a shop's bell: the nearest policeman on his beat comes to see */
   /** (RB39) between an eye and a spot: floors, walls, stairs */
   blocked(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean { return sightBlocked(this.arena, ex, ey, ez, tx, ty, tz, false, true); }
+  between(ex: number, ey: number, ez: number, tx: number, ty: number, tz: number): boolean { return sightBlocked(this.arena, ex, ey, ez, tx, ty, tz); }
   /** (RB39) somebody has a wanted player in plain view: the police know where they are, and nothing cools */
   spotting(slot: number) { const k = this.cops.known[slot], p = this.players.get(slot); if (!k || !p || p.heat <= 0) return; k.x = p.move.x; k.z = p.move.z; k.seen = this.tick; }
   bell(x: number, z: number): boolean { return this.cops.hearken(x, z, 70); }
@@ -1591,17 +1592,19 @@ export class Sim {
     // (RB43, Blake: "successfully confiscated merchandise is removed from active circulation") what is THEIRS he takes back, and it is off the market until the shop next fills its shelves. Another shop's things, and what you bought, are none of his business
     const mine = STAFF.takes === "none" || shop < 0 ? [] : [p.held, ...p.pockets].filter((id) => id > 0 && id !== this.hotItem?.id && this.staff.shopOf(this.item(id)!) === shop && !this.item(id)!.gear).sort((a, b) => Number(b === p.held) - Number(a === p.held) || saleValue(this.item(b)!) - saleValue(this.item(a)!)), took = STAFF.takes === "all" ? mine : mine.slice(0, 1), first = took.length ? this.item(took[0])!.kind : -1;
     for (const id of took) { const it = this.item(id)!; if (big && id === p.held && hauled(it.kind)) big.item = id; else this.takeBack(p, it); } // (something you were hauling is left where it fell, with him standing over it: see `reclaim`)
-    if (p.held || !took.length) this.spill(p); else this.carry(p);
+    // (RB43.1) ONE tackle, ONE thing. What you were HAULING stands where it was (you can't hold on to a piano lying down): his, and he stands over it; or somebody else's, and it is there when you get up. What is in your pockets, and a small thing in your hand, is not touched.
+    // (It went through `spill` as well, and then through the knock-down's: a boot stitcher and somebody else's tape player, or two things of no interest to him at all)
+    if (STAFF.takes === "none") this.spill(p); else { const held = p.held ? this.item(p.held)! : null; if (held && hauled(held.kind)) { p.held = 0; this.setDown(p, held); p.invRev++; } this.carry(p); }
     p.punchT = 0;
     p.move.stumbleT = Math.max(p.move.stumbleT, STAFF.stagger);
     return first;
   }
   /** (RB43) nobody has knocked him off it: it goes back where it came from, by way of the back door */
-  reclaim(itemId: number, slot: number): number { const it = this.item(itemId), p = this.players.get(slot); if (!it || it.state !== ItemState.World || it.cart || it.held) return -1; const kind = it.kind; if (p) this.takeBack(p, it); return p ? kind : -1; }
+  reclaim(itemId: number, slot: number): number { const it = this.item(itemId), p = this.players.get(slot); if (!it || it.state !== ItemState.World || it.cart || it.held) return -1; const kind = it.kind; this.takeBack(p, it); return kind; } // (RB43.1: whether or not the thief is still in the room. It was left lying there for anybody if they had gone)
   /** (RB43) a shop has one of its things back: nobody's, and nowhere, till the morning */
-  private takeBack(p: SimPlayer, it: SimItem) {
-    if (p.held === it.id) { p.held = 0; p.haul = undefined; } else p.pockets = p.pockets.filter((id) => id !== it.id);
-    this.unload(it); it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.sold = true; it.serial = 0; it.respawnT = Infinity; it.rest = true; it.vx = it.vy = it.vz = 0; it.moved = this.tick; p.bankAt = 0; p.invRev++; this.retaken++;
+  private takeBack(p: SimPlayer | undefined, it: SimItem) {
+    if (!p) { /* (they have left the match) */ } else if (p.held === it.id) { p.held = 0; p.haul = undefined; } else p.pockets = p.pockets.filter((id) => id !== it.id);
+    this.unload(it); it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.sold = true; it.serial = 0; it.respawnT = Infinity; it.rest = true; it.vx = it.vy = it.vz = 0; it.moved = this.tick; if (p) { p.bankAt = 0; p.invRev++; } this.retaken++;
   }
   /** how many things shops have taken back this match (the labs count it) */
   retaken = 0;

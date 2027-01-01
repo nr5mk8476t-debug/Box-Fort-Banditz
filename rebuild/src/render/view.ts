@@ -774,6 +774,7 @@ export class View {
     const s = Math.max(0.05, out); this.glove.scale.set(1, 1, s); // (its spring stretches; so does the fist, a little: it is a cartoon)
   }
   /** (RB22.3) the loot thing you're aiming at (its highlight is stronger); and which highlight is on: "A" an outer line, "B" a rim on the thing, "C" both, "0" none */
+  /** (RB43.1) things a shopkeeper is standing over just now: an orange line round them */ readonly kept = new Set<number>();
   aimed = 0; rareMode: "A" | "B" | "C" | "0" = "C";
   get roofsShown() { return this.roofs.visible; }
   set roofsShown(on: boolean) { this.roofs.visible = on; }
@@ -1085,7 +1086,8 @@ export class View {
         const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);
         const aimed = it.id === this.aimed, fade = it.inMyHands || it.by === "me" || it.prop || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
         const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade * (it.by ? 0 : k.carry === "drag" ? 0.35 : 1)), /* (RB38.2: the glow that picks out a hammer turned a whole wardrobe pink) */ shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
-        if (l) l.near = Math.min(l.near ?? 1e9, d); if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
+        const kept = this.kept.size > 0 && it.id > 0 && !it.prop && this.kept.has(it.id), line = kept ? 0.03 * Math.min(1, Math.max(0.5, d / 4)) : halo; // (RB43.1)
+        if (l) l.near = Math.min(l.near ?? 1e9, d); if (l && line > 0.0004) l.halo = true; R.setXYZW(at, kept ? 1 : c[0], kept ? 0.2 : c[1], kept ? 0.03 : c[2], line); F.setX(at, kept ? 0.3 : shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
       if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(grow, grow, grow)));
       else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0] * grow, k.size[1] * grow, k.size[2] * grow))); }
     }

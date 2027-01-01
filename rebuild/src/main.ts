@@ -406,6 +406,17 @@ function layPage() {
   const h = view.heldUp; document.body.classList.toggle("boxed", box.open || chart.open || h.hold.w > 0.45); const up = upNow(), r = h.kind === up && up !== "none" ? h.reveal : 0, on = h.kind !== "none" ? h.reveal : 0; if (h.kind === "none") chart.gone();
   const k = r + (up === "map" ? 10 : up === "none" ? on / 2 + 20 : 0); if (k === pageSeen) return; pageSeen = k; box.reveal(up === "folder" || up === "till" ? r : up === "none" && h.kind !== "map" ? on : 0); chart.el.style.opacity = String(up === "map" ? r : up === "none" && h.kind === "map" ? on : 0); chart.el.style.pointerEvents = up === "map" && r > 0.5 ? "" : "none";
 }
+/** (RB43.1) arms folded, leaning back, very pleased with himself */
+const GLOATING = { mood: "pleased" as const, arms: [-0.95, -0.55, -1.05, -0.55] as [number, number, number, number], lean: -0.12 };
+/** (RB43.1) over a thing a shopkeeper is standing on guard over: how long is left, and what to do about it. Only when it is near enough to matter to you; the words only for whoever lost it, or stands right there */
+const keptV = new THREE.Vector3(); let keptShown = "", keptMine = 0;
+function keptTag(s: ClientSession) {
+  view.kept.clear(); let best: { x: number; y: number; z: number; left: number; d: number; id: number } | null = null;
+  for (const q of s.staff.values()) if (q.mode === 5 && q.prize) { view.kept.add(q.prize); const it = s.items.find((i) => i.id === q.prize); if (!it) continue; const d = Math.hypot(it.x - s.me.x, it.z - s.me.z), left = Math.max(0, (q.left ?? 0) - (clockNow() - q.at) / 1000); if (d < 14 && (!best || d < best.d)) best = { x: it.x, y: it.y + Math.min(1.9, LOOT[it.kind].size[1] + 0.35), z: it.z, left, d, id: it.id }; }
+  const el = $("kept"); let key = ""; if (best && !shopOpen && !box.open && !chart.open && !spectate && !party && !s.over) { keptV.set(best.x, best.y, -best.z).project(view.camera); if (keptV.z < 1 && Math.abs(keptV.x) < 0.94 && Math.abs(keptV.y) < 0.9) key = `${Math.ceil(best.left)}|${best.id === keptMine || best.d < 4 ? 1 : 0}`; }
+  if (key !== keptShown) { if (!!key !== !!keptShown) el.classList.toggle("hidden", !key); if (key) { el.querySelector("b")!.textContent = key.split("|")[0]; el.classList.toggle("quiet", key.endsWith("0")); } keptShown = key; }
+  if (key) { el.style.setProperty("--left", String(Math.min(1, best!.left / STAFF.gloat))); el.style.transform = `translate(${Math.round((keptV.x * 0.5 + 0.5) * innerWidth)}px, ${Math.round((0.5 - keptV.y * 0.5) * innerHeight)}px) translate(-50%, -100%)`; }
+}
 /** where your own pin stands in the street */
 const pinV = new THREE.Vector3(); let pinShown = "";
 function pointPin(s: ClientSession) {
@@ -737,7 +748,7 @@ function target(): Target {
   const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
     if (it.state !== ItemState.World || (mine && mine.load.includes(it.id))) continue;
-    const dist = Math.hypot(it.x - s.me.x, it.z - s.me.z); if (dist < 4 && s.guarded(it)) continue; // (RB43: somebody is standing over it: hit him first)
+    const dist = Math.hypot(it.x - s.me.x, it.z - s.me.z); if (dist < 4 && s.guarded(it)) continue; // (RB43: somebody is standing over it: hit him first. `keptTag` says so)
     if (dist >= GRAB_REACH || Math.abs(it.y - s.me.y) > 2.2 || barred(it.x, it.z)) continue;
     const K = LOOT[it.kind], ty = reachPoint(it.kind, it.y), vx = it.x - s.me.x, vy = ty - ey, vz = it.z - s.me.z, along = vx * fx + vy * fy + vz * fz;
     const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2));
@@ -1082,13 +1093,13 @@ function onEvent(e: SimEvent) {
     const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
     hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
     if (e.p === me) {
-      pop(e.how === "warn" ? "OI! PUT IT BACK!" : e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
-      toast(e.how === "warn" ? "They saw that. That was the WARNING: next time they ring the police." : e.how === "chase" ? "The keeper saw that. He's coming: leg it, or dodge him." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
+      pop(e.how === "busy" ? "I SAW THAT!" : e.how === "warn" ? "OI! PUT IT BACK!" : e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
+      toast(e.how === "busy" ? "He can't leave what he's guarding. He will remember you, though." : e.how === "warn" ? "They saw that. That was the WARNING: next time they ring the police." : e.how === "chase" ? "The keeper saw that. He's coming: leg it, or dodge him." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
     } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "nab") {
     hear(whereP(e.p), () => sfx.bonk());
     if (e.saw) hear(whereP(e.p), () => sfx.riff("saw"));
-    if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); if (e.guards) { toast("He's standing over it. HIT HIM and it's yours again. Quick!", "#ff5a3c"); } else if (e.kind !== undefined) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); } else toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Flattened. You had nothing of theirs on you.", "#ff5a3c"); }
+    if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); if (e.guards) { keptMine = session!.items.reduce((b, i) => { const d = Math.hypot(i.x - session!.me.x, i.z - session!.me.z); return i.kind === e.kind && d < b.d ? { d, id: i.id } : b; }, { d: 6, id: 0 }).id; } /* (RB43.1: the tag over it says the rest) */ else if (e.kind !== undefined) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); } else toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Flattened. You had nothing of theirs on you.", "#ff5a3c"); }
   } else if (e.t === "reclaim") { const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.card()); if (e.p === me) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }
   } else if (e.t === "lunge") {
     const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.npcVoice(0.85, 0.9, true), "threat");
@@ -1907,7 +1918,7 @@ function frame(now: number) {
   updateSignals?.(session?.latest?.tick ?? 0);
   if (!paused && session && !tour && !spar && playing()) drawMap?.(now,session.me.x,session.me.z,yaw,session.slot,pin,goalAt,hotSpot(session),troubleSpot());
   if (session && chart.open) chart.update({ hot: hotSpot(session), also: troubleSpot(), pennyShut: pennyOut(), x: session.me.x, z: session.me.z, yaw, slot: session.slot, pin, goal: goalAt && goal ? { x: goalAt.x, z: goalAt.z, title: goal.title } : null });
-  view.want = upNow(); layPage(); if (session && playing()) pointPin(session);
+  view.want = upNow(); layPage(); if (session && playing()) { pointPin(session); keptTag(session); }
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
@@ -2037,7 +2048,7 @@ function frame(now: number) {
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : sv.mode === 4 ? G0 | FLAG.crouching : G0;
     d.y = sv.mode === 4 ? -0.42 : k.y ?? 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
-    d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 5 ? "pleased" : sv.mode === 4 ? "scared" : "calm" };
+    d.pose = sv.mode === 5 ? GLOATING : { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
   }
   if (session && MAP === "city") {
     view.updateProps(session.smashed, b => {
@@ -2720,6 +2731,8 @@ if (TEST || SHOT) {
     },
     /** (RB13) pictures: give every face that isn't a player's this mood ("" = as the game says) */
     mood: (m: string) => { forceMood = m; },
+    /** (RB43.1, pictures) a shopkeeper has just had this player's big thing off them, in the middle of his shop */
+    caught: (shop: string, slot = 0) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return null; const i = PLACED.findIndex((q) => q.plan.id === shop), st = sim.staff.list.find((q) => q.shop === i && q.role === "keeper"), it = sim.items.find((q) => q.state === ItemState.World && LOOT[q.kind].carry === "drag" && sim.staff.shopOf(q) === i); if (!st || !it) return null; const pl = PLACED[i].plan, [x, z] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42); st.x = x; st.z = z; st.mode = 1; st.target = slot; st.t = 3; st.puff = st.lunge = 0; const [ux, uz] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42 - 0.9), [hx, hz] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42 - 1.7); p.move.x = ux; p.move.z = uz; p.move.y = 0; p.held = it.id; it.state = ItemState.Held; it.owner = slot; p.haul = { x: hx, y: 0, z: hz, yaw: 0 } as never; return { x, z, ux, uz, hx, hz }; },
     posts: () => KEEPERS.map((k) => ({ x: k.x, z: k.z, yaw: k.yaw })),
     /** (RB12) make a player wanted; where the police are; who is in the cell */
     heat: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.heat = n; p.invRev++; } },
