@@ -14,6 +14,10 @@
 - **Whoever makes the room picks the weather.** Little sparkles on things you can search. REDUCE MOTION and STILL HANDS start off.
 - **Not tried by any person yet.** Everything below was measured by machines, and this machine draws without a graphics card, so nothing here says how it runs on your PC.
 
+**Play it (Brave or Chrome):** https://claude-rb43-a-city-with-char.box-fort-banditz.pages.dev/v2/
+Cloudflare says it deployed this branch. I can't open that page from here, so I have not seen it load.
+**Settings to try first:** NORMAL graphics, weather on CHANGES BY ITSELF, REDUCE MOTION and STILL HANDS off. Press F8 if it stutters and send me what it says.
+
 ## 1 and 2. What you found, and what was done
 | You said | Was it real? | Now |
 |---|---|---|
@@ -93,9 +97,13 @@ The camera goes round slowly for two thirds of a bandit's time and then stands s
 | Graphics memory at most | not measured the same way | 459 MiB | 512 MiB |
 | Browser memory at most | not measured the same way | 373 MiB | 400 MiB |
 | Triangles, the packed future city | 717,409 (over) | 661,034 | 700,000 |
+Memory kept after each of several matches played one after another without reloading: 121, 122, 124, 123 MB. It doesn't grow.
+The packed future city went to 685 MiB of browser memory for a moment while loading. Most of that is rubbish waiting to be cleared, but it is over the 400 MiB line, so it needs watching when more shops go in.
 The room came from two things you can't see: a shop's goods more than 30 metres off are drawn without an outline thinner than half a pixel, and wheels across the street are plainer.
 
 ## 16. Multiplayer
+Unit tests: 294, 357 and 461 pass, 0 fail.
+
 Two browsers, or four, on this one machine. All passed:
 - The whole match test, at normal speed (64 checks) and with 110 ms added (65).
 - Fort raids, the folder, a shut tab and coming back, evidence (both speeds), shop alarms, all the small shops (both speeds), winning and a rematch, the whole city.
