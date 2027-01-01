@@ -1,0 +1,93 @@
+[
+ {
+  "scene": "1 aerial",
+  "ms": 385.2,
+  "p50": 301.1,
+  "p95": 989.4,
+  "p99": 989.4,
+  "draws": 92,
+  "triangles": 470278,
+  "meshes": 125,
+  "heapMB": 354,
+  "gpuMB": 348,
+  "hostMs": 0.856
+ },
+ {
+  "scene": "2 leaving a starter fort",
+  "ms": 432.7,
+  "p50": 613.4,
+  "p95": 707.9,
+  "p99": 707.9,
+  "draws": 92,
+  "triangles": 492032,
+  "meshes": 121,
+  "heapMB": 191,
+  "gpuMB": 351,
+  "hostMs": 1.744
+ },
+ {
+  "scene": "4 beside the tower",
+  "ms": 237.2,
+  "p50": 236.5,
+  "p95": 272.1,
+  "p99": 272.1,
+  "draws": 74,
+  "triangles": 468087,
+  "meshes": 118,
+  "heapMB": 220,
+  "gpuMB": 356,
+  "hostMs": 0.796
+ },
+ {
+  "scene": "5 the busiest counter",
+  "ms": 243.1,
+  "p50": 229.1,
+  "p95": 311.2,
+  "p99": 311.2,
+  "draws": 88,
+  "triangles": 485429,
+  "meshes": 123,
+  "heapMB": 220,
+  "gpuMB": 358,
+  "hostMs": 0.721
+ },
+ {
+  "scene": "9 four fighting",
+  "ms": 258.4,
+  "p50": 271.7,
+  "p95": 322.2,
+  "p99": 322.2,
+  "draws": 69,
+  "triangles": 367577,
+  "meshes": 127,
+  "heapMB": 194,
+  "gpuMB": 358,
+  "hostMs": 0.916
+ },
+ {
+  "scene": "10 loose loot and trolleys",
+  "ms": 265,
+  "p50": 284.2,
+  "p95": 314.2,
+  "p99": 314.2,
+  "draws": 83,
+  "triangles": 453443,
+  "meshes": 121,
+  "heapMB": 211,
+  "gpuMB": 359,
+  "hostMs": 0.662
+ },
+ {
+  "scene": "12 from the square to RIVET's door and in",
+  "ms": 240.2,
+  "p50": 199.5,
+  "p95": 600.8,
+  "p99": 600.8,
+  "draws": 111,
+  "triangles": 427798,
+  "meshes": 172,
+  "heapMB": 216,
+  "gpuMB": 367,
+  "hostMs": 0.61
+ }
+]

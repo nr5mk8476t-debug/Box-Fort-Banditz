@@ -1,0 +1,67 @@
+[
+ {
+  "scene": "3 leaving the biggest fort",
+  "ms": 456.9,
+  "p50": 349,
+  "p95": 1172.1,
+  "p99": 1172.1,
+  "draws": 152,
+  "triangles": 525869,
+  "meshes": 180,
+  "heapMB": 385,
+  "gpuMB": 338,
+  "hostMs": 0.896
+ },
+ {
+  "scene": "6 across all four forts",
+  "ms": 464.6,
+  "p50": 362.9,
+  "p95": 1182.9,
+  "p99": 1182.9,
+  "draws": 175,
+  "triangles": 515860,
+  "meshes": 201,
+  "heapMB": 257,
+  "gpuMB": 356,
+  "hostMs": 0.834
+ },
+ {
+  "scene": "7 the biggest forts, full stashes, from the path",
+  "ms": 451.8,
+  "p50": 305.7,
+  "p95": 930.9,
+  "p99": 930.9,
+  "draws": 153,
+  "triangles": 522320,
+  "meshes": 190,
+  "heapMB": 281,
+  "gpuMB": 363,
+  "hostMs": 1.253
+ },
+ {
+  "scene": "8 a player at every merchant",
+  "ms": 324.5,
+  "p50": 256.3,
+  "p95": 944.6,
+  "p99": 944.6,
+  "draws": 175,
+  "triangles": 529691,
+  "meshes": 213,
+  "heapMB": 239,
+  "gpuMB": 366,
+  "hostMs": 0.658
+ },
+ {
+  "scene": "11 night, over the square",
+  "ms": 318.6,
+  "p50": 274.5,
+  "p95": 723.7,
+  "p99": 723.7,
+  "draws": 103,
+  "triangles": 494221,
+  "meshes": 136,
+  "heapMB": 208,
+  "gpuMB": 369,
+  "hostMs": 0.584
+ }
+]

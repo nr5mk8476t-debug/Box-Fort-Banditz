@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.3: WELCOME TO TRASHINGTON! (2027-01-01; branch `claude/rb43-3-welcome-to-trashington`, on top of RB43.2, not `main`, not deployed)
+Blake's brief (`docs/rebuild/RB43.3-brief.md`). Report, cue list and how to add the recordings: `docs/rebuild/RB43.3-welcome-to-trashington.md`. Pictures and a film: `screenshots/rb43_3/`.
+- **A television show before the match:** Buck at his desk, a 53-second tutorial in seven staged scenes, MEET THE BANDITS with READY, a countdown with a fart in it, four confetti cannons, and GO for everybody on one tick. The city stands still until then.
+- **One news desk for everybody,** on the host: the same report, the same recording, the same moment. 35 seconds between ordinary ones, jokes only after 75 to 120 quiet seconds, nothing twice in a match, called back if it stops being true. The chatter about what you are doing is gone: 4 reports in a five-minute test, where RB43.2 made 18 or 19.
+- **A cue sheet for the 28 recordings to come** (`src/cues/manifest.json`) with a checker. All pending: until they arrive the words are written and the clock runs the same.
+- **Buck has eight more faces,** and they change in the middle of a line.
+- **Performance impact** (software drawing, so only comparable with itself): two more draws and 3,360 more triangles wherever the tower is in view (the cannons); frames side by side with RB43.2 within 2%; graphics memory the same. The dearest moment of the show is 108 draws and 515,041 triangles (limits 250 and 700,000). Three launches in a row keep 1 to 3 MB more, and no listeners.
+- Not done: people, real connections, a real graphics card, hearing any of it, the new recordings.
+
 ## RB43.2: BUCK GOES LIVE (2027-01-01; branch `claude/rb43-2-buck-goes-live`, on top of RB43.1.1, not `main`)
 Blake's brief, and his new sound pack (99 files, nothing else added). Report: `docs/rebuild/RB43.2-buck-goes-live.md`. Every line: `docs/rebuild/RB43.2-buck-lines.md`. Pictures and a minute of it with the sound on: `screenshots/rb43_2/`.
 - **LIVE:** about one broadcast every 15 seconds, about whatever you are up to. Often, Reduced, Essential and Off are still there. Whoever played before is asked once.

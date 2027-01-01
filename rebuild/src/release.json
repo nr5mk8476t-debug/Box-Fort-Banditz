@@ -1,26 +1,22 @@
 {
-  "version": "RB43.2",
-  "title": "Buck Goes Live",
+  "version": "RB43.3",
+  "title": "Welcome to Trashington!",
   "notes": [
     [
-      "He's live, about every fifteen seconds",
-      "Buck talks about whatever you're up to: walking, shopping, your pockets, dragging a piano home. Too much? Settings, THE NEWS: Often, Reduced, Essential or Off."
+      "The show before the match",
+      "Buck explains the whole game in a minute: steal it, get it home, sell it, trust nobody. Skip it with ENTER if you've seen it. The host can turn it off in the lobby (T)."
     ],
     [
-      "A jingle before every word",
-      "The screen goes to static, TNN plays, and there he is. His face is only there when his voice is."
+      "Meet the bandits",
+      "Everybody lines up in front of the clock tower. SPACE when you're ready. Nobody goes until everybody is."
     ],
     [
-      "Music that knows what you're doing",
-      "Strolling, sneaking off with something, in a scrap, or running from the police. It's yours alone: your friends hear their own."
+      "Three, two, one",
+      "Confetti cannons on the market roof, and a small accident at the news desk."
     ],
     [
-      "The city has its own noise",
-      "Streets, the market, birds, passing cars, a bell over every shop door, a hand closing on something and then a pocket."
-    ],
-    [
-      "On the second",
-      "Thirty seconds and ten seconds are said on the dot."
+      "Buck only talks when it's news",
+      "Everybody hears the same report at the same moment, and never the same joke twice in a match. Settings, THE NEWS, if you want less of him."
     ]
   ]
 }

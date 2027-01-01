@@ -125,7 +125,7 @@ const code = await host.evaluate(() => window.__rb.code);
 check(`CREATE ROOM makes a room with a code (${code})`, /^[A-Z0-9]{4,6}$/.test(code));
 await guest.click("#m-join"); await guest.fill("#joincode", code); await guest.click("#join");
 await guest.waitForFunction(() => window.__rb.status() === "live", null, { timeout: 90000 });
-await host.waitForTimeout(1500);
+for (const p of [host, guest]) await p.waitForFunction(() => document.querySelectorAll("#roster li").length === 2, null, { timeout: 25000 }).catch(() => {}); // (drawn in software, the loading curtain can take seconds to lift after "live")
 check("JOIN GAME with that code puts a second bandit in it", (await host.locator("#roster li").count()) === 2 && (await guest.locator("#roster li").count()) === 2);
 await guest.context().close(); await host.context().close();
 // an invite link
@@ -140,6 +140,7 @@ await inv.context().close();
 for (const [w, h, name] of [[1024, 576, "small"], [1280, 720, "720p"], [1920, 1080, "1080p"], [3440, 1440, "ultrawide"], [1280, 1024, "5-to-4"]]) {
   const p = await fresh({ viewport: { width: w, height: h } });
   await p.waitForTimeout(1100); // (the logo has dropped in)
+  await p.waitForFunction(() => [...document.querySelectorAll("#mm-logo span")].every((e) => e.getBoundingClientRect().top >= 0), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400); // (the logo drops in from above: it is measured once it has landed)
   const r = await p.evaluate(() => { const q = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()); const all = [...q("#main-menu .sign"), ...q("#mm-logo span")]; const note = q("#mm-note")[0]; return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...q("#main-menu .sign").map((b) => b.bottom)), noteLeft: note.width ? note.left : 1e9, w: innerWidth, h: innerHeight }; });
   check(`${name} (${w} x ${h}): the logo and every sign are on screen, clear of the note`, r.left >= 0 && r.top >= 0 && r.bottom <= r.h && r.right < r.noteLeft && r.right <= r.w);
   if (name !== "ultrawide") check(`${name}: at least half the width is city`, r.right < r.w * 0.5 || name === "5-to-4");

@@ -2,6 +2,11 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.3: WELCOME TO TRASHINGTON!: DONE, branch `claude/rb43-3-welcome-to-trashington`
+- [x] Tutorial, MEET THE BANDITS, countdown, cannons, GO on one tick; shared news desk; cue sheet and checker
+- [ ] Buck's 28 new recordings (Blake and ChatGPT), then a listen to the whole show with the sound on
+- [ ] Four real people through it, on four real computers
+
 ## RB43.2: BUCK GOES LIVE: DONE, branch `claude/rb43-2-buck-goes-live`
 
 - [x] 80 lines, 2 jingles, 4 tunes, 13 other sounds from Blake's pack; 78 lines wired, BB046 and BB048 waiting for a runaway trolley and a garbage truck
