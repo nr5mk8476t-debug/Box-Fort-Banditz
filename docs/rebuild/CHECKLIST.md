@@ -2,6 +2,14 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.2: BUCK GOES LIVE: DONE, branch `claude/rb43-2-buck-goes-live`
+
+- [x] 80 lines, 2 jingles, 4 tunes, 13 other sounds from Blake's pack; 78 lines wired, BB046 and BB048 waiting for a runaway trolley and a garbage truck
+- [x] LIVE, asked once of whoever played before; a jingle before every word; on the second at 30 and 10
+- [x] Music and city sounds, each player's own
+- [ ] Blake: listen to it in Brave. Is 15 seconds right? Is the music too loud under him?
+- [ ] More walking lines (ten to fifteen), a few more for shops
+
 ## RB43.1: THE VOICE OF TRASHINGTON: DONE, branch `claude/rb43-1-the-voice-of-trashington`
 - [x] The review's findings, each made to happen on RB43 first: tackles, guarded things, walls, oddities and weather, pedestrians and stopped cars, awnings
 - [x] Buck Boxley: recordings, face, card, tower, round-up, settings, audition page

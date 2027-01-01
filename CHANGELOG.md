@@ -2,6 +2,17 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.2: BUCK GOES LIVE (2027-01-01; branch `claude/rb43-2-buck-goes-live`, on top of RB43.1.1, not `main`)
+Blake's brief, and his new sound pack (99 files, nothing else added). Report: `docs/rebuild/RB43.2-buck-goes-live.md`. Every line: `docs/rebuild/RB43.2-buck-lines.md`. Pictures and a minute of it with the sound on: `screenshots/rb43_2/`.
+- **LIVE:** about one broadcast every 15 seconds, about whatever you are up to. Often, Reduced, Essential and Off are still there. Whoever played before is asked once.
+- **A TNN jingle before every word,** static first, colour on his first word, a look into the camera at the end.
+- **A line is used up when his voice starts,** not before. Failures are counted, and a muted game isn't a failure.
+- **Thirty and ten seconds are on the second.** The round-up is 35 seconds for four (31), so that the long jingle and his opening line fit after "Time's up!".
+- **Music for what YOU are doing:** stroll, sneak, scrap, chase. **The city:** street, market, birds, cars, shop bells, a hand and then a pocket, one till ring for an armful.
+- **Fixed on the way:** "a suspect is fleeing" over a cell door; a merchant's speech bubble across the news; a loot icon that was a warning sign.
+- **Performance impact** (software drawing): @@PERF@@
+- Not done: people, real connections, a real graphics card, Brave, hearing any of it.
+
 ## RB43.1.1: HE TALKS NOW (2027-01-01; same branch as RB43.1)
 Blake: "he's not talking". Written headlines carried Buck's face and a quote with no recording behind them, and they were most of what he saw. His face now means his voice: headlines are only headlines. He talks more often, nothing cuts him off but the clock and the winner, and his recordings are fetched ahead. `tests/rb-buck-live.mjs` = a real match from the real menu.
 

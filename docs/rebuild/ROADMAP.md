@@ -12,6 +12,7 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 | Update | What it is for |
 |---|---|
 | **RB43.1** | THE VOICE OF TRASHINGTON: Buck Boxley, bug fixes, making room, polish (`RB43.1-the-voice-of-trashington.md`) |
+| **RB43.2** | BUCK GOES LIVE: his second take, a broadcast about every 15 seconds, jingles, music for what you are doing, the city's own noise (`RB43.2-buck-goes-live.md`). It did some of RB44's work: what is left there is voices for the police and shopkeepers, impacts, footsteps |
 | **RB44** | Sound, all of it: police voices, shopkeeper voices, impacts, footsteps, the city's own noise |
 | **RB45** | The economy, and the Filthy Rich loop properly finished |
 | **RB46** | Forts: making one yours, upgrade pathways, home security, lockpicking |

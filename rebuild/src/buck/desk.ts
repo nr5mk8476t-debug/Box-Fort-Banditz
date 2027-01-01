@@ -126,7 +126,7 @@ export class Desk {
   /** and stop talking: the jingle, the voice, the words and the picture, together */
   cut(why: string, secs: number = AIR.cut) { const on = this.onAir; if (!on) return; this.tally.cut++; this.note(on, on.clip.id, on.phase === "sting" ? `${why} (before he spoke)` : why); this.onAir = null; this.lastEnd = Math.max(this.lastEnd, this.was); this.studio.stop(secs, why); this.studio.turned?.(null); }
   /** don't start anything for this long (s): your hand is in your pocket, and that sound is worth hearing */
-  hold(secs: number) { this.quiet = Math.max(this.quiet, this.was + secs); }
+  hold(secs: number) { if (this.onAir?.phase === "sting" && this.onAir.rank <= RANK.joke) this.cut("your hands were busy"); /* (only in the jingle: he never stops in the middle of a word for it) */ this.quiet = Math.max(this.quiet, this.was + secs); }
   /** the day, the night, the news, the end: jokes about a minute ago belong to a minute ago */
   turn() { this.hush("the round has moved on", RANK.half); if (this.onAir && this.onAir.rank < RANK.half) this.cut("the round has moved on"); }
   /** out of the match, into another: nothing of this one comes along */
