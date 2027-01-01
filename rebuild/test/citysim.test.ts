@@ -1,5 +1,6 @@
 // TRASHINGTON 350 as a map the rules run on (RB6): built from the plan, walked with the real movement code.
 // (The city is loaded by BFB_MAP=city; this file runs in its own process with that set: see package.json's "test".)
+import type { WalkerAt } from "../src/sim/crowd.js";
 import { SQUARE } from "../src/sim/square.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -195,7 +196,7 @@ import { Traffic } from "../src/sim/cars.ts";
 test("cars brake for pedestrians and never drive through one; nobody stands still on a road; a player's machine agrees where the cars are", { skip }, () => {
   const sim = new Sim(9, undefined, true); sim.addPlayer("A");
   const a = sim.players.get(0)!; a.move.x = 3; a.move.z = -6;
-  const w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }, c = { x: 0, z: 0, yaw: 0, colour: 0 }, c2 = { x: 0, z: 0, yaw: 0, colour: 0 };
+  const w: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 }, c = { x: 0, z: 0, yaw: 0, colour: 0 }, c2 = { x: 0, z: 0, yaw: 0, colour: 0 };
   const far = new Traffic(), post: { at: number; c: number[][] }[] = [];
   const start = Array.from({ length: CAR_COUNT }, (_, i) => { const p = sim.cars.at(i, 0, c); return [p.x, p.z]; });
   let through = 0, stops = 0, stoodOnRoad = 0, worst = 0, moved = new Float32Array(CAR_COUNT);

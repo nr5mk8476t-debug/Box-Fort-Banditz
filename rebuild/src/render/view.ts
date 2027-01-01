@@ -23,7 +23,7 @@ import { buildClaw } from "./claw.js";
 import { FortView } from "./fortview.js";
 import { material } from "./portraits.js";
 import { GATE, gateLeaf } from "../sim/fortyard.js";
-import { buildYard, setArt, buildLoose, looseSteps, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
+import { buildYard, yardBuilt, setArt, buildLoose, looseSteps, buildPools, buildSky, join, rz, ryaw, ALL_PARTS, INSIDE_REACH } from "./world.js";
 import { snareParts, gloveAt } from "../sim/snares.js";
 import { fortParts, fortFrame, FORT_MAX, TEAM } from "../sim/forts.js";
 import { P, type Part } from "../sim/parts.js";
@@ -466,6 +466,12 @@ export class View {
     this.tower = new Tower(this.look, this.tnn.texture); this.pigeons = new Pigeons(this.look.material()); this.scene.add(this.tower.root, this.pigeons.mesh); for (const m of this.tower.cast) m.layers.enable(CAST_CITY); this.tnn.texture.needsUpdate = true;
   }
   private repaintSigns = () => {};
+  /** (RB43.1) hand finished meshes to the graphics card now (drawn once into a picture nobody sees), so that their numbers can be let go of */
+  private sendNow(list: THREE.BufferGeometry[]) {
+    const r = this.renderer, tiny = new THREE.WebGLRenderTarget(4, 4), paint = new THREE.MeshBasicMaterial(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), was = r.getRenderTarget(); r.setRenderTarget(tiny);
+    for (const g of list) { const m = new THREE.Mesh(g, paint); m.frustumCulled = false; scene.add(m); r.render(scene, cam); scene.remove(m); }
+    r.setRenderTarget(was); tiny.dispose(); paint.dispose();
+  }
   static async create(canvas: HTMLCanvasElement, night: boolean, streaming = true): Promise<View> {
     const v = new View(canvas); v.streaming = streaming;
     const t0 = performance.now();
@@ -493,7 +499,7 @@ export class View {
     // (RB29) the architect's sheet, only if anything on this map is made with it
     const drawn = ALL_PARTS.some((p) => p.shape === "art") ? (await document.fonts.load("32px Bungee").catch(() => []), archArt()) : null;
     if (drawn) { setArt((n) => drawn.at[n]); v.textureBytes += Math.round(2048 * 2560 * 4 * 1.33); }
-    const yard = buildYard(v.signRect,ALL_PARTS.filter(p => !p.smash));
+    const yard = await yardBuilt(v.signRect, ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
     // (RB29.2) the streets, the roofs and the painted fronts: one draw each (batch.ts). Shop windows' own meshes stay as they were
     const lay = (y: typeof yard) => { const loose = y.chunks.filter((_, i) => y.reach[i]), street = layEnd(y.chunks.filter((_, i) => !y.reach[i])), roof = layEnd(y.roof), art = y.art.length ? layEnd(y.art) : null; return { loose, street, roof, art, list: [...loose, street.geo, y.signs, roof.geo, y.far, ...(art ? [art.geo] : [])] }; };
@@ -517,7 +523,7 @@ export class View {
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
     if (MAP === "city") { v.sight = new Sight(ALL_PARTS, YARD.half + 12, [...YARD.forts.map((f): [number, number, number, number] => [f.x, f.z, 16, 16]), [0, 0, 9, 30]]); v.sight.setRooms(roomsOf(PLACED)); v.sight.enabled = !/[?&]sight=0/.test(location.search); }
     v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return lay(y).list.map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
-    stat.forEach(seal);
+    stat.forEach(seal); v.sendNow(stat); // (RB43.1: to the graphics card at once. It used to wait, all of it, in ordinary memory until the first picture was drawn, while everything else was being built on top)
     // (RB27.1) the shops' insides come and go: stream.ts
     v.stream = new Streamer(yard.insides, mapGroup, v.look.material(), (room) => PLACED[room].plan.name, (meshes, near) => { for (const m of meshes) m.layers.enable(CAST_CITY); if (near < 26) v.sun.changed(); });
     v.stream.enabled = v.streaming;
@@ -830,8 +836,8 @@ export class View {
     let mark = performance.now(); const done = (what: string) => { const t = performance.now(); this.readyMs[what] = Math.round(t - mark); mark = t; };
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0)), WARM = 5, eye = new THREE.PerspectiveCamera(), tiny = new THREE.WebGLRenderTarget(4, 4); eye.layers.set(WARM);
     let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
-    for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); await pause(); } }
-    for (const o of outfits) for (const far of [false, true]) { beanGeometry(o, 0, far); await pause(); }
+    for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); this.sendNow([l.mesh.geometry]); await pause(); } } // (RB43.1: and over to the graphics card, each as it is made: two hundred of them used to pile up)
+    for (const o of outfits) for (const far of [false, true]) { this.sendNow([beanGeometry(o, 0, far)]); await pause(); }
     done("models"); await this.shaders(); done("shaders");
     const all: THREE.Mesh[] = []; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
     for (let i = 0; i < all.length; i += 6) { // (six at a time: drawn once, into a picture nobody sees, which is what sends them over)
