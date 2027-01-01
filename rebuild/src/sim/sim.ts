@@ -747,7 +747,7 @@ export class Sim {
     if (by !== h.by) { h.by = by; this.hotRev++; if (by < 0) this.hotLies = this.tick; this.hotOwed = true; }
     if (this.hotOwed && this.tick - this.hotSeen >= HOT.fresh * SIM_HZ) { this.hotLook(it); this.hotRev++; } // (too soon after the last? Then as soon as it isn't)
     if (by >= 0 && by !== this.hotWho && this.tick - this.hotTold >= HOT.hush * SIM_HZ) { this.hotWho = by; this.hotTold = this.tick; this.hotSay("taken"); return; }
-    if (by < 0 && this.hotWho >= 0 && it.rest && this.tick - this.hotLies >= HOT.lying * SIM_HZ) { this.hotWho = -1; this.hotSay("dropped"); return; }
+    if (by < 0 && this.hotWho >= 0 && it.rest && this.tick - this.hotLies >= HOT.lying * SIM_HZ && this.tick - this.hotTold >= HOT.hush * SIM_HZ) { this.hotWho = -1; this.hotTold = this.tick; /* (RB43: "it is lying in the road" counts as news too: five seconds between any two) */ this.hotSay("dropped"); return; }
     if (this.tick - this.hotSeen >= HOT.every * SIM_HZ) { this.hotLook(it); this.hotSay("seen"); }
   }
   /** it is in somebody's stash: the reward, once */

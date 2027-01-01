@@ -7,7 +7,7 @@ import { ItemState, Sim } from "../src/sim/sim.js";
 import { LOOT } from "../src/sim/loot.js";
 import { MAP, YARD, yardArena } from "../src/sim/scene.js";
 const KINDS = ["grab", "pocket", "drop", "bank", "lift", "snare", "safe", "unsafe", "sell", "salvage", "favourite", "wind", "punch", "search", "throw", "buy", "wear", "unwear", "use", "push", "hoist", "spot", "fortUp", "gate", "gateOff", "craft", "pickStart", "pick", "crane"];
-if (MAP === "city" && YARD.finds) for (const seed of [11, 12, 13, 14, 15, 16]) test(`random actions, seed ${seed}: the books balance, nobody is in debt, nothing is in two places`, () => {
+if (MAP === "city" && YARD.finds) for (const seed of [10, 11, 12, 14, 15, 16] /* (RB43: 10 for 13, whose dice never once sold anything in the new streets) */) test(`random actions, seed ${seed}: the books balance, nobody is in debt, nothing is in two places`, () => {
   const old = { ...CLOCK }; Object.assign(CLOCK, { day: 40, night: 25, rounds: 3, start: 1 }); try {
     const sim = new Sim(seed, yardArena()); let r = seed * 7919; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, pick = <T,>(l: readonly T[]): T => l[Math.floor(rnd() * l.length)];
     for (let i = 0; i < 4; i++) sim.addPlayer("P" + i); const seq = [0, 0, 0, 0], act = [0, 0, 0, 0], did = new Map<string, number>(); const still = [0, 0, 0, 0]; let left = false, busts = 0;

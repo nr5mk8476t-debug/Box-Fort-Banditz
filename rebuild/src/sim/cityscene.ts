@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { grandOutside } from "./fronts43.js"; import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toPlan, toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
+import { grandOutside } from "./fronts43.js"; import { SITES } from "./trouble.js"; import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toPlan, toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
@@ -326,7 +326,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     const inn = inset(poly, m);
     if (inn.length < 3) return null;
     const b = bounds(inn);
-    for (let i = 0; i < 20; i++) { const x = b.x0 + rng() * (b.x1 - b.x0), z = b.z0 + rng() * (b.z1 - b.z0); if (inside(inn, x, z)) return [x, z]; }
+    for (let i = 0; i < 20; i++) { const x = b.x0 + rng() * (b.x1 - b.x0), z = b.z0 + rng() * (b.z1 - b.z0); if (inside(inn, x, z) && !SITES.some((q) => Math.abs(q.x - x) < 7 && Math.abs(q.z - z) < 7)) return [x, z]; } // (RB43: never where a lorry pulls in)
     return null;
   };
   const wallSign = (pl: Plot, body: Pt[], y: number, h: number, text: string, board: string, ink: string, glow: boolean) => {
@@ -361,7 +361,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       const mz = (b.z0 + b.z1) / 2;
       const s: PlacedShop = pl.faceX ? (pl.cx > 0 ? { plan: sp, xEast: b.x0 + 1.1 + WALL_T, zFront: mz + sp.W / 2, turn: 1 } : { plan: sp, xEast: b.x1 - 1.1 - WALL_T, zFront: mz - sp.W / 2, turn: 3 }) : pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
-      emitShop(s, out); if (ARCH && (pl.id === "bowl" || pl.id === "bearly")) grandOutside(s, add, prism, (x, y, z, w, h, ry, text, board, ink) => sign(x, y, z, w, h, ry, text, board, ink)); // (RB43)
+      emitShop(s, out); if (RESTYLED(pl.cx, pl.cz) && (pl.id === "bowl" || pl.id === "bearly" || pl.id === "bass")) grandOutside(s, add, prism, (x, y, z, w, h, ry, text, board, ink) => sign(x, y, z, w, h, ry, text, board, ink)); // (RB43)
       if (pl.kind === "station" && SQUARE) for (const b of policeBaysOf(s)) { // (RB43) a police car lives in the driveway on each side: bay lines, a post with a plate, two bollards at the mouth
         const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), rx = fz, rz = -fx, at = (f: number, r: number): [number, number] => [b.x + fx * f + rx * r, b.z + fz * f + rz * r], along = Math.abs(fx) > 0.5, bar = (f: number, r: number, l: number, across: boolean) => { const [x, z] = at(f, r), w = across === along ? 0.1 : l, d = across === along ? l : 0.1; add(P("box", x, 0.035, z, w, 0.012, d, "gold", { flat: true, wonk: 0, noInk: true })); };
         for (const r of [-1.16, 1.16]) bar(0, r, 4.9, false); bar(-2.45, 0, 2.32, true); for (const f of [2.9, 3.5, 4.1]) bar(f, 0, 1.7, true);
@@ -569,7 +569,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     for (let t = 0.35; t < len - 0.1; t += 0.35) add(P("box", ax + ex * t, h / 2, az + ez * t, 0.025, h - 0.3, 0.025, "metal", { noInk: true, wonk: 0 }));
   }
   // ---------------------------------------------------------------- the back alleys: grimy, lit by one lamp, and they go right through
-  for (const al of plan.alleys) {
+  let laneNo = 0; for (const al of plan.alleys) {
     add(prism(al.poly, 0, 0.02, "tarmac", { flat: true, tint: 0.82 }));
     // its long axis (the longest edge), its middle, and how long and wide it is
     let li = 0, ll = 0;
@@ -602,6 +602,16 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       for (const y of [3.1, 6.1]) { add(P("box", x, y, z, alongX ? 2.6 : 0.9, 0.08, alongX ? 0.9 : 2.6, "metal")); add(P("box", x + (alongX ? 0 : 0.42), y + 0.5, z + (alongX ? 0.42 : 0), alongX ? 2.6 : 0.05, 0.06, alongX ? 0.05 : 2.6, "metal", { noInk: true })); }
       add(P("box", x + (alongX ? 1.0 : 0), 4.6, z + (alongX ? 0 : 1.0), 0.07, 3.0, 0.07, "metal", { noInk: true })); add(P("box", x + (alongX ? 0.6 : 0), 4.6, z + (alongX ? 0 : 0.6), 0.07, 3.0, 0.07, "metal", { noInk: true }));
       for (let y = 3.4; y < 6; y += 0.4) add(P("box", x + (alongX ? 0.8 : 0), y, z + (alongX ? 0 : 0.8), alongX ? 0.4 : 0.05, 0.05, alongX ? 0.05 : 0.4, "metal", { noInk: true })); }
+    // (RB43, Blake's brief section 10: "alleyways should have purpose") what sort of alley it is, and what gives it away: a board at each mouth, lamps, and things along the walls. Nothing here is solid or sticks out more than half a metre: you can still run the whole length of it
+    { const sort = (["pipes", "trade", "homes", "through"] as const)[laneNo++ % 4], look = (sd: number) => Math.atan2(sd * ez, -sd * ex), half = Math.abs(al.poly.reduce((m, q, i) => { const r = al.poly[(i + 1) % al.poly.length]; return m + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2 / ll / 2 - 0.15 /* (its real width, not its box's: most of them lean) */, wallAt = (t: number, sd: number, out: number) => at(t, sd * (half - out)), put = (t: number, sd: number, out: number, y: number, along: number, h: number, deep: number, mat: Mat, q: Partial<Part> = {}) => { const [x, z] = wallAt(t, sd, out); add(P("box", x, y, z, alongX ? along : deep, h, alongX ? deep : along, mat, { wonk: 0, ...q })); }, col = (t: number, sd: number, out: number, y: number, along: number, h: number, deep: number, color: number, q: Partial<Part> = {}) => put(t, sd, out, y, along, h, deep, "white", { color, ...q });
+      const lamp = (t: number, sd: number, c = 0xffe2a0) => { col(t, sd, 0.2, 2.95, 0.08, 0.08, 0.4, 0x1f2a2c, { noInk: true }); { const [x, z] = wallAt(t, sd, 0.42); add(P("cone", x, 2.86, z, 0.42, 0.22, 0.42, "white", { color: 0x1f5a45, wonk: 0 })); add(P("blob", x, 2.7, z, 0.2, 0.18, 0.2, "white", { color: c, glow: true, noInk: true, wonk: 0 })); pools.push({ x, z, r: 2.4 }); } };
+      const NAME = { pipes: "HISSING LANE", trade: "PARCEL LANE", homes: "WASHDAY COURT", through: "SHORT CUT (ISH)" }[sort]; for (const e of [-1, 1]) { const t = e * (ll / 2 - 0.5), [x, z] = wallAt(t, e, 0.5), ry = Math.atan2(ex * e, ez * e); add(P("box", x, 3.3, z, alongX ? 0.06 : 1.0, 0.06, alongX ? 1.0 : 0.06, "metal", { noInk: true, wonk: 0 })); sign(x + ex * e * 0.03, 2.98, z + ez * e * 0.03, 1.0, 0.44, ry, NAME, "#1f4a3a", "#f2cb67"); sign(x - ex * e * 0.01, 2.98, z - ez * e * 0.01, 1.0, 0.44, ry + Math.PI, NAME, "#1f4a3a", "#f2cb67"); }
+      for (let t = -ll * 0.4, k = 0; t < ll * 0.42; t += 5.2, k++) { const sd = k % 2 ? 1 : -1;
+        if (k % 2 === 0) lamp(t, sd);
+        if (sort === "pipes") { for (const [y, d, c] of [[2.5, 0.18, 0x8a4a2c], [2.25, 0.1, 0x6a7a6a]] as const) col(t + 2.6, -sd, 0.14, y, 5.0, d, d, c, y > 2.4 ? {} : { noInk: true }); col(t + 1.2, -sd, 0.14, 1.2, 0.14, 2.5, 0.14, 0x8a4a2c, { noInk: true }); col(t + 1.2, -sd, 0.2, 1.5, 0.34, 0.34, 0.1, 0xc8351f); put(t + 3, sd, 0.3, 2.3, 0.95, 0.7, 0.5, "metal", { color: 0x9aa0a6 }); put(t + 3, sd, 0.56, 2.3, 0.6, 0.5, 0.03, "black", { noInk: true }); } // pipes, a wheel, an air-conditioner that drips
+        else if (sort === "trade") { if (k % 2) { const [x, z] = wallAt(t + 1.6, sd, 0.1); sign(x, 1.75, z, 0.9, 0.26, look(sd), "DELIVERIES", "#f0e0b8", "#1d2b4a"); } for (const [dt, y, w, c] of [[3.0, 0.24, 0.55, 0xc49058], [3.05, 0.66, 0.42, 0xb07f4a], [3.55, 0.2, 0.44, 0xd0a068]] as const) col(t + dt, sd, 0.32, y, w, 0.42, 0.42, c); col(t + 3.0, sd, 0.535, 0.28, 0.16, 0.14, 0.02, 0xf0e0b8, { noInk: true }); } // yesterday's parcels
+        else if (sort === "homes") { for (const dt of [0.4, 1.1, 2.5]) { const [x, z] = wallAt(t + dt, sd, 0.3); add(P("hex", x, 0.2, z, 0.36, 0.4, 0.36, "white", { color: 0xb5562f, wonk: 0 })); add(P("blob", x, 0.58, z, 0.5, 0.5, 0.5, "leafDark", { wonk: 0, ...(k % 2 ? { color: 0x5a8a3f } : {}) })); } if (k % 2 === 0) { for (const e of [-0.42, 0.42]) { const [x, z] = wallAt(t + 3.7 + e, -sd, 0.2); add(P("cyl", x, 0.36, z, 0.66, 0.05, 0.66, "white", { color: 0x232028, wonk: 0, ...(alongX ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 }) })); } col(t + 3.7, -sd, 0.2, 0.6, 0.72, 0.06, 0.05, 0xc8351f, { noInk: true }); col(t + 3.35, -sd, 0.2, 0.82, 0.2, 0.06, 0.12, 0x232028, { noInk: true }); col(t + 4.1, -sd, 0.2, 0.9, 0.05, 0.1, 0.42, 0x8a8f98, { noInk: true }); } } // flowerpots, a bicycle nobody has locked
+        else { const [x, z] = wallAt(t + 1.8, sd, 0.06); if (k % 2) sign(x, 1.55, z, 1.3, 0.5, look(sd), "THIS WAY. PROBABLY.", "#c8351f", "#f0e0b8"); else { col(t + 1.8, sd, 0.05, 1.6, 1.5, 1.0, 0.05, 0x3a2f2a); for (const [dt, y, c] of [[1.45, 1.65, 0xf0e0b8], [1.95, 1.75, 0xd98a4a], [2.25, 1.45, 0x7fa3a8]] as const) col(t + dt, sd, 0.085, y, 0.36, 0.5, 0.02, c, { noInk: true }); } } } } // a way through, and somebody else's opinion of it
     { const [x, z] = at(-ll * 0.33, wide / 2 - 0.06), t2 = TAGS[(Math.abs(Math.round(cx * 3 + cz)) % TAGS.length)]; sign(x, 1.5, z, 0.6 + t2.length * 0.3, 0.8, alongX ? Math.PI : -Math.PI / 2, t2, "#7dff5a", "#1b1420"); }
     for (const t of [-ll * 0.44, ll * 0.42]) { const [x, z] = at(t, wide / 2 - 0.12); const o = aged ? { color: 0x6a4438 } : {}; add(P("cyl", x, 3, z, 0.14, 6, 0.14, "metal", { noInk: true, ...o })); add(P("box", x, 0.5, z - (alongX ? 0.1 : 0), 0.3, 0.3, 0.3, "metal", o)); }
     { const [x, z] = at(ll * 0.38, -side * 0.6); add(P("cone", x, 0.35, z, 0.36, 0.7, 0.36, "canvasRed")); add(P("box", x, 0.03, z, 0.5, 0.06, 0.5, "canvasRed")); }

@@ -32,13 +32,13 @@ export const UNDER: ShopPlan = {
   id: "under", name: "THE UNDERPASS", tier: "low", kind: "subway shops", layout: "a tunnel with a street at one end and a lane at the other", W: 6.9, D: 24.2, nook: true, through: true, shed: 3.4, paint: 0x6a3a2c, ground: 0x5c5a5e, sign: { board: "#1d2b4a", ink: "#f2cb67" },
   doors: [{ side: "front", at: 3.45, w: 3.3, kind: "entrance", name: "Soggy Road" }, { side: "back", at: 3.45, w: 3.1, kind: "entrance", name: "the lane" }],
   fixtures: [
-    inner(0, 1.2, 1.9, 0.14, 0x6a3a2c), F("case", 1.35, 1.7, 0.55, 2.8, 1.0, "NEWS"), F("shelf", 0, 1.5, 0.35, 3.2, 2.1, "NEWS"), inner(0, 4.9, 1.9, 0.14, 0x6a3a2c),
+    inner(0, 1.2, 1.9, 0.14, 0x6a3a2c), F("case", 1.35, 1.4, 0.55, 2.3, 1.0, "NEWS"), F("shelf", 0, 1.5, 0.35, 3.2, 2.1, "NEWS"), inner(0, 4.9, 1.9, 0.14, 0x6a3a2c),
     I(NOOK9.racks, 0, 5.5, 0.85, 3.6, 0.85), inner(0, 9.6, 1.9, 0.14, 0x6a3a2c), I(NOOK9.pipes, 0, 9.74, 1.0, 5.2, 3.2), I(NOOK9.front, 0, 15.2, 1.7, 3.9, 3.2), I(NOOK9.bench, 0.15, 20.1, 0.6, 1.9, 0.48),
     I(NOOK9.pipes, 5.9, 1.0, 1.0, 4.6, 3.2), F("shelf", 6.45, 6.3, 0.45, 3.6, 2.1, "THINGS"), inner(5.0, 5.9, 1.9, 0.14, 0x6a3a2c), inner(5.0, 10.2, 1.9, 0.14, 0x6a3a2c), I(NOOK9.front, 5.2, 11.4, 1.7, 3.9, 3.2), I(NOOK9.pipes, 5.9, 16.4, 1.0, 5.2, 3.2),
   ],
-  loot: [S("news", 1.62, 2.2, "vhs_tape", 1.03), S("news", 1.62, 3.9, "vhs_tape", 1.03), S("records", 0.4, 6.1, "vinyl_record", 0.88), S("records", 0.4, 8.3, "vinyl_record", 0.88), S("odds", 6.63, 7.0, "old_alarm"), S("odds", 6.63, 9.1, "old_alarm")],
+  loot: [S("news", 1.62, 1.9, "vhs_tape", 1.03), S("news", 1.62, 3.3, "vhs_tape", 1.03), S("records", 0.4, 6.1, "vinyl_record", 0.88), S("records", 0.4, 8.3, "vinyl_record", 0.88), S("odds", 6.63, 7.0, "old_alarm"), S("odds", 6.63, 9.1, "old_alarm")],
   centre: S("records", 0.4, 7.2, "vinyl_record", 0.88), joke: "MIND THE GAP IN OUR STOCK", jokeY: 2.6, jokeOwn: true,
-  keeper: { u: 0.85, v: 3.1, face: [1, 0], name: "the paper man" }, staff: [{ u: 0.35, v: 1.4, w: 1.0, d: 3.4 }],
+  keeper: { u: 0.85, v: 2.6, face: [1, 0], name: "the paper man" }, staff: [{ u: 0.35, v: 1.4, w: 1.0, d: 3.4 }],
 };
 export const BACKDOOR: ShopPlan = {
   id: "backdoor", name: "THE BACK DOOR", tier: "low", kind: "electrical repairs, no questions", layout: "one room round a mountain of it", W: 6.8, D: 9.3, nook: true, shed: 3.4, paint: 0x3a3f4a, ground: 0x4a4650, sign: { board: "#26242c", ink: "#ffb04a" },
