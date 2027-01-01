@@ -19,6 +19,7 @@ import { FIND, FINDS, findFace, GAGS, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { footClear, hauled, haulFrom, haulRest, haulStep, onWheels, roomFor, stepBig, type Haul } from "./haul.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
+import { HostDesk, remarks } from "./buck.js";
 import { CLOSERS, extraFor, lineFor, OPENERS, penIn, roundAwards, SHOW, starOf, type Broadcast, type Facts as RoundFacts } from "./broadcast.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
@@ -269,6 +270,7 @@ export type SimEvent =
   | { t: "blast"; n: number; hit: number[] }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
   | /** (RB43.1) these pedestrians stand and wait: something is in their way */ { t: "wait"; ids: number[]; tick: number }
+  | /** (RB43.1) BUCK BOXLEY, to everybody: which recording (sim/buck.ts), and which announcement of this match it is */ { t: "buck"; clip: string; n: number; tick: number }
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
@@ -459,6 +461,7 @@ export class Sim {
   private nextRec = 1;
   /** the passers-by (RB10: they can be knocked over) */
   readonly crowd = new Crowd();
+  /** (RB43.1) what BUCK BOXLEY tells the whole city */ readonly buck: HostDesk;
   private walker: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
   private floor(i: number, by: number, how: "punch" | "slide" | "trap") {
     const w = this.crowd.at(i, this.tick, this.walker), x = w.x, z = w.z;
@@ -605,6 +608,7 @@ export class Sim {
 
   /** `stock: false` leaves the shops empty (tests that only want the duck). */
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true, private readonly trafficEnabled = true) {
+    this.buck = new HostDesk(makeRng(seed * 53 + 11), (c, n) => this.events.push({ t: "buck", clip: c.id, n, tick: this.tick }));
     this.arena = arena;
     this.rng = makeRng(seed);
     this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
@@ -2034,6 +2038,7 @@ export class Sim {
     const tod = timeOfDay(this.tick);
     if (this.matchOn && !this.over) this.matchStep(tod.phase, tod.day);
     this.wealthCheck();
+    if (this.matchOn) this.buck.step({ seed: this.seed, tick: this.tick, round: tod.day, phase: this.over ? "over" : tod.phase, left: scavengeLeft(tod), bandits: this.tick % 30 === 15 ? [...this.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, level: this.fortLv[p.slot] ?? 1, cash: p.cash })) : [], over: this.over?.how ?? null });
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { if (this.stockDay) { this.restockAt = this.tick + 1; this.refillFinds(); }
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.stock[SHOP_SIZE + 1] = GATES.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
@@ -2224,8 +2229,10 @@ export class Sim {
     if (!facts.length) { this.show = null; return; }
     const worth = new Map(this.standings().map((x) => [x.slot, x.total])), order = [...facts].sort((a, b) => worth.get(a.slot)! - worth.get(b.slot)! || a.slot - b.slot), rng = makeRng(this.seed * 131 + round * 17); // (the one to beat goes last)
     const secs = CLOCK.prep, per = Math.min(SHOW.cap, (secs - SHOW.open - SHOW.close) / order.length); // (however many there are, everybody gets a turn: friends who turned up in round four make it quicker, never cut off)
-    const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, up: f.r.fort > 0, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood }; });
-    this.show = { round, rounds: CLOCK.rounds, at: this.tick, secs, per, open: OPENERS[(round - 1 + this.seed) % OPENERS.length], reports, awards: roundAwards(facts, this.given), close: round + 1 >= CLOCK.rounds ? CLOSERS[4] : CLOSERS[(round - 1 + this.seed) % 4], lead: order[order.length - 1].slot };
+    const reports = order.map((f) => { const l = lineFor(f, this.said, rng()); return { slot: f.slot, name: f.name, fort: FORT_NAMES[f.level], level: f.level, up: f.r.fort > 0, money: f.money, banked: f.r.banked, kos: f.r.kos, extra: extraFor(f), best: f.best, line: l.text, mood: l.mood } as Broadcast["reports"][number]; });
+    // (RB43.1) BUCK BOXLEY has a remark recorded for some of it. What he says IS the line then
+    const said = remarks(order, worth, this.buck.hat, round, per); said.forEach((c, i) => { if (c) { reports[i].line = c.says; reports[i].clip = c.id; } }); const hello = order.length > 1 ? this.buck.hat.pull("recap", round, true) : null; if (hello) this.buck.hat.used(hello, round);
+    this.show = { round, rounds: CLOCK.rounds, at: this.tick, secs, per, open: hello ? hello.says : OPENERS[(round - 1 + this.seed) % OPENERS.length], ...(hello ? { clip: hello.id } : {}), reports, awards: roundAwards(facts, this.given), close: round + 1 >= CLOCK.rounds ? CLOSERS[4] : CLOSERS[(round - 1 + this.seed) % 4], lead: order[order.length - 1].slot };
     this.showRev++;
   }
   showRev = 1;

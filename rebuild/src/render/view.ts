@@ -16,6 +16,7 @@ import { bowlArt } from "./bowlArt.js";
 import { rollable } from "../sim/stockroll.js";
 import { RARITY } from "../sim/rarity.js";
 import * as THREE from "three";
+import { covers } from "./shelter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Look, paintSigns, signKey, type SignSpec } from "./look.js";
 import { buildClaw } from "./claw.js";
@@ -528,7 +529,7 @@ export class View {
     }
 
     // ---- (RB28) the clock tower in the middle of the square, and the park's furniture
-    if (SQUARE && MAP === "city") { await document.fonts.load("32px Bungee").catch(() => []); v.tnn = new TnnScreen(); v.raiseTower(); }
+    if (SQUARE && MAP === "city") { await document.fonts.load("32px Bungee").catch(() => []); v.tnn = new TnnScreen(() => v.newsFace(), () => v.newsTalks()); v.raiseTower(); }
 
     // ---- the forts: the workshop's model, inked like everything else; one instanced draw for all four
     const forts = new THREE.InstancedMesh(withInk(fort, 0.03), v.look.material(), YARD.forts.length);
@@ -556,6 +557,7 @@ export class View {
       v.scene.add(m); v.cars.push(m);
     }
     { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.farWheels = new THREE.InstancedMesh(farWheelModel(), M, 160); v.farWheels.name = "far wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; for (const m of [v.wheels, v.farWheels, v.brakes]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
+    v.sun.hang(covers(ALL_PARTS)); // (RB43.1)
     v.rain = new Rain(v.sun.uniforms.uInMap as { value: THREE.Texture | null }, v.sun.uniforms.uInHalf); v.scene.add(v.rain.mesh);
     // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
     { for (const state of [0, 1, 2] as const) {
@@ -775,6 +777,7 @@ export class View {
   }
   /** (RB22.3) the loot thing you're aiming at (its highlight is stronger); and which highlight is on: "A" an outer line, "B" a rim on the thing, "C" both, "0" none */
   /** (RB43.1) things a shopkeeper is standing over just now: an orange line round them */ readonly kept = new Set<number>();
+  /** (RB43.1) the newsreader's picture, for the tower's screens; is he in the middle of saying something? */ newsFace: () => HTMLCanvasElement | null = () => null; newsTalks: () => boolean = () => false;
   aimed = 0; rareMode: "A" | "B" | "C" | "0" = "C";
   get roofsShown() { return this.roofs.visible; }
   set roofsShown(on: boolean) { this.roofs.visible = on; }

@@ -1,4 +1,4 @@
-// RB42: how trouble (sim/trouble.ts) is TOLD: what Brock says, the card in the corner, the pin on the map. It decides nothing.
+// RB42: how trouble (sim/trouble.ts) is TOLD: what Buck says, the card in the corner, the pin on the map. It decides nothing.
 import { BOOMS, CRAZE, CRAZES, DISTRICTS, TROUBLE, TROUBLES, type Trouble, type TroubleId } from "./sim/trouble.js";
 import { PLACED } from "./sim/scene.js";
 import type { Story } from "./tnn.js";

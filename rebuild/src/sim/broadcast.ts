@@ -1,21 +1,21 @@
-// RB38.1: THE TRASHINGTON NEWS NETWORK'S ROUND-UP (Blake's brief, section 7), instead of a minute of menus. When the bell goes everybody stops, and for about half a minute BROCK tells the city what its bandits have been up to: a few
+// RB38.1: THE TRASHINGTON NEWS NETWORK'S ROUND-UP (Blake's brief, section 7), instead of a minute of menus. When the bell goes everybody stops, and for about half a minute BUCK BOXLEY tells the city what its bandits have been up to: a few
 // real numbers each, one line that is TRUE, and an award or two when somebody has earned it. The HOST decides all of it, once, at the bell: who is on and in what order, every number, every word, when it starts and when the
 // morning comes. Everybody's screen shows the same thing at the same tick. Nothing here changes what anybody owns.
 import { LOOT, isBig } from "./loot.js";
 import { FORT_NAMES } from "./forts.js";
 import { plotBox } from "./square.js";
 import type { Tally } from "./tally.js";
-import type { Mood } from "../ui/brock.js";
+import type { Mood } from "../ui/buck.js";
 
 /** seconds: the opening, each bandit, the countdown to the morning; and the most one bandit is given when somebody has left since */
 export const SHOW = { open: 2, each: 6, close: 5, cap: 7 };
 /** how long the whole thing is, for this many bandits (31 seconds for four: RB43 gave everybody a second more, so that the camera can stop before it moves on). On your own there is nobody to read it to you, so it moves along. */
 export const showSecs = (n: number): number => SHOW.open + Math.max(1, n) * (n <= 1 ? 6 : SHOW.each) + SHOW.close;
-/** one bandit's bit. `line`: what BROCK says; `money`: what they took this round; `best`: the dearest thing they got home (a loot kind; -1: nothing, or it is locked away and nobody's business) */
-export interface Report { slot: number; name: string; fort: string; level: number; /** (RB43) it went up this round */ up?: boolean; money: number; banked: number; kos: number; extra: [string, string]; best: number; line: string; mood: Mood }
+/** one bandit's bit. `line`: what BUCK says; `money`: what they took this round; `best`: the dearest thing they got home (a loot kind; -1: nothing, or it is locked away and nobody's business) */
+export interface Report { slot: number; name: string; fort: string; level: number; /** (RB43) it went up this round */ up?: boolean; money: number; banked: number; kos: number; extra: [string, string]; best: number; line: string; mood: Mood; /** (RB43.1) BUCK says this one out loud: the recording (`line` is then word for word what he says) */ clip?: string }
 export interface RoundAward { slot: number; title: string; why: string; icon: string }
 /** `at`: the tick it starts on; `secs`: how long it is; `per`: seconds a bandit */
-export interface Broadcast { round: number; rounds: number; at: number; secs: number; per: number; open: string; reports: Report[]; awards: RoundAward[]; close: string; /** who is richest, and the best fort */ lead: number }
+export interface Broadcast { round: number; rounds: number; at: number; secs: number; per: number; open: string; /** (RB43.1) the recording he opens with */ clip?: string; reports: Report[]; awards: RoundAward[]; close: string; /** who is richest, and the best fort */ lead: number }
 export type Part = { part: "open" | "report" | "close"; i: number; /** seconds into this part, and left of the whole show */ t: number; left: number };
 export function partAt(b: Broadcast, tick: number): Part {
   const s = (tick - b.at) / 60, left = Math.max(0, b.secs - s), n = b.reports.length;
@@ -137,5 +137,5 @@ export function extraFor(f: Facts): [string, string] {
   const r = f.r, list: [number, string, string][] = [[r.arrests * 3, "Arrests", String(r.arrests)], [r.raids * 2.5, "Lifted from rivals", String(r.raids)], [r.searches * 0.8, "Bins searched", String(r.searches)], [r.floor / 10, "Time on the floor", Math.round(r.floor) + " s"], [r.bulky * 2, "Huge things moved", String(r.bulky)], [r.metres / 700, "Distance run", km(r.metres)]];
   const best = list.reduce((a, b) => (b[0] > a[0] ? b : a)); return [best[1], best[2]];
 }
-export const OPENERS = ["Good evening. I'm Brock B. Boxman, and these are your criminals.", "This is TNN. Lock your doors. Actually, it's a bit late for that.", "Welcome back. Crime is up, and so are my ratings.", "You're watching TNN, the only network that hasn't been stolen.", "Good evening. If you own a shop, look away now."];
+export const OPENERS = ["Good evening. I'm Buck Boxley, and these are your criminals.", "This is TNN. Lock your doors. Actually, it's a bit late for that.", "Welcome back. Crime is up, and so are my ratings.", "You're watching TNN, the only network that hasn't been stolen.", "Good evening. If you own a shop, look away now."];
 export const CLOSERS = ["Back to the streets. Try to look innocent.", "The shops have restocked. They never learn.", "That's the news. Mind how you go, and what you go with.", "More crime after this short sunrise.", "One round left. Whatever you were saving it for, this is it."];

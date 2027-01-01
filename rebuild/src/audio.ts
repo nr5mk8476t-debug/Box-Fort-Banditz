@@ -9,13 +9,15 @@ let master: GainNode;
 let musicBus: GainNode;
 /** A3: the music's own fader (in and out of the menu), after its volume */
 let musicGate: GainNode;
+/** (RB43.1) the music makes a little room while BUCK talks (`musicDip`); and he has a fader of his own, apart from every other voice */
+let musicRoom: GainNode, deskBus: GainNode;
 let sfxBus: GainNode;
 /** A6: seven fixed places between the ears (left .. right); a sound is sent to the nearest, so nothing is made per sound */
 const PANS = 7;
 type Lane = "effects" | "voice" | "city" | "score";
 let lanes: Record<Lane,GainNode>;
 let reflection: GainNode;
-let inside = false;
+let inside = 0, farOff: BiquadFilterNode, echo: DelayNode, echoTone: BiquadFilterNode;
 const routes = new Map<string, AudioNode>();
 let lane: Lane = "effects", occluded = false, behind = false;
 
@@ -24,11 +26,14 @@ function onLane(name:Lane, fn:()=>void) {
   lane=name;
   try { fn(); } finally { lane=old; }
 }
-export function setInterior(on:boolean) {
-  if (!ctx || inside===on) return;
-  inside=on;
-  reflection.gain.setTargetAtTime(on ? .14 : 0,ctx.currentTime,.09);
+/** (RB43.1) 0 the street, 1 a shop, 2 a passage with a glass roof, 3 a brick tunnel: one echo for the lot of it (a shop's is short and dark; a passage's is later, brighter and longer off), and the city outside turned down to a murmur */
+const ROOMS: [echo: number, secs: number, tone: number, city: number][] = [[0, .042, 2900, 18000], [.14, .042, 2900, 2600], [.3, .078, 4200, 1500], [.38, .094, 2300, 750]];
+export function setInterior(room: 0 | 1 | 2 | 3) {
+  if (!ctx || inside===room) return;
+  inside=room; const [much, secs, tone, city] = ROOMS[room], t = ctx.currentTime;
+  reflection.gain.setTargetAtTime(much,t,.09); if (room) { echo.delayTime.setTargetAtTime(secs,t,.02); echoTone.frequency.setTargetAtTime(tone,t,.05); } farOff.frequency.setTargetAtTime(city,t,.25);
 }
+/** (tests) */ export const interiorNow = () => inside;
 let earL: AnalyserNode | null = null, earR: AnalyserNode | null = null;
 const EAR_N = 8192, earBuf = new Float32Array(EAR_N);
 let preview: number | null = null;
@@ -48,6 +53,7 @@ function applyVolumes() {
   lanes.voice.gain.setTargetAtTime(settings.voiceVolume,t,.03);
   lanes.score.gain.setTargetAtTime(settings.musicVolume,t,.03);
   sfxBus.gain.setTargetAtTime(settings.sfxVolume, t, 0.03);
+  deskBus.gain.setTargetAtTime(settings.tnnVolume, t, 0.03);
 }
 
 /** Call once at startup. Audio only starts after the first click/key press. */
@@ -63,18 +69,20 @@ export function installAudioUnlock(): void {
     musicBus = ctx.createGain();
     sfxBus = ctx.createGain();
     lanes = {effects:sfxBus,voice:ctx.createGain(),city:ctx.createGain(),score:ctx.createGain()};
-    for (const name of ["voice","city","score"] as const) lanes[name].connect(master);
+    for (const name of ["voice","score"] as const) lanes[name].connect(master);
+    farOff = ctx.createBiquadFilter(); farOff.type = "lowpass"; farOff.frequency.value = 18000; farOff.Q.value = 0.3; lanes.city.connect(farOff).connect(master);
     // One short, dark early reflection in shops. No feedback loop.
     reflection = ctx.createGain(); reflection.gain.value=0;
     const delay=ctx.createDelay(.1), wall=ctx.createBiquadFilter();
-    delay.delayTime.value=.042; wall.frequency.value=2900;
+    delay.delayTime.value=.042; wall.frequency.value=2900; echo = delay; echoTone = wall;
     sfxBus.connect(delay).connect(wall).connect(reflection).connect(master);
     // gentle limiter so stacked sounds never clip harshly
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10;
     comp.ratio.value = 6;
     musicGate = ctx.createGain(); musicGate.gain.value = 0;
-    musicBus.connect(musicGate).connect(master);
+    musicRoom = ctx.createGain(); deskBus = ctx.createGain(); deskBus.gain.value = settings.tnnVolume; deskBus.connect(master);
+    musicBus.connect(musicRoom).connect(musicGate).connect(master);
     sfxBus.connect(master);
     // (A7.2) recordings are far louder than the code-made sounds they replace: after the gentle compressor comes a hard
     // limiter, and after that a soft ceiling no sample can pass, however many sounds pile up
@@ -104,6 +112,21 @@ export function installAudioUnlock(): void {
   // (A3) a tab nobody is looking at makes no sound and schedules none: the audio clock stops with it
   document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else void ctx.resume(); });
 }
+
+// ---------------------------------------------------------------------------
+// (RB43.1) BUCK BOXLEY. buck/voice.ts decides what and when; these are the only ways in and out of the audio system
+/** the sound can be made at all: somebody has clicked, the browser is playing, and it isn't muted or turned down to nothing */
+export function deskReady(): boolean { return unlocked && !!ctx && ctx.state === "running" && !settings.muted && settings.masterVolume > 0.001 && settings.tnnVolume > 0.001; }
+export function deskDecode(bytes: ArrayBuffer): Promise<AudioBuffer> { return ctx ? ctx.decodeAudioData(bytes) : Promise.reject(new Error("no audio yet")); }
+/** play this recording, from so far in (s). Gives back the way to stop it */
+export function deskPlay(buf: AudioBuffer, gain: number, from: number, ended: () => void): (secs: number) => void {
+  const c = ctx!, src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.value = gain; src.connect(g).connect(deskBus); let over = false; src.onended = () => { if (over) return; over = true; src.disconnect(); g.disconnect(); ended(); }; src.start(0, Math.max(0, from));
+  return (secs) => { if (over) return; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, secs)); try { src.stop(t + Math.max(0.02, secs) + 0.02); } catch { /* it has stopped */ } };
+}
+/** 4 dB off the music while he talks, and back again, gently */
+let dipped = false;
+export function musicDip(on: boolean) { if (!ctx || on === dipped) return; dipped = on; const t = ctx.currentTime; musicRoom.gain.cancelScheduledValues(t); musicRoom.gain.setTargetAtTime(on ? 0.63 : 1, t, on ? 0.09 : 0.3); }
+export function deskState() { return { dipped, room: ctx ? musicRoom.gain.value : 1, state: ctx?.state ?? "none" }; }
 
 export function isAudioUnlocked(): boolean {
   return unlocked;
@@ -251,11 +274,12 @@ export function trafficMotor(pan:number,volume:number,speed:number,approach:numb
 }
 /** (RB42) RAIN: one loop of noise, kept as long as there is any, softer and duller under a roof. `amount` 0 to 1 */
 let drops: { src: AudioBufferSourceNode; low: BiquadFilterNode; slot: Slot } | undefined;
-export function rainSound(amount: number, indoors: boolean) {
+/** `cover`: 0 out in it, 1 under a roof; in between, under an awning with it drumming just over your head */
+export function rainSound(amount: number, cover: number) {
   if (!ctx) return; const t = ctx.currentTime; if (drops && !live.has(drops.slot)) drops = undefined;
   if (amount < 0.02 || settings.ambienceVolume === 0 || settings.muted) { if (drops) { drops.slot.g.gain.setTargetAtTime(0, t, 0.3); drops.src.stop(t + 1.5); drops.slot.end = t + 1.5; drops = undefined; } return; }
   if (!drops) { const c = ctx; sfxPlaced(0, 0.5, () => { if (!room()) return; const src = c.createBufferSource(), g = c.createGain(), low = c.createBiquadFilter(), high = c.createBiquadFilter(); src.buffer = noiseBuffer(); src.loop = true; low.type = "lowpass"; low.frequency.value = 2600; high.type = "highpass"; high.frequency.value = 420; g.gain.value = 0; src.connect(high).connect(low).connect(g).connect(lanes.city); drops = { src, low, slot: track(src, g) }; src.start(t); }, "ambient"); }
-  if (!drops) return; drops.low.frequency.setTargetAtTime(indoors ? 620 : 1800 + 1600 * amount, t, 0.35); drops.slot.g.gain.setTargetAtTime((indoors ? 0.05 : 0.075) * (0.35 + 0.65 * amount), t, 0.4);
+  if (!drops) return; drops.low.frequency.setTargetAtTime((1800 + 1600 * amount) * (1 - cover) + 620 * cover, t, 0.3); drops.slot.g.gain.setTargetAtTime((0.075 - 0.025 * cover) * (0.35 + 0.65 * amount), t, 0.4);
 }
 /** is it raining in the loudspeakers (tests) */
 export const raining = (): boolean => !!drops;

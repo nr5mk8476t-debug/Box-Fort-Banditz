@@ -7,6 +7,7 @@
 // fort's floor says what is INDOORS, where lamps light things and the sun only comes in by the door and the windows.
 import { SQUARE, octagon } from "../sim/square.js";
 import * as THREE from "three";
+import { paintCovers, type Cover } from "./shelter.js";
 import { PLACED, YARD, MAP } from "../sim/scene.js";
 import { floorRects, toWorld } from "../sim/shops.js";
 import { fortFrame, FORT_SIZE, FORT_BACK } from "../sim/forts.js";
@@ -52,8 +53,9 @@ export class SunShadows {
   private level = -1;
   /** the sun is being swung about by hand (the SKY LAB): the city's shadows keep up every frame */
   rush = false;
-  private indoors = new Uint8Array(INSIDE * INSIDE);
-  readonly indoorTex = new THREE.DataTexture(this.indoors, INSIDE, INSIDE, THREE.RedFormat, THREE.UnsignedByteType);
+  /** (RB43.1) two numbers for each square of the city: how high the roof over it is (shops, forts: this is what makes it dim in there), and how high the awning (shelter.ts: that only keeps the rain off) */
+  private indoors = new Uint8Array(INSIDE * INSIDE * 2);
+  readonly indoorTex = new THREE.DataTexture(this.indoors, INSIDE, INSIDE, THREE.RGFormat, THREE.UnsignedByteType);
   /** what the last frame's shadows cost, and the last redraw of the city's */
   readonly cost = { draws: 0, triangles: 0, cityDraws: 0, cityTriangles: 0, cityTimes: 0 };
   readonly uniforms = {
@@ -88,13 +90,13 @@ export class SunShadows {
 
   /** which floors are under a roof, and how high it is (sixteenths of a metre): every shop, and the forts that have a room */
   paintIndoors(levels: number[]) {
-    const N = INSIDE, H = YARD.half + 8, px = (v: number) => ((v + H) / (2 * H)) * N, D = this.indoors; D.fill(0);
+    const N = INSIDE, H = YARD.half + 8, px = (v: number) => ((v + H) / (2 * H)) * N, D = this.indoors; for (let i = 0; i < D.length; i += 2) D[i] = 0;
     const quad = (q: [number, number][], high: number) => { // (a convex outline, in sim coordinates)
       const xs = q.map((p) => px(p[0])), ys = q.map((p) => px(p[1])), v = Math.min(255, Math.round(high * 16));
       for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(N - 1, Math.max(...ys)); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(N - 1, Math.max(...xs)); x++) {
         let pos = true, neg = true;
         for (let i = 0; i < q.length; i++) { const j = (i + 1) % q.length, c = (xs[j] - xs[i]) * (y + 0.5 - ys[i]) - (ys[j] - ys[i]) * (x + 0.5 - xs[i]); if (c < 0) pos = false; if (c > 0) neg = false; }
-        if (pos || neg) D[y * N + x] = v;
+        if (pos || neg) D[(y * N + x) * 2] = v;
       }
     };
     for (const s of PLACED) for (const r of floorRects(s.plan)) if (!r.yard) quad([toWorld(s, r.u, r.v), toWorld(s, r.u + r.w, r.v), toWorld(s, r.u + r.w, r.v + r.d), toWorld(s, r.u, r.v + r.d)], s.plan.shed ?? (s.plan.upper ? 7.4 : 3.6));
@@ -102,6 +104,10 @@ export class SunShadows {
     if (MAP === "city") YARD.forts.forEach((f, i) => { const lv = levels[i] ?? 1; if (lv < 3) return; const fr = fortFrame(f), [w, d] = FORT_SIZE[lv], v = FORT_BACK[lv]; quad([fr.at(-w / 2, v - d / 2), fr.at(w / 2, v - d / 2), fr.at(w / 2, v + d / 2), fr.at(-w / 2, v + d / 2)], 3.4); });
     this.indoorTex.needsUpdate = true;
   }
+  /** the awnings, once: they don't move */
+  hang(l: readonly Cover[]) { paintCovers(l, this.indoors, INSIDE, this.uniforms.uInHalf.value); this.indoorTex.needsUpdate = true; }
+  /** is there something over your head here, lower than this (m)? 0 = no: open sky */
+  over(x: number, z: number): number { const h = this.uniforms.uInHalf.value, i = Math.floor(((x + h) / (2 * h)) * INSIDE), j = Math.floor(((z + h) / (2 * h)) * INSIDE); return i < 0 || j < 0 || i >= INSIDE || j >= INSIDE ? 0 : this.indoors[(j * INSIDE + i) * 2 + 1] / 16; }
 
   private aim(dir: THREE.Vector3, x: number, y: number, z: number, reach: number, size: number, m: THREE.Matrix4) {
     const c = this.cam, back = 260;

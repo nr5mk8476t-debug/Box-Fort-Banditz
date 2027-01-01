@@ -8,7 +8,7 @@ const VERT = `attribute vec4 at; uniform float uT, uRain, uInHalf, uFar; uniform
 void main() {
   float fall = 15.0 + at.w * 5.0; vec3 p = vec3(at.x, at.y - uT * fall / ${TALL.toFixed(1)}, at.z); vec3 cell = vec3(${SIDE.toFixed(1)}, ${TALL.toFixed(1)}, ${SIDE.toFixed(1)});
   vec3 w = p * cell; w.x += uT * -1.3; w = uEye + (fract((w - uEye) / cell + 0.5) - 0.5) * cell; // (always round the eye, and always the same drop in the same street)
-  float roof = texture2D(uInMap, vec2(w.x, -w.z) / (2.0 * uInHalf) + 0.5).r * 15.94, out_ = step(roof, 0.4) + step(roof, w.y); float on = step(at.w, uRain) * min(1.0, out_) * step(0.0, w.y);
+  vec2 over = texture2D(uInMap, vec2(w.x, -w.z) / (2.0 * uInHalf) + 0.5).rg * 15.94; float out_ = (step(over.r, 0.4) + step(over.r, w.y)) * (step(over.g, 1.1) + step(over.g, w.y)); /* (RB43.1: and no rain under an awning) */ float on = step(at.w, uRain) * min(1.0, out_) * step(0.0, w.y);
   vec3 to = uEye - w; vec3 side = normalize(vec3(to.z, 0.0, -to.x)); float d = length(to.xz); vA = on * smoothstep(0.7, 2.4, d) * (1.0 - smoothstep(9.0, 13.0, d)); vY = position.y;
   vec3 q = w + side * position.x * (0.011 + 0.0016 * d) + vec3(0.04 * position.y, position.y * (0.34 + 0.2 * at.w), 0.0); gl_Position = on > 0.5 ? projectionMatrix * viewMatrix * vec4(q, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;

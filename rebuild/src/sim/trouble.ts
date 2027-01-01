@@ -107,7 +107,8 @@ export const mascotAt = (secs: number) => lapAt(secs * TROUBLE.mascot.speed);
 /** THE GREAT DUCK ESCAPE: now and then a very large duck leads five small ones about: round the square, or out of it and over the road, and the cars wait. Only to look at: worked out from the clock, the same on every screen, and in nobody's way.
  *  (RB43) Not in a straight line any more. The last one always finds something more interesting than keeping up; the mother stops, looks round, and waits until it comes running. The first is the mother. null: no ducks just now */
 export interface Duckling { x: number; z: number; yaw: number; /** how fast its feet are going (0 = stood still) */ v: number; /** head down at something in a puddle */ nose: boolean }
-const FAMILY: Duckling[] = Array.from({ length: 6 }, () => ({ x: 0, z: 0, yaw: 0, v: 0, nose: false })), DUCK = { every: 170, lasts: 46, speed: 0.95, /** the mother stops here, and for this long (s) */ wait: [19, 24.5] as const, gap: 0.42 };
+const FAMILY: Duckling[] = Array.from({ length: 6 }, () => ({ x: 0, z: 0, yaw: 0, v: 0, nose: false }));
+export const DUCK = { every: 170, lasts: 46, speed: 0.95, /** the mother stops here, and for this long (s) */ wait: [19, 24.5] as const, gap: 0.42 };
 const duckWalk = (t: number) => (t < DUCK.wait[0] ? t : t < DUCK.wait[1] ? DUCK.wait[0] : t - DUCK.wait[1] + DUCK.wait[0]) * DUCK.speed;
 export function duckFamily(seed: number, tick: number): Duckling[] | null {
   const s = tick / 60 + (seed % 97), n = Math.floor(s / DUCK.every), t = s % DUCK.every; if (t > DUCK.lasts || (n * 7 + seed) % 4 === 0) return null;

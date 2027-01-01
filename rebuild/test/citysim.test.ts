@@ -213,7 +213,7 @@ test("cars brake for pedestrians and never drive through one; nobody stands stil
       if (sim.cars.v[i] < 0.2) continue; // (stopped: whoever walks past its bumper is safe)
       for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w); const dx = w.x - p.x, dz = w.z - p.z; if (Math.abs(dx * fx + dz * fz) < CARS.halfLen - 0.1 && Math.abs(dx * fz - dz * fx) < CARS.halfW - 0.1) through++; }
     }
-    if (sim.tick % 30 === 0) for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w); if (!w.speed && !w.down && onRoad(w.x, w.z)) stoodOnRoad++; }
+    if (sim.tick % 30 === 0) for (let k = 0; k < CROWD_COUNT; k++) { sim.crowd.at(k, sim.tick, w); if (!w.speed && !w.down && !w.wait && onRoad(w.x, w.z)) stoodOnRoad++; } // (RB43.1: but for somebody held up by a car that has stopped on their crossing: test/crossing.test.ts has those)
   }
   assert.ok(stops > 10, `cars stopped ${stops} times in four minutes`);
   assert.equal(through, 0, "no moving car ever overlapped a pedestrian");

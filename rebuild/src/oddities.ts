@@ -167,7 +167,7 @@ const ACTS: Record<OddId, (a: Act) => void> = {
 void NEWS;
 /** everything going on near you, drawn. Kept by the game (main.ts), one a page */
 export class Oddities {
-  private act = new Act(); private shown = new Map<number, { t: number; on: boolean }>(); private stops = new Map<number, { at: number; who: number; lost: number }>(); readonly extra: Oddity[] = []; /** what is going on near you (tests, pictures) */ readonly near: { id: OddId; x: number; z: number; t: number }[] = [];
+  private act = new Act(); private shown = new Map<number, { t: number; on: boolean }>(); private stops = new Map<number, { at: number; who: number; lost: number }>(); readonly extra: Oddity[] = []; /** what is going on near you (tests, pictures) */ readonly near: { id: OddId; n: number; x: number; z: number; t: number }[] = [];
   get props(): readonly OddDraw[] { return this.act.props; }
   /** who and what is being drawn (pictures) */ get folk(): readonly { x: number; y?: number; z: number }[] { return this.act.people.length ? this.act.people : this.act.props; }
   reset() { this.shown.clear(); this.stops.clear(); this.act.mem.clear(); this.extra.length = 0; this.near.length = 0; this.act.people.length = this.act.props.length = 0; }
@@ -178,7 +178,7 @@ export class Oddities {
       a.begin(o, t, this.shown.get(o.n)?.t ?? t); const s = t < 0 ? t * o.kind.pace : t > o.kind.dur ? o.site.room + (t - o.kind.dur) * (o.kind.pace || 1.5) : o.site.room / 2, at = o.site.roofs ? o.site : a.spot(s), d = Math.hypot(at.x - cam.x, at.z - cam.z); let w = this.shown.get(o.n); if (!w) this.shown.set(o.n, (w = { t, on: false })); const vis = d < 46 && see(at.x, at.z);
       // (nobody pops into being, or out of it, in front of you: they come round a corner or from a long way off, and are gone once you've looked away)
       if (!w.on) { if (d > REACH || (vis && d < 30 && t < 0 && t > -o.on + 0.5)) { w.t = t; continue; } if (!(vis && d < 24 && !o.site.roofs && t > 0 && t < o.kind.dur && o.n < 900000)) w.on = true; else { w.t = t; continue; } } else if (d > REACH + 6 || (t > o.kind.dur + 6 && !vis)) { w.on = false; w.t = t; if (t > o.kind.dur) w.t = 1e9; continue; }
-      if (w.t === 1e9) continue; a.floored = stop && held < DOWN ? stop.who : -1; a.watched = vis; const before = a.people.length; ACTS[o.kind.id](a); w.t = t; if (a.people.length > before || o.kind.id === "bush") this.near.push({ id: o.kind.id, x: at.x, z: at.z, t }); }
+      if (w.t === 1e9) continue; a.floored = stop && held < DOWN ? stop.who : -1; a.watched = vis; const before = a.people.length; ACTS[o.kind.id](a); w.t = t; if (a.people.length > before || o.kind.id === "bush") this.near.push({ id: o.kind.id, n: o.n, x: at.x, z: at.z, t }); }
     void n; for (const p of a.people) into.push(p); if (this.shown.size > 60) this.shown.clear();
   }
   /** somebody has thrown a punch here, facing that way: was anybody in an act in front of them? (The same answer on every screen: everybody is told about every swing) */

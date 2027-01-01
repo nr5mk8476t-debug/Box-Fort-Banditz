@@ -11,7 +11,7 @@ export const HOT = {
    *  announcements of new hands closer than `hush` (it is said when the scuffle settles); and it has lain on the ground this long before that is news */ fresh: 3, hush: 5, lying: 2.5,
   /** the first round that has one */ from: 1,
 } as const;
-export interface HotKind { id: string; name: string; size: [number, number, number]; parts: Yield; /** Brock, when it is announced */ says: string }
+export interface HotKind { id: string; name: string; size: [number, number, number]; parts: Yield; /** Buck, when it is announced */ says: string }
 export const HOTS: HotKind[] = [
   { id: "hot_toilet", name: "THE SOLID GOLD TOILET", size: [0.56, 0.86, 0.72], parts: { luxury: 2, metal: 3 }, says: "It has never been used. Officially." },
   { id: "hot_chair", name: "THE MAYOR'S MASSAGE CHAIR", size: [0.8, 1.05, 0.85], parts: { luxury: 2, fabric: 3 }, says: "The mayor says it's for his back. The mayor's back says nothing." },

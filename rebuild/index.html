@@ -256,7 +256,7 @@ history.replaceState(null,"",launch);
 <div id="show" class="hidden" role="status" aria-live="polite"></div>
 <div id="results" class="hidden" role="dialog" aria-label="Results"></div>
 <div id="speech" class="speech hidden" aria-live="polite"></div>
-<div id="tnn" class="tnn hidden" role="status"><span id="tnn-brock"></span><div class="words"><small><b>TNN</b><i id="tnn-tag"></i></small><strong id="tnn-head"></strong><span id="tnn-says"></span></div><span id="tnn-pic"></span></div>
+<div id="tnn" class="tnn hidden" role="status"><span id="tnn-buck"></span><div class="words"><small><b>TNN</b><i id="tnn-tag"></i></small><strong id="tnn-head"></strong><span id="tnn-says"></span></div><span id="tnn-pic"></span></div>
 <div id="label"></div>
 
 <!-- PAUSE -->
@@ -316,6 +316,10 @@ history.replaceState(null,"",launch);
       <label><span>Voices &amp; breathing <output data-mix="voiceVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="voiceVolume" /></label>
       <label class="check"><input type="checkbox" data-setting="muted" /> Mute everything</label>
       </div>
+      <h3>THE NEWS (TNN)</h3>
+      <label>Buck Boxley <select data-setting="tnnMode"><option value="3">Full commentary</option><option value="2">Reduced: now and then</option><option value="1">Essential only: the clock and the winner</option><option value="0">Off</option></select></label>
+      <label><span>His voice <output data-mix="tnnVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="tnnVolume" /></label>
+      <label class="check"><input type="checkbox" data-setting="tnnSubtitles" /> Write down what he says</label>
       <h3>LOOKING ABOUT</h3>
       <label>Mouse sensitivity <span class="val" data-val="mouseSensitivity"></span> <input type="range" min="0.2" max="3" step="0.05" data-setting="mouseSensitivity" /></label>
       <label>Field of view <span class="val" data-val="fov"></span> <input type="range" min="70" max="110" step="1" data-setting="fov" /></label>
