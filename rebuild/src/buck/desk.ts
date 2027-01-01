@@ -92,7 +92,7 @@ export class Desk {
   }
   /** the best of these that may go out now. True = he is on, or about to be (its sounds are on the way) */
   private choose(l: Waiting[], now: Now, fresh = false): boolean {
-    const p = this.pace(now.mode), stale = (q: Waiting) => (q.event === this.lastEvent ? 2 : now.t - (this.since.get(q.event) ?? -1e9) < p.each ? 1 : 0), order = [...l].sort((a, b) => b.rank - a.rank || stale(a) - stale(b) || b.from - a.from), drop = (q: Waiting, why: string) => { if (fresh) return; this.note(q, q.pick?.id ?? q.clip ?? "", why); const i = this.queue.indexOf(q); if (i >= 0) this.queue.splice(i, 1); };
+    const p = this.pace(now.mode), stale = (q: Waiting) => (now.mode < 4 && q.rank === RANK.small ? (now.t - (this.since.get(q.event) ?? -1e9) < p.each / 2 ? 1 : 0) /* (what you are doing anyway: walking is still walking a minute later) */ : q.event === this.lastEvent ? 2 : now.t - (this.since.get(q.event) ?? -1e9) < p.each ? 1 : 0), order = [...l].sort((a, b) => b.rank - a.rank || stale(a) - stale(b) || b.from - a.from), drop = (q: Waiting, why: string) => { if (fresh) return; this.note(q, q.pick?.id ?? q.clip ?? "", why); const i = this.queue.indexOf(q); if (i >= 0) this.queue.splice(i, 1); };
     for (const q of order) {
       const g = this.gate(q, now); if (g === "wait") continue; if (g) { drop(q, g); continue; }
       if (now.mode < 4 && q.rank <= RANK.rare && !q.force && !q.story && stale(q)) { drop(q, "about that again already"); continue; }

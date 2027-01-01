@@ -58,6 +58,7 @@ export class Beat {
     if (y.hauling > 2.5) add("haul");
     if (y.shop && y.inFor > 1.5) add("shop", (id) => (id === "BX007" ? y.eyes : id === "BX008" ? y.shop === "rivet" || y.inFor > 9 : id === "BX009" ? s.t - this.big < 14 : id === "BX010" ? s.t - y.bell < 16 : true));
     if (y.out && !y.home ? y.idle < 75 : y.out && y.idle < 30) add("walk", (id) => (id === "BX004" ? y.fine : id === "BX006" ? s.t - y.map < 15 : true));
+    else if (y.shop && y.inFor > 20 && y.idle < 75) add("walk", (id) => id !== "BX004" && id !== "BX006"); // (you have been in here a good while, and there are only four lines about shops: a word from the city in general is as true indoors as out)
     return out;
   }
   /** a tiny story in three parts: they cross and the traffic waits; one of them has been left behind; he catches up. He only tells the next bit if he told the last */

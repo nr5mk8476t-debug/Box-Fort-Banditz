@@ -10,7 +10,7 @@ Blake's brief, and his new sound pack (99 files, nothing else added). Report: `d
 - **Thirty and ten seconds are on the second.** The round-up is 35 seconds for four (31), so that the long jingle and his opening line fit after "Time's up!".
 - **Music for what YOU are doing:** stroll, sneak, scrap, chase. **The city:** street, market, birds, cars, shop bells, a hand and then a pocket, one till ring for an armful.
 - **Fixed on the way:** "a suspect is fleeing" over a cell door; a merchant's speech bubble across the news; a loot icon that was a warning sign.
-- **Performance impact** (software drawing): @@PERF@@
+- **Performance impact** (software drawing): the same processor time a step and the same frames in a rainy chase as RB43.1.1; 6.7 MB of sound to download in all, as you play; about 30 MB more unpacked sound in memory, most of it music. No new triangles or draws.
 - Not done: people, real connections, a real graphics card, Brave, hearing any of it.
 
 ## RB43.1.1: HE TALKS NOW (2027-01-01; same branch as RB43.1)
