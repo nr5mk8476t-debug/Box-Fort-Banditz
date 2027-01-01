@@ -8,7 +8,7 @@ import type { Facts } from "./broadcast.js";
 
 export const clipOf = (id: string): Clip | undefined => CLIPS.find((c) => c.id === id);
 export const clipsFor = (event: string): Clip[] => CLIPS.filter((c) => c.event === event);
-export const BUCK = { /** how near the winning money somebody has to be, with a winner's fort, before he says so */ close: 0.8, /** a recording isn't heard again for this many rounds */ rest: 2, /** the most of a bandit's turn on the news that a remark may take (s short of the end) */ spare: 0.5, /** at most this many remarks in one round-up, however much there is to say */ remarks: 3 };
+export const BUCK = { /** (RB43.2) the thirty- and ten-second calls are given out this long before (s), so that each machine has the recording in hand and his first word lands on the second */ ahead: 5, /** how near the winning money somebody has to be, with a winner's fort, before he says so */ close: 0.8, /** a recording isn't heard again for this many rounds */ rest: 2, /** the most of a bandit's turn on the news that a remark may take (s short of the end) */ spare: 1.15, /** at most this many remarks in one round-up, however much there is to say */ remarks: 3 };
 /** out of a hat: every recording about this once before any comes round again, and none within two rounds */
 export class Hat {
   private readonly last = new Map<string, number>();
@@ -31,7 +31,7 @@ export class HostDesk {
     if (s.over) { if (!this.done) { this.done = true; if (s.over === "rich") this.out("win", s.round, true); else if (s.over === "time" && (this.phase === "day" || this.phase === "night")) this.out("end", s.round, true); } this.phase = s.phase; return; }
     const out = s.phase === "day" || s.phase === "night", was = this.was, same = this.phase === s.phase || (this.phase === "day" && s.phase === "night");
     // the clock. A real step DOWN past the mark: not a jump over it (a tab that slept, a match joined), and not the clock being put right
-    if (out && same) for (const [mark, event] of [[30, "half"], [10, "ten"]] as const) if (was > mark && s.left <= mark && was - s.left < 1.5 && !this.rung.has(s.round * 100 + mark)) { this.rung.add(s.round * 100 + mark); this.out(event, s.round, true); }
+    if (out && same) for (const [mark, event] of [[30, "half"], [10, "ten"]] as const) if (was > mark + BUCK.ahead && s.left <= mark + BUCK.ahead && was - s.left < 1.5 && !this.rung.has(s.round * 100 + mark)) { this.rung.add(s.round * 100 + mark); this.out(event, s.round, true); }
     this.was = out ? s.left : Infinity;
     if (this.phase !== s.phase) { const from = this.phase; this.phase = s.phase; if (s.phase === "prep" && (from === "night" || from === "day")) this.out("end", s.round, true); else if (s.phase === "night" && from === "day") this.out("night", s.round, false); }
     if (s.tick % 30 === 0 && out) this.sky(s);

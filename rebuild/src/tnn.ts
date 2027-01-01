@@ -41,8 +41,8 @@ export class TnnScreen {
   }
   /** BUCK BOXLEY, as he is under the clock: the same picture, painted on */
   private buck(x: number, y: number) {
-    const g = this.g, f = this.face(), w = 232, h = 176; g.save(); g.beginPath(); g.rect(x - w / 2, y - h / 2 - 8, w, h); g.clip(); if (f) g.drawImage(f, x - w / 2, y - h / 2 - 8, w, (w * f.height) / f.width); else { g.fillStyle = "#1d3f97"; g.fillRect(x - w / 2, y - h / 2, w, h); } g.restore(); g.lineWidth = 6; g.strokeStyle = INK; g.strokeRect(x - w / 2, y - h / 2 - 8, w, h);
-    g.fillStyle = "#1f3fb5"; g.fillRect(x - 128, 160, 256, 24); g.strokeRect(x - 128, 160, 256, 24); this.words("BUCK BOXLEY", x, 173, 16, "#ffffff", 230);
+    const g = this.g, f = this.face(), w = 232, h = 176; g.save(); g.beginPath(); g.rect(x - w / 2, y - h / 2 - 8, w, h); g.clip(); if (f) g.drawImage(f, x - w / 2, y - h / 2 - 8, w, (w * f.height) / f.width); else { g.fillStyle = "#1d3f97"; g.fillRect(x - w / 2, y - h / 2 - 8, w, h + 8); this.words("TNN", x, y - 8, 84, "#ffd62e", 210, 12); } g.restore(); g.lineWidth = 6; g.strokeStyle = INK; g.strokeRect(x - w / 2, y - h / 2 - 8, w, h);
+    g.fillStyle = "#1f3fb5"; g.fillRect(x - 128, 160, 256, 24); g.strokeRect(x - 128, 160, 256, 24); this.words(f ? "BUCK BOXLEY" : "TRASHINGTON NEWS", x, 173, 16, "#ffffff", 230);
   }
   private icon(k: Story["icon"], x: number, y: number) {
     const g = this.g, p = (a: number[], c: string) => { g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath(); for (let i = 0; i < a.length; i += 2) g.lineTo(x + a[i], y + a[i + 1]); g.closePath(); g.fill(); g.stroke(); }, o = (a: number, b: number, r: number, s: number, c: string) => { g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.ellipse(x + a, y + b, r, s, 0, 0, 7); g.fill(); g.stroke(); };

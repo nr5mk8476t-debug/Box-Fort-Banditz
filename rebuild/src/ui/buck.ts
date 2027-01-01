@@ -15,18 +15,23 @@ const FACES: Record<Mood, Face> = {
   thrilled: F({ brow: -9, tip: -0.04, lid: 1.15, pupil: 1.2, wide: 1.2, open: 7, curve: 10, teeth: 1, tilt: -0.03, bob: 2.6 }),
   money: F({ brow: -5, tip: 0.02, odd: 4, lid: 0.95, pupil: 1.25, wide: 1.25, open: 5, curve: 12, teeth: 1, tilt: -0.05, bob: 1.6, lean: 0.4 }),
 };
+/** (RB43.2) the punchline is out: he looks straight at you, says nothing, and one eyebrow goes up */
+const DRY: Face = F({ brow: 1, tip: 0.02, odd: 11, lid: 0.66, look: 0, curve: 1, teeth: 0, tilt: -0.07, bob: 0, lean: 0.5 });
 export const MOODS_OF_BUCK = Object.keys(FACES) as Mood[];
 const INK = "#1f1720", SKIN = "#eeb27d", SHADE = "#cf8a57", HAIR = "#4b2a18", GLOSS = "#87532f", NAVY = "#1f2f66", LAPEL = "#2f4690";
 /** where his face is at `t` (s): a beat of professional calm, then the reaction. Pure, so a test can hold him to it */
-export function pose(mood: Mood, t: number, mouth: number, still = false): { face: Face; mouth: number; blink: number; nod: number; round: boolean } {
+export function pose(mood: Mood, t: number, mouth: number, still = false, /** seconds into the look at the end (below 0 = still talking) */ dry = -1): { face: Face; mouth: number; blink: number; nod: number; round: boolean } {
   const f = FACES[mood], base = FACES.news, k = still ? 1 : Math.max(0, Math.min(1, (t - 0.18) / 0.16)), over = still ? 0 : k * Math.max(0, 1 - (t - 0.34) / 0.35) * 0.3, m = k + over, mix = (a: number, b: number) => a + (b - a) * m, face = {} as Face;
   for (const q of Object.keys(f) as (keyof Face)[]) face[q] = mix(base[q], f[q]);
+  // (RB43.2) a quick lift of the eyebrows on the first word, and on any word he leans on; a small tilt that goes with the sentence; and at the end, the look
+  if (!still) { face.brow -= 7 * Math.max(0, 1 - Math.abs(t - 0.14) / 0.14) + Math.max(0, mouth - 0.72) * 9; face.tilt += Math.sin(t * 1.9) * 0.028 + Math.sin(t * 0.83) * 0.018; face.lean += mouth > 0.85 ? 0.35 : 0; }
+  if (dry >= 0) { const d = still ? 1 : Math.min(1, dry / 0.07); for (const q of Object.keys(DRY) as (keyof Face)[]) face[q] = face[q] + (DRY[q] - face[q]) * d; }
   // (now and then a word comes out round: an O rather than an AH)
-  return { face, mouth, blink: !still && ((t + 0.9) % 3.1) < 0.12 ? 0.06 : 1, nod: still ? 0 : mouth * Math.sin(t * 9) * 1.6, round: Math.sin(t * 5.3) > 0.55 };
+  return { face, mouth, blink: !still && dry < 0 && ((t + 0.9) % 3.1) < 0.12 ? 0.06 : 1, nod: still ? 0 : mouth * Math.sin(t * 9) * 1.6, round: Math.sin(t * 5.3) > 0.55 };
 }
 /** the man, in a 232 x 208 frame, his collar at the bottom */
-export function paintBuck(g: CanvasRenderingContext2D, mood: Mood, t: number, talk: number, still = false, bare = false) {
-  const { face: f, mouth, blink, nod, round } = pose(mood, t, talk, still), W = 232, H = 208;
+export function paintBuck(g: CanvasRenderingContext2D, mood: Mood, t: number, talk: number, still = false, bare = false, dry = -1) {
+  const { face: f, mouth, blink, nod, round } = pose(mood, t, talk, still, dry), W = 232, H = 208;
   const ln = (w: number, c = INK) => { g.lineWidth = w; g.strokeStyle = c; g.lineJoin = g.lineCap = "round"; }, shape = (d: string, c: string, w = 6) => { const p = new Path2D(d); g.fillStyle = c; g.fill(p); if (w) { ln(w); g.stroke(p); } }, line = (d: string, w: number, c = INK) => { ln(w, c); g.stroke(new Path2D(d)); };
   if (!bare) { // the studio: the city at night behind a green and gold iron window
     g.fillStyle = "#23479e"; g.fillRect(0, 0, W, H); g.fillStyle = "#1a3680"; for (const [x, w, h] of [[0, 34, 70], [38, 26, 104], [68, 40, 58], [150, 30, 92], [184, 24, 62], [210, 30, 112]]) g.fillRect(x, 150 - h, w, h + 60); g.fillStyle = "#f0c64a"; for (const [x, y] of [[46, 62], [54, 80], [158, 74], [166, 96], [218, 54], [222, 78], [10, 96]]) g.fillRect(x, y, 6, 8);
@@ -57,11 +62,13 @@ export function paintBuck(g: CanvasRenderingContext2D, mood: Mood, t: number, ta
   if (!bare) { line(`M206 ${H - 32}Q225 ${H - 33} 224 ${H - 18}Q222 ${H - 5} 206 ${H - 7}`, 10); line(`M206 ${H - 32}Q225 ${H - 33} 224 ${H - 18}Q222 ${H - 5} 206 ${H - 7}`, 4, "#f4e4bc"); shape(`M156 ${H + 4}V${H - 42}H208V${H + 4}Z`, "#f4e4bc", 5); line(`M160 ${H - 41}H204`, 3, "#5a2f1a"); g.fillStyle = "#c8261e"; g.font = '900 9px "Nunito", sans-serif'; g.textAlign = "center"; g.fillText("WORLD'S", 182, H - 27); g.fillText("BEST", 182, H - 17); g.fillText("JOURNALIST", 182, H - 7, 44); }
 }
 export class Buck {
-  readonly cv: HTMLCanvasElement; private readonly g: CanvasRenderingContext2D; private since = 0; private frame = -1; mood: Mood = "news"; on = false; /** how often he has been painted (a test watches that he rests) */ static paints = 0; still = false;
+  readonly cv: HTMLCanvasElement; private readonly g: CanvasRenderingContext2D; private since = 0; private frame = -1; private dried = 0; mood: Mood = "news"; on = false; /** how often he has been painted (a test watches that he rests) */ static paints = 0; still = false;
   /** how wide his mouth is just now: whoever is playing the recording says */
   constructor(private readonly mouth: () => number = () => 0) { this.cv = document.createElement("canvas"); this.cv.width = 464; this.cv.height = 416; this.cv.className = "buck"; this.cv.setAttribute("aria-hidden", "true"); this.g = this.cv.getContext("2d")!; this.g.scale(2, 2); }
-  start(mood: Mood, now: number) { this.mood = mood; this.since = now; this.frame = -1; this.on = true; }
+  start(mood: Mood, now: number) { this.mood = mood; this.since = now; this.frame = -1; this.on = true; this.dried = 0; }
+  /** he has finished: the look into the camera */
+  dry(now: number) { this.dried = now; this.frame = -1; }
   stop() { this.on = false; }
-  step(now: number) { if (!this.on) return; const t = (now - this.since) / 1000, m = this.mouth(), n = this.still ? Math.round(m * 4) : Math.floor(t * (m > 0 ? 18 : 10)) * 10 + Math.round(m * 4); if (n === this.frame) return; this.frame = n; this.paint(this.still ? 1 : t, m); }
-  paint(t: number, m: number) { Buck.paints++; paintBuck(this.g, this.mood, t, m, this.still); }
+  step(now: number) { if (!this.on) return; const t = (now - this.since) / 1000, m = this.mouth(), n = this.still ? Math.round(m * 4) : Math.floor(t * (m > 0 || this.dried ? 24 : 12)) * 10 + Math.round(m * 4); if (n === this.frame) return; this.frame = n; this.paint(this.still ? 1 : t, m, this.dried ? (now - this.dried) / 1000 : -1); }
+  paint(t: number, m: number, dry = -1) { Buck.paints++; paintBuck(this.g, this.mood, t, m, this.still, false, dry); }
 }

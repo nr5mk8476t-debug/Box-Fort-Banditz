@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# RB43.1: BUCK BOXLEY's clips, measured once, here, so that nothing has to listen to him while you play: how long each really is, how loud, and a mouth track (16 numbers a second, 0 shut to 9 wide). Checks every file against the manifest's fingerprint as it goes.
+# RB43.1, RB43.2 (Take 2): BUCK BOXLEY's clips, measured once, here, so that nothing has to listen to him while you play: how long each really is, how loud, and a mouth track (16 numbers a second, 0 shut to 9 wide). Checks every file against the manifest's fingerprint as it goes.
 #   python3 rebuild/tools/buck/envelopes.py      (from the repository's root; needs ffmpeg)   writes rebuild/src/sim/buckclips.ts
 import hashlib, json, math, struct, subprocess
-D = 'assets/audio/tnn/buck-v1/'; RATE, HZ = 16000, 16; M = json.load(open(D + 'manifest.json')); out = []; bad = []
+D = 'assets/audio/rb43-2/'; RATE, HZ = 16000, 16; M = json.load(open(D + 'manifest.json')); out = []; bad = []
 for c in M['clips']:
     f = D + c['file']
     if hashlib.sha256(open(f, 'rb').read()).hexdigest() != c['sha256']: bad.append(c['id'] + ' is not the file in the manifest')

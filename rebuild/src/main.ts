@@ -64,7 +64,7 @@ import { WEAR_SLING, CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, I
 import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
 import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
-import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
+import { motionNote, askLive, answeredLive, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
 import { setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
@@ -80,7 +80,7 @@ import { cityMap } from "./citymap.js";
 import { artReady, boardPaper, createMap, type Pin } from "./foldmap.js";
 import { shapeOf } from "./render/boardart.js";
 import pinArt from "./art/pin.webp";
-import { Buck, type Mood } from "./ui/buck.js"; import { Air } from "./buck/air.js"; import type { Scene } from "./buck/beat.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
+import { Buck, type Mood } from "./ui/buck.js"; import { Air } from "./buck/air.js"; import type { Scene, Where } from "./buck/beat.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 
@@ -107,7 +107,7 @@ let bench:ReturnType<typeof benchmark>|undefined, runRoute:ReturnType<typeof rou
 let movedIntoSlide=false
 let stopHost:(()=>void)|undefined
 const $ = (id: string) => document.getElementById(id)!;
-const hudUi = new Hud(); const bankQ = new BankQueue($("bankq")); bankQ.onSlip = (rare, worth) => { sfx.stampDown(); setTimeout(() => sfx.paper(), 140); if (rare >= 3 || worth >= 400) setTimeout(() => sfx.confirm(), 260); };
+const hudUi = new Hud(); const bankQ = new BankQueue($("bankq")); let tillAt = -Infinity; bankQ.onSlip = () => { sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }; // (RB43.2: the till rings once for the lot, as the first of it goes in)
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
 const SHOT = q.has("shot");
@@ -313,7 +313,7 @@ function freshMatch() { odds.reset(); copGags.clear(); hotAt = -1e9; steady.clea
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
   for (const o of [cartDraw, pcarDraw] as Record<number, unknown>[]) for (const k of Object.keys(o)) delete o[Number(k)];
-  Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); air.reset(); matches++; slid = peak = 0; wasUp = false; hudUi.reset(); stutter.reset();
+  Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); air.reset(); score.reset(); bed.stop(); nicked.clear(); matches++; slid = peak = 0; wasUp = false; hudUi.reset(); stutter.reset();
   for (const k of Object.keys(did) as (keyof typeof did)[]) did[k] = false;
   track = noTrack(); wasReady = false; trackLevel = 0;
   warned = readyShown = 99; lastBeat = -1; lastDeposit = lastStart = 0; nightShown = null; clockShown = false; chimed = ""; leader = -1; leadAt = 0; paSaid = -1; kos = 0; lastHits = 0; lastFuse = -1; gearSeen = 0;
@@ -429,10 +429,10 @@ function pointPin(s: ClientSession) {
 let mapAt = 0, mapHeld = false;
 function showMap(at = performance.now()) { if (MAP !== "city" || !handsFree()) return; if (box.open) box.hide(); boardUp(); mapAt = at; mapHeld = true; chart.show(shapeOf(innerWidth, innerHeight)); }
 /** down it goes, and back to the game (a browser that won't take the mouse back is told how: a click) */
-function putAway(quiet = false) { const was = box.open || chart.open; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
+function putAway(quiet = false) { const was = box.open || chart.open; if (chart.open) mapDown = clockNow() / 1000; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
 /** (RB38.1) THE NEWS IS ON: everybody stands still and watches. Nothing you press does anything (the host wouldn't have it either), but a key you're holding when the morning comes counts from then */
 /** (RB43.1) BUCK BOXLEY. There is only one of him: he sits in the corner of a card under the clock, or at the desk on the round-up */
-const buck = new Buck(Air.mouth), show38 = new Show($("show"), buck); const sweeps: Sweep[] = []; const airLook = { x: 0, z: 0 }; let airCam: number[] | null = null, airMine = "", airBeep = 0;
+const buck = new Buck(Air.mouth), show38 = new Show($("show"), buck, (c) => air.stageOf(c), () => air.tuning.el); const sweeps: Sweep[] = []; const airLook = { x: 0, z: 0 }; let airCam: number[] | null = null, airMine = "", airBeep = 0;
 const onAir = () => show38.on;
 /** (RB43) it is your fort on the television, and you may run about in it (the host says so too: sim/broadcast.ts `onShow`) */
 const starring = (): boolean => !!session?.latest && session.starring(); let airStar = { x: 0, z: 0, slot: -1, yaw: 0 }; const STAR_KEYS = new Set(["Space", "KeyC", "KeyQ"]);
@@ -482,7 +482,7 @@ function grabMouse() {
 function pause(on: boolean) {
   if (on) { resumeAsk(false); putAway(true); ++captureRequest; resetFreeLook(); }
   paused = on;
-  if (on) trafficMotor(0,0,0,0,false);
+  if (on) { trafficMotor(0,0,0,0,false); air.halt("paused"); } // (RB43.2: the jingle, the voice, the words and the picture, together)
   if (!on) lastT = clockNow();
   $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
   if (on) { keys.clear(); endCharge(false); }
@@ -1023,19 +1023,21 @@ function onEvent(e: SimEvent) {
         toast("ATTENTION BOWLERS! Someone has stolen our only good pin!", "#ffcf3a");
       }
     }
-    if (e.by!==me) hear(whereP(e.by),()=>sfx.grab());
+    if (e.by!==me) hear(whereP(e.by),()=>sfx.grab(bite(e.kind)));
+    // (RB43.2, Blake: "particularly likes the merchandise pickup and pocket insertion sounds") one gesture in two halves: your hand on it, where it stood; then, if it is going in a pocket, the pocket. Nobody talks over either
+    else { sfx.grab(bite(e.kind)); if (autoPocket(e.kind) || LOOT[e.kind].id === "confiscated_gear") setTimeout(() => sfx.pocket(), 165 + Math.random() * 45); air.hold(1); if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].shop !== "hot" && !nicked.has(e.item)) { nicked.add(e.item); score.mind.stole(clockNow() / 1000); } if (LOOT[e.kind].shop === "hot") score.mind.stole(clockNow() / 1000); }
     if(LOOT[e.kind].rarity===4){
       sfx.lootChime(4);
       if (e.by === me) pop("LEGENDARY!", "#ffd438");
       toast((e.by===me?"Get it home: ":who(e.by)+" grabbed ")+n+" · "+money(LOOT[e.kind].cash),"#ffd438","star");
-    } else if (e.by === me) { sfx.lootChime(LOOT[e.kind].rarity); if (autoPocket(e.kind)) sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
+    } else if (e.by === me) { if (LOOT[e.kind].rarity >= 2) setTimeout(() => sfx.lootChime(LOOT[e.kind].rarity), 260); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
   else if (e.t === "raid" && e.by === me) { lastLift = clockNow(); }
-  else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); bankQ.delivered(e.kinds, v, session!.inv.heat > 0 ? "WITH THE POLICE STILL LOOKING." : lastLift && clockNow() - lastLift < 120000 ? "AND IT WASN'T EVEN YOURS." : ""); }
+  else if (e.t === "bank" && e.by === me) { if (clockNow() - tillAt > 6000) sfx.till(); else sfx.depositTick(1); tillAt = clockNow(); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); bankQ.delivered(e.kinds, v, session!.inv.heat > 0 ? "WITH THE POLICE STILL LOOKING." : lastLift && clockNow() - lastLift < 120000 ? "AND IT WASN'T EVEN YOURS." : ""); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
-    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 && !TEST) { const m = motionNote(); if (m) setTimeout(() => toast(m, "#2fb6ff"), 9000); } if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
+    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 && !TEST && askLive()) setTimeout(() => toast("Buck Boxley can go LIVE now: a report about every 15 seconds. SETTINGS, under THE NEWS.", "#ffcf3a", "star"), 16000); if (e.round === 1 && !TEST) { const m = motionNote(); if (m) setTimeout(() => toast(m, "#2fb6ff"), 9000); } if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
     else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
       const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT SHIFT", "#9fb4ff");
       if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until morning.", "#9fb4ff", "moon");
@@ -1125,7 +1127,7 @@ function onEvent(e: SimEvent) {
   }
   else if (e.t === "cop") {
     const c = session!.cops.get(e.cop), mine = e.p === me;
-    if (e.how === "sent") { if (mine) { sfx.siren(0.8); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
+    if (e.how === "sent") { if (mine) { if (!bed.wailing(clockNow() / 1000)) sfx.siren(0.45); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
     else if (e.how === "oi") { hear(c, () => sfx.whistle(), "threat"); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
     else if (e.how === "freeze") { hear(c, () => sfx.npcVoice(0.75, 1, true), "threat"); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
     else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
@@ -1139,7 +1141,7 @@ function onEvent(e: SimEvent) {
     if (e.hit && at) view.burst(at.x, at.y + 1, at.z, 12, 0xfff27a, 1.3);
     if (e.p === me) { if (e.hit) { feel.hurt(0.7); pop("ZAPPED!", "#fff27a"); toast("Tasered. You're flat on your back for two seconds, and he's coming.", "#c8a51f"); } else { pop("MISSED!", "#5fc35f"); } }
   } else if (e.t === "pcar") {
-    if (e.p === me && e.how === "called") { sfx.siren(0.9); toast("A police car has been called to you. It can't leave the road: use the alleys.", "#1f6fb5"); }
+    if (e.p === me && e.how === "called") { if (!bed.siren(clockNow() / 1000)) sfx.siren(0.9); toast("A police car has been called to you. It can't leave the road: use the alleys.", "#1f6fb5"); }
     else if (e.p === me && e.how === "spotted") { sfx.siren(0.9); pop("SPOTTED!", "#3f8fff"); toast("A patrol car has seen you.", "#1f6fb5"); }
     else if (e.p === me && e.how === "stopped") toast("The police car has pulled up: two cops are out and after you.", "#1f6fb5");
   } else if (e.t === "bust") {
@@ -1267,7 +1269,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "spill") { const it = session?.items.find((q) => q.id === e.item); hear(it, () => sfx.impact(isBig(e.kind) ? "wood" : "cardboard", 5, 0.8)); if (it) { view.burst(it.x, 0.6, it.z, 5, 0xc9a274); fuss(it.x, it.z, session?.latest?.tick ?? 0, isBig(e.kind), 12, 3); } }
   else if (e.t === "whoosh") { const w = whereP(e.p); hear(w, () => sfx.splash()); if (w) { view.burst(w.x, 0.8, w.z, 14, 0x9fd8ee, 1.5); fuss(w.x, w.z, session?.latest?.tick ?? 0, true); } if (e.p === session?.slot) pop("WHOOSH!", "#9fd8ee"); }
   else if (e.t === "bearhug") { const w = whereP(e.p); hear(w, () => sfx.squeak()); if (w) view.burst(w.x, 1, w.z, 9, 0xffc48c); if (e.p === session?.slot) pop("BEAR HUG!", "#ffb46e"); }
-  else if (e.t === "hoot") { const c = carList[e.car]; if (c) { hear({ x: c.x, z: c.z }, () => sfx.honk()); fuss(c.x, c.z, session?.latest?.tick ?? 0, false, 8, 2); } }
+  else if (e.t === "hoot") { const c = carList[e.car]; if (c) { hornAt(c, 1); fuss(c.x, c.z, session?.latest?.tick ?? 0, false, 8, 2); } }
   else if (e.t === "splat") { { const w = whereP(e.p); if (w) fuss(w.x, w.z, session?.latest?.tick ?? 0, true); }
     const g = gainAt(whereP(e.p));
     hear(whereP(e.p), () => { sfx.splat(); sfx.fart(); }, "threat");
@@ -1279,9 +1281,9 @@ function onEvent(e: SimEvent) {
     if (e.hit >= 0) {
       const at = whereP(e.hit);
       if (e.blocked) { hear(at, () => sfx.blocked()); if (e.by === me) pop("BLOCKED", "#9fd0ff"); return; }
-      view.cue(e.hit, "hit", !!e.heavy); if (e.ko) view.cue(e.hit, "fall", false, e.fall ?? 0);
+      if (e.hit === me || e.by === me) score.mind.hit(clockNow() / 1000); view.cue(e.hit, "hit", !!e.heavy); if (e.ko) view.cue(e.hit, "fall", false, e.fall ?? 0);
       if (at) view.burst(at.x, at.y + 1.05, at.z, e.heavy ? 17 : e.ko ? 12 : 7, e.ko ? 0xff5a3c : 0xffe02e, e.heavy ? 1.8 : e.ko ? 1.4 : 1);
-      hear(at, () => { if(e.heavy) sfx.haymakerHit(); else sfx.punchPlayer(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
+      hear(at, () => { sfx.punchPlayer(e.heavy ? 1.15 : 1); if(e.heavy) sfx.haymakerHit(); if (e.ko) { sfx.koVoice(); sfx.knockdown(); if (clockNow() - fellAt > 2600) { fellAt = clockNow(); sfx.collapse(); } if (++kos % 8 === 5) sfx.boing(); } }); // (one knock-out in eight goes BOING)
       if (e.by === me) { punchMet(!!e.heavy); pop(e.spilled ? "JACKPOT!" : e.ko ? "KA-POW!" : e.heavy ? "WHAMMO!" : e.strikes === 2 ? "TWO!" : "POW!", e.ko ? "#ff5a3c" : "#ffcf3a"); if (e.ko) toast(e.spilled ? `${who(e.hit)} dropped ${e.spilled} item${e.spilled === 1 ? "" : "s"}!` : `You floored ${who(e.hit)}!`, "#ffcf3a"); }
       if (e.hit === me) { if (e.heavy) view.impactCam(); feel.hurt(e.ko ? 0.9 : 0.5); pop(e.spilled ? "YARD SALE!" : e.ko ? "SPLAT!" : "OOF!", "#ff5a3c"); if (e.ko) toast(`${who(e.by)} knocked you down!`, PLAYER_COLORS[e.by]); }
     } else if (e.item) {
@@ -1729,12 +1731,11 @@ const merchants = SQUARE ? new Merchants({
   sound: (id, name) => { const m = merchant(id); hear({ x: m.n[0] * 6, z: m.n[1] * 6 }, () => { if (name === "coin") sfx.cash(); else if (name === "zap") sfx.zap(0.35); else if (name === "clang") sfx.impact("metal", 5, 0.7); else if (name === "hammer") sfx.impact("wood", 6, 0.8); else if (name === "ow") { sfx.bonk(); sfx.scream(0.5, 0.7); } else if (name === "saw") sfx.riff("saw", 0.35); else if (name === "thump") { sfx.tumble(); sfx.impact("heavy", 6, 0.7); } else if (name === "creak") sfx.riff("whine", 0.12); else if (name === "puff") sfx.impact("cardboard", 7, 0.8); else if (name === "crunch") sfx.smash("pallet", 0.7); else if (name === "squeak") sfx.squeak(); }, "ambient"); },
 }) : null;
 /** TNN's newsroom: what goes on the tower's screens, and on the small banner everybody gets */
-const MOOD: Record<Story["icon"], Mood> = { fort: "smug", crown: "thrilled", loot: "shock", cops: "suspicious", fork: "panic", van: "suspicious", clock: "smug" };
 const STORY_ICON: Record<Story["icon"], string> = { fort: "fort", crown: "crown", loot: "loot", cops: "police", fork: "car", van: "car", clock: "clock" };
 /** (RB43.1) what he says, when, and the card it is written on (buck/air.ts) */
-const air: Air = new Air(buck, () => onAir(), PLAYER_COLORS, (k) => STORY_ICON[k] ?? "clock", (q) => q.mood ?? MOOD[q.icon]);
+const air: Air = new Air(buck, () => onAir(), PLAYER_COLORS, (k) => STORY_ICON[k] ?? "clock");
 const newsroom = SQUARE ? new Newsroom((s: Story | null) => { view.tnn?.cut(s); air.write(s && session && session.status === "live" ? s : null); }) : null;
-view.newsFace = () => (buck.on ? buck.cv : null); view.newsTalks = () => air.talking;
+view.newsFace = () => (buck.on && air.talking ? buck.cv : null); view.newsTalks = () => air.talking;
 const named = (slot: number) => (session?.roster.find((r) => r.slot === slot)?.name ?? "Someone").toUpperCase().slice(0, 14);
 let leader = -1, leadAt = 0, chimed = "";
 /** (Blake) WHAT happened, and to whom; never where they are, nor exactly what they have */
@@ -1772,16 +1773,21 @@ function reportNews(e: SimEvent) {
 }
 /** (RB43.1) what Buck can see of it, each frame: where you are, what state you are in, and what is in front of you */
 let airLive = false, slid = 0, slideAt = [0, 0], peak = 0, wasUp = false, fellNow = 0, matches = 0; const stoppedFor = new Float32Array(CAR_COUNT), standing: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; let stuck = 0, stuckAt = 0;
+/** (RB43.2) ... and what you are up to */
+let haulFromT = 0; function whereAmI(s: ClientSession, tod: ReturnType<typeof timeOfDay>): Where {
+  const t = clockNow() / 1000, me = s.me, d = Math.hypot(me.x - walkAt[0], me.z - walkAt[1]); walkAt[0] = me.x; walkAt[1] = me.z; if (d > 0.01 && d < 3) touched = t; const shop = lastShop >= 0 ? PLACED[lastShop].plan : null, held = s.inv.held > 0 ? items.find((i) => i.id === s.inv.held) : undefined; if (!held || !hauled(held.kind)) haulFromT = t;
+  return { out: lastShop < 0 && !indoors(me.x, me.z), shop: shop && !shop.through && !shop.civic ? shop.id : "", eyes: !!shop && (shop.minds === "camera" || !shop.nook || shop.tier === "high"), inFor: shop ? t - cameIn : 0, idle: t - touched, fine: tod.phase === "day" && !view.night && s.sky().rain < 0.05 && s.sky().cloud < 0.25, hauling: t - haulFromT, home: atHome(s), map: mapDown, bell: rangAt };
+}
 function buckScene(s: ClientSession, tod: ReturnType<typeof timeOfDay>): Scene {
   const me = s.me, tick = s.latest?.tick ?? 0; return { t: clockNow() / 1000, tick, seed: s.skySeed, me: s.slot, phase: tod.phase, round: tod.day, name: (n) => s.roster.find((q) => q.slot === n)?.name ?? "", dist: (n) => { if (n === s.slot) return 0; const q = players.find((v) => v.slot === n); return q && canReachEye(q.x, q.y + 1.1, q.z) ? Math.hypot(q.x - me.x, q.z - me.z) : 999; }, sees: (x, z) => (view.canSee(x, z) ? Math.hypot(x - me.x, z - me.z) : 999),
-    heat: s.inv.heat, after: [...s.cops.values()].filter((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 40).length, stuck, odd: odds.near, slid, fell: fellNow, ducks: TROUBLING.on && tod.phase === "day" && !s.trouble("mascot") };
+    heat: s.inv.heat, after: [...s.cops.values()].filter((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 40).length, stuck, odd: odds.near, slid, fell: fellNow, ducks: TROUBLING.on && tod.phase === "day" && !s.trouble("mascot"), you: whereAmI(s, tod) };
 }
 function buckNow(tod: ReturnType<typeof timeOfDay>) {
   const s = session, now = clockNow(); buck.step(performance.now()); if (!s?.latest || s.status !== "live" || mode === "menu") { if (airLive) { airLive = false; air.reset(); } return; } airLive = true; const me = s.me;
   if (me.slideT > 0) { slid += Math.min(1, Math.hypot(me.x - slideAt[0], me.z - slideAt[1])); } else slid = 0; slideAt[0] = me.x; slideAt[1] = me.z;
   fellNow = 0; if (!me.grounded) { peak = wasUp ? Math.max(peak, me.y) : me.y; wasUp = true; } else { if (wasUp && peak - me.y < 30) fellNow = peak - me.y; wasUp = false; }
   if (now > stuckAt && MAP === "city") { stuckAt = now + 250; stuck = 0; for (let i = 0; i < CAR_COUNT; i++) { const v = s.traffic.v[i] < 0.1; stoppedFor[i] = v ? stoppedFor[i] + 0.25 : 0; if (!v) continue; s.traffic.at(i, s.latest.tick, standing); if (Math.hypot(standing.x - me.x, standing.z - me.z) < 40) stuck++; } }
-  const left = CLOCK.rounds && (tod.phase === "day" || tod.phase === "night") ? scavengeLeft(tod) : Infinity; air.step(buckScene(s, tod), left, !s.over && !onAir() && !paused);
+  const left = CLOCK.rounds && (tod.phase === "day" || tod.phase === "night") ? scavengeLeft(tod) : Infinity; air.step(buckScene(s, tod), left, !s.over && !onAir() && !paused, atLarge(s, tod.phase));
 }
 const speechAt = new THREE.Vector3(), flock: { x: number; z: number; speed: number }[] = [];
 /** each frame: the merchants, the clock's hands, the screens' ident, the bell */
@@ -1794,7 +1800,7 @@ function square(dt: number, extras: DrawPlayer[]) {
   pete(clockNow());
   if (merchants) { merchants.step(dt, live ? s!.me.x : c.x, live ? s!.me.z : -c.z, live && (shopOpen || box.open)); if (c.x * c.x + c.z * c.z < 60 * 60) merchants.draw.forEach((d, i) => { if (!merchants.pennyOut || MERCHANTS[i].id !== "sell") extras.push(d); }); }
   const len = CLOCK.day + CLOCK.night + CLOCK.prep || 1, gone = tod.phase === "day" ? tod.into : tod.phase === "night" ? CLOCK.day + tod.into : tod.phase === "prep" ? CLOCK.day + CLOCK.night + tod.into : tod.phase === "ready" ? 0 : CLOCK.day + CLOCK.night, round = gone / len;
-  { for (const p of players) flock.push({ x: p.x, z: p.z, speed: p.speed }); const up = view.pigeons?.update(dt, flock, c.x * c.x + c.z * c.z < 45 * 45); if (up) hear(up, () => { sfx.flutter(); sfx.coo(0.7); }, "ambient"); flock.length = 0; }
+  { for (const p of players) flock.push({ x: p.x, z: p.z, speed: p.speed }); const up = view.pigeons?.update(dt, flock, c.x * c.x + c.z * c.z < 45 * 45); if (up) hear(up, () => { sfx.flutter(); if (!bed.birds(clockNow() / 1000, 0.34, 0, true)) sfx.coo(0.7); }, "ambient"); flock.length = 0; }
   view.tower.time(round, CLOCK.rounds ? Math.min(1, (tod.day - 1 + round) / CLOCK.rounds) : ((tod.day - 1 + round) / 12) % 1);
   if (view.tnn) { const left = Math.ceil(tod.left), t = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; view.tnn.line = !live ? "TRASHINGTON NEWS NETWORK" : tod.phase === "over" ? "MATCH OVER" : tod.phase === "sudden" ? `SUDDEN DEATH  ${t}` : tod.phase === "ready" ? `STARTS IN ${left}` : `${tod.phase === "day" ? "DAY" : tod.phase === "night" ? "NIGHT" : "PREPARE"}  ${t}`; view.tnn.sub = live && CLOCK.rounds ? `ROUND ${tod.day} OF ${CLOCK.rounds}` : live ? "IF IT'S NEWS, WE'RE LATE" : "IF IT'S NEWS, WE'RE LATE"; }
   if (view.tnn) view.tnn.count = live && CLOCK.rounds && tod.phase !== "over" && tod.left <= 10 ? Math.ceil(tod.left) : 0; // (the last ten seconds of anything: a number you can read from across the square)
@@ -1833,7 +1839,25 @@ const radios=PLACED.filter(s=>["bass","rocker","richsounds"].includes(s.plan.id)
   return {x,z,shop};
 });
 let acousticAt=-Infinity, lastShop=-2, bellAt=0, nextBird=0, nextWind=0, nextChat=0, nextHorn=0;
+/** (RB43.2) a horn is for something in the way, and not often */
+const hornAt = (c: { x: number; z: number }, gain: number) => { const now = clockNow(); if (now < nextHorn) return; if (hear({ x: c.x, z: c.z }, () => sfx.carHorn(gain), "ambient") > 0) nextHorn = now + 21000; };
 let lastCar=-1, carSpeed=0, radioStep=-1, roadAt=0;
+/** (RB43.2) the sound of where you are and what you are up to: the street and the market under everything, and your own music over it (score.ts, pack.ts) */
+const score = new Score(), bed = new CityBed(), nicked = new Set<number>(); let fellAt = -Infinity, rangAt = -99, cameIn = -99, mapDown = -99, soundAt = 0, touched = 0; const walkAt = [0, 0];
+/** how hard a thing is to the hand: a spanner bites, a teddy bear doesn't */
+const bite = (kind: number) => ({ metal: 1, electronic: 0.9, wood: 0.75, rubber: 0.45, luxury: 0.5 } as Record<string, number>)[mainMaterial(LOOT[kind])] ?? 0.8;
+/** are you out there, free to do as you like? (Not the menu, a cell, a lock, a pause, the round-up, the results) */
+const atLarge = (s: ClientSession, phase: string) => !paused && !ended && !s.over && s.status === "live" && (phase === "day" || phase === "night" || phase === "sudden") && !spectate && !onAir() && jailLeft() <= 0 && !lockUi.open;
+const afterMe = (s: ClientSession) => { for (const c of s.cops.values()) if (c.target === s.slot && (c.mode === 2 || c.mode === 3 || c.mode === 7)) return true; return false; };
+/** (RB43.2) DEVELOPMENT ONLY, `?buckdev`: what the desk is thinking, what is playing, what is in memory */
+const DEV = q.has("buckdev"); let devAt = 0; function devView() { const now = clockNow(); if (now < devAt) return; devAt = now + 250; let el = document.getElementById("buckdev"); if (!el) { el = document.createElement("pre"); el.id = "buckdev"; document.body.append(el); }
+  const a = air.desk, y = a.tally, v = voiceState(), p = packState(), e = ears(), on = a.onAir, gaps = y.starts.slice(1).map((s, i) => s - y.starts[i]).sort((a, b) => a - b); el.textContent = [`ON AIR   ${on ? `${on.clip.id} ${on.event} ${on.phase}` : "-"}   next window ${a.quietFor.toFixed(1)} s`, `waiting  ${a.waiting.map((q) => q.event).join(" ") || "-"}`, `spoken ${y.spoken}  jingles ${y.stings}  finished ${y.finished}  cut ${y.cut}  failed ${y.failed}  again ${y.repeats}  gap ${gaps.length ? `${gaps[gaps.length >> 1].toFixed(1)} (most ${gaps[gaps.length - 1].toFixed(1)})` : "-"}`, `not said ${Object.entries(y.why).map(([k, n]) => `${k} ${n}`).join("; ") || "-"}`, `score    ${score.mood} / ${score.sounding} x${score.voices()}   city ${JSON.stringify(bed.state())}`, `memory   voice ${(v.bytes / 1048576).toFixed(1)} + jingles ${(v.jingles / 1048576).toFixed(1)}, tunes ${(p.tunes / 1048576).toFixed(1)}, city ${(p.city / 1048576).toFixed(1)} MB; down ${((v.packedBytes + p.downloaded) / 1048576).toFixed(1)} MB`, `sources  ${e.voices}  peak ${e.peak.toFixed(2)}`, ...a.log.slice(-9).reverse().map((n) => `${n.t.toFixed(0).padStart(5)} ${n.clip.padEnd(6)} ${n.event.padEnd(9)} ${n.what}`)].join("\n"); }
+function soundscape(now: number) {
+  if (now < soundAt) return; soundAt = now + 90; const s = session, tod = timeOfDay(s?.latest?.tick ?? 0), t = now / 1000; if (!s || !isAudioUnlocked()) return; const on = !!s.latest && mode !== "menu" && atLarge(s, tod.phase), me = s.me;
+  score.step({ t, playing: on, chased: on && afterMe(s), caught: jailLeft() > 0, indoors: lastShop >= 0, night: view.night, radio: radios.some((r) => r.shop === PLACED[lastShop]) });
+  bed.step({ t, playing: on || (!!s.latest && onAir()), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
+  if (bed.wailing(t) && (s.inv.heat <= 0 || jailLeft() > 0 || [...s.pcars.values()].some((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 30))) bed.calledOff(); if (on) bringPack();
+}
 function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
   if (paused || ended || s.status!=="live" || s.over || spectate) {
     if (lastCar>=0) trafficMotor(0,0,0,0,false);
@@ -1847,7 +1871,7 @@ function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
     return inShop(p.plan,u,v) && !p.plan.yards?.some(r=>u>=r.u && u<=r.u+r.w && v>=r.v && v<=r.v+r.d);
   });
   if (shop!==lastShop) {
-    if (shop>=0 && lastShop!==-2 && now>=bellAt) { sfx.shopBell(); bellAt=now+1600; }
+    if (shop>=0 && lastShop!==-2 && now>=bellAt && !PLACED[shop].plan.through && !PLACED[shop].plan.civic && !PLACED[shop].plan.unmanned) { sfx.doorBell(); bellAt=now+5000; rangAt = now / 1000; } cameIn = now / 1000;
     lastShop=shop;
   }
   setInterior(shop < 0 ? 0 : PLACED[shop].plan.id === "under" ? 3 : PLACED[shop].plan.id === "gilded" ? 2 : 1);
@@ -1870,24 +1894,22 @@ function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
   if(nearest>=0) {
     const c=carList[nearest], v=s.traffic.v[nearest], dx=c.x-x,dz=c.z-z,d=Math.sqrt(d2);
     const towards=-(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))/Math.max(1,d);
-    trafficMotor(sideOf(dx,dz,yaw),loudAt(d),v,towards,walled(arena,x,z,c.x,c.z,y+1.25));
+    if (shop < 0 && towards > 0.8 && d > 13 && v > 0.7) bed.car(now / 1000, 0.26); trafficMotor(sideOf(dx,dz,yaw),loudAt(d) * (bed.driving(now / 1000) ? 0.35 : 1),v,towards,walled(arena,x,z,c.x,c.z,y+1.25));
     if(d<15 && v>.35 && now>=roadAt) {
       hear(c,()=>sfx.tyreRoll(v),"ambient"); roadAt=now+185;
     }
     if(nearest===lastCar && carSpeed>.74 && v<=.74 && d<16) hear(c,()=>sfx.brakeHiss(),"ambient");
-    if(d<10 && towards>.72 && now>=nextHorn && (v<.55 || d<5)) {
-      hear(c,()=>sfx.honk(.55),"threat"); nextHorn=now+4800;
-    }
+    if(d<10 && towards>.72 && v<.3) hornAt(c, 0.6);
     carSpeed=v;
   } else if(lastCar>=0) trafficMotor(0,0,0,0,false);
   lastCar=nearest;
   if(shop>=0) return;
   if(now>=nextBird) {
     nextBird=now+3800+Math.random()*5300;
-    sfxPlaced(Math.random()*1.5-.75,.55,()=>sfx.birds(view.night),"ambient");
+    if (!view.night) { if (x * x + z * z > 900) bed.birds(now / 1000, 0.2, Math.random() * 1.2 - 0.6); } else sfxPlaced(Math.random()*1.5-.75,.55,()=>sfx.birds(view.night),"ambient");
   }
   if(now>=nextWind) {
-    nextWind=now+2400+Math.random()*4200;
+    nextWind=now+9000+Math.random()*12000;
     sfxPlaced(Math.random()-.5,.53,()=>sfx.breeze(),"ambient");
   }
   if(now>=nextChat) {
@@ -2227,7 +2249,7 @@ function frame(now: number) {
       pcarList.push(d);
     }
     view.drawPolice(pcarList, now);
-    if (now - sirenAt > 900) { const pick = loudest(sirenCars); if (pick && hear(pick.at, () => sfx.siren(1.5), "threat")) sirenAt = now; }
+    if (now - sirenAt > 900 && !bed.wailing(now / 1000)) { const pick = loudest(sirenCars); if (pick && hear(pick.at, () => sfx.siren(1.5), "threat")) sirenAt = now; }
   }
   view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)
@@ -2254,7 +2276,7 @@ function frame(now: number) {
     if (el.textContent !== text) { el.textContent = text; el.classList.toggle("night", tod.night); el.classList.remove("hidden"); }
     clockShown = true;
   }
-  if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); if (now > stareAt) { stareAt = now + 1400; for (const p of players) { const it = p.held ? items.find((q) => q.id === p.held) : undefined; if (it && LOOT[it.kind].carry === "drag") fuss(p.x, p.z, session.latest.tick, false, 9, 1); } if (sirenCars.length) for (const q of sirenCars) fuss(q.x, q.z, session.latest.tick, false, 12, 2); } /* (RB41: people look at somebody hauling a wardrobe down the street; and at a siren) */ cityAudio(session,now,extras); }
+  soundscape(clockNow()); if (DEV) devView(); if (MAP === "city" && session?.latest) { const c = view.camera.position; ambient(walkers, session.latest.tick, c.x, -c.z, extras, G0); if (now > stareAt) { stareAt = now + 1400; for (const p of players) { const it = p.held ? items.find((q) => q.id === p.held) : undefined; if (it && LOOT[it.kind].carry === "drag") fuss(p.x, p.z, session.latest.tick, false, 9, 1); } if (sirenCars.length) for (const q of sirenCars) fuss(q.x, q.z, session.latest.tick, false, 12, 2); } /* (RB41: people look at somebody hauling a wardrobe down the street; and at a siren) */ cityAudio(session,now,extras); }
   // the shopping trolleys: yours rides on your own predicted steps, anyone else's on where they're drawn; a parked one glides to where the host said
   if (session && session.trolleys.size) {
     cartList.length = 0;
@@ -2401,12 +2423,15 @@ function wireUi() {
     if (settings.muted || !Number(el.value)) return;
     switch(el.dataset.setting) {
       case "voiceVolume": sfx.npcVoice(1); break;
-      case "tnnVolume": case "tnnMode": air.sample(); break; case "tnnSubtitles": break;
+      case "tnnVolume": air.sample(); break;
       case "ambienceVolume": sfxPlaced(0,1,()=>sfx.birds(false),"ambient"); break;
       case "musicVolume": if (!menuScene) sfx.shopRadio(2); break;
       default: sfx.lootChime(1);
     }
   }));
+  // (RB43.2) LIVE didn't exist when their settings were saved: ask, once
+  if (askLive()) { const c = $("live-ask"); c.classList.remove("hidden"); const done = (mode: number | null) => { answeredLive(); if (mode !== null) updateSettings({ tnnMode: mode }); c.classList.add("hidden"); sfx.uiClick(); }; $("live-yes").onclick = () => { done(4); air.sample(); }; $("live-no").onclick = () => done(null); }
+  $("tnn-hear").onclick = () => air.sample();
   let hadWeather = settings.weather;
   onSettingsChange((s) => {
     syncSettingsUI(s); if (s.weather !== hadWeather) { hadWeather = s.weather; if (host && !TEST && !q.has("weather")) turnWeather(s.weather, host.sim.tick); }
@@ -2709,7 +2734,7 @@ if (TEST || SHOT) {
     hot: () => session?.hot,
     /** (RB34) where a trap lies in a fort of that level, in the fort's own frame */
     /** (RB37) gates and lockpicks: hand somebody picks, let them in somewhere, and what this machine knows */ picksSet: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.picks = n; p.invRev++; } }, letIn: (slot: number, fort: number, secs?: number) => host?.sim.grant(slot, fort, secs), gates: () => (session ? { passes: session.passes, picks: session.inv.picks, banking: session.inv.banking, chase, target: target() } : null), gateAt: (n: number) => gateAt(n),
-    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, air: () => ({ on: air.desk.onAir?.clip.id ?? null, log: air.desk.log, voice: voiceState(), talking: air.talking, how: air.how }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, force: true, life: 4 }),
+    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, force: true, life: 4 }),
     /** (RB37) how often Dave's model has been drawn; give yourself banked things by name; the tracked list */ fortDrawn: () => view.fortDrawn, banked: (id: string, n = 1) => { const p = host?.sim.players.get(session?.slot ?? -1); if (p) { host!.sim.stockUp(p.slot, Array.from({ length: n }, () => LOOT.findIndex((k) => k.id === id)), 999); } },
     patch: (id: "mat" | "tape" | "glove", lv: number) => patchOf(id, lv),
     /** (RB34) the computer rivals: what each is up to */

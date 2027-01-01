@@ -31,8 +31,8 @@ export interface Settings {
   rivals: number;
   /** (RB43) the weather when YOU make the room (sim/wet.ts WEATHER_CHOICES): everybody in it gets the same. -1 = it changes by itself */
   weather: number; /** how loud the rain is */ weatherVolume: number;
-  /** (RB43.1) BUCK BOXLEY: how much he says (0 off, 1 the clock and the winner, 2 reduced, 3 everything), how loud, and whether his words are written out */
-  tnnMode: number; tnnVolume: number; tnnSubtitles: boolean;
+  /** (RB43.1) BUCK BOXLEY: how much he says (0 off, 1 the clock and the winner, 2 reduced, 3 often, 4 LIVE: about every fifteen seconds), how loud, and whether his words are written out */
+  tnnMode: number; tnnVolume: number; tnnSubtitles: boolean; /** (RB43.2) TNN's jingle in front of every report */ tnnJingle: boolean;
 }
 
 /** nobody has played here before */ let fresh = false;
@@ -44,7 +44,7 @@ function defaults(): Settings {
     mouseSensitivity: 0.5, invertY: false, fov: 110,
     // (RB43, Blake: both OFF for somebody new: "the full intended animation experience". Reduced motion was ON for everybody, and still hands copied Windows without saying so. What the computer asks for is SAID instead: `motionNote`)
     reducedMotion: false, stillHands: false, screenShake: 1,
-    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2, weather: -1, weatherVolume: 0.8, tnnMode: 2, tnnVolume: 0.9, tnnSubtitles: true,
+    graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2, weather: -1, weatherVolume: 0.8, tnnMode: 4, tnnVolume: 0.9, tnnSubtitles: true, tnnJingle: true,
   };
 }
 
@@ -60,7 +60,7 @@ function load(): Settings {
       for (const k of Object.keys(out) as (keyof Settings)[]) if (typeof parsed[k] === typeof out[k]) (out as any)[k] = parsed[k];
       return true;
     };
-    fresh = !localStorage.getItem(KEY) && !localStorage.getItem(OLD_KEY);
+    fresh = !localStorage.getItem(KEY) && !localStorage.getItem(OLD_KEY); if (fresh) localStorage.setItem("bfb.rb.tnnlive.v1", "1");
     if (!take(localStorage.getItem(KEY))) {
       take(localStorage.getItem(OLD_KEY));
       out.showFps = false;
@@ -89,6 +89,10 @@ export function motionNote(): string | null {
     localStorage.setItem("bfb.rb.motion.v1", "1"); return old ? "Camera movement is turned down in your settings. It used to start that way. SETTINGS has it if you want it." : asks && !settings.reducedMotion ? "Your computer asks for less movement. REDUCED MOTION is in SETTINGS." : null;
   } catch { return null; }
 }
+/** (RB43.2) somebody who played before LIVE existed has the old setting saved, and there is no telling whether they chose it or it came with the game: so they are ASKED, once. Off and Essential were certainly chosen: left alone */
+const LIVE_KEY = "bfb.rb.tnnlive.v1";
+export function askLive(): boolean { try { return !fresh && !localStorage.getItem(LIVE_KEY) && (settings.tnnMode === 2 || settings.tnnMode === 3); } catch { return false; } }
+export function answeredLive(): void { try { localStorage.setItem(LIVE_KEY, "1"); } catch { /* they'll be asked again */ } }
 type Listener = (s: Settings) => void;
 const listeners = new Set<Listener>();
 export const settings: Settings = load();

@@ -1,0 +1,193 @@
+{
+  "sampleRate": 48000,
+  "assets": [
+    {
+      "id": "stroll",
+      "file": "audio/stroll.mp3",
+      "bus": "score",
+      "loop": true,
+      "frames": 960000,
+      "seconds": 20.0,
+      "durationMs": 20000,
+      "sha256": "20716442036da732c5ec52c0ed14610e5f6bd0fa85cca021ef1d0f515e582f2a"
+    },
+    {
+      "id": "sneak",
+      "file": "audio/sneak.mp3",
+      "bus": "score",
+      "loop": true,
+      "frames": 720000,
+      "seconds": 15.0,
+      "durationMs": 15000,
+      "sha256": "a6c1c1fc1c9f0c702c7b11050fd830fe9fc66172d9c73857d08300bf2a2541f5"
+    },
+    {
+      "id": "chase",
+      "file": "audio/chase.mp3",
+      "bus": "score",
+      "loop": true,
+      "frames": 718752,
+      "seconds": 14.974,
+      "durationMs": 14974,
+      "sha256": "9f440cf1d6b540588622c39cc3e06a49342e349d5508ac3858e57726e6f7ab63"
+    },
+    {
+      "id": "scrap",
+      "file": "audio/scrap.mp3",
+      "bus": "score",
+      "loop": true,
+      "frames": 822864,
+      "seconds": 17.143,
+      "durationMs": 17143,
+      "sha256": "f565fdad7d96fd0d9f6f07c4e299c6dbd65ab6610ba7e2cc7421b61ee9896db8"
+    },
+    {
+      "id": "street",
+      "file": "audio/street.mp3",
+      "bus": "city",
+      "loop": true,
+      "frames": 1128000,
+      "seconds": 23.5,
+      "durationMs": 23500,
+      "sha256": "bee54ba2e13d9ee319a345210eff3441584c3e2cca4e244d15666f3a07c51315"
+    },
+    {
+      "id": "market",
+      "file": "audio/market.mp3",
+      "bus": "city",
+      "loop": true,
+      "frames": 888000,
+      "seconds": 18.5,
+      "durationMs": 18500,
+      "sha256": "386e182e466331df528ab25878faee378b164bd5e6cf6f935ce24a53c32e2777"
+    },
+    {
+      "id": "jab",
+      "file": "audio/jab.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 13680,
+      "seconds": 0.285,
+      "durationMs": 285,
+      "sha256": "26de8f8cfb334d8e0180d4afd3a86cc3bec65148f59953a5893a728d94741d48"
+    },
+    {
+      "id": "bonk",
+      "file": "audio/bonk.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 13920,
+      "seconds": 0.29,
+      "durationMs": 290,
+      "sha256": "91627ec0f500d500f90b69aff5fa286f49105fa38f9bd43d14c6b104e21c8741"
+    },
+    {
+      "id": "collapse",
+      "file": "audio/collapse.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 50400,
+      "seconds": 1.05,
+      "durationMs": 1050,
+      "sha256": "d71042c07e2c6c16f767e2d366a29efcbf9ea55fc97767574765356ac74f33d5"
+    },
+    {
+      "id": "door",
+      "file": "audio/door.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 124800,
+      "seconds": 2.6,
+      "durationMs": 2600,
+      "sha256": "eaad722dd99ed50803a0e82381cf750841792d23dde02f48329c96328a314558"
+    },
+    {
+      "id": "till",
+      "file": "audio/till.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 38400,
+      "seconds": 0.8,
+      "durationMs": 800,
+      "sha256": "67971a5251b1312a5c82376d9e4d9e40632f3e04fc765210acff489e6898e46f"
+    },
+    {
+      "id": "grab",
+      "file": "audio/grab.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 30720,
+      "seconds": 0.64,
+      "durationMs": 640,
+      "sha256": "7b1b906a65773d382f0c20bf9b60363e715e518e1f176e11b40a2d85abd37d48"
+    },
+    {
+      "id": "pocket",
+      "file": "audio/pocket.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 45600,
+      "seconds": 0.95,
+      "durationMs": 950,
+      "sha256": "07f65b39434ca1ad8dbca5ce09c8eaf62a8bcbcd0741ddf39b85c1e9a3b62d5a"
+    },
+    {
+      "id": "traffic-rise",
+      "file": "audio/traffic-rise.mp3",
+      "bus": "city",
+      "loop": false,
+      "frames": 288000,
+      "seconds": 6.0,
+      "durationMs": 6000,
+      "sha256": "0c248f2d135f9abfe02b0ce824cc1d6a16b6be6d08310d6b9f660c6b7902e0ed"
+    },
+    {
+      "id": "siren-approach",
+      "file": "audio/siren-approach.mp3",
+      "bus": "effects",
+      "loop": false,
+      "frames": 480000,
+      "seconds": 10.0,
+      "durationMs": 10000,
+      "sha256": "5fc25cb9a145c6cf053c44f6efac3d7bec4387c5eee4500170596ebcfe720333"
+    },
+    {
+      "id": "horn",
+      "file": "audio/horn.mp3",
+      "bus": "city",
+      "loop": false,
+      "frames": 144000,
+      "seconds": 3.0,
+      "durationMs": 3000,
+      "sha256": "321e89e00e8793fc8e9db6d5d3045c5e2a3c9d3a924aa60ec297fdd764856e2f"
+    },
+    {
+      "id": "birds",
+      "file": "audio/birds.mp3",
+      "bus": "city",
+      "loop": false,
+      "frames": 336000,
+      "seconds": 7.0,
+      "durationMs": 7000,
+      "sha256": "3068138da60d7991808df306b15f9702713b3b44e01dc30a95fe74b4e0b0f882"
+    },
+    {
+      "id": "TNN-Opener",
+      "file": "tnn/TNN-Opener.mp3",
+      "loop": false,
+      "bus": "tnn",
+      "leadMs": 1040,
+      "durationMs": 2400,
+      "sha256": "14301b191f8aa030fe268011968efe6eeb2575aedbfab20ca0013d78aa4d65df"
+    },
+    {
+      "id": "TNN-Flash",
+      "file": "tnn/TNN-Flash.mp3",
+      "loop": false,
+      "bus": "tnn",
+      "leadMs": 350,
+      "durationMs": 1200,
+      "sha256": "481adc4ca7b11a57cb4cde8d51c448f01f20775372dd574dec1860704d606878"
+    }
+  ]
+}

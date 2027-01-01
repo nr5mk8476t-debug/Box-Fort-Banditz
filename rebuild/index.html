@@ -109,6 +109,7 @@ history.replaceState(null,"",launch);
       <em class="mm-sticker">est. last tuesday</em>
     </h1>
     <div class="mm-post" aria-hidden="true"><i></i></div>
+    <aside id="live-ask" class="scrap live-ask hidden" role="dialog" aria-label="Buck Boxley can go live"><b>BUCK BOXLEY CAN GO LIVE</b><p>A report about every 15 seconds while you play, jingle and all. Your settings still have him on the old, quieter plan.</p><div><button id="live-yes" class="btn btn-go" type="button">GO LIVE</button><button id="live-no" class="btn btn-quiet" type="button">LEAVE HIM AS HE IS</button></div></aside>
     <nav id="main-menu" class="mm-signs" aria-label="Main menu">
       <button id="m-play" class="sign sign-play" data-card="card-play"><b>PLAY</b><small>solo, or make a room for four</small><i class="nail n1"></i><i class="nail n2"></i></button>
       <button id="m-join" class="sign s2" data-card="card-join"><b>JOIN GAME</b><small>got a code from a mate?</small><i class="nail n1"></i></button>
@@ -317,9 +318,11 @@ history.replaceState(null,"",launch);
       <label class="check"><input type="checkbox" data-setting="muted" /> Mute everything</label>
       </div>
       <h3>THE NEWS (TNN)</h3>
-      <label>Buck Boxley <select data-setting="tnnMode"><option value="3">Full commentary</option><option value="2">Reduced: now and then</option><option value="1">Essential only: the clock and the winner</option><option value="0">Off</option></select></label>
+      <label>Buck Boxley <select data-setting="tnnMode"><option value="4">LIVE: about every 15 seconds</option><option value="3">Often: every half a minute or so</option><option value="2">Reduced: now and then</option><option value="1">Essential only: the clock and the winner</option><option value="0">Off</option></select></label>
       <label><span>His voice <output data-mix="tnnVolume"></output></span><input type="range" min="0" max="1" step="0.05" data-setting="tnnVolume" /></label>
       <label class="check"><input type="checkbox" data-setting="tnnSubtitles" /> Write down what he says</label>
+      <label class="check"><input type="checkbox" data-setting="tnnJingle" /> TNN's jingle before every report</label>
+      <button id="tnn-hear" class="btn btn-quiet" type="button">HEAR HIM</button>
       <h3>LOOKING ABOUT</h3>
       <label>Mouse sensitivity <span class="val" data-val="mouseSensitivity"></span> <input type="range" min="0.2" max="3" step="0.05" data-setting="mouseSensitivity" /></label>
       <label>Field of view <span class="val" data-val="fov"></span> <input type="range" min="70" max="110" step="1" data-setting="fov" /></label>

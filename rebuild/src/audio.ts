@@ -10,7 +10,7 @@ let musicBus: GainNode;
 /** A3: the music's own fader (in and out of the menu), after its volume */
 let musicGate: GainNode;
 /** (RB43.1) the music makes a little room while BUCK talks (`musicDip`); and he has a fader of his own, apart from every other voice */
-let musicRoom: GainNode, deskBus: GainNode;
+let musicRoom: GainNode, deskBus: GainNode, /** (RB43.2) the match's own music (score.ts), which makes the same room for him */ scoreRoom: GainNode;
 let sfxBus: GainNode;
 /** A6: seven fixed places between the ears (left .. right); a sound is sent to the nearest, so nothing is made per sound */
 const PANS = 7;
@@ -53,7 +53,7 @@ function applyVolumes() {
   lanes.voice.gain.setTargetAtTime(settings.voiceVolume,t,.03);
   lanes.score.gain.setTargetAtTime(settings.musicVolume,t,.03);
   sfxBus.gain.setTargetAtTime(settings.sfxVolume, t, 0.03);
-  deskBus.gain.setTargetAtTime(settings.tnnVolume, t, 0.03);
+  deskBus.gain.setTargetAtTime(settings.tnnVolume, t, 0.03); deskDown();
 }
 
 /** Call once at startup. Audio only starts after the first click/key press. */
@@ -81,7 +81,7 @@ export function installAudioUnlock(): void {
     comp.threshold.value = -10;
     comp.ratio.value = 6;
     musicGate = ctx.createGain(); musicGate.gain.value = 0;
-    musicRoom = ctx.createGain(); deskBus = ctx.createGain(); deskBus.gain.value = settings.tnnVolume; deskBus.connect(master);
+    musicRoom = ctx.createGain(); scoreRoom = ctx.createGain(); scoreRoom.connect(lanes.score); deskBus = ctx.createGain(); deskBus.gain.value = settings.tnnVolume; deskBus.connect(master);
     musicBus.connect(musicRoom).connect(musicGate).connect(master);
     sfxBus.connect(master);
     // (A7.2) recordings are far louder than the code-made sounds they replace: after the gentle compressor comes a hard
@@ -110,7 +110,7 @@ export function installAudioUnlock(): void {
   window.addEventListener("keydown", unlock, true);
   onSettingsChange(applyVolumes);
   // (A3) a tab nobody is looking at makes no sound and schedules none: the audio clock stops with it
-  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else void ctx.resume(); });
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) { for (const f of downs) f(); void ctx.suspend(); } else void ctx.resume(); });
 }
 
 // ---------------------------------------------------------------------------
@@ -118,14 +118,22 @@ export function installAudioUnlock(): void {
 /** the sound can be made at all: somebody has clicked, the browser is playing, and it isn't muted or turned down to nothing */
 export function deskReady(): boolean { return unlocked && !!ctx && ctx.state === "running" && !settings.muted && settings.masterVolume > 0.001 && settings.tnnVolume > 0.001; }
 export function deskDecode(bytes: ArrayBuffer): Promise<AudioBuffer> { return ctx ? ctx.decodeAudioData(bytes) : Promise.reject(new Error("no audio yet")); }
-/** play this recording, from so far in (s). Gives back the way to stop it */
-export function deskPlay(buf: AudioBuffer, gain: number, from: number, ended: () => void): (secs: number) => void {
-  const c = ctx!, src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.value = gain; src.connect(g).connect(deskBus); let over = false; src.onended = () => { if (over) return; over = true; src.disconnect(); g.disconnect(); ended(); }; src.start(0, Math.max(0, from));
-  return (secs) => { if (over) return; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, secs)); try { src.stop(t + Math.max(0.02, secs) + 0.02); } catch { /* it has stopped */ } };
+/** (RB43.2) a broadcast: the jingle, and his voice exactly `lead` seconds into it. One thing, on the audio clock: nothing between them can slip, and stopping it stops both */
+export interface Cue { /** how far the sound has really got */ at(): "sting" | "speech" | "done" | "gone"; /** seconds since his first word reached your ears (below 0 = not yet) */ said(): number; stop(secs: number): void }
+export function deskCue(tune: AudioBuffer | null, voice: AudioBuffer, gain: number, lead: number): Cue | null {
+  if (!deskReady()) return null; const c = ctx!, t0 = c.currentTime + 0.015, t1 = t0 + lead, end = t1 + voice.duration, late = Math.min(0.25, c.outputLatency || c.baseLatency || 0); let dead = false, ended = false; const on: [AudioBufferSourceNode, GainNode][] = [];
+  const play = (buf: AudioBuffer, at: number, g0: number) => { const src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.setValueAtTime(g0, c.currentTime); src.connect(g).connect(deskBus); src.start(at); on.push([src, g]); return [src, g] as const; };
+  if (tune) { const [src, g] = play(tune, t0, 1.25); g.gain.setValueAtTime(1.25, Math.max(t0, t1 - 0.06)); g.gain.linearRampToValueAtTime(0.5, t1 + 0.05); src.onended = () => { src.disconnect(); g.disconnect(); }; }
+  const [src, g] = play(voice, t1, gain); src.onended = () => { ended = true; src.disconnect(); g.disconnect(); };
+  return { at: () => { if (dead) return "gone"; const t = c.currentTime; return ended || t >= end + late ? "done" : t >= t1 + late ? "speech" : "sting"; }, said: () => c.currentTime - t1 - late,
+    stop: (secs) => { if (dead) return; dead = true; const t = c.currentTime, off = t + Math.max(0.02, secs); for (const [src, g] of on) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(t < t1 && src === on[on.length - 1][0] ? 0 : g.gain.value, t); g.gain.linearRampToValueAtTime(0, off); try { src.stop(off + 0.02); } catch { /* it has stopped */ } } } };
 }
+/** the sound has gone (muted, turned right down, the tab put away): whoever is talking stops */
+const downs: (() => void)[] = []; export function onDeskDown(f: () => void) { downs.push(f); }
+let wasUp = false; function deskDown() { const up = deskReady(); if (wasUp && !up) for (const f of downs) f(); wasUp = up; }
 /** 4 dB off the music while he talks, and back again, gently */
 let dipped = false;
-export function musicDip(on: boolean) { if (!ctx || on === dipped) return; dipped = on; const t = ctx.currentTime; musicRoom.gain.cancelScheduledValues(t); musicRoom.gain.setTargetAtTime(on ? 0.63 : 1, t, on ? 0.09 : 0.3); }
+export function musicDip(on: boolean) { if (!ctx || on === dipped) return; dipped = on; const t = ctx.currentTime; for (const g of [musicRoom, scoreRoom]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(on ? 0.63 : 1, t, on ? 0.09 : 0.3); } }
 export function deskState() { return { dipped, room: ctx ? musicRoom.gain.value : 1, state: ctx?.state ?? "none" }; }
 
 export function isAudioUnlocked(): boolean {
@@ -518,9 +526,12 @@ export const sfx = {
   heavyLand() { noise(0.14, 0.22, 250, 0, 0.6); blip(70, 0.14, "sine", 0.25, 40); },
 
   // ---- Phase 2: loot ----
-  grab() { blip(420, 0.07, "triangle", 0.14, 760); noise(0.04, 0.05, 2200); },
+  /** `bite`: how hard the thing is, 1 a spanner, 0.35 a teddy bear */
+  grab(bite = 1) { blip(420, 0.07, "triangle", 0.14, 760); noise(0.04, 0.05, 2200); },
   pocket() { sweepNoise(0.16, 0.08, 1800, 5200); blip(900, 0.05, "square", 0.05, 1300); },
   drop() { noise(0.07, 0.09, 600, 0, 0.8); },
+  // (RB43.2) from Blake's pack; these play only if the recording isn't there
+  doorBell() { sfx.shopBell(); }, till() { blip(1568, 0.06, "square", 0.07); blip(2093, 0.18, "square", 0.07, undefined, 0.06); }, collapse() { noise(0.3, 0.14, 420, 0, 0.6); noise(0.2, 0.08, 900, 0.1, 0.6); }, carHorn(gain = 1) { sfx.honk(gain); },
   throw(strength: number) { sweepNoise(0.18 + strength * 0.15, 0.08 + strength * 0.1, 500, 2000 + strength * 1500); },
   whiff() { sweepNoise(0.14, 0.07, 1500, 500); blip(300, 0.08, "triangle", 0.05, 200, 0.04); },
   full() { blip(240, 0.08, "square", 0.07); blip(200, 0.1, "square", 0.07, undefined, 0.09); },
@@ -761,13 +772,18 @@ export const sfx = {
 //  call and no recordings: the code-made sounds stand)
 let FILES: Record<string, string> = {};
 try { FILES = import.meta.glob("./sfx/*.{ogg,mp3,wav,m4a,webm}", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
-interface Clip { urls: string[]; bufs: AudioBuffer[]; last: number; /** (the same clip many times in one instant is one loud clip, not many: at most CLIP.burst starts every CLIP.window seconds) */ at?: number; n?: number }
+interface Clip { /** (RB43.2) out of Blake's pack: it only varies a hair */ own?: boolean; urls: string[]; bufs: AudioBuffer[]; last: number; /** (the same clip many times in one instant is one loud clip, not many: at most CLIP.burst starts every CLIP.window seconds) */ at?: number; n?: number }
 const bank = new Map<string, Clip>();
 for (const [path, url] of Object.entries(FILES)) {
   const key = path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z0-9]+$/i, "").replace(/[_-]\d+$/, "").toLowerCase();
   let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 }));
   c.urls.push(url);
 }
+// (RB43.2) Blake's sound pack: the ones that stand in for a sound we had. (The long ones, the city and the music, are pack.ts: they aren't wanted all at once.)
+let PACK: Record<string, string> = {};
+try { PACK = import.meta.glob("../../assets/audio/rb43-2/audio/{jab,bonk,collapse,door,till,grab,pocket,horn}.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
+const STANDS: Record<string, string> = { jab: "punchplayer", bonk: "punchplayer", collapse: "collapse", door: "doorbell", till: "till", grab: "grab", pocket: "pocket", horn: "carhorn" }, packed = new Set(["punchplayer", "collapse", "doorbell", "till", "grab", "pocket", "carhorn"]);
+for (const [path, url] of Object.entries(PACK)) { const key = STANDS[path.slice(path.lastIndexOf("/") + 1, -4)]; let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 })); c.own = packed.has(key); c.urls.push(url); }
 let useFiles = true, filesLoaded = 0, filesFailed = 0;
 /** fetch and decode every clip in the background, once the sound is on (a clip plays from the moment it is ready) */
 function loadClips(): void {
@@ -779,8 +795,8 @@ function loadClips(): void {
 /** every recording is saved at one level (its peak 3 dB under full scale); this is where that sits in the mix */
 export const CLIP = { level: 0.3, burst: 4, window: 0.05 };
 const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
-  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55), belly: () => 1.3, punchPlayer: (a) => 1.2 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
-  paper: () => 0.5, boardLift: () => 0.5, hinge: () => 0.26, tapeFlick: () => 0.3, tapePeel: () => 0.4, boxBonk: () => 0.5, mapFold: () => 0.55, mapSnap: () => 0.7, pick: () => 0.4, punchWhoosh: () => 0.7, fabric: () => 0.3, grab: () => 0.8, pocket: () => 0.8,
+  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55), belly: () => 1.3, punchPlayer: (a) => 1.7 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
+  paper: () => 0.5, boardLift: () => 0.5, hinge: () => 0.26, tapeFlick: () => 0.3, tapePeel: () => 0.4, boxBonk: () => 0.5, mapFold: () => 0.55, mapSnap: () => 0.7, pick: () => 0.4, punchWhoosh: () => 0.7, fabric: () => 0.3, grab: (a) => 1.5 * Number(a[0] ?? 1), pocket: () => 1.9, till: () => 2.1, doorBell: () => 1.5, collapse: () => 1.3, carHorn: (a) => 1.2 * Number(a[0] ?? 1),
   impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
   scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
   throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => Number(a[0] ?? 1),
@@ -806,7 +822,7 @@ function playClip(c: Clip, gain: number, rate = 1): void {
   if (c.bufs.length > 1 && i === c.last) i = (i + 1) % c.bufs.length; // (never the same take twice running)
   c.last = i;
   const src = ctx.createBufferSource(), g = ctx.createGain(), t = now(), buf = c.bufs[i];
-  src.buffer = buf; src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+  src.buffer = buf; src.playbackRate.value = rate * (c.own ? 0.975 + Math.random() * 0.05 : 0.96 + Math.random() * 0.08);
   g.gain.value = Math.max(0, gain) * CLIP.level * scope.gain;
   track(src, g, t + buf.duration / src.playbackRate.value + 0.05);
   src.connect(g).connect(out());
@@ -1052,6 +1068,27 @@ export function cityWash(on: boolean): void {
     }, "ambient");
   });
 }
+
+// ---------------------------------------------------------------------------
+// (RB43.2) LONG RECORDINGS: the match's music and the city's own noise (score.ts, pack.ts). The same context, the same lanes, the same count of sources.
+
+/** unpack it, at this many samples a second if it needn't be as fine as the speakers (a street at half the rate is half the memory and sounds the same) */
+export function unpack(bytes: ArrayBuffer, rate = 0): Promise<AudioBuffer> { if (!ctx) return Promise.reject(new Error("no audio yet")); return rate && rate < ctx.sampleRate && typeof OfflineAudioContext !== "undefined" ? new OfflineAudioContext(2, 1, rate).decodeAudioData(bytes) : ctx.decodeAudioData(bytes); }
+export interface Loop { /** how loud, over this long */ set(gain: number, secs: number): void; /** seconds into it */ pos(): number; stop(secs: number): void; gain(): number }
+/** play a recording round and round from `from` seconds in. `len` = its true length: what the packing adds at the end is never played */
+export function playLoop(buf: AudioBuffer, to: "score" | "city", from: number, len: number, gain: number, secs: number): Loop | null {
+  if (!ctx) return null; const c = ctx, src = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.01, end = Math.min(len, buf.duration), slot: Slot = { src, g, score: 9, end: Infinity }; let want = gain, off = false;
+  src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = end; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + Math.max(0.01, secs)); src.connect(g).connect(to === "score" ? scoreRoom : lanes.city); src.start(t, from % end); live.add(slot); src.onended = () => { live.delete(slot); src.disconnect(); g.disconnect(); };
+  return { set: (v, secs) => { if (off || Math.abs(v - want) < 0.004) return; want = v; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + Math.max(0.01, secs)); }, pos: () => (from + Math.max(0, c.currentTime - t)) % end, gain: () => (off ? 0 : want),
+    stop: (secs) => { if (off) return; off = true; const n = c.currentTime, z = n + Math.max(0.02, secs); g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, z); try { src.stop(z + 0.02); } catch { /* it has stopped */ } slot.end = z + 0.02; } };
+}
+/** play one once; gives back the way to fade it out (it carries its own coming and going, so it is never given a place as well) */
+export function playOnce(buf: AudioBuffer, gain: number, to: "effects" | "city", pan = 0): ((secs: number) => void) | null {
+  if (!ctx) return null; let stop: ((secs: number) => void) | null = null;
+  sfxPlaced(pan, 1, () => { if (!room()) return; const c = ctx!, src = c.createBufferSource(), g = c.createGain(), t = c.currentTime; src.buffer = buf; g.gain.value = gain; const slot = track(src, g, t + buf.duration + 0.05); src.connect(g).connect(out(to)); src.start(t); stop = (secs) => { if (!live.has(slot)) return; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + secs); try { src.stop(n + secs + 0.02); } catch { /* over */ } slot.end = n + secs + 0.02; }; }, to === "city" ? "ambient" : "normal");
+  return stop;
+}
+export const audioOn = (): boolean => unlocked && !!ctx && ctx.state === "running" && !settings.muted;
 
 // ---------------------------------------------------------------------------
 // A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.

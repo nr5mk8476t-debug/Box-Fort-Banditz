@@ -28,3 +28,4 @@ body.onair #hud, body.onair #tnn, body.onair #speech, body.onair #toasts, body.o
 #show .fortline i { margin-left: auto; padding: .2em .5em .05em; font: 400 1em/1.1 "Bungee", sans-serif; color: #fff6dd; background: #c8322b; border: .14em solid var(--ink); transform: rotate(4deg); }
 #show .star-hint { position: absolute; left: 50%; top: 5.2em; transform: translateX(-50%) rotate(-1deg); padding: .4em 1em; font-weight: 900; font-size: 1.2em; background: #ffd62e; border: .18em solid var(--ink); box-shadow: .18em .22em 0 var(--ink); animation: show-up .4s; } #show .star-hint b { font: 400 1em "Bungee", sans-serif; }
 #show .reader.written .desk { display: none; } /* (RB43.1.1: his picture means his voice) */
+#show .reader.waiting .desk canvas { visibility: hidden; }
