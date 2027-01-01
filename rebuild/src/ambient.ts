@@ -6,7 +6,7 @@ import { Crowd, CROWD_COUNT, type WalkerAt } from "./sim/crowd.js";
 import { FLAG } from "./net/codec.js";
 
 // (A3) sixteen looks; a walker's number is spread across them so the two in a pair, and neighbours, differ
-const OUTFITS: Outfit[] = ["keeper", "w0", "repair", "w1", "attendant", "w2", "posh", "w3", "w4", "hiker", "w5", "w6", "w7", "rocker", "w8", "w9"];
+const OUTFITS: Outfit[] = ["keeper", "w0", "repair", "w1", "attendant", "w2", "posh", "w3", "w4", "hiker", "w5", "w6", "w7", "rocker", "w8", "w9", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19"];
 /** how many are drawn at once, and from how far */
 export const AMBIENT = { most: 14, reach: 70, count: CROWD_COUNT };
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));

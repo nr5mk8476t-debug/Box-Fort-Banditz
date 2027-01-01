@@ -3,7 +3,7 @@
 // night's light pools (one), the keepers' view cones (one). It also keeps the numbers the overlay shows.
 import { Watchman } from "./watch.js";
 import { Rain } from "./weather.js";
-import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, geyserModel, lorryModel, driverModel, carModel, policeModel, wheelModel } from "./cars.js";
+import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, geyserModel, lorryModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
@@ -87,6 +87,7 @@ const PLACEHOLDER: Record<Material, number> = { wood: 0xb5793c, metal: 0x8d9aa6,
 export interface DrawPlayer { slot: number; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; flags: number; held: number; me: boolean; connected: boolean; /** who they are, if not a player (shop staff) */ outfit?: Outfit; /** (a player) the gear they wear: sim/gear.ts bits */ gear?: number; pose?: Partial<Pose>; /** an extra's own number, so it keeps the same bean from frame to frame */ key?: number }
 /** (RB42) umbrellas */
 const BROLLY = [0xc8351f, 0x23212b, 0x2b4fa8, 0xf2bd2c, 0x2f8f5a, 0x7a3f9a].map((c) => new THREE.Color(c));
+const EUL = new THREE.Euler(), YELLOW = new THREE.Color(0xf2c02e);
 /** how far off (m) a loose or shelved thing is still drawn */
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
@@ -237,7 +238,7 @@ export class View {
     this.rain.level = this.rainLevel; this.rain.step(seconds, sky.rain, this.camera.position, u.uNight.value);
   }
   /** (RB42) what trouble looks like: a lorry (which kind), a fountain, a banner over a door. Made the first time they are wanted, hidden the rest of the time */
-  private lorries: Partial<Record<"dodgy" | "moving", THREE.Mesh>> = {}; private geyser: THREE.Mesh | null = null; private banner: THREE.Mesh | null = null; private brollies: THREE.InstancedMesh | null = null;
+  private lorries: Partial<Record<"dodgy" | "moving", THREE.Mesh>> = {}; private geyser: THREE.Mesh | null = null; private banner: THREE.Mesh | null = null; private brollies: THREE.InstancedMesh[] | null = null;
   drawTrouble(l: { lorry: { kind: "dodgy" | "moving"; x: number; z: number; yaw: number; age: number } | null; burst: { x: number; z: number } | null; banner: { x: number; z: number; yaw: number } | null }, seconds: number) {
     const add = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, this.look.material()); m.name = name; m.castShadow = false; m.layers.enable(CAST_MOVING); this.scene.add(m); return m; };
     for (const k of ["dodgy", "moving"] as const) { const on = l.lorry?.kind === k ? l.lorry : null; let m = this.lorries[k]; if (on && !m) m = this.lorries[k] = add(lorryModel(k), "lorry:" + k); if (!m) continue; m.visible = !!on && Math.hypot(on.x - this.camera.position.x, rz(on.z) - this.camera.position.z) < 110; if (on) { const s = Math.min(1, on.age / 0.35), b = on.age < 3 ? Math.abs(Math.sin(on.age * 9)) * 0.05 : 0; m.position.set(on.x, this.ground(on.x, on.z) + b, rz(on.z)); m.rotation.set(0, ryaw(on.yaw), on.age < 3 ? Math.sin(on.age * 14) * 0.02 : 0); m.scale.setScalar(0.4 + 0.6 * s); } }
@@ -246,22 +247,24 @@ export class View {
     if (this.banner) { this.banner.visible = !!l.banner; if (l.banner) { this.banner.position.set(l.banner.x + Math.sin(l.banner.yaw) * 0.55, 3.05 + Math.sin(seconds * 2.1) * 0.03, rz(l.banner.z + Math.cos(l.banner.yaw) * 0.55)); this.banner.rotation.set(0, ryaw(l.banner.yaw), Math.sin(seconds * 1.7) * 0.02); const p = this.banner.geometry.getAttribute("position") as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 1.6 + seconds * 3.4) * 0.07); p.needsUpdate = true; const n = 1 - 0.45 * this.look.uniforms.uNight.value; (this.banner.material as THREE.MeshBasicMaterial).color.setScalar(n); } }
   }
   /** umbrellas, at these hands (the right one, held up): sim coordinates, and whose */
-  drawBrollies(at: readonly { x: number; y: number; z: number; yaw: number; hue: number }[]) {
-    if (!this.brollies) { if (!at.length) return; const m = (this.brollies = new THREE.InstancedMesh(brollyModel(), this.look.material(), 16)); m.name = "umbrellas"; m.frustumCulled = false; for (let i = 0; i < 16; i++) m.setColorAt(i, BROLLY[i % BROLLY.length]); this.scene.add(m); }
-    const m = this.brollies; m.count = Math.min(16, at.length); for (let i = 0; i < m.count; i++) { const b = at[i]; m.setMatrixAt(i, this.m4.compose(this.v3.set(b.x, b.y + this.ground(b.x, b.z), rz(b.z)), this.qa.setFromAxisAngle(this.up, ryaw(b.yaw)), this.s3.set(1, 1, 1))); m.setColorAt(i, BROLLY[b.hue % BROLLY.length]); } m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  drawBrollies(at: readonly { x: number; y: number; z: number; yaw: number; hue: number; step?: number }[]) {
+    if (!this.brollies) { if (!at.length) return; this.brollies = [0, 1, 2].map((p) => { const m = new THREE.InstancedMesh(brollyModel(p), this.look.material(), 12); m.name = "umbrellas"; m.frustumCulled = false; for (let i = 0; i < 12; i++) m.setColorAt(i, BROLLY[i % BROLLY.length]); this.scene.add(m); return m; }); }
+    // (RB43) whose: most are ordinary; one in seven is far too small and one in seven would do for a family; one has seen better days and hangs to one side; they all bob as their owner walks
+    for (const m of this.brollies) m.count = 0; for (const b of at) { const m = this.brollies[[0, 1, 0, 2, 1, 0, 2][b.hue % 7]]; if (m.count >= 12) continue; const size = b.hue % 7 === 5 ? 0.56 : b.hue % 7 === 3 ? 1.34 : 1, bent = b.hue % 11 === 4 ? 0.34 : 0, bob = Math.sin(b.step ?? 0) * 0.05;
+      m.setMatrixAt(m.count, this.m4.compose(this.v3.set(b.x, b.y + this.ground(b.x, b.z), rz(b.z)), this.qa.setFromEuler(EUL.set(bob, ryaw(b.yaw), bent + bob * 0.6, "YXZ")), this.s3.set(size, 0.5 + size * 0.5, size))); m.setColorAt(m.count++, size > 1.2 ? YELLOW : BROLLY[b.hue % BROLLY.length]); }
+    for (const m of this.brollies) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
-  /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private drivers!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); private readonly qx = new THREE.Vector3(1, 0, 0);
+  /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); 
   private underneath(key: string, kind: number, car: { x: number; z: number; yaw: number; brake?: boolean }, still = false) {
     const R = RUNNING[kind], W = this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
     if (!still) { const dx = car.x - r.x, dz = car.z - r.z, d = Math.min(1.5, Math.hypot(dx, dz)), dy = Math.atan2(Math.sin(car.yaw - r.yaw), Math.cos(car.yaw - r.yaw)); if (d > 0.002) { r.a = (r.a + d / R.r) % (Math.PI * 2); r.st += (Math.max(-0.55, Math.min(0.55, Math.atan((dy / d) * (R.f - R.b)))) - r.st) * 0.25; } r.x = car.x; r.z = car.z; r.yaw = car.yaw; }
     for (const z of [R.f, R.b]) for (const s of [1, -1]) { this.qa.setFromAxisAngle(this.up, (z > 0 ? -r.st : 0) + (s > 0 ? 0 : Math.PI)); this.qb.setFromAxisAngle(this.vb.set(1, 0, 0), s > 0 ? r.a : -r.a); W.setMatrixAt(W.count++, this.mb.compose(this.vb.set(s * 0.85, R.r, z), this.qa.multiply(this.qb), this.s3.set(1, R.r / 0.4, R.r / 0.4)).premultiply(this.m4)); }
-    if (!still && this.drivers.count < 48) { const [z, y, sc, tilt] = R.seat; this.drivers.setMatrixAt(this.drivers.count++, this.mb.compose(this.vb.set(0.37, y, z), this.qa.setFromAxisAngle(this.qx, -tilt), this.s3.set(sc, sc, sc)).premultiply(this.m4)); }
     if (car.brake && this.brakes.count < 60) for (const s of [1, -1]) this.brakes.setMatrixAt(this.brakes.count++, this.mb.makeTranslation(s * 0.72, R.y, R.z - 0.01).premultiply(this.m4));
   }
-  private wheelsDone() { for (const m of [this.wheels, this.brakes, this.drivers]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
+  private wheelsDone() { for (const m of [this.wheels, this.brakes]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
   drawCars(list: { brake?: boolean; x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
-    for (const m of this.cars) m.count = 0; this.wheels.count = this.brakes.count = this.drivers.count = 0; let nth = 0;
+    for (const m of this.cars) m.count = 0; this.wheels.count = this.brakes.count = 0; let nth = 0;
     for (const some of SQUARE ? [list, PARKED] : [list]) for (const car of some) { nth++; // (RB28: and the ones parked round the square)
       const m = this.cars[car.kind ?? 0];
       if (!m || m.count >= CAR_ROOM || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
@@ -532,7 +535,7 @@ export class View {
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.cars.push(m);
     }
-    { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; v.drivers = new THREE.InstancedMesh(driverModel(), M, 48); v.drivers.name = "drivers"; for (const m of [v.wheels, v.brakes, v.drivers]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
+    { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; for (const m of [v.wheels, v.brakes]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
     v.rain = new Rain(v.sun.uniforms.uInMap as { value: THREE.Texture | null }, v.sun.uniforms.uInHalf); v.scene.add(v.rain.mesh);
     // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
     { for (const state of [0, 1, 2] as const) {

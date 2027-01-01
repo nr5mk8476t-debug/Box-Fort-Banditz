@@ -184,7 +184,8 @@ export class Nav {
       cx = this.at(cells[next] % n); cz = this.at((cells[next] / n) | 0);
       out.push([cx, cz]); cur = next;
     }
-    out[out.length - 1] = this.free(bx, bz) ? [bx, bz] : out[out.length - 1];
+    // (RB43: the last stride goes to the very spot only if nothing is in the way of it from the corner before. It was swapped in unasked, and a policeman cut the corner of a crate to get to somebody behind it)
+    if (this.free(bx, bz)) { const l = out[out.length - 1], q = out.length > 1 ? out[out.length - 2] : [ax, az]; if (this.clearLine(q[0], q[1], bx, bz)) out[out.length - 1] = [bx, bz]; else if (this.clearLine(l[0], l[1], bx, bz)) out.push([bx, bz]); }
     return out;
   }
   /** The way from a to b as corners to walk to (the last is b itself), all at once; null if there isn't one, or it takes looking at more than `most` squares. */
@@ -252,7 +253,8 @@ export class Cops {
   /** the station's floor (x0, x1, z0, z1) */
   private nick: [number, number, number, number] | null = null;
   /** where each player was last seen (or reported), the tick a cop last saw them, and their heat last tick */
-  readonly known: { x: number; z: number; seen: number; heat: number; cool: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, seen: -1e9, heat: 0, cool: 0 }));
+  /** ... which way they were going then, and how many policemen they have hit this match (RB43) */
+  readonly known: { x: number; z: number; seen: number; heat: number; cool: number; dx: number; dz: number; hits: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, seen: -1e9, heat: 0, cool: 0, dx: 0, dz: 0, hits: 0 }));
 
   /** `half`: the map's half width. With no police station on the map there are no police. */
   constructor(private arena: ArenaLayout, private half: number) {
@@ -363,7 +365,7 @@ export class Cops {
       const out = r ? null : nav.wayOut(c.x, c.z); c.route = r ?? (out ? [out] : []); c.ri = 0; c.ask = null; this.finding = -1;
       while (c.route.length > 1 && c.ri < c.route.length - 1 && nav.clearLine(c.x, c.z, c.route[c.ri + 1][0], c.route[c.ri + 1][1])) c.ri++; // (he has walked on while it was being worked out)
       // (RB39.5: ... round a corner, even, so that the start of it is on the other side of something: he stops and thinks again)
-      if (r && this.list.includes(c as Cop) && Math.hypot(c.x - this.setOff[0], c.z - this.setOff[1]) > 0.25 && !nav.clearLine(c.x, c.z, c.route[c.ri][0], c.route[c.ri][1])) { c.ask = [...this.sought]; c.route = []; }
+      if (r && this.list.includes(c as Cop) && Math.hypot(c.x - this.setOff[0], c.z - this.setOff[1]) > 0.06 && !nav.clearLine(c.x, c.z, c.route[c.ri][0], c.route[c.ri][1])) { c.ask = [...this.sought]; c.route = []; }
     }
   }
   /** nothing in the way between here and there, for somebody walking it? */
@@ -417,15 +419,27 @@ export class Cops {
     if (c.riot && c.armor > 0 && !slipped) { // (the helmet takes it: he's shaken, not floored, and you're wanted for it all the same)
       c.armor--; c.rest = Math.max(c.rest, RIOT.shaken); c.zapCd = Math.max(c.zapCd, RIOT.shaken); c.moved = h.tick;
       if (c.mode === CopMode.Wind || c.mode === CopMode.Aim) { c.mode = CopMode.Chase; c.t = 0; }
-      const q = h.players.get(by);
-      if (q) { q.heat = Math.min(COPS.heatMax, q.heat + COPS.heatPunch); q.blame = "cop"; q.callAt = 0; q.invRev++; }
+      this.assault(h, c, by);
       h.emit({ t: "cop", cop: c.id, p: by, how: "clang" });
       return;
     }
     c.mode = CopMode.Down; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick;
-    const p = h.players.get(by);
-    if (p) { p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.blame = "cop"; p.callAt = 0; p.invRev++; }
+    this.assault(h, c, by);
     h.emit({ t: "cop", cop: c.id, p: by, how: "down" });
+  }
+  /** (RB43) SOMEBODY HIT A POLICEMAN (or floored him with whatever they threw, rolled or left lying about). They are wanted for it at once, the police know where they are, and HE is after them as soon as he is up. He used to get up and carry on with his round: nobody
+   *  had told him who it was; the one who was sent instead jogged over from wherever he was, and the stars had often gone before he got there (Blake, playing: "deliberately punched police officers and sometimes received little or no meaningful pursuit") */
+  private assault(h: CopHost, c: Cop, by: number) {
+    const p = h.players.get(by); if (!p) return; const k = this.known[by];
+    p.heat = Math.min(COPS.heatMax, p.heat + COPS.heatPunch); p.blame = "cop"; p.callAt = 0; p.invRev++;
+    k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; k.cool = 0; k.hits++;
+    if (p.connected && p.jailT <= 0) c.target = by;
+  }
+  /** (RB43) you have gone from where he last saw you. Where would you be by now? On the way you were going; else somewhere on the pavements and in the alleys round about. Never where you really are: he doesn't know that */
+  private hunch(c: Cop, k: { x: number; z: number; dx: number; dz: number }): [number, number] {
+    const w = this.walks!, l = Math.hypot(k.dx, k.dz), ax = k.x + (l > 0.2 ? (k.dx / l) * COPS.lead : 0), az = k.z + (l > 0.2 ? (k.dz / l) * COPS.lead : 0); let best: [number, number] = [k.x, k.z], bd = Infinity;
+    for (let i = 0; i < 10; i++) { const n = w.nodes[w.live[Math.floor(this.dice(c) * w.live.length)]], d = Math.hypot(n.x - ax, n.z - az) + (Math.hypot(n.x - c.x, n.z - c.z) < 5 ? 40 : 0); if (d < bd) { bd = d; best = [n.x, n.z]; } }
+    return bd < COPS.comb ? best : this.dice(c) < 0.6 ? [ax, az] : [k.x + (this.dice(c) - 0.5) * COPS.comb, k.z + (this.dice(c) - 0.5) * COPS.comb];
   }
   private release(h: CopHost, c: Cop) { if (c.mode === CopMode.Ride) { c.target = -1; return; } c.mode = CopMode.Back; c.target = -1; c.route = []; c.ask = null; c.t = 0; c.moved = h.tick; }
   /** every cop after this player stands down (they've been nicked, or they've left) */
@@ -441,14 +455,14 @@ export class Cops {
       // (nobody cools off INSIDE the police station: hiding upstairs from the police isn't a way out)
       const inNick = this.nick && p.move.x > this.nick[0] && p.move.x < this.nick[1] && p.move.z > this.nick[2] && p.move.z < this.nick[3];
       if (p.heat > 0 && p.jailT <= 0 && !inNick && h.tick - k.seen > COPS.coolAfter * 60) {
-        if ((k.cool += SIM_DT) >= COPS.coolEvery) { k.cool = 0; p.heat--; p.invRev++; }
+        if ((k.cool += SIM_DT) >= COPS.coolEvery * (1 + COPS.grudge * Math.min(4, k.hits))) { k.cool = 0; p.heat--; p.invRev++; }
       } else k.cool = 0;
       k.heat = p.heat;
     }
     // ---- who is sent after whom (twice a second)
     if (h.tick % 30 === 0) for (const p of h.players.values()) {
       const want = p.connected && p.jailT <= 0 && !unanswered(p, h.tick) ? starsOf(p.heat) * COPS.perStar : 0;
-      const on = this.list.filter((c) => c.target === p.slot);
+      const on = this.list.filter((c) => c.target === p.slot && (!want || c.mode !== CopMode.Down)); // (RB43: one on the floor isn't after anybody)
       if (on.length > want) { if (!want) this.callOff(h, p.slot); continue; }
       const k = this.known[p.slot];
       for (let need = want - on.length; need > 0; need--) {
@@ -500,7 +514,7 @@ export class Cops {
       // (a look every few ticks; while winding up he is looking straight at you anyway)
       const look = (h.tick + c.id * 2) % 4 === 0;
       const visible = look ? this.sees(h, c, p) : c.blind === 0;
-      if (look) { if (visible) { c.blind = 0; k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; } else c.blind += SIM_DT * 4; }
+      if (look) { if (visible) { c.blind = 0; if (h.tick - k.seen < 30) { const f = 0.35; k.dx += (Math.max(-1, Math.min(1, (p.move.x - k.x) * 3)) - k.dx) * f; k.dz += (Math.max(-1, Math.min(1, (p.move.z - k.z) * 3)) - k.dz) * f; } k.x = p.move.x; k.z = p.move.z; k.seen = h.tick; } else c.blind += SIM_DT * 4; }
       const d = Math.hypot(p.move.x - c.x, p.move.z - c.z);
       if (c.mode === CopMode.Wind) {
         c.yaw = Math.atan2(p.move.x - c.x, p.move.z - c.z); c.moved = h.tick;
@@ -534,16 +548,17 @@ export class Cops {
       }
       if (c.mode === CopMode.Sent || c.mode === CopMode.Search) {
         if (visible && look) { c.mode = CopMode.Chase; c.t = 0; c.repath = 0; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "oi" }); continue; }
-        if (c.mode === CopMode.Sent) { if (this.follow(h, c, COPS.jog)) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; } }
+        if (c.mode === CopMode.Sent) { if (this.follow(h, c, COPS.rush)) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; } }
         else { // looking about where you were last seen
-          if (!this.follow(h, c, COPS.jog)) continue;
+          if (c.t <= COPS.search && !this.follow(h, c, COPS.rush)) continue;
+          if (c.pause > 0) c.pause -= SIM_DT; else if (c.t < COPS.search - 2 && this.walks) { c.pause = 0.7; const q = this.hunch(c, k); this.plan(c, q[0], q[1]); } // (RB43: a look round, then on to somewhere else you might have gone)
           c.yaw += SIM_DT * 2.2; c.moved = h.tick;
           if (c.t > COPS.search) { h.emit({ t: "cop", cop: c.id, p: p.slot, how: "lost" }); this.release(h, c); }
         }
         continue;
       }
       // ---- the chase
-      if (c.blind > COPS.lose) { c.mode = CopMode.Search; c.t = 0; c.moved = h.tick; this.plan(c, k.x, k.z); continue; }
+      if (c.blind > COPS.lose) { c.mode = CopMode.Search; c.t = 0; c.pause = 0; c.moved = h.tick; this.plan(c, k.x, k.z); continue; }
       if (d <= COPS.grabRange && c.rest <= 0 && p.move.y < 1.6 && p.move.knockT <= 0) { c.mode = CopMode.Wind; c.t = 0; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "freeze" }); continue; }
       if (c.riot && c.zapCd <= 0 && visible && p.move.y <= UPPER && d <= TASER.range && d >= TASER.min && p.move.knockT <= 0) { c.mode = CopMode.Aim; c.t = 0; c.ducked = false; c.route = []; c.ask = null; c.moved = h.tick; h.emit({ t: "cop", cop: c.id, p: p.slot, how: "aim" }); continue; }
       if (d < 0.7) continue;

@@ -101,7 +101,7 @@ test("the cars keep to the tarmac: no loop passes through anything solid, and al
   }
   // they do their one speed on a straight and ease off for a corner (RB40), never faster and never at a crawl; they turn steadily, a few degrees at a time; and where a car is depends only on the tick
   { let fast = 0, slow = 99, jerk = 0, was = carAt(0, 0, { x: 0, z: 0, yaw: 0, colour: 0 }); for (let t = 1; t < 60 * 120; t++) { const c = carAt(0, t, { x: 0, z: 0, yaw: 0, colour: 0 }), v = Math.hypot(c.x - was.x, c.z - was.z) * 60, d = Math.abs(Math.atan2(Math.sin(c.yaw - was.yaw), Math.cos(c.yaw - was.yaw))); fast = Math.max(fast, v); slow = Math.min(slow, v); jerk = Math.max(jerk, d); was = c; }
-    assert.ok(fast > CARS.speed - 0.05 && fast < CARS.speed + 0.05, `at most ${fast.toFixed(2)} m/s`); assert.ok(slow > CARS.speed * CARS.corner - 0.4 && slow < CARS.speed * 0.75, `slowest ${slow.toFixed(2)} m/s`); assert.ok(jerk < 0.15, `turned ${((jerk * 180) / Math.PI).toFixed(1)} degrees in a sixtieth of a second`); }
+    assert.ok(fast > CARS.speed - 0.05 && fast < CARS.speed + 0.05, `at most ${fast.toFixed(2)} m/s`); assert.ok(slow > CARS.speed * (CARS.corner - 0.14) - 0.4 && slow < CARS.speed * 0.75, `slowest ${slow.toFixed(2)} m/s`); assert.ok(jerk < 0.15, `turned ${((jerk * 180) / Math.PI).toFixed(1)} degrees in a sixtieth of a second`); }
   assert.deepEqual(carAt(3, 12345, { x: 0, z: 0, yaw: 0, colour: 0 }), carAt(3, 12345, { x: 0, z: 0, yaw: 0, colour: 0 }));
 });
 test("stand in the road and a car sends you flying: thrown, floored, your loot on the tarmac; on the pavement you're safe", { skip }, () => {

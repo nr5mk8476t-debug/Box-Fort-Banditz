@@ -142,7 +142,7 @@ export function carryWords(kind: number): { icon: string; words: string } {
   return LOOT[kind].carry === "pocket" ? { icon: "pocket", words: "Fits a pocket" } : LOOT[kind].carry === "hands" ? { icon: "hand", words: `One hand · ${pct}% slower` } : LOOT[kind].carry === "heave" ? { icon: "hands2", words: `Two hands · ${pct}% slower · no sprint` } : { icon: "drag", words: `${wheels ? "Wheel" : "Drag"} it · ${pct}% slower · no sprint` };
 }
 /** THE CARD for the thing you're looking at. `act`: what the key does (already drawn). `need`: materials it gives that your next fort wants. `more`: they've been looking a while: say the rest. */
-export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false, /** (RB37) it is night loot already; or it would be, taken now */ night: "" | "is" | "now" = "", /** (RB39.2) what happens if the staff see you take it: only in its own shop, and only while nobody has */ risk: { stars: number; how: string; after: boolean } | null = null): string {
+export function lootCard(kind: number, act: string, need: Partial<Record<string, number>>, more: boolean, tracked = false, /** (RB37) it is night loot already; or it would be, taken now */ night: "" | "is" | "now" = "", /** (RB39.2) what happens if the staff see you take it: only in its own shop, and only while nobody has */ risk: { stars: number; how: string; after: boolean; later?: number } | null = null): string {
   const k = LOOT[kind], r = RARITY[k.rarity], c = carryWords(kind), wants = Object.keys(need);
   return `<div class="lootcard r${k.rarity}" style="--rare:${r.css}"><div class="lc-top">${lootPic(kind)}<div><div class="lc-name">${tracked && wants.length ? icon("star", "lc-star") : ""}${esc(k.name)}</div><div class="lc-rare">${rarityIcon(k.rarity)}${r.name}</div></div><div class="lc-cash">${icon("cash")}<b>${money(shownPrice(kind, night))}</b>${night ? moon() : ""}</div></div>`
     + `<div class="lc-row">${MATERIALS.filter((m) => k.salvage[m]).map((m) => matChip(m, "×" + k.salvage[m], need[m] ? "want" : "")).join("")}</div>`
@@ -153,6 +153,6 @@ export function lootCard(kind: number, act: string, need: Partial<Record<string,
     + `<div class="lc-act">${act}</div></div>`;
 }
 /** (RB39.2) in as few words as it takes. The stars are the ones the WANTED sign shows (never the gold star, which means "your fort needs this") */
-export function riskWords(r: { stars: number; how: string; after: boolean }): string {
-  return r.how === "known" ? "they know about this one, and they'll have it back" : r.how === "chase" ? "they come after you" : r.how === "bell" ? "a policeman comes to look" : `<b class="no">${"★".repeat(r.stars)}</b> ${r.how === "alarm" ? "alarm and the guard" : r.after ? "police, and a chase" : "on the police's list"}`;
+export function riskWords(r: { stars: number; how: string; after: boolean; later?: number }): string {
+  return r.how === "known" ? "they know about this one, and they'll have it back" : r.how === "warn" ? "a warning first, then the police" : r.how === "chase" ? (r.later ? `he comes after you, then <b class="no">${"★".repeat(r.later)}</b> if you get away` : "they come after you") : r.how === "bell" ? "a policeman comes to look" : `<b class="no">${"★".repeat(r.stars)}</b> ${r.how === "alarm" ? "alarm and the guard" : r.after ? "police, and a chase" : "on the police's list"}`;
 }

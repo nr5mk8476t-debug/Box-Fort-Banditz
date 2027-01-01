@@ -79,7 +79,7 @@ export const SUDS: ShopPlan = {
 };
 /** REEL TROUBLE, the video shop: two short rows of tapes nobody has rewound, a till by the door, and somebody who will ring the police about a late return */
 export const REEL: ShopPlan = {
-  id: "reel", minds: "bell", name: "REEL TROUBLE", tier: "mid", kind: "video shop", layout: "one room", W: 9.6, D: 8.6, nook: true, shed: 3.4, paint: 0x2c3a63, ground: 0x4a2f5e, sign: { board: "#2b4a86", ink: "#ffd23c" },
+  id: "reel", minds: "bell", name: "REEL TROUBLE", tier: "low", kind: "video shop", layout: "one room", W: 9.6, D: 8.6, nook: true, shed: 3.4, paint: 0x2c3a63, ground: 0x4a2f5e, sign: { board: "#2b4a86", ink: "#ffd23c" },
   windows: [{ at: 2.9, w: 4.8, sill: 0.55, head: 2.6 }], doors: [{ side: "front", at: 7.2, w: 1.8, kind: "entrance", name: "entrance" }],
   fixtures: [
     I(NOOK.bed, 0.4, 0, 5.0, 0.7, 0.55), F("shelf", 0, 1.3, 0.5, 5.6, 2.1, "VIDEOS"), F("shelf", 2.4, 2.7, 0.9, 3.4, 1.45, "VIDEOS"), F("shelf", 5.2, 2.7, 0.9, 3.4, 1.45, "VIDEOS"), F("case", 8.85, 2.4, 0.75, 3.4, 1.0, "TILL"), F("shelf", 0.6, 8.15, 6.4, 0.45, 2.1, "MACHINES"), I(NOOK.tv, 8.75, 7.9, 0.8, 0.6, 1.0),

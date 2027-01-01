@@ -56,7 +56,7 @@ test("anyone on the staff can be punched at their post; seen by the others it is
   assert.equal(seen[0].why, "hit");
   assert.equal(p.heat, 1);
   // he gets up angry: after you though your hands are empty, and catching you puts you on the floor
-  t.put(0, 11, 8); t.run(Math.round(STAFF.down * 60) + 8);
+  p.heat = 0; /* (RB43: or the police have you first) */ t.put(0, 11, 8); t.run(Math.round(STAFF.down * 60) + 8);
   assert.equal(keeper.mode, StaffMode.Chase, "up, and after the one who hit him");
   assert.equal(keeper.target, 0);
   assert.equal(p.held, 0);
@@ -125,7 +125,7 @@ test("the manager: he sees a theft and comes with his handsaw; caught, you are f
   assert.ok(nab && nab.saw, "caught with the handsaw");
   assert.ok(p.move.knockT > 0 || t.of("nab").length > 0);
   assert.equal(p.held, 0, "and it's out of your hands");
-  assert.equal(it.state, ItemState.World);
+  t.run(60 * 5); assert.equal(it.state, ItemState.Gone, "and back in the shop's hands (RB43)");
   // punch him as he comes: he sits down, gets up and comes again
   const u = setup(), b2 = u.who("manager"), [u0, v0] = toPlan(u.placed, b2.homeX, b2.homeZ);
   u.put(0, u0 + 0.3, v0 - 7); u.steal(0);
@@ -136,8 +136,8 @@ test("the manager: he sees a theft and comes with his handsaw; caught, you are f
   u.run(Math.round(STAFF.down * 60) + 6);
   assert.equal(b2.mode, StaffMode.Chase, "he's never done");
   assert.equal(b2.target, 1, "and now it's the one who hit him he wants");
-  // leave his shop and he stops at the door; then he walks back to his post
-  const door = toWorld(u.placed, 11, -8); for (const q of [u.P(0).move, u.P(1).move]) { q.x = door[0]; q.z = door[1]; }
+  // leave his shop and (RB43) he comes a little way down the street after you; get right away and he walks back to his post
+  const door = toWorld(u.placed, 11, -60); for (const q of [u.P(0).move, u.P(1).move]) { q.x = door[0]; q.z = door[1]; }
   u.run(60);
   assert.notEqual(b2.mode, StaffMode.Chase);
   u.run(60 * 25);

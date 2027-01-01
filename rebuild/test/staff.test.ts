@@ -47,7 +47,7 @@ test("a LOW shop: take something the keeper can see and he comes after you; reac
   t.run(60 * 6); // (you stand there like a lemon)
   assert.equal(t.of("nab").length, 1, "he got to you");
   assert.equal(t.sim.players.get(0)!.held, 0, "and it's out of your hands");
-  assert.equal(it.state, ItemState.World, "on the floor, for anyone");
+  assert.equal(it.state, ItemState.Gone, "he has it back (RB43), and it isn't on the floor for you to pick up again"); assert.ok(it.sold && !it.serial, "off the market until the morning"); assert.equal((t.of("nab")[0] as { shop?: string }).shop, "screwloose");
   t.run(60 * 12);
   assert.equal(t.keeper.mode, StaffMode.Post);
   assert.ok(Math.hypot(t.keeper.x - t.keeper.homeX, t.keeper.z - t.keeper.homeZ) < 0.01, "back where he stands");
@@ -112,7 +112,8 @@ test("getting away: drop it and he leaves you alone; get out of his shop and he 
 
 test("a MID shop calls it in (heat +1, nobody chases); a HIGH shop's alarm goes off (heat +2) and the guard comes after you", () => {
   const mid = setup("spinsin");
-  mid.take(0, mid.all.find((l) => l.seenByKeeper)!);
+{ const w = setup("spinsin"); w.take(0, w.all.find((l) => l.seenByKeeper)!); assert.equal((w.of("spotted")[0] as { how: string }).how, "warn", "(RB43) the first small thing is a warning"); assert.equal(w.sim.players.get(0)!.heat, 0); }
+  (mid.sim.staff as unknown as { warned: Map<number, number> }).warned.set(PLACED.indexOf(mid.placed) * 4, 0); mid.take(0, mid.all.find((l) => l.seenByKeeper)!);
   const e = mid.of("spotted")[0] as Extract<SimEvent, { t: "spotted" }>;
   assert.equal(e.how, "call");
   assert.equal(mid.sim.players.get(0)!.heat, STAFF.heatCall);
@@ -178,7 +179,7 @@ test("over the network (110 ms): the thief is told, both players see the keeper 
   const l2 = r2.loot.find((x) => { const [x0, z0] = toWorld(spin, x.stand![0], x.stand![1]); return (sim.staff as unknown as { canSee(h: unknown, s: typeof k2, m: { x: number; y: number; z: number }): boolean }).canSee(sim, k2, { x: x0, y: 0, z: z0 }); })!;
   const [jx, jz] = toWorld(spin, l2.spot.u, l2.spot.v), it2 = sim.items.find((i) => i.kind === kindOf(l2.spot.item) && Math.hypot(i.homeX - jx, i.homeZ - jz) < 0.05)!;
   [mv.x, mv.z] = toWorld(spin, l2.stand![0], l2.stand![1]); mv.vx = mv.vz = 0;
-  m.seconds(0.5); a.act("grab", it2.id); m.seconds(1.5);
+  m.seconds(0.5); (sim.staff as unknown as { warned: Map<number, number> }).warned.set(PLACED.indexOf(spin) * 4 + a.slot, sim.tick); /* (RB43: warned already) */ a.act("grab", it2.id); m.seconds(1.5);
   assert.equal(a.inv.heat, STAFF.heatCall, "your heat reaches you");
   assert.equal(b.inv.heat, 0, "and only you");
 });

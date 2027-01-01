@@ -4,7 +4,7 @@
 // ball courts), street lamps and trees, and the four shops whose floorplans exist (the other eight are shells with
 // their sign up). Collision is the solid parts; everything else is dressing.
 // A first, grey-box-plus pass: it is meant to be WALKED, timed and judged before any of it is refined.
-import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
+import { SMALL_SHOPS, WASHERS } from "./shops7.js"; import { toPlan, toWorld, toYaw } from "./shops.js"; import { FINDS, type FindKind, type FindSpot } from "./finds.js"; import { kindOf } from "./loot.js"; import { DROP } from "./stockroll.js";
 import { SQUARE, SQ_ROAD, plotBox, squareGround, squareStands, merchant, padOf, standOf } from "./square.js";
 import { BENCH, BENCH_ON, benchBlock } from "./bench.js";
 import { facade } from "./facade.js";
@@ -17,7 +17,7 @@ export const designs: { roof: number; front: number; extras: string[] }[] = [];
 import { buildCity, classAt, clip, inside, onRoad, CITY, OPEN, BUILT, RIVET_AT, ROADW, ROAD_DROP, type Plot, type Pt } from "./city.js";
 import { WALL_T, type PlacedShop } from "./shops.js";
 import { ALL_SHOPS } from "./shops2.js";
-import { STATION } from "./station.js";
+import { STATION, policeBaysOf } from "./station.js";
 import { P, signPart, emitShop, makeOut, type Mat, type Part, type Out, type MapMeta } from "./parts.js";
 
 const R = Math.PI / 180;
@@ -198,7 +198,8 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
     if (st.id === "sell") sellPad = { x: px, z: pz, r: 2.3 };
     if (st.id === "buy") { buyPad = { x: px, z: pz, r: 2.3 }; const [kx, kz] = T(0, 0.95); buyKeeper = { x: kx, z: kz, yaw: Math.atan2(fx, fz) }; }
   }
-  add(P("box", 0, 0.12, SQUARE ? 12.6 : 0, 1.9, 0.24, 1.9, "woodDark", { solid: true })); // THE GOLDEN DUCK's plinth, in the very middle
+  // (RB43: no plinth and no golden duck in the square any more: Blake "explicitly dislikes" it. It only ever turns up for SUDDEN DEATH, when the richest are level: `Sim.suddenStart`. The old map without the square keeps its own, for the older tests)
+  if (!SQUARE) add(P("box", 0, 0.12, 0, 1.9, 0.24, 1.9, "woodDark", { solid: true }));
 
   // ---------------------------------------------------------------- street lamps, trees, bins
   let posts = 0;
@@ -361,6 +362,14 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
       const s: PlacedShop = pl.faceX ? (pl.cx > 0 ? { plan: sp, xEast: b.x0 + 1.1 + WALL_T, zFront: mz + sp.W / 2, turn: 1 } : { plan: sp, xEast: b.x1 - 1.1 - WALL_T, zFront: mz - sp.W / 2, turn: 3 }) : pl.cz < 0 ? { plan: sp, xEast: mx + sp.W / 2, zFront: b.z1 - 1.1 - WALL_T } : { plan: sp, xEast: mx - sp.W / 2, zFront: b.z0 + 1.1 + WALL_T, turn: 2 };
       placed.push(s);
       emitShop(s, out);
+      if (pl.kind === "station" && SQUARE) for (const b of policeBaysOf(s)) { // (RB43) a police car lives in the driveway on each side: bay lines, a post with a plate, two bollards at the mouth
+        const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), rx = fz, rz = -fx, at = (f: number, r: number): [number, number] => [b.x + fx * f + rx * r, b.z + fz * f + rz * r], along = Math.abs(fx) > 0.5, bar = (f: number, r: number, l: number, across: boolean) => { const [x, z] = at(f, r), w = across === along ? 0.1 : l, d = across === along ? l : 0.1; add(P("box", x, 0.035, z, w, 0.012, d, "gold", { flat: true, wonk: 0, noInk: true })); };
+        for (const r of [-1.16, 1.16]) bar(0, r, 4.9, false); bar(-2.45, 0, 2.32, true); for (const f of [2.9, 3.5, 4.1]) bar(f, 0, 1.7, true);
+        const out = (r: number) => Math.abs(toPlan(s, ...at(0, r))[0] - s.plan.W / 2), side = out(1) > out(-1) ? 1 : -1; // (the side away from the building)
+        const [px, pz] = at(3.35, side * 1.42); add(P("cyl", px, 1.15, pz, 0.1, 2.3, 0.1, "metal", { color: 0x1a5445 })); const yaw = b.yaw; add(P("box", px, 2.35, pz, along ? 0.06 : 1.12, 0.66, along ? 1.12 : 0.06, "metal", { color: 0x16244f, wonk: 0 }));
+        for (const [t, y] of [["POLICE ONLY", 2.48], ["YES, EVEN YOU", 2.2]] as const) sign(px + fx * 0.045, y, pz + fz * 0.045, 1.02, t === "POLICE ONLY" ? 0.27 : 0.18, yaw, t, "#16244f", "#f6bf2e");
+        for (const r of [-1.38, 1.38]) { const [x, z] = at(2.75, r); add(P("hex", x, 0.42, z, 0.17, 0.84, 0.17, "metal", { color: 0x16244f })); add(P("hex", x, 0.72, z, 0.19, 0.12, 0.19, "gold", { noInk: true })); }
+      }
       continue;
     }
     // (RB38) A SMALL BUSINESS: its room on the ground, brick round what is left of the lot, and the flats that were always over it

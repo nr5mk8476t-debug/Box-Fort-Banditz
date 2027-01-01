@@ -8,11 +8,13 @@
 // UPSTAIRS (stage 3, "A chief's office upstairs overlooking outside"): stairs up the left of the booking hall to a
 // floor over reception: the detectives' room, and the chief's corner office with glass onto the avenue. Its floor,
 // walls and furniture are fixtures with a height (`y`), so they are solid like everything else.
-import { F, wall, WALL_H, type Decor, type Fixture, type ShopPlan } from "./shops.js";
+import { F, toWorld, toYaw, wall, WALL_H, type Decor, type Fixture, type PlacedShop, type ShopPlan } from "./shops.js";
 
 const D = (u: number, v: number, w: number, d: number, y: number, h: number, color: number, o: Partial<Decor> = {}): Decor => ({ u, v, w, d, y, h, color, ...o });
 const bars = (u: number, v: number, w: number, d: number) => F("bars", u, v, w, d, WALL_H);
 /** the upper floor: its height (12 stairs of 28 cm), its ceiling, how high the wall under the windows is */
+/** (RB43) the two bays in its driveways (a little plan of their own, so the map can paint them without the police): u either side of the building, nose to the street */
+export const policeBaysOf = (s: PlacedShop): { x: number; z: number; yaw: number }[] => { const yaw = toYaw(0, -1, s); return [-1.68, s.plan.W + 1.68].map((u) => { const [x, z] = toWorld(s, u, 1.25); return { x, z, yaw }; }); };
 export const UP = { y: 3.38, top: 6.6, sill: 1.2, steps: 12, run: 0.44, foot: 13.3 };
 const U = (kind: Fixture["kind"], u: number, v: number, w: number, d: number, h: number, label?: string): Fixture => ({ kind, u, v, w, d, h, label, y: UP.y });
 const upWall = (u: number, v: number, w: number, d: number): Fixture => ({ kind: "wall", u, v, w, d, h: UP.top - UP.y, y: UP.y });

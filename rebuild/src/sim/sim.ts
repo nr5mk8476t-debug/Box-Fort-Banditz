@@ -28,7 +28,7 @@ import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
 import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH, FORT } from "./tune.js";
 import { inPlot, fortFrame, FORT_MAX, PLOT , FORT_NAMES } from "./forts.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
-import { Squad } from "./squad.js";
+import { Squad, policeSolids } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js"; import { Impound, ownerLetter, type Held } from "./evidence.js";
 import { Crane, contents, type CraneState, COST, SLING } from "./claw.js";
 import { floorRects, toWorld, toPlan, toYaw } from "./shops.js";
@@ -485,14 +485,15 @@ export class Sim {
   /** (RB22.5) A punch on one of a shop's staff: down they go, the shop reacts (staff.ts), the pedestrians nearby take
    *  fright, and (Blake: "+1 star if seen") it is reported if another member of staff, a pedestrian or a cop saw it. */
   private hitStaff(p: SimPlayer, st: StaffState) {
-    const x = st.x, z = st.z, staffSaw = this.staff.punched(this, st, p.slot);
+    const self = st.mode === StaffMode.Chase || st.mode === StaffMode.Gloat, x = st.x, z = st.z, staffSaw = this.staff.punched(this, st, p.slot);
     const near = this.fright(x, z);
     const walker = near.some((j) => { const o = this.crowd.at(j, this.tick, this.walker); return !walled(this.arena, o.x, o.z, p.move.x, p.move.z, 1.3); });
     const cop = this.cops.anySees(this, p);
-    if (staffSaw || walker || cop >= 0) this.report(p, CROWD.heat, "hit", cop >= 0 ? "cop" : staffSaw ? "staff" : "walker");
+    if ((!self && (staffSaw || walker)) || cop >= 0) this.report(p, CROWD.heat, "hit", cop >= 0 ? "cop" : staffSaw ? "staff" : "walker");
   }
   /** (the staff's `shove`) */
-  shove(slot: number, secs: number): boolean { const p = this.players.get(slot); return !!p && this.knock(p, secs); }
+  /** `keep`: (RB43) he has had what he came for: nothing else falls out of their pockets */
+  shove(slot: number, secs: number, keep = false): boolean { const p = this.players.get(slot); return !!p && this.knock(p, secs, false, keep); }
   /** Somebody saw that: heat goes up (not more than once every few seconds for the same player). */
   private report(p: SimPlayer, heat: number, why: "hit" | "rob" | "fork" | "vandal", by: "cop" | "walker" | "staff") {
     if (p.jailT > 0 || this.tick < p.seenT) return;
@@ -607,8 +608,10 @@ export class Sim {
     this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
     this.cops = new Cops(arena, YARD.half);
     this.squad = new Squad(this.cops);
+    if (this.cops.list.length) { this.street = { clear: (ax, az, bx, bz) => this.cops.clear(ax, az, bx, bz) }; this.cops.guests.push(...this.staff.list.filter((s) => s.y < 1 && s.role !== "driver" && s.role !== "cashier")); }
     if (MAP === "city") this.crowd.at(0, 0, this.walker); // (RB30: everybody's day is worked out now, not in the middle of the match's first step: 120 ms)
     this.addItem(kindOf(DUCK), YARD.duckHome.x, groundHeightAt(YARD.duckHome.x, YARD.duckHome.z, arena.boxes, 50), YARD.duckHome.z);
+    if (MAP === "city" && SQUARE) { const d = this.items[0]; d.state = ItemState.Gone; d.respawnT = Infinity; d.sold = false; } // (RB43: it isn't in the city until it is needed)
     const chestLoad: SimItem[] = [];
     // (RB31.2) the opening stock: every open place rolled at once, under each shop's caps
     const retail = MAP === "city" && stock, empty = retail ? vacancies(LOOT_SPAWNS, makeRng(seed ^ 0x395a)) : undefined, here = LOOT_SPAWNS.filter((l) => !empty?.has(l)), rolled = retail || LOOT_SPAWNS.some((l) => l.dept) ? fillAll(here, this.stockRng, retail ? (this.noPrize = bareShops(this.stockRng)) : undefined) : new Map<(typeof here)[number], number>();
@@ -971,7 +974,7 @@ export class Sim {
   canTake(p: SimPlayer, it: SimItem): boolean {
     if (LOOT[it.kind].id === LOCKPICK) return p.picks < GATES.carry;
     if (this.locksOn && it.state === ItemState.World) { const s = this.plotAt(it.x, it.z); if (s >= 0 && !this.letIn(p, s)) return false; } // (RB37: not over somebody's fence)
-    if (this.crane?.protectedItem(it)) return false;
+    if (this.crane?.protectedItem(it)) return false; if (this.staff.guarding(it.id)) return false;
     if (autoPocket(it.kind) && (p.pockets.length < this.pocketsOf(p) || (!p.held && !p.pushing))) return true;
     // (pushing a trolley: your hands are on the handle, so it goes in the basket if there's room)
     const t = this.cartOf(p);
@@ -1260,8 +1263,8 @@ export class Sim {
   private static NONE: Solid[] = [];
   /** the trolleys that are in this player's way: every one in the world but the one they push */
   private solidsFor(p: SimPlayer): Solid[] {
-    if (!this.cartsOut && !this.carsDown && !this.trouble?.on.length) return Sim.NONE;
-    const out = this.solidList; out.length = 0; this.trouble?.solids(out);
+    const stood = this.squad.cars.some((c) => c.mode === 2 || c.mode === 4); if (!this.cartsOut && !this.carsDown && !this.trouble?.on.length && !stood) return Sim.NONE;
+    const out = this.solidList; out.length = 0; if (stood) for (const c of this.squad.cars) if (c.mode === 2 || c.mode === 4) policeSolids(c, out); /* (RB43: a police car that isn't going anywhere is a thing in the street. You used to walk through it) */ this.trouble?.solids(out);
     for (const t of this.trolleys) if (t.state !== 0 && t.id !== p.pushing) { if (t.fork) forkSolids(t, out); else out.push(t); }
     if (this.carsDown) this.hoistAt.forEach((h, k) => { if (hoistY(this.hoists[k], this.tick) < HOIST.low) out.push(...h.discs); });
     return out;
@@ -1580,17 +1583,32 @@ export class Sim {
     this.carry(p);
   }
   /** Shop staff reach you: what you're carrying is knocked out of your hands and you stagger. */
-  nab(slot: number) {
+  nab(slot: number, shop = -1, big?: { item: number }): number {
     const p = this.players.get(slot);
-    if (!p) return;
+    if (!p) return -1;
     this.unclaim(p);
-    this.spill(p);
+    // (RB43, Blake: "successfully confiscated merchandise is removed from active circulation") what is THEIRS he takes back, and it is off the market until the shop next fills its shelves. Another shop's things, and what you bought, are none of his business
+    const mine = STAFF.takes === "none" || shop < 0 ? [] : [p.held, ...p.pockets].filter((id) => id > 0 && id !== this.hotItem?.id && this.staff.shopOf(this.item(id)!) === shop && !this.item(id)!.gear).sort((a, b) => Number(b === p.held) - Number(a === p.held) || saleValue(this.item(b)!) - saleValue(this.item(a)!)), took = STAFF.takes === "all" ? mine : mine.slice(0, 1), first = took.length ? this.item(took[0])!.kind : -1;
+    for (const id of took) { const it = this.item(id)!; if (big && id === p.held && hauled(it.kind)) big.item = id; else this.takeBack(p, it); } // (something you were hauling is left where it fell, with him standing over it: see `reclaim`)
+    if (p.held || !took.length) this.spill(p); else this.carry(p);
     p.punchT = 0;
     p.move.stumbleT = Math.max(p.move.stumbleT, STAFF.stagger);
+    return first;
   }
+  /** (RB43) nobody has knocked him off it: it goes back where it came from, by way of the back door */
+  reclaim(itemId: number, slot: number): number { const it = this.item(itemId), p = this.players.get(slot); if (!it || it.state !== ItemState.World || it.cart || it.held) return -1; const kind = it.kind; if (p) this.takeBack(p, it); return p ? kind : -1; }
+  /** (RB43) a shop has one of its things back: nobody's, and nowhere, till the morning */
+  private takeBack(p: SimPlayer, it: SimItem) {
+    if (p.held === it.id) { p.held = 0; p.haul = undefined; } else p.pockets = p.pockets.filter((id) => id !== it.id);
+    this.unload(it); it.state = ItemState.Gone; it.owner = -1; it.by = -1; it.sold = true; it.serial = 0; it.respawnT = Infinity; it.rest = true; it.vx = it.vy = it.vz = 0; it.moved = this.tick; p.bankAt = 0; p.invRev++; this.retaken++;
+  }
+  /** how many things shops have taken back this match (the labs count it) */
+  retaken = 0;
+  /** (RB43) the streets, for a shopkeeper who has run out after somebody */
+  street?: { clear(ax: number, az: number, bx: number, bz: number): boolean };
   emit(e: SimEvent) { this.events.push(e); }
   /** Knock a player over. Nothing can knock them down again until they've been back up for a while. */
-  private knock(p: SimPlayer, time: number, scatter = false) {
+  private knock(p: SimPlayer, time: number, scatter = false, keep = false) {
     const m = p.move;
     if (m.knockT > 0 || m.immuneT > 0 || p.steadyT > 0) return false; // (RB38.1: `steadyT`: hit out the moment you're up and you can be hit back, but it still takes them a second to have you over again)
     this.unclaim(p);
@@ -1610,7 +1628,7 @@ export class Sim {
         this.events.push({ t: "drop", item: id, by: p.slot });
       });
       this.carry(p);
-    } else this.spill(p);
+    } else if (!keep) this.spill(p);
     if (p.hits || scatter) p.invRev++;
     m.knockT = time; m.immuneT = time + PUNCH.immune; m.slideT = 0; m.dodgeT = 0; m.mantleT = 0;
     p.punchT = 0; p.hits = 0; p.hitT = 0;
@@ -2361,7 +2379,7 @@ export class Sim {
     const duck = this.items.find((i) => LOOT[i.kind].id === DUCK);
     if (duck) {
       for (const p of this.players.values()) { if (p.held === duck.id) { p.held = 0; this.carry(p); p.invRev++; } if (p.pockets.includes(duck.id)) { p.pockets = p.pockets.filter((id) => id !== duck.id); p.invRev++; } }
-      duck.state = ItemState.World; duck.owner = -1; duck.cart = 0; duck.x = YARD.duckHome.x; duck.z = YARD.duckHome.z; duck.y = duck.homeY; duck.vx = duck.vy = duck.vz = 0; duck.rest = true; duck.respawnT = 0; duck.moved = this.tick; duck.by = -1;
+      duck.state = ItemState.World; duck.serial ||= ++this.serials; duck.owner = -1; duck.cart = 0; duck.x = YARD.duckHome.x; duck.z = YARD.duckHome.z; duck.y = duck.homeY; duck.vx = duck.vy = duck.vz = 0; duck.rest = true; duck.respawnT = 0; duck.moved = this.tick; duck.by = -1;
     }
     this.events.push({ t: "sudden", tied, secs: MATCH.sudden, x: YARD.duckHome.x, z: YARD.duckHome.z });
   }

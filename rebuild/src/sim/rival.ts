@@ -52,7 +52,7 @@ export const PEOPLE: Person[] = [
 type Job =
   /** (RB38) hitting a bin */ | { k: "rummage"; n: number; until: number }
   | { k: "wait"; until: number }
-  | { k: "shop"; /** how many small things so far */ small?: number; /** the second shop of one trip */ on?: boolean; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; until: number }
+  | { k: "shop"; /** how many small things so far */ small?: number; /** the second shop of one trip */ on?: boolean; shop: number; item: number; spot: [number, number] | null; ready: number; asked: number; waited?: number; until: number }
   | { k: "home" } | { k: "stow"; until: number } | { k: "sell" } | { k: "scrap" } | { k: "build" } | { k: "bag" } | { k: "chicken" } | { k: "secure"; what: number }
   | { k: "getpick" }
   | { k: "raid"; from: number; n: number; kind: number; spot: [number, number]; got: number; inside: boolean; tricks: Partial<Record<SnareId, boolean>>; until: number; asked: number }
@@ -92,20 +92,21 @@ export class Rival {
     const still = !!sim.over || p.jailT > 0 || m.knockT > 0 || (sim.matchOn && (tod.phase === "ready" || tod.phase === "prep")); // (RB38.1: they watch the news like everybody else)
     if (still || m.stumbleT > 0 || p.lift || p.lockOn) this.windAt = 0; // (RB37: a wind-up left over from before a fall used to go off the instant they were up, with no warning)
     if (still) { if (p.jailT > 0 || m.knockT > 0) { if (this.job.k === "raid") this.deeds.spoiled++; this.drop(); } }
-    else { this.think(sim, p, tod); this.work(sim, p, tod); if (this.job.k !== "chase") this.heckle(sim, p); }
+    else { this.wresting = false; this.think(sim, p, tod); if (!this.wresting) this.work(sim, p, tod); if (this.job.k !== "chase") this.heckle(sim, p); }
     let mz = 0, mx = 0; const want = this.moving ? Math.atan2(this.aim[0] - m.x, this.aim[1] - m.z) : this.face;
     if (want !== null) { const d = turn(want - this.yaw); this.yaw = turn(this.yaw + Math.max(-0.16, Math.min(0.16, d))); if (this.moving) mz = Math.abs(d) < 0.9 ? 1 : 0.25; }
     // stuck on something the map doesn't show (a trolley, a parked car, each other): hop, and lean to one side
     if (this.moving) { if (++this.jam % 45 === 0) { if (Math.hypot(m.x - this.jamX, m.z - this.jamZ) < 0.6) { this.side = this.side ? -this.side : this.rng() < 0.5 ? 1 : -1; this.hop = 14; if (this.jam > 200) { this.deeds.stuck++; this.give(sim); this.jam = 0; } else { b.route = []; b.ask = this.to; } } else { this.side = 0; this.jam = 0; } this.jamX = m.x; this.jamZ = m.z; } } else { this.jam = 0; this.side = 0; }
     if (this.side && this.moving) mx = this.side * 0.8; if (this.hop > 0) { this.hop--; jump = this.hop === 10; }
     if (this.job.k === "raid" && this.moving) { const t = this.tricks(sim, p, this.job); crouch = t.crouch; jump ||= t.jump; }
-    const far = this.to ? Math.hypot(this.to[0] - m.x, this.to[1] - m.z) : 0, hurry = this.job.k === "chase" || p.heat >= 1 || (p.pockets.length > 0 && this.job.k === "home");
+    const far = this.to ? Math.hypot(this.to[0] - m.x, this.to[1] - m.z) : 0, hurry = this.job.k === "chase" || p.heat >= 1 || sim.tick < this.flee || (p.pockets.length > 0 && this.job.k === "home");
     // (RB35.1) a car is coming: wait for it, or if we are already in its way, don't stop
     if (this.moving && mz === 1 && this.careful(sim, m)) { mz = 0; mx = 0; jump = false; this.jam = Math.max(0, this.jam - 1); }
     this.puff = m.winded || m.stamina < 0.15 ? true : m.stamina > 0.75 ? false : this.puff;
     const sprint = mz === 1 && !crouch && !this.slow && !this.puff && (hurry || far > 9) && (hurry || this.pace > 0);
     if (sim.tick % 240 === this.slot * 17) this.pace = this.rng() < SKILL[this.skill].run ? 1 : 0;
-    sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint, jump, crouch, dodge: false });
+    const dodge = !!this.duck && sim.tick >= this.duck && m.knockT <= 0; if (dodge) { if (sim.tick > this.duck + 2) this.duck = 0; mx = this.slot % 2 ? 1 : -1; }
+    sim.pushInput(this.slot, { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: 0, sprint, jump, crouch, dodge });
   }
   private puff = false; private pace = 1; private waits = 0; private yet = false; private static readonly CAR: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; private static readonly WILL: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };
   /** would the next second of walking put us under a car? (Asked ten times a second. A second and a half of waiting is the most: a jam isn't worth a night) */
@@ -120,6 +121,8 @@ export class Rival {
     }
     return this.yet;
   }
+  /** (RB43) somebody is coming for them: run (until this tick), and the tick they throw themselves aside (0 = not going to) */
+  private flee = 0; private duck = 0; /** whoever is standing over what was theirs (staff), the thing, and until when they'll try for it */ private wrest: { st: number; item: number; until: number } | null = null; /** a shop to keep away from for a while */ private shun = -1; private shunT = 0;
   private drop() { this.windAt = 0; this.job = { k: "wait", until: 0 }; this.to = null; this.body.route = []; this.body.ask = null; }
   private give(sim: Sim) { const j = this.job; if (j.k === "shop" && j.item) this.bad.set(j.item, sim.tick + 3600); if (j.k === "raid") { this.deeds.spoiled++; this.nextRaid = sim.tick + 1800; } this.drop(); this.job = { k: "wait", until: sim.tick + 20 }; }
 
@@ -132,6 +135,11 @@ export class Rival {
     if ((e.t === "lift" || e.t === "raid") && e.from === this.slot && this.job.k !== "raid") { const w = sim.players.get(e.by)!, d = Math.hypot(w.move.x - p.move.x, w.move.z - p.move.z); if (d < 28 + 25 * this.person.temper) { this.grudge = e.by; this.hitAt = late; } }
     // (RB35) somebody comes past with the wanted thing in their arms
     if (e.t === "hot" && (e.how === "taken" || e.how === "seen") && e.by >= 0 && e.by !== this.slot && this.job.k !== "home") { const w = sim.players.get(e.by); if (w && Math.hypot(w.move.x - p.move.x, w.move.z - p.move.z) < 24 && this.rng() < 0.3 + 0.6 * this.person.temper) { this.grudge = e.by; this.hitAt = late; } }
+    // (RB43) a shopkeeper has seen them: they run for it. One goes for them, or a policeman has his hands out: half the time, a quick one sees it coming and dodges, as a person would
+    if (e.t === "nab" && e.p === this.slot && e.guards && this.rng() < 0.35 + 0.5 * this.person.temper) { const st = sim.staff.list.find((s) => s.id === e.staff); if (st) this.wrest = { st: e.staff, item: st.prize, until: sim.tick + 420 }; }
+    if (e.t === "nab" && e.p === this.slot) { this.shun = PLACED.findIndex((s) => s.plan.id === e.shop); this.shunT = sim.tick + 60 * 100; if (this.job.k === "shop") this.drop(); } // (not there again for a while)
+    if (e.t === "spotted" && e.p === this.slot) this.flee = sim.tick + 600;
+    if ((e.t === "lunge" || (e.t === "cop" && e.how === "freeze")) && e.p === this.slot && this.rng() < 0.25 + 0.4 * S.wits) this.duck = sim.tick + (e.t === "lunge" ? 5 : 22) + Math.floor(this.rng() * 8);
     if (e.t === "grab" && e.by === this.slot) this.deeds.taken++;
     if (e.t === "snag" && e.by === this.slot) { this.deeds.snags++; this.snags.set(e.item, (this.snags.get(e.item) ?? 0) + 1); this.looked = 0; if (this.job.k === "home" || this.job.k === "shop") this.drop(); }
     if (e.t === "raid" && e.by === this.slot) { this.deeds.lifted++; if (this.job.k === "raid") this.job.got++; }
@@ -164,12 +172,25 @@ export class Rival {
     const n = this.deeds.throws; this.lob(sim, p, q, Math.hypot(q.move.x - p.move.x, q.move.z - p.move.z)); if (this.deeds.throws > n) { this.mark = -1; this.markT = sim.tick + 1800; }
   }
 
+  /** (RB43) up, hit him, and take it back; true while that is what they are doing */
+  private wresting = false;
+  private fight(sim: Sim, p: SimPlayer): boolean {
+    const w = this.wrest!, st = sim.staff.list.find((s) => s.id === w.st)!, it = sim.item(w.item); this.wresting = true; if (sim.tick > w.until || !it || p.held || it.state !== ItemState.World) { this.wresting = false; return false; }
+    if (this.job.k !== "wait") this.drop(); this.job = { k: "wait", until: sim.tick + 2 };
+    if (st.mode === 5) { if (this.go(sim, p, st.x, st.z, 1.15)) { this.face = Math.atan2(st.x - p.move.x, st.z - p.move.z); if (sim.tick % 24 === 0) this.act(sim, "punch", { yaw: this.face }); } }
+    else if (this.go(sim, p, it.x, it.z, 1.5)) { this.face = Math.atan2(it.x - p.move.x, it.z - p.move.z); if (sim.tick % 20 === 0) this.act(sim, "grab", { item: it.id }); }
+    return true;
+  }
   // ------------------------------------------------------------------------------------------------------ choosing
   private think(sim: Sim, p: SimPlayer, tod: ReturnType<typeof timeOfDay>) {
     if (this.grudge >= 0 && sim.tick >= this.hitAt) { const w = sim.players.get(this.grudge); this.grudge = -1; if (w && (!p.held || this.armed(sim, p)) && this.job.k !== "chase" && p.heat < 2) { this.drop(); this.job = { k: "chase", who: w.slot, until: sim.tick + (300 + 300 * this.person.temper | 0) }; this.calm = Math.max(this.calm, sim.tick + 60 * 18); } }
+    if (this.wrest) { if (this.fight(sim, p)) return; this.wrest = null; }
     const j = this.job, f = YARD.forts[this.slot], loaded = p.pockets.length + Number(!!p.held && !this.armed(sim, p)), out = tod.phase === "day" || tod.phase === "night" || tod.phase === "sudden" || !sim.matchOn, left = sim.matchOn ? scavengeLeft(tod) : 999;
     // the bell is coming: whatever they're doing, what they carry has to be home ten seconds before it
     if (loaded && out && j.k !== "home" && left < Math.hypot(f.x - p.move.x, f.z - p.move.z) / (6 * Math.max(0.5, p.held ? p.move.carryMul : 1)) + this.person.early) { this.drop(); this.job = { k: "home" }; return; }
+    // (RB43) seen, with something of theirs: out of there, and home. (They went on shopping, and were tackled for one thing after another)
+    if (sim.tick < this.flee && loaded && out && j.k === "shop" && sim.staff.list.some((s) => s.mode === 1 && s.target === this.slot && Math.hypot(s.x - p.move.x, s.z - p.move.z) < 11)) {
+      const from = j.shop; this.shun = from; this.shunT = sim.tick + 2700; this.flee = sim.tick + 240; const s = p.held || loaded >= 3 || p.heat >= 2 ? -1 : this.pickShop(sim, p, left); this.drop(); this.job = s >= 0 && s !== from ? { k: "shop", shop: s, item: 0, spot: null, ready: 0, asked: 0, until: sim.tick + 60 * 75 } : { k: "home" }; return; }
     if (sim.hot.state === 2 && sim.hot.by < 0 && out && (j.k === "wait" || j.k === "guard" || (j.k === "shop" && !loaded)) && this.wantHot(sim, p, left)) return;
     if (j.k !== "wait" || sim.tick < j.until) return;
     // (RB35.1) something of theirs, or anybody's, lying in the street right here
@@ -278,7 +299,7 @@ export class Rival {
   }
   private pickShop(sim: Sim, p: SimPlayer, left: number, /** (RB38.2) pockets full already: only somewhere with a prize to drag home */ prizeOnly = false): number {
     let best = -1, bs = 0; const lv = sim.fortLv[this.slot], S = SKILL[this.skill];
-    [...PLACED, ...(YARD.drop ? [null] : [])].forEach((s, i) => { if (s?.plan.civic) return; const [x, z] = s ? toWorld(s, s.plan.doors[0].at, -1) : [YARD.drop!.x, YARD.drop!.z], d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if (d / 6 + home / 4 + 34 > left) return;
+    [...PLACED, ...(YARD.drop ? [null] : [])].forEach((s, i) => { if (s?.plan.civic || (i === this.shun && sim.tick < this.shunT)) return; const [x, z] = s ? toWorld(s, s.plan.doors[0].at, -1) : [YARD.drop!.x, YARD.drop!.z], d = Math.hypot(x - p.move.x, z - p.move.z), home = Math.hypot(x - YARD.forts[this.slot].x, z - YARD.forts[this.slot].z); if (d / 6 + home / 4 + 34 > left) return;
       const w = this.person.way; if (w?.only && ((w.only === "small") !== !!s?.plan.nook)) return; if (w?.tier && s?.plan.tier !== w.tier) return; const all = this.stockOf(sim, p, i), hands = this.person.way?.hands, prize = hands === "pocket" ? 0 : Math.max(0, ...all.filter((t) => !autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind))), v = prize + (hands === "big" ? 0 : all.filter((t) => autoPocket(t.kind)).map((t) => this.value(p, lv, t.kind)).sort((a, b) => b - a).slice(0, sim.pocketsOf(p)).reduce((a, b) => a + b, 0)), crowd = [...sim.players.values()].filter((q) => q.slot !== this.slot && Math.hypot(q.move.x - x, q.move.z - z) < 25).length;
       if (prizeOnly && !prize) return; const score = (v / (d / 6.5 + home / (prize ? 4 : 6.5) + 24)) * (1 - 0.2 * crowd) * (1 - (1 - S.wits) * this.rng()); if (score > bs) { bs = score; best = i; } });
     return best;
@@ -338,14 +359,14 @@ export class Rival {
     if (!j.item) {
       if (sim.tick < j.ready) return; if (j.shop < 0 || (this.onMe(sim, p) >= this.person.enough && p.held)) return done(); const full = p.pockets.length >= sim.pocketsOf(p), lv = sim.fortLv[this.slot], stock = this.stockOf(sim, p, j.shop);
       // (RB38.2, Blake: "filling your pockets with cheap, low-rarity items, then dragging home a good piece of loot") Pockets first, from what is nearest and useful, for as long as it is worth the steps; the prize last, and straight home with it
-      let best = null as SimItem | null, bs = 0; const small = !full && this.person.way?.hands !== "big" && (j.small ?? 0) < 5, pick = (l: SimItem[]) => { for (const i of l) { if (LOOT[i.kind].carry === "drag" && (this.snags.get(i.id) ?? 0) >= 4) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()); if (s > bs) { bs = s; best = i; } } };
+      let best = null as SimItem | null, bs = 0; const small = !full && this.person.way?.hands !== "big" && (j.small ?? 0) < 5, pick = (l: SimItem[]) => { for (const i of l) { if (LOOT[i.kind].carry === "drag" && (this.snags.get(i.id) ?? 0) >= 4) continue; const s = this.value(p, lv, i.kind) / (Math.hypot(i.x - m.x, i.z - m.z) + 5) * (1 - (1 - S.wits) * this.rng()) * (sim.staff.watched(sim, i.x, i.z) ? (LOOT[i.kind].carry === "drag" ? 0.25 : 0.55) : 1); if (s > bs) { bs = s; best = i; } } }; // (RB43: what nobody is looking at is worth more)
       if (small) { pick(stock.filter((i) => autoPocket(i.kind))); if (best) j.small = (j.small ?? 0) + 1; } if (!best && !p.held && this.person.way?.hands !== "pocket") pick(stock.filter((i) => !autoPocket(i.kind)));
       // (RB38.2) pockets lined and nothing here to drag home: on to where there is, as you would, before turning for the fort. Once a trip
       if (!best && !p.held && !j.on && p.pockets.length && this.person.way?.hands !== "pocket" && p.heat < 1) { const s = this.pickShop(sim, p, sim.matchOn ? scavengeLeft(timeOfDay(sim.tick)) : 999, true); if (s >= 0) { this.drop(); this.job = { k: "shop", on: true, shop: s, item: 0, spot: null, ready: 0, asked: 0, until: sim.tick + 60 * 75 }; return; } }
       if (!best || (p.held && !this.armed(sim, p))) return done(); const spot = this.standBy(sim, best.x, best.y, best.z, best.kind, (x, z) => Math.hypot(x - best!.x, z - best!.z) < GRAB_REACH - 0.3); if (!spot) { this.bad.set(best.id, sim.tick + 7200); return; }
-      j.item = best.id; j.spot = spot; j.asked = 0; return;
+      j.item = best.id; j.spot = spot; j.asked = 0; j.waited = 0; return;
     }
-    if (this.go(sim, p, j.spot![0], j.spot![1], 0.45)) { this.face = Math.atan2(it!.x - m.x, it!.z - m.z); if (!j.asked) { j.asked = sim.tick + 12; } else if (sim.tick === j.asked) this.act(sim, "grab", { item: j.item }); else if (sim.tick > j.asked + 55) { this.bad.set(j.item, sim.tick + 3600); j.item = 0; } }
+    if (this.go(sim, p, j.spot![0], j.spot![1], 0.45)) { this.face = Math.atan2(it!.x - m.x, it!.z - m.z); if (!j.asked) { j.asked = sim.tick + 12; } else if (sim.tick === j.asked) { if (it && LOOT[it.kind].carry === "drag" && (j.waited ?? 0) < 14 * S.wits && sim.staff.watched(sim, m.x, m.z)) { j.waited = (j.waited ?? 0) + 1; j.asked = sim.tick + 45; } else this.act(sim, "grab", { item: j.item }); } /* (RB43: for a big one they wait till his back is turned, for a while) */ else if (sim.tick > j.asked + 55) { this.bad.set(j.item, sim.tick + 3600); j.item = 0; } }
   }
   private raiding(sim: Sim, p: SimPlayer, j: Extract<Job, { k: "raid" }>, done: (w?: number) => void) {
     const f = YARD.forts[j.from]; if (sim.tick > j.until || j.got || sim.raided[j.from] >= RAID.perNight) { if (!j.got) this.deeds.spoiled++; this.nextRaid = sim.tick + (j.got ? 120 : 900); return done(); }

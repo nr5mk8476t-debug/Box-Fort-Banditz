@@ -63,7 +63,7 @@ import { WEAR_SLING, CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, I
 import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
 import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
-import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
+import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
 import { setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
@@ -137,7 +137,7 @@ function checkClearance(eye: Eye | null) {
 const view = await View.create($("view") as HTMLCanvasElement, settings.night, q.get("stream") !== "0");
 const loadMs = performance.now();
 /** (RB26.2) everything built and sent to the graphics card while the menu is up, so the first look round never stutters */
-const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", ...BEAT, ...BARE, "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"]).catch((e) => console.warn("warm-up:", e));
+const warming = q.get("warm") === "0" ? Promise.resolve() : view.warm(["bandit", "bear", "keeper", "repair", "attendant", "posh", "guard", ...BEAT, ...BARE, "chief", "hiker", "dealer", "riot", "hivis", "rocker", "cashier", "manager", "driver", ...(SQUARE ? ["penny", "steve", "dave", "barry"] as const : []), "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19"]).catch((e) => console.warn("warm-up:", e));
 view.conesShown = q.get("cones") === "1" || /Top$/.test(q.get("cam") ?? ""); // what the staff can see: off unless asked for (V in play)
 if (q.has("rare")) view.rareMode = (["A", "B", "C", "0"].includes(q.get("rare")!) ? q.get("rare") : "C") as "A" | "B" | "C" | "0"; // (comparing the loot highlights)
 if (q.get("signs") === "0" && view.signMesh) view.signMesh.visible = false; // (a test view: do the displays read without their labels?)
@@ -658,8 +658,8 @@ function troubleSpot() { const tick = session?.latest?.tick ?? 0, t = session?.t
 /** the bear, wherever it has got to: drawn like anybody else */
 function bearNow(into: DrawPlayer[]) { const t = session?.trouble("mascot"); if (!t || !session?.latest) return; const at = mascotAt((session.latest.tick - t.from) / SIM_HZ), d = bearDraw; d.x = at.x; d.z = at.z; d.yaw = at.yaw; d.speed = TROUBLE.mascot.speed; into.push(d); footfalls(4000, d, d.speed, d.flags, 0.016, "threat"); }
 /** umbrellas for whoever is out in it (two in three: the rest are hurrying) */
-const brollies: { x: number; y: number; z: number; yaw: number; hue: number }[] = [];
-function umbrellas(l: DrawPlayer[]) { brollies.length = 0; const on = view.wetness.rain > 0.2; if (on) for (const d of l) { const k = (d.key ?? 0) - 1000; if (k < 0 || k >= 1000 || k % 3 === 2 || d.flags & FLAG.knocked || indoors(d.x, d.z) || d.pose?.sit) continue; d.pose = { ...d.pose, brolly: true, read: false }; brollies.push({ x: d.x - Math.cos(d.yaw) * 0.3 + Math.sin(d.yaw) * 0.32, y: d.y + 0.72, z: d.z + Math.sin(d.yaw) * 0.3 + Math.cos(d.yaw) * 0.32, yaw: d.yaw, hue: k }); } view.drawBrollies(brollies); }
+const brollies: { x: number; y: number; z: number; yaw: number; hue: number; step: number }[] = [];
+function umbrellas(l: DrawPlayer[]) { brollies.length = 0; const on = view.wetness.rain > 0.2; if (on) for (const d of l) { const k = (d.key ?? 0) - 1000; if (k < 0 || k >= 1000 || k % 3 === 2 || d.flags & FLAG.knocked || indoors(d.x, d.z) || d.pose?.sit) continue; d.pose = { ...d.pose, brolly: true, read: false }; brollies.push({ x: d.x - Math.cos(d.yaw) * 0.3 + Math.sin(d.yaw) * 0.32, y: d.y + 0.98, z: d.z + Math.sin(d.yaw) * 0.3 + Math.cos(d.yaw) * 0.32, yaw: d.yaw, hue: k, step: d.speed ? clockNow() * 0.008 + k : 0 }); } view.drawBrollies(brollies); }
 let stareAt = 0, forkEek = 0;
 /** (RB41) when you last lifted something out of somebody's fort */
 let lastLift = 0;
@@ -724,7 +724,7 @@ function target(): Target {
   const ey = eyeOf(s.me), cpch = Math.cos(s.me.pitch), fx = Math.sin(s.me.yaw) * cpch, fy = Math.sin(s.me.pitch), fz = Math.cos(s.me.yaw) * cpch;
   for (const it of s.items) {
     if (it.state !== ItemState.World || (mine && mine.load.includes(it.id))) continue;
-    const dist = Math.hypot(it.x - s.me.x, it.z - s.me.z);
+    const dist = Math.hypot(it.x - s.me.x, it.z - s.me.z); if (dist < 4 && s.guarded(it)) continue; // (RB43: somebody is standing over it: hit him first)
     if (dist >= GRAB_REACH || Math.abs(it.y - s.me.y) > 2.2 || barred(it.x, it.z)) continue;
     const K = LOOT[it.kind], ty = reachPoint(it.kind, it.y), vx = it.x - s.me.x, vy = ty - ey, vz = it.z - s.me.z, along = vx * fx + vy * fy + vz * fz;
     const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)), fat = Math.max(0.2, Math.min(0.5, Math.max(K.size[0], K.size[1], K.size[2]) / 2));
@@ -1004,7 +1004,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); bankQ.delivered(e.kinds, v, session!.inv.heat > 0 ? "WITH THE POLICE STILL LOOKING." : lastLift && clockNow() - lastLift < 120000 ? "AND IT WASN'T EVEN YOURS." : ""); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
-    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
+    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 && !TEST) { const m = motionNote(); if (m) setTimeout(() => toast(m, "#2fb6ff"), 9000); } if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
     else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
       const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT SHIFT", "#9fb4ff");
       if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until morning.", "#9fb4ff", "moon");
@@ -1069,13 +1069,16 @@ function onEvent(e: SimEvent) {
     const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
     hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
     if (e.p === me) {
-      pop(e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
-      toast(e.how === "chase" ? "The keeper saw that. He's coming: leg it, or drop it." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
+      pop(e.how === "warn" ? "OI! PUT IT BACK!" : e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
+      toast(e.how === "warn" ? "They saw that. That was the WARNING: next time they ring the police." : e.how === "chase" ? "The keeper saw that. He's coming: leg it, or dodge him." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
     } else if (g > 0.05) toast(`${who(e.p)} got spotted nicking something.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "nab") {
     hear(whereP(e.p), () => sfx.bonk());
     if (e.saw) hear(whereP(e.p), () => sfx.riff("saw"));
-    if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Knocked out of your hands. Grab it again if you dare.", "#ff5a3c"); }
+    if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); if (e.guards) { toast("He's standing over it. HIT HIM and it's yours again. Quick!", "#ff5a3c"); } else if (e.kind !== undefined) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); } else toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Flattened. You had nothing of theirs on you.", "#ff5a3c"); }
+  } else if (e.t === "reclaim") { const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.card()); if (e.p === me) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }
+  } else if (e.t === "lunge") {
+    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.npcVoice(0.85, 0.9, true), "threat");
   } else if (e.t === "duck") {
     const st = KEEPERS[e.staff];
     hear(st, () => sfx.npcVoice(1.6, 0.8, true));
@@ -2016,12 +2019,12 @@ function frame(now: number) {
     if (!sv) { d.x = k.x; d.z = k.z; d.y = k.y ?? 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
     const f = Math.min(1, (now - sv.at) / 50), saw = k.role === "manager";
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
-    d.speed = sv.mode === 1 ? (saw ? STAFF.sawSpeed : STAFF.speed) : sv.mode === 2 ? STAFF.walk : 0;
+    d.speed = sv.mode === 1 ? Math.min(STAFF.sawSpeed, Math.hypot(sv.x - sv.px, sv.z - sv.pz) * 20) : sv.mode === 2 ? STAFF.walk : 0;
     // (RB22.5) under the counter: crouched, and sunk so only the top of her hair shows over it
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : sv.mode === 4 ? G0 | FLAG.crouching : G0;
     d.y = sv.mode === 4 ? -0.42 : k.y ?? 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
-    d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
+    d.pose = { mood: sv.mode === 1 ? "angry" : sv.mode === 5 ? "pleased" : sv.mode === 4 ? "scared" : "calm" };
   }
   if (session && MAP === "city") {
     view.updateProps(session.smashed, b => {

@@ -111,7 +111,7 @@ export function policeModel(lit: 0 | 1 | 2): THREE.BufferGeometry {
 
 // ---------------------------------------------------------------- (RB41) WHEELS THAT GO ROUND, and brake lights: one mesh each for every car in the city, so a turning wheel costs one draw and no more triangles than a painted-on one
 /** where each kind's wheels are: front, back, how big; and its brake lights: how far back, how high. The last is the police car */
-export const RUNNING: { f: number; b: number; r: number; z: number; y: number; /** (RB41) where somebody shows through the windscreen: z, y, how big, how far it leans */ seat: [number, number, number, number] }[] = [{ f: 1.24, b: -1.24, r: 0.4, z: -2.02, y: 0.78, seat: [0.475, 1.2, 1, 0.833] }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8, seat: [0.535, 1.2, 1, 0.688] }, { f: 1.4, b: -1.4, r: 0.41, z: -2.27, y: 0.84, seat: [1.125, 1.46, 1.2, 0.51] }, { f: 1.36, b: -1.36, r: 0.46, z: -2.25, y: 0.86, seat: [0.885, 1.32, 1.05, 0.588] }, { f: 1.34, b: -1.34, r: 0.4, z: -2.23, y: 0.8, seat: [0.595, 1.19, 0.97, 0.747] }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8, seat: [0.535, 1.2, 1, 0.688] }, { f: 1.34, b: -1.3, r: 0.41, z: -2.17, y: 0.8, seat: [0.535, 1.19, 1, 0.688] }];
+export const RUNNING: { f: number; b: number; r: number; z: number; y: number; }[] = [{ f: 1.24, b: -1.24, r: 0.4, z: -2.02, y: 0.78 }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8 }, { f: 1.4, b: -1.4, r: 0.41, z: -2.27, y: 0.84 }, { f: 1.36, b: -1.36, r: 0.46, z: -2.25, y: 0.86 }, { f: 1.34, b: -1.34, r: 0.4, z: -2.23, y: 0.8 }, { f: 1.34, b: -1.3, r: 0.4, z: -2.17, y: 0.8 }, { f: 1.34, b: -1.3, r: 0.41, z: -2.17, y: 0.8 }];
 export const POLICE_KIND = 6;
 /** one wheel, lying on its axle along x, its hubcap on +x, a metre across the radius of 0.4 it is drawn at */
 export function wheelModel(): THREE.BufferGeometry {
@@ -120,13 +120,7 @@ export function wheelModel(): THREE.BufferGeometry {
   const g = tileSteps([[big, 0.045], [small, 0]]); for (;;) { const q = g.next(); if (q.done) return q.value[0]; }
 }
 export function brakeModel(): THREE.BufferGeometry { const g = new Geo(), b = new THREE.BoxGeometry(0.34, 0.15, 0.03); g.add(b, trs(0, 0, 0), { color: C(0xff4030), alpha: LIT, flat: true }); b.dispose(); const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; } }
-/** (RB41) whoever is driving: a flat face and shoulders behind the glass, both hands on the wheel, looking like they have been in this queue before */
-export function driverModel(): THREE.BufferGeometry {
-  const g = new Geo(), flat = (q: THREE.BufferGeometry, x: number, y: number, z: number, c: number, sx = 1, sy = 1) => { g.add(q, trs(x, y, z, 0, 0, 0, sx, sy, 1), { color: C(c), alpha: FIXED, flat: true }); q.dispose(); }, disc = () => new THREE.CircleGeometry(1, 14), sq = () => new THREE.PlaneGeometry(1, 1);
-  flat(disc(), 0, -0.21, 0.004, 0x1a2430, 0.23, 0.16); flat(sq(), 0, -0.3, 0.005, 0x1a2430, 0.46, 0.1); flat(disc(), 0, 0.02, 0.008, 0x9c7d6c, 0.125, 0.135); flat(disc(), 0, 0.105, 0.01, 0x241c22, 0.13, 0.065); for (const x of [-0.045, 0.045]) { flat(disc(), x, 0.03, 0.012, 0xdfe6ea, 0.028, 0.036); flat(disc(), x, 0.024, 0.014, 0x17131a, 0.013, 0.017); flat(sq(), x, 0.074, 0.014, 0x17131a, 0.05, 0.012); } flat(sq(), 0, -0.05, 0.012, 0x3a2224, 0.07, 0.014);
-  for (const x of [-0.13, 0.13]) flat(disc(), x, -0.2, 0.014, 0x9c7d6c, 0.04, 0.04);
-  const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; }
-}
+// (RB43: the flat face behind the glass is gone: Blake didn't like it. The windscreens are dark glass with a streak of sky on them, as they were)
 
 // ---------------------------------------------------------------- (RB42) THE LORRIES that turn up in sim/trouble.ts: a cab, a tall box with its back open, and whose it is written down both sides. DODGY DELIVERIES ("EVENTUALLY.") and MOST OF IT REMOVALS. Its back is at -z
 export function lorryModel(kind: "dodgy" | "moving"): THREE.BufferGeometry {
@@ -145,4 +139,10 @@ export function lorryModel(kind: "dodgy" | "moving"): THREE.BufferGeometry {
 /** the water: a fat column with a mushroom on top, in two blues, a metre and a half across. And the hole in the road */
 export function geyserModel(): THREE.BufferGeometry { const k = new Kit(), A = C(0x9fd8ee), B = C(0xe8f8ff), W = C(0x5fb0d8); k.round(0.34, 2.2, 0, 1.1, 0, A, "y"); k.round(0.2, 2.5, 0.08, 1.3, 0.08, B, "y", false); k.round(0.72, 0.22, 0, 2.3, 0, B, "y"); k.round(0.95, 0.16, 0, 2.08, 0, A, "y"); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; k.box(0.16, 0.6, 0.16, Math.sin(a) * 0.98, 1.7, Math.cos(a) * 0.98, i % 2 ? A : B, FIXED, false, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); } k.round(1.7, 0.02, 0, 0.015, 0, W, "y", false, FIXED, 18); return k.mesh(); }
 /** an umbrella, open, its handle at the hand: painted white, so it can be anybody's colour */
-export function brollyModel(): THREE.BufferGeometry { const k = new Kit(); k.round(0.016, 0.95, 0, 0.42, 0, DARK, "y", false, FIXED, 5); const g = new THREE.ConeGeometry(0.62, 0.3, 8); k.put(g, trs(0, 0.98, 0), WHITE, PAINT, true); k.round(0.02, 0.1, 0, 1.17, 0, DARK, "y", false, FIXED, 5); return k.mesh(); }
+/** (RB43, Blake: "pedestrian umbrellas could be improved") a domed canopy of eight panels over the HEAD, its stick leaning down to the hand it is held in, a hook below the hand. The origin is the hand. `pattern`: 0 plain, 1 every other panel cream, 2 spots */
+export function brollyModel(pattern = 0): THREE.BufferGeometry {
+  const k = new Kit(), TOP: V3 = [0.24, 1.02, -0.2], R = 0.7, N = 8, CREAM = C(0xf2ecd8), dome = (from: number, n: number, c: THREE.Color, a: number) => { const g = new THREE.SphereGeometry(R, n, 3, (from / N) * Math.PI * 2, (n / N) * Math.PI * 2, 0, Math.PI * 0.44); k.put(g, trs(TOP[0], TOP[1] - R * 0.62, TOP[2], 0, 0, 0, 1, 0.62, 1), c, a, true); };
+  if (pattern === 1) for (let q = 0; q < N; q++) dome(q, 1, q % 2 ? CREAM : WHITE, q % 2 ? FIXED : PAINT); else dome(0, N, WHITE, PAINT);
+  if (pattern === 2) for (let q = 0; q < 12; q++) { const a = q * 2.4, t = 0.35 + ((q * 7) % 12) / 12 * 0.85, d = new THREE.CircleGeometry(0.075, 7), n = new THREE.Vector3(Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)), m = new THREE.Matrix4().compose(new THREE.Vector3(TOP[0] + n.x * R * 1.045, TOP[1] - R * 0.62 + n.y * R * 0.66, TOP[2] + n.z * R * 1.045), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(n.x, n.y / 0.62, n.z).normalize()), new THREE.Vector3(1, 1, 1)); k.put(d, m, CREAM, FIXED, false); }
+  k.strut([0, -0.14, 0], [TOP[0], TOP[1] + 0.06, TOP[2]], 0.03, DARK, FIXED); k.round(0.05, 0.05, 0.0, -0.17, 0.02, WOOD, "x", false, FIXED, 7); k.round(0.018, 0.11, TOP[0], TOP[1] + 0.05, TOP[2], DARK, "y", false, FIXED, 5); return k.mesh(0.035);
+}

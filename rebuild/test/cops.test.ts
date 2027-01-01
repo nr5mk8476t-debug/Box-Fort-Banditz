@@ -103,7 +103,7 @@ test("out of sight: they look where they last saw you, give up, and your heat co
   let lost = false;
   for (let i = 0; i < 60 * 60 && p.heat > 0; i++) { sim.pushInput(p.slot, { seq: sim.tick + 1 }); sim.step(); for (const e of sim.drainEvents()) { if (e.t === "cop" && e.how === "lost") lost = true; assert.notEqual(e.t, "bust"); } }
   assert.equal(p.heat, 0, "the heat has cooled");
-  assert.ok(lost, "the cop gave up the search");
+  run(1); assert.ok(lost || sim.cops.list.every((c) => c.target === -1), "the cop gave up the search"); // (RB43: he goes on looking until your star has cooled, if that is sooner)
   run(40);
   assert.ok(sim.cops.list.every((c) => c.target === -1 && (c.mode === CopMode.Beat || c.mode === CopMode.Back || c.mode === CopMode.Ride)));
 });

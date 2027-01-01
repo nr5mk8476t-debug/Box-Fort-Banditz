@@ -31,14 +31,15 @@ export interface Settings {
   rivals: number;
 }
 
+/** nobody has played here before */ let fresh = false;
 const KEY = "bfb.rb.settings.v1", OLD_KEY = "bfb.settings.v1";
 
 function defaults(): Settings {
-  const prefersReduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     masterVolume: 0.8, musicVolume: 0.5, sfxVolume: 0.8, ambienceVolume: .6, voiceVolume: .8, muted: false,
     mouseSensitivity: 0.5, invertY: false, fov: 110,
-    reducedMotion: true, stillHands: prefersReduced, screenShake: prefersReduced ? 0 : 1,
+    // (RB43, Blake: both OFF for somebody new: "the full intended animation experience". Reduced motion was ON for everybody, and still hands copied Windows without saying so. What the computer asks for is SAID instead: `motionNote`)
+    reducedMotion: false, stillHands: false, screenShake: 1,
     graphics: 2, rain: 2, sunlight: true, showFps: false, night: false, pratfall: true, playerName: "", uiScale: 1, guide: 2, rivals: 2,
   };
 }
@@ -55,6 +56,7 @@ function load(): Settings {
       for (const k of Object.keys(out) as (keyof Settings)[]) if (typeof parsed[k] === typeof out[k]) (out as any)[k] = parsed[k];
       return true;
     };
+    fresh = !localStorage.getItem(KEY) && !localStorage.getItem(OLD_KEY);
     if (!take(localStorage.getItem(KEY))) {
       take(localStorage.getItem(OLD_KEY));
       out.showFps = false;
@@ -67,8 +69,8 @@ function load(): Settings {
     // Apply the new camera preset once, even to existing saves. Keep volume,
     // name and other preferences intact, and respect every subsequent edit.
     if (!currentCamera) {
-      const { fov, mouseSensitivity, reducedMotion } = defaults();
-      Object.assign(out, { fov, mouseSensitivity, reducedMotion });
+      const { fov, mouseSensitivity } = defaults();
+      Object.assign(out, { fov, mouseSensitivity });
       localStorage.setItem(KEY, JSON.stringify({ ...out, cameraRevision: 2 }));
     }
   } catch { /* storage blocked or garbled: the defaults */ }
@@ -76,6 +78,13 @@ function load(): Settings {
   return out;
 }
 
+/** (RB43) something to say once, in words, about movement: a new player whose computer asks for less of it; or somebody whose saved settings have it turned down because that used to be how the game came. Nothing is ever changed for them */
+export function motionNote(): string | null {
+  try {
+    if (localStorage.getItem("bfb.rb.motion.v1")) return null; const old = fresh ? false : settings.reducedMotion, asks = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    localStorage.setItem("bfb.rb.motion.v1", "1"); return old ? "Camera movement is turned down in your settings. It used to start that way. SETTINGS has it if you want it." : asks && !settings.reducedMotion ? "Your computer asks for less movement. REDUCED MOTION is in SETTINGS." : null;
+  } catch { return null; }
+}
 type Listener = (s: Settings) => void;
 const listeners = new Set<Listener>();
 export const settings: Settings = load();

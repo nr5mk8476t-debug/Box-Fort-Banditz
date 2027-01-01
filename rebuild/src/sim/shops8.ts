@@ -54,7 +54,7 @@ export const STAN: ShopPlan = {
 };
 /** SNIP HAPPENS, the barber's on the corner: two chairs, one long window, and a staff room you have to breathe in for */
 export const SNIP: ShopPlan = {
-  id: "snip", minds: "bell", name: "SNIP HAPPENS", tier: "mid", kind: "barber's", layout: "wide and shallow, on a corner", W: 10.4, D: 5.4, nook: true, corner: true, shed: 3.4, paint: 0x26324f, ground: 0xc9c4b6, sign: { board: "#1f2c50", ink: "#e8c46a" },
+  id: "snip", minds: "bell", name: "SNIP HAPPENS", tier: "low", kind: "barber's", layout: "wide and shallow, on a corner", W: 10.4, D: 5.4, nook: true, corner: true, shed: 3.4, paint: 0x26324f, ground: 0xc9c4b6, sign: { board: "#1f2c50", ink: "#e8c46a" },
   windows: [{ at: 5.1, w: 5.6, sill: 0.6, head: 2.6 }, { at: 3.7, w: 2.4, sill: 0.6, head: 2.6, side: "left" }],
   doors: [{ side: "front", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }, { side: "left", at: 0.95, w: 1.9, kind: "entrance", name: "corner entrance" }],
   fixtures: [
@@ -70,7 +70,7 @@ export const SNIP: ShopPlan = {
 };
 /** FLASH IN THE PAN, films developed: cameras and the lab downstairs; up the stairs, a studio, a painted beach and somebody else's hats */
 export const FLASH: ShopPlan = {
-  id: "flash", minds: "bell", name: "FLASH IN THE PAN", tier: "mid", kind: "photographer's", layout: "narrow, two floors", W: 6.6, D: 9.6, nook: true, shed: U.roof, paint: 0x3a3f5e, ground: 0x6a5444, boards: true, sign: { board: "#1f3a6e", ink: "#f0cf6a" },
+  id: "flash", minds: "bell", name: "FLASH IN THE PAN", tier: "low", kind: "photographer's", layout: "narrow, two floors", W: 6.6, D: 9.6, nook: true, shed: U.roof, paint: 0x3a3f5e, ground: 0x6a5444, boards: true, sign: { board: "#1f3a6e", ink: "#f0cf6a" },
   windows: [{ at: 2.2, w: 3.3, sill: 0.55, head: 2.6 }], doors: [{ side: "front", at: 5.2, w: 1.7, kind: "entrance", name: "entrance" }],
   fixtures: [
     I(NOOK8.window, 0.5, 0, 3.4, 0.7, 0.55), ...stairs(0, 1.75, 1.5, 0x8a5f3a), F("shelf", 6.1, 1.9, 0.5, 2.8, 2.1, "CAMERAS"), F("case", 3.05, 5.2, 3.55, 0.62, 1.0, "PRINTS"), I(NOOK8.lab, 2.7, 8.9, 1.9, 0.7, 1.25), F("shelf", 0, 6.9, 0.5, 2.5, 2.0, "CAMERAS"),

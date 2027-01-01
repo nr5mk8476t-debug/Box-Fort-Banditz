@@ -35,17 +35,17 @@ for (const id of POSH) {
     for (let h = 0; h <= STAFF.heatMax; h++) { const t = scene(id); t.p().heat = h; t.take(0, true); assert.equal(t.heat(), Math.min(STAFF.heatMax, Math.max(COPS.stars[1], h + STAFF.heatAlarm)), `from ${h}`); assert.ok(t.stars() >= 2); }
   });
   test(`${id}: the guard's moment on his radio is given once: no more of it for taking the prize after something small, or for letting go and taking hold again`, { skip }, () => {
-    const t = scene(id); t.take(0, true); assert.equal(t.guard.mode, StaffMode.Chase); t.run(1.5); const was = t.guard.t; assert.ok(was > 1.4); const it = t.drop(0); t.run(1.2); t.take(0, true, it); t.run(0.1); assert.equal(t.guard.mode, StaffMode.Chase, "after them again at once"); assert.ok(t.guard.t >= STAFF.radio, `${t.guard.t.toFixed(2)} s in: he doesn't stop to call it in twice`); assert.equal(t.stars(), 2);
+    const t = scene(id); t.take(0, true); assert.equal(t.guard.mode, StaffMode.Chase); t.run(1.5); const was = t.guard.t; assert.ok(was > 1.4); const it = t.drop(0); t.run(1.2); t.take(0, true, it); t.run(0.1); const mode = t.guard.mode as number; assert.ok(mode === StaffMode.Chase || mode === StaffMode.Gloat, "after them again at once"); assert.ok(mode === StaffMode.Gloat || t.guard.t >= STAFF.radio, `${t.guard.t.toFixed(2)} s in: he doesn't stop to call it in twice`); assert.equal(t.stars(), 2);
   });
 }
 test("tock, upstairs: the watchmaker sees both; and through a floor nobody sees either", { skip }, () => {
   const t = scene("tock", [3.8, 7.6, UPSTAIRS.y]); t.take(0, false); assert.equal(t.stars(), 1); assert.equal(t.take(0, true)[0]?.how, "alarm"); assert.equal(t.stars(), 2);
   const q = scene("tock", [2.4, 10.1]); for (const c of q.crew) if (c.role !== "aloft") { c.mode = StaffMode.Down; c.t = 1e9; } assert.equal(q.take(0, true).length, 0, "through the gallery's floor"); assert.equal(q.stars(), 0);
 });
-test("the other shops are as they were: a low one chases (no stars), a bell brings a policeman (no stars), a camera or a mid-range one is one star, and one theft held in view isn't reported twice", { skip }, () => {
-  const want: Record<string, [string, number]> = { stan: ["chase", 0], sole: ["chase", 0], pawn: ["chase", 0], snip: ["bell", 0], flash: ["bell", 0], reel: ["bell", 0], battery: ["call", 1], rivet: ["chase", 0], bowl: ["call", 1], bass: ["call", 1] };
+test("the other shops are as they were: a low one chases (no stars), a bell brings a policeman (no stars), a mid-range one gives a warning first (RB43), a camera is one star, and one theft held in view isn't reported twice", { skip }, () => {
+  const want: Record<string, [string, number]> = { stan: ["chase", 0], sole: ["chase", 0], pawn: ["chase", 0], snip: ["bell", 0], flash: ["bell", 0], reel: ["bell", 0], battery: ["call", 1], rivet: ["warn", 0], bowl: ["warn", 0], bass: ["warn", 0] };
   for (const [id, [how, stars]] of Object.entries(want)) { const t = scene(id), e = t.take(0, false); assert.equal(e[0]?.how, how, id); assert.equal(t.stars(), stars, id); }
-  const t = scene("bass"); t.take(0, true); assert.equal(t.heat(), 1); t.run(30); assert.equal(t.heat(), 1, "a guitar held for half a minute in front of them"); void LOOT;
+  const t = scene("bass"); t.take(0, true); assert.equal(t.heat(), 0, "(RB43) he comes after you himself first"); t.run(30); assert.ok(t.heat() <= 1, "a guitar held for half a minute in front of them"); void LOOT;
 });
 test("the card on a thing says what being seen with it means, and it is what happens, in every shop with somebody in it", { skip }, () => {
   let seen = 0; for (const p of PLACED) for (const prize of [false, true]) {

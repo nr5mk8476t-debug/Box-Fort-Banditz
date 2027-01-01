@@ -21,10 +21,10 @@ import type { Over } from "../sim/sim.js";
 import { ItemState, itemRadius, itemBounce, throwStart, type ActionKind, type Rec, type SimEvent } from "../sim/sim.js";
 import { stepItem, type ItemBody } from "../../../shared/src/itemPhysics.js";
 import { PUNCH, THROW } from "../sim/tune.js";
-import { isBig, type Material } from "../sim/loot.js";
+import { isBig, type Material , LOOT } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
-import { CARS, Traffic } from "../sim/cars.js";
+import { CARS, Traffic } from "../sim/cars.js"; import { policeSolids } from "../sim/squad.js";
 import { MAP, PLACED, YARD, removeProp, setFortLevel } from "../sim/scene.js";
 import { spotsIn } from "../sim/shops6.js";
 import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
@@ -83,6 +83,8 @@ export class ClientSession {
   hot: HotNews = { ...NO_HOT };
   /** (RB42) what is going on in the city, as the host last said; and the seed the weather goes by */
   troubles: Trouble[] = []; skySeed = 0;
+  /** (RB43) is one of the shop's people standing over this big thing? (They are drawn there, pleased with themselves; the host won't let you have it till they are hit) */
+  guarded(it: { kind: number; x: number; z: number }): boolean { if (LOOT[it.kind].carry !== "drag") return false; for (const q of this.staff.values()) if (q.mode === 5 && Math.hypot(q.x - it.x, q.z - it.z) < 2.6) return true; return false; }
   trouble(id: TroubleId): Trouble | undefined { return isOn(this.troubles, id, this.latest?.tick ?? 0); }
   sky(): Sky { return skyAt(this.skySeed, this.latest?.tick ?? 0); }
   raided: number[] = [0, 0, 0, 0]; lifts: { by: number; from: number; kind: number; rec: number }[] = [];
@@ -93,6 +95,7 @@ export class ClientSession {
   private resolid() {
     this.solids = []; for (const t of this.troubles) if (TROUBLES[t.def]?.category === "goods" && TROUBLES[t.def].id !== "mustgo") this.solids.push(...lorrySolids(t));
     for (const t of this.trolleys.values()) if (t.state !== 0 && t.id !== this.inv.push) { if (t.id === FORK_ID) forkSolids(t, this.solids); else this.solids.push(t); }
+    for (const c of this.pcars.values()) if (c.mode === 2 || c.mode === 4) policeSolids(c, this.solids); // (RB43)
     // (RB19) a car let down off its hoist is in your way too, exactly when the host says it is
     const tick = this.latest?.tick ?? 0;
     this.hoistMoving = false;
@@ -225,7 +228,7 @@ export class ClientSession {
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id), at = this.now(); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at, dur: old ? Math.max(50, Math.min(300, at - old.at)) : 50 }); } }
     else if (m.t === "cars") this.traffic.hear(m.c as number[][]);
-    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off, v = CARS.speed, side = 0, tick = 0] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), v, side, tick }); } }
+    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off, v = CARS.speed, side = 0, tick = 0] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), v, side, tick }); if (old ? old.mode !== mode : mode === 2 || mode === 4) this.resolid(); } }
     else if (m.t === "staff") {
       for (const [id, x, z, yaw, mode] of m.s) {
         const old = this.staff.get(id);

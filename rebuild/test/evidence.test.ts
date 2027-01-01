@@ -24,7 +24,7 @@ test("nicked with gear on, twelve times over: it is never still yours", { skip }
 test("twelve big things confiscated: nothing stands in anything", { skip }, () => { const t = town(), bigs = t.sim.items.filter((i) => hauled(i.kind) && i.state === ItemState.World).slice(0, 12); for (const it of bigs) { t.take(0, it); t.sim.bust(0, 0); t.P(0).jailT = 0; t.away(0); }
   t.run(1); const st = PLACED[POLICE], out = t.sim.items.filter((i) => { const [u, v] = toPlan(st, i.x, i.z); return i.state === ItemState.World && u > 14 && v > 14.6; }); for (const a of out) for (const b of out) if (a.id < b.id) { const r = (i: SimItem) => Math.min(LOOT[i.kind].size[0], LOOT[i.kind].size[2]) / 2; assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > r(a) + r(b) || Math.abs(a.y - b.y) > 0.3, `${LOOT[a.kind].id} in ${LOOT[b.kind].id}`); } void kindOf; });
 // ---- whose it is, whatever has happened to it
-const RIGHT: Record<string, string[]> = { low: ["stan", "sole", "rivet"], mid: ["snip", "bass", "bowl"], high: ["tock", "crust"] };
+const RIGHT: Record<string, string[]> = { low: ["stan", "sole", "snip"], mid: ["rivet", "bass", "bowl"], high: ["tock", "crust"] };
 for (const [cls, shops] of Object.entries(RIGHT)) for (const id of shops) test(`${cls}, ${id}: nicked with it, got back by somebody else, nicked again, banked by a third, restocked, three mornings running: always the police's in evidence, always the shop's on its shelf`, { skip }, () => {
   const t = town(11), shop = PLACED.findIndex((s) => s.plan.id === id), mine = t.sim.items.filter((i) => i.slot?.shop === id && !i.slot.drop); assert.ok(mine.length > 3);
   for (let day = 0; day < 3; day++) {
@@ -39,7 +39,7 @@ for (const [cls, shops] of Object.entries(RIGHT)) for (const id of shops) test(`
     }
     morning(t); for (const it of mine) { assert.equal(t.sim.staff.shopOf(it), shop); assert.ok(!it.held); }
   }
-  const it = mine.find((i) => i.state === ItemState.World && !i.slot!.prize)!, r = seen(t, id, it, 3); assert.equal(r > 0, cls !== "low" && id !== "snip", "and the shop still minds, in its own way");
+  const it = mine.find((i) => i.state === ItemState.World && !i.slot!.prize)!; (t.sim.staff as unknown as { warned: Map<number, number> }).warned.set(shop * 4 + 3, t.sim.tick); /* (RB43: told once already) */ const r = seen(t, id, it, 3); assert.equal(r > 0, cls !== "low", "and the shop still minds, in its own way");
 });
 test("the pools: a banana peel, a wanted thing, a find, a raid's loan and a lockpick start afresh, whoever had the last one", { skip }, () => {
   const t = town(), any = t.sim as unknown as { renew(i: SimItem): void; idle(i: SimItem): boolean }, it = t.sim.items.find((i) => i.state === ItemState.World && !i.slot?.prize)!; Object.assign(it, { held: true, taken: true, night: true, gear: 7, fortAt: 5, armAt: 9, laidBy: 2, by: 1 });

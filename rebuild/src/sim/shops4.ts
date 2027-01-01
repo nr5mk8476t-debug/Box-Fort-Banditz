@@ -26,7 +26,7 @@ const ROWS: [number, string, string][] = [[3.6, "FIXINGS", "SCREWS"], [7.6, "POW
 const NOTCH = { u: 18.7, d: 10.8 };
 
 export const RIVET: ShopPlan = {
-  id: "rivet", name: "RIVET HARDWARE", tier: "low", kind: "hardware warehouse and lumber yard", layout: "five aisles and a yard", W: 22, D: 38.6,
+  id: "rivet", name: "RIVET HARDWARE", tier: "mid", kind: "hardware warehouse and lumber yard", layout: "five aisles and a yard", W: 22, D: 38.6,
   shed: 6.2, paint: 0x7f3a2c, sign: { board: "#1f4fa8", ink: "#f4efe2" },
   // (RB19.1, Blake: "take up the whole block that it's already on": one rectangle, the hall on the avenue, the yard behind it)
   cuts: [{ u: NOTCH.u, v: 0, w: 22 - NOTCH.u, d: NOTCH.d }],

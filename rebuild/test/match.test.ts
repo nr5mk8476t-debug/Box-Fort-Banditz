@@ -197,7 +197,7 @@ test("each thing banks ten seconds after IT reached the fort: one grabbed at nin
 }));
 
 test("a thing carried out of the fort and back starts its ten seconds again", () => clocked({ ...SHORT, day: 60 }, () => {
-  const t = setup(); t.until("day");
+  const t = setup(); (t.sim as unknown as { trafficEnabled: boolean }).trafficEnabled = false; t.until("day");
   t.give(0); t.home(0); t.run(Math.round(MATCH.bank * 60 - 30));
   const m = t.P(0).move; m.x += 20; t.run(3); t.home(0); t.run(60);
   assert.equal(t.P(0).bank.length, 0);

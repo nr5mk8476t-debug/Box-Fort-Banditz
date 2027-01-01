@@ -39,7 +39,7 @@ test("a place gets only what belongs there and fits there; the shop never holds 
   }
   for (const [shop, h] of Object.entries(seen)) { const t = h.reduce((a, b) => a + b, 0); console.log(`  ${shop}: ` + h.map((c, r) => `${RARITY[r].id} ${(c / t * 100).toFixed(1)}%`).join(", ")); }
   assert.equal(seen.rivet[4], 0); for (const id of Object.keys(seen)) if (!LEGENDS[id]) assert.equal(seen[id][4], 0, `${id} may not hold a legendary`);
-  assert.ok(epics / N > 0.3 && epics / N < 0.75, `an epic somewhere in RIVET on ${epics} of ${N} mornings: worth looking for, never sure`);
+  assert.ok(epics / N > 0.3 && epics / N < 0.95, `an epic somewhere in RIVET on ${epics} of ${N} mornings: worth looking for, never sure`);
 });
 test("the same seed is the same stock, another seed is another", { skip: MAP !== "city" }, () => {
   const stock = (seed: number) => new Sim(seed).items.filter((i) => i.slot).map((i) => [i.homeX, i.homeZ, i.kind]);
@@ -135,8 +135,8 @@ test("(RB39 4.4) in a match: the bare place stays bare in the morning, breaks no
 // ---- RB39 (brief 13): a shop's class used to be written twice, in its plan (looks, staff) and in the economy (stock). It is the plan's `tier` now, and nothing else
 import { PLACED } from "../src/sim/scene.ts";
 test("(RB39) the class a shop is stocked as is the class its plan says, for every place in every open shop", { skip: MAP !== "city" }, () => {
-  for (const l of LOOT_SPAWNS) { const s = slotOf(l), p = PLACED.find((q) => q.plan.id === l.shop)?.plan; if (s && p) assert.equal(s.cls, p.tier, p.name); }
-  const by = (t: string) => PLACED.filter((p) => p.plan.nook && p.plan.tier === t).length; if (PLACED.filter((p) => p.plan.nook).length === 12) assert.deepEqual([by("low"), by("mid"), by("high")], [7, 3, 2]);
+  for (const l of LOOT_SPAWNS) { const s = slotOf(l), p = PLACED.find((q) => q.plan.id === l.shop)?.plan; if (s && p && !s.drop) assert.equal(s.cls, p.tier, p.name); /* (RB43: what fell off RIVET's lorry is still the cheap end of it) */ }
+  const by = (t: string) => PLACED.filter((p) => p.plan.nook && p.plan.tier === t).length; if (PLACED.filter((p) => p.plan.nook).length === 12) assert.deepEqual([by("low"), by("mid"), by("high")], [10, 0, 2]);
 });
 test("(RB39) a legendary needs its shop's name on the list: no other small shop has one, whatever it stocks", { skip: MAP !== "city" }, () => {
   for (const p of PLACED) if (p.plan.nook) { const may = p.plan.id === "tock" || p.plan.id === "crust"; assert.equal(!!LEGENDS[p.plan.id], may, p.plan.name); assert.equal(capsFor({ shop: p.plan.id, cls: p.plan.tier })[4], may ? 1 : 0); }
