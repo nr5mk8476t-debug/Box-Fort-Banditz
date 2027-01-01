@@ -311,7 +311,7 @@ export class HostSession {
       if (cops.length) this.all({ t: "cops", c: cops.map((c) => [c.id, r2(c.x), r2(c.z), r2(c.yaw), c.mode, c.riot ? 1 : 0, c.target]) });
       // the police cars: on patrol a car's place comes from the clock (told once); off its beat, where it is
       { const pc = sim.squad.cars.filter((c) => everything || c.moved > this.staffSent);
-        if (pc.length) this.all({ t: "pcars", c: pc.map((c) => [c.id, c.mode, r2(c.x), r2(c.z), r2(c.yaw), r2(c.off)]) }); }
+        if (pc.length) this.all({ t: "pcars", c: pc.map((c) => [c.id, c.mode, r2(c.x), r2(c.z), r2(c.yaw), r2(c.off), r2(c.v), r2(c.side), sim.tick]) }); }
       this.staffSent = sim.tick;
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;

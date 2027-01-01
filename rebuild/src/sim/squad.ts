@@ -16,8 +16,9 @@
 import { SQUARE, SQ, onRect } from "./square.js";
 import { SIM_DT } from "../../../shared/src/constants.js";
 import { CITY } from "./city.js";
-import { BRAKE, CARS, beatAt, beatLen, beatNear, type CarAt } from "./cars.js";
-import { SQUAD } from "./tune.js";
+import { CARS, CAR_COUNT, NOW, beatAt, beatJoin, beatLen, carsTouch, lineOf, onLine, turnOf, type CarAt, type Line, type Traffic } from "./cars.js";
+import { onRoad } from "./city.js";
+import { SQUAD } from "./tune.js"; import { redAhead } from "./signals.js";
 import { CopMode, starsOf, unanswered, type Cops, type CopHost } from "./cops.js";
 
 // ------------------------------------------------------------------------------------------------------ the roads
@@ -26,6 +27,8 @@ interface Node { x: number; z: number; out: { to: number; cost: number }[] }
 export class Roads {
   readonly nodes: Node[] = [];
   readonly edges: [number, number][] = [];
+  /** the nodes round the square or the roundabout: one way, and everybody drives down the middle of it */
+  readonly circle = new Set<number>();
   constructor() {
     const S = 72, O = 126, r = (CITY.kerb + CITY.roadOut) / 2;
     const add = (x: number, z: number) => this.nodes.push({ x, z, out: [] }) - 1;
@@ -44,6 +47,7 @@ export class Roads {
     // the roundabout: sixteen points round it; going the wrong way round costs three times as much
     const circle: number[] = [];
     for (let k = 0; k < 16; k++) { const [x, z] = SQUARE ? onRect((k * Math.PI) / 8, SQ.park[0] + SQ.road / 2, SQ.park[1] + SQ.road / 2) : [Math.cos((k * Math.PI) / 8) * r, Math.sin((k * Math.PI) / 8) * r]; circle.push(add(x, z)); }
+    for (const id of circle) this.circle.add(id);
     circle.forEach((id, k) => join(id, circle[(k + 1) % 16], 3));
     // the avenues: outer ring to inner ring to the roundabout, four ways
     join(outer.e, inner.e); join(inner.e, circle[0]);
@@ -62,11 +66,14 @@ export class Roads {
     return best;
   }
   /** The way by road from one place to another: the points to drive through, ending at the nearest bit of road to (bx, bz). */
-  path(ax: number, az: number, bx: number, bz: number): [number, number][] {
+  /** (RB43) `yaw`: the way the car is facing. Turning round in the road costs as much as 45 metres: it used to cost nothing, so a car asked again every second and a half which way was shortest went to and fro between two junctions */
+  path(ax: number, az: number, bx: number, bz: number, yaw?: number): [number, number][] { return this.way(ax, az, bx, bz, yaw).map((n) => [n.x, n.z]); }
+  way(ax: number, az: number, bx: number, bz: number, yaw?: number, round = 45): { x: number; z: number; id: number }[] {
     const from = this.nearest(ax, az), to = this.nearest(bx, bz), n = this.nodes.length;
-    if (from.edge === to.edge) return [[to.x, to.z]];
+    const back = (x: number, z: number) => yaw !== undefined && (x - from.x) * Math.sin(yaw) + (z - from.z) * Math.cos(yaw) < -0.5 ? round : 0;
+    if (from.edge === to.edge && !back(to.x, to.z)) return [{ x: to.x, z: to.z, id: -1 }];
     const cost = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
-    for (const id of this.edges[from.edge]) cost[id] = Math.hypot(this.nodes[id].x - from.x, this.nodes[id].z - from.z);
+    for (const id of this.edges[from.edge]) cost[id] = Math.hypot(this.nodes[id].x - from.x, this.nodes[id].z - from.z) + back(this.nodes[id].x, this.nodes[id].z);
     for (;;) {
       let u = -1;
       for (let i = 0; i < n; i++) if (!done[i] && cost[i] < Infinity && (u < 0 || cost[i] < cost[u])) u = i;
@@ -76,14 +83,15 @@ export class Roads {
     }
     let end = -1, bc = Infinity;
     for (const id of this.edges[to.edge]) { const c = cost[id] + Math.hypot(this.nodes[id].x - to.x, this.nodes[id].z - to.z); if (c < bc) { bc = c; end = id; } }
-    const out: [number, number][] = [[to.x, to.z]];
-    for (let k = end; k >= 0; k = prev[k]) out.unshift([this.nodes[k].x, this.nodes[k].z]);
+    const out = [{ x: to.x, z: to.z, id: -1 }];
+    if (from.edge === to.edge && bc > back(to.x, to.z) + Math.hypot(to.x - from.x, to.z - from.z)) return out; // (right behind it: turning round is quicker than going round the block)
+    for (let k = end; k >= 0; k = prev[k]) out.unshift({ x: this.nodes[k].x, z: this.nodes[k].z, id: k });
     return out;
   }
 }
 
 // ------------------------------------------------------------------------------------------------------- the cars
-export const CarMode = { Patrol: 0, Respond: 1, Stopped: 2, Return: 3 } as const;
+export const CarMode = { Patrol: 0, Respond: 1, Stopped: 2, Return: 3, /** (RB43) in its bay outside the station, its crew indoors */ Parked: 4 } as const;
 export type CarMode = (typeof CarMode)[keyof typeof CarMode];
 export interface PoliceCar {
   id: number; mode: CarMode; x: number; z: number; yaw: number;
@@ -91,12 +99,15 @@ export interface PoliceCar {
   off: number;
   /** who it's been called to (a slot, or -1); seconds in this mode */
   target: number; t: number;
-  route: [number, number][]; ri: number; replan: number;
-  /** where it was when it was given this route (the first leg's lane is worked out from here) */
-  sx: number; sz: number;
+  /** (RB43) the way it is driving (smooth, in its lane), how far along it is (m), where that way goes, and when it thinks again */
+  line: Line | null; s: number; gx: number; gz: number; replan: number;
+  /** (RB43) how far out of its lane it is (m, + to its right), and how far it means to be; it is squeezing past because nothing else worked */
+  side: number; out: number; squeeze: boolean;
+  /** lights and siren */
+  lit: boolean;
   /** its crew (ids in Cops.list) */
   crew: number[];
-  /** (RB40) on its beat: how much of its speed it is doing (0 = held up), and for how long (s) it has been stood there */
+  /** how fast it is going (m/s), and for how long (s) something has held it up */
   v: number; held: number;
   /** the last tick it changed in a way the players must be told */
   moved: number;
@@ -113,36 +124,80 @@ export class Squad {
       const off = beatLen(i) * (i === 0 ? 0.33 : 0.36), a = beatAt(i, off, this.at);
       const crew: number[] = [];
       for (let k = 0; k < SQUAD.crew; k++) crew.push(cops.enlist(i, a.x, a.z));
-      this.cars.push({ id: i, mode: CarMode.Patrol, x: a.x, z: a.z, yaw: a.yaw, off, target: -1, t: 0, route: [], ri: 0, replan: 0, sx: a.x, sz: a.z, crew, v: 1, held: 0, moved: 0 });
+      this.cars.push({ id: i, mode: CarMode.Patrol, x: a.x, z: a.z, yaw: a.yaw, off, target: -1, t: 0, line: null, s: 0, gx: 0, gz: 0, replan: 0, side: 0, out: 0, squeeze: false, lit: false, crew, v: CARS.speed, held: 0, moved: 0 });
     }
   }
+  /** the cars that are out on the road, for the traffic to see */
+  onRoad(): PoliceCar[] { return this.cars.filter((c) => c.mode !== CarMode.Parked); }
   /** is this car moving (and so a danger to anyone in the road)? */
-  static rolling(c: PoliceCar): boolean { return c.mode !== CarMode.Stopped; }
+  static rolling(c: PoliceCar): boolean { return c.mode !== CarMode.Stopped && c.mode !== CarMode.Parked && c.v > 1; }
 
   private send(h: CopHost, c: PoliceCar, slot: number, how: "called" | "spotted") {
-    c.mode = CarMode.Respond; c.target = slot; c.t = 0; c.route = []; c.ri = 0; c.replan = 0; c.moved = h.tick;
+    c.mode = CarMode.Respond; c.target = slot; c.t = 0; c.line = null; c.replan = 0; c.held = 0; c.moved = h.tick;
     h.emit({ t: "pcar", car: c.id, p: slot, how });
   }
-  /** drive along its route at this speed, keeping to the right of the road's middle; true when there's no more of it */
-  private drive(h: CopHost, c: PoliceCar, speed: number): boolean {
-    let step = speed * SIM_DT;
-    while (c.ri < c.route.length && step > 0) {
-      const [wx, wz] = c.route[c.ri], last = c.ri === c.route.length - 1;
-      // (the lane: to the right of the line from the last point to this one)
-      const [px, pz] = c.ri > 0 ? c.route[c.ri - 1] : [c.sx, c.sz], sl = Math.hypot(wx - px, wz - pz) || 1, nx = (wz - pz) / sl, nz = -(wx - px) / sl;
-      const lane = last && c.mode === CarMode.Return ? 0 : CARS.lane, tx = wx + nx * lane, tz = wz + nz * lane;
-      const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
-      if (d < 0.05) { c.ri++; continue; }
-      c.yaw = Math.atan2(dx, dz);
-      if (d <= step) { c.x = tx; c.z = tz; step -= d; c.ri++; } else { c.x += (dx / d) * step; c.z += (dz / d) * step; step = 0; }
-    }
-    c.moved = h.tick;
-    return c.ri >= c.route.length;
+  /** (RB43) work out a way by road from where it is, pointing as it is, to the nearest bit of road to a spot; and turn that into something a car can drive: in its lane, its corners rounded off, turning round in the road only when it must. `to`: join a beat there, facing that way. */
+  private plan(c: PoliceCar, gx: number, gz: number, yaw?: number) {
+    // (turning round that would take it over the kerb, or through a lamp post: it goes on and round the block instead)
+    let l = this.layOut(c, gx, gz, yaw, 45); if (!this.tarmac(l, c)) { const m = this.layOut(c, gx, gz, yaw, 900); if (this.tarmac(m, c)) l = m; }
+    c.line = l; c.s = 0; c.side = 0; c.out = 0; c.gx = gx; c.gz = gz; c.moved = this.now;
   }
+  private tarmac(l: Line, c: PoliceCar): boolean { const ok = onRoad(c.x, c.z); for (let d = 1; d < Math.min(40, l.len); d += 1) { onLine(l, d, this.at); if (!onRoad(this.at.x, this.at.z) && (ok || d > 6)) return false; } return true; }
+  private layOut(c: PoliceCar, gx: number, gz: number, yaw: number | undefined, round: number): Line {
+    const L = CARS.lane, from = this.roads.nearest(c.x, c.z), way = this.roads.way(c.x, c.z, gx, gz, c.yaw, round), N = [{ x: from.x, z: from.z, id: -1 }, ...way].filter((n, i, a) => !i || Math.hypot(n.x - a[i - 1].x, n.z - a[i - 1].z) > 0.6), P: [number, number][] = [[c.x, c.z]], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const dir = (i: number): [number, number] => { const a = N[i], b = N[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); return [(b.x - a.x) / l, (b.z - a.z) / l]; }, lane = (i: number) => (this.roads.circle.has(N[i].id) && this.roads.circle.has(N[i + 1].id) ? 0 : L), R = (d: [number, number], k: number): [number, number] => [d[1] * k, -d[0] * k];
+    if (N.length > 1) {
+      const d0 = dir(0); if (d0[0] * fx + d0[1] * fz < -0.3) { // (`w`: how far across to the lane that goes the other way, from where it is now)
+        const w = (c.x - from.x) * fz - (c.z - from.z) * fx + L, at = (f: number, r: number): [number, number] => [c.x + fx * f + fz * r, c.z + fz * f - fx * r]; if (w > 2) P.push(at(3.2, 0), at(3.2, -w), at(-2, -w)); else P.push(at(3.5, 3 - w), at(7, 3 - w), at(7, -w), at(1.5, -w)); } // (round in the road, to the other side of it)
+      else if (d0[0] * fx + d0[1] * fz < 0.97) P.push([c.x + fx * 1.6, c.z + fz * 1.6]);
+      for (let i = 1; i < N.length; i++) { const n = N[i], a = dir(i - 1), la = lane(i - 1); if (i === N.length - 1) { const o = R(a, la); P.push([n.x + o[0], n.z + o[1]]); break; }
+        const b = dir(i), lb = lane(i), dot = a[0] * b[0] + a[1] * b[1], oa = R(a, la), ob = R(b, lb);
+        if (la !== lb || dot < -0.7) { P.push([n.x + oa[0], n.z + oa[1]], [n.x + ob[0] + b[0] * 2.5, n.z + ob[1] + b[1] * 2.5]); } else P.push([n.x + (oa[0] + ob[0]) / (1 + dot), n.z + (oa[1] + ob[1]) / (1 + dot)]); }
+    }
+    if (yaw !== undefined) { const e = P[P.length - 1], q = P[P.length - 2] ?? [c.x - fx, c.z - fz], ex = e[0] - q[0], ez = e[1] - q[1], l = Math.hypot(ex, ez) || 1, bx = Math.sin(yaw), bz = Math.cos(yaw), dot = (ex * bx + ez * bz) / l; // (and onto its beat, facing the way the beat goes)
+      if (dot < -0.5) P.push([e[0] + (ex / l) * 3, e[1] + (ez / l) * 3], [gx - bx * 3, gz - bz * 3], [gx, gz]); else if (dot > 0.9) P[P.length - 1] = [gx, gz]; else P.push([gx, gz]); }
+    return lineOf(P);
+  }
+  private now = 0; private bare = 0;
+  /** where it would be `d` metres on, if it is this far out of its lane now and means to be `out` */
+  private ahead(c: PoliceCar, d: number, out: number, into: CarAt): CarAt { if (c.line) onLine(c.line, c.s + d, into); else beatAt(c.id, c.off + (this.now / 60) * CARS.speed + d, into); this.bare = into.yaw; const k = d * 0.62, side = c.side < out ? Math.min(out, c.side + k) : Math.max(out, c.side - k); into.x += Math.cos(into.yaw) * side; into.z -= Math.sin(into.yaw) * side; if (side !== out) into.yaw += Math.sign(out - c.side) * 0.5; return into; }
+  /** how far on the first thing in its way is (m; 99 = nothing within `look`), and what: 1 a car that is moving or waiting its turn, 2 one that is just standing there, 3 somebody on foot, 4 something lying in the road, 5 no road */
+  private first(c: PoliceCar, out: number, look: number, road: RoadView | undefined): { d: number; what: number } {
+    const A = this.at, past = Math.abs(out - c.side) > 0.3 ? -5 : 0; /* (changing lanes, a car beside it matters as well) */ for (let d = 0.6; d <= look; d += 0.8) { this.ahead(c, d, out, A); const fx = Math.sin(A.yaw), fz = Math.cos(A.yaw);
+      if (out < -0.5 && (!onRoad(A.x, A.z) || Math.abs(Math.sin(this.bare) * Math.cos(this.bare)) > 0.06)) return { d, what: 5 };
+      for (const o of this.cars) if (o !== c && o.mode !== CarMode.Parked && carsTouch(A, o as unknown as CarAt, 1.1)) { if ((o.x - c.x) * Math.sin(c.yaw) + (o.z - c.z) * Math.cos(c.yaw) < past) continue; return { d, what: o.v < 0.3 ? 2 : 1 }; }
+      if (!road) continue; const T = road.cars;
+      for (let i = 0; i < CAR_COUNT; i++) { const o = NOW[i], ex = o.x - c.x, ez = o.z - c.z; if (ex * ex + ez * ez > 900 || ex * Math.sin(c.yaw) + ez * Math.cos(c.yaw) < past) continue; let hit = carsTouch(A, o, 1.1); if (!hit && out < -0.5 && T.v[i] > 0.1 && Math.cos(o.yaw - A.yaw) < 0) hit = carsTouch(A, T.soon(i, this.now, d / Math.max(5, c.v), TMP), 1.1); // (coming the other way: where it will be by then)
+        if (hit) return { d, what: T.v[i] < 0.05 && T.why[i] !== 1 && T.why[i] !== 2 && T.why[i] !== 3 && T.stood[i] > 90 ? 2 : 1 }; }
+      if (d <= 9) for (let k = 0; k < road.n * 2; k++) { const dx = road.px[k] - A.x, dz = road.pz[k] - A.z; if (dx * dx + dz * dz > 9) continue; const a = dx * fx + dz * fz; if (a > -0.4 && a < CARS.halfLen + 0.5 && Math.abs(dx * fz - dz * fx) < 1.3 && onRoad(road.px[k], road.pz[k])) return { d, what: 3 }; }
+      for (const [x, z, r] of road.junk) { const dx = x - A.x, dz = z - A.z; if (dx * dx + dz * dz > 16) continue; if (Math.abs(dx * fx + dz * fz) < CARS.halfLen + r && Math.abs(dx * fz - dz * fx) < CARS.halfW + r) return { d, what: 4 }; }
+    } return { d: 99, what: 0 }; }
+  /** (RB43) ONE STEP AT THE WHEEL, whatever it is doing: as fast as `top` lets it and the next corner allows; short of whatever is in the way; round it on the other side of the road if that is clear. `lit`: lights and siren. True when it has come to the end of its way. */
+  private drive(h: CopHost, c: PoliceCar, top: number, lit: boolean, road: RoadView | undefined, halt = false): boolean {
+    c.lit = lit; const D = SQUAD.drive, brake = lit ? D.brakeLit : D.brake; let want = halt ? 0 : top;
+    if (c.line) { const l = c.line; for (let i = 0; i < l.pts.length; i++) { const d = l.at[i] - c.s; if (d < -0.5 || d > 16 || !l.bend[i]) continue; const v = top + (Math.min(top, lit ? D.cornerLit : D.corner) - top) * Math.min(1, l.bend[i]); if (c.side < -0.3 && d < 8) want = Math.min(want, 4.5); want = Math.min(want, Math.sqrt(v * v + 2 * brake * 0.7 * Math.max(0, d))); } if (lit) want = Math.min(want, Math.sqrt(2 * brake * 0.8 * Math.max(0, l.len - c.s)) + 0.4); }
+    const look = Math.min(24, 7.5 + (c.v * c.v) / (2 * brake) + (lit ? 5 : 0)); let f = this.first(c, c.out, look, road);
+    if (c.squeeze) { if (f.d > 3.5) c.squeeze = false; else f = { d: 99, what: 0 }; }
+    // back into its lane as soon as there is room for it there
+    if (c.out < 0 && Math.abs(c.side - c.out) < 0.05) { const back = this.first(c, 0, lit ? 18 : 12.5, road); if (back.d > 90) { c.out = 0; f = this.first(c, 0, look, road); } }
+    // something it can go round: anything with the siren on, only what is really just standing there without
+    else if (Math.abs(c.side) < 0.05 && f.what && f.what !== 3 && f.what !== 5 && (lit || f.what === 2 || (f.what === 4 && c.held > 1)) && f.d < (lit ? 15 : 9)) { const o = this.first(c, -CARS.lane * 2, Math.min(20, f.d + 13), road); if (o.d > 90) { c.out = -CARS.lane * 2; f = o; } }
+    if (f.what) want = Math.min(want, Math.sqrt(2 * brake * 0.7 * Math.max(0, f.d - (f.what === 3 ? 1.6 : D.gap))));
+    if (want < (c.v < 0.05 ? 1.2 : 0.25)) want = 0;
+    c.v = want > c.v ? Math.min(want, c.v + (lit ? D.pullLit : D.pull) * SIM_DT) : Math.max(want, c.v - brake * SIM_DT); c.held = c.v < 0.3 && !halt ? c.held + SIM_DT : c.v > 2 ? 0 : c.held;
+    if (c.held > (lit ? D.fedUpLit : D.fedUp) && f.what !== 3) { c.squeeze = true; c.held = 0; this.squeezes++; }
+    const step = c.v * SIM_DT, ds = Math.min(Math.abs(c.out - c.side), step * 0.62 * Math.max(0.15, Math.min(1, Math.abs(c.out - c.side) / 0.9))); c.side += Math.sign(c.out - c.side) * ds;
+    if (c.line) { c.s += step; onLine(c.line, c.s, this.at); } else { const len = beatLen(c.id); if (c.v < CARS.speed - 1e-6) c.off = (((c.off - (CARS.speed - c.v) * SIM_DT) % len) + len) % len; beatAt(c.id, c.off + (h.tick / 60) * CARS.speed, this.at); }
+    const a = this.at, lean = ds && step > 1e-6 ? Math.atan2(Math.sign(c.out - c.side || c.out || 1) * ds, step) : 0, face = a.yaw + lean; c.x = a.x + Math.cos(a.yaw) * c.side; c.z = a.z - Math.sin(a.yaw) * c.side; const dy = turnOf(c.yaw, face), most = Math.min(0.16, c.v * 0.03); c.yaw += Math.max(-most, Math.min(most, dy));
+    if (c.line || c.v < CARS.speed - 1e-6 || c.side || ds || Math.abs(dy) > 0.02) c.moved = h.tick;
+    return !!c.line && c.s >= c.line.len - 0.05;
+  }
+  /** how often a car has had to push through because nothing else worked (the labs count it) */
+  squeezes = 0;
 
-  /** `blocked`: is there something in the road of a car on its beat, this far round it? */
-  step(h: CopHost, blocked?: (c: PoliceCar, s: number) => boolean) {
-    if (!this.cars.length) return;
+  /** `road`: what else is on it (the host's) */
+  step(h: CopHost, road?: RoadView) {
+    if (!this.cars.length) return; this.now = h.tick;
     const known = this.cops.known;
     // ---- calls: at two stars the nearest patrolling car; at three, all of them
     if (h.tick % 30 === 7) for (const p of h.players.values()) {
@@ -159,10 +214,7 @@ export class Squad {
     for (const c of this.cars) {
       c.t += SIM_DT;
       if (c.mode === CarMode.Patrol) {
-        // (RB40) it waits for whatever is in its road, as the traffic does. Its place comes from the clock, so waiting is falling behind: `off` is what it has lost, and that is what is sent
-        if (blocked) { const s = c.off + (h.tick / 60) * CARS.speed, want = blocked(c, s) && c.held < 9 ? 0 : 1; c.v = want > c.v ? Math.min(1, c.v + SIM_DT / BRAKE.time) : Math.max(want, c.v - SIM_DT / BRAKE.time); c.held = c.v < 0.02 ? c.held + SIM_DT : c.v > 0.98 ? 0 : c.held; if (c.v < 1) { const len = beatLen(c.id); c.off = (((c.off - (1 - c.v) * CARS.speed * SIM_DT) % len) + len) % len; c.moved = h.tick; } }
-        const a = beatAt(c.id, c.off + (h.tick / 60) * CARS.speed, this.at);
-        c.x = a.x; c.z = a.z; c.yaw = a.yaw;
+        c.line = null; this.drive(h, c, CARS.speed, false, road, redAhead(c.x, c.z, c.yaw, h.tick)); // (RB43: and it stops at a red light, like anybody else)
         // a wanted player in the road ahead? (a look four times a second)
         if ((h.tick + c.id * 7) % 15 === 0) for (const p of h.players.values()) {
           if (!p.connected || p.jailT > 0 || starsOf(p.heat) < 1 || unanswered(p, h.tick) || p.move.y > 2.4 || this.cars.some((o) => o.target === p.slot)) continue;
@@ -178,10 +230,11 @@ export class Squad {
         const p = h.players.get(c.target);
         if (!p || !p.connected || p.jailT > 0 || p.heat <= 0) { this.goHome(h, c); continue; }
         const k = known[p.slot];
-        if (--c.replan <= 0 || c.ri >= c.route.length) { c.replan = SQUAD.replan; c.route = this.roads.path(c.x, c.z, k.x, k.z); c.ri = 0; c.sx = c.x; c.sz = c.z; }
-        const arrived = this.drive(h, c, SQUAD.fast);
-        if (arrived || Math.hypot(k.x - c.x, k.z - c.z) < SQUAD.stopAt) {
-          c.mode = CarMode.Stopped; c.t = 0; c.route = []; c.moved = h.tick;
+        // (RB43) a new way only when where you were last seen has really changed, and always on from where the car is pointing
+        if (!c.line || (!c.side && !c.out && (--c.replan <= 0 && Math.hypot(k.x - c.gx, k.z - c.gz) > 5) || (c.s >= c.line.len - 0.05 && Math.hypot(k.x - c.gx, k.z - c.gz) > 2))) { c.replan = SQUAD.replan; this.plan(c, k.x, k.z); }
+        const near = Math.hypot(k.x - c.x, k.z - c.z) < SQUAD.stopAt + (c.v * c.v) / (2 * SQUAD.drive.brakeLit) * 0.5, arrived = this.drive(h, c, SQUAD.fast, true, road, near);
+        if (arrived || (near && c.v < 0.3) || (c.held > 1.6 && Math.hypot(k.x - c.x, k.z - c.z) < 30)) {
+          c.mode = CarMode.Stopped; c.t = 0; c.v = 0; c.line = null; c.moved = h.tick;
           // the crew get out on the kerb side, one ahead of the other
           const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = fz, rz = -fx;
           c.crew.forEach((id, i) => {
@@ -198,19 +251,19 @@ export class Squad {
         continue;
       }
       // ---- back to its beat
-      if (this.drive(h, c, CARS.speed)) {
-        const near = beatNear(c.id, c.x, c.z), len = beatLen(c.id);
-        c.mode = CarMode.Patrol; c.t = 0; c.v = 1; c.held = 0; c.route = []; c.moved = h.tick;
-        c.off = (((near.s - (h.tick / 60) * CARS.speed) % len) + len) % len;
+      if (!c.line) this.goHome(h, c);
+      if (this.drive(h, c, CARS.speed, false, road, redAhead(c.x, c.z, c.yaw, h.tick))) {
+        const len = beatLen(c.id);
+        c.mode = CarMode.Patrol; c.t = 0; c.held = 0; c.line = null; c.moved = h.tick;
+        c.off = (((this.join(c) - (h.tick / 60) * CARS.speed) % len) + len) % len;
       }
     }
   }
+  private join(c: PoliceCar): number { return beatJoin(c.id, c.gx, c.gz).s; }
   private goHome(h: CopHost, c: PoliceCar) {
-    const near = beatNear(c.id, c.x, c.z);
-    c.mode = CarMode.Return; c.target = -1; c.t = 0; c.moved = h.tick;
-    c.route = this.roads.path(c.x, c.z, near.x, near.z); c.ri = 0; c.sx = c.x; c.sz = c.z;
-    // (the last leg is the beat itself, so it joins in its lane)
-    const on = beatNear(c.id, c.route[c.route.length - 1][0], c.route[c.route.length - 1][1]);
-    c.route.push([on.x, on.z]);
+    c.mode = CarMode.Return; c.target = -1; c.t = 0; c.held = 0; c.moved = h.tick; const b = beatJoin(c.id, c.x + Math.sin(c.yaw) * 6, c.z + Math.cos(c.yaw) * 6); this.plan(c, b.x, b.z, b.yaw);
   }
 }
+/** (RB43) what else is on the road: the traffic, the people (where each is now, and will be in a moment), and things lying about */
+export interface RoadView { cars: Traffic; n: number; px: Float32Array; pz: Float32Array; junk: readonly (readonly [number, number, number])[] }
+const TMP: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 };

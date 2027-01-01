@@ -2142,7 +2142,7 @@ function frame(now: number) {
     { const tr = session.traffic, to = session.latest.tick; // (ease each car on, tick by tick, as the host does)
       if (to - tr.tick > 120 || to < tr.tick) tr.tick = to;
       while (tr.tick < to) tr.step(tr.tick + 1);
-      for (let i = 0; i < CAR_COUNT; i++) { tr.at(i, t, carList[i]); carList[i].brake = !tr.go[i]; } }
+      for (let i = 0; i < CAR_COUNT; i++) { tr.at(i, t, carList[i]); carList[i].brake = tr.go[i] !== 1; } }
     view.drawCars(carList);
     forkPose.on = false; if (session.fork.mode === 0) { const f = forkliftWorld(t - session.fork.lag); if (f) { forkPose.x = f.x; forkPose.z = f.z; forkPose.yaw = f.yaw; forkPose.y = 0; forkPose.on = true; } } // (RB18: RIVET HARDWARE's yard; RB22.6: drawn below, once the trolleys are placed)
     { const s = session; hoistList.length = 0; // (RB19: the mechanic's)
@@ -2165,8 +2165,10 @@ function frame(now: number) {
     sirenCars.length = 0;
     for (const c of session.pcars.values()) {
       const d = (pcarDraw[c.id] ??= { x: c.x, z: c.z, yaw: c.yaw, lights: false });
-      if (c.mode === 0) { const a = beatAt(c.id, c.off + (t / 60) * CARS.speed, pcarAt); d.x = a.x; d.z = a.z; d.yaw = a.yaw; }
-      else { const f = Math.max(0, Math.min(1, (now - c.at) / 50)); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 8); }
+      if (c.mode === 0) { const a = beatAt(c.id, c.off + (t / 60) * CARS.speed - ((CARS.speed - c.v) * Math.max(0, Math.min(60, t - c.tick))) / 60, pcarAt), sx = Math.cos(a.yaw) * c.side, sz = -Math.sin(a.yaw) * c.side;
+        // (RB43: held up, it is falling behind its clock all the time, not just when the host next says so: between one word and the next it was drawn rolling forward at full speed and then put back, twenty times a second. That was the stutter behind a stopped car)
+        d.x = a.x + sx; d.z = a.z + sz; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw = c.v < CARS.speed - 0.05 || c.side ? d.yaw + dy * Math.min(1, dt * 12) : a.yaw; }
+      else { const f = Math.max(0, Math.min(1, (now - c.at) / 50)); d.x = c.px + (c.x - c.px) * f; d.z = c.pz + (c.z - c.pz) * f; let dy = c.yaw - d.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; d.yaw += dy * Math.min(1, dt * 14); }
       d.lights = c.mode === 1 || c.mode === 2;
       if (c.mode === 1) sirenCars.push(d);
       pcarList.push(d);

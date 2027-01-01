@@ -164,7 +164,7 @@ export const SQUAD = {
   /** how many cars, and the cops in each */
   cars: 2, crew: 2,
   /** on patrol it keeps the traffic's pace; on a call it's faster than your sprint (10.8) */
-  fast: 12.5,
+  fast: 13.6, // (RB43: 12.5, when they drove THROUGH the traffic)
   /** on patrol it notices a wanted player this near, ahead of it */
   sight: 24,
   /** stars at which the nearest car is called to you, and at which every car is */
@@ -173,6 +173,9 @@ export const SQUAD = {
   stopAt: 11, replan: 90,
   /** where the crew stand when they get out: this far to the kerb side, this far apart */
   doorOut: 1.9, doorGap: 1.3,
+  /** (RB43) at the wheel (m/s, m/s2): getting going and braking, with the siren on and without; through a right angle; the room it stops with behind something, so it can still pull out round it; how long (s) it puts up with being stuck before it
+   *  pushes through */
+  drive: { pull: 6, pullLit: 9, brake: 11, brakeLit: 16, corner: 5.2, cornerLit: 7.2, gap: 3.6, fedUp: 12, fedUpLit: 4 },
 };
 export const TASER = {
   /** fired from no further than this, and no nearer (he grabs instead) */

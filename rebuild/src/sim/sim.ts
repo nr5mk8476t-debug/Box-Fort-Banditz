@@ -48,7 +48,7 @@ const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
 export const forkliftWorld = (tick: number) => (RIVET_SHOP ? forkliftIn(RIVET_SHOP, tick) : null);
 import { Staff, StaffMode, type StaffState, type StaffEvent } from "./staff.js";
 import { YARD, LOOT_SPAWNS, yardArena, MAP, setFortLevel } from "./scene.js";
-import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt } from "./cars.js";
+import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt, type PoliceAt } from "./cars.js";
 import { onRoad } from "./city.js";
 import { atCounter, SQUARE } from "./square.js";
 import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
@@ -2014,7 +2014,7 @@ export class Sim {
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.stock[SHOP_SIZE + 1] = GATES.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
     const tPolice=this.profile?performance.now():0;
     this.cops.step(this);
-    this.squad.step(this, MAP === "city" ? this.beatHeld : undefined);
+    this.squad.step(this, MAP === "city" ? { cars: this.cars, n: CROWD_COUNT, px: this.pedX, pz: this.pedZ, junk: this.roadJunk() } : undefined);
     if(this.profile)this.profile.npc+=performance.now()-tPolice
     // (Blake, RB14: a cop who merely SEES you with loot does nothing. Cops come when a shop calls it in or your heat is up.)
     for (const p of this.players.values()) if (p.jailT > 0 && --p.jailT === 0) { p.jailT = 1; this.setFree(p.slot, "served"); }
@@ -2468,13 +2468,12 @@ export class Sim {
   private junk: [number, number, number][] = [];
   /** (RB41) what is lying in the road that a car would mind: anything big enough to haul, and trolleys. Looked at twice a second */
   private roadJunk(): readonly [number, number, number][] { if (this.tick % 30) return this.junk; this.junk = []; for (const i of this.items) if (i.state === ItemState.World && i.rest && !i.cart && i.y < 0.5 && isBig(i.kind) && onRoad(i.x, i.z)) this.junk.push([i.x, i.z, Math.max(LOOT[i.kind].size[0], LOOT[i.kind].size[2]) / 2]); for (const t of this.trolleys) if (t.state !== 0 && t.pusher < 0 && onRoad(t.x, t.z)) this.junk.push([t.x, t.z, t.fork ? 0.9 : 0.45]); return this.junk; }
-  private beatHeld = (c: { id: number }, s: number) => this.cars.beatBlocked(c.id, s, this.squad.cars as unknown as CarAt[], this.pedX, this.pedZ, CROWD_COUNT, onRoad);
   private brakes() {
     for (let i = 0; i < CROWD_COUNT; i++) {
       let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
-    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.cars as unknown as CarAt[], this.roadJunk());
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT, onRoad, this.squad.onRoad() as unknown as PoliceAt[], this.roadJunk());
     for (const i of this.cars.hoots.splice(0)) this.events.push({ t: "hoot", car: i });
     // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
     // "moving" only because every car starts at speed, and it drove through them for half a second)

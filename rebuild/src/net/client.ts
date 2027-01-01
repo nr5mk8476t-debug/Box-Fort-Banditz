@@ -24,7 +24,7 @@ import { PUNCH, THROW } from "../sim/tune.js";
 import { isBig, type Material } from "../sim/loot.js";
 import { stepPlayer, type StepEvent } from "../sim/rules.js";
 import type { HostMsg, RosterEntry } from "./host.js";
-import { Traffic } from "../sim/cars.js";
+import { CARS, Traffic } from "../sim/cars.js";
 import { MAP, PLACED, YARD, removeProp, setFortLevel } from "../sim/scene.js";
 import { spotsIn } from "../sim/shops6.js";
 import { HOIST, hoistsIn, hoistY, hoistSettled, type HoistState } from "../sim/shops5.js";
@@ -134,7 +134,7 @@ export class ClientSession {
   /** the traffic's brakes, as the host last said (main.ts steps it on with the match's clock) */
   readonly traffic = new Traffic();
   /** the police cars: mode 0 = on its beat (its place comes from the clock and `off`), else where the host last said */
-  readonly pcars = new Map<number, { id: number; mode: number; x: number; z: number; yaw: number; off: number; px: number; pz: number; at: number }>();
+  readonly pcars = new Map<number, { id: number; mode: number; x: number; z: number; yaw: number; off: number; px: number; pz: number; at: number; v: number; side: number; tick: number }>();
   /** everyone's wanted stars, by slot */
   wanted: number[] = [0, 0, 0, 0];
   /** shop staff who aren't at their posts, by id */
@@ -225,7 +225,7 @@ export class ClientSession {
     else if (m.t === "wanted") this.wanted = m.w;
     else if (m.t === "cops") { for (const [id, x, z, yaw, mode, riot, target] of m.c) { const old = this.cops.get(id), at = this.now(); this.cops.set(id, { x, z, yaw, mode, riot: riot === 1, target: target ?? -1, px: old && old.mode !== 8 ? old.x : x, pz: old && old.mode !== 8 ? old.z : z, at, dur: old ? Math.max(50, Math.min(300, at - old.at)) : 50 }); } }
     else if (m.t === "cars") this.traffic.hear(m.c as number[][]);
-    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now() }); } }
+    else if (m.t === "pcars") { for (const [id, mode, x, z, yaw, off, v = CARS.speed, side = 0, tick = 0] of m.c as number[][]) { const old = this.pcars.get(id); this.pcars.set(id, { id, mode, x, z, yaw, off, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), v, side, tick }); } }
     else if (m.t === "staff") {
       for (const [id, x, z, yaw, mode] of m.s) {
         const old = this.staff.get(id);
