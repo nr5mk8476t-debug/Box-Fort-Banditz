@@ -64,7 +64,7 @@ import { WEAR_SLING, CARRY_AT, trolleySpot, forkliftWorld, walled, GRAB_REACH, I
 import { fitsPocket, autoPocket, LOOT, MATERIALS, type Material, DUCK, yieldText, kindOf, isBig } from "./sim/loot.js";
 import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
-import { motionNote, askLive, answeredLive, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
+import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
 import { setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
@@ -80,7 +80,7 @@ import { cityMap } from "./citymap.js";
 import { artReady, boardPaper, createMap, type Pin } from "./foldmap.js";
 import { shapeOf } from "./render/boardart.js";
 import pinArt from "./art/pin.webp";
-import { Buck, type Mood } from "./ui/buck.js"; import { Premiere } from "./premiere.js"; import "./ui/premiere.css"; import { Air } from "./buck/air.js"; import type { Scene, Where } from "./buck/beat.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
+import { Buck, type Mood } from "./ui/buck.js"; import { Premiere } from "./premiere.js"; import "./ui/premiere.css"; import { Air } from "./buck/air.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 
@@ -207,6 +207,7 @@ function botStep(b: Bot) {
   if (s.status !== "live") return;
   s.events.length = 0;
   const m = s.me;
+  if (s.pre.phase === "meet" && b.t % 20 === 0) { const at = s.pre.who.find((w) => w[0] === s.slot)?.[1]; if (at === 0) s.say("done"); else if (at === 1) s.say("ready"); } // (RB43.3: a practice dummy has seen the tutorial, and is always ready)
   if (b.script) { s.input({ mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...b.script }); return; }
   b.t++;
   const dx = b.goal.x - m.x, dz = b.goal.z - m.z, d = Math.hypot(dx, dz);
@@ -315,7 +316,7 @@ function freshMatch() { premiere.reset(); odds.reset(); copGags.clear(); hotAt =
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
   for (const o of [cartDraw, pcarDraw] as Record<number, unknown>[]) for (const k of Object.keys(o)) delete o[Number(k)];
-  Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); air.reset(); score.reset(); bed.stop(); nicked.clear(); matches++; slid = peak = 0; wasUp = false; hudUi.reset(); stutter.reset();
+  Object.assign(crane, craneHome()); craneLeave = false; newsroom?.clear(); air.reset(); score.reset(); bed.stop(); nicked.clear(); matches++; hudUi.reset(); stutter.reset();
   for (const k of Object.keys(did) as (keyof typeof did)[]) did[k] = false;
   track = noTrack(); wasReady = false; trackLevel = 0;
   warned = readyShown = 99; lastBeat = -1; lastDeposit = lastStart = 0; nightShown = null; clockShown = false; chimed = ""; leader = -1; leadAt = 0; paSaid = -1; kos = 0; lastHits = 0; lastFuse = -1; gearSeen = 0;
@@ -431,13 +432,14 @@ function pointPin(s: ClientSession) {
 let mapAt = 0, mapHeld = false;
 function showMap(at = performance.now()) { if (MAP !== "city" || !handsFree()) return; if (box.open) box.hide(); boardUp(); mapAt = at; mapHeld = true; chart.show(shapeOf(innerWidth, innerHeight)); }
 /** down it goes, and back to the game (a browser that won't take the mouse back is told how: a click) */
-function putAway(quiet = false) { const was = box.open || chart.open; if (chart.open) mapDown = clockNow() / 1000; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
+function putAway(quiet = false) { const was = box.open || chart.open; box.hide(); chart.hide(); if (!was || quiet) return; hudT = -Infinity; if (playing() && !paused && !ended) grabMouse(); }
 /** (RB38.1) THE NEWS IS ON: everybody stands still and watches. Nothing you press does anything (the host wouldn't have it either), but a key you're holding when the morning comes counts from then */
 /** (RB43.1) BUCK BOXLEY. There is only one of him: he sits in the corner of a card under the clock, or at the desk on the round-up */
 const buck = new Buck(Air.mouth), show38 = new Show($("show"), buck, (c) => air.stageOf(c), () => air.tuning.el); const sweeps: Sweep[] = []; const airLook = { x: 0, z: 0 }; let airCam: number[] | null = null, airMine = "", airBeep = 0;
 const onAir = () => show38.on;
 /** (RB43.3) THE SHOW BEFORE THE MATCH: the tutorial, READY, the countdown (src/premiere.ts). Once it is GO the confetti is all that is left of it */
 const premiere = new Premiere($("pre"), { view, colours: PLAYER_COLORS, session: () => session, grab: () => { if (!freeLook) grabMouse(); }, release: () => { if (locked()) document.exitPointerLock(); }, merchants: () => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); },
+  aim: (a, b) => { yaw = a; pitch = b; yawSet = true; },
   launched: () => { lastT = clockNow(); hudT = -Infinity; score.mind.kick(clockNow() / 1000); sfx.bigShot(); sfx.crash(0.8); setTimeout(() => sfx.cash(), 220); for (let k = 0; k < 2; k++) setTimeout(() => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); }, k * 1300); if (!locked() && !freeLook && !TEST) grabMouse(); } });
 addEventListener("keydown", (e) => { if (!premiere.on || paused || !playing() || e.ctrlKey || e.metaKey || e.altKey || ["Escape", "F3", "F5", "F8", "F11", "F12"].includes(e.code) || (e.target as HTMLElement)?.tagName === "INPUT") return; if (FEET.has(e.code)) keys.add(e.code); if (premiere.key(e)) { if (e.code !== "F5") e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 /** (RB43) it is your fort on the television, and you may run about in it (the host says so too: sim/broadcast.ts `onShow`) */
@@ -1004,7 +1006,7 @@ function onEvent(e: SimEvent) {
   bench?.event(e.t)
   if(bench&&e.t==='punch'&&e.ko)bench.event('knockout')
   const me = session!.slot;
-  if (e.t === "phase" || e.t === "over" || e.t === "sudden") air.turn(); if (e.t === "buck") { air.shared(e.clip, e.n, matches); return; } if (session!.latest) air.hear(e, buckScene(session!, timeOfDay(session!.latest.tick)));
+  if (e.t === "phase" || e.t === "over" || e.t === "sudden") air.turn(); if (e.t === "buck") { air.shared(e, matches, session!.latest?.tick ?? e.tick); return; } if (e.t === "buckoff") { air.off(e.n, matches); return; }
   if (e.t === "rich" && e.mark >= 3) air.expect("win");
   reportNews(e); atTheCounter(e, me);
   if ("by" in e && e.by === me) { if (e.t === "grab") did.grab = true; else if (e.t === "bank") did.bank = true; else if (e.t === "sold" || (e.t === "trade" && e.cash)) did.sell = true; else if (e.t === "salvage" || e.t === "trade") did.scrap = true; else if (e.t === "fort") did.build = true; }
@@ -1032,7 +1034,7 @@ function onEvent(e: SimEvent) {
     }
     if (e.by!==me) hear(whereP(e.by),()=>sfx.grab(bite(e.kind)));
     // (RB43.2, Blake: "particularly likes the merchandise pickup and pocket insertion sounds") one gesture in two halves: your hand on it, where it stood; then, if it is going in a pocket, the pocket. Nobody talks over either
-    else { sfx.grab(bite(e.kind)); if (autoPocket(e.kind) || LOOT[e.kind].id === "confiscated_gear") setTimeout(() => { if (session?.inv.held !== e.item) sfx.pocket(); /* (no room for it: it is in your hand, and nothing went in a pocket) */ }, 165 + Math.random() * 45); air.hold(1); if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].shop !== "hot" && !nicked.has(e.item)) { nicked.add(e.item); score.mind.stole(clockNow() / 1000); } if (LOOT[e.kind].shop === "hot") score.mind.stole(clockNow() / 1000); }
+    else { sfx.grab(bite(e.kind)); if (autoPocket(e.kind) || LOOT[e.kind].id === "confiscated_gear") setTimeout(() => { if (session?.inv.held !== e.item) sfx.pocket(); /* (no room for it: it is in your hand, and nothing went in a pocket) */ }, 165 + Math.random() * 45); if (LOOT[e.kind].shop !== "dirty_tricks" && LOOT[e.kind].shop !== "hot" && !nicked.has(e.item)) { nicked.add(e.item); score.mind.stole(clockNow() / 1000); } if (LOOT[e.kind].shop === "hot") score.mind.stole(clockNow() / 1000); }
     if(LOOT[e.kind].rarity===4){
       sfx.lootChime(4);
       if (e.by === me) pop("LEGENDARY!", "#ffd438");
@@ -1044,7 +1046,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "bank" && e.by === me) { if (clockNow() - tillAt > 6000) sfx.till(); else sfx.depositTick(1); tillAt = clockNow(); bankQ.banked(e.kinds, clockNow()); const v = e.worth; if (v >= 1500) pop("ABSOLUTELY LOADED!", "#8fe07a"); bankQ.delivered(e.kinds, v, session!.inv.heat > 0 ? "WITH THE POLICE STILL LOOKING." : lastLift && clockNow() - lastLift < 120000 ? "AND IT WASN'T EVEN YOURS." : ""); }
   else if (e.t === "phase") {
     const mine = me >= 0 ? { lost: e.lost?.[me] ?? 0, took: e.took?.[me] ?? 0 } : { lost: 0, took: 0 };
-    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 && !TEST && askLive()) setTimeout(() => toast("Buck Boxley can go LIVE now: a report about every 15 seconds. SETTINGS, under THE NEWS.", "#ffcf3a", "star"), 16000); if (e.round === 1 && !TEST) { const m = motionNote(); if (m) setTimeout(() => toast(m, "#2fb6ff"), 9000); } if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
+    if (e.to === "day") { sfx.respawn(); pop(e.round === 1 ? "GO!" : "MORNING!", "#ffcf3a"); if (e.round === 1 && !TEST) { const m = motionNote(); if (m) setTimeout(() => toast(m, "#2fb6ff"), 9000); } if (e.round === 1 || !newsroom) toast("Rob shops. Get it inside your fence before the night ends.", "#ffcf3a"); }
     else if (e.to === "night") { // (two lines at the most: what has changed, and what it means for what you're holding)
       const last = e.round >= CLOCK.rounds, six = (session?.forts[me] ?? 1) >= PRIVATE_SALE; pop(last ? "FINAL NIGHT" : "NIGHT SHIFT", "#9fb4ff");
       if (RAID.pennyShuts) toast(six ? "Penny has closed. You can sell at your fort." : last ? "Last night. Bank what you can: it counts at the end." : "Penny has closed until morning.", "#9fb4ff", "moon");
@@ -1779,22 +1781,11 @@ function reportNews(e: SimEvent) {
   else if (e.t === "over") { n.clear(); n.report({ head: e.winner >= 0 ? `${named(e.winner)} WINS TRASHINGTON` : "IT'S A DRAW. NOBODY'S HAPPY", sub: e.how === "rich" ? "Officially FILTHY RICH" : "Rivals call result 'cardboard'", says: e.how === "rich" ? `${named(e.winner)} has officially purchased bragging rights to Trashington!` : "From all of us at TNN: well done, and please put it all back.", icon: "crown" }, 2, now); }
 }
 /** (RB43.1) what Buck can see of it, each frame: where you are, what state you are in, and what is in front of you */
-let airLive = false, slid = 0, slideAt = [0, 0], peak = 0, wasUp = false, fellNow = 0, matches = 0; const stoppedFor = new Float32Array(CAR_COUNT), standing: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; let stuck = 0, stuckAt = 0;
-/** (RB43.2) ... and what you are up to */
-let haulFromT = 0; function whereAmI(s: ClientSession, tod: ReturnType<typeof timeOfDay>): Where {
-  const t = clockNow() / 1000, me = s.me, d = Math.hypot(me.x - walkAt[0], me.z - walkAt[1]); walkAt[0] = me.x; walkAt[1] = me.z; if (d > 0.01 && d < 3) touched = t; const shop = lastShop >= 0 ? PLACED[lastShop].plan : null, held = s.inv.held > 0 ? items.find((i) => i.id === s.inv.held) : undefined; if (!held || !hauled(held.kind)) haulFromT = t;
-  return { out: lastShop < 0 && !indoors(me.x, me.z), shop: shop && !shop.through && !shop.civic ? shop.id : "", eyes: !!shop && (shop.minds === "camera" || !shop.nook || shop.tier === "high"), inFor: shop ? t - cameIn : 0, idle: t - touched, fine: tod.phase === "day" && !view.night && s.sky().rain < 0.05 && s.sky().cloud < 0.25, hauling: t - haulFromT, home: atHome(s), map: mapDown, bell: rangAt };
-}
-function buckScene(s: ClientSession, tod: ReturnType<typeof timeOfDay>): Scene {
-  const me = s.me, tick = s.latest?.tick ?? 0; return { t: clockNow() / 1000, tick, seed: s.skySeed, me: s.slot, phase: tod.phase, round: tod.day, name: (n) => s.roster.find((q) => q.slot === n)?.name ?? "", dist: (n) => { if (n === s.slot) return 0; const q = players.find((v) => v.slot === n); return q && canReachEye(q.x, q.y + 1.1, q.z) ? Math.hypot(q.x - me.x, q.z - me.z) : 999; }, sees: (x, z) => (view.canSee(x, z) ? Math.hypot(x - me.x, z - me.z) : 999),
-    heat: s.inv.heat, after: [...s.cops.values()].filter((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 40).length, stuck, odd: odds.near, slid, fell: fellNow, ducks: TROUBLING.on && tod.phase === "day" && !s.trouble("mascot"), you: whereAmI(s, tod) };
-}
+let airLive = false, matches = 0;
+/** (RB43.3) each picture of a match: his face, and whatever the one news desk has put on the air. What he says is the host's business (sim/editor.ts): nothing about what YOU are doing is made up here any more */
 function buckNow(tod: ReturnType<typeof timeOfDay>) {
-  const s = session, now = clockNow(); buck.step(performance.now()); if (!s?.latest || s.status !== "live" || mode === "menu") { if (airLive) { airLive = false; air.reset(); } return; } airLive = true; const me = s.me;
-  if (me.slideT > 0) { slid += Math.min(1, Math.hypot(me.x - slideAt[0], me.z - slideAt[1])); } else slid = 0; slideAt[0] = me.x; slideAt[1] = me.z;
-  fellNow = 0; if (!me.grounded) { peak = wasUp ? Math.max(peak, me.y) : me.y; wasUp = true; } else { if (wasUp && peak - me.y < 30) fellNow = peak - me.y; wasUp = false; }
-  if (now > stuckAt && MAP === "city") { stuckAt = now + 250; stuck = 0; for (let i = 0; i < CAR_COUNT; i++) { const v = s.traffic.v[i] < 0.1; stoppedFor[i] = v ? stoppedFor[i] + 0.25 : 0; if (!v) continue; s.traffic.at(i, s.latest.tick, standing); if (Math.hypot(standing.x - me.x, standing.z - me.z) < 40) stuck++; } }
-  const left = CLOCK.rounds && (tod.phase === "day" || tod.phase === "night") ? scavengeLeft(tod) : Infinity; air.step(buckScene(s, tod), left, !s.over && !onAir() && !paused, atLarge(s, tod.phase));
+  const s = session, now = clockNow(); buck.step(performance.now()); if (!s?.latest || s.status !== "live" || mode === "menu") { if (airLive) { airLive = false; air.reset(); } return; } airLive = true;
+  air.step(now / 1000, CLOCK.rounds && (tod.phase === "day" || tod.phase === "night") ? scavengeLeft(tod) : Infinity);
 }
 const speechAt = new THREE.Vector3(), flock: { x: number; z: number; speed: number }[] = [];
 /** each frame: the merchants, the clock's hands, the screens' ident, the bell */
@@ -1812,7 +1803,7 @@ function square(dt: number, extras: DrawPlayer[]) {
   if (view.tnn) { const left = Math.ceil(tod.left), t = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; view.tnn.line = !live ? "TRASHINGTON NEWS NETWORK" : tod.phase === "over" ? "MATCH OVER" : tod.phase === "sudden" ? `SUDDEN DEATH  ${t}` : tod.phase === "ready" ? `STARTS IN ${left}` : `${tod.phase === "day" ? "DAY" : tod.phase === "night" ? "NIGHT" : "PREPARE"}  ${t}`; view.tnn.sub = live && CLOCK.rounds ? `ROUND ${tod.day} OF ${CLOCK.rounds}` : live ? "IF IT'S NEWS, WE'RE LATE" : "IF IT'S NEWS, WE'RE LATE"; }
   if (view.tnn) view.tnn.count = live && CLOCK.rounds && tod.phase !== "over" && tod.left <= 10 ? Math.ceil(tod.left) : 0; // (the last ten seconds of anything: a number you can read from across the square)
   buckNow(tod);
-  if (live && newsroom) { if (air.free(newsroom.next)) newsroom.step(clockNow() / 1000);
+  if (live && newsroom) { if (air.free(newsroom.next) && (premiere.part !== 4 || premiere.since > 3.4)) newsroom.step(clockNow() / 1000); /* (RB43.3: not over the cannons) */
     if (chimed !== tod.phase) { if (chimed && tod.phase !== "ready") hear({ x: 0, z: 0 }, () => sfx.chime(tod.phase === "day" ? 3 : tod.phase === "night" ? 2 : 4), "threat"); chimed = tod.phase; }
     // who is winning, looked at now and then: said only when it CHANGES, and only that it has
     if (clockNow() > leadAt) { leadAt = clockNow() + 5000; const rich = s!.view().players.map((p) => ({ slot: p.slot, n: p.cash })).sort((a, b) => b.n - a.n), top = rich[0];
@@ -1850,7 +1841,7 @@ let acousticAt=-Infinity, lastShop=-2, bellAt=0, nextBird=0, nextWind=0, nextCha
 const hornAt = (c: { x: number; z: number }, gain: number) => { const now = clockNow(); if (now < nextHorn) return; if (hear({ x: c.x, z: c.z }, () => sfx.carHorn(gain), "ambient") > 0) nextHorn = now + 21000; };
 let lastCar=-1, carSpeed=0, radioStep=-1, roadAt=0;
 /** (RB43.2) the sound of where you are and what you are up to: the street and the market under everything, and your own music over it (score.ts, pack.ts) */
-const score = new Score(), bed = new CityBed(), nicked = new Set<number>(); let fellAt = -Infinity, rangAt = -99, cameIn = -99, mapDown = -99, soundAt = 0, touched = 0; const walkAt = [0, 0];
+const score = new Score(), bed = new CityBed(), nicked = new Set<number>(); let fellAt = -Infinity, soundAt = 0;
 /** how hard a thing is to the hand: a spanner bites, a teddy bear doesn't */
 const bite = (kind: number) => ({ metal: 1, electronic: 0.9, wood: 0.75, rubber: 0.45, luxury: 0.5 } as Record<string, number>)[mainMaterial(LOOT[kind])] ?? 0.8;
 /** are you out there, free to do as you like? (Not the menu, a cell, a lock, a pause, the round-up, the results) */
@@ -1858,10 +1849,10 @@ const atLarge = (s: ClientSession, phase: string) => !paused && !ended && !s.ove
 const afterMe = (s: ClientSession) => { for (const c of s.cops.values()) if (c.target === s.slot && (c.mode === 2 || c.mode === 3 || c.mode === 7)) return true; return false; };
 /** (RB43.2) DEVELOPMENT ONLY, `?buckdev`: what the desk is thinking, what is playing, what is in memory */
 const DEV = q.has("buckdev"); let devAt = 0; function devView() { const now = clockNow(); if (now < devAt) return; devAt = now + 250; let el = document.getElementById("buckdev"); if (!el) { el = document.createElement("pre"); el.id = "buckdev"; document.body.append(el); }
-  const a = air.desk, y = a.tally, v = voiceState(), p = packState(), e = ears(), on = a.onAir, gaps = y.starts.slice(1).map((s, i) => s - y.starts[i]).sort((a, b) => a - b); el.textContent = [`ON AIR   ${on ? `${on.clip.id} ${on.event} ${on.phase}` : "-"}   next window ${a.quietFor.toFixed(1)} s`, `waiting  ${a.waiting.map((q) => q.event).join(" ") || "-"}`, `spoken ${y.spoken}  jingles ${y.stings}  finished ${y.finished}  cut ${y.cut}  failed ${y.failed}  again ${y.repeats}  gap ${gaps.length ? `${gaps[gaps.length >> 1].toFixed(1)} (most ${gaps[gaps.length - 1].toFixed(1)})` : "-"}`, `not said ${Object.entries(y.why).map(([k, n]) => `${k} ${n}`).join("; ") || "-"}`, `score    ${score.mood} / ${score.sounding} x${score.voices()}   city ${JSON.stringify(bed.state())}`, `memory   voice ${(v.bytes / 1048576).toFixed(1)} + jingles ${(v.jingles / 1048576).toFixed(1)}, tunes ${(p.tunes / 1048576).toFixed(1)}, city ${(p.city / 1048576).toFixed(1)} MB; down ${((v.packedBytes + p.downloaded) / 1048576).toFixed(1)} MB`, `sources  ${e.voices}  peak ${e.peak.toFixed(2)}`, ...a.log.slice(-9).reverse().map((n) => `${n.t.toFixed(0).padStart(5)} ${n.clip.padEnd(6)} ${n.event.padEnd(9)} ${n.what}`)].join("\n"); }
+  const a = air.desk, y = a.tally, v = voiceState(), p = packState(), e = ears(), on = a.onAir, gaps = y.starts.slice(1).map((s, i) => s - y.starts[i]).sort((a, b) => a - b); el.textContent = [`ON AIR   ${on ? `${on.clip.id} ${on.event} ${on.phase}` : "-"}`, `waiting  ${a.waiting.map((q) => q.event).join(" ") || "-"}`, `spoken ${y.spoken}  jingles ${y.stings}  finished ${y.finished}  cut ${y.cut}  failed ${y.failed}  again ${y.repeats}  gap ${gaps.length ? `${gaps[gaps.length >> 1].toFixed(1)} (most ${gaps[gaps.length - 1].toFixed(1)})` : "-"}`, `not said ${Object.entries(y.why).map(([k, n]) => `${k} ${n}`).join("; ") || "-"}`, `score    ${score.mood} / ${score.sounding} x${score.voices()}   city ${JSON.stringify(bed.state())}`, `memory   voice ${(v.bytes / 1048576).toFixed(1)} + jingles ${(v.jingles / 1048576).toFixed(1)}, tunes ${(p.tunes / 1048576).toFixed(1)}, city ${(p.city / 1048576).toFixed(1)} MB; down ${((v.packedBytes + p.downloaded) / 1048576).toFixed(1)} MB`, `sources  ${e.voices}  peak ${e.peak.toFixed(2)}`, ...a.log.slice(-9).reverse().map((n) => `${n.t.toFixed(0).padStart(5)} ${n.clip.padEnd(6)} ${n.event.padEnd(9)} ${n.what}`)].join("\n"); }
 /** (RB43.2) what you have just asked to put in your pocket yourself: heard when it is really in there, and not if it isn't */ let stowing: [id: number, at: number, had: number] = [0, 0, 0];
 function soundscape(now: number) {
-  if (stowing[0] && session) { if (session.inv.held !== stowing[0] && session.inv.pockets.length > stowing[2]) { sfx.pocket(); air.hold(0.6); stowing[0] = 0; } else if (now - stowing[1] > 1500) stowing[0] = 0; }
+  if (stowing[0] && session) { if (session.inv.held !== stowing[0] && session.inv.pockets.length > stowing[2]) { sfx.pocket(); stowing[0] = 0; } else if (now - stowing[1] > 1500) stowing[0] = 0; }
   if (now < soundAt) return; soundAt = now + 90; const s = session, tod = timeOfDay(s?.latest?.tick ?? 0), t = now / 1000; if (!s || !isAudioUnlocked()) return; const on = !!s.latest && mode !== "menu" && atLarge(s, tod.phase), me = s.me;
   score.step({ t, playing: on, chased: on && afterMe(s), caught: jailLeft() > 0, indoors: lastShop >= 0, night: view.night, radio: radios.some((r) => r.shop === PLACED[lastShop]) });
   bed.step({ t, playing: on || (!!s.latest && (onAir() || premiere.on)), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
@@ -1880,7 +1871,7 @@ function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
     return inShop(p.plan,u,v) && !p.plan.yards?.some(r=>u>=r.u && u<=r.u+r.w && v>=r.v && v<=r.v+r.d);
   });
   if (shop!==lastShop) {
-    if (shop>=0 && lastShop!==-2 && now>=bellAt && !PLACED[shop].plan.through && !PLACED[shop].plan.civic && !PLACED[shop].plan.unmanned) { sfx.doorBell(); bellAt=now+5000; rangAt = now / 1000; } cameIn = now / 1000;
+    if (shop>=0 && lastShop!==-2 && now>=bellAt && !PLACED[shop].plan.through && !PLACED[shop].plan.civic && !PLACED[shop].plan.unmanned) { sfx.doorBell(); bellAt=now+5000; }
     lastShop=shop;
   }
   setInterior(shop < 0 ? 0 : PLACED[shop].plan.id === "under" ? 3 : PLACED[shop].plan.id === "gilded" ? 2 : 1);
@@ -2439,8 +2430,6 @@ function wireUi() {
       default: sfx.lootChime(1);
     }
   }));
-  // (RB43.2) LIVE didn't exist when their settings were saved: ask, once
-  if (askLive()) { const c = $("live-ask"); c.classList.remove("hidden"); const done = (mode: number | null) => { answeredLive(); if (mode !== null) updateSettings({ tnnMode: mode }); c.classList.add("hidden"); sfx.uiClick(); }; $("live-yes").onclick = () => { done(4); air.sample(); }; $("live-no").onclick = () => done(null); }
   $("tnn-hear").onclick = () => air.sample();
   let hadWeather = settings.weather;
   onSettingsChange((s) => {
@@ -2744,7 +2733,7 @@ if (TEST || SHOT) {
     hot: () => session?.hot,
     /** (RB34) where a trap lies in a fort of that level, in the fort's own frame */
     /** (RB37) gates and lockpicks: hand somebody picks, let them in somewhere, and what this machine knows */ picksSet: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.picks = n; p.invRev++; } }, letIn: (slot: number, fort: number, secs?: number) => host?.sim.grant(slot, fort, secs), gates: () => (session ? { passes: session.passes, picks: session.inv.picks, banking: session.inv.banking, chase, target: target() } : null), gateAt: (n: number) => gateAt(n),
-    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, /** (RB43.3) the show before the match: where it is up to here, what the host says, and a press */ pre: () => ({ ...premiere.state(), net: session?.pre ?? null, staged: !!host?.sim.staged, frozen: frozenAt(session?.latest?.tick ?? 0), tick: session?.latest?.tick ?? 0, confetti: view.cannons?.frames ?? 0, bits: view.cannons?.bits.count ?? 0 }), preDo: (k: string) => premiere.act(k), preAt: (n: number, t: number) => premiere.hold(n, t), begin: () => host?.begin(), air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, force: true, life: 4 }),
+    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, /** (RB43.3) the show before the match: where it is up to here, what the host says, and a press */ pre: () => ({ ...premiere.state(), net: session?.pre ?? null, staged: !!host?.sim.staged, frozen: frozenAt(session?.latest?.tick ?? 0), tick: session?.latest?.tick ?? 0, confetti: view.cannons?.frames ?? 0, bits: view.cannons?.bits.count ?? 0 }), preDo: (k: string) => premiere.act(k), preAt: (n: number, t: number) => premiere.hold(n, t), begin: () => host?.begin(), air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, life: 4 }),
     /** (RB37) how often Dave's model has been drawn; give yourself banked things by name; the tracked list */ fortDrawn: () => view.fortDrawn, banked: (id: string, n = 1) => { const p = host?.sim.players.get(session?.slot ?? -1); if (p) { host!.sim.stockUp(p.slot, Array.from({ length: n }, () => LOOT.findIndex((k) => k.id === id)), 999); } },
     patch: (id: "mat" | "tape" | "glove", lv: number) => patchOf(id, lv),
     /** (RB34) the computer rivals: what each is up to */

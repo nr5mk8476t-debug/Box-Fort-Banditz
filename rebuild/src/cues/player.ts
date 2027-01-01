@@ -4,6 +4,7 @@ let URLS: Record<string, string> = {}; try { URLS = import.meta.glob("../../../a
 const url = new Map(Object.entries(URLS).map(([p, u]) => [p.slice(p.lastIndexOf("/") + 1), u])), held = new Map<string, AudioBuffer>(), asked = new Set<string>(), told = new Set<string>(); const KEEP = 10;
 /** the sheet says it is recorded and the file is in this build (anything else is said once in the console, and never asked for again) */
 export function recorded(c: Cue): boolean { if (c.status !== "recorded") return false; if (url.has(c.file)) return true; if (!told.has(c.id)) { told.add(c.id); console.warn(`[cues] ${c.id} is marked as recorded, but ${c.file} isn't in this build: it will be written instead`); } return false; }
+export const cueUrl = (c: Cue): string | undefined => url.get(c.file);
 /** have it unpacked by the time it is wanted */
 export function fetchCue(id: string) { const c = cueOf(id); if (!c || asked.has(id) || !deskReady() || !recorded(c)) return; asked.add(id);
   void (async () => { try { const r = await fetch(url.get(c.file)!); if (!r.ok) throw new Error(String(r.status)); held.set(id, await deskDecode(await r.arrayBuffer())); while (held.size > KEEP) { const k = held.keys().next().value!; held.delete(k); asked.delete(k); } } catch (e) { if (!told.has(id)) { told.add(id); console.warn(`[cues] ${id} won't load (${String(e)}): it will be written instead`); } } })(); }

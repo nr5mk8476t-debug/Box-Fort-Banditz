@@ -4,7 +4,10 @@ import { CLIPS, type Clip } from "../sim/buckclips.js"; import { clipOf } from "
 let URLS: Record<string, string> = {}, TNN: Record<string, string> = {};
 try { URLS = import.meta.glob("../../../assets/audio/rb43-2/buck/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build: the tests */ }
 try { TNN = import.meta.glob("../../../assets/audio/rb43-2/tnn/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* the same */ }
+import { CUES } from "../cues/cues.js"; import { recorded, cueUrl } from "../cues/player.js"; import { enlist } from "../cues/enlist.js";
 const named = (l: Record<string, string>) => Object.entries(l).map(([p, u]) => [p.slice(p.lastIndexOf("/") + 1, -4), u] as const), urlOf = new Map(named(URLS)), FILE: Record<Sting, string> = { flash: "TNN-Flash", opener: "TNN-Opener" }; for (const [k, u] of named(TNN)) urlOf.set(k, u);
+// (RB43.3: and any new ones that have arrived since)
+enlist(recorded); for (const c of CUES) { const u = recorded(c) ? cueUrl(c) : undefined; if (u) urlOf.set(c.id, u); }
 export const KEEP = { /** unpacked recordings kept (bytes), besides the jingles */ bytes: 8 * 1024 * 1024 };
 interface Held { buf: AudioBuffer; bytes: number; used: number }
 const held = new Map<string, Held>(), packed = new Map<string, ArrayBuffer>(), coming = new Map<string, Promise<AudioBuffer | null>>(), broken = new Map<string, { why: string; at: number; n: number }>(), stings = new Set(Object.values(FILE)); let clock = 0, fetched = 0, unpacked = 0;

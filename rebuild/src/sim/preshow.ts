@@ -24,7 +24,7 @@ export type Beat = "intro" | "three" | "two" | "one" | "hush" | "excuse" | "go";
 export const VARIANTS: readonly Variant[] = [
   { id: "chair", lead: 9.4, beats: [[9, "intro", "ready.all"], [5, "three", "launch.three"], [4, "two", "launch.two"], [3, "one", "launch.one"], [2, "hush", "launch.fart"], [1.25, "excuse", "launch.excuse"], [0, "go", "launch.go"]] },
 ];
-export const PRE = { /** how long after everybody is ready before it is locked: time to change your mind (s) */ settle: 0.5, /** Buck's remarks while somebody is taking their time: the first, the second, and no more (s) */ nag: [20, 55] as const, /** the celebration after GO, before the last of the confetti is swept up (s) */ party: 6, /** you are back behind your own eyes this long before GO (s) */ home: 2.6 };
+export const PRE = { /** how long after everybody is ready before it is locked: time to change your mind (s) */ settle: 0.5, /** Buck's remarks while somebody is taking their time: the first, the second, and no more (s) */ nag: [20, 55] as const, /** the celebration after GO, before the last of the confetti is swept up (s) */ party: 6, /** you are back behind your own eyes this long before GO (s) */ home: 1.25 };
 /** which beat of the countdown it is, `left` seconds before GO (-1: before the first) */
 export function beatAtLeft(v: Variant, left: number): number { let k = -1; for (let i = 0; i < v.beats.length; i++) if (left <= v.beats[i][0] + 1e-6) k = i; return k; }
 

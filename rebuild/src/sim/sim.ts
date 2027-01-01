@@ -19,7 +19,7 @@ import { FIND, FINDS, findFace, GAGS, packBits, rollFind } from "./finds.js";
 import { SNARES, SNARE_FX, SNARE_ROOM, STUCK, snareBit, snareCount, inFrame, onPatch, patchOf, stuckAt, type SnareId } from "./snares.js";
 import { footClear, hauled, haulFrom, haulRest, haulStep, onWheels, roomFor, stepBig, type Haul } from "./haul.js";
 import { snareWorth, PRIVATE_SALE, paysFor, saleValue, stashValue, fitsWant, goodsFrom, goodsOf, partsShort, partsWorth, wealthOf, worthOf } from "./wealth.js";
-import { HostDesk, remarks } from "./buck.js";
+import { HostDesk, remarks } from "./buck.js"; import { Editor } from "./editor.js";
 import { CLOSERS, extraFor, lineFor, OPENERS, penIn, roundAwards, SHOW, starOf, type Broadcast, type Facts as RoundFacts } from "./broadcast.js";
 import { count, newTally, type Tally } from "./tally.js";
 import { sanitizeInput, makeMoveState, groundHeightAt, stepMovement, type MoveInput, type MoveState } from "../../../shared/src/movement.js";
@@ -270,7 +270,8 @@ export type SimEvent =
   | { t: "blast"; n: number; hit: number[] }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
   | /** (RB43.1) these pedestrians stand and wait: something is in their way */ { t: "wait"; ids: number[]; tick: number }
-  | /** (RB43.1) BUCK BOXLEY, to everybody: which recording (sim/buck.ts), and which announcement of this match it is */ { t: "buck"; clip: string; n: number; tick: number }
+  | /** (RB43.1) BUCK BOXLEY, to everybody: which recording (sim/buck.ts), and which announcement of this match it is */ { t: "buck"; clip: string; n: number; tick: number; /** (RB43.3) a report from the one news desk (editor.ts): the tick it starts on, the last one worth starting it on, and how much it matters (1 breaking, 2 news, 3 for fun) */ at?: number; exp?: number; w?: 1 | 2 | 3 }
+  | /** it isn't true any more: whoever hasn't begun it, don't */ { t: "buckoff"; n: number }
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
@@ -461,7 +462,7 @@ export class Sim {
   private nextRec = 1;
   /** the passers-by (RB10: they can be knocked over) */
   readonly crowd = new Crowd();
-  /** (RB43.1) what BUCK BOXLEY tells the whole city */ readonly buck: HostDesk;
+  /** (RB43.1) what BUCK BOXLEY tells the whole city */ readonly buck: HostDesk; /** (RB43.3) ... and the one who decides what is news, for everybody */ readonly editor: Editor; private newsSeen = 0; private tipN = 0;
   private walker: WalkerAt = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 };
   private floor(i: number, by: number, how: "punch" | "slide" | "trap") {
     const w = this.crowd.at(i, this.tick, this.walker), x = w.x, z = w.z;
@@ -608,7 +609,8 @@ export class Sim {
 
   /** `stock: false` leaves the shops empty (tests that only want the duck). */
   constructor(readonly seed = 1, arena: ArenaLayout = yardArena(), stock = true, private readonly trafficEnabled = true) {
-    this.buck = new HostDesk(makeRng(seed * 53 + 11), (c, n) => this.events.push({ t: "buck", clip: c.id, n, tick: this.tick }));
+    this.editor = new Editor(makeRng(seed * 61 + 29), (r) => this.events.push({ t: "buck", clip: r.clip, n: r.n, tick: this.tick, at: r.at, exp: r.exp, w: r.w }), (n) => this.events.push({ t: "buckoff", n }));
+    this.buck = new HostDesk(makeRng(seed * 53 + 11), (c, n) => { this.editor.busy(this.tick, c.ms / 1000 + 6); this.events.push({ t: "buck", clip: c.id, n, tick: this.tick }); }, (event, w, life, fits) => this.editor.tip(event, w, `desk:${event}:${++this.tipN}`, { after: 1, life, fits }));
     this.arena = arena;
     this.rng = makeRng(seed);
     this.stockRng = makeRng((seed ^ 0x5e1f) >>> 0);
@@ -2042,6 +2044,7 @@ export class Sim {
     if (this.matchOn && !this.over) this.matchStep(tod.phase, tod.day);
     this.wealthCheck();
     if (this.matchOn) this.buck.step({ seed: this.seed, tick: this.tick, round: tod.day, phase: this.over ? "over" : tod.phase, left: scavengeLeft(tod), bandits: this.tick % 30 === 15 ? [...this.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, level: this.fortLv[p.slot] ?? 1, cash: p.cash })) : [], over: this.over?.how ?? null });
+    if (this.matchOn && MAP === "city" && !this.over) this.newsDesk(tod.phase);
     this.night = MAP === "city" && tod.night;
     if (tod.day !== this.stockDay) { if (this.stockDay) { this.restockAt = this.tick + 1; this.refillFinds(); }
       this.stockDay = tod.day; GEAR.forEach((g, i) => { this.stock[i] = g.stock; }); this.stock[SHOP_SIZE] = Math.min(TROLLEY.stock, this.trolleysLeft()); this.stock[SHOP_SIZE + 1] = GATES.stock; this.shopRev++; this.events.push({ t: "restock" }); } // (the BUY stall: fresh stock each morning)
@@ -2349,6 +2352,13 @@ export class Sim {
     void was;
     this.events.push({ t: "phase", to: phase, round }); if (phase === "day") this.newsAt = this.tick + 8 * SIM_HZ;
   }
+  /** (RB43.3) what has happened since the last step, and how things stand, for the news desk */
+  private newsFloor: Parameters<Editor["step"]>[0] | null = null;
+  private newsDesk(phase: Phase) {
+    const people = [...this.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, name: p.name, x: p.move.x, z: p.move.z, heat: p.heat, level: this.fortLv[p.slot] ?? 1, worth: this.tick % 30 === 7 ? this.scoreOf(p).total : 0, held: p.held ? this.item(p.held)?.kind ?? -1 : -1, jailed: p.jailT > 0 }));
+    const f = { seed: this.seed, tick: this.tick, phase, left: scavengeLeft(timeOfDay(this.tick)) || Infinity, people, stuck: this.tick % 30 === 7 ? this.cars.standing(this.tick) : [] };
+    this.newsFloor = f; for (; this.newsSeen < this.events.length; this.newsSeen++) this.editor.hear(this.events[this.newsSeen], f); this.editor.step(f); this.newsSeen = this.events.length;
+  }
   private standings(): Score[] { return [...this.players.values()].map((p) => this.scoreOf(p)).sort((a, b) => b.total - a.total || a.slot - b.slot); }
   /** the match is over: `winner` is a slot, or -1 for a draw */
   private finish(winner: number, how: Over["how"] = this.sudden && winner >= 0 ? "duck" : "time") {
@@ -2621,7 +2631,7 @@ export class Sim {
 
   /** The events since the last call (the host sends them on). */
   drainEvents(): SimEvent[] {
-    this.tallyUp(); this.counted = 0;
+    this.tallyUp(); this.counted = 0; if (this.newsFloor) for (; this.newsSeen < this.events.length; this.newsSeen++) this.editor.hear(this.events[this.newsSeen], this.newsFloor); this.newsSeen = 0; // (RB43.3: and what happened after the desk had looked)
     const e = this.events;
     this.events = [];
     return e;

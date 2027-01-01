@@ -6,7 +6,10 @@ import { CLOCK, type Phase } from "./clock.js";
 import { WEALTH } from "./wealth.js";
 import type { Facts } from "./broadcast.js";
 
-export const clipOf = (id: string): Clip | undefined => CLIPS.find((c) => c.id === id);
+/** the recordings there are, and (RB43.3) any of the new ones on the cue sheet that have been made (src/cues/enlist.ts puts them here) */
+export const EXTRA = new Map<string, Clip>(); export const clipOf = (id: string): Clip | undefined => CLIPS.find((c) => c.id === id) ?? EXTRA.get(id);
+/** recorded, but for things that don't happen in the game: never said */
+export const DORMANT: Record<string, string> = { BB046: "no trolley in the game runs away by itself", BB048: "there is no garbage truck to spill anything", ...Object.fromEntries(CLIPS.filter((c) => /^(slide|fall|epic|lag|catch|pocket|haul|home|bank)$/.test(c.event) || ["BX007", "BX009", "BX010"].includes(c.id)).map((c) => [c.id, "about one player's own business: reports are for everybody now"])) };
 export const clipsFor = (event: string): Clip[] => CLIPS.filter((c) => c.event === event);
 export const BUCK = { /** (RB43.2) the thirty- and ten-second calls are given out this long before (s), so that each machine has the recording in hand and his first word lands on the second */ ahead: 5, /** how near the winning money somebody has to be, with a winner's fort, before he says so */ close: 0.8, /** a recording isn't heard again for this many rounds */ rest: 2, /** the most of a bandit's turn on the news that a remark may take (s short of the end) */ spare: 0.6, /** at most this many remarks in one round-up, however much there is to say */ remarks: 3 };
 /** out of a hat: every recording about this once before any comes round again, and none within two rounds */
@@ -25,8 +28,8 @@ export class Hat {
 export interface Seen { seed: number; tick: number; round: number; phase: Phase; /** seconds of scavenging left before the bell */ left: number; /** everybody there: their fort, their money */ bandits: readonly { slot: number; level: number; cash: number }[]; over: null | "rich" | "time" | "duck" }
 export class HostDesk {
   readonly hat: Hat; private was = Infinity; private phase: Phase | null = null; private wet: boolean | null = null; private rev = WEATHER.rev; private readonly told = new Set<number>(); private readonly rung = new Set<number>(); private done = false; private n = 0;
-  constructor(dice: () => number, private readonly say: (clip: Clip, n: number) => void) { this.hat = new Hat(dice); }
-  private out(event: string, round: number, must: boolean, fits?: (c: Clip) => boolean) { const c = this.hat.pull(event, round, must, fits); if (!c) return; this.hat.used(c, round); this.say(c, ++this.n); }
+  constructor(dice: () => number, private readonly say: (clip: Clip, n: number) => void, /** (RB43.3) everything but the clock, the bell and the winner goes to the editor, who decides whether and when (editor.ts). Left out: said at once, as it was */ private readonly tip: ((event: string, w: 1 | 2 | 3, life: number, fits?: (c: Clip) => boolean) => void) | null = null) { this.hat = new Hat(dice); }
+  private out(event: string, round: number, must: boolean, fits?: (c: Clip) => boolean) { if (this.tip && !must) { this.tip(event, event === "close" ? 1 : event === "night" ? 2 : 3, event === "close" ? 20 : 25, fits); return; } const c = this.hat.pull(event, round, must, fits); if (!c) return; this.hat.used(c, round); this.say(c, ++this.n); }
   step(s: Seen) {
     if (s.over) { if (!this.done) { this.done = true; if (s.over === "rich") this.out("win", s.round, true); else if (s.over === "time" && (this.phase === "day" || this.phase === "night")) this.out("end", s.round, true); } this.phase = s.phase; return; }
     const out = s.phase === "day" || s.phase === "night", was = this.was, same = this.phase === s.phase || (this.phase === "day" && s.phase === "night");

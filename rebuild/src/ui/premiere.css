@@ -23,5 +23,6 @@ body.preshow #hud, body.preshow #tnn, body.preshow #speech, body.preshow #toasts
 @media (prefers-reduced-motion: reduce) { #pre * { animation-duration: .01s !important; } }
 /* the line-up: the contestants have the middle, their names the bottom, Buck the top corner */
 #pre.meet .card { left: 1.3em; top: 4em; bottom: auto; width: min(27em, 40vw); min-height: 7em; } #pre.meet .desk { width: 7.8em; } #pre.meet .says { font-size: 1.15em; }
-/* the countdown: the tower's own screen has the number; a small one is in the corner for anybody who can't see it */
-#pre.count .num { left: auto; right: .22em; top: .22em; font-size: 6.5em; }
+/* nobody is speaking: only his picture, no empty card beside it */
+#pre .card.mute { width: auto !important; min-width: 0; } #pre .card.mute > div:last-child { display: none; }
+#pre.count .card { width: min(25em, 44vw); min-height: 7.6em; } #pre.count .says { font-size: 1.5em; }

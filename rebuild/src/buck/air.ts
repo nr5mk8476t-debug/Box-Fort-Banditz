@@ -1,6 +1,6 @@
 // RB43.1: BUCK ON THE AIR: the one place where what he says (desk.ts), his voice (voice.ts), his face (ui/buck.ts) and the card under the clock come together. The written news (tnn.ts) uses the same card: when he has something to say about the same thing it is one card, not two.
 import type { Story } from "../tnn.js"; import { Buck, type Mood } from "../ui/buck.js"; import { icon } from "../ui/icons.js"; import { lootPic } from "../render/portraits.js"; import { settings } from "../settings.js"; 
-import { clipOf } from "../sim/buck.js"; import { Beat, type Scene } from "./beat.js"; import { Desk, RANK, type Chatty, type Now, type OnAir, type Offer } from "./desk.js"; import { bring, inHand, mouthNow, ready, silence, speak, speaking, stage, warm } from "./voice.js"; import { deskReady } from "../audio.js"; import { Snow } from "../ui/snow.js"; import type { SimEvent } from "../sim/sim.js";
+import { clipOf } from "../sim/buck.js"; import { Desk, RANK, type Chatty, type Now, type OnAir, type Offer } from "./desk.js"; import { bring, inHand, mouthNow, ready, silence, speak, speaking, stage, warm } from "./voice.js"; import { deskReady } from "../audio.js"; import { Snow } from "../ui/snow.js";
 /** what the card says over his words, by what they are about; the little picture; the look on his face */
 export const CARD: Record<string, [head: string, icon: string, mood: Mood]> = {
   half: ["THIRTY SECONDS", "clock", "panic"], ten: ["TEN SECONDS", "clock", "panic"], end: ["THAT'S TIME", "clock", "news"], pursuit: ["POLICE PURSUIT", "police", "chase"], backup: ["MORE POLICE", "police", "chase"], assault: ["OFFICER DOWN", "police", "shock"], arrest: ["ARREST REPORT", "police", "smug"], escape: ["SUSPECT AT LARGE", "police", "suspicious"],
@@ -15,30 +15,30 @@ const SAME: [RegExp, RegExp][] = [[/NIGHT SHIFT/, /^night$/], [/RAIN/, /^(rain|h
 const about = (s: Story, event: string) => SAME.some(([h, e]) => h.test(s.head) && e.test(event));
 const $ = (id: string) => document.getElementById(id)!;
 export class Air {
-  readonly desk: Desk; readonly beat: Beat; private story: Story | null = null; private line: OnAir | null = null; private going = 0; private next = 0; private shown = ""; private now: Now = { t: 0, round: 0, bell: Infinity, mode: 2 }; private readonly snow = new Snow(); /** how the last one went, for the audition page */ how = "";
+  readonly desk: Desk; private story: Story | null = null; private line: OnAir | null = null; private going = 0; private next = 0; private shown = ""; private now: Now = { t: 0, bell: Infinity, mode: 4 }; private readonly snow = new Snow(); /** how the last one went, for the audition page */ how = "";
   constructor(readonly face: Buck, /** is the round-up on? Then he is at that desk, not in the corner */ private readonly atDesk: () => boolean, private readonly colours: readonly string[], private readonly iconOf: (k: Story["icon"]) => string) {
-    this.beat = new Beat((o) => this.offer(o));
-    this.desk = new Desk(Math.random, { ready: (c, s) => inHand(c, s), play: (on) => { const ok = speak(on.clip, on.sting); this.how = ok ? "jingle" : "the sound wouldn't start"; return ok; }, at: stage, stop: (secs) => silence(secs), fill: () => this.beat.small(), turned: (on) => this.turned(on) });
+    this.desk = new Desk(Math.random, { ready: (c, s) => inHand(c, s), play: (on) => { const ok = speak(on.clip, on.sting); this.how = ok ? "jingle" : "the sound wouldn't start"; return ok; }, at: stage, stop: (secs) => silence(secs), turned: (on) => this.turned(on) });
   }
   /** his own voice, not the jingle */
   get talking(): boolean { return speaking.sound; }
   get still(): boolean { return settings.stillHands || settings.reducedMotion; }
   offer(o: Offer): string { this.now.mode = settings.tnnMode as Chatty; /* (as it is now, not as it was a picture ago) */ return this.desk.offer(o, this.now); }
-  /** something the host says he says, to everybody. The thirty and the ten are told a few seconds early: his first word belongs ON the mark */
-  shared(clip: string, n: number, match: number) { const c = clipOf(clip); if (!c) return; const mark = c.event === "half" ? 30 : c.event === "ten" ? 10 : undefined; this.offer({ event: c.event, clip, key: `all:${match}:${n}`, rank: c.event === "win" ? RANK.win : c.event === "end" ? RANK.end : c.rank === "timer" ? RANK.half : c.rank === "news" ? RANK.news : RANK.rare, mark, big: c.event === "win" || c.event === "close", life: c.event === "win" ? 4 : c.event === "end" ? 1.6 : c.rank === "news" ? 8 : 12, after: c.event === "win" ? 0.6 : c.rank === "timer" ? 0 : 1.2 }); }
+  /** something the host says he says, to everybody. The thirty and the ten are told a few seconds early: his first word belongs ON the mark. Your settings can leave a report out; nothing here can change it for another */
+  shared(e: { clip: string; n: number; at?: number; exp?: number; w?: 1 | 2 | 3 }, match: number, tick: number) { const c = clipOf(e.clip); if (!c) return; const key = `all:${match}:${e.n}`, big = c.event === "win" || c.event === "close";
+    if (e.at !== undefined) { if (e.w === 3 && settings.tnnMode < 3) return; this.offer({ event: c.event, clip: c.id, key, rank: e.w === 3 ? RANK.joke : RANK.news, after: Math.max(0, (e.at - tick) / 60), life: Math.max(0.3, ((e.exp ?? e.at + 90) - Math.max(tick, e.at)) / 60), big }); return; }
+    const mark = c.event === "half" ? 30 : c.event === "ten" ? 10 : undefined; this.offer({ event: c.event, clip: e.clip, key, rank: c.event === "win" ? RANK.win : c.event === "end" ? RANK.end : RANK.half, mark, big, life: c.event === "win" ? 4 : 1.6, after: c.event === "win" ? 0.6 : 0 }); }
+  /** it isn't true any more: if he hasn't started, he won't */
+  off(n: number, match: number) { this.desk.drop(`all:${match}:${n}`); }
   /** on the round-up, as its picture comes up: `left` = how long that picture stays (s) */
   remark(clip: string, key: string, left: number, opening: boolean) { const c = clipOf(clip); if (c) this.offer({ event: c.event, clip, key: `recap:${key}`, rank: RANK.recap, big: opening, life: opening ? 4.2 : 2.4, after: opening ? 0.05 : 0.1, by: opening ? left + 1.6 : left - 0.1 }); }
-  hear(e: SimEvent, s: Scene) { if (e.t === "bust" && e.p === s.me && /^(pursuit|backup|escape)$/.test(this.desk.onAir?.event ?? "")) this.desk.cut("they have got you"); /* ("a suspect is fleeing", over a cell door, would be a lie) */ if (this.now.mode > 1) this.beat.hear(e, s); }
-  /** each frame of a match. `bell` = seconds to it. `watch` = he may notice things; `free` = a joke would be in nobody's way */
-  step(s: Scene, bell: number, watch: boolean, free = watch) {
-    this.now = { t: s.t, round: s.round, bell, mode: settings.tnnMode as Chatty, free, deaf: !deskReady() }; if (watch && this.now.mode > 1) this.beat.step(s); this.desk.step(this.now);
+  /** each frame of a match. `t` = seconds; `bell` = seconds to it */
+  step(t0: number, bell: number) {
+    this.now = { t: t0, bell, mode: settings.tnnMode as Chatty, deaf: !deskReady() }; this.desk.step(this.now);
     const t = performance.now(); if (this.line?.phase === "sting") this.snow.step(t, this.still);
     // (what will certainly be wanted is fetched now, and the rest comes down in the background, one at a time)
-    if (this.now.mode > 0 && s.t > this.next) { this.next = s.t + 1.2; warm(this.desk.tally.spoken ? [] : ["BX002", "BX001", "BX003"]); if (bell < 50 && bell > 31) ready("BB011"); if (bell < 26 && bell > 11) { ready("BB012"); ready("BB013"); } bring(); }
+    if (this.now.mode > 0 && t0 > this.next) { this.next = t0 + 1.2; warm(); if (bell < 50 && bell > 31) ready("BB011"); if (bell < 26 && bell > 11) { ready("BB012"); ready("BB013"); } bring(); }
   }
   expect(event: "win") { if (this.now.mode > 0 && event === "win") { ready("BB059"); ready("BB060"); } }
-  /** nothing else for a moment: your own hands are making a noise worth hearing */
-  hold(secs: number) { this.desk.hold(secs); }
   /** the game has stopped (paused, the line gone): so does he */
   halt(why: string) { this.desk.cut(why); this.desk.hush(why); }
   /** what the desk between rounds should be showing for this recording */
@@ -61,7 +61,7 @@ export class Air {
     if (!again) { el.classList.add("hidden"); void el.offsetWidth; } el.classList.remove("hidden"); void fresh;
   }
   /** everything stops: the match is left, or over and another begins, or the line has gone */
-  reset() { this.desk.reset(); this.beat.reset(); silence(0.12); this.line = this.story = null; this.now = { ...this.now, t: 0 }; this.next = 0; this.face.stop(); this.snow.stop(); this.shown = "x"; this.card(); }
+  reset() { this.desk.reset(); silence(0.12); this.line = this.story = null; this.now = { ...this.now, t: 0 }; this.next = 0; this.face.stop(); this.snow.stop(); this.shown = "x"; this.card(); }
   turn() { this.desk.turn(); }
   /** (the settings) a word from him, jingle and all, to hear how loud that is */
   private sampling = 0;

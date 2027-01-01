@@ -1,0 +1,7 @@
+// RB43.3: the new reports and jokes on the cue sheet (`news.*`, `fun.*`) join the rest of Buck's recordings the moment there is a file for them: the host's editor can choose them (sim/editor.ts) and every machine can play them (buck/voice.ts). One that is still to be recorded is left out of it altogether: it is never chosen, never written on a card as if he had said it, and never asked for.
+// A second joke about the same thing is `fun.linda.2`, and so on.
+import type { Clip } from "../sim/buckclips.js"; import { EXTRA } from "../sim/buck.js"; import { NEW_LINES } from "../sim/editor.js"; import { CUES, mouthAt, written, type Cue } from "./cues.js";
+/** the story a cue belongs to: its name without a number on the end */
+export const storyOf = (id: string) => id.replace(/\.\d+$/, "");
+export const asClip = (c: Cue): Clip => ({ id: c.id, event: storyOf(c.id), says: written(c.says), ms: c.ms, shared: true, rank: c.priority === "breaking" || c.priority === "news" ? "news" : "flavour", env: Array.from({ length: Math.ceil((c.ms / 1000) * 16) }, (_, i) => Math.round(9 * mouthAt(c, i / 16))).join(""), gain: 1 });
+export function enlist(here: (c: Cue) => boolean, cues: readonly Cue[] = CUES) { NEW_LINES.clear(); EXTRA.clear(); for (const c of cues) if (/^(news|fun)\./.test(c.id) && c.status === "recorded" && c.says && here(c)) { const k = asClip(c), l = NEW_LINES.get(k.event) ?? []; l.push(k); NEW_LINES.set(k.event, l); EXTRA.set(c.id, k); } }

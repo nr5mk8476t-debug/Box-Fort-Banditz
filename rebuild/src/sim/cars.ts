@@ -141,6 +141,8 @@ export class Traffic {
   readonly why = new Uint8Array(CAR_COUNT);
   /** the cars whose `go` changed since the host last told everyone */
   news: number[] = [];
+/** (RB43.3) the cars that aren't moving, and where they are */
+  standing(tick: number): [number, number][] { const l: [number, number][] = [], o: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }; for (let i = 0; i < CAR_COUNT; i++) if (this.v[i] < 0.1) { this.at(i, tick, o); l.push([o.x, o.z]); } return l; }
   at(i: number, tick: number, out: CarAt): CarAt { return carAfter(i, tick / 60 - this.behind[i] - (1 - this.v[i]) * Math.max(0, tick - this.tick) / 60, out); }
   /** (RB40) where car `i` will be in this many seconds if it keeps on as it is: round its corners, and slower there */
   soon(i: number, tick: number, secs: number, out: CarAt): CarAt { const f = FLEET[i]; return along(ROUTES[f.route], f.off + (tick / 60 - this.behind[i] + secs * this.v[i]) * CARS.speed, out); }
