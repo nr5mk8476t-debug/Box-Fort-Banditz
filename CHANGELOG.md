@@ -10,8 +10,8 @@ Blake's brief "RB39.8", from his own playtest. Report: `docs/rebuild/RB43-a-city
 - **THE GILDED PASSAGE and THE UNDERPASS** through two blocks; **THE BACK DOOR and ODDS & SODS** in the coat man's lane; four sorts of alley; six kinds of awning.
 - **BOWL MOVEMENT and BEARLY LEGAL** in red brick, BASS & DISORDER's bare sides dressed.
 - **Whoever is on TNN can run about in their fort.** A weather choice, sparkles on things to search, settings in five parts, REDUCE MOTION and STILL HANDS off to begin with.
-- **Performance impact** (software drawing, compare with each other only): 630,154 triangles at most on a lap of the city (644,421), 143 draws (177). The packed future city 661,034 of 700,000 (717,409: it was over).
-- @@TESTS@@ Not done: people, real connections, a real graphics card.
+- **Performance impact** (software drawing, compare with each other only): 611,293 triangles at most on a lap of the city (644,421), 143 draws (177). The packed future city 661,034 of 700,000 (717,409: it was over).
+- Unit tests pass (294, 357, 461); two and four browsers pass, at normal speed and with 110 ms added. Not done: people, real connections, a real graphics card.
 
 ## RB42: TROUBLE IN TRASHINGTON (2026-12-31; branch `claude/rb42-trouble-in-trashington`, on top of RB41, not `main`)
 Blake's brief "RB39.7". Report: `docs/rebuild/RB42-trouble-in-trashington.md`. Pictures: `screenshots/rb42/`.

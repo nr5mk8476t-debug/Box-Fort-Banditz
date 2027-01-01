@@ -1,0 +1,29 @@
+| | n43 | old |
+|---|---|---|
+| matches | 64 | 16 |
+| won by getting rich / by the bell | 21 / 43 | 10 / 6 |
+| length (min) | 28.1 ± 0.6 | 27.1 ± 1.1 |
+| earned, each player ($) | 2822 ± 93 | 3333 ± 270 |
+| the winner's share of all the money | 34 ± 1% | 35 ± 2% |
+| players who earn under $500 | 0.0 ± 0.0 | 0.0 ± 0.0 |
+| fort 3 reached (median) | 11.3 min (92% get there) | 11.8 min (90% get there) |
+| fort 5 reached (median) | 23.8 min (34% get there) | 24.1 min (35% get there) |
+| shops gone into, each | 26.6 ± 0.9 | 24.0 ± 1.2 |
+| different shops, each | 9.6 ± 0.2 | 8.8 ± 0.4 |
+| left with nothing (% of visits) | 7.3 ± 0.7% | 5.4 ± 1.1% |
+| things picked up, each | 85 ± 3 | 108 ± 4 |
+| trips home, each | 24.3 ± 0.7 | 26.7 ± 1.5 |
+| a trip home is worth ($) | 126 ± 2 | 129 ± 4 |
+| big things got home, each | 6.2 ± 0.3 | 7.1 ± 0.7 |
+| salvaged at Steve's, each | 24.6 ± 0.9 | 25.9 ± 1.6 |
+| from bins and finds, each | 98.7 ± 18.1 | 88.4 ± 39.3 |
+| longest wait between two things (s) | 176 ± 22 | 172 ± 29 |
+| prizes still standing at nightfall | 23.6 ± 0.3 | 21.6 ± 0.7 |
+| arrived for a prize that had just gone | 20.9 ± 1.5 | 30.2 ± 2.7 |
+| two players in one shop | 41.0 ± 2.0 | 37.8 ± 2.7 |
+| met in the street | 38.8 ± 2.0 | 33.8 ± 4.6 |
+| near somebody hauling a prize | 25.3 ± 1.4 | 27.2 ± 3.0 |
+| arrests, each | 3.0 ± 0.2 | 2.0 ± 0.4 |
+| rules broken (sim.check) | 0 | 0 |
+old taken back a match 0.0 arrests a match 7.9375
+n43 taken back a match 27.515625 arrests a match 12.03125

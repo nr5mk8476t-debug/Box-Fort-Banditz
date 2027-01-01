@@ -88,15 +88,20 @@ The camera goes round slowly for two thirds of a bandit's time and then stands s
 ## 15. Cost (drawn without a graphics card: compare the numbers with each other, not with your PC)
 | | RB42 | RB43 | Limit |
 |---|---|---|---|
-| Triangles at most, today's city | 644,421 | 630,154 | 700,000 |
+| Triangles at most, today's city | 644,421 | 611,293 | 700,000 |
 | Draws at most | 177 | 143 | 250 |
-| Graphics memory at most | not measured the same way | 461 MiB | 512 MiB |
-| Browser memory at most | not measured the same way | 362 MiB | 400 MiB |
+| Graphics memory at most | not measured the same way | 459 MiB | 512 MiB |
+| Browser memory at most | not measured the same way | 373 MiB | 400 MiB |
 | Triangles, the packed future city | 717,409 (over) | 661,034 | 700,000 |
 The room came from two things you can't see: a shop's goods more than 30 metres off are drawn without an outline thinner than half a pixel, and wheels across the street are plainer.
 
 ## 16. Multiplayer
-@@NET@@
+Two browsers, or four, on this one machine. All passed:
+- The whole match test, at normal speed (64 checks) and with 110 ms added (65).
+- Fort raids, the folder, a shut tab and coming back, evidence (both speeds), shop alarms, all the small shops (both speeds), winning and a rematch, the whole city.
+- The news on **four** screens at once, both speeds: same words at the same moment; only whoever is on the screen can move, they stay at home and don't earn a dollar.
+- Two screens an oddity apart: they work them out from the same clock, and a test compares them. I have not filmed two screens side by side.
+- Every card in the city does what it says when you press E: 0 wrong.
 **No four real people have played this.** Everything was browsers on one machine.
 
 ## 17. Money and difficulty (machine matches, not people)

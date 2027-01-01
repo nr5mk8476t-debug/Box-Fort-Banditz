@@ -169,7 +169,7 @@ void NEWS;
 export class Oddities {
   private act = new Act(); private shown = new Map<number, { t: number; on: boolean }>(); private stops = new Map<number, { at: number; who: number; lost: number }>(); readonly extra: Oddity[] = []; /** what is going on near you (tests, pictures) */ readonly near: { id: OddId; x: number; z: number; t: number }[] = [];
   get props(): readonly OddDraw[] { return this.act.props; }
-  /** who and what is being drawn (pictures) */ get folk(): readonly { x: number; z: number }[] { return this.act.people.length ? this.act.people : this.act.props; }
+  /** who and what is being drawn (pictures) */ get folk(): readonly { x: number; y?: number; z: number }[] { return this.act.people.length ? this.act.people : this.act.props; }
   reset() { this.shown.clear(); this.stops.clear(); this.act.mem.clear(); this.extra.length = 0; this.near.length = 0; this.act.people.length = this.act.props.length = 0; }
   /** `see(x, z)`: could somebody there be seen from here? `who`: all the players. Adds the people to `into`; the things are in `props` */
   step(seed: number, tick: number, cam: { x: number; z: number }, see: (x: number, z: number) => boolean, who: readonly { x: number; z: number; speed: number }[], into: DrawPlayer[], ears: OddEars) {
