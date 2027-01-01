@@ -4,7 +4,7 @@
 import { Watchman } from "./watch.js";
 import { Rain } from "./weather.js";
 import { ODD_PROPS, oddProp } from "./oddprops.js";
-import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, geyserModel, lorryModel, carModel, policeModel, wheelModel } from "./cars.js";
+import { CAR_KINDS, POLICE_KIND, RUNNING, brakeModel, brollyModel, farWheelModel, geyserModel, lorryModel, carModel, policeModel, wheelModel } from "./cars.js";
 import { lostCard } from "../lostcard.js";
 import { PartyProps } from "./party3d.js";
 import type { Scene } from "../ui/party.js";
@@ -93,6 +93,10 @@ const EUL = new THREE.Euler(), YELLOW = new THREE.Color(0xf2c02e);
 export const LOOT_REACH = 55;
 /** how many cardboard boxes can be drawn at once (the menu's props, a fort being built, the forts' overflow crates) */
 const CRATES = 64;
+/** (RB43) beyond this (m) a shop thing's outline is thinner than half a pixel at 1080p */
+const LOOT_INK = 30;
+/** ... and a car's wheels are the plain ones from here */
+const WHEEL_FAR = 30;
 /** (RB43) one prop of an oddity */
 export interface OddDraw { name: string; x: number; y: number; z: number; yaw: number; rx?: number; rz?: number; s?: number | [number, number, number]; c?: number }
 const ODD_MANY: Record<string, number> = { balloon: 40, pigeon: 24, wings: 24, strip: 24, pizza: 12, dog: 10, box: 12, boot: 8 };
@@ -216,7 +220,7 @@ export class View {
   private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; size: number; c: THREE.Color }[] = [];
   /** one instanced mesh per kind of loot (its model if the workshop has made one, else the grey box), and how many are drawn this frame */
   /** one instanced mesh a kind of loot, made the first time one is DRAWN (null = not made yet, or it has no model and is a box) */
-  private loot: ({ mesh: THREE.InstancedMesh; n: number; halo?: boolean } | null)[] = [];
+  private loot: ({ mesh: THREE.InstancedMesh; n: number; halo?: boolean; near?: number } | null)[] = [];
   /** each kind's model, waiting to be given its outline and made a mesh (`false` = it has none: a box) */
   private lootSrc: ((() => THREE.BufferGeometry) | false)[] = [];
   private lootMat!: THREE.Material;
@@ -270,17 +274,17 @@ export class View {
       m.setMatrixAt(m.count, this.m4.compose(this.v3.set(b.x, b.y + this.ground(b.x, b.z), rz(b.z)), this.qa.setFromEuler(EUL.set(bob, ryaw(b.yaw), bent + bob * 0.6, "YXZ")), this.s3.set(size, 0.5 + size * 0.5, size))); m.setColorAt(m.count++, size > 1.2 ? YELLOW : BROLLY[b.hue % BROLLY.length]); }
     for (const m of this.brollies) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
-  /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); 
+  /** (RB41) looks out for a world that has gone missing */ readonly watch = new Watchman(); private wheels!: THREE.InstancedMesh; private farWheels!: THREE.InstancedMesh; private brakes!: THREE.InstancedMesh; private readonly roll = new Map<string, { x: number; z: number; yaw: number; a: number; st: number }>(); private readonly qa = new THREE.Quaternion(); private readonly qb = new THREE.Quaternion(); private readonly mb = new THREE.Matrix4(); private readonly vb = new THREE.Vector3(); 
   private underneath(key: string, kind: number, car: { x: number; z: number; yaw: number; brake?: boolean }, still = false) {
-    const R = RUNNING[kind], W = this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
+    const R = RUNNING[kind], cp = this.camera.position, W = (car.x - cp.x) ** 2 + (rz(car.z) - cp.z) ** 2 > WHEEL_FAR * WHEEL_FAR ? this.farWheels : this.wheels, r = this.roll.get(key) ?? { x: car.x, z: car.z, yaw: car.yaw, a: 0, st: 0 }; this.roll.set(key, r); if (!R || W.count + 4 > 160) return;
     if (!still) { const dx = car.x - r.x, dz = car.z - r.z, d = Math.min(1.5, Math.hypot(dx, dz)), dy = Math.atan2(Math.sin(car.yaw - r.yaw), Math.cos(car.yaw - r.yaw)); if (d > 0.002) { r.a = (r.a + d / R.r) % (Math.PI * 2); r.st += (Math.max(-0.55, Math.min(0.55, Math.atan((dy / d) * (R.f - R.b)))) - r.st) * 0.25; } r.x = car.x; r.z = car.z; r.yaw = car.yaw; }
     for (const z of [R.f, R.b]) for (const s of [1, -1]) { this.qa.setFromAxisAngle(this.up, (z > 0 ? -r.st : 0) + (s > 0 ? 0 : Math.PI)); this.qb.setFromAxisAngle(this.vb.set(1, 0, 0), s > 0 ? r.a : -r.a); W.setMatrixAt(W.count++, this.mb.compose(this.vb.set(s * 0.85, R.r, z), this.qa.multiply(this.qb), this.s3.set(1, R.r / 0.4, R.r / 0.4)).premultiply(this.m4)); }
     if (car.brake && this.brakes.count < 60) for (const s of [1, -1]) this.brakes.setMatrixAt(this.brakes.count++, this.mb.makeTranslation(s * 0.72, R.y, R.z - 0.01).premultiply(this.m4));
   }
-  private wheelsDone() { for (const m of [this.wheels, this.brakes]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
+  private wheelsDone() { for (const m of [this.wheels, this.farWheels, this.brakes]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } }
   drawCars(list: { brake?: boolean; x: number; z: number; yaw: number; colour: number; kind?: number }[]) {
     const c = this.camera.position;
-    for (const m of this.cars) m.count = 0; this.wheels.count = this.brakes.count = 0; let nth = 0;
+    for (const m of this.cars) m.count = 0; this.wheels.count = this.farWheels.count = this.brakes.count = 0; let nth = 0;
     for (const some of SQUARE ? [list, PARKED] : [list]) for (const car of some) { nth++; // (RB28: and the ones parked round the square)
       const m = this.cars[car.kind ?? 0];
       if (!m || m.count >= CAR_ROOM || (c.y < 45 && Math.hypot(car.x - c.x, rz(car.z) - c.z) > 150)) continue;
@@ -551,7 +555,7 @@ export class View {
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       v.scene.add(m); v.cars.push(m);
     }
-    { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; for (const m of [v.wheels, v.brakes]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
+    { const M = v.look.material(); v.wheels = new THREE.InstancedMesh(wheelModel(), M, 160); v.wheels.name = "wheels"; v.farWheels = new THREE.InstancedMesh(farWheelModel(), M, 160); v.farWheels.name = "far wheels"; v.brakes = new THREE.InstancedMesh(brakeModel(), M, 60); v.brakes.name = "brakelights"; for (const m of [v.wheels, v.farWheels, v.brakes]) { m.frustumCulled = false; m.count = 0; for (let i = 0; i < m.instanceMatrix.count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); v.scene.add(m); } }
     v.rain = new Rain(v.sun.uniforms.uInMap as { value: THREE.Texture | null }, v.sun.uniforms.uInHalf); v.scene.add(v.rain.mesh);
     // ---- the police car (RB16): the boxy saloon in the police's own blue (RB40), a light bar on the roof
     { for (const state of [0, 1, 2] as const) {
@@ -1029,7 +1033,7 @@ export class View {
     for (let i = 0; i < extras.length; i++) place(extras[i].key ?? 100 + i, extras[i]);
     for (const [key, c] of this.chars) if (!seen.has(key)) { this.scene.remove(c.mesh); c.mesh.skeleton.dispose(); this.chars.delete(key); }
     // ---- loot
-    for (const l of this.loot) if (l) { l.n = 0; l.halo = false; }
+    for (const l of this.loot) if (l) { l.n = 0; l.halo = false; l.near = 1e9; }
     let nBox = 0;
     for (const it of items) {
       if (it.hidden) continue;
@@ -1049,7 +1053,7 @@ export class View {
         // (RB33.1) in your hands: the arms decide where it is (hands.ts), so it can't come away from the glove; this only draws it there
         if (boardW > 0.95) continue;
         this.m4.multiplyMatrices(this.hands.mesh.matrixWorld, this.hands.thing); if (!l) this.m4.multiply(this.m5.makeScale(k.size[0], k.size[1], k.size[2]));
-        { const at = l ? l.n++ : nBox++, g = (l ? l.mesh : this.boxes); g.setMatrixAt(at, this.m4); const R = g.geometry.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.geometry.getAttribute("aFx") as THREE.InstancedBufferAttribute; R.setXYZW(at, 0, 0, 0, 0); F.setX(at, 0); R.needsUpdate = F.needsUpdate = true; if (!l) this.boxes.setColorAt(at, this.boxColour[it.kind]); }
+        { if (l) l.near = 0; const at = l ? l.n++ : nBox++, g = (l ? l.mesh : this.boxes); g.setMatrixAt(at, this.m4); const R = g.geometry.getAttribute("aRare") as THREE.InstancedBufferAttribute, F = g.geometry.getAttribute("aFx") as THREE.InstancedBufferAttribute; R.setXYZW(at, 0, 0, 0, 0); F.setX(at, 0); R.needsUpdate = F.needsUpdate = true; if (!l) this.boxes.setColorAt(at, this.boxColour[it.kind]); }
         this.released.world.copy(this.m4);
         // (and where that is in the street, at its street size: if they let go now, it flies from exactly there)
         { const r = this.released, sc = this.hands.mesh.scale.x / this.hands.mesh.scale.z; r.id = it.id; r.kind = it.kind; r.at = this.ran; r.m.copy(this.hands.thing); r.p.set(0, 0, 0).applyMatrix4(r.m); r.p.set(r.p.x * sc, r.p.y * sc, r.p.z - BACK).applyMatrix4(this.camera.matrixWorld); r.s = r.m.getMaxScaleOnAxis() * sc; r.q.setFromRotationMatrix(this.m5.extractRotation(this.m4)); }
@@ -1081,12 +1085,12 @@ export class View {
         const tier = k.rarity, look = RARE_LOOK[tier], cp = this.camera.position, d = Math.hypot(x - cp.x, y - cp.y, rz(z) - cp.z);
         const aimed = it.id === this.aimed, fade = it.inMyHands || it.by === "me" || it.prop || this.rareMode === "0" || k.cash <= 0 ? 0 : (1 - Math.min(1, Math.max(0, (d - RARE_FADE[0]) / (RARE_FADE[1] - RARE_FADE[0])))) * (aimed ? 1.35 : 1) * Math.min(1, Math.max(0.5, d / 4)); // (and thinner close up, where a line that wide would swamp the thing)
         const c = RARE_RGB[tier], halo = this.rareMode === "B" ? 0 : look[0] * fade + (aimed && fade > 0 ? 0.004 : 0), rim = this.rareMode === "A" ? 0 : Math.min(0.99, look[1] * fade * (it.by ? 0 : k.carry === "drag" ? 0.35 : 1)), /* (RB38.2: the glow that picks out a hammer turned a whole wardrobe pink) */ shim = this.rareMode === "A" || fade <= 0 ? 0 : look[2];
-        if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
+        if (l) l.near = Math.min(l.near ?? 1e9, d); if (l && halo > 0.0004) l.halo = true; R.setXYZW(at, c[0], c[1], c[2], halo); F.setX(at, shim + rim); R.needsUpdate = true; F.needsUpdate = true; }
       if (l) l.mesh.setMatrixAt(l.n++, this.m4.compose(this.v3, this.q, this.s3.set(grow, grow, grow)));
       else { this.boxes.setColorAt(nBox, this.boxColour[it.kind]); this.boxes.setMatrixAt(nBox++, this.m4.compose(this.v3, this.q, this.s3.set(k.size[0] * grow, k.size[1] * grow, k.size[2] * grow))); }
     }
     // (RB27.1: the halo's shell is the last third of each model. When every one of a kind is too far off to have a halo it was still sent through, to be thrown away)
-    for (const l of this.loot) if (l) { const all = l.mesh.geometry.getAttribute("ink").count, marks = (l.mesh.geometry.userData.marks as number) ?? 0; l.mesh.geometry.setDrawRange(0, l.halo || marks ? Infinity : (all / 3) * 2); l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
+    for (const l of this.loot) if (l) { const all = l.mesh.geometry.getAttribute("ink").count, marks = (l.mesh.geometry.userData.marks as number) ?? 0; l.mesh.geometry.setDrawRange(0, l.halo || marks ? Infinity : (l.near ?? 0) > LOOT_INK ? all / 3 : (all / 3) * 2); /* (RB43: and when the nearest of a kind is so far off that its outline is half a pixel, without it) */ l.mesh.count = l.n; l.mesh.visible = l.n > 0; l.mesh.instanceMatrix.needsUpdate = true; }
     this.boxes.count = nBox; this.boxes.visible = nBox > 0; this.boxes.instanceMatrix.needsUpdate = true;
     if (this.boxes.instanceColor) this.boxes.instanceColor.needsUpdate = true;
     // ---- impact stars

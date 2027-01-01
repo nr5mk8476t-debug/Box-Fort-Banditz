@@ -119,6 +119,8 @@ export function wheelModel(): THREE.BufferGeometry {
   put(new THREE.CylinderGeometry(r, r, 0.3, 12), trs(0, 0, 0, 0, 0, Math.PI / 2), RUBBER, big); disc(r * 0.62, 0.154, 0, 0, CHROME, 12); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; put(new THREE.BoxGeometry(0.004, r * 0.46, 0.075), trs(0.157, Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33, a), DARK, small); } disc(r * 0.2, 0.161, 0, 0, GREY, 8);
   const g = tileSteps([[big, 0.045], [small, 0]]); for (;;) { const q = g.next(); if (q.done) return q.value[0]; }
 }
+/** (RB43) the same wheel from across the street: no outline, no spokes, a quarter of the triangles. There are about a hundred and forty of them round the square */
+export function farWheelModel(): THREE.BufferGeometry { const k = new Kit(); k.round(0.42, 0.33, 0, 0, 0, RUBBER, "x", false, FIXED, 9); k.round(0.25, 0.345, 0, 0, 0, CHROME, "x", false, FIXED, 6); return k.mesh(); }
 export function brakeModel(): THREE.BufferGeometry { const g = new Geo(), b = new THREE.BoxGeometry(0.34, 0.15, 0.03); g.add(b, trs(0, 0, 0), { color: C(0xff4030), alpha: LIT, flat: true }); b.dispose(); const q = tileSteps([[g, 0]]); for (;;) { const k = q.next(); if (k.done) return k.value[0]; } }
 // (RB43: the flat face behind the glass is gone: Blake didn't like it. The windscreens are dark glass with a streak of sky on them, as they were)
 

@@ -12,6 +12,9 @@ const CARPET = new Set(["sofa", "handbags", "carat", "tickedoff"]);
 /** shops with a boarded floor that the plan doesn't already say (`boards`) */
 const TIMBER = new Set(["bowl", "boardsilly", "rocker"]);
 
+/** (RB43) ... and one that rings underfoot, shed or not */
+const TILED = new Set(["gilded", "suds", "snip", "crust"]);
+
 /** the surface under (x, z); `y` = how high their feet are (an upper floor or a mezzanine is boards or steel) */
 export function surfaceAt(x: number, z: number, y = 0): Surface {
   for (const s of PLACED) {
@@ -22,6 +25,7 @@ export function surfaceAt(x: number, z: number, y = 0): Surface {
     if (y > 1.9) return p.shed ? (p.boards ? "timber" : "metal") : "timber";
     if (p.boards || TIMBER.has(p.id)) return "timber";
     if (CARPET.has(p.id)) return "carpet";
+    if (TILED.has(p.id)) return "tiles";
     return p.shed ? "concrete" : "tiles";
   }
   if (MAP !== "city") return "concrete";

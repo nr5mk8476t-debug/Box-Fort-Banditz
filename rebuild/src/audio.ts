@@ -556,6 +556,9 @@ export const sfx = {
   poof() { noise(0.28, 0.14, 700, 0, 0.5); blip(300, 0.2, "sine", 0.06, 900); },
   tapeShot() { noise(0.42, 0.13, 2400, 0, 2.2); for (let i = 0; i < 9; i++) noise(0.03, 0.06, 1800 + i * 240, i * 0.045, 2); blip(140, 0.1, "square", 0.06, 420); },
   heroTune() { ([[392, 0], [392, 0.14], [523, 0.28], [659, 0.56]] as const).forEach(([f, t]) => { blip(f, 0.2, "sawtooth", 0.05, f, t); blip(f / 2, 0.2, "square", 0.03, f / 2, t); }); },
+  ignition() { for (let i = 0; i < 4; i++) noise(0.07, 0.08, 260, i * 0.11, 1); noise(0.5, 0.12, 200, 0.46, 0.8); blip(62, 0.6, "sawtooth", 0.06, 96, 0.46); },
+  brollyUp() { noise(0.05, 0.07, 1500, 0, 1); noise(0.16, 0.1, 620, 0.05, 0.6); },
+  drip() { blip(1250 + Math.random() * 500, 0.05, "sine", 0.022, 700); },
   coo(gain = 1) { for (let i = 0; i < 3; i++) blip(300 + Math.random() * 60, 0.18, "sine", 0.07 * gain, 240, i * 0.14 + Math.random() * 0.05); },
   mimeBox() { blip(200, 0.12, "square", 0.06, 180); blip(200, 0.12, "square", 0.06, 180, 0.2); noise(0.04, 0.06, 2000, 0.4); },
   // ---- Phase 3: round loop + city events (synthesized placeholders) ----

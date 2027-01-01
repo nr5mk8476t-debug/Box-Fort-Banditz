@@ -1,26 +1,13 @@
 {
-  "version": "RB42.0",
-  "title": "Trouble in Trashington",
+  "version": "RB43.0",
+  "title": "A City with Character",
   "notes": [
-    [
-      "Things happen now",
-      "Lorries come open, water mains burst, a golden dumpster turns up, the power goes off. Four to seven times a match, and TNN will tell you."
-    ],
-    [
-      "Some of it pays",
-      "Penny may want shoes. Steve may want metal. It lasts about a minute, so be quick."
-    ],
-    [
-      "Everything must go",
-      "When the banner goes up over a shop, nobody inside minds what you take."
-    ],
-    [
-      "It rains",
-      "Sometimes. The pavements get slippery and belly slides go further. Your fort is 100% waterproof. Probably. (Settings has a RAIN switch if your machine minds.)"
-    ],
-    [
-      "Mind the bear",
-      "It is not dangerous. It is just in a hurry."
-    ]
+    ["Keep your eyes open", "People carry mattresses through doors, chase newspapers and fall off skateboards. Somebody in a cape keeps jumping off roofs. Nobody will explain."],
+    ["Two ways through", "THE GILDED PASSAGE and THE UNDERPASS go right through a block each. Shops inside, a street at both ends, and it doesn't rain in there."],
+    ["Two doors in the lane", "THE BACK DOOR and ODDS & SODS, next to the man in the coat."],
+    ["The police mean it now", "Punch an officer and that officer wants a word. Cars come from the station, and they know how to get round a parked one."],
+    ["Shopkeepers tackle", "Get grabbed and they take the best thing you're holding. You get a receipt. Punch a gloating shopkeeper and you might get it back."],
+    ["You're on TV", "When TNN shows your fort, you can run about in it. The whole city is watching."],
+    ["Choose your weather", "Whoever makes the room picks it, on the PLAY card."]
   ]
 }
