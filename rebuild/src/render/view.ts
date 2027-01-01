@@ -837,7 +837,7 @@ export class View {
     const breathe = () => new Promise<void>((r) => setTimeout(r, 0)), WARM = 5, eye = new THREE.PerspectiveCamera(), tiny = new THREE.WebGLRenderTarget(4, 4); eye.layers.set(WARM);
     let since = performance.now(); const pause = async () => { if (performance.now() - since > (this.hurry ? 90 : 7)) { await breathe(); since = performance.now(); } };
     for (let kind = 0; kind < this.lootSrc.length; kind++) { const src = this.lootSrc[kind]; if (src && !this.loot[kind]) { const l = this.loot[kind] = { mesh: lootMesh(src(), this.lootMat, LOOT_ROOM, "loot:" + LOOT[kind].id), n: 0 }; l.mesh.visible = false; l.mesh.count = 0; this.scene.add(l.mesh); this.sendNow([l.mesh.geometry]); await pause(); } } // (RB43.1: and over to the graphics card, each as it is made: two hundred of them used to pile up)
-    for (const o of outfits) for (const far of [false, true]) { this.sendNow([beanGeometry(o, 0, far)]); await pause(); }
+    for (const o of outfits) for (const far of [false, true]) { beanGeometry(o, 0, far); await pause(); }
     done("models"); await this.shaders(); done("shaders");
     const all: THREE.Mesh[] = []; this.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
     for (let i = 0; i < all.length; i += 6) { // (six at a time: drawn once, into a picture nobody sees, which is what sends them over)

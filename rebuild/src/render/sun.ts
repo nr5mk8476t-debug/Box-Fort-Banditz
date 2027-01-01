@@ -38,6 +38,13 @@ void main() {
   if (ink > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // (the black outline casts no shadow of its own)
 }`;
 
+/** (RB43.1) three.js gives every target a colour picture, and a shadow map has no use for one: 20 MB of the graphics card that nothing ever read. Taken off and given back, once for each time it is made. If a card won't draw without it, it stays. */
+const stripped = new WeakSet<object>();
+function strip(r: THREE.WebGLRenderer, to: THREE.WebGLRenderTarget) {
+  if (!to.depthTexture) return; const P = r.properties as unknown as { get(o: object): { __webglFramebuffer?: object; __webglTexture?: WebGLTexture } }, fb = P.get(to).__webglFramebuffer, t = P.get(to.texture).__webglTexture; if (!fb || !t || stripped.has(fb)) return; stripped.add(fb);
+  const gl = r.getContext(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) gl.deleteTexture(t); else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+}
 function target(size: number): THREE.WebGLRenderTarget {
   const depth = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
   depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
@@ -130,7 +137,7 @@ export class SunShadows {
     const again = this.stale || reach !== this.reach || far > SLACK * (reach / REACH) || (moved > 0.0008 && (this.rush || this.since > L.every));
     const oldTarget = r.getRenderTarget(), oldBg = scene.background, oldMat = scene.overrideMaterial, oldAuto = scene.matrixWorldAutoUpdate;
     scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; scene.background = null;
-    const draw = (to: THREE.WebGLRenderTarget, layer: number, mat: THREE.Material) => { scene.overrideMaterial = mat; this.cam.layers.set(layer); r.setRenderTarget(to); r.clear(); r.render(scene, this.cam); };
+    const draw = (to: THREE.WebGLRenderTarget, layer: number, mat: THREE.Material) => { scene.overrideMaterial = mat; this.cam.layers.set(layer); r.setRenderTarget(to); strip(r, to); r.clear(); r.render(scene, this.cam); };
     if (again) {
       const nearer = far > SLACK * (reach / REACH) || reach !== this.reach; if (nearer) this.at.set(eye.x, 0, eye.z);
       const was = cityThings.map((o) => o.visible); cityThings.forEach((o) => { o.visible = shown(o); }); whole?.(true); // (RB28: the kept shadow needs what is behind you too)

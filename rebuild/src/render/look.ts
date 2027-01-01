@@ -415,9 +415,11 @@ export class Look {
     f.near = this.fogBase.near * k; f.far = this.fogBase.far * k;
     this.fog.fogNear.value = f.near; this.fog.fogFar.value = f.far;
   }
+  /** has the hour been set since the sky was last clouded over? and how to set it again */
+  private fresh = false; private again: () => void = () => {};
   /** (RB26.1) everything lit takes this hour's light (in place: nothing is rebuilt, so it can change every frame) */
   setHour(scene: THREE.Scene, h: Hour) {
-    const u = this.uniforms, n = h.night;
+    this.fresh = true; this.again = () => this.setHour(scene, h); const u = this.uniforms, n = h.night;
     u.uNight.value = n; u.uSun.value.copy(h.dir); u.uSunCol.value.copy(h.sun); u.uSky.value.copy(h.sky); u.uGnd.value.copy(h.gnd);
     u.uTop.value.copy(h.top); u.uHor.value.copy(h.hor); u.uGlow.value.copy(h.glow); u.uCloud.value.copy(h.cloud); u.uUnder.value.copy(h.under); u.uDisc.value.copy(h.sunDir); u.uMoon.value.copy(h.moonDir);
     this.sky.top.copy(h.top); this.sky.horizon.copy(h.hor);
@@ -428,12 +430,14 @@ export class Look {
   }
   /** (RB42) the same hour under a cloud: call it after `setHour`, every time. `k`: how grey, `rain`: how much of the distance it hides */
   overcast(scene: THREE.Scene, k: number, rain: number) {
-    if (k <= 0.001) return; const u = this.uniforms, n = u.uNight.value, l = 0.62 * (1 - n) + 0.05 * n, grey = OVER.setRGB(l * 0.86, l * 0.95, l * 1.06), low = OVER2.setRGB(l * 1.12, l * 1.17, l * 1.2);
+    // (RB43.1: and if nobody has set the hour since the last time, it is set again here first. It took a quarter off the distance every FRAME: in the music shop with its lights off, in the rain, or at any hour that stands still, the whole street went white within a second)
+    if (!this.fresh) this.again(); if (k <= 0.001) return; this.fresh = false; const u = this.uniforms, n = u.uNight.value, l = 0.62 * (1 - n) + 0.05 * n, grey = OVER.setRGB(l * 0.86, l * 0.95, l * 1.06), low = OVER2.setRGB(l * 1.12, l * 1.17, l * 1.2);
     u.uSunCol.value.multiplyScalar(1 - 0.7 * k); u.uSky.value.lerp(OVER3.setRGB(l * 0.98, l * 1.02, l * 1.12), 0.55 * k * (1 - n)); u.uTop.value.lerp(grey, 0.85 * k); u.uHor.value.lerp(low, 0.8 * k); u.uGlow.value.multiplyScalar(1 - 0.9 * k); u.uCloud.value.lerp(low, 0.7 * k); u.uUnder.value.lerp(grey, 0.75 * k);
     this.sky.top.copy(u.uTop.value); this.sky.horizon.copy(u.uHor.value); const f = scene.fog as THREE.Fog | null; if (f) { f.color.copy(u.uHor.value); f.near *= 1 - 0.25 * rain; f.far *= 1 - 0.2 * rain; } if (scene.background instanceof THREE.Color) scene.background.copy(u.uHor.value);
   }
   /** `dusk` (A3, the menu's sunset): a low orange sun, long warm light, the windows and lamps coming on */
   setTime(scene: THREE.Scene, night: boolean, dusk = false) {
+    this.fresh = true; this.again = () => this.setTime(scene, night, dusk);
     const u = this.uniforms;
     u.uNight.value = night ? 1 : dusk ? 0.6 : 0;
     u.uSun.value.set(-0.5, 0.8, 0.45).normalize();

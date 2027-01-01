@@ -7,6 +7,19 @@ Newest state first; each stage gets its own doc when it starts.
 **The objective:** "a complete, playable and winnable multiplayer match" that his friends replay after work.
 The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → Defend → Repeat.**
 
+## Blake's plan from here (2027-01-01): this is the order, over anything older below
+
+| Update | What it is for |
+|---|---|
+| **RB43.1** | THE VOICE OF TRASHINGTON: Buck Boxley, bug fixes, making room, polish (`RB43.1-the-voice-of-trashington.md`) |
+| **RB44** | Sound, all of it: police voices, shopkeeper voices, impacts, footsteps, the city's own noise |
+| **RB45** | The economy, and the Filthy Rich loop properly finished |
+| **RB46** | Forts: making one yours, upgrade pathways, home security, lockpicking |
+| **RB47** | The first major landmark, with thorough performance testing |
+| **RB48** | A second complete way to win |
+
+The four ways to win he has approved: **Filthy Rich** (built), **Mayor of Trashington, Cardboard Empire, Ultimate Collector**. The Great Heist is NOT approved. Don't start a later row early.
+
 ## Where things stand
 
 **A second track runs alongside this one from 2026-12-18:** presentation, menus and audio, stages A1 to A11, in

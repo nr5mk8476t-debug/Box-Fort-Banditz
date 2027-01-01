@@ -1,3 +1,4 @@
+import { CROWD_COUNT, type WalkerAt } from "./sim/crowd.js";
 import { shownPrice, RUSH } from "./sim/wealth.js";
 import { cardOf, idOf, newsOf, ringOf } from "./troubles.js"; import { SITES, TROUBLE, TROUBLES, TROUBLING, duckFamily, mascotAt, type Trouble, type TroubleId } from "./sim/trouble.js"; import { indoors } from "./sim/wethere.js"; import { ODD_OUTFITS, Oddities } from "./oddities.js"; import { ODDLY, alongTrail, oddSites, stageOddity, type OddId } from "./sim/oddities.js"; import { WEATHER, turnWeather } from "./sim/wet.js"; import { rainSound } from "./audio.js";
 import { hatchHtml, hatchNo, type HatchState } from "./ui/hatch.js";
@@ -2759,6 +2760,7 @@ if (TEST || SHOT) {
     /** (RB13) pictures: give every face that isn't a player's this mood ("" = as the game says) */
     mood: (m: string) => { forceMood = m; },
     /** (RB43.1, pictures) a shopkeeper has just had this player's big thing off them, in the middle of his shop */
+    /** (RB43.1) pedestrians standing at a car that has stopped in their way: where, and for how long (s) */ waiting: () => { const c = host?.sim.crowd, t = host?.sim.tick ?? 0, w = { x: 0, z: 0, yaw: 0, down: false, speed: 0, look: 0 } as WalkerAt; return c ? Array.from({ length: CROWD_COUNT }, (_, i) => { c.at(i, t, w); return [w.x, w.z, w.yaw, w.wait ?? 0]; }).filter((q) => q[3] > 0) : []; },
     caught: (shop: string, slot = 0) => { const sim = host?.sim, p = sim?.players.get(slot); if (!sim || !p) return null; const i = PLACED.findIndex((q) => q.plan.id === shop), st = sim.staff.list.find((q) => q.shop === i && q.role === "keeper"), it = sim.items.find((q) => q.state === ItemState.World && LOOT[q.kind].carry === "drag" && sim.staff.shopOf(q) === i); if (!st || !it) return null; const pl = PLACED[i].plan, [x, z] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42); st.x = x; st.z = z; st.mode = 1; st.target = slot; st.t = 3; st.puff = st.lunge = 0; const [ux, uz] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42 - 0.9), [hx, hz] = toWorld(PLACED[i], pl.W / 2, pl.D * 0.42 - 1.7); p.move.x = ux; p.move.z = uz; p.move.y = 0; p.held = it.id; it.state = ItemState.Held; it.owner = slot; p.haul = { x: hx, y: 0, z: hz, yaw: 0 } as never; return { x, z, ux, uz, hx, hz }; },
     posts: () => KEEPERS.map((k) => ({ x: k.x, z: k.z, yaw: k.yaw })),
     /** (RB12) make a player wanted; where the police are; who is in the cell */

@@ -1,13 +1,30 @@
 {
-  "version": "RB43.0",
-  "title": "A City with Character",
+  "version": "RB43.1",
+  "title": "The Voice of Trashington",
   "notes": [
-    ["Keep your eyes open", "People carry mattresses through doors, chase newspapers and fall off skateboards. Somebody in a cape keeps jumping off roofs. Nobody will explain."],
-    ["Two ways through", "THE GILDED PASSAGE and THE UNDERPASS go right through a block each. Shops inside, a street at both ends, and it doesn't rain in there."],
-    ["Two doors in the lane", "THE BACK DOOR and ODDS & SODS, next to the man in the coat."],
-    ["The police mean it now", "Punch an officer and that officer wants a word. Cars come from the station, and they know how to get round a parked one."],
-    ["Shopkeepers tackle", "Get grabbed and they take the best thing you're holding. You get a receipt. Punch a gloating shopkeeper and you might get it back."],
-    ["You're on TV", "When TNN shows your fort, you can run about in it. The whole city is watching."],
-    ["Choose your weather", "Whoever makes the room picks it, on the PLAY card."]
+    [
+      "Buck Boxley is on the air",
+      "TNN's finest has sixty things to say about you. He picks his moments. How often he talks, how loud, and his subtitles are in Settings, under THE NEWS."
+    ],
+    [
+      "One tackle, one thing",
+      "A shopkeeper who catches you takes back one thing of theirs. What you got from other shops stays yours."
+    ],
+    [
+      "They stand over it",
+      "If it's something big, they guard it with their arms folded. The countdown says how long you've got to knock them down and take it back."
+    ],
+    [
+      "No more grabbing through walls",
+      "Shopkeepers need a clear way to you now."
+    ],
+    [
+      "Awnings work",
+      "Step under one and it stops raining on you. The passages echo and drip."
+    ],
+    [
+      "Mind the car",
+      "Pedestrians wait for a stopped car, check their watches, and eventually climb over the bonnet."
+    ]
   ]
 }

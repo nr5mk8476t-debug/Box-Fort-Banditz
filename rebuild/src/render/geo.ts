@@ -165,19 +165,25 @@ export const withInk = (src: THREE.BufferGeometry, width: number): THREE.BufferG
 // card. three.js keeps them in ordinary memory as well, for ever: that was 216 of the 242 MB the game was measured at.
 const EMPTY = new Float32Array(0), half = THREE.DataUtils.toHalfFloat;
 function drop(this: THREE.BufferAttribute) { this.array = EMPTY as unknown as THREE.TypedArray; }
-/** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52. */
+/** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52 (and 32 once it is sealed). */
 export function pack(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
   if (N && N.array instanceof Float32Array && N.itemSize === 3) { const s = N.array, d = new Int8Array(N.count * 4); for (let i = 0, j = 0; i < s.length; i += 3, j += 4) { d[j] = Math.round(s[i] * 127); d[j + 1] = Math.round(s[i + 1] * 127); d[j + 2] = Math.round(s[i + 2] * 127); } g.setAttribute("normal", new THREE.BufferAttribute(d, 4, true)); }
   if (C && C.array instanceof Float32Array && C.itemSize === 4) { const s = C.array, d = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) d[i] = half(s[i]); g.setAttribute("color", new THREE.Float16BufferAttribute(d as unknown as number[], 4)); }
   return g;
 }
+/** (RB43.1) "Is this corner part of the outline?" had four bytes of its own, beside a normal whose fourth byte was empty. Now it is in there: 32 bytes a corner, not 36, and nothing looks different. One buffer, which the shader reads as two things. */
+function tuck(g: THREE.BufferGeometry) {
+  const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, I = g.getAttribute("ink") as THREE.BufferAttribute | undefined; if (!N || !I || !(N.array instanceof Int8Array) || N.itemSize !== 4 || !(I.array instanceof Float32Array) || I.count !== N.count) return;
+  const a = N.array; for (let i = 0; i < I.count; i++) a[i * 4 + 3] = I.array[i]; const both = new THREE.InterleavedBuffer(a, 4); both.onUpload(drop as unknown as () => void);
+  g.setAttribute("normal", new THREE.InterleavedBufferAttribute(both, 3, 0, true)); g.setAttribute("ink", new THREE.InterleavedBufferAttribute(both, 1, 3, false));
+}
 /** Pack a mesh that will never change, and let go of its numbers once the graphics card has them. After that it can be drawn, moved and thrown
  *  away, but not read or re-sent: whoever seals one must be able to make it again if the card loses everything (View.restore). */
 export function seal(g: THREE.BufferGeometry): THREE.BufferGeometry {
   if (!g.boundingSphere) g.computeBoundingSphere();
   if (!g.boundingBox) g.computeBoundingBox();
-  pack(g);
+  pack(g); tuck(g);
   for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute & { isInstancedBufferAttribute?: boolean; isInterleavedBufferAttribute?: boolean }; if (!A.isInstancedBufferAttribute && !A.isInterleavedBufferAttribute) A.onUpload(drop); }
   return g;
 }

@@ -79,7 +79,7 @@ export class Streamer {
       z.job = null; z.state = "sending"; z.sent = 0; z.triangles = z.bytes = 0;
       z.meshes = r.value.map((g) => {
         z.triangles += g.getAttribute("position").count / 3;
-        for (const k of Object.keys(g.attributes)) z.bytes += (g.getAttribute(k) as THREE.BufferAttribute).array.byteLength;
+        for (const k of Object.keys(g.attributes)) if (k !== "ink") z.bytes += (g.getAttribute(k) as THREE.BufferAttribute).array.byteLength;
         const m = new THREE.Mesh(g, this.material); m.visible = false; m.name = `${this.name(z.of.room)} ${z.of.loft ? "loft" : "inside"}`; m.userData.inside = z.of; return m;
       });
     }
