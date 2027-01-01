@@ -155,7 +155,7 @@ export class Traffic {
     this.tick = tick;
   }
   /** (the host) may this car go, given where the pedestrians are now and will be in a moment? `px`, `pz`: now then soon, for each. */
-  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean, police: readonly PoliceAt[] = [], /** (RB41) things left lying in the road, and trolleys: [x, z, how big round] */ junk: readonly (readonly [number, number, number])[] = []) {
+  decide(tick: number, px: Float32Array, pz: Float32Array, n: number, onRoad: (x: number, z: number) => boolean, police: readonly PoliceAt[] = [], /** (RB41) things left lying in the road, and trolleys: [x, z, how big round] */ junk: readonly (readonly [number, number, number])[] = [], /** (RB43.1) who is standing waiting for a car to go: it may pass close by them, or the two of them wait for each other till somebody dies */ polite?: Uint8Array) {
     // (RB27.1: where every car is, worked out once: it was done again for every PAIR of cars, most of what the host's whole step cost)
     for (let i = 0; i < CAR_COUNT; i++) { this.at(i, tick, NOW[i]); this.stood[i] = this.v[i] < 0.02 ? this.stood[i] + 1 : 0; }
     for (let i = 0; i < CAR_COUNT; i++) {
@@ -174,9 +174,10 @@ export class Traffic {
       // out of a hundred it stood still in the middle of the turn for somebody it was never going to meet. Somebody a little way off: it eases off. Near: it stops
       if (go) { const me = FLEET[i], rt = ROUTES[me.route], s = me.off + (tick / 60 - this.behind[i]) * CARS.speed, far = CARS.halfLen + BRAKE.ahead; let near = 99;
         for (let k = 0; k < n * 2; k++) { const ex = px[k] - here.x, ez = pz[k] - here.z; if (ex * ex + ez * ez > (far + 1.5) ** 2 || !onRoad(px[k], pz[k])) continue;
+          const calm = !!polite && !!polite[k >> 1], by = calm ? 0.1 : 0.3, reach = calm ? CARS.halfW + 0.2 : BRAKE.side - 0.1;
           // (somebody right beside it or squeezing past its tail: it doesn't pull away into them)
-          const al = ex * fx0 + ez * fz0, ac = Math.abs(ex * fz0 - ez * fx0); if (al > -CARS.halfLen - 0.3 && al < CARS.halfLen && ac < CARS.halfW + 0.3) { near = 0; break; }
-          for (let d = 1; d <= BRAKE.ahead + 0.01; d += 1) { if (d >= near) break; const c = along(rt, s + d, TMP_CAR), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = px[k] - c.x, dz = pz[k] - c.z, a = dx * fx + dz * fz; if (a > -0.4 && a < CARS.halfLen + 0.5 && Math.abs(dx * fz - dz * fx) < BRAKE.side - 0.1) near = d; }
+          const al = ex * fx0 + ez * fz0, ac = Math.abs(ex * fz0 - ez * fx0); if (al > -CARS.halfLen - 0.3 && al < CARS.halfLen && ac < CARS.halfW + by) { near = 0; break; }
+          for (let d = 1; d <= BRAKE.ahead + 0.01; d += 1) { if (d >= near) break; const c = along(rt, s + d, TMP_CAR), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = px[k] - c.x, dz = pz[k] - c.z, a = dx * fx + dz * fz; if (a > -0.4 && a < CARS.halfLen + 0.5 && Math.abs(dx * fz - dz * fx) < reach) near = d; }
         }
         if (near < BRAKE.near) { go = 0; why = 3; } else if (near < 90) { go = 2; why = 3; } }
       // a car stopped or slowing just ahead on the same loop

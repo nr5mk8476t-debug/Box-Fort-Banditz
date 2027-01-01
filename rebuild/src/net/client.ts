@@ -237,6 +237,7 @@ export class ClientSession {
         else this.staff.set(id, { x, z, yaw, mode, px: old ? old.x : x, pz: old ? old.z : z, at: this.now(), prize, left: left / 10 });
       }
     }
+    else if (m.t === "crowd") this.events.push({ t: "crowdset", s: m.s } as never); // (in its place among the events: what came before is in it, what comes after isn't)
     else if (m.t === "ev") {
       this.events.push(...m.e);
       for (const e of m.e) if (e.t === "over") { const { t: _t, ...o } = e; this.over = o; if (e.how === "rich") CLOCK.end = e.secs + CLOCK.start; }

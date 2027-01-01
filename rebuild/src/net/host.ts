@@ -48,6 +48,8 @@ export type HostMsg =
   | { t: "full" }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
+  /** (RB43.1) what has happened to the pedestrians before you came in */
+  | { t: "crowd"; s: number[][] }
   | { t: "pong"; id: number }
   | { t: "ping"; id: number }
   | { t: "inv"; nick?: { kinds: number[]; gear: number; why: string }; bk?: number[]; /** (RB37) which pockets hold something taken at night (bits) */ pn?: number; own?: number; /** (RB37) lockpicks; the tick they may try a gate again; what is banking: [item, kind, the tick it goes in] */ picks?: number; pickAt?: number; bq?: [number, number, number][]; /** (RB33.1) loose things banking on your plot */ lying?: number; hits?: number; recoverAt?: number; held: number; pockets: number[]; bank: Rec[]; mats: Record<Material, number>; cash: number; heat: number; jail: number; gear: number; push: number; /** (RB23.0) the tick your loot started going into your fort (0: it isn't) */ bankAt: number; lift?: { kind: number; at: number; from: number } }
@@ -317,6 +319,7 @@ export class HostSession {
       for (const seat of this.seats.values()) {
         if (!seat.link) continue;
         this.send(seat.link, encodeSnapshot(sim, seat.slot, everything || seat.needFull));
+        if (seat.needFull) this.send(seat.link, { t: "crowd", s: sim.crowd.save() });
         if (seat.needFull && sim.show && sim.phase === "prep") this.send(seat.link, { t: "tnn", b: sim.show }); // (back in the middle of it)
         seat.needFull = false;
         const p = sim.players.get(seat.slot);

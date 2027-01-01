@@ -21,6 +21,8 @@ export function fuss(x: number, z: number, tick: number, big = false, reach = 11
   let n = 0; for (const w of [...near].sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))) { const d = Math.hypot(w.x - x, w.z - z); if (d > reach || n >= most) break; const q = notes[w.id]; if (w.down || w.doing === 3 || tick < q.again || (!big && (w.id * 7 + (tick >> 6)) % 3 === 0)) continue;
     const late = Math.round(6 + d * 1.6 + (w.id % 5) * 3); q.from = tick + late; q.until = q.from + (big ? 100 : 75) + (w.id % 7) * 9; q.again = q.until + 420; q.x = x; q.z = z; q.big = big && d < 6; n++; }
 }
+/** (RB43.1) how high somebody has to go at this spot to get over what has parked there (m): 0 = nothing in the way. The game gives it the cars */
+export let climb: (x: number, z: number) => number = () => 0; export const climbWith = (f: typeof climb) => { climb = f; };
 /** Add the passers-by near (cx, cz) at this tick to the list of people to draw. */
 export function ambient(crowd: Crowd, tick: number, cx: number, cz: number, into: DrawPlayer[], flags: number) {
   near.length = 0; const dt = Math.max(0, Math.min(0.1, (tick - lastTick) / 60)); lastTick = tick;
@@ -45,6 +47,9 @@ export function ambient(crowd: Crowd, tick: number, cx: number, cz: number, into
     if (on) { const a = Math.atan2(q.x - n.x, q.z - n.z), off = turn(a - yaw); if (n.speed === 0 && n.doing !== 5) yaw += off; else glance = Math.max(-1.25, Math.min(1.25, off)); if (q.big) hop = Math.max(0, Math.sin(Math.min(1, (tick - q.from) / 18) * Math.PI)) * 0.22; }
     // (RB41: nobody spins on the spot: they come round, quicker the further there is to go)
     { const was = faced[n.id]; if (Number.isNaN(was) || n.down || dt === 0 && Math.abs(turn(yaw - was)) > 2.8) faced[n.id] = yaw; else faced[n.id] = was + turn(yaw - was) * Math.min(1, dt * 9); yaw = faced[n.id]; }
-    into.push({ slot: n.look % 4, x: n.x + sx, y: hop, z: n.z + sz, yaw, pitch: 0, speed: n.speed, flags: n.down ? flags | FLAG.knocked : flags, held: 0, me: false, connected: true, outfit, key: 1000 + n.id, pose: { mood: on && q.big ? "scared" : n.mood === 1 ? "scared" : n.mood === 2 ? "angry" : "calm", glance, sit: n.doing === 5 && !n.down, read: n.doing === 6 && !on && !n.down && hasPaper(outfit) } });
+    // (RB43.1) held up by a car, or by ducks: they stand; look at a watch; and then shake a fist at whoever is driving. One who has had enough goes over the bonnet
+    const w = n.wait ?? 0; let arms: [number, number, number, number] | undefined, lean: number | undefined; if (w > 1.6 && !n.down) { const k = (w + (n.id % 5) * 0.4) % 5.2; if (k > 1.4 && k < 2.9) { arms = [-1.25, -0.5, 0, 0.1]; lean = 0.1; glance = 0.2; } else if (k > 3.2 && w > 3) { arms = [0, 0.1, -2.3 + Math.sin(tick * 0.42) * 0.35, 0.2]; lean = 0.08; } }
+    if (!n.down && !w && n.speed > 0) { const up = climb(n.x, n.z); if (up > 0) { hop = Math.max(hop, up); arms = [-1.9, 0.5, -1.9, 0.5]; } }
+    into.push({ slot: n.look % 4, x: n.x + sx, y: hop, z: n.z + sz, yaw, pitch: 0, speed: n.speed, flags: n.down ? flags | FLAG.knocked : flags, held: 0, me: false, connected: true, outfit, key: 1000 + n.id, pose: { mood: on && q.big ? "scared" : n.mood === 1 ? "scared" : n.mood === 2 || w > 3 ? "angry" : "calm", glance, ...(arms ? { arms, lean } : {}), sit: n.doing === 5 && !n.down, read: n.doing === 6 && !on && !n.down && hasPaper(outfit) } });
   }
 }

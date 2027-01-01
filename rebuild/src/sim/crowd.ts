@@ -175,7 +175,11 @@ function days(): Day[] {
 }
 /** every stretch of every day (the tests check nobody walks through a wall) */
 export const crowdDays = (): { x0: number; z0: number; x1: number; z1: number; doing: number }[][] => days().map((d) => d.segs);
-export interface WalkerAt { x: number; z: number; yaw: number; down: boolean; speed: number; look: number; /** how they feel: 0 calm, 1 scared, 2 angry */ mood?: number; /** what they're doing (Doing) */ doing?: number }
+export interface WalkerAt { x: number; z: number; yaw: number; down: boolean; speed: number; look: number; /** how they feel: 0 calm, 1 scared, 2 angry */ mood?: number; /** what they're doing (Doing) */ doing?: number; /** (RB43.1) held up by something in their way: for how long now (s) */ wait?: number }
+/** (RB43.1) something standing where people walk: a stopped car, a family of ducks. Half its length along `yaw`, half its width */
+export interface InTheWay { x: number; z: number; yaw: number; hl: number; hw: number }
+/** ... how near they stop to it (m), how long they stand before they look again (ticks), and how long they'll put up with it altogether (s) before they climb over the bonnet, and how long they then wait for nothing at all (s) */
+export const WAIT = { near: 0.3, look: 48, most: 7, over: 7 };
 
 export class Crowd {
   /** seconds each walker's clock is behind (the time they've spent floored), and the tick they're down until */
@@ -185,7 +189,9 @@ export class Crowd {
   /** a fright: the tick it began (-1 = none), and the seconds of hurrying already behind them */
   private fleeAt = new Int32Array(CROWD_COUNT).fill(-1); private ahead = new Float32Array(CROWD_COUNT);
   /** a new match: nobody has been knocked over or frightened yet */
-  reset() { this.behind.fill(0); this.downUntil.fill(0); this.hx.fill(0); this.hz.fill(0); this.hyaw.fill(0); this.fleeAt.fill(-1); this.ahead.fill(0); }
+  /** (RB43.1) waiting for something to get out of their way: until this tick, and since when */
+  private holdUntil = new Int32Array(CROWD_COUNT); private holdFrom = new Int32Array(CROWD_COUNT).fill(-9999); private fedUp = new Int32Array(CROWD_COUNT);
+  reset() { this.fedUp.fill(0); this.holdUntil.fill(0); this.holdFrom.fill(-9999); this.behind.fill(0); this.downUntil.fill(0); this.hx.fill(0); this.hz.fill(0); this.hyaw.fill(0); this.fleeAt.fill(-1); this.ahead.fill(0); }
   private fleeing(i: number, tick: number) { return this.fleeAt[i] >= 0 && tick < this.fleeAt[i] + CROWD.flee * 60; }
 
   /** how far through their day they are (s), and which stretch of it that is */
@@ -201,19 +207,39 @@ export class Crowd {
   at(i: number, tick: number, out: WalkerAt): WalkerAt {
     const w = days()[i];
     out.look = w.look;
-    if (tick < this.downUntil[i]) { out.x = this.hx[i]; out.z = this.hz[i]; out.yaw = this.hyaw[i]; out.down = true; out.speed = 0; out.mood = 1; return out; }
+    if (tick < this.downUntil[i]) { out.x = this.hx[i]; out.z = this.hz[i]; out.yaw = this.hyaw[i]; out.down = true; out.speed = 0; out.mood = 1; out.wait = 0; return out; }
     // (a fright puts their own clock ahead: the extra ground they cover while hurrying)
     const run = this.fleeAt[i] >= 0 ? Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1) : 0, flee = this.fleeing(i, tick);
     out.mood = flee ? 1 : this.downUntil[i] > 0 && tick < this.downUntil[i] + CROWD.angry * 60 ? 2 : 0;
-    const { s, lo } = this.now(i, tick, run);
+    const held = tick < this.holdUntil[i], { s, lo } = this.now(i, tick, held ? run + (this.holdUntil[i] - tick) / 60 : run);
+    out.wait = held ? Math.max(0.01, (tick - this.holdFrom[i]) / 60) : 0;
     const g = w.segs[lo], k = g.t1 > g.t0 ? Math.min(1, (s - g.t0) / (g.t1 - g.t0)) : 0;
     out.x = g.x0 + (g.x1 - g.x0) * k; out.z = g.z0 + (g.z1 - g.z0) * k; out.yaw = g.yaw; out.doing = g.doing;
-    out.down = false; out.speed = g.doing === Doing.Walk ? w.v * (flee ? CROWD.fleeSpeed : 1) : 0;
+    out.down = false; out.speed = g.doing === Doing.Walk && !held ? w.v * (flee ? CROWD.fleeSpeed : 1) : 0;
     return out;
   }
+  /** (RB43.1) somebody stands still for this many ticks from this one. The same call, with the same tick, on every machine */
+  hold(i: number, tick: number, ticks: number) { const from = Math.max(tick, this.holdUntil[i]), to = tick + ticks; if (to <= from) return; if (tick > this.holdUntil[i] + 20) this.holdFrom[i] = tick; this.behind[i] += (to - from) / 60; this.holdUntil[i] = to; }
+  /** whatever they were waiting for, they aren't now */
+  private unhold(i: number, tick: number) { if (tick < this.holdUntil[i]) { this.behind[i] -= (this.holdUntil[i] - tick) / 60; this.holdUntil[i] = tick; } }
+  /** (the host, a few of them each tick) who is about to walk into something standing in their way? They are held, and the list says who. A pair waits together. Nobody waits for ever: then it's over the bonnet */
+  waits(tick: number, things: readonly InTheWay[], ids: number[]): number[] {
+    ids.length = 0; if (!things.length) return ids;
+    for (let i = tick % 6; i < CROWD_COUNT; i += 6) {
+      const w = this.at(i, tick, TMP); if (w.down || (w.speed <= 0 && !(tick < this.holdUntil[i])) || (tick < this.holdUntil[i] && this.holdUntil[i] - tick > 8)) continue; const x = w.x, z = w.z, seen = (w.wait ?? 0), fx = Math.sin(w.yaw), fz = Math.cos(w.yaw), v = days()[i].v; if (tick < this.fedUp[i]) continue; if (seen > WAIT.most) { this.fedUp[i] = tick + WAIT.over * 60; if (i < PAIRS * 2) this.fedUp[i ^ 1] = this.fedUp[i]; continue; }
+      for (const t of things) { const dx = x - t.x, dz = z - t.z, r = t.hl + 2; if (dx * dx + dz * dz > r * r) continue; const sx = Math.sin(t.yaw), sz = Math.cos(t.yaw), into = (d: number, m: number) => Math.abs((dx + fx * d) * sx + (dz + fz * d) * sz) < t.hl + m && Math.abs((dx + fx * d) * sz - (dz + fz * d) * sx) < t.hw + m;
+        if (into(0, 0) || !(into(v * 0.3, WAIT.near) || into(v * 0.7, WAIT.near))) continue; // (already in it, as when it pulls up on top of somebody: on they go)
+        this.hold(i, tick, WAIT.look); ids.push(i); if (i < PAIRS * 2) { const o = i ^ 1; this.hold(o, tick, WAIT.look); ids.push(o); } break; }
+    }
+    return ids;
+  }
+  /** (RB43.1) everything that has happened to them so far, for somebody who has only just come in (they used to see everybody who had ever been knocked over somewhere else) */
+  save(): number[][] { const out: number[][] = []; for (let i = 0; i < CROWD_COUNT; i++) if (this.behind[i] || this.ahead[i] || this.fleeAt[i] >= 0) out.push([i, this.behind[i], this.ahead[i], this.fleeAt[i], this.downUntil[i], this.hx[i], this.hz[i], this.hyaw[i], this.holdUntil[i], this.holdFrom[i]]); return out; }
+  load(l: readonly number[][]) { this.reset(); for (const [i, b, a, f, d, x, z, y, h, hf] of l) { this.behind[i] = b; this.ahead[i] = a; this.fleeAt[i] = f; this.downUntil[i] = d; this.hx[i] = x; this.hz[i] = z; this.hyaw[i] = y; this.holdUntil[i] = h; this.holdFrom[i] = hf; } }
   /** Give walker `i` a fright at this tick (false: on the floor, or already running). The same call on every machine. */
   scare(i: number, tick: number): boolean {
     if (i < 0 || i >= CROWD_COUNT || tick < this.downUntil[i] || this.fleeing(i, tick)) return false;
+    this.unhold(i, tick);
     if (this.fleeAt[i] >= 0) this.ahead[i] += CROWD.flee * (CROWD.fleeSpeed - 1); // (the last fright's ground is theirs to keep)
     // (RB41) sat down, reading the paper or looking in a window: never mind that now, they are off (somebody waiting at a kerb still waits: it is a road)
     const was = this.now(i, tick), g = days()[i].segs[was.lo]; if (g.doing !== Doing.Walk && !g.kerb) this.ahead[i] += Math.max(0, g.t1 - was.s);
@@ -223,7 +249,7 @@ export class Crowd {
   /** Knock walker `i` over at this tick (false: already on the floor). The same call, with the same tick, on every machine. */
   hit(i: number, tick: number): boolean {
     if (i < 0 || i >= CROWD_COUNT || tick < this.downUntil[i]) return false;
-    const p = this.at(i, tick, TMP);
+    const p = this.at(i, tick, TMP); this.unhold(i, tick);
     // (a fright cut short: keep only the ground covered so far)
     if (this.fleeAt[i] >= 0) { this.ahead[i] += Math.max(0, Math.min(CROWD.flee, (tick - this.fleeAt[i]) / 60)) * (CROWD.fleeSpeed - 1); this.fleeAt[i] = -1; }
     this.hx[i] = p.x; this.hz[i] = p.z; this.hyaw[i] = p.yaw;

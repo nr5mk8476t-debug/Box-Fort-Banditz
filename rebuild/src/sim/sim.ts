@@ -28,7 +28,7 @@ import { SIM_DT, SIM_HZ, PLAYER } from "../../../shared/src/constants.js";
 import { PUNCH, THROW, SLIDE, STAFF, COPS, TASER, MATCH, FORT } from "./tune.js";
 import { inPlot, fortFrame, FORT_MAX, PLOT , FORT_NAMES } from "./forts.js";
 import { Cops, CopMode, type Cop, type CopEvent } from "./cops.js";
-import { Squad, policeSolids } from "./squad.js";
+import { CarMode, Squad, policeSolids } from "./squad.js";
 import { STATION, CELL, EVIDENCE, RELEASE } from "./station.js"; import { Impound, ownerLetter, type Held } from "./evidence.js";
 import { Crane, contents, type CraneState, COST, SLING } from "./claw.js";
 import { floorRects, toWorld, toPlan, toYaw } from "./shops.js";
@@ -51,7 +51,7 @@ import { YARD, LOOT_SPAWNS, yardArena, MAP, setFortLevel } from "./scene.js";
 import { CARS, CAR_COUNT, BRAKE, Traffic, type CarAt, type PoliceAt } from "./cars.js";
 import { onRoad } from "./city.js";
 import { atCounter, SQUARE } from "./square.js";
-import { Crowd, CROWD, CROWD_COUNT, type WalkerAt } from "./crowd.js";
+import { Crowd, CROWD, CROWD_COUNT, type InTheWay, type WalkerAt } from "./crowd.js";
 import { stepPlayer } from "./rules.js";
 import { fitsPocket, autoPocket, isBig, LOOT, MATERIALS, DUCK, kindOf, mainMaterial, type Material } from "./loot.js";
 
@@ -268,6 +268,7 @@ export type SimEvent =
   | { t: "amp"; n: number; by: number; go: number }
   | { t: "blast"; n: number; hit: number[] }
   /** a passer-by knocked over (RB10): which one, by whom, how, and the tick (every machine floors them at the same moment) */
+  | /** (RB43.1) these pedestrians stand and wait: something is in their way */ { t: "wait"; ids: number[]; tick: number }
   | { t: "npc"; id: number; by: number; how: "punch" | "slide" | "trap"; tick: number; x: number; z: number };
 
 /** A shopping trolley (RB15): 0 = not in the world yet, 1 = on its wheels, 2 = on its side. */
@@ -2495,17 +2496,24 @@ export class Sim {
   private roadJunk(): readonly [number, number, number][] { if (this.tick % 30) return this.junk; this.junk = []; for (const i of this.items) if (i.state === ItemState.World && i.rest && !i.cart && i.y < 0.5 && isBig(i.kind) && onRoad(i.x, i.z)) this.junk.push([i.x, i.z, Math.max(LOOT[i.kind].size[0], LOOT[i.kind].size[2]) / 2]); for (const t of this.trolleys) if (t.state !== 0 && t.pusher < 0 && onRoad(t.x, t.z)) this.junk.push([t.x, t.z, t.fork ? 0.9 : 0.45]); return this.junk; }
   private brakes() {
     for (let i = 0; i < CROWD_COUNT; i++) {
-      let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z;
+      let w = this.crowd.at(i, this.tick, this.walker); this.pedX[i * 2] = w.x; this.pedZ[i * 2] = w.z; this.polite[i] = (w.wait ?? 0) > 0 ? 1 : 0;
       w = this.crowd.at(i, this.tick + BRAKE.soon, this.walker); this.pedX[i * 2 + 1] = w.x; this.pedZ[i * 2 + 1] = w.z;
     }
     /* (RB43) and the ducks: the first and the last of them, now and in a moment */ { const f = TROUBLING.on && this.phase === "day" ? duckFamily(this.seed, this.tick) : null; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const d = f?.[k ? 5 : 0], a = (CROWD_COUNT + k) * 2 + j; this.pedX[a] = d ? d.x : 9999; this.pedZ[a] = d ? d.z + (j ? Math.cos(d.yaw) * d.v * 0.9 : 0) : 9999; } }
-    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT + 2, onRoad, this.squad.onRoad() as unknown as PoliceAt[], this.roadJunk());
+    this.cars.decide(this.tick, this.pedX, this.pedZ, CROWD_COUNT + 2, onRoad, this.squad.onRoad() as unknown as PoliceAt[], this.roadJunk(), this.polite);
     for (const i of this.cars.hoots.splice(0)) this.events.push({ t: "hoot", car: i });
     // (RB22.5) the match's first tick: a car that finds a pedestrian already under its nose STARTS stopped (it was
     // "moving" only because every car starts at speed, and it drove through them for half a second)
     if (!this.carsSet) { this.carsSet = true; for (let i = 0; i < CAR_COUNT; i++) if (!this.cars.go[i]) this.cars.v[i] = 0; }
     this.cars.step(this.tick);
+    // (RB43.1) ... and people wait for cars: the ones standing where they were about to walk, the police's too; and for the ducks
+    { const l = this.inWay; let n = 0; const put = (x: number, z: number, yaw: number, hl: number, hw: number) => { const t = l[n] ?? (l[n] = { x: 0, z: 0, yaw: 0, hl: 0, hw: 0 }); n++; t.x = x; t.z = z; t.yaw = yaw; t.hl = hl; t.hw = hw; };
+      for (let i = 0; i < CAR_COUNT; i++) if (this.cars.v[i] < 0.12) { const c = this.cars.at(i, this.tick, this.car); put(c.x, c.z, c.yaw, CARS.halfLen, CARS.halfW); }
+      for (const c of this.squad.cars) if (c.mode !== CarMode.Parked && !Squad.rolling(c)) put(c.x, c.z, c.yaw, CARS.halfLen, CARS.halfW);
+      if (TROUBLING.on && this.phase === "day") { const f = duckFamily(this.seed, this.tick); if (f) for (const d of f) put(d.x, d.z, 0, 0.2, 0.2); }
+      l.length = n; const ids = this.crowd.waits(this.tick, l, this.waiting); if (ids.length) this.events.push({ t: "wait", ids: ids.slice(), tick: this.tick }); }
   }
+  private readonly polite = new Uint8Array(CROWD_COUNT + 2); private inWay: InTheWay[] = []; private waiting: number[] = [];
   /** The city's cars (sim/cars.ts): anyone in the way of one is thrown, drops what they carry, and is floored. */
   private traffic() {
     const n = CAR_COUNT + this.squad.cars.length;

@@ -33,8 +33,8 @@ import { hostListen, joinHost, wakeServer, type Listening } from "./net/rtc.js";
 import { FLAG } from "./net/codec.js";
 import { resetArena, yardArena, YARD, KEEPERS, PLACED, MAP, LOOT_SPAWNS, LOOT_SPAWNS as stockSpots } from "./sim/scene.js";
 import { facing, pool, rollable } from "./sim/stockroll.js";
-import { ambient, fuss } from "./ambient.js";
-import { Crowd } from "./sim/crowd.js";
+import { ambient, climbWith, fuss } from "./ambient.js";
+import { Crowd, WAIT } from "./sim/crowd.js";
 import { doorPoints, toWorld, toYaw, toPlan, inShop } from "./sim/shops.js";
 import { PLAY, AMP } from "./sim/shops6.js";
 import { PA } from "./sim/shops4.js";
@@ -1241,6 +1241,8 @@ function onEvent(e: SimEvent) {
       if (!e.again) { view.burst(f.x + Math.sin(f.yaw) * r.r, r.h, f.z + Math.cos(f.yaw) * r.r, rare >= 2 ? 16 : 7, rare >= 0 ? RARITY[rare].colour : 0xcbb79a, rare >= 3 ? 1.8 : 1); if (gag === "clock") for (let k = 0; k < 6; k++) setTimeout(() => hear(f, () => sfx.shopBell()), 250 + k * 380); if (gag === "bag") setTimeout(() => hear(f, () => sfx.thing("rubber", 6)), 800); }
       if (mine && e.stuck) { pop("IT'S JAMMED!", "#ffcf3a"); toast("There's something in there, and no room for it to come out. Clear the way and try again.", "#c98a2a", "crate"); }
       if (mine && !e.again) { punchMet(); if (rare >= 3) pop(rare === 4 ? "LEGENDARY!" : "EPIC!", RARITY[rare].css); else if (rare === 2) pop("RARE!", RARITY[2].css); else if (e.coins) pop(`+$${e.coins}`, "#7dff5a"); else if (e.loot < 0) pop({ duck: "QUACK", fumes: "PHWOAR", papers: "OLD NEWS", smaller: "A SMALLER BOX", clock: "BRRRING!", bag: "BONK", packing: "JUST PACKING", pigeon: "OCCUPIED", peel: "MIND YOUR STEP", cans: "BUY ONE, GET ELEVEN", bubbles: "SOAP" }[gag as string] ?? "NOTHING", "#cbb79a"); } } }
+  else if (e.t === "wait") { for (const id of e.ids) walkers.hold(id, e.tick, WAIT.look); }
+  else if ((e.t as string) === "crowdset") walkers.load((e as unknown as { s: number[][] }).s);
   else if (e.t === "scare") { for (const id of e.ids) walkers.scare(id, e.tick); }
   else if (e.t === "seen") {
     if (e.p === me) {
@@ -1676,6 +1678,10 @@ const CYCLE = !tour && MAP === "city" && !q.has("night");
 if (MAP === "city") view.ground = (x, z) => (onRoad(x, z) ? -ROAD_DROP : 0);
 /** the pedestrians as this machine knows them: the host's "npc" events keep everyone's the same */
 const walkers = new Crowd();
+/** (RB43.1) over the bonnet, or over the roof: the height of whatever has stopped here (the traffic's cars and the police's) */
+{ const c: CarAt = { x: 0, z: 0, yaw: 0, colour: 0 }, over = (x: number, z: number) => { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 6) return 0; const s = Math.sin(c.yaw), k = Math.cos(c.yaw), al = dx * s + dz * k; if (Math.abs(al) > CARS.halfLen || Math.abs(dx * k - dz * s) > CARS.halfW + 0.15) return 0; return al < 0.9 && al > -1.3 ? 1.5 : 0.98; };
+  climbWith((x, z) => { const q = session; if (!q?.latest || MAP !== "city") return 0; for (let i = 0; i < CAR_COUNT; i++) { q.traffic.at(i, q.latest.tick, c); const h = over(x, z); if (h) return h; } return 0; }); }
+
 const carClock = { tick: -1, at: 0 }, carList: CarAt[] = Array.from({ length: CAR_COUNT }, () => ({ x: 0, z: 0, yaw: 0, colour: 0 }));
 let clockShown = false;
 const hoistList: { x: number; y: number; z: number; yaw: number; colour: number }[] = [];
