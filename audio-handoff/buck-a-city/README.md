@@ -1,0 +1,25 @@
+# Trashington • Audio library for Claude
+
+Blake wants a city that reacts to play. Use the existing audio mixer and real game events. This branch is an asset handoff. Copy only selected files from audio-handoff/buck-a-city into your working branch. No need to merge the game snapshot. All audio here is generated or edited game audio, including the realistic-style effects. No field-recording claim.
+
+## Read this before importing
+
+Use index.json as the authoritative allowlist. index.csv has the same information. Each row has a path relative to this directory, trigger, duration in milliseconds, proposed gain trim in decibels, cue family and spoken text where applicable. Multiple files with one cue are alternatives. Do not auto-import the whole folder, including through a wildcard bundler.
+
+- TEST (107) means eligible for a controlled listening test when the named event exists. Start muted for a new integration until its event is wired. Compare in context before shipping. No event means no playback.
+- HOLD (23) means exclude from loading and playback. Keep the original menu music. All four music files are auditions, including the approximate reference. No synthetic ambient loops. Leave out the sharp map sounds, tiny horns, squeaky skids, bowling rattle, weak gutter and window noise, and the two unusually slow Buck reads. The five recorded tutorial shots also stay on hold as a set until complete.
+- MISSING (2) means no audio path. Scenes 2 and 3 have revised scripts in tutorial/scripts. No network requests for these. Do not swap voices, duplicate other lines or replace the existing tutorial with the partial set. tutorial/cues.json gives additional countdown timing only. The top-level decisions always win.
+
+## Implementation order
+
+1. Start with footsteps and pocketing. Choose a random variant without immediate repeats. Map brick, concrete, gravel, tile and wood to actual foot contacts. Skip airborne frames. Stair and puddle recordings are sequences. Play these once per short traversal and suppress duplicate step layers. Preserve the timing of the current pickup. On confirmed pocketing, use one object contact then a quiet denim sound about 100 ms later. No denim on a dragged TV. No cash sounds on scrap, failed sales or banking. Do not stack new and legacy sounds for one action.
+2. Connect the gate bolt to a successful lock, the sleeve to a swing, and the impact to a confirmed hit. Only one hit per authoritative action ID. For construction match each visible hammer or ratchet stroke. Avoid playing all variants together. Choose a short cooldown per prop to stop physics chatter. A rubber duck squeaks, a live duck quacks.
+3. Add spatial detail. Place the emitter on the actual claw, vehicle, pedestrian, shutter or prop. Avoid double Doppler on recorded passes. Police pass-by is a single passing vehicle, never a pursuit loop. Filter outdoor sounds indoors. Thunder belongs to storm events, umbrellas to an actual opening. Leave quiet streets quiet. Keep the TNN bell clear of speech.
+4. Use only Buck Boxley A. Eight new TNN lines are ready for tests. The duck-family line needs a crossing that stopped traffic. The claw line requires a player caught, not a prize. The daylight clearing line needs visible sun. Never invent a public event or disclose private locations to trigger a joke. Use the existing short ident once before a report. Keep captions and Buck's face synced. Lower competing audio during speech and restore it on cancellation. Debounce weather changes. Check for news about every 15 seconds, allow silence, skip stale reports, and avoid repeating jokes within a match. Give warnings and the countdown priority. Never queue a backlog.
+5. Lobby lines require real roster events. Cancel on host Start. Only use the full-lobby joke at four. No extra Ready gate. Test launch cues together in a private preview before replacing any countdown. Preserve the host GO tick and first-person camera before THREE. The existing chair sound is included once. Do not add a second copy.
+
+## Performance and checks
+
+Use one shared audio context. Cache short frequent sounds. Stream or decode rare speech and longer effects on demand. Release stale buffers and stop voices on disconnect. Start with a limit of 16 world sounds plus one announcer, then profile before adjusting. Do not preload this entire collection. Keep user volume, mute and accessibility preferences. The supplied trim values are starting points, not measured in-game levels.
+
+Test with headphones and speakers in Brave. Compare a quiet street, busy square, rainy chase, simultaneous pickups, two clients hearing the same event and four-player starts. Verify no duplicates on replicated events, no unknown URLs, no sudden volume jumps and no audible gaps at the countdown. Measure startup bytes, peak active voices, decoded memory and frame-time spikes against the previous build. Report tested hardware, what actually played, what stayed disabled and what still needs Blake's listening approval. Preserve all game rules and art direction.

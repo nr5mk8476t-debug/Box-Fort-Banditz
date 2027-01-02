@@ -1,0 +1,133 @@
+path,cue,event,group,decision,spoken,trim_db,ms
+sfx/movement/footstep_brick_01.mp3,footstep_brick_01,Foot lands on brick / choose one variant per event,sfx,TEST,,-12,490
+sfx/movement/footstep_brick_02.mp3,footstep_brick_02,Foot lands on brick / choose one variant per event,sfx,TEST,,-12,490
+sfx/movement/footstep_brick_03.mp3,footstep_brick_03,Foot lands on brick / choose one variant per event,sfx,TEST,,-12,490
+sfx/movement/footstep_brick_04.mp3,footstep_brick_04,Foot lands on brick / choose one variant per event,sfx,TEST,,-12,510
+sfx/movement/footstep_brick_05.mp3,footstep_brick_05,Foot lands on brick / choose one variant per event,sfx,TEST,,-12,500
+sfx/movement/footsteps_wood_stairs_run_sequence.mp3,footsteps_wood_stairs_run_sequence,One short stair run. Do not fire per step / once at source,sfx,TEST,,-12,2980
+sfx/movement/footsteps_puddle_splash_sequence_01.mp3,footsteps_puddle_splash_sequence_01,Short burst of running through water. Do not fire per step / choose one variant per event,sfx,TEST,,-12,1400
+sfx/movement/footsteps_puddle_splash_sequence_02.mp3,footsteps_puddle_splash_sequence_02,Short burst of running through water. Do not fire per step / choose one variant per event,sfx,TEST,,-12,2950
+sfx/world/dumpster_metal_lid_slam.mp3,dumpster_metal_lid_slam,Dumpster lid slams / once at source,sfx,TEST,,-12,2550
+sfx/world/metal_gate_latch_rattle.mp3,metal_gate_latch_rattle,Gate latch handled / once at source,sfx,TEST,,-12,1820
+sfx/world/metal_gate_latch_clack.mp3,metal_gate_latch_clack,Gate latch snaps shut / once at source,sfx,TEST,,-12,1700
+sfx/world/shop_door_bell.mp3,shop_door_bell,"Shop doorway crossed, debounce per door / once at source",sfx,TEST,,-12,3700
+sfx/world/bicycle_bell.mp3,bicycle_bell,Cyclist rings bell / once at source,sfx,TEST,,-12,990
+sfx/world/bicycle_freewheel.mp3,bicycle_freewheel,Bicycle coasts past / once at source,sfx,TEST,,-12,2730
+sfx/world/pigeons_wings_takeoff.mp3,pigeons_wings_takeoff,Flock takes off / once at source,sfx,TEST,,-12,2400
+sfx/world/rain_on_canvas_awning.mp3,rain_on_canvas_awning,"Sheltering under awning during rain, short detail only / once at source",sfx,TEST,,-12,9000
+sfx/traffic/car_tyres_puddle_pass_by.mp3,car_tyres_puddle_pass_by,Car crosses wet patch near listener / once at source,sfx,TEST,,-12,4520
+sfx/traffic/delivery_van_engine_braking.mp3,delivery_van_engine_braking,Van approaches and brakes / once at source,sfx,TEST,,-12,9000
+sfx/traffic/police_siren_pass_by.mp3,police_siren_pass_by,"Police cruiser passes listener, contains Doppler. Do not pitch shift again or loop for entire pursuit / once at source",sfx,TEST,,-12,9000
+sfx/items/cardboard_box_flex.mp3,cardboard_box_flex,Box folded or handled / once at source,sfx,TEST,,-12,3130
+sfx/items/packing_tape_rip_01.mp3,packing_tape_rip_01,Tape applied in fort construction / choose one variant per event,sfx,TEST,,-12,670
+sfx/items/packing_tape_rip_02.mp3,packing_tape_rip_02,Tape applied in fort construction / choose one variant per event,sfx,TEST,,-12,760
+sfx/items/packing_tape_rip_03.mp3,packing_tape_rip_03,Tape applied in fort construction / choose one variant per event,sfx,TEST,,-12,1470
+sfx/items/metal_item_pickup_01.mp3,metal_item_pickup_01,"Metal item successfully picked up, before pocket sound / choose one variant per event",sfx,TEST,,-12,1350
+sfx/items/metal_item_pickup_02.mp3,metal_item_pickup_02,"Metal item successfully picked up, before pocket sound / choose one variant per event",sfx,TEST,,-12,1620
+sfx/items/cash_register_coins.mp3,cash_register_coins,Merchant sale confirmed / once at source,sfx,TEST,,-12,1600
+music_auditions/menu_reference_104_bpm.mp3,menu_reference_104_bpm,"Preview only. Preserve current menu / eight bars, test seam",music_auditions,HOLD,,-12,18462
+music_auditions/police_suspicion_104_bpm.mp3,police_suspicion_104_bpm,"Preview only. Preserve current menu / eight bars, test seam",music_auditions,HOLD,,-12,18462
+music_auditions/police_chase_124_bpm.mp3,police_chase_124_bpm,"Preview only. Preserve current menu / eight bars, test seam",music_auditions,HOLD,,-12,15484
+music_auditions/police_manhunt_142_bpm.mp3,police_manhunt_142_bpm,"Preview only. Preserve current menu / eight bars, test seam",music_auditions,HOLD,,-12,13521
+tutorial/01_tutorial/buck_a_scene_01_welcome_to_trashington.mp3,intro.welcome,See tutorial/cues.json and README,tutorial,HOLD,"Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs… you mean thieves.",-4,17620
+,intro.loot,See tutorial/scripts/02-a-little-retail-therapy.md,tutorial,MISSING,"Welcome to Trashington's world-famous shopping district! We've got electronics, sporting goods, toys and several businesses currently under investigation! Small items fit comfortably inside your pockets, while larger items need to be dragged home. Personally, I prefer home delivery. But apparently, that's considered cheating.",,
+,intro.police,See tutorial/scripts/03-meet-the-locals.md,tutorial,MISSING,"Trashington is home to some of the friendliest people in America! Well… most of them. Remember, you've got sprinting, dodging and a particularly impressive belly slide at your disposal. I tried that once. Still seeing a chiropractor.",,
+tutorial/01_tutorial/buck_a_scene_04_bank_your_loot.mp3,intro.bank,See tutorial/cues.json and README,tutorial,HOLD,"Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for ten seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.",-4,19020
+tutorial/01_tutorial/buck_a_scene_05_sell_scrap_craft_upgrade.mp3,intro.trade,See tutorial/cues.json and README,tutorial,HOLD,"Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?",-4,22920
+tutorial/01_tutorial/buck_a_scene_06_trust_nobody.mp3,intro.rivals,See tutorial/cues.json and README,tutorial,HOLD,"And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.",-4,16270
+tutorial/01_tutorial/buck_a_scene_07_filthy_rich.mp3,intro.win,See tutorial/cues.json and README,tutorial,HOLD,"So, how do you win? Upgrade your fort to level five and have two thousand dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect… Well, two out of three isn't bad.",-4,20970
+tutorial/02_countdown/buck_a_01_ready_all.mp3,ready.all,See tutorial/cues.json and README,tutorial,TEST,"Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!",-4,5870
+tutorial/02_countdown/buck_a_02_launch_three.mp3,launch.three,See tutorial/cues.json and README,tutorial,TEST,Three!,-4,930
+tutorial/02_countdown/buck_a_03_launch_two.mp3,launch.two,See tutorial/cues.json and README,tutorial,TEST,Two!,-4,880
+tutorial/02_countdown/buck_a_04_launch_one.mp3,launch.one,See tutorial/cues.json and README,tutorial,TEST,One!,-4,880
+tutorial/02_countdown/chair_gag_sfx.mp3,launch.fart,See tutorial/cues.json and README,tutorial,TEST,[Chair noise],-4,666
+tutorial/02_countdown/buck_a_06_launch_excuse.mp3,launch.excuse,See tutorial/cues.json and README,tutorial,TEST,That was the chair.,-4,1310
+tutorial/02_countdown/buck_a_07_launch_go.mp3,launch.go,See tutorial/cues.json and README,tutorial,TEST,Go!,-4,1880
+tutorial/03_lobby/buck_a_01_lobby_host.mp3,lobby.host,See tutorial/cues.json and README,tutorial,TEST,"We're currently waiting for the host to start the game. Take your time, champ. It's only live television.",-4,7770
+tutorial/03_lobby/buck_a_02_lobby_sandwich.mp3,lobby.sandwich,See tutorial/cues.json and README,tutorial,TEST,"Linda, how long have we been waiting? Really? I could've finished my sandwich.",-4,7020
+tutorial/03_lobby/buck_a_03_lobby_join.mp3,lobby.join,See tutorial/cues.json and README,tutorial,TEST,Another promising young criminal has entered the competition. Their parents must be absolutely delighted.,-4,6670
+tutorial/03_lobby/buck_a_04_lobby_leave.mp3,lobby.leave,See tutorial/cues.json and README,tutorial,TEST,And we've lost a contestant! Probably remembered they had a future.,-4,5520
+tutorial/03_lobby/buck_a_05_lobby_full.mp3,lobby.full,See tutorial/cues.json and README,tutorial,TEST,"Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.",-4,6920
+tutorial/03_lobby/buck_a_06_lobby_ready.mp3,lobby.ready,See tutorial/cues.json and README,tutorial,TEST,"Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!",-4,6220
+sfx/steps/step_concrete_01.mp3,step_concrete,Concrete foot contact,sfx/steps,TEST,,-17,396
+sfx/steps/step_concrete_02.mp3,step_concrete,Concrete foot contact,sfx/steps,TEST,,-17,387
+sfx/steps/step_concrete_03.mp3,step_concrete,Concrete foot contact,sfx/steps,TEST,,-17,398
+sfx/steps/step_wood_01.mp3,step_wood,Wood foot contact,sfx/steps,TEST,,-17,473
+sfx/steps/step_wood_02.mp3,step_wood,Wood foot contact,sfx/steps,TEST,,-17,459
+sfx/steps/step_wood_03.mp3,step_wood,Wood foot contact,sfx/steps,TEST,,-17,419
+sfx/steps/step_tile_01.mp3,step_tile,Tile foot contact,sfx/steps,TEST,,-17,830
+sfx/steps/step_tile_02.mp3,step_tile,Tile foot contact,sfx/steps,TEST,,-17,363
+sfx/steps/step_tile_03.mp3,step_tile,Tile foot contact,sfx/steps,TEST,,-17,400
+sfx/steps/step_gravel_01.mp3,step_gravel,Gravel foot contact,sfx/steps,TEST,,-17,740
+sfx/steps/step_gravel_02.mp3,step_gravel,Gravel foot contact,sfx/steps,TEST,,-17,828
+sfx/steps/step_gravel_03.mp3,step_gravel,Gravel foot contact,sfx/steps,TEST,,-17,711
+sfx/actions/coins_counter_01.mp3,coins_counter,Cash paid out at counter,sfx/actions,TEST,,-12,623
+sfx/actions/coins_counter_02.mp3,coins_counter,Cash paid out at counter,sfx/actions,TEST,,-12,673
+sfx/actions/coins_counter_03.mp3,coins_counter,Cash paid out at counter,sfx/actions,TEST,,-12,760
+sfx/actions/denim_pocket_01.mp3,denim_pocket,"Pocket pickup secured, after contact sound",sfx/actions,TEST,,-12,716
+sfx/actions/denim_pocket_02.mp3,denim_pocket,"Pocket pickup secured, after contact sound",sfx/actions,TEST,,-12,851
+sfx/actions/denim_pocket_03.mp3,denim_pocket,"Pocket pickup secured, after contact sound",sfx/actions,TEST,,-12,435
+sfx/actions/box_set_down_01.mp3,box_set_down,Box first contacts floor after drop,sfx/actions,TEST,,-12,461
+sfx/actions/box_set_down_02.mp3,box_set_down,Box first contacts floor after drop,sfx/actions,TEST,,-12,477
+sfx/actions/box_set_down_03.mp3,box_set_down,Box first contacts floor after drop,sfx/actions,TEST,,-12,529
+sfx/actions/paper_map_01.mp3,paper_map,Fold map or inventory,sfx/actions,HOLD,,-12,554
+sfx/actions/paper_map_02.mp3,paper_map,Fold map or inventory,sfx/actions,HOLD,,-12,921
+sfx/actions/paper_map_03.mp3,paper_map,Fold map or inventory,sfx/actions,HOLD,,-12,551
+sfx/actions/ratchet_01.mp3,ratchet,Mechanical repair progress,sfx/actions,TEST,,-12,702
+sfx/actions/ratchet_02.mp3,ratchet,Mechanical repair progress,sfx/actions,TEST,,-12,675
+sfx/actions/ratchet_03.mp3,ratchet,Mechanical repair progress,sfx/actions,TEST,,-12,621
+sfx/actions/hammer_wood_01.mp3,hammer_wood,Visible hammer stroke,sfx/actions,TEST,,-12,404
+sfx/actions/hammer_wood_02.mp3,hammer_wood,Visible hammer stroke,sfx/actions,TEST,,-12,384
+sfx/actions/hammer_wood_03.mp3,hammer_wood,Visible hammer stroke,sfx/actions,TEST,,-12,388
+sfx/actions/ball_bounce_01.mp3,ball_bounce,Rubber ball impact,sfx/actions,TEST,,-12,543
+sfx/actions/ball_bounce_02.mp3,ball_bounce,Rubber ball impact,sfx/actions,TEST,,-12,503
+sfx/actions/ball_bounce_03.mp3,ball_bounce,Rubber ball impact,sfx/actions,TEST,,-12,473
+sfx/actions/toy_duck_squeak_01.mp3,toy_duck_squeak,"Toy duck squeezed, never live animals",sfx/actions,TEST,,-12,759
+sfx/actions/toy_duck_squeak_02.mp3,toy_duck_squeak,"Toy duck squeezed, never live animals",sfx/actions,TEST,,-12,787
+sfx/actions/toy_duck_squeak_03.mp3,toy_duck_squeak,"Toy duck squeezed, never live animals",sfx/actions,TEST,,-12,837
+sfx/actions/car_horn_distant_01.mp3,car_horn_distant,Single distant traffic warning,sfx/actions,HOLD,,-12,330
+sfx/actions/car_horn_distant_02.mp3,car_horn_distant,Single distant traffic warning,sfx/actions,HOLD,,-12,334
+sfx/actions/car_horn_distant_03.mp3,car_horn_distant,Single distant traffic warning,sfx/actions,HOLD,,-12,345
+sfx/actions/punch_contact_01.mp3,punch_contact,Confirmed fist impact,sfx/actions,TEST,,-12,573
+sfx/actions/punch_contact_02.mp3,punch_contact,Confirmed fist impact,sfx/actions,TEST,,-12,483
+sfx/actions/punch_contact_03.mp3,punch_contact,Confirmed fist impact,sfx/actions,TEST,,-12,507
+sfx/actions/sleeve_whoosh_01.mp3,sleeve_whoosh,Punch wind-up or miss,sfx/actions,TEST,,-12,681
+sfx/actions/sleeve_whoosh_02.mp3,sleeve_whoosh,Punch wind-up or miss,sfx/actions,TEST,,-12,681
+sfx/actions/sleeve_whoosh_03.mp3,sleeve_whoosh,Punch wind-up or miss,sfx/actions,TEST,,-12,619
+sfx/actions/glass_clink_01.mp3,glass_clink,Glass item picked up,sfx/actions,TEST,,-12,547
+sfx/actions/glass_clink_02.mp3,glass_clink,Glass item picked up,sfx/actions,TEST,,-12,574
+sfx/actions/glass_clink_03.mp3,glass_clink,Glass item picked up,sfx/actions,TEST,,-12,530
+sfx/actions/till_keys_01.mp3,till_keys,Register key operation,sfx/actions,TEST,,-12,761
+sfx/actions/till_keys_02.mp3,till_keys,Register key operation,sfx/actions,TEST,,-12,786
+sfx/actions/till_keys_03.mp3,till_keys,Register key operation,sfx/actions,TEST,,-12,824
+sfx/actions/gate_bolt_01.mp3,gate_bolt,Lock engaged,sfx/actions,TEST,,-12,539
+sfx/actions/gate_bolt_02.mp3,gate_bolt,Lock engaged,sfx/actions,TEST,,-12,579
+sfx/actions/gate_bolt_03.mp3,gate_bolt,Lock engaged,sfx/actions,TEST,,-12,556
+sfx/actions/wood_impact_01.mp3,wood_impact,"Board impact, no splinter tail",sfx/actions,TEST,,-12,399
+sfx/actions/wood_impact_02.mp3,wood_impact,"Board impact, no splinter tail",sfx/actions,TEST,,-12,361
+sfx/actions/wood_impact_03.mp3,wood_impact,"Board impact, no splinter tail",sfx/actions,TEST,,-12,367
+sfx/actions/short_squeak_01.mp3,short_squeak,"Unconvincing skid, do not map to cars",sfx/actions,HOLD,,-12,526
+sfx/actions/short_squeak_02.mp3,short_squeak,"Unconvincing skid, do not map to cars",sfx/actions,HOLD,,-12,613
+sfx/actions/short_squeak_03.mp3,short_squeak,"Unconvincing skid, do not map to cars",sfx/actions,HOLD,,-12,531
+sfx/city/bowling_lane_rattle.mp3,bowling_lane_rattle,"Pins fall, quality review",sfx/city,HOLD,,-16,4939
+sfx/city/claw_motor_close.mp3,claw_motor_close,Claw mechanism moves then closes,sfx/city,TEST,,-16,3901
+sfx/city/vending_can_drop.mp3,vending_can_drop,Can actually dispensed,sfx/city,TEST,,-16,1542
+sfx/city/shop_shutter_close.mp3,shop_shutter_close,"Shutter closing, trigger once",sfx/city,TEST,,-16,3862
+sfx/city/skateboard_pass.mp3,skateboard_pass,Visible skater passes nearby,sfx/city,TEST,,-16,4312
+sfx/city/duck_pair_quack.mp3,duck_pair_quack,"Live ducks nearby, once per crossing",sfx/city,TEST,,-16,657
+sfx/city/gutter_drips.mp3,gutter_drips,Very faint drip detail,sfx/city,HOLD,,-16,4994
+sfx/city/tnn_clock_bell.mp3,tnn_clock_bell,Town clock strikes once at a phase change,sfx/city,TEST,,-16,6673
+sfx/city/chain_rattle.mp3,chain_rattle,Loose metal chain moved,sfx/city,TEST,,-16,2996
+sfx/city/rain_window.mp3,rain_window,"Indistinct background, keep muted",sfx/city,HOLD,,-16,8000
+sfx/city/umbrella_pop.mp3,umbrella_pop,Umbrella opens,sfx/city,TEST,,-16,468
+sfx/city/distant_thunder.mp3,distant_thunder,"Storm event only, never loop",sfx/city,TEST,,-16,6316
+tnn/buck_a_rain_start.mp3,buck_a_rain_start,Rain starts,tnn,TEST,"Rain has arrived in Trashington. I called it this morning. Linda, erase yesterday.",-5,7355
+tnn/buck_a_rain_end.mp3,buck_a_rain_end,Rain clears in daylight,tnn,TEST,"The sun is back! And so is my reflection in the window. Hello, handsome.",-5,7057
+tnn/buck_a_ducks.mp3,buck_a_ducks,Duck family actually halts traffic,tnn,TEST,"A mother duck and her ducklings have stopped traffic. Finally, somebody around here uses the crosswalk.",-5,7101
+tnn/buck_a_traffic.mp3,buck_a_traffic,Traffic resumes after a stoppage,tnn,TEST,"Traffic is moving again. Our helicopter confirms it. By helicopter, I mean Gary on a ladder.",-5,6979
+tnn/buck_a_bowling.mp3,buck_a_bowling,All ten pins fall in one throw,tnn,TEST,"A strike at Bowl Movement! That's ten pins down, and one very surprised shoe rental attendant.",-5,7103
+tnn/buck_a_claw.mp3,buck_a_claw,Claw catches a player,tnn,TEST,"The claw machine has a winner! Linda, that's a person. Can we keep him?",-5,6660
+tnn/buck_a_duck_toy.mp3,buck_a_duck_toy,Giant rubber duck is publicly visible,tnn,TEST,Reports of an enormous rubber duck have been confirmed. The mayor is refusing to comment. Chicken.,-5,7000
+tnn/buck_a_market.mp3,buck_a_market,Market opens,tnn,TEST,The market is open! Come for the bargains. Stay because you forgot where you parked.,-5,6802
+tnn/buck_a_storm.mp3,buck_a_storm,"Thunder, exaggerated read",tnn,HOLD,"That was thunder. For once, the chair has an alibi.",-5,7054
+tnn/buck_a_tv.mp3,buck_a_tv,"Television event, review slow delivery",tnn,HOLD,"Somebody's just made off with a television. Well, at least they're taking me somewhere nice.",-5,6778

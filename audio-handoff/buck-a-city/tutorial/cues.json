@@ -1,0 +1,151 @@
+[
+  {
+    "id": "intro.welcome",
+    "caption": "Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs… you mean thieves.",
+    "status": "recorded",
+    "mp3": "01_tutorial/buck_a_scene_01_welcome_to_trashington.mp3",
+    "duration_ms": 17620
+  },
+  {
+    "id": "intro.loot",
+    "caption": "Welcome to Trashington's world-famous shopping district! We've got electronics, sporting goods, toys and several businesses currently under investigation! Small items fit comfortably inside your pockets, while larger items need to be dragged home. Personally, I prefer home delivery. But apparently, that's considered cheating.",
+    "status": "pending",
+    "mp3": null,
+    "duration_ms": null,
+    "script": "scripts/02-a-little-retail-therapy.md"
+  },
+  {
+    "id": "intro.police",
+    "caption": "Trashington is home to some of the friendliest people in America! Well… most of them. Remember, you've got sprinting, dodging and a particularly impressive belly slide at your disposal. I tried that once. Still seeing a chiropractor.",
+    "status": "pending",
+    "mp3": null,
+    "duration_ms": null,
+    "script": "scripts/03-meet-the-locals.md"
+  },
+  {
+    "id": "intro.bank",
+    "caption": "Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for ten seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.",
+    "status": "recorded",
+    "mp3": "01_tutorial/buck_a_scene_04_bank_your_loot.mp3",
+    "duration_ms": 19020
+  },
+  {
+    "id": "intro.trade",
+    "caption": "Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?",
+    "status": "recorded",
+    "mp3": "01_tutorial/buck_a_scene_05_sell_scrap_craft_upgrade.mp3",
+    "duration_ms": 22920
+  },
+  {
+    "id": "intro.rivals",
+    "caption": "And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.",
+    "status": "recorded",
+    "mp3": "01_tutorial/buck_a_scene_06_trust_nobody.mp3",
+    "duration_ms": 16270
+  },
+  {
+    "id": "intro.win",
+    "caption": "So, how do you win? Upgrade your fort to level five and have two thousand dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect… Well, two out of three isn't bad.",
+    "status": "recorded",
+    "mp3": "01_tutorial/buck_a_scene_07_filthy_rich.mp3",
+    "duration_ms": 20970
+  },
+  {
+    "id": "ready.all",
+    "caption": "Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_01_ready_all.mp3",
+    "duration_ms": 5870,
+    "relative_to_go_ms": -11700
+  },
+  {
+    "id": "launch.three",
+    "caption": "Three!",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_02_launch_three.mp3",
+    "duration_ms": 930,
+    "relative_to_go_ms": -5300
+  },
+  {
+    "id": "launch.two",
+    "caption": "Two!",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_03_launch_two.mp3",
+    "duration_ms": 880,
+    "relative_to_go_ms": -4300
+  },
+  {
+    "id": "launch.one",
+    "caption": "One!",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_04_launch_one.mp3",
+    "duration_ms": 880,
+    "relative_to_go_ms": -3300
+  },
+  {
+    "id": "launch.fart",
+    "caption": "[Chair noise]",
+    "status": "recorded",
+    "mp3": "02_countdown/chair_gag_sfx.mp3",
+    "duration_ms": 666,
+    "relative_to_go_ms": -2300
+  },
+  {
+    "id": "launch.excuse",
+    "caption": "That was the chair.",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_06_launch_excuse.mp3",
+    "duration_ms": 1310,
+    "relative_to_go_ms": -1500
+  },
+  {
+    "id": "launch.go",
+    "caption": "Go!",
+    "status": "recorded",
+    "mp3": "02_countdown/buck_a_07_launch_go.mp3",
+    "duration_ms": 1880,
+    "relative_to_go_ms": 0
+  },
+  {
+    "id": "lobby.host",
+    "caption": "We're currently waiting for the host to start the game. Take your time, champ. It's only live television.",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_01_lobby_host.mp3",
+    "duration_ms": 7770
+  },
+  {
+    "id": "lobby.sandwich",
+    "caption": "Linda, how long have we been waiting? Really? I could've finished my sandwich.",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_02_lobby_sandwich.mp3",
+    "duration_ms": 7020
+  },
+  {
+    "id": "lobby.join",
+    "caption": "Another promising young criminal has entered the competition. Their parents must be absolutely delighted.",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_03_lobby_join.mp3",
+    "duration_ms": 6670
+  },
+  {
+    "id": "lobby.leave",
+    "caption": "And we've lost a contestant! Probably remembered they had a future.",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_04_lobby_leave.mp3",
+    "duration_ms": 5520
+  },
+  {
+    "id": "lobby.full",
+    "caption": "Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_05_lobby_full.mp3",
+    "duration_ms": 6920
+  },
+  {
+    "id": "lobby.ready",
+    "caption": "Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!",
+    "status": "recorded",
+    "mp3": "03_lobby/buck_a_06_lobby_ready.mp3",
+    "duration_ms": 6220
+  }
+]

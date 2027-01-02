@@ -1,0 +1,1320 @@
+[
+  {
+    "path": "sfx/movement/footstep_brick_01.mp3",
+    "cue": "footstep_brick_01",
+    "event": "Foot lands on brick / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 490
+  },
+  {
+    "path": "sfx/movement/footstep_brick_02.mp3",
+    "cue": "footstep_brick_02",
+    "event": "Foot lands on brick / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 490
+  },
+  {
+    "path": "sfx/movement/footstep_brick_03.mp3",
+    "cue": "footstep_brick_03",
+    "event": "Foot lands on brick / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 490
+  },
+  {
+    "path": "sfx/movement/footstep_brick_04.mp3",
+    "cue": "footstep_brick_04",
+    "event": "Foot lands on brick / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 510
+  },
+  {
+    "path": "sfx/movement/footstep_brick_05.mp3",
+    "cue": "footstep_brick_05",
+    "event": "Foot lands on brick / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 500
+  },
+  {
+    "path": "sfx/movement/footsteps_wood_stairs_run_sequence.mp3",
+    "cue": "footsteps_wood_stairs_run_sequence",
+    "event": "One short stair run. Do not fire per step / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 2980
+  },
+  {
+    "path": "sfx/movement/footsteps_puddle_splash_sequence_01.mp3",
+    "cue": "footsteps_puddle_splash_sequence_01",
+    "event": "Short burst of running through water. Do not fire per step / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1400
+  },
+  {
+    "path": "sfx/movement/footsteps_puddle_splash_sequence_02.mp3",
+    "cue": "footsteps_puddle_splash_sequence_02",
+    "event": "Short burst of running through water. Do not fire per step / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 2950
+  },
+  {
+    "path": "sfx/world/dumpster_metal_lid_slam.mp3",
+    "cue": "dumpster_metal_lid_slam",
+    "event": "Dumpster lid slams / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 2550
+  },
+  {
+    "path": "sfx/world/metal_gate_latch_rattle.mp3",
+    "cue": "metal_gate_latch_rattle",
+    "event": "Gate latch handled / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1820
+  },
+  {
+    "path": "sfx/world/metal_gate_latch_clack.mp3",
+    "cue": "metal_gate_latch_clack",
+    "event": "Gate latch snaps shut / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1700
+  },
+  {
+    "path": "sfx/world/shop_door_bell.mp3",
+    "cue": "shop_door_bell",
+    "event": "Shop doorway crossed, debounce per door / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 3700
+  },
+  {
+    "path": "sfx/world/bicycle_bell.mp3",
+    "cue": "bicycle_bell",
+    "event": "Cyclist rings bell / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 990
+  },
+  {
+    "path": "sfx/world/bicycle_freewheel.mp3",
+    "cue": "bicycle_freewheel",
+    "event": "Bicycle coasts past / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 2730
+  },
+  {
+    "path": "sfx/world/pigeons_wings_takeoff.mp3",
+    "cue": "pigeons_wings_takeoff",
+    "event": "Flock takes off / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 2400
+  },
+  {
+    "path": "sfx/world/rain_on_canvas_awning.mp3",
+    "cue": "rain_on_canvas_awning",
+    "event": "Sheltering under awning during rain, short detail only / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 9000
+  },
+  {
+    "path": "sfx/traffic/car_tyres_puddle_pass_by.mp3",
+    "cue": "car_tyres_puddle_pass_by",
+    "event": "Car crosses wet patch near listener / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 4520
+  },
+  {
+    "path": "sfx/traffic/delivery_van_engine_braking.mp3",
+    "cue": "delivery_van_engine_braking",
+    "event": "Van approaches and brakes / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 9000
+  },
+  {
+    "path": "sfx/traffic/police_siren_pass_by.mp3",
+    "cue": "police_siren_pass_by",
+    "event": "Police cruiser passes listener, contains Doppler. Do not pitch shift again or loop for entire pursuit / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 9000
+  },
+  {
+    "path": "sfx/items/cardboard_box_flex.mp3",
+    "cue": "cardboard_box_flex",
+    "event": "Box folded or handled / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 3130
+  },
+  {
+    "path": "sfx/items/packing_tape_rip_01.mp3",
+    "cue": "packing_tape_rip_01",
+    "event": "Tape applied in fort construction / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 670
+  },
+  {
+    "path": "sfx/items/packing_tape_rip_02.mp3",
+    "cue": "packing_tape_rip_02",
+    "event": "Tape applied in fort construction / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 760
+  },
+  {
+    "path": "sfx/items/packing_tape_rip_03.mp3",
+    "cue": "packing_tape_rip_03",
+    "event": "Tape applied in fort construction / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1470
+  },
+  {
+    "path": "sfx/items/metal_item_pickup_01.mp3",
+    "cue": "metal_item_pickup_01",
+    "event": "Metal item successfully picked up, before pocket sound / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1350
+  },
+  {
+    "path": "sfx/items/metal_item_pickup_02.mp3",
+    "cue": "metal_item_pickup_02",
+    "event": "Metal item successfully picked up, before pocket sound / choose one variant per event",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1620
+  },
+  {
+    "path": "sfx/items/cash_register_coins.mp3",
+    "cue": "cash_register_coins",
+    "event": "Merchant sale confirmed / once at source",
+    "group": "sfx",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 1600
+  },
+  {
+    "path": "music_auditions/menu_reference_104_bpm.mp3",
+    "cue": "menu_reference_104_bpm",
+    "event": "Preview only. Preserve current menu / eight bars, test seam",
+    "group": "music_auditions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 18462
+  },
+  {
+    "path": "music_auditions/police_suspicion_104_bpm.mp3",
+    "cue": "police_suspicion_104_bpm",
+    "event": "Preview only. Preserve current menu / eight bars, test seam",
+    "group": "music_auditions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 18462
+  },
+  {
+    "path": "music_auditions/police_chase_124_bpm.mp3",
+    "cue": "police_chase_124_bpm",
+    "event": "Preview only. Preserve current menu / eight bars, test seam",
+    "group": "music_auditions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 15484
+  },
+  {
+    "path": "music_auditions/police_manhunt_142_bpm.mp3",
+    "cue": "police_manhunt_142_bpm",
+    "event": "Preview only. Preserve current menu / eight bars, test seam",
+    "group": "music_auditions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 13521
+  },
+  {
+    "path": "tutorial/01_tutorial/buck_a_scene_01_welcome_to_trashington.mp3",
+    "cue": "intro.welcome",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "HOLD",
+    "spoken": "Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs\u2026 you mean thieves.",
+    "trim_db": -4,
+    "ms": 17620
+  },
+  {
+    "path": "",
+    "cue": "intro.loot",
+    "event": "See tutorial/scripts/02-a-little-retail-therapy.md",
+    "group": "tutorial",
+    "decision": "MISSING",
+    "spoken": "Welcome to Trashington's world-famous shopping district! We've got electronics, sporting goods, toys and several businesses currently under investigation! Small items fit comfortably inside your pockets, while larger items need to be dragged home. Personally, I prefer home delivery. But apparently, that's considered cheating.",
+    "trim_db": null
+  },
+  {
+    "path": "",
+    "cue": "intro.police",
+    "event": "See tutorial/scripts/03-meet-the-locals.md",
+    "group": "tutorial",
+    "decision": "MISSING",
+    "spoken": "Trashington is home to some of the friendliest people in America! Well\u2026 most of them. Remember, you've got sprinting, dodging and a particularly impressive belly slide at your disposal. I tried that once. Still seeing a chiropractor.",
+    "trim_db": null
+  },
+  {
+    "path": "tutorial/01_tutorial/buck_a_scene_04_bank_your_loot.mp3",
+    "cue": "intro.bank",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "HOLD",
+    "spoken": "Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for ten seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.",
+    "trim_db": -4,
+    "ms": 19020
+  },
+  {
+    "path": "tutorial/01_tutorial/buck_a_scene_05_sell_scrap_craft_upgrade.mp3",
+    "cue": "intro.trade",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "HOLD",
+    "spoken": "Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?",
+    "trim_db": -4,
+    "ms": 22920
+  },
+  {
+    "path": "tutorial/01_tutorial/buck_a_scene_06_trust_nobody.mp3",
+    "cue": "intro.rivals",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "HOLD",
+    "spoken": "And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.",
+    "trim_db": -4,
+    "ms": 16270
+  },
+  {
+    "path": "tutorial/01_tutorial/buck_a_scene_07_filthy_rich.mp3",
+    "cue": "intro.win",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "HOLD",
+    "spoken": "So, how do you win? Upgrade your fort to level five and have two thousand dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect\u2026 Well, two out of three isn't bad.",
+    "trim_db": -4,
+    "ms": 20970
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_01_ready_all.mp3",
+    "cue": "ready.all",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!",
+    "trim_db": -4,
+    "ms": 5870
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_02_launch_three.mp3",
+    "cue": "launch.three",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Three!",
+    "trim_db": -4,
+    "ms": 930
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_03_launch_two.mp3",
+    "cue": "launch.two",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Two!",
+    "trim_db": -4,
+    "ms": 880
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_04_launch_one.mp3",
+    "cue": "launch.one",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "One!",
+    "trim_db": -4,
+    "ms": 880
+  },
+  {
+    "path": "tutorial/02_countdown/chair_gag_sfx.mp3",
+    "cue": "launch.fart",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "[Chair noise]",
+    "trim_db": -4,
+    "ms": 666
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_06_launch_excuse.mp3",
+    "cue": "launch.excuse",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "That was the chair.",
+    "trim_db": -4,
+    "ms": 1310
+  },
+  {
+    "path": "tutorial/02_countdown/buck_a_07_launch_go.mp3",
+    "cue": "launch.go",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Go!",
+    "trim_db": -4,
+    "ms": 1880
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_01_lobby_host.mp3",
+    "cue": "lobby.host",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "We're currently waiting for the host to start the game. Take your time, champ. It's only live television.",
+    "trim_db": -4,
+    "ms": 7770
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_02_lobby_sandwich.mp3",
+    "cue": "lobby.sandwich",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Linda, how long have we been waiting? Really? I could've finished my sandwich.",
+    "trim_db": -4,
+    "ms": 7020
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_03_lobby_join.mp3",
+    "cue": "lobby.join",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Another promising young criminal has entered the competition. Their parents must be absolutely delighted.",
+    "trim_db": -4,
+    "ms": 6670
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_04_lobby_leave.mp3",
+    "cue": "lobby.leave",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "And we've lost a contestant! Probably remembered they had a future.",
+    "trim_db": -4,
+    "ms": 5520
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_05_lobby_full.mp3",
+    "cue": "lobby.full",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.",
+    "trim_db": -4,
+    "ms": 6920
+  },
+  {
+    "path": "tutorial/03_lobby/buck_a_06_lobby_ready.mp3",
+    "cue": "lobby.ready",
+    "event": "See tutorial/cues.json and README",
+    "group": "tutorial",
+    "decision": "TEST",
+    "spoken": "Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!",
+    "trim_db": -4,
+    "ms": 6220
+  },
+  {
+    "path": "sfx/steps/step_concrete_01.mp3",
+    "cue": "step_concrete",
+    "event": "Concrete foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 396
+  },
+  {
+    "path": "sfx/steps/step_concrete_02.mp3",
+    "cue": "step_concrete",
+    "event": "Concrete foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 387
+  },
+  {
+    "path": "sfx/steps/step_concrete_03.mp3",
+    "cue": "step_concrete",
+    "event": "Concrete foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 398
+  },
+  {
+    "path": "sfx/steps/step_wood_01.mp3",
+    "cue": "step_wood",
+    "event": "Wood foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 473
+  },
+  {
+    "path": "sfx/steps/step_wood_02.mp3",
+    "cue": "step_wood",
+    "event": "Wood foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 459
+  },
+  {
+    "path": "sfx/steps/step_wood_03.mp3",
+    "cue": "step_wood",
+    "event": "Wood foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 419
+  },
+  {
+    "path": "sfx/steps/step_tile_01.mp3",
+    "cue": "step_tile",
+    "event": "Tile foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 830
+  },
+  {
+    "path": "sfx/steps/step_tile_02.mp3",
+    "cue": "step_tile",
+    "event": "Tile foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 363
+  },
+  {
+    "path": "sfx/steps/step_tile_03.mp3",
+    "cue": "step_tile",
+    "event": "Tile foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 400
+  },
+  {
+    "path": "sfx/steps/step_gravel_01.mp3",
+    "cue": "step_gravel",
+    "event": "Gravel foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 740
+  },
+  {
+    "path": "sfx/steps/step_gravel_02.mp3",
+    "cue": "step_gravel",
+    "event": "Gravel foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 828
+  },
+  {
+    "path": "sfx/steps/step_gravel_03.mp3",
+    "cue": "step_gravel",
+    "event": "Gravel foot contact",
+    "group": "sfx/steps",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -17,
+    "ms": 711
+  },
+  {
+    "path": "sfx/actions/coins_counter_01.mp3",
+    "cue": "coins_counter",
+    "event": "Cash paid out at counter",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 623
+  },
+  {
+    "path": "sfx/actions/coins_counter_02.mp3",
+    "cue": "coins_counter",
+    "event": "Cash paid out at counter",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 673
+  },
+  {
+    "path": "sfx/actions/coins_counter_03.mp3",
+    "cue": "coins_counter",
+    "event": "Cash paid out at counter",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 760
+  },
+  {
+    "path": "sfx/actions/denim_pocket_01.mp3",
+    "cue": "denim_pocket",
+    "event": "Pocket pickup secured, after contact sound",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 716
+  },
+  {
+    "path": "sfx/actions/denim_pocket_02.mp3",
+    "cue": "denim_pocket",
+    "event": "Pocket pickup secured, after contact sound",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 851
+  },
+  {
+    "path": "sfx/actions/denim_pocket_03.mp3",
+    "cue": "denim_pocket",
+    "event": "Pocket pickup secured, after contact sound",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 435
+  },
+  {
+    "path": "sfx/actions/box_set_down_01.mp3",
+    "cue": "box_set_down",
+    "event": "Box first contacts floor after drop",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 461
+  },
+  {
+    "path": "sfx/actions/box_set_down_02.mp3",
+    "cue": "box_set_down",
+    "event": "Box first contacts floor after drop",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 477
+  },
+  {
+    "path": "sfx/actions/box_set_down_03.mp3",
+    "cue": "box_set_down",
+    "event": "Box first contacts floor after drop",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 529
+  },
+  {
+    "path": "sfx/actions/paper_map_01.mp3",
+    "cue": "paper_map",
+    "event": "Fold map or inventory",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 554
+  },
+  {
+    "path": "sfx/actions/paper_map_02.mp3",
+    "cue": "paper_map",
+    "event": "Fold map or inventory",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 921
+  },
+  {
+    "path": "sfx/actions/paper_map_03.mp3",
+    "cue": "paper_map",
+    "event": "Fold map or inventory",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 551
+  },
+  {
+    "path": "sfx/actions/ratchet_01.mp3",
+    "cue": "ratchet",
+    "event": "Mechanical repair progress",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 702
+  },
+  {
+    "path": "sfx/actions/ratchet_02.mp3",
+    "cue": "ratchet",
+    "event": "Mechanical repair progress",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 675
+  },
+  {
+    "path": "sfx/actions/ratchet_03.mp3",
+    "cue": "ratchet",
+    "event": "Mechanical repair progress",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 621
+  },
+  {
+    "path": "sfx/actions/hammer_wood_01.mp3",
+    "cue": "hammer_wood",
+    "event": "Visible hammer stroke",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 404
+  },
+  {
+    "path": "sfx/actions/hammer_wood_02.mp3",
+    "cue": "hammer_wood",
+    "event": "Visible hammer stroke",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 384
+  },
+  {
+    "path": "sfx/actions/hammer_wood_03.mp3",
+    "cue": "hammer_wood",
+    "event": "Visible hammer stroke",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 388
+  },
+  {
+    "path": "sfx/actions/ball_bounce_01.mp3",
+    "cue": "ball_bounce",
+    "event": "Rubber ball impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 543
+  },
+  {
+    "path": "sfx/actions/ball_bounce_02.mp3",
+    "cue": "ball_bounce",
+    "event": "Rubber ball impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 503
+  },
+  {
+    "path": "sfx/actions/ball_bounce_03.mp3",
+    "cue": "ball_bounce",
+    "event": "Rubber ball impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 473
+  },
+  {
+    "path": "sfx/actions/toy_duck_squeak_01.mp3",
+    "cue": "toy_duck_squeak",
+    "event": "Toy duck squeezed, never live animals",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 759
+  },
+  {
+    "path": "sfx/actions/toy_duck_squeak_02.mp3",
+    "cue": "toy_duck_squeak",
+    "event": "Toy duck squeezed, never live animals",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 787
+  },
+  {
+    "path": "sfx/actions/toy_duck_squeak_03.mp3",
+    "cue": "toy_duck_squeak",
+    "event": "Toy duck squeezed, never live animals",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 837
+  },
+  {
+    "path": "sfx/actions/car_horn_distant_01.mp3",
+    "cue": "car_horn_distant",
+    "event": "Single distant traffic warning",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 330
+  },
+  {
+    "path": "sfx/actions/car_horn_distant_02.mp3",
+    "cue": "car_horn_distant",
+    "event": "Single distant traffic warning",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 334
+  },
+  {
+    "path": "sfx/actions/car_horn_distant_03.mp3",
+    "cue": "car_horn_distant",
+    "event": "Single distant traffic warning",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 345
+  },
+  {
+    "path": "sfx/actions/punch_contact_01.mp3",
+    "cue": "punch_contact",
+    "event": "Confirmed fist impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 573
+  },
+  {
+    "path": "sfx/actions/punch_contact_02.mp3",
+    "cue": "punch_contact",
+    "event": "Confirmed fist impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 483
+  },
+  {
+    "path": "sfx/actions/punch_contact_03.mp3",
+    "cue": "punch_contact",
+    "event": "Confirmed fist impact",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 507
+  },
+  {
+    "path": "sfx/actions/sleeve_whoosh_01.mp3",
+    "cue": "sleeve_whoosh",
+    "event": "Punch wind-up or miss",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 681
+  },
+  {
+    "path": "sfx/actions/sleeve_whoosh_02.mp3",
+    "cue": "sleeve_whoosh",
+    "event": "Punch wind-up or miss",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 681
+  },
+  {
+    "path": "sfx/actions/sleeve_whoosh_03.mp3",
+    "cue": "sleeve_whoosh",
+    "event": "Punch wind-up or miss",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 619
+  },
+  {
+    "path": "sfx/actions/glass_clink_01.mp3",
+    "cue": "glass_clink",
+    "event": "Glass item picked up",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 547
+  },
+  {
+    "path": "sfx/actions/glass_clink_02.mp3",
+    "cue": "glass_clink",
+    "event": "Glass item picked up",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 574
+  },
+  {
+    "path": "sfx/actions/glass_clink_03.mp3",
+    "cue": "glass_clink",
+    "event": "Glass item picked up",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 530
+  },
+  {
+    "path": "sfx/actions/till_keys_01.mp3",
+    "cue": "till_keys",
+    "event": "Register key operation",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 761
+  },
+  {
+    "path": "sfx/actions/till_keys_02.mp3",
+    "cue": "till_keys",
+    "event": "Register key operation",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 786
+  },
+  {
+    "path": "sfx/actions/till_keys_03.mp3",
+    "cue": "till_keys",
+    "event": "Register key operation",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 824
+  },
+  {
+    "path": "sfx/actions/gate_bolt_01.mp3",
+    "cue": "gate_bolt",
+    "event": "Lock engaged",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 539
+  },
+  {
+    "path": "sfx/actions/gate_bolt_02.mp3",
+    "cue": "gate_bolt",
+    "event": "Lock engaged",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 579
+  },
+  {
+    "path": "sfx/actions/gate_bolt_03.mp3",
+    "cue": "gate_bolt",
+    "event": "Lock engaged",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 556
+  },
+  {
+    "path": "sfx/actions/wood_impact_01.mp3",
+    "cue": "wood_impact",
+    "event": "Board impact, no splinter tail",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 399
+  },
+  {
+    "path": "sfx/actions/wood_impact_02.mp3",
+    "cue": "wood_impact",
+    "event": "Board impact, no splinter tail",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 361
+  },
+  {
+    "path": "sfx/actions/wood_impact_03.mp3",
+    "cue": "wood_impact",
+    "event": "Board impact, no splinter tail",
+    "group": "sfx/actions",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 367
+  },
+  {
+    "path": "sfx/actions/short_squeak_01.mp3",
+    "cue": "short_squeak",
+    "event": "Unconvincing skid, do not map to cars",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 526
+  },
+  {
+    "path": "sfx/actions/short_squeak_02.mp3",
+    "cue": "short_squeak",
+    "event": "Unconvincing skid, do not map to cars",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 613
+  },
+  {
+    "path": "sfx/actions/short_squeak_03.mp3",
+    "cue": "short_squeak",
+    "event": "Unconvincing skid, do not map to cars",
+    "group": "sfx/actions",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -12,
+    "ms": 531
+  },
+  {
+    "path": "sfx/city/bowling_lane_rattle.mp3",
+    "cue": "bowling_lane_rattle",
+    "event": "Pins fall, quality review",
+    "group": "sfx/city",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 4939
+  },
+  {
+    "path": "sfx/city/claw_motor_close.mp3",
+    "cue": "claw_motor_close",
+    "event": "Claw mechanism moves then closes",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 3901
+  },
+  {
+    "path": "sfx/city/vending_can_drop.mp3",
+    "cue": "vending_can_drop",
+    "event": "Can actually dispensed",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 1542
+  },
+  {
+    "path": "sfx/city/shop_shutter_close.mp3",
+    "cue": "shop_shutter_close",
+    "event": "Shutter closing, trigger once",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 3862
+  },
+  {
+    "path": "sfx/city/skateboard_pass.mp3",
+    "cue": "skateboard_pass",
+    "event": "Visible skater passes nearby",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 4312
+  },
+  {
+    "path": "sfx/city/duck_pair_quack.mp3",
+    "cue": "duck_pair_quack",
+    "event": "Live ducks nearby, once per crossing",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 657
+  },
+  {
+    "path": "sfx/city/gutter_drips.mp3",
+    "cue": "gutter_drips",
+    "event": "Very faint drip detail",
+    "group": "sfx/city",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 4994
+  },
+  {
+    "path": "sfx/city/tnn_clock_bell.mp3",
+    "cue": "tnn_clock_bell",
+    "event": "Town clock strikes once at a phase change",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 6673
+  },
+  {
+    "path": "sfx/city/chain_rattle.mp3",
+    "cue": "chain_rattle",
+    "event": "Loose metal chain moved",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 2996
+  },
+  {
+    "path": "sfx/city/rain_window.mp3",
+    "cue": "rain_window",
+    "event": "Indistinct background, keep muted",
+    "group": "sfx/city",
+    "decision": "HOLD",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 8000
+  },
+  {
+    "path": "sfx/city/umbrella_pop.mp3",
+    "cue": "umbrella_pop",
+    "event": "Umbrella opens",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 468
+  },
+  {
+    "path": "sfx/city/distant_thunder.mp3",
+    "cue": "distant_thunder",
+    "event": "Storm event only, never loop",
+    "group": "sfx/city",
+    "decision": "TEST",
+    "spoken": "",
+    "trim_db": -16,
+    "ms": 6316
+  },
+  {
+    "path": "tnn/buck_a_rain_start.mp3",
+    "cue": "buck_a_rain_start",
+    "event": "Rain starts",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "Rain has arrived in Trashington. I called it this morning. Linda, erase yesterday.",
+    "trim_db": -5,
+    "ms": 7355
+  },
+  {
+    "path": "tnn/buck_a_rain_end.mp3",
+    "cue": "buck_a_rain_end",
+    "event": "Rain clears in daylight",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "The sun is back! And so is my reflection in the window. Hello, handsome.",
+    "trim_db": -5,
+    "ms": 7057
+  },
+  {
+    "path": "tnn/buck_a_ducks.mp3",
+    "cue": "buck_a_ducks",
+    "event": "Duck family actually halts traffic",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "A mother duck and her ducklings have stopped traffic. Finally, somebody around here uses the crosswalk.",
+    "trim_db": -5,
+    "ms": 7101
+  },
+  {
+    "path": "tnn/buck_a_traffic.mp3",
+    "cue": "buck_a_traffic",
+    "event": "Traffic resumes after a stoppage",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "Traffic is moving again. Our helicopter confirms it. By helicopter, I mean Gary on a ladder.",
+    "trim_db": -5,
+    "ms": 6979
+  },
+  {
+    "path": "tnn/buck_a_bowling.mp3",
+    "cue": "buck_a_bowling",
+    "event": "All ten pins fall in one throw",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "A strike at Bowl Movement! That's ten pins down, and one very surprised shoe rental attendant.",
+    "trim_db": -5,
+    "ms": 7103
+  },
+  {
+    "path": "tnn/buck_a_claw.mp3",
+    "cue": "buck_a_claw",
+    "event": "Claw catches a player",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "The claw machine has a winner! Linda, that's a person. Can we keep him?",
+    "trim_db": -5,
+    "ms": 6660
+  },
+  {
+    "path": "tnn/buck_a_duck_toy.mp3",
+    "cue": "buck_a_duck_toy",
+    "event": "Giant rubber duck is publicly visible",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "Reports of an enormous rubber duck have been confirmed. The mayor is refusing to comment. Chicken.",
+    "trim_db": -5,
+    "ms": 7000
+  },
+  {
+    "path": "tnn/buck_a_market.mp3",
+    "cue": "buck_a_market",
+    "event": "Market opens",
+    "group": "tnn",
+    "decision": "TEST",
+    "spoken": "The market is open! Come for the bargains. Stay because you forgot where you parked.",
+    "trim_db": -5,
+    "ms": 6802
+  },
+  {
+    "path": "tnn/buck_a_storm.mp3",
+    "cue": "buck_a_storm",
+    "event": "Thunder, exaggerated read",
+    "group": "tnn",
+    "decision": "HOLD",
+    "spoken": "That was thunder. For once, the chair has an alibi.",
+    "trim_db": -5,
+    "ms": 7054
+  },
+  {
+    "path": "tnn/buck_a_tv.mp3",
+    "cue": "buck_a_tv",
+    "event": "Television event, review slow delivery",
+    "group": "tnn",
+    "decision": "HOLD",
+    "spoken": "Somebody's just made off with a television. Well, at least they're taking me somewhere nice.",
+    "trim_db": -5,
+    "ms": 6778
+  }
+]
