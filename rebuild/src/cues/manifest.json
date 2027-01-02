@@ -1,27 +1,43 @@
 {
  "version": 1,
  "folder": "assets/audio/rb43-3",
- "note": "One line for each recording Buck still has to make. Put the file in `folder`, set `status` to recorded and `ms` to its real length, and run: npx tsx tools/cues-check.ts",
+ "note": "BUCK is Voice A (Blake, 2027-01-02). One line for each recording of the show, and for the news and jokes still to come. A new file goes in `folder`; set `status` to recorded, run python3 tools/buck/show-pack.py (lengths, his mouth, loudness) and then npx tsx tools/cues-check.ts. The WAV masters are in assets/audio/masters/buck-a and never go into the game.",
  "cues": [
   {
    "id": "intro.welcome",
-   "file": "intro.welcome.mp3",
-   "status": "pending",
-   "says": "Welcome, Bandits! I'm Buck Boxley. Here's the rundown. Linda, that's the lunch menu.",
-   "ms": 4700,
+   "file": "buck_a_scene_01_welcome_to_trashington.mp3",
+   "status": "recorded",
+   "says": "Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs… you mean thieves.",
+   "ms": 17620,
    "lead": 0,
    "captions": [
     [
      0,
-     "Welcome, Bandits! I'm Buck Boxley."
+     "Good evening, Trashington!"
     ],
     [
-     2.1,
-     "Here's the rundown."
+     1.35,
+     "I'm Buck Boxley, your favourite news anchor,"
     ],
     [
-     3.2,
-     "Linda, that's the lunch menu."
+     4.25,
+     "according to a survey conducted entirely by me!"
+    ],
+    [
+     7.7,
+     "Today, four ambitious young entrepreneurs"
+    ],
+    [
+     10.75,
+     "are competing to become the richest bandit in the city."
+    ],
+    [
+     14.2,
+     "And by entrepreneurs…"
+    ],
+    [
+     16.0,
+     "you mean thieves."
     ]
    ],
    "faces": [
@@ -30,157 +46,309 @@
      "news"
     ],
     [
-     2.1,
+     2.7,
      "smug"
     ],
     [
-     2.9,
-     "confused"
+     6.0,
+     "thrilled"
     ],
     [
-     3.3,
+     7.4,
+     "smug"
+    ],
+    [
+     14.1,
+     "brow"
+    ],
+    [
+     15.6,
      "side"
     ],
     [
-     4.3,
+     16.5,
      "compose"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 1: he shuffles his papers and looks into the camera"
+   "where": "Tutorial 1: his desk, the city, his desk again. The sentence about FOUR (7.5 to 13.9 s) is only heard when four are playing",
+   "env": "00009967637641996264675599632940099410796420059400099738604663675177424198543561168557505559405365249997676498555642100000000569999620000000099996872065252159967623187887621670640655766413461866774980460169966636575015836420000013443368753151556665300000001476687662006621101100000",
+   "gain": 1.33
   },
   {
    "id": "intro.loot",
-   "file": "intro.loot.mp3",
+   "file": "buck_a_scene_02.mp3",
    "status": "pending",
-   "says": "Pocket the little stuff. Drag the big prizes home. That television's still on!",
-   "ms": 6000,
+   "says": "See something you like? Take it! Small items fit comfortably inside your pockets. Bigger, more valuable items will need to be dragged all the way home. Like this lovely television! Which, incidentally, looks exactly like the one missing from our break room. Linda?",
+   "ms": 18700,
    "lead": 0,
    "captions": [
     [
      0,
-     "Pocket the little stuff."
-    ],
-    [
-     1.9,
-     "Drag the big prizes home."
-    ],
-    [
-     4.1,
-     "That television's still on!"
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "news"
-    ],
-    [
-     1.9,
-     "smug"
-    ],
-    [
-     4.1,
-     "shock"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 2: a small thing goes in a pocket, then a television is dragged out of a shop"
-  },
-  {
-   "id": "intro.police",
-   "file": "intro.police.mp3",
-   "status": "pending",
-   "says": "Get spotted and the police can haul you off to jail. Gary's learnt to run.",
-   "ms": 5400,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Get spotted and the police can haul you off to jail."
-    ],
-    [
-     3.6,
-     "Gary's learnt to run."
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "chase"
-    ],
-    [
-     3.6,
-     "brow"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 3: a shopkeeper sees it, a chase, a cell"
-  },
-  {
-   "id": "intro.bank",
-   "file": "intro.bank.mp3",
-   "status": "pending",
-   "says": "Get it inside your fort. Keep it there for {bank} seconds to bank it.",
-   "ms": 5200,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Get it inside your fort."
-    ],
-    [
-     2.0,
-     "Keep it there for {bank} seconds to bank it."
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "news"
-    ],
-    [
-     3.4,
-     "smug"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 4: the television comes home, the bar fills, it is on the shelf",
-   "claims": {
-    "bank": 10
-   }
-  },
-  {
-   "id": "intro.trade",
-   "file": "intro.trade.mp3",
-   "status": "pending",
-   "says": "Sell for cash, scrap with Steve for materials, craft gear or buy it. Save some cash for fort upgrades!",
-   "ms": 7600,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Sell for cash,"
+     "See something you like?"
     ],
     [
      1.7,
-     "scrap with Steve for materials,"
+     "Take it!"
     ],
     [
-     3.7,
-     "craft gear or buy it."
+     2.8,
+     "Small items fit comfortably inside your pockets."
     ],
     [
-     5.5,
-     "Save some cash for fort upgrades!"
+     6.2,
+     "Bigger, more valuable items will need to be dragged all the way home."
+    ],
+    [
+     10.6,
+     "Like this lovely television!"
+    ],
+    [
+     12.8,
+     "Which, incidentally, looks exactly like"
+    ],
+    [
+     15.3,
+     "the one missing from our break room."
+    ],
+    [
+     17.6,
+     "Linda?"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "smug"
+    ],
+    [
+     6.2,
+     "news"
+    ],
+    [
+     10.6,
+     "money"
+    ],
+    [
+     12.8,
+     "brow"
+    ],
+    [
+     15.4,
+     "suspicious"
+    ],
+    [
+     17.5,
+     "side"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 2: a small thing goes in a pocket, then a full-size television is dragged out of a shop and sticks in the door; then his desk from 12.8 s"
+  },
+  {
+   "id": "intro.police",
+   "file": "buck_a_scene_03.mp3",
+   "status": "pending",
+   "says": "Now, unfortunately, some shopkeepers have developed a rather negative attitude towards being robbed. Run, dodge and do whatever it takes to escape! Because if the police catch you, you'll be enjoying an all-expenses-paid holiday… In jail. Breakfast is terrible.",
+   "ms": 18700,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Now, unfortunately, some shopkeepers have developed"
+    ],
+    [
+     3.0,
+     "a rather negative attitude towards being robbed."
+    ],
+    [
+     5.9,
+     "Run, dodge and do whatever it takes to escape!"
+    ],
+    [
+     9.6,
+     "Because if the police catch you, you'll be enjoying"
+    ],
+    [
+     12.2,
+     "an all-expenses-paid holiday…"
+    ],
+    [
+     15.0,
+     "In jail."
+    ],
+    [
+     17.0,
+     "Breakfast is terrible."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "sad"
+    ],
+    [
+     3.2,
+     "brow"
+    ],
+    [
+     5.9,
+     "chase"
+    ],
+    [
+     9.6,
+     "news"
+    ],
+    [
+     12.0,
+     "thrilled"
+    ],
+    [
+     15.0,
+     "compose"
+    ],
+    [
+     17.0,
+     "sad"
+    ],
+    [
+     18.1,
+     "side"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 3: a shopkeeper sees it, a chase, his desk at 9.6 s, a cell at 15.0 s"
+  },
+  {
+   "id": "intro.bank",
+   "file": "buck_a_scene_04_bank_your_loot.mp3",
+   "status": "recorded",
+   "says": "Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for {bank} seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.",
+   "ms": 19020,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Congratulations!"
+    ],
+    [
+     0.95,
+     "You've successfully relocated somebody else's belongings!"
+    ],
+    [
+     4.4,
+     "Get your loot inside your own fort"
+    ],
+    [
+     7.1,
+     "and keep it there for {bank} seconds."
+    ],
+    [
+     9.3,
+     "Once that timer finishes, your loot is officially banked."
+    ],
+    [
+     12.85,
+     "Finders keepers."
+    ],
+    [
+     14.4,
+     "I'm fairly certain that's a law."
+    ],
+    [
+     17.5,
+     "Apparently isn't."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ],
+    [
+     1.0,
+     "smug"
+    ],
+    [
+     4.4,
+     "news"
+    ],
+    [
+     12.85,
+     "smug"
+    ],
+    [
+     14.4,
+     "brow"
+    ],
+    [
+     16.7,
+     "side"
+    ],
+    [
+     17.5,
+     "embarrassed"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 4: the television comes home, ten real seconds of the bar, it is on the shelf by 'officially banked' (11.5 s), then his desk at 12.8 s",
+   "claims": {
+    "bank": 10
+   },
+   "env": "2436993589522211352512396124532458924653124379789535289996120000000000027314993575000066622998275169997505998110000384145152699914023975316301111000116951472168561556156200002567672463608234634752110000000099974651015616964100000003797400059994431168333449813338986400000000000000099019997167323111100000",
+   "gain": 1.31
+  },
+  {
+   "id": "intro.trade",
+   "file": "buck_a_scene_05_sell_scrap_craft_upgrade.mp3",
+   "status": "recorded",
+   "says": "Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?",
+   "ms": 22920,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Now we're talking business!"
+    ],
+    [
+     2.05,
+     "Sell your stolen treasures to Penny for cold, hard cash,"
+    ],
+    [
+     5.95,
+     "or visit Scrappy Steve to turn them into useful building materials."
+    ],
+    [
+     10.3,
+     "Buy yourself some equipment,"
+    ],
+    [
+     11.85,
+     "craft some gadgets"
+    ],
+    [
+     13.0,
+     "and upgrade that miserable little cardboard box"
+    ],
+    [
+     15.75,
+     "into a magnificent mansion!"
+    ],
+    [
+     18.15,
+     "Much like mine."
+    ],
+    [
+     20.2,
+     "Linda, have we paid the mortgage?"
     ]
    ],
    "faces": [
@@ -189,66 +357,208 @@
      "money"
     ],
     [
-     3.7,
+     2.0,
      "news"
     ],
     [
-     5.5,
+     13.8,
+     "sad"
+    ],
+    [
+     16.1,
+     "thrilled"
+    ],
+    [
+     18.1,
      "smug"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 5: Penny, Steve, Barry and Dave, one after another (the pictures change at 2.1, 4.2, 5.7 and 7.2 seconds)"
-  },
-  {
-   "id": "intro.rivals",
-   "file": "intro.rivals.mp3",
-   "status": "pending",
-   "says": "Watch your friends. Especially the one who just said trust me.",
-   "ms": 4400,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Watch your friends."
     ],
     [
-     1.7,
-     "Especially the one who just said trust me."
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "suspicious"
+     19.5,
+     "brow"
     ],
     [
-     3.2,
+     20.1,
+     "embarrassed"
+    ],
+    [
+     21.9,
      "side"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 6: a punch, and away with your loot"
+   "where": "Tutorial 5: Penny, Steve, Barry, Steve, Dave as he names them; his desk at 18.0 s",
+   "env": "000233335515770752684255210000000011999454108995931998352390599752095159999279999202999632110000179662825111399422104542036178657573673552139829994757157744320000000005653213310322064252000005999400441799435000088950495599255541838665503995177169951000164468559725791624732355774133210000000135951127702443222210000000000001125321110000000000131431553254552320100000",
+   "gain": 1.19
   },
   {
-   "id": "intro.win",
-   "file": "intro.win.mp3",
-   "status": "pending",
-   "says": "A level {level} fort and {cash} dollars cash wins it instantly! Otherwise, highest net worth at the final bell wins.",
-   "ms": 8000,
+   "id": "intro.rivals",
+   "file": "buck_a_scene_06_trust_nobody.mp3",
+   "status": "recorded",
+   "says": "And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.",
+   "ms": 16270,
    "lead": 0,
    "captions": [
     [
      0,
-     "A level {level} fort and {cash} dollars cash wins it instantly!"
+     "And remember, you're competing against your friends!"
     ],
     [
-     4.4,
-     "Otherwise, highest net worth at the final bell wins."
+     3.35,
+     "They can punch you, knock you unconscious"
+    ],
+    [
+     5.6,
+     "and make off with your hard-earned merchandise."
+    ],
+    [
+     8.95,
+     "Even your best friend."
+    ],
+    [
+     11.5,
+     "Especially your best friend."
+    ],
+    [
+     13.8,
+     "You know who you are,"
+    ],
+    [
+     15.4,
+     "Gary."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "smug"
+    ],
+    [
+     3.3,
+     "news"
+    ],
+    [
+     5.6,
+     "shock"
+    ],
+    [
+     8.9,
+     "brow"
+    ],
+    [
+     11.4,
+     "suspicious"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 6: two friends, a punch, and away with your loot; his desk at 11.2 s, and a long look",
+   "env": "00049946475242100000049526138544557920561699311100000018634207951353200004994156832873363101154599189952725872899999987444992343774110000000000048675697289920049963210000000000000000000431110972332222132101221110000000000124667997564456787640000000057755300000",
+   "gain": 1.03
+  },
+  {
+   "id": "intro.win",
+   "file": "buck_a_scene_07_filthy_rich.mp3",
+   "status": "recorded",
+   "says": "So, how do you win? Upgrade your fort to level {level} and have {cash} dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect… Well, two out of three isn't bad.",
+   "ms": 20970,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "So, how do you win?"
+    ],
+    [
+     2.15,
+     "Upgrade your fort to level {level}"
+    ],
+    [
+     4.15,
+     "and have {cash} dollars in cash at the same time,"
+    ],
+    [
+     7.35,
+     "and victory is yours!"
+    ],
+    [
+     9.3,
+     "Otherwise, whoever has the highest net worth"
+    ],
+    [
+     12.25,
+     "when the final bell rings takes home the glory."
+    ],
+    [
+     15.6,
+     "Money, power, respect…"
+    ],
+    [
+     18.35,
+     "Well, two out of three isn't bad."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "brow"
+    ],
+    [
+     2.1,
+     "news"
+    ],
+    [
+     7.4,
+     "thrilled"
+    ],
+    [
+     9.3,
+     "news"
+    ],
+    [
+     15.6,
+     "smug"
+    ],
+    [
+     17.6,
+     "side"
+    ],
+    [
+     18.4,
+     "compose"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "Tutorial 7: a fort goes up, the cash counts up, both at once; net worth at 9.3 s; his desk at 15.4 s",
+   "claims": {
+    "level": 5,
+    "cash": 2000
+   },
+   "env": "00001889540000001997689996310000000691199336129931547756119997430001757710155218995345999453421674222031176433775431000276422710454463398652111000001398964434310005799484750541366631244640378530000595720767672399744543310000374139974372899975420000003897642000018999974100471139940100000000000014444200000000178799862235452221443300000",
+   "gain": 1.4
+  },
+  {
+   "id": "ready.all",
+   "file": "buck_a_01_ready_all.mp3",
+   "status": "recorded",
+   "says": "Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!",
+   "ms": 5870,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Alright, bandits!"
+    ],
+    [
+     1.5,
+     "Stretch those legs, empty those pockets"
+    ],
+    [
+     3.8,
+     "and say goodbye to your friendships!"
     ]
    ],
    "faces": [
@@ -257,246 +567,314 @@
      "thrilled"
     ],
     [
-     4.4,
-     "news"
+     3.8,
+     "smug"
     ]
    ],
-   "priority": "show",
+   "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 7: a fort goes up, the cash counts up",
-   "claims": {
-    "level": 5,
-    "cash": 2000
-   }
+   "where": "11.7 seconds before GO",
+   "env": "000388877830887386000000011069402972167761000892142772059924111104935713999449407952286300100",
+   "gain": 0.92
   },
   {
-   "id": "ready.prompt",
-   "file": "ready.prompt.mp3",
-   "status": "pending",
-   "says": "Understood everything? Hit Ready! I'll have another look myself.",
-   "ms": 4600,
+   "id": "launch.three",
+   "file": "buck_a_02_launch_three.mp3",
+   "status": "recorded",
+   "says": "Three!",
+   "ms": 930,
    "lead": 0,
    "captions": [
     [
      0,
-     "Understood everything? Hit Ready!"
-    ],
-    [
-     2.5,
-     "I'll have another look myself."
+     "Three!"
     ]
    ],
    "faces": [
     [
      0,
-     "news"
-    ],
-    [
-     2.5,
-     "confused"
+     "chase"
     ]
    ],
-   "priority": "show",
+   "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "You have just arrived in front of the tower"
+   "where": "5.3 seconds before GO",
+   "env": "00389988998720",
+   "gain": 1.0
   },
   {
-   "id": "ready.wait",
-   "file": "ready.wait.mp3",
-   "status": "pending",
-   "says": "Take your time. It's only live television.",
-   "ms": 3200,
+   "id": "launch.two",
+   "file": "buck_a_03_launch_two.mp3",
+   "status": "recorded",
+   "says": "Two!",
+   "ms": 880,
    "lead": 0,
    "captions": [
     [
      0,
-     "Take your time."
+     "Two!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "chase"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "4.3 seconds before GO",
+   "env": "04998866546500",
+   "gain": 1.07
+  },
+  {
+   "id": "launch.one",
+   "file": "buck_a_04_launch_one.mp3",
+   "status": "recorded",
+   "says": "One!",
+   "ms": 880,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "One!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "chase"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "3.3 seconds before GO",
+   "env": "06799873112200",
+   "gain": 0.92
+  },
+  {
+   "id": "launch.fart",
+   "file": "chair_gag_sfx.mp3",
+   "status": "recorded",
+   "says": "[Chair noise]",
+   "ms": 666,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "[Chair noise]"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "shock"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "sfx:fart",
+   "required": true,
+   "where": "2.3 seconds before GO: the music has just stopped",
+   "env": "",
+   "gain": 1.23
+  },
+  {
+   "id": "launch.excuse",
+   "file": "buck_a_06_launch_excuse.mp3",
+   "status": "recorded",
+   "says": "That was the chair.",
+   "ms": 1310,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "That was the chair."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "embarrassed"
     ],
     [
-     1.3,
+     0.85,
+     "side"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "1.5 seconds before GO",
+   "env": "00497022121279787400",
+   "gain": 0.85
+  },
+  {
+   "id": "launch.go",
+   "file": "buck_a_07_launch_go.mp3",
+   "status": "recorded",
+   "says": "GOOOOOO!",
+   "ms": 1880,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "GOOOOOO!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "On the very tick of GO",
+   "env": "005999987777777776655443210000",
+   "gain": 1.04
+  },
+  {
+   "id": "lobby.host",
+   "file": "buck_a_01_lobby_host.mp3",
+   "status": "recorded",
+   "says": "We're currently waiting for the host to start the game. Take your time, champ. It's only live television.",
+   "ms": 7770,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "We're currently waiting for the host to start the game."
+    ],
+    [
+     3.9,
+     "Take your time, champ."
+    ],
+    [
+     5.65,
      "It's only live television."
     ]
    ],
    "faces": [
     [
      0,
-     "smug"
-    ],
-    [
-     1.3,
-     "brow"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": false,
-   "where": "Somebody has kept everybody waiting for about 20 seconds (once)"
-  },
-  {
-   "id": "ready.wait2",
-   "file": "ready.wait2.mp3",
-   "status": "pending",
-   "says": "Somebody's gone for a sandwich, haven't they.",
-   "ms": 3000,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Somebody's gone for a sandwich, haven't they."
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "suspicious"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": false,
-   "where": "About 55 seconds (once, and then never again)"
-  },
-  {
-   "id": "ready.last",
-   "file": "ready.last.mp3",
-   "status": "pending",
-   "says": "Everybody's waiting for one of you. I won't say who. It's on the screen.",
-   "ms": 4200,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Everybody's waiting for one of you."
-    ],
-    [
-     1.9,
-     "I won't say who. It's on the screen."
-    ]
-   ],
-   "faces": [
-    [
-     0,
      "news"
     ],
     [
-     1.9,
+     3.9,
+     "brow"
+    ],
+    [
+     5.6,
      "smug"
     ]
    ],
-   "priority": "show",
-   "fallback": "caption",
+   "priority": "lobby",
+   "fallback": "none",
    "required": false,
-   "where": "All but one are READY"
+   "where": "About 20 seconds into a lobby, once",
+   "env": "0004302687305359545422137598289951200000362219971042289742100000289116613999853126665211000154159973544988740276653532321100",
+   "gain": 0.98
   },
   {
-   "id": "ready.all",
-   "file": "ready.all.mp3",
-   "status": "pending",
-   "says": "AND WE HAVE OUR CONTESTANTS!",
-   "ms": 2600,
+   "id": "lobby.sandwich",
+   "file": "buck_a_02_lobby_sandwich.mp3",
+   "status": "recorded",
+   "says": "Linda, how long have we been waiting? Really? I could've finished my sandwich.",
+   "ms": 7020,
    "lead": 0,
    "captions": [
     [
      0,
-     "AND WE HAVE OUR CONTESTANTS!"
+     "Linda, how long have we been waiting?"
+    ],
+    [
+     3.9,
+     "Really?"
+    ],
+    [
+     4.95,
+     "I could've finished my sandwich."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "side"
+    ],
+    [
+     2.9,
+     "confused"
+    ],
+    [
+     3.9,
+     "shock"
+    ],
+    [
+     5,
+     "sad"
+    ]
+   ],
+   "priority": "lobby",
+   "fallback": "none",
+   "required": false,
+   "where": "A long wait, once",
+   "env": "0013764474210000000088799995753642747995631100000000000000000001599962110000000029326730778411896227996541011000",
+   "gain": 0.84
+  },
+  {
+   "id": "lobby.join",
+   "file": "buck_a_03_lobby_join.mp3",
+   "status": "recorded",
+   "says": "Another promising young criminal has entered the competition. Their parents must be absolutely delighted.",
+   "ms": 6670,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Another promising young criminal has entered the competition."
+    ],
+    [
+     3.9,
+     "Their parents must be absolutely delighted."
     ]
    ],
    "faces": [
     [
      0,
      "thrilled"
+    ],
+    [
+     3.9,
+     "smug"
     ]
    ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "9 seconds before GO"
+   "priority": "lobby",
+   "fallback": "none",
+   "required": false,
+   "where": "Somebody else has come in, once a lobby. They don't hear it themselves",
+   "env": "0003488791698551456894149976896554741515249903165345310000000002781079846411363035994124461351768961563110",
+   "gain": 1.22
   },
   {
-   "id": "launch.three",
-   "file": "launch.three.mp3",
-   "status": "pending",
-   "says": "THREE!",
-   "ms": 800,
+   "id": "lobby.leave",
+   "file": "buck_a_04_lobby_leave.mp3",
+   "status": "recorded",
+   "says": "And we've lost a contestant! Probably remembered they had a future.",
+   "ms": 5520,
    "lead": 0,
    "captions": [
     [
      0,
-     "THREE!"
-    ]
-   ],
-   "faces": [
+     "And we've lost a contestant!"
+    ],
     [
-     0,
-     "thrilled"
-    ]
-   ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "5 seconds before GO"
-  },
-  {
-   "id": "launch.two",
-   "file": "launch.two.mp3",
-   "status": "pending",
-   "says": "TWO!",
-   "ms": 800,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "TWO!"
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "thrilled"
-    ]
-   ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "4 seconds before GO"
-  },
-  {
-   "id": "launch.one",
-   "file": "launch.one.mp3",
-   "status": "pending",
-   "says": "ONE!",
-   "ms": 800,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "ONE!"
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "thrilled"
-    ]
-   ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "3 seconds before GO"
-  },
-  {
-   "id": "launch.fart",
-   "file": "launch.fart.mp3",
-   "status": "pending",
-   "says": "(a ridiculous fart)",
-   "ms": 650,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "*pfffrrrrt*"
+     3.0,
+     "Probably remembered they had a future."
     ]
    ],
    "faces": [
@@ -505,62 +883,92 @@
      "shock"
     ],
     [
-     0.45,
-     "side"
+     2.4,
+     "brow"
+    ],
+    [
+     3,
+     "compose"
     ]
    ],
-   "priority": "launch",
-   "fallback": "sfx:fart",
-   "required": true,
-   "where": "2 seconds before GO: the music has just stopped"
+   "priority": "lobby",
+   "fallback": "none",
+   "required": false,
+   "where": "Somebody has left, once a lobby",
+   "env": "0004799998887744441399821304218991087410000000000017995737866595395277599750455027883000",
+   "gain": 0.98
   },
   {
-   "id": "launch.excuse",
-   "file": "launch.excuse.mp3",
-   "status": "pending",
-   "says": "...That was the chair.",
-   "ms": 1150,
+   "id": "lobby.full",
+   "file": "buck_a_05_lobby_full.mp3",
+   "status": "recorded",
+   "says": "Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.",
+   "ms": 6920,
    "lead": 0,
    "captions": [
     [
      0,
-     "...That was the chair."
+     "Four bandits, one city, and absolutely no adult supervision."
+    ],
+    [
+     5.0,
+     "This is going to be magnificent."
     ]
    ],
    "faces": [
     [
      0,
-     "embarrassed"
+     "news"
+    ],
+    [
+     2.5,
+     "thrilled"
+    ],
+    [
+     5,
+     "money"
     ]
    ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "1.25 seconds before GO"
+   "priority": "lobby",
+   "fallback": "none",
+   "required": false,
+   "where": "There are four, once a lobby: before any other remark",
+   "env": "00039997287534211000016995323656530001213982144744665899999795146174432321000000155222114764325559835311111000",
+   "gain": 0.92
   },
   {
-   "id": "launch.go",
-   "file": "launch.go.mp3",
-   "status": "pending",
-   "says": "GOOOOOOOOOOO!",
-   "ms": 1900,
+   "id": "lobby.ready",
+   "file": "buck_a_06_lobby_ready.mp3",
+   "status": "recorded",
+   "says": "Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!",
+   "ms": 6220,
    "lead": 0,
    "captions": [
     [
      0,
-     "GOOOOOOOOOOO!"
+     "Ladies and gentlemen, we've officially run out of excuses."
+    ],
+    [
+     3.6,
+     "Let's get this show on the road!"
     ]
    ],
    "faces": [
     [
      0,
+     "smug"
+    ],
+    [
+     3.6,
      "thrilled"
     ]
    ],
-   "priority": "launch",
-   "fallback": "caption",
-   "required": true,
-   "where": "On the very tick of GO"
+   "priority": "lobby",
+   "fallback": "none",
+   "required": false,
+   "where": "NOT USED: it is for a lobby where everybody says they are ready, and there is no such thing in the game",
+   "env": "002674554537976421000047737304311344498799846111661464000013993005800431168888999845836998654321000",
+   "gain": 1.0
   },
   {
    "id": "news.lead",

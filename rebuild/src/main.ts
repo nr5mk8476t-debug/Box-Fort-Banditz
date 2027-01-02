@@ -80,7 +80,7 @@ import { cityMap } from "./citymap.js";
 import { artReady, boardPaper, createMap, type Pin } from "./foldmap.js";
 import { shapeOf } from "./render/boardart.js";
 import pinArt from "./art/pin.webp";
-import { Buck, type Mood } from "./ui/buck.js"; import { Premiere } from "./premiere.js"; import "./ui/premiere.css"; import { Air } from "./buck/air.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
+import { Buck, type Mood } from "./ui/buck.js"; import { cueFiles } from "./cues/player.js"; import { Premiere } from "./premiere.js"; import { NEEDS } from "./sim/tutorial.js"; import { cueOf } from "./cues/cues.js"; import "./ui/premiere.css"; import { Air } from "./buck/air.js"; import { Score } from "./score.js"; import { CityBed, bringPack, packState } from "./pack.js"; import { voiceState } from "./buck/voice.js"; import { buckPage } from "./buck/page.js";
 import { Hud, lootCard as lootCardHtml, wishRows, type HudState, type Wish } from "./ui/hud.js";
 import { icon, money } from "./ui/icons.js";
 
@@ -111,6 +111,8 @@ const hudUi = new Hud(); const bankQ = new BankQueue($("bankq")); let tillAt = -
 const tour = q.has("tour") && q.has("solo") && MAP==="city";
 const TEST = q.has("test");
 /** (RB43.3) the television show before a match: for people always; in a test only if the link asks (`?show=1`) */
+/** (RB43.4) BUCK'S VOICE IN THE TUTORIAL. Two of its seven scenes haven't been recorded yet, and Blake is to be asked before a half-voiced one is what everybody gets: until all seven are here it is written, for everybody in the room, unless the host's link says `?voice=1`. (The lobby and the countdown are complete, and are always heard) */
+const VOICED = ((): boolean => { const v = q.get("voice") ?? sessionStorage.getItem("bfb.voice"); if (q.has("voice")) try { sessionStorage.setItem("bfb.voice", q.get("voice")!); } catch { /* this page only, then */ } return v === "1" || (v !== "0" && NEEDS.every((id) => cueOf(id)?.status === "recorded")); })();
 const SHOWS = q.has("show") ? q.get("show") !== "0" : !TEST && !q.has("bench");
 const SHOT = q.has("shot");
 const LAG = TEST ? (Number(q.get("lag")) || 0) / 2 : 0; // each end delays what it sends by half the round trip
@@ -207,7 +209,7 @@ function botStep(b: Bot) {
   if (s.status !== "live") return;
   s.events.length = 0;
   const m = s.me;
-  if (s.pre.phase === "meet" && b.t % 20 === 0) { const at = s.pre.who.find((w) => w[0] === s.slot)?.[1]; if (at === 0) s.say("done"); else if (at === 1) s.say("ready"); } // (RB43.3: a practice dummy has seen the tutorial, and is always ready)
+  if (s.pre.phase === "tut" && b.t % 20 === 0 && s.pre.who.find((w) => w[0] === s.slot)?.[1] === 0) s.say("skip"); // (a practice dummy has seen the tutorial)
   if (b.script) { s.input({ mx: 0, mz: 0, yaw: m.yaw, pitch: 0, sprint: false, jump: false, crouch: false, dodge: false, ...b.script }); return; }
   b.t++;
   const dx = b.goal.x - m.x, dz = b.goal.z - m.z, d = Math.hypot(dx, dz);
@@ -224,7 +226,7 @@ function startHosting(online: boolean): Promise<void> {
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : undefined);
   // (RB35.1) which fort is whose is dealt out afresh: the host used to have the same corner every match (net/host.ts, `order`). `?seats=2,0,3,1` for a test
   const deal = () => { const l = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, seats = q.get("seats")?.split(",").map(Number);
-  host = new HostSession({ order: seats ?? (testing || TEST || MANUAL || !online && spar || MAP !== "city" ? undefined : deal()), seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, ...(SHOWS ? { show: { tut: q.has("tut") ? q.get("tut") !== "0" : settings.tutorial } } : {}), hold: online && !TEST || q.has("lobby"), prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
+  host = new HostSession({ order: seats ?? (testing || TEST || MANUAL || !online && spar || MAP !== "city" ? undefined : deal()), seed: testing ? seed : MANUAL ? 77 : (Date.now() & 0xffff) + 1, seatHoldS: Number(q.get("seathold")) || SEAT_HOLD_S, ...(rounds > 0 ? { match: { rounds, ...(SHOWS ? { show: { tut: q.has("tut") ? q.get("tut") !== "0" : settings.tutorial, voice: VOICED } } : {}), hold: online && !TEST || q.has("lobby") || SHOWS, prep: num("prep"), start: num("ready"), day: num("day"), night: num("dark") } } : {}) });
   const h = host;
   let last = performance.now(), acc = 0;
   // A separate solo drill. Dave uses the normal pickup, damage and ownership rules.
@@ -359,7 +361,7 @@ const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
 /** the mouse has been ours before, in this page; and "CLICK TO RESUME" is up */
 let everLocked = false, askResume = false;
-function resumeAsk(on: boolean) { if (on === askResume) return; askResume = on; $("click-resume").classList.toggle("hidden", !on); if (on) { keys.clear(); endCharge(false); } }
+function resumeAsk(on: boolean) { if (on === askResume) return; askResume = on; $("click-resume").classList.toggle("hidden", !on); if (on) { if (!premiere.on) keys.clear(); endCharge(false); } }
 let freeLook = false, captureRequest = 0, edgeTurn = 0, edgePitch = 0;
 function resetFreeLook() {
   freeLook = false;
@@ -370,7 +372,7 @@ canvas.addEventListener("mouseleave", () => { edgeTurn = edgePitch = 0; });
 function fallbackLook(request: number) {
   if (box.open || chart.open || shopOpen || request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
   // (RB31.3) this browser does hand the mouse over, only not just now (Brave and Chrome wait a moment after ESCAPE): one click, which does nothing else
-  if (everLocked) { resumeAsk(true); return; }
+  if (everLocked || navigator.userActivation?.isActive === false) { resumeAsk(true); return; } // (RB43.4: nor to somebody who hasn't clicked lately: a friend at the countdown, which the host began)
   freeLook = true;
   canvas.style.cursor = "none";
   toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
@@ -439,9 +441,10 @@ const buck = new Buck(Air.mouth), show38 = new Show($("show"), buck, (c) => air.
 const onAir = () => show38.on;
 /** (RB43.3) THE SHOW BEFORE THE MATCH: the tutorial, READY, the countdown (src/premiere.ts). Once it is GO the confetti is all that is left of it */
 const premiere = new Premiere($("pre"), { view, colours: PLAYER_COLORS, session: () => session, grab: () => { if (!freeLook) grabMouse(); }, release: () => { if (locked()) document.exitPointerLock(); }, merchants: () => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); },
-  aim: (a, b) => { yaw = a; pitch = b; yawSet = true; },
+  aim: (a, b) => { yaw = a; pitch = b; yawSet = true; }, lobby: () => ({ host: host?.show ?? null, code: roomCode }), leave: () => { location.href = location.pathname; },
+  start: () => { if (host && holding() && !CLOCK.pre) { sfx.confirm(); host.begin(); } }, tutorial: () => { if (host?.show && holding() && !CLOCK.pre) { host.show.tut = !host.show.tut; updateSettings({ tutorial: host.show.tut }); sfx.uiBack(); } },
   launched: () => { lastT = clockNow(); hudT = -Infinity; score.mind.kick(clockNow() / 1000); sfx.bigShot(); sfx.crash(0.8); setTimeout(() => sfx.cash(), 220); for (let k = 0; k < 2; k++) setTimeout(() => { for (const d of merchants?.draw ?? []) if (d.key !== undefined) view.cue(d.key, "cheer"); }, k * 1300); if (!locked() && !freeLook && !TEST) grabMouse(); } });
-addEventListener("keydown", (e) => { if (!premiere.on || paused || !playing() || e.ctrlKey || e.metaKey || e.altKey || ["Escape", "F3", "F5", "F8", "F11", "F12"].includes(e.code) || (e.target as HTMLElement)?.tagName === "INPUT") return; if (FEET.has(e.code)) keys.add(e.code); if (premiere.key(e)) { if (e.code !== "F5") e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener("keydown", (e) => { if (!premiere.on || paused || (!playing() && !premiere.replay) || e.ctrlKey || e.metaKey || e.altKey || ["Escape", "F3", "F5", "F8", "F11", "F12"].includes(e.code) || (e.target as HTMLElement)?.tagName === "INPUT") return; if (FEET.has(e.code) && premiere.part !== 5) keys.add(e.code); /* (held from before GO, they count from GO) */ if (premiere.key(e)) { if (e.code !== "F5") e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 /** (RB43) it is your fort on the television, and you may run about in it (the host says so too: sim/broadcast.ts `onShow`) */
 const starring = (): boolean => !!session?.latest && session.starring(); let airStar = { x: 0, z: 0, slot: -1, yaw: 0 }; const STAR_KEYS = new Set(["Space", "KeyC", "KeyQ"]);
 addEventListener("keydown", (e) => { if (!onAir() || paused || e.code === "Escape" || e.code === "F8" || e.code === "F3") return; if (e.code === "Tab") e.preventDefault(); if (FEET.has(e.code) || (starring() && STAR_KEYS.has(e.code))) { keys.add(e.code); if (e.code === "Space") e.preventDefault(); } e.stopImmediatePropagation(); }, true);
@@ -544,6 +547,7 @@ canvas.addEventListener("mousedown", (e) => {
   if(operating())return;
   if (e.button === 2 && chargeAt) { endCharge(false); return; } // (RB33.1: changed your mind? Right click, and you keep hold of it)
   if (onAir()) { if (!locked() && !paused && !freeLook) grabMouse(); return; }
+  if (premiere.on) { if (premiere.counting && !locked() && !paused && !freeLook) grabMouse(); return; } // (RB43.4: before GO a click is not a punch, nor the beginning of one)
   if (e.button !== 0 || !playing() || paused || spectate || (!locked() && !freeLook) || !session) return;
   if (lockUi.open) { lockUi.key("Mouse0"); return; }
   if (shopOpen || performance.now() - shutAt < 250) return; // (RB28: a click while you're shopping never throws a punch; nor does the one that shuts the menu)
@@ -589,7 +593,6 @@ addEventListener("keydown", (e) => {
   }
   if (party) { if ((clockNow() - party.at) / 1000 > PARTY.grace) endParty(true); return; }
   if (resultsOn) return;
-  if (e.code === "KeyT" && host?.show && holding() && !CLOCK.pre && playing() && !paused) { host.show.tut = !host.show.tut; updateSettings({ tutorial: host.show.tut }); sfx.uiBack(); return; }
   if (e.code === "Enter" && !e.repeat && host && holding() && !CLOCK.pre && playing() && !paused) { sfx.confirm(); host.begin(); return; }
   if (e.code === "Escape" && shopOpen && playing() && !paused) { e.preventDefault(); openShop(false); return; } // (Escape at a counter shuts the counter, not the game)
   if (e.code === "Escape" && playing() && !locked() && !TEST) { closeCards(); pause(!paused); if (!paused) grabMouse(); return; }
@@ -1599,7 +1602,7 @@ function hud(now: number) {
       lobby: holding(), scores: keys.has("KeyZ") && !s!.over, wish,
     };
     hudUi.draw(st);
-    { const wait = holding() && !CLOCK.pre && !s!.over, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the show${host.show ? `<br><small><kbd>T</kbd> Tutorial first: <b>${host.show.tut ? "ON" : "OFF"}</b></small>` : ""}` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
+    { const wait = holding() && !CLOCK.pre && !s!.over && !SHOWS, el = $("waitroom"), h = wait ? `<b>THE LOBBY</b><br>${roomCode ? `Room code <span class="codebig">${roomCode}</span>` : ""}${s!.roster.map((w) => esc(w.name)).join(", ")}<br>${host ? `<kbd>ENTER</kbd> starts the show${host.show ? `<br><small><kbd>T</kbd> Tutorial first: <b>${host.show.tut ? "ON" : "OFF"}</b></small>` : ""}` : "Waiting for the host to start"}` : ""; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle("hidden", !h); } }
     if (box.open) { if (s!.over || ended || paused) box.hide(); else box.update(s!, (inRing(YARD.sellPad) && !pennyOut()) || cousin(s!) ? "sell" : (YARD.scrapPad ? inRing(YARD.scrapPad) : atHome(s!)) ? "salvage" : "inspect", { pennyShut: pennyOut(), lying: inv.lying ?? 0, cash: inv.cash, level: s!.forts[s!.slot] ?? 1, snares: s!.snares[s!.slot] ?? 0, building: building(s!.slot), mats: inv.mats, pockets: inv.pockets, cap, held: held?.kind ?? 0, queue: inv.banking.map((r) => r[1]), nights: inv.nights, heldNight: !!held?.night, onMe: onMe(s!), cart: inv.push ? { name: inv.push === FORK_ID ? "ON THE FORKLIFT" : inv.push === CHEST_ID ? "ON THE TOOL CHEST" : "IN YOUR TROLLEY", kinds: (s!.trolleys.get(inv.push)?.load ?? []).map((id) => s!.itemKind(id)).filter((k) => k > 0) } : null, bank: inv.bank, gear: inv.gear, owned: inv.owned, sling: !!(inv.gear & SLING), bend: s!.locksOn && !!YARD.scrapPad && inRing(YARD.scrapPad) && inv.picks < GATES.carry, sew: YARD.scrapPad && inRing(YARD.scrapPad) && slingAt() >= 0 && !(inv.owned & SLING) && !inv.push, rounds: CLOCK.rounds, home: atHome(s!) && CLOCK.rounds > 0, banking: inv.bankAt ? Math.max(0, MATCH.bank - ((s!.latest?.tick ?? 0) - inv.bankAt) / SIM_HZ) : 0 }, YARD.scrapPad && inRing(YARD.scrapPad) ? "steve" : cousin(s!) ? "cousin" : ""); }
   }
 
@@ -1855,7 +1858,7 @@ function soundscape(now: number) {
   if (stowing[0] && session) { if (session.inv.held !== stowing[0] && session.inv.pockets.length > stowing[2]) { sfx.pocket(); stowing[0] = 0; } else if (now - stowing[1] > 1500) stowing[0] = 0; }
   if (now < soundAt) return; soundAt = now + 90; const s = session, tod = timeOfDay(s?.latest?.tick ?? 0), t = now / 1000; if (!s || !isAudioUnlocked()) return; const on = !!s.latest && mode !== "menu" && atLarge(s, tod.phase), me = s.me;
   score.step({ t, playing: on, chased: on && afterMe(s), caught: jailLeft() > 0, indoors: lastShop >= 0, night: view.night, radio: radios.some((r) => r.shop === PLACED[lastShop]) });
-  bed.step({ t, playing: on || (!!s.latest && (onAir() || premiere.on)), indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
+  bed.step({ t, playing: on || (!!s.latest && onAir()) /* (RB43.4: not under the show: Buck has the air) */, indoors: lastShop >= 0, night: view.night, market: Math.hypot(me.x, me.z), open: tod.phase === "day", rain: s.sky().rain, tune: score.sounding !== "none" });
   if (bed.wailing(t) && (s.inv.heat <= 0 || jailLeft() > 0 || [...s.pcars.values()].some((c) => c.mode === 2 && Math.hypot(c.x - me.x, c.z - me.z) < 30))) bed.calledOff(); if (on) bringPack();
 }
 function cityAudio(s:ClientSession, now:number, extras:DrawPlayer[]) {
@@ -2045,14 +2048,16 @@ function frame(now: number) {
     }
   } else {
     menuExtras.length = 0;
-    if (menuScene) menuScene.frame(dt, players, items, menuExtras); // (A3) the title: the living city
+    const reel = premiere.replay ? premiere.reel(dt, clockNow(), players, items, menuExtras) : null; if (reel) view.lookFrom(...reel); // (RB43.4: HOW TO PLAY, shown by Buck)
+    else if (menuScene) menuScene.frame(dt, players, items, menuExtras); // (A3) the title: the living city
     else if (MAP === "city") { const a = now * 0.00004; view.lookFrom(Math.sin(a) * 78, 30 + Math.sin(a * 1.7) * 6, Math.cos(a) * 78, 0, 2, 0, 58); } // waiting to join: a slow circle over the roundabout
     else { const a = now * 0.00005; view.lookFrom(-22 + Math.sin(a) * 16, 3.4 + Math.sin(a * 2.3) * 0.5, -21.5 + Math.cos(a * 1.7) * 1.5, 14 + Math.sin(a) * 10, 2.6, -27, 62); }
   }
   for (const c of crowd) { c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.yaw = Math.atan2(-Math.sin(c.a) * c.w, Math.cos(c.a) * c.w); c.speed = Math.abs(c.w) * c.r; }
   if (party && session) partyFrame();
   { const cam = partyCam ?? (session?.over && !party && resultsOn ? endCam() : null); if (cam && eye) { view.lookFrom(cam[0], cam[1], cam[2], cam[3], cam[4], cam[5], cam[6] ?? 55); eye = null; } }
-  if (s && s.latest && s.status === "live") { const cam = premiere.step(dt, s, s.latest.tick, clockNow(), eye, (2 * Math.atan(Math.tan((settings.fov * Math.PI) / 360) / view.camera.aspect) * 180) / Math.PI, players, items, preExtras); if (cam && eye && !spectate) { view.lookFrom(...cam); eye = null; } } else if (premiere.part) premiere.reset(); if (view.tnn) view.tnn.show = premiere.picture;
+  if (SHOWS && mode === "solo" && host && holding() && !CLOCK.pre && s?.status === "live" && view.warmed && $("loading").classList.contains("hidden")) host.begin(); // (RB43.4: on your own, pressing PLAY was START. But not behind the loading card)
+  if (s && s.latest && s.status === "live") { const cam = premiere.step(dt, s, s.latest.tick, clockNow(), eye, (2 * Math.atan(Math.tan((settings.fov * Math.PI) / 360) / view.camera.aspect) * 180) / Math.PI, players, items, preExtras, SHOWS && mode !== "solo" && holding() && !CLOCK.pre && !s.over); if (cam && eye && !spectate) { view.lookFrom(...cam); eye = null; } } else if (premiere.part && !premiere.replay) premiere.reset(); if (view.tnn) view.tnn.show = premiere.picture;
   if (airCam && eye) { view.lookFrom(airCam[0], airCam[1], airCam[2], airCam[3], airCam[4], airCam[5], airCam[6]); eye = null; }
   if (spectate && eye) { view.lookFrom(spectate[0], spectate[1], spectate[2], spectate[3], spectate[4], spectate[5], spectate[6] ?? 55); eye = null; }
   const extras = crowd.length ? [...staff, ...crowd, ...staffExtra] : [...staff, ...staffExtra]; if (preExtras.length) { extras.push(...preExtras); preExtras.length = 0; }
@@ -2454,6 +2459,7 @@ function wireUi() {
   const resume = () => { if (paused) { pause(false); grabMouse(); } };
   $("btn-resume").onclick = resume;
   $("pause").addEventListener("click", e => { if (e.target === $("pause")) resume(); });
+  $("btn-watch").onclick = () => { if (!menuScene && session?.status === "live") return; $("how").classList.add("hidden"); whenAudioUnlocked(() => premiere.startReplay()); };
   $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
   const copy = () => {
     const link = `${location.origin}${location.pathname}?room=${roomCode}${SQUARE ? "&square=1" : ""}${ARCH !== "all" ? `&arch=${ARCH || 0}` : ""}`; // (RB27.1: a friend must load the same city)
@@ -2733,7 +2739,7 @@ if (TEST || SHOT) {
     hot: () => session?.hot,
     /** (RB34) where a trap lies in a fort of that level, in the fort's own frame */
     /** (RB37) gates and lockpicks: hand somebody picks, let them in somewhere, and what this machine knows */ picksSet: (slot: number, n: number) => { const p = host?.sim.players.get(slot); if (p) { p.picks = n; p.invRev++; } }, letIn: (slot: number, fort: number, secs?: number) => host?.sim.grant(slot, fort, secs), gates: () => (session ? { passes: session.passes, picks: session.inv.picks, banking: session.inv.banking, chase, target: target() } : null), gateAt: (n: number) => gateAt(n),
-    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, /** (RB43.3) the show before the match: where it is up to here, what the host says, and a press */ pre: () => ({ ...premiere.state(), net: session?.pre ?? null, staged: !!host?.sim.staged, frozen: frozenAt(session?.latest?.tick ?? 0), tick: session?.latest?.tick ?? 0, confetti: view.cannons?.frames ?? 0, bits: view.cannons?.bits.count ?? 0 }), preDo: (k: string) => premiere.act(k), preAt: (n: number, t: number) => premiere.hold(n, t), begin: () => host?.begin(), air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, life: 4 }),
+    /** (RB37) put a TNN flash out: [head, sub, says, icon, mood, big, thing]; how often Buck has been painted; what the desk has been up to; have him say something about this */ flash: (f: [string, string, string, Story["icon"], Mood, number, string?]) => { newsroom?.clear(); newsroom?.report({ head: f[0], sub: f[1], says: f[2], icon: f[3], mood: f[4], kind: f[6] ? LOOT.findIndex((k) => k.id === f[6]) : undefined, who: f[3] === "fort" ? 0 : undefined }, f[5] ? 2 : 1, clockNow() / 1000); }, buck: () => Buck.paints, /** (RB43.3) the show before the match: where it is up to here, what the host says, and a press */ pre: () => ({ ...premiere.state(), net: session?.pre ?? null, staged: !!host?.sim.staged, frozen: frozenAt(session?.latest?.tick ?? 0), tick: session?.latest?.tick ?? 0, confetti: view.cannons?.frames ?? 0, bits: view.cannons?.bits.count ?? 0 }), /** the show's recordings: unpacked just now, how much, which are missing */ cueFiles, preDo: (k: string) => premiere.act(k), preAt: (n: number, t: number) => premiere.hold(n, t), begin: () => host?.begin(), air: () => ({ on: air.desk.onAir?.clip.id ?? null, phase: air.desk.onAir?.phase ?? null, log: air.desk.log, tally: air.desk.tally, voice: voiceState(), talking: air.talking, how: air.how }), score: () => ({ mood: score.mood, sounding: score.sounding, voices: score.voices(), changes: score.changes, bed: bed.state(), pack: packState(), wailing: bed.wailing(clockNow() / 1000) }), say: (event: string) => air.offer({ event, key: `test:${clockNow()}`, rank: 3, life: 4 }),
     /** (RB37) how often Dave's model has been drawn; give yourself banked things by name; the tracked list */ fortDrawn: () => view.fortDrawn, banked: (id: string, n = 1) => { const p = host?.sim.players.get(session?.slot ?? -1); if (p) { host!.sim.stockUp(p.slot, Array.from({ length: n }, () => LOOT.findIndex((k) => k.id === id)), 999); } },
     patch: (id: "mat" | "tape" | "glove", lv: number) => patchOf(id, lv),
     /** (RB34) the computer rivals: what each is up to */

@@ -1,0 +1,59 @@
+intro.welcome [recorded]
+Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs… you mean thieves.
+
+intro.loot [pending]
+See something you like? Take it! Small items fit comfortably inside your pockets. Bigger, more valuable items will need to be dragged all the way home. Like this lovely television! Which, incidentally, looks exactly like the one missing from our break room. Linda?
+
+intro.police [pending]
+Now, unfortunately, some shopkeepers have developed a rather negative attitude towards being robbed. Run, dodge and do whatever it takes to escape! Because if the police catch you, you'll be enjoying an all-expenses-paid holiday… In jail. Breakfast is terrible.
+
+intro.bank [recorded]
+Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for ten seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.
+
+intro.trade [recorded]
+Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?
+
+intro.rivals [recorded]
+And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.
+
+intro.win [recorded]
+So, how do you win? Upgrade your fort to level five and have two thousand dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect… Well, two out of three isn't bad.
+
+ready.all [recorded]
+Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!
+
+launch.three [recorded]
+Three!
+
+launch.two [recorded]
+Two!
+
+launch.one [recorded]
+One!
+
+launch.fart [recorded]
+[Chair noise]
+
+launch.excuse [recorded]
+That was the chair.
+
+launch.go [recorded]
+Go!
+
+lobby.host [recorded]
+We're currently waiting for the host to start the game. Take your time, champ. It's only live television.
+
+lobby.sandwich [recorded]
+Linda, how long have we been waiting? Really? I could've finished my sandwich.
+
+lobby.join [recorded]
+Another promising young criminal has entered the competition. Their parents must be absolutely delighted.
+
+lobby.leave [recorded]
+And we've lost a contestant! Probably remembered they had a future.
+
+lobby.full [recorded]
+Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.
+
+lobby.ready [recorded]
+Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!

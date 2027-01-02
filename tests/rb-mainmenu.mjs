@@ -110,8 +110,8 @@ for (let i = 0; i < 3; i++) {
   // back to the menu (LEAVE reloads the page)
   await page.goto(`${BASE}/?test=1&map=city&visit=${i + 1}&sky=day`);
   await page.waitForFunction(() => window.__rb?.menu?.state(), null, { timeout: 120000 });
-  await page.mouse.click(1200, 450); await page.waitForTimeout(900);
-  const back = await ms(page); await page.waitForTimeout(3000); const b2 = await ms(page), r2 = (b2.step - back.step) / (b2.t - back.t);
+  await page.mouse.click(1200, 450); await page.waitForTimeout(3500); /* (not while the page is still loading: a tune that was held up catches up, and that counted as two of them) */
+  const back = await ms(page); await page.waitForTimeout(6000); const b2 = await ms(page), r2 = (b2.step - back.step) / (b2.t - back.t);
   check(`back at the menu ${i + 1}: the tune is on again, once (${r2.toFixed(2)} steps a second)`, back.on && r2 > 5 && r2 < 9);
 }
 await page.context().close();

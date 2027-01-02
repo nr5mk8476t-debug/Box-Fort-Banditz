@@ -15,7 +15,7 @@ import { encodeSnapshot, decodeInput } from "./codec.js";
 import { wireBytes, type Link, type Wire } from "./transport.js";
 import { CAR_COUNT } from "../sim/cars.js";
 import { CLOCK, HOLD, holding } from "../sim/clock.js";
-import { PreShow, type PreState, type PreWord } from "../sim/preshow.js";
+import { PreShow, type PreState, type PreWord } from "../sim/preshow.js"; import { LobbyTalk, type Talk } from "../sim/lobby.js"; import { tutorialSecs } from "../sim/tutorial.js";
 import { MAP } from "../sim/scene.js";
 const ALL_CARS = Array.from({ length: CAR_COUNT }, (_, i) => i);
 
@@ -49,6 +49,7 @@ export type HostMsg =
   | { t: "full" }
   /** (RB43.3) the show before the match: where it is up to, who is READY, and the tick of GO (sim/preshow.ts): when it changes, each second, and to whoever has just sat down */
   | { t: "pre"; s: PreState }
+  | { t: "lob"; /** (RB43.4) in the lobby: what Buck says now, to everybody in it */ s: Talk }
   | { t: "roster"; players: RosterEntry[] }
   | { t: "ev"; e: SimEvent[] }
   /** (RB43.1) what has happened to the pedestrians before you came in */
@@ -128,10 +129,10 @@ export class HostSession {
    *  always the host's. So the seats are handed out in a shuffled order, and everybody moves round one for a rematch. (Not given, as in most tests: first come, first fort.) */
   private order: number[] | null;
   private freeSeat(): number | undefined { return this.order?.find((s) => !this.sim.players.has(s)); }
-  constructor(opts: { /** the order the forts are handed out in */ order?: number[]; seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB43.3) a television show first: the tutorial (`tut`, unless they have seen it in this room), READY, and the countdown */ show?: { tut: boolean; variant?: number }; /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
+  constructor(opts: { /** the order the forts are handed out in */ order?: number[]; seed?: number; seatHoldS?: number; stock?: boolean; /** (RB23.0) a match with rounds: how many, and (for tests) other lengths in seconds */ match?: { /** (RB43.3) a television show first: the tutorial (`tut`, unless they have all seen it in this room; `voice`: with its recordings) and the countdown */ show?: { tut: boolean; voice?: boolean; variant?: number }; /** (RB30) wait in the lobby for `begin` */ hold?: boolean; rounds: number; prep?: number; start?: number; day?: number; night?: number } } = {}) {
     // (the clock is set BEFORE the match is made: the match reads it to know whether it has rounds)
     const mt = opts.match;
-    CLOCK.sudden = CLOCK.end = CLOCK.pre = 0; this.show = mt?.show ? { tut: mt.show.tut, variant: mt.show.variant ?? 0 } : null;
+    CLOCK.sudden = CLOCK.end = CLOCK.pre = 0; this.show = mt?.show ? { tut: mt.show.tut, voice: !!mt.show.voice, variant: mt.show.variant ?? 0 } : null;
     CLOCK.rounds = mt ? mt.rounds : 0; CLOCK.prep = mt ? mt.prep ?? showSecs(4) : 0; this.autoShow = !!mt && mt.prep === undefined; CLOCK.start = mt ? mt.start ?? 5 : 0;
     if (mt?.day) CLOCK.day = mt.day; if (mt?.night) CLOCK.night = mt.night;
     this.plan = { rounds: CLOCK.rounds, prep: CLOCK.prep, start: CLOCK.start, stock: opts.stock ?? true };
@@ -145,7 +146,7 @@ export class HostSession {
   private readonly plan: { rounds: number; prep: number; start: number; stock: boolean };
   /** (RB30) AGAIN: a new match for the same people in the same seats, with nothing of the last one left in it. `hold`: into the lobby, until `begin`. */
   rematch(hold = false, seed = (this.sim.seed * 7 + 13) & 0xffff) {
-    CLOCK.sudden = CLOCK.end = CLOCK.pre = 0; this.pre.end(); CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
+    CLOCK.sudden = CLOCK.end = CLOCK.pre = 0; this.pre.end(); this.talk = new LobbyTalk(); CLOCK.rounds = this.plan.rounds; CLOCK.prep = this.plan.prep; CLOCK.start = hold ? HOLD : this.plan.start;
     const profile = this.sim.profile;
     WEATHER.force = WEATHER.force; // (RB43.1: a new match, a new history: it has always been like this)
     this.sim = new Sim(seed || 1, undefined, this.plan.stock); this.sim.profile = profile;
@@ -159,15 +160,15 @@ export class HostSession {
     this.all({ t: "rematch" }); if (!hold) this.openShow();
   }
   /** (RB43.3) THE SHOW BEFORE THE MATCH: whether this room has one, and whether it begins with the tutorial (the host may say, up to the moment they press START) */
-  show: { tut: boolean; variant: number } | null = null; readonly pre = new PreShow(); private preSent = 0;
+  show: { tut: boolean; voice: boolean; variant: number } | null = null; /** (RB43.4) what Buck says while they wait */ private talk = new LobbyTalk(); readonly pre = new PreShow(); private preSent = 0;
   private keyOf(slot: number): string { for (const s of this.seats.values()) if (s.slot === slot) return s.token; return ""; }
   private openShow(): boolean {
     if (!this.show || this.pre.on || !CLOCK.rounds) return false; CLOCK.start = HOLD; CLOCK.pre = 1; this.sim.lineUp();
-    return this.pre.begin(this.sim.tick, this.show.tut, [...this.sim.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, key: this.keyOf(p.slot), bot: !this.keyOf(p.slot) })), this.show.variant);
+    return this.pre.begin(this.sim.tick, this.show.tut ? tutorialSecs() : 0, this.show.voice, [...this.sim.players.values()].filter((p) => p.connected).map((p) => ({ slot: p.slot, key: this.keyOf(p.slot), bot: !this.keyOf(p.slot) })), this.show.variant);
   }
-  /** one step of it: whoever is here is in the line-up, whoever isn't isn't; when they are all READY the line-up is locked and everybody is told the tick of GO */
+  /** one step of it: whoever is here is in the line-up, whoever isn't isn't; when the tutorial is over, or they have all skipped it, the line-up is locked and everybody is told the tick of GO */
   private showStep() {
-    const pre = this.pre; if (!pre.on) return; const tick = this.sim.tick;
+    const pre = this.pre, tick = this.sim.tick; if (!pre.on) { if (this.show && holding()) { const t = this.talk.step(tick, [...this.sim.players.values()].filter((p) => p.connected).map((p) => p.slot)); if (t) this.all({ t: "lob", s: t }); } return; }
     if (!pre.locked) { const here = new Set<number>(); for (const p of this.sim.players.values()) if (p.connected) { here.add(p.slot); if (!pre.state.who.some((w) => w[0] === p.slot)) { const k = this.keyOf(p.slot); pre.join(p.slot, k, !k); } } for (const [s] of pre.state.who) if (!here.has(s)) pre.leave(s); }
     const go = pre.step(tick); if (go) { CLOCK.start = go / 60; this.all({ t: "clock", clock: this.clock() }); } else if (pre.locked && tick >= pre.state.go) { pre.end(); CLOCK.pre = 0; }
     if (pre.rev !== this.preSent) { this.preSent = pre.rev; this.all({ t: "pre", s: pre.state }); }

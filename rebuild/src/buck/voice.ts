@@ -37,6 +37,8 @@ export function warm(ids: readonly string[] = []) { for (const k of [...stings, 
 export function inHand(clip: Clip, sting: Sting): "yes" | "wait" | "no" {
   if (!deskReady()) return "no"; const need = settings.tnnJingle ? [FILE[sting], clip.id] : [clip.id]; let all = true; for (const id of need) { const h = held.get(id); if (h) { h.used = ++clock; continue; } if (hopeless(id)) return "no"; all = false; ready(id); } return all ? "yes" : "wait";
 }
+/** (RB43.4) the station's own few notes, once, at the top of the show: the recorded ones if they are here, else the old ones */
+export function ident(): boolean { if (!deskReady()) return false; const h = held.get(FILE.opener); if (h) return !!deskCue(null, h.buf, 0.9, 0); void load(FILE.opener); return false; }
 let saying = "", cue: Cue | null = null, live: Clip | null = null, begun = false;
 /** the recording he is in the middle of (from the jingle on), and whether his own voice has started */
 export const speaking = { get clip(): Clip | null { return live; }, get sound(): boolean { return begun; } };

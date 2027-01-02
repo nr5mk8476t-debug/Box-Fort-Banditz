@@ -95,7 +95,8 @@ export class Stage {
   /** a prop in the arms of whoever stands at `d, side` facing `yaw` */
   carried(n: number, kind: number, d: number, side: number, yaw: number, y = 0.95, reach = 0.5) { const [x, z] = this.at(d, side); this.prop(n, kind, x + Math.sin(yaw) * reach, y, z + Math.cos(yaw) * reach, yaw); }
   /** run `fn` the first frame at or after `when` (a sound, a puff of stars, a punch) */
-  once(tag: string, t: number, when: number, fn: () => void) { if (t >= when && !this.done.has(tag)) { this.done.add(tag); fn(); } }
+  once(tag: string, t: number, when: number, fn: () => void) { if (t >= when && !this.done.has(tag)) { this.done.add(tag); if (!this.past) fn(); } }
+  /** (RB43.4) this picture was come into half-way: what has happened already isn't heard all at once */ past = false;
   /** a sound from a place on the stage, as the camera hears it, kept under the music */
   /** how loud (the menu keeps its gags under the music; the tutorial is the music) */ mix = MENU.mix;
   sound(d: number, side: number, fn: () => void, weight: Weight = "ambient") { const [x, z] = this.at(d, side); sfxPlaced(0, this.mix, () => sfxAt(x - this.cam[0], z - this.cam[2], this.camYaw, fn, weight)); }
