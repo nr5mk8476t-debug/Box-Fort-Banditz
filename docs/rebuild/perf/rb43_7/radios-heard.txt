@@ -1,0 +1,29 @@
+  ok   eleven shops in the city have one
+  ok   nothing is fetched before you walk into one
+  ok   bass: on 1021 ms after the door, one file fetched
+  ok     and off outside
+  ok   bowl: on 956 ms after the door, one file fetched
+  ok     and off outside
+  ok   suds: on 943 ms after the door, one file fetched
+  ok     and off outside
+  ok   tock: on 1059 ms after the door, one file fetched
+  ok     and off outside
+  ok   pawn: on 953 ms after the door, one file fetched
+  ok     and off outside
+  ok   grind: on 956 ms after the door, one file fetched
+  ok     and off outside
+  ok   bearly: on 938 ms after the door, one file fetched
+  ok     and off outside
+  ok   reel: on 948 ms after the door, one file fetched
+  ok     and off outside
+  ok   crust: on 1042 ms after the door, one file fetched
+  ok     and off outside
+  ok   rivet: on 1151 ms after the door, one file fetched
+  ok     and off outside
+  ok   gilded: on 945 ms after the door, one file fetched
+  ok     and off outside
+  ok   eleven tunes, never two at once
+  ok   nothing of them is kept
+  5.73 MB fetched in all; memory 166 > 172 MB; peak 0.20
+  ok   no errors
+ALL OK (27 checks)

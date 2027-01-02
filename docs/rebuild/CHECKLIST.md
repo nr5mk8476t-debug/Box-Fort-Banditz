@@ -2,6 +2,11 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.7: SOMEBODY LEFT THE RADIO ON: DONE, branch `claude/rb43-7-store-radio`
+- [x] Four shop radios on; seven more placed, waiting; fifteen kinds of street sound; feet know what they're on
+- [ ] Blake: listen with `?radio=all`. Which of the other seven? Too often, too loud?
+- [ ] Recordings I'd ask for next: belly-slide scrapes, a light drag, wordless grunts (section 6 of the report)
+
 ## RB43.5 and RB43.6: SIXTY SECONDS AND A TUNE: DONE, branch `claude/rb43-5-tnn-in-60`
 - [x] The tutorial in sixty seconds, every line voiced; ten always; the opener at GO; six pieces now and then
 - [ ] Blake: a listen in Brave, headphones and speakers. Which opener? (`?opener=2` to `4`, or `?music`)

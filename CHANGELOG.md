@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.7: SOMEBODY LEFT THE RADIO ON (2027-01-02; branch `claude/rb43-7-store-radio`, on top of RB43.6, not `main`)
+Blake's brief and pack of sounds (`docs/rebuild/RB43.7-brief.md`). Report: `docs/rebuild/RB43.7-store-radio.md`. Pictures: `screenshots/rb43_7/`.
+- **Radios you can see** in BOWL MOVEMENT, BEARLY LEGAL, RIVET HARDWARE and BASS & DISORDER, each with its own tune: now and then, never two at once, gone at the door, gone in a chase, under Buck. Seven more are in place and off until Blake has heard them (`?radio=all`).
+- **Found and fixed: grass only sounded like grass in the square.** Parks, greens, allotments and playgrounds played the pavement footstep. Feet now have their own list of what is underfoot; how far you slide hasn't changed.
+- **Fifteen kinds of new recording**: wet grass, leaves (there are leaves under the trees now), bushes, fences, bins, heavy hauling, wheels, clothes, hangers, bags, books, ledges, a light switch, a door chime, and the pigeons: once a flock, and nothing cooing on top.
+- Four kinds aren't used, because nothing in the game sets them off: cardboard dragging, mailboxes, drawers, watch winding.
+- Tests: `test/radio.test.ts`, `test/dj.test.ts`; `tests/rb-radio.mjs`, `tests/rb-street-sounds.mjs`.
+- Not done: people, real connections, a real graphics card, Brave, hearing any of it.
+
 ## RB43.5 and RB43.6: SIXTY SECONDS AND A TUNE (2027-01-02; branch `claude/rb43-5-tnn-in-60`, on top of RB43.4, not `main`)
 Two of Blake's briefs (`docs/rebuild/RB43.5-brief.md`, `RB43.6-brief.md`), built together because the music starts on the tutorial's GO. Report: `docs/rebuild/RB43.5-sixty-seconds-and-a-tune.md`. Pictures and a film with its sound: `screenshots/rb43_5/`.
 - **The tutorial is sixty seconds, countdown included** (it was 2 min 37 s), fully voiced: 31 recordings, each at its own moment on the host's clock. All seven scenes staged again: a shopkeeper comes over the counter, the ten seconds of banking are visibly sped up, Buck has a hanky, and he will not discuss Gary.

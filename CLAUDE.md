@@ -682,6 +682,11 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
   Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
 
+- **RB43.7 (done, on `claude/rb43-7-store-radio`, on top of RB43.6; NOT merged): SOMEBODY LEFT THE RADIO ON.** Read `docs/rebuild/RB43.7-store-radio.md`; the brief is `RB43.7-brief.md`.
+  - TWO questions about the ground: `surfaceAt` is the RULES' (how far a belly slides: never change it for a sound), `underfoot` is only for the ears. A new kind of floor or plot needs a line in `underfoot` (`sim/surface.ts`).
+  - Shop radios: where in `sim/radio.ts` (`on` = for everybody; the rest wait for Blake), looks in `render/radio.ts`, rules in `SET` and `Dj` (`src/dj.ts`). One player for ALL music: never a second. `?radio=all` / `0`.
+  - Street recordings: `assets/audio/street/`, `IS` in `audio.ts` says which sound each is; a file not in `IS` isn't even downloaded. They are brought in one at a time once you are playing (`bringStreet`). A sound needs something you can SEE happen: no new mechanics for a sound.
+  - After a change: `test/radio`, `test/dj`; `PART=all|rules|manners node tests/rb-radio.mjs`, `node tests/rb-street-sounds.mjs` (`GONE=1`).
 - **RB43.5 and RB43.6 (done, on `claude/rb43-5-tnn-in-60`, on top of RB43.4; NOT merged): SIXTY SECONDS AND A TUNE.** Read `docs/rebuild/RB43.5-sixty-seconds-and-a-tune.md`; the briefs are `RB43.5-brief.md` and `RB43.6-brief.md`.
   - The show is ONE schedule of 31 lines in seconds from its start (`LINES` in `sim/tutorial.ts`, `VARIANTS` in `sim/preshow.ts`), and it is the pack's (`assets/audio/tnn60/cues.json`; `test/tutorial.test.ts` compares them). GO is told with the first word. `Speaker.follow` plays it: nothing is ever set off by the end of a sound. Replaces RB43.4's scenes and times.
   - Pictures (`intro.ts`, `ON_AIR` in `ui/studio.ts`) go by seconds of the SCENE, on the words. No static at the cuts. All ten of the last seconds are the player's own view.

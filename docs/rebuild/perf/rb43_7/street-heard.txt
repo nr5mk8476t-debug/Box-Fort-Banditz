@@ -1,0 +1,36 @@
+  the street's recordings: 43 files, 5.0 MB unpacked
+  surfaces: concrete 33407, grass 1493, asphalt 4543, gravel 231, carpet 15, tiles 526, timber 351, dirt 165, leaves 2
+  ok   grass: step.grass (5 steps)
+  ok     never the same take twice running
+  ok   under the trees: 2 of 3 steps in leaves
+  ok   concrete: step.concrete (5 steps)
+  ok     never the same take twice running
+  ok   asphalt: step.asphalt (5 steps)
+  ok     never the same take twice running
+  ok   dirt: step.dirt (5 steps)
+  ok     never the same take twice running
+  ok   gravel: step.gravel (5 steps)
+  ok     never the same take twice running
+  ok   timber: step.timber (4 steps)
+  ok     never the same take twice running
+  ok   tiles: step.tiles (5 steps)
+  ok     never the same take twice running
+  ok   carpet: step.carpet, step.concrete (5 steps)
+  ok     never the same take twice running
+  ok   grass, after rain: wet_grass_step (5 steps)
+  ok     never the same take twice running
+    (wet was 1)
+  {"trees":[[-25.6,-8.6],[-25.6,8.6],[25.6,-8.6],[25.6,8.6],[-31,-38.4],[-23,38.4],[-15.5,-38.4],[15.5,38.4],[23,-38.4],[31,38.4],[40.4,-27],[-40.4,-19],[40.4,19],[-40.4,27]],"bush":[-22.8,-10.4],"wire":[133,65,172,65],"lights":[93.9,95.69999999999999,1],"bin":{"kind":"dumpster","x":114.94384960429159,"z":33.35359651407594,"yaw":3.101882247051081,"cls":"mid","n":83,"empty":false},"soft":[["fur_coat","cloth"],["coffee_beans","bag"],["wool_blanket","cloth"]],"heavy":"copper_boiler"}
+  ok   through a bush: bush_brush_01
+  ok   into a chain-link fence: fence_rattle_02
+  ok   taking a fur_coat: clothes_rustle_02
+  ok   taking a coffee_beans: paper_bag_01
+  ok   taking a wool_blanket: clothes_rustle_03
+  ok   dragging a copper_boiler over paving: tv_drag_01
+  ok   a light switch: light_switch_02
+  ok   a wallop at a bin: bin_search_03
+  ok   wheeling something home: cart_wheel_03
+  ok   over a shop counter: vault_grip_02
+  ok   run at the pigeons: pigeons_wings_takeoff
+  ok   no errors
+ALL OK (31 checks)

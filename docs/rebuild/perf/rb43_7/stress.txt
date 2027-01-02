@@ -1,0 +1,8 @@
+RB43.7 VALID | fps 4.1 1% low 1.9 p99 ms 500 worst 550 | calls 145 tris 625027 | heap peak 436 | host tick ms 0.26
+Sampled JS heap exceeds 400 MiB. This includes diagnostics.
+P99 exceeds 20 ms.
+Shops loading: 302.7 ms a frame (worst 550), against 196.3 ms (worst 450.1) otherwise. 150 loads, 151 unloads.
+Peak memory: 436.1 MiB in the browser, 419.7 MiB on the graphics card.
+RB43.6 VALID | fps 4.0 1% low 1.8 p99 ms 533 worst 600 | calls 145 tris 623011 | heap peak 360 | host tick ms 0.27
+RB43.6 VALID | fps 3.9 1% low 1.7 p99 ms 550 worst 700 | calls 145 tris 623543 | heap peak 279 | host tick ms 0.27
+RB43.7 VALID | fps 3.9 1% low 1.7 p99 ms 567 worst 600 | calls 145 tris 619661 | heap peak 301 | host tick ms 0.29
