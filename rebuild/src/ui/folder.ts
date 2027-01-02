@@ -85,7 +85,7 @@ export function sorted(m: Map<number, Rec[]>, sort: string, list: readonly Need[
   return [...m.keys()].sort((p, q) => { const x = LOOT[p], y = LOOT[q]; return (sort === "rarity" ? y.rarity - x.rarity : sort === "need" ? wanted(q, list).length - wanted(p, list).length : sort === "type" ? size[x.carry] - size[y.carry] : sort === "new" ? newest(q) - newest(p) : 0) || y.cash - x.cash || x.name.localeCompare(y.name); });
 }
 /** (RB35.1) said again every second while you watch, without the page being made again (box.ts) */
-export const bankingText = (secs = 0): string => (secs > 0 ? `Banked in ${Math.ceil(secs)} s. Stay inside.` : `${MATCH.bank} seconds inside your fence.`);
+export const bankingText = (secs = 0): string => (secs > 0 ? `Banked in ${Math.ceil(secs)} s. You needn't wait.` : `${MATCH.bank} seconds on your side of the fence, with or without you.`);
 const value = (kinds: readonly number[]) => kinds.reduce((n, k) => n + LOOT[k].cash, 0);
 
 export function stuffPage(s: Stand, sel: Sel | null, sort: string): string {

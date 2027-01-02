@@ -152,7 +152,7 @@ export interface SimPlayer {
   /** (RB38.1) still can't be floored for this long, though they gave their protection up (PUNCH.steady) */ steadyT: number;
   /** (RB38.1) where the thing they are hauling is, round them (sim/haul.ts) */ haul?: Haul;
   /** (RB38.1) the fist on its way is for this bin and nobody's nose (its number and one; 0 = an ordinary punch) */ searching?: number;
-  bankAt: number; took: number; /** (RB33.1) how many loose things are banking on their plot */ lying: number;
+  /** (RB44) how long they have been standing at home with something in a pocket (steps) */ homeT?: number; bankAt: number; took: number; /** (RB33.1) how many loose things are banking on their plot */ lying: number;
   /** (RB32) what they are lifting from a rival's fort right now */ lift?: Lift | null;
   /** bumped whenever pockets, stash, materials or cash change (the host sends your inventory when it moves) */
   invRev: number;
@@ -177,7 +177,7 @@ export type SimEvent =
   | ({t:"crane";message:string} & CraneState)
   | { t: "grab"; item: number; kind: number; by: number; rivals: number[] }
   | { t: "lost"; item: number; p: number; to: number }
-  | { t: "drop"; item: number; by: number }
+  | { t: "drop"; item: number; by: number; /** (RB44) set down at home, to bank by itself */ home?: boolean }
   | { t: "bank"; by: number; kinds: number[]; /** (RB38.1) what PENNY's price for them comes to, night prices and all, before any fort bonus */ worth: number }
   | { t: "sold"; by: number; kind: number; cash: number; /** (RB30) of which the fort's bonus */ bonus?: number; /** (RB42) and what a run on something added */ craze?: number }
   | { t:"trade"; by:number; count:number; cash:number; bonus?:number; parts:Partial<Record<Material,number>> }
@@ -1574,6 +1574,15 @@ export class Sim {
     p.invRev++;
     this.carry(p);
   }
+  /** (RB44, Blake: "the player should be able to leave while the loot continues its banking countdown... do not require players to stand inside their fort doing nothing for ten seconds") YOU'RE HOME: what is in your pockets goes on the
+   *  ground beside you, one thing after another, and banks there by itself (a loose thing inside your fence always did). It is really there: a thief who gets in can have it. What is in your hands is yours to let go of. Tricks stay in your pocket */
+  private unpack(p: SimPlayer, home: boolean): number {
+    if (!home || !p.move.grounded || p.move.slideT > 0 || !p.pockets.length) { p.homeT = 0; return 0; }
+    p.homeT = (p.homeT ?? 0) + 1; if (p.homeT < MATCH.unpack.wait || (p.homeT - MATCH.unpack.wait) % MATCH.unpack.every) return 0;
+    let n = p.pockets.length - 1; while (n >= 0 && this.trickOf(this.item(p.pockets[n]))) n--; if (n < 0) return 0;
+    const it = this.item(p.pockets[n])!, k = ((p.homeT - MATCH.unpack.wait) / MATCH.unpack.every) % 5; p.pockets.splice(n, 1); const m = p.move, a = m.yaw + (k - 2) * 0.42, sx = Math.sin(a), sz = Math.cos(a); this.loose(p, it, m.y + 0.6, sx, 0, sz, 0.85, sx * 0.25, 0.3, sz * 0.25);
+    if (MAP === "city" && this.plotAt(it.x, it.z) !== p.slot) { it.x = m.x; it.z = m.z; } this.strays.add(it.id); this.events.push({ t: "drop", item: it.id, by: p.slot, home: true }); p.invRev++; this.carry(p); return it.id;
+  }
   private putDownAll(p: SimPlayer) {
     let k = 0;
     for (const id of [p.held, ...p.pockets]) { const it = id ? this.item(id) : undefined; if (it) this.release(p, it, (k++ - 1) * 0.7); }
@@ -2261,7 +2270,7 @@ export class Sim {
         // What is ON you (pockets, a thing in your hands) goes by where you stand. What has a place of its OWN goes by that place: a thing you are hauling by its own middle, a trolley's load by the trolley. One line
         // for all of them, the same one a thing let go of is judged by (`plotAt`): its middle inside your fence. So a piano half through the gate isn't home, and one that is in counts though you stand in the gateway.
         const up = p.connected && !!fort && p.move.knockT <= 0 && p.jailT <= 0, ids: number[] = [];
-        if (home) for (const id of p.pockets) ids.push(id);
+        const down = this.unpack(p, home && this.matchOn); if (down) lying.push(down); if (home) for (const id of p.pockets) ids.push(id);
         if (up && p.held) { const it = this.item(p.held)!; if (hauled(it.kind) ? this.delivered(p.slot, it.x, it.z) : home) ids.push(p.held); }
         if (up && cart && this.delivered(p.slot, cart.x, cart.z)) /* (the forklift too: in its seat your place is its place, so this is the same line for all of them) */ for (const id of cart.load) ids.push(id);
         for (let i = ids.length - 1; i >= 0; i--) if (!(ids[i] > 0) || this.trickOf(this.item(ids[i]))) ids.splice(i, 1);

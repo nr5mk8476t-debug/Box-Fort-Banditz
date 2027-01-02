@@ -93,7 +93,7 @@ export const FORT = { /** what each level costs to reach, from the one before (i
   /** ... and the materials it takes: a little of what the thing is made of (scrap your junk at STEVE's) */
   parts: FORT_PARTS as Partial<Record<string, number>>[],
   build: 2, /** when time runs out, how many times what went into a fort it counts for (economy.ts) */ worth: FINAL.fort };
-export const MATCH = { bank: 10,
+export const MATCH = { bank: 10, /** (RB44) home with full pockets: this long inside your fence (steps) before the first thing goes on the ground to bank by itself, and then one every so often */ unpack: { wait: 24, every: 8 },
   /** (RB23.0.2) SUDDEN DEATH, when the richest are level: seconds to settle it, and how long THE GOLDEN DUCK must be held in your fort */
   sudden: 90, duck: 5,
   /** (RB23.0.2) NET WORTH: what a unit of each material scores (about three quarters of what its loot would have sold for), and the share of your worn gear's price that counts */

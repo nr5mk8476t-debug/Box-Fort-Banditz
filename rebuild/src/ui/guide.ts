@@ -12,7 +12,7 @@ export interface Facts {
   cash: number; level: number; building?: boolean; mats: Partial<Record<string, number>>;
   /** loot kinds on them (hands, pockets, trolley) and in the stash; can they carry any more? */
   carried: readonly number[]; stash: readonly number[]; full: boolean;
-  home: boolean; /** seconds till the next thing banks (0: nothing is) */ banking: number;
+  /** (RB44) something in both hands, or pushed: it has to be let go of */ holding?: boolean; home: boolean; /** seconds till the next thing banks (0: nothing is) */ banking: number;
   jail: number; stars: number; tied?: boolean; aiming?: boolean;
   /** have they ever done it this match? */
   /** (RB31) what they have asked to track, and the way they have asked for; and what PENNY would really pay for the whole stash */
@@ -48,7 +48,7 @@ const ERRANDS: Record<Place, Goal> = {
   dave: { id: "errand", icon: "build", title: "FIND DODGY DAVE", line: "At the clock tower. He builds your next fort.", go: "dave" },
   barry: { id: "errand", icon: "backpack", title: "FIND BIG BACKPACK BARRY", line: "At the clock tower. Bags, boots and wheels.", go: "barry" },
   shop: { id: "errand", icon: "shop", title: "FIND A SHOP", line: "Go in and look for a coloured outline.", go: "shop" },
-  home: { id: "errand", icon: "home", title: "HEAD HOME", line: "Ten seconds inside your fence banks your loot.", go: "home" },
+  home: { id: "errand", icon: "home", title: "HEAD HOME", line: "Drop your loot inside your fence. It banks by itself.", go: "home" },
   duck: { id: "errand", icon: "duck", title: "FIND THE DUCK", line: "", go: "duck" },
   rival: { id: "errand", icon: "home", title: "RAID A FORT", line: "", go: "rival" }, hot: { id: "errand", icon: "star", title: "AFTER IT", line: "", go: "hot" }, thief: { id: "errand", icon: "fist", title: "GET IT BACK", line: "", go: "thief" },
 };
@@ -79,7 +79,7 @@ export function nextStep(f: Facts): Goal | null {
   if (f.robbing?.length && scavenging) return { id: "robbing", icon: "warn", title: "BREAK-IN AT YOUR FORT", line: f.robbing.length === 1 ? `${f.robbing[0].who} is lifting your ${f.robbing[0].what}. Knock them off it.` : `${f.robbing.length} bandits: ${f.robbing.map((r) => `${r.who}, ${r.what}`).join(". ")}.`, go: "home", urgent: true };
   if (f.chase && scavenging) return { id: "chase", icon: "fist", title: "GET IT BACK", line: f.chase.lies ? `Your ${f.chase.what} is on the ground near ${f.chase.lies}.` : `${f.chase.who} has your ${f.chase.what}. Knock them down and it falls.`, go: "thief", urgent: true };
   if (f.carried.length && scavenging) { // (3: loot that is banking, or about to be lost)
-    if (f.home) return { id: "bank", icon: "fort", title: "STAY INSIDE YOUR FENCE", line: f.banking > 0 ? `Banks in ${Math.ceil(f.banking)} s` : "Your loot is about to bank.", go: "home", hint: "Drop it here and you needn't wait. A thief with a lockpick can still take it, unless it's in your safe." };
+    if (f.home) return { id: "bank", icon: "fort", title: f.holding ? "LET GO OF IT" : "HOME SAFE", line: f.holding ? "Press G. It banks by itself: no need to wait." : f.banking > 0 ? `Banks by itself in ${Math.ceil(f.banking)} s. Off you go.` : "It banks by itself. Off you go.", go: "home", hint: "A thief with a lockpick can still take it until it's banked." };
     if (f.rounds && f.left <= Math.max(18, f.walk + MATCH.bank + 6)) return { id: "home", icon: "home", title: "GET HOME NOW", line: `${$(worth)} on you. What isn't banked at the bell is lost.`, go: "home", urgent: true };
   }
   if (f.stars > 1 && scavenging) return { id: "hide", icon: "police", title: "LOSE THE POLICE", line: f.carried.length ? "Get out of sight. If they catch you, they take your loot." : "Get out of sight until your stars go." };

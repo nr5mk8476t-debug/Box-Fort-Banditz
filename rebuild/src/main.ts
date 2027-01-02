@@ -272,7 +272,7 @@ function startHosting(online: boolean): Promise<void> {
   hostTick = tick;
   if (!MANUAL) stopHost=backgroundTimer(1000 / 60, () => {
     const now = performance.now();
-    if (paused && mode === "solo") { last = now; acc = 0; return; }
+    if (stopped()) { last = now; acc = 0; return; }
     acc = Math.min(acc + (now - last), 250); last = now;
     while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
   });
@@ -362,8 +362,11 @@ const playing = () => mode === "host" || mode === "join" || mode === "solo";
 const locked = () => document.pointerLockElement === canvas;
 /** the mouse has been ours before, in this page; and "CLICK TO RESUME" is up */
 let everLocked = false, askResume = false;
-function resumeAsk(on: boolean) { if (on === askResume) return; askResume = on; $("click-resume").classList.toggle("hidden", !on); if (on) { if (!premiere.on) keys.clear(); endCharge(false); } }
+function resumeAsk(on: boolean) { if (on === askResume) return; askResume = on; if (on) $("click-resume").querySelector("span")!.textContent = mode === "solo" ? "The clock is waiting for you." : "The match is still running!"; $("click-resume").classList.toggle("hidden", !on); if (on) { if (!premiere.on) keys.clear(); endCharge(false); } }
 let freeLook = false, captureRequest = 0, edgeTurn = 0, edgePitch = 0;
+/** (RB44, Blake's recording) ON YOUR OWN, THE CLOCK STAYS STOPPED UNTIL THE MOUSE IS YOURS AGAIN. CONTINUE used to start it at once, while the browser (which waits a moment after ESCAPE) was still asking for another click: seconds of the round went by with nobody at the wheel.
+ *  `regain`: CONTINUE has been pressed, and we are asking for the mouse. With friends the match never stops for one of you, and the card says so */
+let regain = false; const stopped = () => mode === "solo" && (paused || ((regain || askResume) && !locked() && !freeLook));
 function resetFreeLook() {
   freeLook = false;
   edgeTurn = edgePitch = 0;
@@ -373,8 +376,8 @@ canvas.addEventListener("mouseleave", () => { edgeTurn = edgePitch = 0; });
 function fallbackLook(request: number) {
   if (box.open || chart.open || shopOpen || request !== captureRequest || locked() || paused || freeLook || !playing() || ended || spectate || TEST) return;
   // (RB31.3) this browser does hand the mouse over, only not just now (Brave and Chrome wait a moment after ESCAPE): one click, which does nothing else
-  if (everLocked || navigator.userActivation?.isActive === false) { resumeAsk(true); return; } // (RB43.4: nor to somebody who hasn't clicked lately: a friend at the countdown, which the host began)
-  freeLook = true;
+  if (everLocked || navigator.userActivation?.isActive === false) { resumeAsk(true); regain = false; return; } // (RB43.4: nor to somebody who hasn't clicked lately: a friend at the countdown, which the host began)
+  freeLook = true; regain = false;
   canvas.style.cursor = "none";
   toast("Move the mouse to look. Esc for menu.", "#ffcf3a");
 }
@@ -503,7 +506,7 @@ function grabMouse() {
 }
 function pause(on: boolean) {
   if (on) { resumeAsk(false); putAway(true); ++captureRequest; resetFreeLook(); }
-  paused = on;
+  paused = on; regain = !on && mode === "solo" && !TEST && !locked() && !ended && !spectate && !resultsOn && !party;
   if (on) { trafficMotor(0,0,0,0,false); air.halt("paused"); hushScrapes(); } // (RB43.2: the jingle, the voice, the words and the picture, together)
   if (!on) lastT = clockNow();
   $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
@@ -513,7 +516,7 @@ function pause(on: boolean) {
   $("btn-pause-copy").classList.toggle("hidden", !roomCode);
 }
 canvas.addEventListener("wheel", (e) => { if (skyLab && playing() && !paused) { e.preventDefault(); skyLab.wheel(e.deltaY); } }, { passive: false });
-canvas.addEventListener("click", () => { resumeAsk(false); if (labMouse && !paused) { freeLabMouse(false); return; } if (playing() && !paused && !freeLook) grabMouse(); });
+canvas.addEventListener("click", () => { const asked = askResume; resumeAsk(false); if (asked && mode === "solo" && !TEST) regain = true; if (labMouse && !paused) { freeLabMouse(false); return; } if (playing() && !paused && !freeLook) grabMouse(); });
 
 // ---- fists and throws. LEFT CLICK: hands empty = a punch; something in your hands = hold to wind up, let go to throw.
 let chargeAt = 0, chargeBy: "mouse" | "key" | "fist" | "" = "", stopTone: (() => void) | null = null;
@@ -571,7 +574,7 @@ document.addEventListener("pointerlockchange", () => {
   if(box.open||chart.open||shopOpen||labMouse){if(locked())document.exitPointerLock();return}
   if (resultsOn || party) return; if (premiere.on && !locked()) return; /* (RB43.3: let go of on purpose, to click) */
   if (locked()) {
-    everLocked = true; resumeAsk(false);
+    everLocked = true; regain = false; resumeAsk(false);
     if (paused || spectate) { document.exitPointerLock(); return; }
     resetFreeLook();
   } else if(operating()){releaseClaw();fallbackLook(captureRequest)} else if (playing() && !TEST && !ended && !spectate && !freeLook) pause(true);
@@ -1241,7 +1244,7 @@ function onEvent(e: SimEvent) {
     if (e.how === "off") { if (e.by === me) toast("KEV is off his forklift. R climbs on: W and S drive, the mouse steers.", "#ffcf3a"); else if (g > 0.05 && e.by >= 0) toast(`${who(e.by)} knocked KEV off his forklift.`, PLAYER_COLORS[e.by]); }
     else if (e.how === "stolen") { { const at = PLACED.find((p) => p.plan.id === "rivet"); if (at) { const [x, z] = toWorld(at, at.plan.W / 2, at.plan.D / 2); hear({ x, z }, () => sfx.riff("pa", 0.7)); } } // (RB43.8: the shop's own loudspeakers, so you hear it if you are near the shop)
       { const at = PLACED.find((p) => p.plan.id === "rivet"), q = session!.me; if (at) { const [u, v] = toPlan(at, q.x, q.z); if (inShop(at.plan, u, v)) toast('PA: "ATTENTION CUSTOMERS. WHOEVER HAS TAKEN THE FORKLIFT IS REMINDED THAT WE DO NOT OFFER A VEHICLE RENTAL SERVICE."', "#e8792a"); } }
-      if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast(CLOCK.rounds ? "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive into your fort and stay inside for 10 seconds to bank your cargo." : "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
+      if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast(CLOCK.rounds ? "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive it into your fort: the cargo banks in 10 seconds." : "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
     else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
   } else if (e.t === "fort") {
     // (Blake: "a quick build gag") two seconds of dust and hammering, then the new level stands
@@ -1502,7 +1505,7 @@ function think(s: ClientSession, aiming: boolean) {
   const inv = s.inv, tick = s.latest?.tick ?? 0, tod = timeOfDay(tick), fort = YARD.forts[s.slot], on = carriedKinds(s), home = atHome(s), far = fort ? Math.hypot(fort.x - s.me.x, fort.z - s.me.z) : 0;
   if (!on.length || home) resetUntil = 0; else if (wasBanking) resetUntil = tick + 3 * SIM_HZ; wasBanking = home && !!on.length && !!inv.bankAt;
   const h = s.hot, hotName = h.state ? LOOT[h.kind].name : "", mineHot = (h.state === 1 || h.state === 2) && on.includes(h.kind);
-  const f: Facts = { hot: h.state === 1 || h.state === 2 ? { name: hotName, shop: PLACED[h.shop]?.plan.name ?? "a shop", who: h.by >= 0 && h.by !== s.slot ? who(h.by) : null, mine: mineHot, out: h.state === 2, fresh: clockNow() - hotAt < 20000, pays: HOT.bounty, near: h.state === 2 ? spotName(h.x, h.z) : undefined, ago: Math.floor(Math.max(0, tick - h.at) / SIM_HZ) } : undefined, shut: pennyOut(), last: tod.day >= CLOCK.rounds, phase: tod.phase, rounds: CLOCK.rounds, lobby: holding() && !CLOCK.pre, over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), ...raidFacts(s, tod.phase, tick), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: paysFor(inv.bank, s.forts[s.slot] ?? 1).total, onMe: onMe(s) };
+  const f: Facts = { hot: h.state === 1 || h.state === 2 ? { name: hotName, shop: PLACED[h.shop]?.plan.name ?? "a shop", who: h.by >= 0 && h.by !== s.slot ? who(h.by) : null, mine: mineHot, out: h.state === 2, fresh: clockNow() - hotAt < 20000, pays: HOT.bounty, near: h.state === 2 ? spotName(h.x, h.z) : undefined, ago: Math.floor(Math.max(0, tick - h.at) / SIM_HZ) } : undefined, shut: pennyOut(), last: tod.day >= CLOCK.rounds, phase: tod.phase, rounds: CLOCK.rounds, lobby: holding() && !CLOCK.pre, over: !!s.over, left: CLOCK.rounds ? scavengeLeft(tod) : 1e6, walk: far / (PLAYER.walkSpeed * 1.1), cash: inv.cash, level: s.forts[s.slot] ?? 1, building: building(s.slot), mats: inv.mats, carried: on, stash: inv.bank.map((r) => r.kind), full: (inv.held > 0 || !!inv.push) && inv.pockets.length >= capOf(inv.gear), home, holding: inv.held > 0 || !!inv.push, banking: inv.bankAt ? Math.max(0, MATCH.bank - (tick - inv.bankAt) / SIM_HZ) : 0, jail: jailLeft(), ...raidFacts(s, tod.phase, tick), stars: starsOf(inv.heat), tied: !!s.sudden?.includes(s.slot), aiming, did, track, stashPay: paysFor(inv.bank, s.forts[s.slot] ?? 1).total, onMe: onMe(s) };
   goal = MAP === "city" && !spar && !tour && !skyLab ? steady.step(nextStep(f), clockNow() / 1000) : null; goalAt = null;
   if (goal && tick < resetUntil && goal.id === "home") goal = { ...goal, line: "You stepped out: the count starts again. " + goal.line };
   if ((track.errand === "home" && home) || (track.errand === "hot" && h.state !== 1 && h.state !== 2)) track = { ...track, errand: null };
@@ -2022,7 +2025,7 @@ function frame(now: number) {
   if (!MANUAL) requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (paused && mode === "solo") return;
+  if (stopped()) return;
   if (menuScene && view.hurry && !view.warmed) return; // (RB30: PLAY is pressed and the loading card is up: the last picture of the city stays, and getting ready has the machine to itself)
   const t0 = performance.now(); let tDraw = t0;
   if (mode === "shot") { showcase(dt); jsMs += (performance.now() - t0 - jsMs) * 0.1; hud(now); return; }
