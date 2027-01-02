@@ -1162,9 +1162,9 @@ export class View {
   }
 
   /** (RB43.8) what a belly throws up as it goes: a few chips of whatever it is going over, out to the sides and streaming back. In the stars' own draw; the stars come first if there isn't room */
-  spray(x: number, z: number, y: number, vx: number, vz: number, hex: number, n: number) {
+  spray(x: number, z: number, y: number, vx: number, vz: number, hex: number, n: number, /** your own: further out in front, where you can see them from down there */ mine = false) {
     const v = Math.hypot(vx, vz) || 1, ux = vx / v, uz = vz / v;
-    for (let i = 0; i < n && this.bits.length < MAX_STARS * 0.6; i++) { const e = i % 2 ? 1 : -1, r = Math.random(), q = Math.random(), a = 0.3 + r * 0.9, o = 0.34 + q * 0.22; this.bits.push({ x: x + ux * a + uz * o * e, y: y + 0.05, z: z + uz * a - ux * o * e, vx: uz * e * (0.9 + r * 1.4) + ux * v * 0.22, vy: 1.1 + q * 1.5, vz: -ux * e * (0.9 + r * 1.4) + uz * v * 0.22, t: 0, life: 0.26 + q * 0.16, size: 0.018 + r * 0.02, c: new THREE.Color(hex) }); }
+    for (let i = 0; i < n && this.bits.length < MAX_STARS * 0.6; i++) { const e = i % 2 ? 1 : -1, r = Math.random(), q = Math.random(), a = mine ? 1.3 + r * 1.5 : 0.3 + r * 0.9, o = mine ? 0.42 + q * 0.5 : 0.34 + q * 0.22; this.bits.push({ x: x + ux * a + uz * o * e, y: y + 0.05, z: z + uz * a - ux * o * e, vx: uz * e * (0.9 + r * 1.4) + ux * v * 0.22, vy: 1.1 + q * 1.5, vz: -ux * e * (0.9 + r * 1.4) + uz * v * 0.22, t: 0, life: 0.26 + q * 0.16, size: 0.02 + r * 0.022, c: new THREE.Color(hex) }); }
   }
 
   /** A free camera (the showcase, the menu's background): sim coordinates. */

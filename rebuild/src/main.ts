@@ -1844,7 +1844,7 @@ function slide(who: number, at: { x: number; y: number; z: number; yaw?: number 
     play: (cue, o) => { const k = take(cue); let h: Held | null = null; const go = () => { h = k && held(k, { into: o.into, fade: o.fade, loud: o.loud, db: SCRAPE_DB }); }; if (c.at) hear(c.at, go, "threat"); else go(); const v = h as Held | null; return v && { loud: (l) => { const [g, p] = earOn(c.at); v.set(l, g, p); }, stop: (s) => v.stop(s), left: () => v.left() }; } } }; beds.set(who, (b = c)); }
   const floor = sliding ? belly(at) : ""; b.at = mine ? null : at; slides.step(who, { sliding, grounded, speed, floor }, t, b.bed);
   // (and you can see it: bits of whatever it is, streaming past. It is what makes it look as fast as it is; nobody goes any faster)
-  const chip = CHIPS[floor]; if (chip !== undefined && grounded && speed > 3 && !paused && t > (sprays.get(who) ?? 0)) { sprays.set(who, t + (settings.reducedMotion ? 0.11 : 0.06) * Math.max(0.8, 9 / speed)); view.spray(at.x, at.z, at.y, vx, vz, (session!.sky().wet ?? 0) > 0.3 && at.y < 0.4 && Math.random() < 0.5 ? 0xbfe6f5 : chip, 2); }
+  const chip = CHIPS[floor]; if (chip !== undefined && grounded && speed > 3 && !paused && t > (sprays.get(who) ?? 0)) { sprays.set(who, t + (settings.reducedMotion ? 0.11 : 0.06) * Math.max(0.8, 9 / speed)); view.spray(at.x, at.z, at.y, vx, vz, (session!.sky().wet ?? 0) > 0.3 && at.y < 0.4 && Math.random() < 0.5 ? 0xbfe6f5 : chip, mine ? 3 : 2, mine); }
 }
 /** every scrape of every kind, gone: a new match, the menu, a pause */
 function hushScrapes() { slides.clear(frameT); for (const h of dragging.values()) h.stop(0.08); dragging.clear(); drags.clear(); }
