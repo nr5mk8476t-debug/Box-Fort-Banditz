@@ -95,7 +95,7 @@ export class Feel {
       if (this.lastPose === "knocked") sfx.getUp(this.voicePitch);
       if (pose === "dodge") { sfx.dodge(); this.addTrauma(0.15); }
       if (pose === "mantle") {
-        if (horizontalSpeed(s)>7) { sfx.fenceVault(); this.handDip.kick(-.8); }
+        sfx.grip(); /* (RB43.7) */ if (horizontalSpeed(s)>7) this.handDip.kick(-.8);
         else sfx.mantle(this.voicePitch);
       }
       if (pose === "stumble") { sfx.stumble(); this.addTrauma(0.6); }

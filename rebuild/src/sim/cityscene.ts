@@ -63,6 +63,7 @@ const TAGS = ["BANDITZ WOZ ERE", "DUCK 4 MAYOR", "UP THE FORTS", "BIN DAY IS A L
 const FRONTS: [string, string, Mat][] = [["#c8351f", "#f4efe2", "canvasRed"], ["#1f6fb5", "#f4efe2", "island"], ["#2f8f5a", "#f4efe2", "leaf"], ["#f2bd2c", "#2a2622", "gold"], ["#2a2622", "#f2bd2c", "canvasWhite"], ["#6b4c9a", "#ffe14a", "sofa"], ["#f4efe2", "#c8351f", "canvasWhite"]];
 
 export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: MapMeta; placed: PlacedShop[]; out: Out } {
+  const wire: [number, number, number, number][] = []; // (RB43.7) every run of chain-link
   newTown(); restyled.length = 0;
   const plan = buildCity(), rng = rngOf(3506), out = makeOut(), { parts, pools } = out;
   const add = (...p: Part[]) => { parts.push(...p); };
@@ -559,7 +560,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   /** a chain-link fence along a line: posts, three rails, and a thin solid strip you can't walk through */
   function fence(ax: number, az: number, bx: number, bz: number, h = 2.8) {
     const len = Math.hypot(bx - ax, bz - az);
-    if (len < 0.8) return;
+    if (len < 0.8) return; wire.push([ax, az, bx, bz]);
     const ex = (bx - ax) / len, ez = (bz - az) / len, nx = -ez * 0.05, nz = ex * 0.05, n = Math.max(1, Math.round(len / 2));
     const strip: Pt[] = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
     add(prism(strip, 0, h, "metal", { solid: true, hidden: true }));
@@ -839,6 +840,7 @@ export function buildCityScene(): { plan: ReturnType<typeof buildCity>; meta: Ma
   for (const q of placed) { const d = q.plan.nook ? q.plan.doors.find((e) => e.side === "back") : undefined; if (!d) continue; for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (p.solid || p.tag || p.y - p.h / 2 > 3.6 || p.y + p.h / 2 < 0.25 || p.layer) continue; const [u, v] = toPlan(q, p.x, p.z), wide = p.shape === "sign" || p.shape === "art" ? p.w / 2 : 0; if (v > q.plan.D - 1.5 && v < q.plan.D + 1.1 && Math.abs(u - d.at) < d.w / 2 + 0.25 + wide) parts.splice(i, 1); } }
 
   const meta: MapMeta = {
+    wire,
     half: H, forts, spawns: forts.map((f) => SQUARE ? { x: f.x, z: f.z - Math.sign(f.z) * 6.9, yaw: f.z < 0 ? 0 : Math.PI } : ({ x: f.x + (f.x < 0 ? 2.6 : -2.6), z: f.z - 2.9, yaw: Math.PI })),
     ...(drop ? { drop } : {}), ...(finds.length ? { finds } : {}), sellPad, buyPad, buyKeeper, tricksPad, tricksKeeper, duckHome: { x: 0, z: SQUARE ? 12.6 : 0 }, peels, ...(SQUARE ? { scrapPad: padOf(merchant("scrap")), buildPad: padOf(merchant("build")) } : {}),
     // (the yard map's street lines: not used here)

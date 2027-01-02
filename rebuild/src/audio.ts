@@ -453,7 +453,7 @@ export const sfx = {
     const k = kind === "sneak" ? 0.38 : kind === "sprint" ? 1.5 : 1, p = 0.88 + Math.random() * 0.26, w = (0.85 + Math.random() * 0.3) * k;
     switch (on) {
       case "asphalt": noise(0.045, 0.06 * w, 1050 * p, 0, 0.8); noise(0.02, 0.022 * w, 3400 * p, 0.012, 1.2); break; // gritty
-      case "grass": noise(0.075, 0.034 * w, 2700 * p, 0, 0.5); noise(0.05, 0.02 * w, 5200, 0.03, 0.7); break; // a soft brush
+      case "wetgrass": case "leaves": case "grass": noise(0.075, 0.034 * w, 2700 * p, 0, 0.5); noise(0.05, 0.02 * w, 5200, 0.03, 0.7); break; // a soft brush
       case "dirt": noise(0.06, 0.06 * w, 400 * p, 0, 0.9); noise(0.03, 0.016 * w, 1900, 0.02, 1); break; // a dull pat
       case "gravel": for (let i = 0; i < 3; i++) noise(0.022, 0.045 * w, (2500 + Math.random() * 2200) * p, i * 0.018, 1.6); noise(0.04, 0.03 * w, 600, 0, 0.8); break; // stones
       case "timber": blip(150 * p, 0.075, "sine", 0.085 * w, 105 * p); noise(0.03, 0.045 * w, 520 * p, 0, 1.2); break; // hollow
@@ -474,7 +474,7 @@ export const sfx = {
     switch (on) {
       case "timber": blip(900 * p, 0.1, "sine", 0.035 * v, 1300 * p); noise(0.1, 0.05 * v, 800, 0, 1); break; // it squeaks
       case "tiles": blip(1250 * p, 0.09, "sine", 0.03 * v, 1700 * p); noise(0.08, 0.04 * v, 2200, 0, 1.2); break; // a squeal
-      case "grass": noise(0.13, 0.05 * v, 3000 * p, 0, 0.5); break; // a brush
+      case "wetgrass": case "leaves": case "grass": noise(0.13, 0.05 * v, 3000 * p, 0, 0.5); break; // a brush
       case "dirt": case "gravel": noise(0.12, 0.085 * v, 1300 * p, 0, 0.6); noise(0.03, 0.04 * v, 3800, 0.04, 1.6); break; // grit and stones
       case "metal": blip(330 * p, 0.12, "triangle", 0.035 * v); noise(0.1, 0.06 * v, 2600 * p, 0, 2); break; // a rattle
       case "carpet": noise(0.13, 0.05 * v, 500 * p, 0, 0.5); break; // a burn
@@ -568,6 +568,15 @@ export const sfx = {
   /** (RB28) the clock tower's bell: `n` strokes, each a big soft bell with its hum under it */
   chime(n = 3) { for (let i = 0; i < n; i++) { const t = i * 0.85; blip(523, 1.6, "sine", 0.13, 519, t); blip(262, 2.0, "sine", 0.1, 260, t); blip(1244, 0.7, "sine", 0.035, 1236, t); noise(0.02, 0.05, 2600, t, 1.2); } },
   /** (RB28) a flock of pigeons going up */
+  // ---- RB43.7: Blake's street pack. Each has three takes (assets/audio/street); what is written here is what plays until they are in, or if they won't come
+  /** through a bush */ foliage() { for (let i = 0; i < 4; i++) noise(0.05, 0.05, 2600 + Math.random() * 1500, i * 0.045, 0.7); },
+  /** something with a motor or a door in it, being dragged over something hard: one scrape and a clunk */ heavyDrag() { noise(0.3, 0.07, 620, 0, 0.7); blip(120, 0.12, "triangle", 0.05, 80, 0.2); },
+  /** a shoulder in the chain-link */ fence() { for (let i = 0; i < 5; i++) { blip(900 + Math.random() * 1500, 0.07, "triangle", 0.03, undefined, i * 0.06); noise(0.04, 0.03, 3600, i * 0.06, 1.2); } },
+  /** an arm in the rubbish */ rummage() { for (let i = 0; i < 3; i++) noise(0.08, 0.05, 1200 + Math.random() * 1800, i * 0.13, 0.7); },
+  /** cloth over an arm */ cloth() { noise(0.12, 0.04, 1900, 0, 0.6); noise(0.1, 0.03, 3100, 0.08, 0.6); }, /** hangers along a rail */ hangers() { for (let i = 0; i < 4; i++) blip(1900 + Math.random() * 700, 0.05, "triangle", 0.03, undefined, i * 0.05); },
+  /** a book, flat */ book() { noise(0.06, 0.12, 420, 0, 0.8); blip(130, 0.07, "sine", 0.08, 80); }, /** a paper bag */ paperBag() { noise(0.12, 0.05, 3400, 0, 0.7); noise(0.1, 0.04, 2600, 0.1, 0.7); },
+  /** a big wall switch */ lightSwitch() { blip(1100, 0.02, "square", 0.05); blip(520, 0.03, "square", 0.05, undefined, 0.03); }, /** one wheel wants oil */ cart() { blip(2050, 0.16, "sine", 0.02, 2600); },
+  /** two gloves on a ledge */ grip() { noise(0.05, 0.12, 700, 0, 0.9); noise(0.05, 0.1, 800, 0.03, 0.9); }, /** the electronic sort of door */ doorChime() { blip(880, 0.22, "square", 0.05); blip(660, 0.3, "square", 0.05, undefined, 0.24); },
   flutter() { for (let i = 0; i < 11; i++) noise(0.035, 0.09 * (1 - i / 14), 900 + (i % 3) * 260, i * 0.055 + Math.random() * 0.02, 0.7); },
   /** (RB28) TNN's jingle: four self-important notes and a flourish it can't quite afford; the big news one leans on the last */
   tnn(big = false) { const l = big ? [523, 523, 698, 1046] : [523, 659, 784]; l.forEach((f, i) => { blip(f, 0.14, "square", 0.05, undefined, i * 0.13); blip(f / 2, 0.14, "triangle", 0.06, undefined, i * 0.13); }); blip(l[l.length - 1] * 1.5, 0.3, "triangle", 0.05, undefined, l.length * 0.13); },
@@ -784,6 +793,14 @@ let PACK: Record<string, string> = {};
 try { PACK = import.meta.glob("../../assets/audio/rb43-2/audio/{jab,bonk,collapse,door,till,grab,pocket,horn}.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
 const STANDS: Record<string, string> = { jab: "punchplayer", bonk: "punchplayer", collapse: "collapse", door: "doorbell", till: "till", grab: "grab", pocket: "pocket", horn: "carhorn" }, packed = new Set(["punchplayer", "collapse", "doorbell", "till", "grab", "pocket", "carhorn"]);
 for (const [path, url] of Object.entries(PACK)) { const key = STANDS[path.slice(path.lastIndexOf("/") + 1, -4)]; let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 })); c.own = packed.has(key); c.urls.push(url); }
+/** (RB43.7) ... and his street pack: three takes of everything, and the pigeons. They are brought in one at a time once you are playing (`bringStreet`), and made mono: they are all somewhere, and that is half the memory. The ones with nothing to set them off in this city are not in the list, so they are never asked for (docs/rebuild/RB43.7-store-radio.md says which, and why) */
+let STREET: Record<string, string> = {}; try { STREET = import.meta.glob("../../assets/audio/street/{wet_grass_step,dry_leaves_step,bush_brush,tv_drag,fence_rattle,bin_search,coat_hangers,clothes_rustle,book_shelf,paper_bag,light_switch,cart_wheel,vault_grip,shop_door_chime,pigeons_wings}_*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
+const IS: Record<string, string> = { wet_grass_step: "step.wetgrass", dry_leaves_step: "step.leaves", bush_brush: "foliage", tv_drag: "heavydrag", fence_rattle: "fence", bin_search: "rummage", coat_hangers: "hangers", clothes_rustle: "cloth", book_shelf: "book", paper_bag: "paperbag", light_switch: "lightswitch", cart_wheel: "cart", vault_grip: "grip", shop_door_chime: "doorchime", pigeons_wings: "flutter" };
+const street: [Clip, string][] = []; for (const [path, url] of Object.entries(STREET)) { const key = IS[path.slice(path.lastIndexOf("/") + 1, -4).replace(/_(\d+|takeoff)$/, "")]; if (!key) continue; let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1, own: true })); street.push([c, url]); }
+let streetBusy = false; const mono = (b: AudioBuffer): AudioBuffer => { if (b.numberOfChannels < 2) return b; const m = ctx!.createBuffer(1, b.length, b.sampleRate), d = m.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1); for (let i = 0; i < d.length; i++) d[i] = (l[i] + r[i]) / 2; return m; };
+/** the next of them, if there is one still to come and nothing else is on its way (called a few times a second) */
+export function bringStreet(): void { if (streetBusy || !street.length || !ctx || ctx.state !== "running") return; const [c, url] = street.shift()!; streetBusy = true; void fetch(url).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => ctx!.decodeAudioData(b)).then((b) => { c.bufs.push(mono(b)); filesLoaded++; }).catch(() => { filesFailed++; }).finally(() => { streetBusy = false; }); }
+export const streetState = (): { files: number; toCome: number; bytes: number } => ({ files: Object.keys(STREET).length, toCome: street.length, bytes: Object.values(IS).reduce((n, k) => n + (bank.get(k)?.bufs ?? []).reduce((m, b) => m + b.length * b.numberOfChannels * 4, 0), 0) });
 let useFiles = true, filesLoaded = 0, filesFailed = 0;
 /** fetch and decode every clip in the background, once the sound is on (a clip plays from the moment it is ready) */
 function loadClips(): void {
@@ -795,7 +812,7 @@ function loadClips(): void {
 /** every recording is saved at one level (its peak 3 dB under full scale); this is where that sits in the mix */
 export const CLIP = { level: 0.3, burst: 4, window: 0.05 };
 const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
-  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55), belly: () => 1.3, punchPlayer: (a) => 1.7 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
+  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55) * (a[1] === "wetgrass" ? 1.7 : a[1] === "leaves" ? 1.25 : 1) /* (those two are quieter recordings) */, foliage: () => 0.8, heavyDrag: () => 0.55, fence: () => 0.95, rummage: () => 1.2, cloth: () => 0.75, hangers: () => 0.6, book: () => 0.6, paperBag: () => 0.9, lightSwitch: () => 0.95, cart: () => 0.34, grip: () => 0.95, doorChime: () => 0.7, flutter: () => 1.05, belly: () => 1.3, punchPlayer: (a) => 1.7 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
   paper: () => 0.5, boardLift: () => 0.5, hinge: () => 0.26, tapeFlick: () => 0.3, tapePeel: () => 0.4, boxBonk: () => 0.5, mapFold: () => 0.55, mapSnap: () => 0.7, pick: () => 0.4, punchWhoosh: () => 0.7, fabric: () => 0.3, grab: (a) => 1.5 * Number(a[0] ?? 1), pocket: () => 1.9, till: () => 2.1, doorBell: () => 1.5, collapse: () => 1.3, carHorn: (a) => 1.2 * Number(a[0] ?? 1),
   impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
   scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
@@ -1089,11 +1106,11 @@ export function playOnce(buf: AudioBuffer, gain: number, to: "effects" | "city",
   return stop;
 }
 /** (RB43.6) one piece of music, once through (dj.ts). `curve`: [s, dB] from its start, straight lines between; it can make room (`duck`), or go. It has the music fader and the mute, and nothing else between it and them */
-export interface Piece { duck(db: number, secs: number): void; stop(secs: number): void; done(): boolean }
-export function piece(buf: AudioBuffer, delay: number, curve: readonly (readonly [number, number])[], len: number): Piece | null {
-  if (!ctx || ctx.state !== "running") return null; const c = ctx, src = c.createBufferSource(), g = c.createGain(), room = c.createGain(), t = c.currentTime + 0.01 + delay, end = t + Math.min(len, buf.duration), v = (db: number) => (db <= -60 ? 0 : 10 ** (db / 20)), slot: Slot = { src, g, score: 9, end }; let over = false;
-  src.buffer = buf; g.gain.setValueAtTime(v(curve[0][1]), t); for (const [s, db] of curve.slice(1)) g.gain.linearRampToValueAtTime(v(db), t + s); src.connect(g).connect(room).connect(lanes.score); src.start(t, 0, Math.min(len, buf.duration)); live.add(slot); src.onended = () => { over = true; live.delete(slot); src.disconnect(); g.disconnect(); room.disconnect(); src.buffer = null; };
-  return { duck: (db, secs) => { const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(v(db), n, secs / 3); }, stop: (secs) => { if (over) return; const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(0, n, secs / 4); try { src.stop(n + secs); } catch { /* it had stopped */ } }, done: () => over };
+export interface Piece { duck(db: number, secs: number): void; stop(secs: number): void; done(): boolean; /** (RB43.7) where it is from where you stand: how much fainter (dB), and how far to one side (-1 to 1) */ place(db: number, pan: number): void }
+export function piece(buf: AudioBuffer, delay: number, curve: readonly (readonly [number, number])[], len: number, placed = false): Piece | null {
+  if (!ctx || ctx.state !== "running") return null; const c = ctx, src = c.createBufferSource(), g = c.createGain(), room = c.createGain(), far = placed ? c.createGain() : null, pan = placed ? c.createStereoPanner() : null, t = c.currentTime + 0.01 + delay, end = t + Math.min(len, buf.duration), v = (db: number) => (db <= -60 ? 0 : 10 ** (db / 20)), slot: Slot = { src, g, score: 9, end }; let over = false;
+  src.buffer = buf; g.gain.setValueAtTime(v(curve[0][1]), t); for (const [s, db] of curve.slice(1)) g.gain.linearRampToValueAtTime(v(db), t + s); src.connect(g).connect(room); if (far && pan) room.connect(far).connect(pan).connect(lanes.score); else room.connect(lanes.score); src.start(t, 0, Math.min(len, buf.duration)); live.add(slot); src.onended = () => { over = true; live.delete(slot); src.disconnect(); g.disconnect(); room.disconnect(); far?.disconnect(); pan?.disconnect(); src.buffer = null; };
+  return { duck: (db, secs) => { const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(v(db), n, secs / 3); }, stop: (secs) => { if (over) return; const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(0, n, secs / 4); try { src.stop(n + secs); } catch { /* it had stopped */ } }, done: () => over, place: (db, p) => { const n = c.currentTime; far?.gain.setTargetAtTime(v(db), n, 0.15); pan?.pan.setTargetAtTime(p, n, 0.15); } };
 }
 export const audioOn = (): boolean => unlocked && !!ctx && ctx.state === "running" && !settings.muted;
 

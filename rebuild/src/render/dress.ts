@@ -3,6 +3,7 @@
 // shelves, counter tops and tills, washer doors, floor tiles, a shopfront with a window and an awning, a roof and an
 // upper floor, plus the street's own furniture and a skyline. Every piece is a Part, so it all merges into the map's
 // few meshes: dressing costs triangles, not draws. Change a plan and the dressing follows it.
+import { radioDress } from "./radio.js";
 import { YARD, PLACED, MAP, type Part } from "../sim/scene.js";
 import { toWorld, unturned, swingPart, perimeter, floorRects, WALL_H, WALL_T, FENCE_H, PACK_COLOUR, type Fixture, type PlacedShop } from "../sim/shops.js";
 import { hash3 } from "./geo.js";
@@ -231,6 +232,7 @@ function dressFixture(s: PlacedShop, f: Fixture, id: Identity, n: number) {
 }
 
 function dressShop(s: PlacedShop) {
+  radioDress(toolsFor(s), s);
   if(s.plan.id==="bearly") return;
   if (s.plan.id==="bowl") return bowlDress(s,parts);
   const p = s.plan, id = IDENTITY[p.id] ?? IDENTITY.sofa;

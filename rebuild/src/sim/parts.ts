@@ -64,6 +64,8 @@ export const P = (shape: Part["shape"], x: number, y: number, z: number, w: numb
 export interface MapMeta {
   /** (RB38) every bin, dumpster, box, crate and vending machine you can search (finds.ts) */
   finds?: FindSpot[];
+  /** (RB43.7) every run of chain-link, [ax, az, bx, bz]: it rattles if you run into it */
+  wire?: [number, number, number, number][];
   half: number;
   forts: { x: number; z: number; mat: { x: number; z: number; r: number } }[];
   spawns: { x: number; z: number; yaw: number }[];

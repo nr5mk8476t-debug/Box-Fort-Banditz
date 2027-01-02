@@ -1,0 +1,605 @@
+[
+  {
+    "label": "Bowl Movement \u2022 Split Decision",
+    "path": "music/01_bowl_split_decision.mp3",
+    "cue": "bowl",
+    "trigger": "Inside Bowl Movement",
+    "status": "try",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Bearly Legal \u2022 Batteries Sold Separately",
+    "path": "music/02_bearly_batteries_sold_separately.mp3",
+    "cue": "bearly",
+    "trigger": "Inside Bearly Legal",
+    "status": "try",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Rivet Hardware \u2022 Measure Twice",
+    "path": "music/03_rivet_measure_twice.mp3",
+    "cue": "rivet",
+    "trigger": "Inside Rivet Hardware",
+    "status": "try",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Bass & Disorder \u2022 Do Not Touch the Bass",
+    "path": "music/04_bass_do_not_touch_the_bass.mp3",
+    "cue": "bass",
+    "trigger": "Inside Bass & Disorder",
+    "status": "try",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Ticked Off \u2022 Borrowed Time",
+    "path": "music/05_tock_borrowed_time.mp3",
+    "cue": "tock",
+    "trigger": "Inside Ticked Off",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "The Gilded Passage \u2022 Going Up",
+    "path": "music/06_gilded_going_up.mp3",
+    "cue": "gilded",
+    "trigger": "Inside The Gilded Passage",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "The Daily Grind \u2022 Double Shot",
+    "path": "music/07_grind_double_shot.mp3",
+    "cue": "grind",
+    "trigger": "Inside The Daily Grind",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Suds & Duds \u2022 Delicate Cycle",
+    "path": "music/08_suds_delicate_cycle.mp3",
+    "cue": "suds",
+    "trigger": "Inside Suds & Duds",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Board Silly \u2022 No Skating Indoors",
+    "path": "music/09_boardsilly_no_skating_indoors.mp3",
+    "cue": "boardsilly",
+    "trigger": "Inside Board Silly",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Desperate Measures \u2022 Cash Only",
+    "path": "music/10_pawn_cash_only.mp3",
+    "cue": "pawn",
+    "trigger": "Inside Desperate Measures",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Reel Trouble \u2022 Please Rewind",
+    "path": "music/11_reel_please_rewind.mp3",
+    "cue": "reel",
+    "trigger": "Inside Reel Trouble",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "The Upper Crust \u2022 Dough to Go",
+    "path": "music/12_crust_dough_to_go.mp3",
+    "cue": "crust",
+    "trigger": "Inside The Upper Crust",
+    "status": "optional",
+    "ms": 24000,
+    "initial_db": -16
+  },
+  {
+    "label": "Wet Grass Step 01",
+    "path": "sfx/wet_grass_step_01.mp3",
+    "cue": "wet_grass_step",
+    "trigger": "single sneaker footfall on damp grass with a little soft grassy squish",
+    "status": "optional",
+    "ms": 520,
+    "initial_db": -15
+  },
+  {
+    "label": "Wet Grass Step 02",
+    "path": "sfx/wet_grass_step_02.mp3",
+    "cue": "wet_grass_step",
+    "trigger": "single sneaker footfall on damp grass with a little soft grassy squish",
+    "status": "optional",
+    "ms": 450,
+    "initial_db": -15
+  },
+  {
+    "label": "Wet Grass Step 03",
+    "path": "sfx/wet_grass_step_03.mp3",
+    "cue": "wet_grass_step",
+    "trigger": "single sneaker footfall on damp grass with a little soft grassy squish",
+    "status": "optional",
+    "ms": 620,
+    "initial_db": -15
+  },
+  {
+    "label": "Dry Leaves Step 01",
+    "path": "sfx/dry_leaves_step_01.mp3",
+    "cue": "dry_leaves_step",
+    "trigger": "single shoe crunch in a pile of dry leaves",
+    "status": "optional",
+    "ms": 710,
+    "initial_db": -15
+  },
+  {
+    "label": "Dry Leaves Step 02",
+    "path": "sfx/dry_leaves_step_02.mp3",
+    "cue": "dry_leaves_step",
+    "trigger": "single shoe crunch in a pile of dry leaves",
+    "status": "optional",
+    "ms": 890,
+    "initial_db": -15
+  },
+  {
+    "label": "Dry Leaves Step 03",
+    "path": "sfx/dry_leaves_step_03.mp3",
+    "cue": "dry_leaves_step",
+    "trigger": "single shoe crunch in a pile of dry leaves",
+    "status": "optional",
+    "ms": 620,
+    "initial_db": -15
+  },
+  {
+    "label": "Bush Brush 01",
+    "path": "sfx/bush_brush_01.mp3",
+    "cue": "bush_brush",
+    "trigger": "short leafy hedge rustle as clothing brushes through it",
+    "status": "optional",
+    "ms": 760,
+    "initial_db": -15
+  },
+  {
+    "label": "Bush Brush 02",
+    "path": "sfx/bush_brush_02.mp3",
+    "cue": "bush_brush",
+    "trigger": "short leafy hedge rustle as clothing brushes through it",
+    "status": "optional",
+    "ms": 580,
+    "initial_db": -15
+  },
+  {
+    "label": "Bush Brush 03",
+    "path": "sfx/bush_brush_03.mp3",
+    "cue": "bush_brush",
+    "trigger": "short leafy hedge rustle as clothing brushes through it",
+    "status": "optional",
+    "ms": 910,
+    "initial_db": -15
+  },
+  {
+    "label": "Cardboard Drag 01",
+    "path": "sfx/cardboard_drag_01.mp3",
+    "cue": "cardboard_drag",
+    "trigger": "short gritty cardboard crate scraping over sidewalk",
+    "status": "try",
+    "ms": 590,
+    "initial_db": -15
+  },
+  {
+    "label": "Cardboard Drag 02",
+    "path": "sfx/cardboard_drag_02.mp3",
+    "cue": "cardboard_drag",
+    "trigger": "short gritty cardboard crate scraping over sidewalk",
+    "status": "try",
+    "ms": 550,
+    "initial_db": -15
+  },
+  {
+    "label": "Cardboard Drag 03",
+    "path": "sfx/cardboard_drag_03.mp3",
+    "cue": "cardboard_drag",
+    "trigger": "short gritty cardboard crate scraping over sidewalk",
+    "status": "try",
+    "ms": 670,
+    "initial_db": -15
+  },
+  {
+    "label": "Tv Drag 01",
+    "path": "sfx/tv_drag_01.mp3",
+    "cue": "tv_drag",
+    "trigger": "short heavy appliance scrape and clunk on a hard floor",
+    "status": "try",
+    "ms": 660,
+    "initial_db": -15
+  },
+  {
+    "label": "Tv Drag 02",
+    "path": "sfx/tv_drag_02.mp3",
+    "cue": "tv_drag",
+    "trigger": "short heavy appliance scrape and clunk on a hard floor",
+    "status": "try",
+    "ms": 960,
+    "initial_db": -15
+  },
+  {
+    "label": "Tv Drag 03",
+    "path": "sfx/tv_drag_03.mp3",
+    "cue": "tv_drag",
+    "trigger": "short heavy appliance scrape and clunk on a hard floor",
+    "status": "try",
+    "ms": 600,
+    "initial_db": -15
+  },
+  {
+    "label": "Fence Rattle 01",
+    "path": "sfx/fence_rattle_01.mp3",
+    "cue": "fence_rattle",
+    "trigger": "chain link fence rattled briefly then settling",
+    "status": "try",
+    "ms": 900,
+    "initial_db": -15
+  },
+  {
+    "label": "Fence Rattle 02",
+    "path": "sfx/fence_rattle_02.mp3",
+    "cue": "fence_rattle",
+    "trigger": "chain link fence rattled briefly then settling",
+    "status": "try",
+    "ms": 860,
+    "initial_db": -15
+  },
+  {
+    "label": "Fence Rattle 03",
+    "path": "sfx/fence_rattle_03.mp3",
+    "cue": "fence_rattle",
+    "trigger": "chain link fence rattled briefly then settling",
+    "status": "try",
+    "ms": 660,
+    "initial_db": -15
+  },
+  {
+    "label": "Bin Search 01",
+    "path": "sfx/bin_search_01.mp3",
+    "cue": "bin_search",
+    "trigger": "brief rustling of discarded papers and cans rummaged in a bin",
+    "status": "try",
+    "ms": 830,
+    "initial_db": -15
+  },
+  {
+    "label": "Bin Search 02",
+    "path": "sfx/bin_search_02.mp3",
+    "cue": "bin_search",
+    "trigger": "brief rustling of discarded papers and cans rummaged in a bin",
+    "status": "try",
+    "ms": 960,
+    "initial_db": -15
+  },
+  {
+    "label": "Bin Search 03",
+    "path": "sfx/bin_search_03.mp3",
+    "cue": "bin_search",
+    "trigger": "brief rustling of discarded papers and cans rummaged in a bin",
+    "status": "try",
+    "ms": 950,
+    "initial_db": -15
+  },
+  {
+    "label": "Mailbox Flap 01",
+    "path": "sfx/mailbox_flap_01.mp3",
+    "cue": "mailbox_flap",
+    "trigger": "small metal mailbox flap snaps closed",
+    "status": "try",
+    "ms": 360,
+    "initial_db": -15
+  },
+  {
+    "label": "Mailbox Flap 02",
+    "path": "sfx/mailbox_flap_02.mp3",
+    "cue": "mailbox_flap",
+    "trigger": "small metal mailbox flap snaps closed",
+    "status": "try",
+    "ms": 370,
+    "initial_db": -15
+  },
+  {
+    "label": "Mailbox Flap 03",
+    "path": "sfx/mailbox_flap_03.mp3",
+    "cue": "mailbox_flap",
+    "trigger": "small metal mailbox flap snaps closed",
+    "status": "try",
+    "ms": 350,
+    "initial_db": -15
+  },
+  {
+    "label": "Shop Door Chime 01",
+    "path": "sfx/shop_door_chime_01.mp3",
+    "cue": "shop_door_chime",
+    "trigger": "two-tone electronic store entry buzzer",
+    "status": "optional",
+    "ms": 830,
+    "initial_db": -15
+  },
+  {
+    "label": "Shop Door Chime 02",
+    "path": "sfx/shop_door_chime_02.mp3",
+    "cue": "shop_door_chime",
+    "trigger": "two-tone electronic store entry buzzer",
+    "status": "optional",
+    "ms": 820,
+    "initial_db": -15
+  },
+  {
+    "label": "Shop Door Chime 03",
+    "path": "sfx/shop_door_chime_03.mp3",
+    "cue": "shop_door_chime",
+    "trigger": "two-tone electronic store entry buzzer",
+    "status": "optional",
+    "ms": 820,
+    "initial_db": -15
+  },
+  {
+    "label": "Drawer Open 01",
+    "path": "sfx/drawer_open_01.mp3",
+    "cue": "drawer_open",
+    "trigger": "small wooden drawer pulled open with a clunk",
+    "status": "try",
+    "ms": 680,
+    "initial_db": -15
+  },
+  {
+    "label": "Drawer Open 02",
+    "path": "sfx/drawer_open_02.mp3",
+    "cue": "drawer_open",
+    "trigger": "small wooden drawer pulled open with a clunk",
+    "status": "try",
+    "ms": 1120,
+    "initial_db": -15
+  },
+  {
+    "label": "Drawer Open 03",
+    "path": "sfx/drawer_open_03.mp3",
+    "cue": "drawer_open",
+    "trigger": "small wooden drawer pulled open with a clunk",
+    "status": "try",
+    "ms": 700,
+    "initial_db": -15
+  },
+  {
+    "label": "Watch Wind 01",
+    "path": "sfx/watch_wind_01.mp3",
+    "cue": "watch_wind",
+    "trigger": "short tiny mechanical watch crown winding clicks",
+    "status": "optional",
+    "ms": 340,
+    "initial_db": -15
+  },
+  {
+    "label": "Watch Wind 02",
+    "path": "sfx/watch_wind_02.mp3",
+    "cue": "watch_wind",
+    "trigger": "short tiny mechanical watch crown winding clicks",
+    "status": "optional",
+    "ms": 310,
+    "initial_db": -15
+  },
+  {
+    "label": "Watch Wind 03",
+    "path": "sfx/watch_wind_03.mp3",
+    "cue": "watch_wind",
+    "trigger": "short tiny mechanical watch crown winding clicks",
+    "status": "optional",
+    "ms": 330,
+    "initial_db": -15
+  },
+  {
+    "label": "Coat Hangers 01",
+    "path": "sfx/coat_hangers_01.mp3",
+    "cue": "coat_hangers",
+    "trigger": "metal coat hangers slid together on a rack",
+    "status": "try",
+    "ms": 600,
+    "initial_db": -15
+  },
+  {
+    "label": "Coat Hangers 02",
+    "path": "sfx/coat_hangers_02.mp3",
+    "cue": "coat_hangers",
+    "trigger": "metal coat hangers slid together on a rack",
+    "status": "try",
+    "ms": 530,
+    "initial_db": -15
+  },
+  {
+    "label": "Coat Hangers 03",
+    "path": "sfx/coat_hangers_03.mp3",
+    "cue": "coat_hangers",
+    "trigger": "metal coat hangers slid together on a rack",
+    "status": "try",
+    "ms": 790,
+    "initial_db": -15
+  },
+  {
+    "label": "Clothes Rustle 01",
+    "path": "sfx/clothes_rustle_01.mp3",
+    "cue": "clothes_rustle",
+    "trigger": "soft fabric folded in a quick swish",
+    "status": "try",
+    "ms": 810,
+    "initial_db": -15
+  },
+  {
+    "label": "Clothes Rustle 02",
+    "path": "sfx/clothes_rustle_02.mp3",
+    "cue": "clothes_rustle",
+    "trigger": "soft fabric folded in a quick swish",
+    "status": "try",
+    "ms": 610,
+    "initial_db": -15
+  },
+  {
+    "label": "Clothes Rustle 03",
+    "path": "sfx/clothes_rustle_03.mp3",
+    "cue": "clothes_rustle",
+    "trigger": "soft fabric folded in a quick swish",
+    "status": "try",
+    "ms": 610,
+    "initial_db": -15
+  },
+  {
+    "label": "Book Shelf 01",
+    "path": "sfx/book_shelf_01.mp3",
+    "cue": "book_shelf",
+    "trigger": "thick hardcover book dropped flat onto a shelf",
+    "status": "try",
+    "ms": 460,
+    "initial_db": -15
+  },
+  {
+    "label": "Book Shelf 02",
+    "path": "sfx/book_shelf_02.mp3",
+    "cue": "book_shelf",
+    "trigger": "thick hardcover book dropped flat onto a shelf",
+    "status": "try",
+    "ms": 390,
+    "initial_db": -15
+  },
+  {
+    "label": "Book Shelf 03",
+    "path": "sfx/book_shelf_03.mp3",
+    "cue": "book_shelf",
+    "trigger": "thick hardcover book dropped flat onto a shelf",
+    "status": "try",
+    "ms": 470,
+    "initial_db": -15
+  },
+  {
+    "label": "Paper Bag 01",
+    "path": "sfx/paper_bag_01.mp3",
+    "cue": "paper_bag",
+    "trigger": "brown paper shopping bag crinkles",
+    "status": "try",
+    "ms": 880,
+    "initial_db": -15
+  },
+  {
+    "label": "Paper Bag 02",
+    "path": "sfx/paper_bag_02.mp3",
+    "cue": "paper_bag",
+    "trigger": "brown paper shopping bag crinkles",
+    "status": "try",
+    "ms": 930,
+    "initial_db": -15
+  },
+  {
+    "label": "Paper Bag 03",
+    "path": "sfx/paper_bag_03.mp3",
+    "cue": "paper_bag",
+    "trigger": "brown paper shopping bag crinkles",
+    "status": "try",
+    "ms": 890,
+    "initial_db": -15
+  },
+  {
+    "label": "Light Switch 01",
+    "path": "sfx/light_switch_01.mp3",
+    "cue": "light_switch",
+    "trigger": "chunky wall light switch clicks",
+    "status": "try",
+    "ms": 310,
+    "initial_db": -15
+  },
+  {
+    "label": "Light Switch 02",
+    "path": "sfx/light_switch_02.mp3",
+    "cue": "light_switch",
+    "trigger": "chunky wall light switch clicks",
+    "status": "try",
+    "ms": 310,
+    "initial_db": -15
+  },
+  {
+    "label": "Light Switch 03",
+    "path": "sfx/light_switch_03.mp3",
+    "cue": "light_switch",
+    "trigger": "chunky wall light switch clicks",
+    "status": "try",
+    "ms": 320,
+    "initial_db": -15
+  },
+  {
+    "label": "Cart Wheel 01",
+    "path": "sfx/cart_wheel_01.mp3",
+    "cue": "cart_wheel",
+    "trigger": "short squeak of a shopping cart caster",
+    "status": "optional",
+    "ms": 570,
+    "initial_db": -15
+  },
+  {
+    "label": "Cart Wheel 02",
+    "path": "sfx/cart_wheel_02.mp3",
+    "cue": "cart_wheel",
+    "trigger": "short squeak of a shopping cart caster",
+    "status": "optional",
+    "ms": 530,
+    "initial_db": -15
+  },
+  {
+    "label": "Cart Wheel 03",
+    "path": "sfx/cart_wheel_03.mp3",
+    "cue": "cart_wheel",
+    "trigger": "short squeak of a shopping cart caster",
+    "status": "optional",
+    "ms": 680,
+    "initial_db": -15
+  },
+  {
+    "label": "Vault Grip 01",
+    "path": "sfx/vault_grip_01.mp3",
+    "cue": "vault_grip",
+    "trigger": "two gloved palms slap a wooden ledge together",
+    "status": "try",
+    "ms": 320,
+    "initial_db": -15
+  },
+  {
+    "label": "Vault Grip 02",
+    "path": "sfx/vault_grip_02.mp3",
+    "cue": "vault_grip",
+    "trigger": "two gloved palms slap a wooden ledge together",
+    "status": "try",
+    "ms": 310,
+    "initial_db": -15
+  },
+  {
+    "label": "Vault Grip 03",
+    "path": "sfx/vault_grip_03.mp3",
+    "cue": "vault_grip",
+    "trigger": "two gloved palms slap a wooden ledge together",
+    "status": "try",
+    "ms": 320,
+    "initial_db": -15
+  },
+  {
+    "label": "Pigeon flock \u2022 existing take",
+    "path": "reuse/pigeons_wings_takeoff.mp3",
+    "cue": "pigeons_wings_takeoff",
+    "trigger": "Replace synthetic flutter once per flock",
+    "status": "reuse",
+    "ms": 2400,
+    "initial_db": -12
+  }
+]
