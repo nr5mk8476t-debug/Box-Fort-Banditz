@@ -2,7 +2,7 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
-## RB43.3: WELCOME TO TRASHINGTON! (2027-01-01; branch `claude/rb43-3-welcome-to-trashington`, on top of RB43.2, not `main`, not deployed)
+## RB43.3: WELCOME TO TRASHINGTON! (2027-01-01; branch `claude/rb43-3-welcome-to-trashington`, on top of RB43.2, not `main`; on a preview link since 2027-01-02)
 Blake's brief (`docs/rebuild/RB43.3-brief.md`). Report, cue list and how to add the recordings: `docs/rebuild/RB43.3-welcome-to-trashington.md`. Pictures and a film: `screenshots/rb43_3/`.
 - **A television show before the match:** Buck at his desk, a 53-second tutorial in seven staged scenes, MEET THE BANDITS with READY, a countdown with a fart in it, four confetti cannons, and GO for everybody on one tick. The city stands still until then.
 - **One news desk for everybody,** on the host: the same report, the same recording, the same moment. 35 seconds between ordinary ones, jokes only after 75 to 120 quiet seconds, nothing twice in a match, called back if it stops being true. The chatter about what you are doing is gone: 4 reports in a five-minute test, where RB43.2 made 18 or 19.
