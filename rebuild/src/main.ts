@@ -7,7 +7,7 @@ import { ARCH } from "./sim/archi.js";
 import {createBox} from "./box.js";
 import { needsOf, noTrack, readyFor, afterBuild, starry, type Track } from "./ui/track.js";
 import { portraits } from "./render/portraits.js";
-import { SQUARE, MERCHANTS, merchant, padOf, type Trade } from "./sim/square.js";
+import { PROPS, SQUARE, MERCHANTS, merchant, padOf, type Trade } from "./sim/square.js";
 import { Merchants, VOICE } from "./merchants.js";
 import { Newsroom, type Story } from "./tnn.js";
 import "@fontsource/bungee/latin-400.css";
@@ -2635,7 +2635,8 @@ if (TEST || SHOT) {
     /** (RB35.1) that bandit puts a hand on something on this fort's shelf, by the rules (for pictures of a break-in) */ robAs: (by: number, from: number, n = 0) => { const s = shelves[from]?.lay.shown[n], p = host?.sim.players.get(by); if (!s || !p) return false; host!.sim.action(by, { seq: p.actSeq + 1, k: "lift", ids: [from, n, s.kind] }); return !!p.lift; },
     shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
-    sfx, surfaceAt, underfoot: (x: number, z: number, y = 0) => underfoot(x, z, y, session?.forts), streetState, radioSpots: () => RADIOS.map((r) => ({ cue: r.spot.cue, on: r.spot.on, at: toWorld(PLACED[r.shop], r.spot.u, r.spot.v), y: r.spot.y })), addTestClip, fileState, useRecorded, fromFile,
+    /** (RB43.7) a bush, a run of fence and the music shop's light switch, for the listening test */ streetSpots: () => ({ trees: PROPS.filter((k) => k.kind === "tree").map((k) => [k.x, k.z]), bush: (({ x, z }) => [x, z])(PROPS.find((k) => k.kind === "bush")!), wire: [...(YARD.wire ?? [])].sort((u, v) => Math.hypot(v[2] - v[0], v[3] - v[1]) - Math.hypot(u[2] - u[0], u[3] - u[1]))[0], lights: session!.spotAt.flatMap((k, n) => (k.kind === "lights" ? [[k.x, k.z, n]] : []))[0] }),
+    sfx, surfaceAt, underfoot: (x: number, z: number, y = 0) => underfoot(x, z, y, session?.forts), streetState, radioSpots: () => RADIOS.map((r) => ({ cue: r.spot.cue, on: r.spot.on, at: toWorld(PLACED[r.shop], r.spot.u, r.spot.v), y: r.spot.y, in: ((l) => toWorld(l, (l.plan.doors[0].at), 1.6))(PLACED[r.shop]), out: ((l) => toWorld(l, l.plan.doors[0].at, -2.2))(PLACED[r.shop]) })), addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },
     /** A6.1: many at once: `far` of them `dist` metres off, the rest your own */

@@ -1113,6 +1113,7 @@ export function piece(buf: AudioBuffer, delay: number, curve: readonly (readonly
   return { duck: (db, secs) => { const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(v(db), n, secs / 3); }, stop: (secs) => { if (over) return; const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(0, n, secs / 4); try { src.stop(n + secs); } catch { /* it had stopped */ } }, done: () => over, place: (db, p) => { const n = c.currentTime; far?.gain.setTargetAtTime(v(db), n, 0.15); pan?.pan.setTargetAtTime(p, n, 0.15); } };
 }
 export const audioOn = (): boolean => unlocked && !!ctx && ctx.state === "running" && !settings.muted;
+/** (RB43.7) ... and music would be heard: turned right down, it is not even sent for */ export const musicOn = (): boolean => audioOn() && settings.masterVolume > 0 && settings.musicVolume > 0;
 
 // ---------------------------------------------------------------------------
 // A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.
