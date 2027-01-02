@@ -66,7 +66,8 @@ import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
-import { bringStreet, streetState, setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
+import { Slides, slideCue, type Bed } from "./slides.js"; import { DRAG, Drags, stuffOf } from "./drags.js"; import { Reactions, copVoice, keeperVoice, takeFor, type Cue } from "./reactions.js";
+import { held, onVoice, ready, take, takesState, want, type Held, bringStreet, streetState, setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { inFoliage, surfaceAt, underfoot } from "./sim/surface.js"; import { radiosIn } from "./sim/radio.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
@@ -312,8 +313,8 @@ function attach(link: Link, token?: string, spares: string[] = []) {
 }
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
-const copGags = new CopGags(); let radioAt = 9000;
-function freshMatch() { premiere.reset(); odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+const copGags = new CopGags(); let radioAt = 9000, sighted = 0, soonAt = 0, puffed = 0;
+function freshMatch() { hushScrapes(); sprays.clear(); says.clear(); beds.clear(); hauledAt.clear(); haulSound.clear(); premiere.reset(); odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -494,7 +495,7 @@ function grabMouse() {
 function pause(on: boolean) {
   if (on) { resumeAsk(false); putAway(true); ++captureRequest; resetFreeLook(); }
   paused = on;
-  if (on) { trafficMotor(0,0,0,0,false); air.halt("paused"); } // (RB43.2: the jingle, the voice, the words and the picture, together)
+  if (on) { trafficMotor(0,0,0,0,false); air.halt("paused"); hushScrapes(); } // (RB43.2: the jingle, the voice, the words and the picture, together)
   if (!on) lastT = clockNow();
   $("pause").querySelector("h2")!.textContent = mode === "solo" ? "PAUSED" : "PAUSED-ISH";
   if (on) { keys.clear(); endCharge(false); }
@@ -1113,7 +1114,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
     const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    hear(st, () => { sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true); if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
+    keeperSays(e.staff, e.how === "bell" || e.how === "busy" ? "keeper_gasp" : "keeper_alert", () => sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true)); hear(st, () => { if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
     if (e.p === me) {
       pop(e.how === "busy" ? "I SAW THAT!" : e.how === "warn" ? "OI! PUT IT BACK!" : e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
       toast(e.how === "busy" ? "He can't leave what he's guarding. He will remember you, though." : e.how === "warn" ? "They saw that. That was the WARNING: next time they ring the police." : e.how === "chase" ? "The keeper saw that. He's coming: leg it, or dodge him." : e.how === "bell" ? "They rang the bell. The nearest policeman is coming for a look." : e.how === "call" && e.shop === "battery" ? "The camera got that. The police want you a bit more." : e.how === "call" ? "They saw that and called it in. The police want you a bit more." : "That's the alarm! He's calling it in, and then he's coming for you. Go!", "#ff5a3c");
@@ -1124,13 +1125,12 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); if (e.guards) { keptMine = session!.items.reduce((b, i) => { const d = Math.hypot(i.x - session!.me.x, i.z - session!.me.z); return i.kind === e.kind && d < b.d ? { d, id: i.id } : b; }, { d: 6, id: 0 }).id; } /* (RB43.1: the tag over it says the rest) */ else if (e.kind !== undefined) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); } else toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Flattened. You had nothing of theirs on you.", "#ff5a3c"); }
   } else if (e.t === "reclaim") { const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.card()); if (e.p === me) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }
   } else if (e.t === "lunge") {
-    const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.npcVoice(0.85, 0.9, true), "threat");
+    keeperSays(e.staff, "keeper_effort", () => sfx.npcVoice(0.85, 0.9, true), -11, true);
   } else if (e.t === "duck") {
-    const st = KEEPERS[e.staff];
-    hear(st, () => sfx.npcVoice(1.6, 0.8, true));
+    keeperSays(e.staff, "keeper_gasp", () => sfx.npcVoice(1.6, 0.8, true));
   } else if (e.t === "outrage") {
     const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
-    hear(st, () => { sfx.npcVoice(0.7, 1, true); sfx.riff("saw", 0.7); }, "threat");
+    keeperSays(e.staff, "keeper_alert", () => sfx.npcVoice(0.7, 1, true)); hear(st, () => sfx.riff("saw", 0.7), "threat");
     if (e.p === me) { pop("THE MANAGER!", "#ff5a3c"); toast("MR. GRIMSHAW saw that, and he has a handsaw. Get out of his shop.", "#ff5a3c"); }
     else if (g > 0.05) toast(`${who(e.p)} has upset the manager. He has a handsaw.`, PLAYER_COLORS[e.p]);
   } else if (e.t === "bop") {
@@ -1140,11 +1140,11 @@ function onEvent(e: SimEvent) {
   }
   else if (e.t === "cop") {
     const c = session!.cops.get(e.cop), mine = e.p === me;
-    if (e.how === "sent") { if (mine) { if (!bed.wailing(clockNow() / 1000)) sfx.siren(0.45); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
-    else if (e.how === "oi") { hear(c, () => sfx.whistle(), "threat"); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
-    else if (e.how === "freeze") { hear(c, () => sfx.npcVoice(0.75, 1, true), "threat"); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
+    if (e.how === "sent") { copSays(e.cop, "police_radio", null, -15); if (mine) { if (!bed.wailing(clockNow() / 1000)) sfx.siren(0.45); toast("The police are on their way. Get out of sight.", "#1f6fb5"); } }
+    else if (e.how === "oi") { copSays(e.cop, (e.cop + sighted++) % 2 ? "police_whistle" : "cop_alert", () => sfx.whistle()); if (mine) { pop("OI! YOU!", "#3f8fff"); toast("A cop has seen you. Run: he's faster than your walk, slower than your sprint.", "#1f6fb5"); } }
+    else if (e.how === "freeze") { copSays(e.cop, "cop_alert", () => sfx.npcVoice(0.75, 1, true), -10, true); if (mine) { pop("FREEZE!", "#ff5a3c"); sfx.slapWindup(); } }
     else if (e.how === "miss") { if (mine) { pop("MISSED!", "#5fc35f"); sfx.whiff(); } }
-    else if (e.how === "lost") { copGags.lost(e.cop, clockNow()); if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
+    else if (e.how === "lost") { copGags.lost(e.cop, clockNow()); copSays(e.cop, "cop_lost", null, -12); if (mine) toast("They've lost you. Stay out of sight and the heat cools.", "#5fc35f"); }
     else if (e.how === "aim") { hear(c, () => sfx.slapWindup(), "threat"); if (mine) { pop("TASER!", "#fff27a"); toast("A riot cop is aiming a taser. Dodge (Q), slide, or get round a corner before it fires.", "#c8a51f"); } }
     else if (e.how === "clang") { hear(c, () => sfx.bonk()); if (mine) { pop("CLANG!", "#9fd4ee"); toast("Riot gear: it bounced off. The helmet takes one punch; the shield stops what you throw at his front.", "#1f6fb5"); } }
     else if (e.how === "down") { if (c && !c.riot) { const from = whereP(e.p); copGags.floored(e.cop, c.x, c.z, from?.x ?? c.x - 1, from?.z ?? c.z); } hear(c, () => { sfx.punchPlayer(); sfx.knockdown(); }); if (mine) { punchMet(); pop("BOP!", "#ffcf3a"); toast("You punched a police officer. They want you badly now.", "#ff5a3c"); } }
@@ -1819,6 +1819,27 @@ const sirenCars: { x: number; z: number }[] = [];
 let kos = 0;
 /** (RB43.7) what a foot comes down on, to the ear. Wet grass only when the ground really is wet, and dry leaves only when it isn't; and until the recording is in, the ordinary grass */
 function tread(at: { x: number; y: number; z: number }): string { const on = underfoot(at.x, at.z, at.y, session?.forts), wet = (session?.sky().wet ?? 0) > 0.3; if (on === "leaves") return !wet && fromFile("step", ["walk", "leaves"]) ? "leaves" : wet && fromFile("step", ["walk", "wetgrass"]) ? "wetgrass" : "grass"; return on === "grass" && wet && at.y < 0.4 && fromFile("step", ["walk", "wetgrass"]) ? "wetgrass" : on; }
+/** (RB43.8) and what a belly does, which is not for a footstep's file to say: wet grass is wet whether or not that has loaded */
+function belly(at: { x: number; y: number; z: number }): string { const on = underfoot(at.x, at.z, at.y, session?.forts), wet = (session?.sky().wet ?? 0) > 0.3 && at.y < 0.4; return wet && (on === "grass" || on === "leaves") ? "wetgrass" : on; }
+/** how loud something there is from here, and on which side, with a wall in the way or not: for a sound that is already playing */
+function earOn(at: { x: number; z: number } | null): [number, number] { const s = session; if (!s || !at) return [1, 0]; const dx = at.x - s.me.x, dz = at.z - s.me.z, d2 = dx * dx + dz * dz; return [loudAt(Math.sqrt(d2)) * (d2 > 2.25 && walled(arena, s.me.x, s.me.z, at.x, at.z, s.me.y + 1.35) ? 0.46 : 1), sideOf(dx, dz, yaw)]; }
+/** this frame, for everything that goes by who was there in it (s) */ let frameT = 0;
+/** the colour of what a belly throws up (none = nothing comes up off it) */ const CHIPS: Record<string, number> = { concrete: 0xb9b2a6, asphalt: 0x77747c, grass: 0x58b848, wetgrass: 0x9fd8ee, leaves: 0xc9762b, dirt: 0x8a6238, gravel: 0xa59c90, timber: 0xc99a5c }, sprays = new Map<number, number>();
+const slides = new Slides(), drags = new Drags(), dragging = new Map<number, Held>(), says = new Reactions(); const SCRAPE_DB = -10.5;
+/** one slider's sound. `at` = null is you: in the middle */
+const beds = new Map<number, { at: { x: number; z: number } | null; bed: Bed }>();
+function slide(who: number, at: { x: number; y: number; z: number; yaw?: number }, mine: boolean, sliding: boolean, grounded: boolean, speed: number, t: number, vx = Math.sin(at.yaw ?? 0) * speed, vz = Math.cos(at.yaw ?? 0) * speed) {
+  if (!mine && (at.x - session!.me.x) ** 2 + (at.z - session!.me.z) ** 2 > 27 * 27) return; let b = beds.get(who); if (!b) { const c: { at: { x: number; z: number } | null; bed: Bed } = { at: null, bed: { ready, grain: (on, v) => { if (c.at) hear(c.at, () => sfx.scrape(on, v)); else sfx.scrape(on, v); },
+    play: (cue, o) => { const k = take(cue); let h: Held | null = null; const go = () => { h = k && held(k, { into: o.into, fade: o.fade, loud: o.loud, db: SCRAPE_DB }); }; if (c.at) hear(c.at, go, "threat"); else go(); const v = h as Held | null; return v && { loud: (l) => { const [g, p] = earOn(c.at); v.set(l, g, p); }, stop: (s) => v.stop(s), left: () => v.left() }; } } }; beds.set(who, (b = c)); }
+  const floor = sliding ? belly(at) : ""; b.at = mine ? null : at; slides.step(who, { sliding, grounded, speed, floor }, t, b.bed);
+  // (and you can see it: bits of whatever it is, streaming past. It is what makes it look as fast as it is; nobody goes any faster)
+  const chip = CHIPS[floor]; if (chip !== undefined && grounded && speed > 3 && !paused && t > (sprays.get(who) ?? 0)) { sprays.set(who, t + (settings.reducedMotion ? 0.11 : 0.06) * Math.max(0.8, 9 / speed)); view.spray(at.x, at.z, at.y, vx, vz, (session!.sky().wet ?? 0) > 0.3 && at.y < 0.4 && Math.random() < 0.5 ? 0xbfe6f5 : chip, 2); }
+}
+/** every scrape of every kind, gone: a new match, the menu, a pause */
+function hushScrapes() { slides.clear(frameT); for (const h of dragging.values()) h.stop(0.08); dragging.clear(); drags.clear(); }
+/** (RB43.8) one of them has something to say about it. Returns whether the recording did it: if it hasn't come yet, the old noise does */
+function utter(who: string, cue: Cue, at: { x: number; z: number } | null | undefined, voice: { v: 0 | 1 | 2; rate: number }, old: (() => void) | null, db = -11, urgent = false) { if (!at || gainAt({ x: at.x, y: 0, z: at.z }) < 0.05) return; const quiet = !!air.desk.onAir || !!premiere.counting; if (!says.may(who, cue, clockNow() / 1000, quiet, urgent)) return; const k = ready(cue) ? take(cue, takeFor(cue, voice.v)) : null; hear(at, () => { if (k) { onVoice(() => held(k, { db, rate: voice.rate, soft: false })); } else old?.(); }, cue === "cop_run" || cue === "cop_lost" || cue === "police_radio" ? "normal" : "threat"); }
+const copSays = (id: number, cue: Cue, old: (() => void) | null, db?: number, urgent?: boolean) => { const c = session?.cops.get(id); utter("c" + id, cue, c, copVoice(id, !!c?.riot), old, db, urgent); }, keeperSays = (id: number, cue: Cue, old: (() => void) | null, db?: number, urgent?: boolean) => utter("k" + id, cue, session?.staff.get(id) ?? KEEPERS[id], keeperVoice(id, String(staff[id]?.outfit ?? "")), old, db, urgent);
 /** brushing through a bush: once as you go in, and not again for a moment */
 const brushed = new Map<number, number>(); function brush(key: number, at: { x: number; y: number; z: number }, speed: number) { if (speed < 0.8 || at.y > 0.5 || !inFoliage(at.x, at.z)) return; const now = clockNow(); if (now - (brushed.get(key) ?? -1e9) < 1400) return; brushed.set(key, now); hear(at, () => sfx.foliage()); }
 /** a shoulder in the chain-link: near enough to touch it */
@@ -1826,20 +1847,18 @@ const wireNear = (x: number, z: number, d = 0.75): boolean => (YARD.wire ?? []).
 /** what a thing is, to the hand: cloth, a coat rail, a paper bag; or nothing in particular */
 const FABRIC = new Set(["claw_teddy", "cuddle_cub", "tiny_cub", "rag_doll", "work_gloves", "hi_vis", "bowling_glove", "wash_towel", "best_shirt", "wool_blanket", "fur_coat", "silk_dress", "work_apron", "mayors_trousers", "lace_doily", "yodel_doll", "bar_towel", "barber_gown", "feather_boa", "lonely_sock", "odd_blanket", "ruined_sock", "drop_sheet", "mended_bag", "sock_bag"]), BAGGED = new Set(["coffee_beans", "crisps", "bag_of_bolts"]);
 const handle = (kind: number): boolean => { const id = LOOT[kind].id; if (id === "fur_rail") sfx.hangers(); else if (FABRIC.has(id)) sfx.cloth(); else if (BAGGED.has(id)) sfx.paperBag(); else return false; return true; };
-/** dragged over something hard, with a motor in it: the recording, now and then, instead of the scrape */
-const HEAVY = (kind: number): boolean => { const k = LOOT[kind], made = (Object.entries(k.salvage) as [string, number][]).sort((a, b) => b[1] - a[1])[0]?.[0]; return k.carry === "drag" && (made === "metal" || made === "electronics"); }, HARD = new Set(["concrete", "asphalt", "tiles", "timber", "metal"]);
 /** (A7) everyone else's feet and bellies: how far each has gone since their last footfall, and their slide's scrape */
-const feet = new Map<number, { d: number; scrape: number; sliding: boolean; down: boolean; up?: boolean }>();
+const feet = new Map<number, { d: number; sliding: boolean; down: boolean; up?: boolean }>();
 /** (RB38.1) what you are hauling: where it is round you, and which thing that was; and how far each has scraped since it last made a noise */
-let haulMine: Haul | undefined, haulKind = 0, haulOff = 0, haulT = 0; const haulSeen = { id: 0, x: 0, y: 0, z: 0, yaw: 0 }; const haulSound = new Map<number, { d: number; n: number; next: number; on: string }>();
+let haulMine: Haul | undefined, haulKind = 0, haulOff = 0, haulT = 0; const haulSeen = { id: 0, x: 0, y: 0, z: 0, yaw: 0 }; const haulSound = new Map<number, { d: number; n: number; next: number }>(), hauledAt = new Map<number, [number, number]>();
 function footfalls(key: number, at: { x: number; y: number; z: number }, speed: number, flags: number, dt: number, weight: Weight = "normal") {
   let f = feet.get(key);
-  if (!f) feet.set(key, (f = { d: 0, scrape: 0, sliding: false, down: false }));
+  if (!f) feet.set(key, (f = { d: 0, sliding: false, down: false }));
   const sliding = (flags & FLAG.sliding) !== 0, down = (flags & FLAG.knocked) !== 0, grounded = (flags & FLAG.grounded) !== 0;
   if (sliding && !f.sliding) hear(at, () => sfx.belly(),"threat");
   if (!down && f.down) hear(at, () => sfx.getUp(0.85 + (key % 4) * 0.12));
   if (flags & FLAG.mantling) { if (!f.up) { f.up = true; hear(at, () => sfx.grip()); } } else f.up = false; /* (RB43.7: two hands on a ledge, once a ledge) */ f.sliding = sliding; f.down = down; if (!down) brush(key, at, speed);
-  if (sliding) { if (grounded && (f.scrape -= dt) <= 0) { f.scrape = 0.11; hear(at, () => sfx.scrape(underfoot(at.x, at.z, at.y, session?.forts), speed)); } return; }
+  slide(key, at, false, sliding && !down, grounded, speed, frameT); if (sliding) return; // (RB43.8)
   if (!grounded || down || speed < 0.6) return;
   f.d += speed * dt;
   const sprint = speed > PLAYER.walkSpeed + 0.4, sneak = (flags & FLAG.crouching) !== 0;
@@ -1970,7 +1989,7 @@ async function copyStutters() {
   catch { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "bfb-stutters.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Stutter report saved as a file.", "#8fe07a"); }
 }
 function frame(now: number) {
-  stutter.frame(now, whereNow);
+  stutter.frame(now, whereNow); frameT = clockNow() / 1000;
   // (RB36) is this computer struggling? Only while playing, never in the menu, a pause, a benchmark or a hidden window
   if (playing() && !paused && !document.hidden && !(bench && !bench.done) && (!TEST || q.has("slow"))) { const say = slowWatch.frame(now - slowAt, settings.graphics); if (say) { toast(say, "#ffcf3a", "slow"); const n = notes.find((m) => m.text === say); if (n) n.until = now + 8000; } } else slowWatch.reset(); slowAt = now;
   const benchStart=bench?performance.now():0
@@ -2019,6 +2038,8 @@ function frame(now: number) {
       feel.step(s.me);
       acc -= 1 / 60;
     }
+    slide(-1, s.me, true, s.me.slideT > 0 && s.me.knockT <= 0 && s.me.stumbleT <= 0 && !feel.seated && !paused, s.me.grounded, Math.hypot(s.me.vx, s.me.vz), frameT, s.me.vx, s.me.vz);
+    if (frameT > soonAt) { soonAt = frameT + 0.5; const c = slideCue(belly(s.me)); if (c) want(c); const h = s.inv.held ? stuffOf(s.itemKind(s.inv.held)) : null; if (h) want(DRAG[h].cue); if (s.inv.heat > 0) { want("cop_alert"); want("police_whistle"); } if (lastShop >= 0) { want("keeper_alert"); want("keeper_gasp"); } } // (what might be wanted next: sent for before it is)
     if (chargeAt && (chargeBy === "fist" ? !s.canPunch() || lockUi.open || !!ended : s.throwable(chargeBy === "key") < 0)) endCharge(false); // (it was knocked out of your hands mid wind-up)
     feel.voicePitch = 0.85 + Math.max(0, s.slot) * 0.12;
     for (const e of s.events.splice(0)) onEvent(e);
@@ -2061,7 +2082,9 @@ function frame(now: number) {
           d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulSeen.yaw; d.by = "me"; who = eye; sp = eye.speed; }
         else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; d.by = "them"; } }
         { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
-        if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0, next: 0, on: "" }; haulSound.set(it.id, w); const wheels = onWheels(it.kind), floor = underfoot(d.x, d.z, d.y, session!.forts), big = !wheels && HARD.has(floor) && HEAVY(it.kind) && fromFile("heavyDrag"); if (big) { /* (RB43.7: one scrape and clunk as it starts or the ground changes, and then now and then: not one a stride) */ const now = clockNow(); if (now > w.next || w.on !== floor && now > w.next - 900) { w.next = now + 1100 + Math.random() * 900; w.on = floor; const at = d; hear(at, () => sfx.heavyDrag()); } } else w.on = ""; if (wheels && clockNow() > w.next) { w.next = clockNow() + 3200 + Math.random() * 3600; const at = d; hear(at, () => sfx.cart()); } w.d += big ? 0 : sp * dt; if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else sfx.scrape(underfoot(at.x, at.z, at.y, session?.forts), 3.5);  const L = LOOT[it.kind], made = (Object.entries(L.salvage) as [string, number][]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""; sfx.dragged(L.id, made, wheels, w.n); }); }
+        { const t = frameT, was = hauledAt.get(it.id), moved = was ? Math.hypot(d.x - was[0], d.z - was[1]) : 0; if (was) { was[0] = d.x; was[1] = d.z; } else hauledAt.set(it.id, [d.x, d.z]); const near = it.mine || (d.x - session!.me.x) ** 2 + (d.z - session!.me.z) ** 2 < 27 * 27, st = near ? stuffOf(it.kind) : null; // (RB43.8: what it is made of, as far as it has really moved)
+          if (st && ready(DRAG[st].cue)) { const p = drags.step(it.id, it.kind, it.owner, who ? sp : 0, moved, underfoot(d.x, d.z, d.y, session!.forts), t), on = dragging.get(it.id); if (p === "stop") { on?.stop(0.09); dragging.delete(it.id); } else if (p) { const k = take(p.cue); let h: Held | null = null; if (k) { const go = () => { h = held(k, { db: p.db, soft: p.soft }); }; if (it.mine) go(); else hear(d, go, "normal"); } if (h) { dragging.set(it.id, h); drags.lasts(it.id, (h as Held).left()); } } else if (on) { if (on.done()) dragging.delete(it.id); else { const [g, side] = it.mine ? [1, 0] : earOn(d); on.set(1, g, side); } } } }
+        if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0, next: 0 }; haulSound.set(it.id, w); const wheels = onWheels(it.kind), floor = underfoot(d.x, d.z, d.y, session!.forts), stuff = stuffOf(it.kind), big = !!stuff && ready(DRAG[stuff].cue); if (wheels && clockNow() > w.next) { w.next = clockNow() + 3200 + Math.random() * 3600; const at = d; hear(at, () => sfx.cart()); } w.d += sp * dt; if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else if (!big) sfx.scrape(floor === "leaves" ? "grass" : floor, 3.5);  const L = LOOT[it.kind], made = (Object.entries(L.salvage) as [string, number][]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""; sfx.dragged(L.id, big ? "" : made, wheels, w.n); }); }
           // (it judders as it goes: a drag lurches, wheels rattle)
           if (!settings.stillHands) { const f = wheels ? 26 : 11, k = Math.min(1, sp / 3); d.tilt = Math.sin(now * 0.001 * f + it.id) * (wheels ? 0.012 : WOBBLY.has(LOOT[it.kind].id) ? 0.085 : 0.035) * k; d.y += Math.abs(Math.sin(now * 0.001 * f)) * (wheels ? 0.008 : 0.03) * k; } } }
     }
@@ -2087,6 +2110,9 @@ function frame(now: number) {
   copGags.step(dt, items);
   // (RB39.5) a policeman's radio, now and then, when he is near enough to hear it: so you know there is one round the corner
   if (session && now > radioAt) { radioAt = now + 7000 + Math.random() * 9000; let best = 26, at: { x: number; z: number } | null = null; for (const c of session.cops.values()) if (c.mode !== 8 && c.mode !== 5) { const d = Math.hypot(c.x - session.me.x, c.z - session.me.z); if (d < best) { best = d; at = c; } } if (at) hear(at, () => sfx.chatter(), "ambient"); }
+  slides.sweep(frameT); for (const id of drags.gone(frameT)) { dragging.get(id)?.stop(0.09); dragging.delete(id); hauledAt.delete(id); haulSound.delete(id); } // (let go, banked, sold, taken, gone: so is its noise)
+  // (RB43.8) the nearest one who has been running a good while is out of breath, now and then
+  if (session && frameT > puffed) { puffed = frameT + 0.25; const who = says.running([...session.cops].filter(([, c]) => c.mode === 2).map(([id, c]) => ({ who: "c" + id, d: Math.hypot(c.x - session!.me.x, c.z - session!.me.z) })), frameT); if (who) copSays(Number(who.slice(1)), "cop_run", null, -14); }
   // the police: where the host last said, gliding; how fast they move sets their walk
   if (session) for (const [id, cv] of session.cops) {
     if (cv.mode === 8) continue; // (riding in a police car)
@@ -2597,7 +2623,7 @@ if(testing){
 else if (q.has("host")) void startHosting(true).then(() => begin("host"), (e) => { ended = "Couldn't open a room: " + (e?.message ?? e); begin("host"); });
 else if (q.get("join")) { begin("join"); void join(q.get("join")!).catch((e) => { ended = String(e?.message ?? e); }); }
 else if (q.has("sounds")) soundTest();
-else if (q.has("buck")) buckPage(); else if (q.has("music")) musicPage();
+else if (q.has("buck")) buckPage(); else if (q.has("music")) musicPage(); else if (q.has("takes")) void import("./takespage.js").then((m) => m.takesPage());
 else menu();
 if (!testing && !MANUAL) requestAnimationFrame(frame);
 window.dispatchEvent(new Event("banditz-ready"));
@@ -2636,6 +2662,8 @@ if (TEST || SHOT) {
     shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     /** (RB43.7) a bush, a run of fence and the music shop's light switch, for the listening test */ streetSpots: () => ({ trees: PROPS.filter((k) => k.kind === "tree").map((k) => [k.x, k.z]), bush: (({ x, z }) => [x, z])(PROPS.find((k) => k.kind === "bush")!), wire: [...(YARD.wire ?? [])].sort((u, v) => Math.hypot(v[2] - v[0], v[3] - v[1]) - Math.hypot(u[2] - u[0], u[3] - u[1]))[0], lights: session!.spotAt.flatMap((k, n) => (k.kind === "lights" ? [[k.x, k.z, n]] : []))[0] }),
+    keepers: () => KEEPERS.map((k, i) => ({ id: i, shop: k.shop, x: session?.staff.get(i)?.x ?? k.x, z: session?.staff.get(i)?.z ?? k.z })), pauseNow: (on: boolean) => pause(on),
+    /** (RB43.8) every start, stop and change of floor of every slide; what is being dragged, and out loud; who said what; which recordings are to hand */ slides: () => ({ log: slides.log, on: slides.count }), dragsNow: () => ({ on: drags.count, loud: dragging.size }), says: () => says.log, takes: takesState, utter: (who: "c" | "k", id: number, cue: Cue) => (who === "c" ? copSays : keeperSays)(id, cue, null, undefined, true), want,
     sfx, surfaceAt, underfoot: (x: number, z: number, y = 0) => underfoot(x, z, y, session?.forts), streetState, radioSpots: () => RADIOS.map((r) => ({ cue: r.spot.cue, on: r.spot.on, at: toWorld(PLACED[r.shop], r.spot.u, r.spot.v), y: r.spot.y, in: ((l) => toWorld(l, (l.plan.doors[0].at), 1.6))(PLACED[r.shop]), out: ((l) => toWorld(l, l.plan.doors[0].at, -2.2))(PLACED[r.shop]) })), addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */
     sound: (name: string, ...a: unknown[]) => { (sfx as any)[name](...a); },

@@ -76,7 +76,7 @@ export class Feel {
   surface = "concrete";
   /** (RB23.0.1) sat in a vehicle: no footsteps, no slide */
   seated = false;
-  private scrapeT = 0; private slides = 0;
+  private slides = 0;
   dive(flop: boolean) { sfx.diveWhoosh(); this.nod.kick(flop ? -1.4 : -2.2); this.camDip.kick(flop ? -0.5 : -0.9); this.handDip.kick(-0.5); }
   bonk() { this.lastPose = "stumble"; sfx.bonk(); sfx.tumble(); this.addTrauma(0.75); this.nod.kick(3.2); this.camDip.kick(-1.1); }
   /** your punch going out (`side`: which fist), your punch landing, a throw leaving, something hitting YOU */
@@ -90,7 +90,7 @@ export class Feel {
     const pose = movePose(s), last = this.lastPose;
     if (pose !== last) {
       // (A7) the slide: the belly lands, then it scrapes for as long as it lasts (below); one in twelve squeaks
-      if (pose === "slide") { sfx.belly(); if (++this.slides % 12 === 7) sfx.squeakSlide(); this.scrapeT = 0; this.addTrauma(0.2); this.handDip.kick(-0.4); }
+      if (pose === "slide") { sfx.belly(); if (++this.slides % 12 === 7) sfx.squeakSlide(); this.addTrauma(0.2); this.handDip.kick(-0.4); }
       if (this.lastPose === "slide" && pose !== "knocked" && pose !== "stumble") sfx.getUp(this.voicePitch);
       if (this.lastPose === "knocked") sfx.getUp(this.voicePitch);
       if (pose === "dodge") { sfx.dodge(); this.addTrauma(0.15); }
@@ -129,7 +129,6 @@ export class Feel {
         if (kind==="sprint") sfx.fabric();
         if (s.carryHeavy) { if (++this.stride%2) sfx.rattle(); else sfx.strain(); } }
     }
-    if (pose === "slide" && s.grounded && (this.scrapeT -= SIM_DT) <= 0) { this.scrapeT = 0.11; sfx.scrape(this.surface, hs); }
   }
 
   /** Once a drawn frame. `strafe` is the A/D axis; `thirdPerson` = the pratfall cam has the camera (no lying back). */
