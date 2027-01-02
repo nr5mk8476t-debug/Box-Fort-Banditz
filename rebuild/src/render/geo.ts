@@ -174,7 +174,7 @@ export const withInk = (src: THREE.BufferGeometry, width: number): THREE.BufferG
 const EMPTY = new Float32Array(0), half = THREE.DataUtils.toHalfFloat;
 function drop(this: THREE.BufferAttribute) { giveBack(this.array as unknown as Nums); this.array = EMPTY as unknown as THREE.TypedArray; }
 /** (RB43.8) half-size numbers, as they are. (three.js's own class for these copies the list it is given) */
-export const halves = (a: Uint16Array, size: number): THREE.BufferAttribute => { const A = new THREE.BufferAttribute(a, size); (A as unknown as { isFloat16BufferAttribute: boolean }).isFloat16BufferAttribute = true; return A; };
+export const halves = (a: Uint16Array, size: number): THREE.BufferAttribute => { const A = Object.setPrototypeOf(new THREE.BufferAttribute(a, size), THREE.Float16BufferAttribute.prototype) as THREE.Float16BufferAttribute & { isFloat16BufferAttribute: boolean }; A.isFloat16BufferAttribute = true; return A; };
 /** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52 (and 32 once it is sealed). */
 export function pack(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
