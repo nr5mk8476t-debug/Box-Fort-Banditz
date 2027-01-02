@@ -1,0 +1,325 @@
+{
+  "go_ms": 60000,
+  "scene_starts_ms": [
+    0,
+    7000,
+    15000,
+    22000,
+    29000,
+    37000,
+    42000,
+    50000
+  ],
+  "cues": [
+    {
+      "scene": 0,
+      "cue": "tnn_flash",
+      "at_ms": 0,
+      "end_ms": 960,
+      "caption": "",
+      "mp3": "mp3/01_sfx_tnn_flash.mp3",
+      "wav": "wav/01_sfx_tnn_flash.wav",
+      "source": "TNN Flash"
+    },
+    {
+      "scene": 1,
+      "cue": "welcome",
+      "at_ms": 1050,
+      "end_ms": 2480,
+      "caption": "Welcome to Trashington!",
+      "mp3": "mp3/02_buck_a_welcome.mp3",
+      "wav": "wav/02_buck_a_welcome.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 1,
+      "cue": "anchor",
+      "at_ms": 2480,
+      "end_ms": 5610,
+      "caption": "I'm Buck Boxley, America's favourite news anchor.",
+      "mp3": "mp3/03_buck_a_anchor.mp3",
+      "wav": "wav/03_buck_a_anchor.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 1,
+      "cue": "mother",
+      "at_ms": 5610,
+      "end_ms": 6890,
+      "caption": "According to my mother.",
+      "mp3": "mp3/04_buck_a_mother.mp3",
+      "wav": "wav/04_buck_a_mother.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 2,
+      "cue": "pockets",
+      "at_ms": 7150,
+      "end_ms": 9160,
+      "caption": "Small stuff goes in your pockets.",
+      "mp3": "mp3/05_buck_a_pockets.mp3",
+      "wav": "wav/05_buck_a_pockets.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 2,
+      "cue": "big_stuff",
+      "at_ms": 9160,
+      "end_ms": 10030,
+      "caption": "Big stuff?",
+      "mp3": "mp3/06_buck_a_big_stuff.mp3",
+      "wav": "wav/06_buck_a_big_stuff.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 2,
+      "cue": "drag_home",
+      "at_ms": 10030,
+      "end_ms": 11190,
+      "caption": "Drag it home!",
+      "mp3": "mp3/07_buck_a_drag_home.mp3",
+      "wav": "wav/07_buck_a_drag_home.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 2,
+      "cue": "removal_business",
+      "at_ms": 11190,
+      "end_ms": 14850,
+      "caption": "Congratulations, you're in the furniture removal business!",
+      "mp3": "mp3/08_buck_a_removal_business.mp3",
+      "wav": "wav/08_buck_a_removal_business.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 3,
+      "cue": "locals",
+      "at_ms": 15100,
+      "end_ms": 16940,
+      "caption": "The locals aren't always friendly.",
+      "mp3": "mp3/09_buck_a_locals.mp3",
+      "wav": "wav/09_buck_a_locals.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 3,
+      "cue": "run_dodge_slide",
+      "at_ms": 16940,
+      "end_ms": 18860,
+      "caption": "Run, dodge, slide!",
+      "mp3": "mp3/10_buck_a_run_dodge_slide.mp3",
+      "wav": "wav/10_buck_a_run_dodge_slide.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 3,
+      "cue": "accommodation",
+      "at_ms": 18860,
+      "end_ms": 21760,
+      "caption": "Otherwise, enjoy your complimentary accommodation.",
+      "mp3": "mp3/11_buck_a_accommodation.mp3",
+      "wav": "wav/11_buck_a_accommodation.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 4,
+      "cue": "bank_ten_seconds",
+      "at_ms": 22100,
+      "end_ms": 26360,
+      "caption": "Keep your loot inside your fort for ten seconds and it's banked!",
+      "mp3": "mp3/12_buck_a_bank_ten_seconds.mp3",
+      "wav": "wav/12_buck_a_bank_ten_seconds.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 4,
+      "cue": "beautiful",
+      "at_ms": 26360,
+      "end_ms": 27320,
+      "caption": "Beautiful.",
+      "mp3": "mp3/13_buck_a_beautiful.mp3",
+      "wav": "wav/13_buck_a_beautiful.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 4,
+      "cue": "just_beautiful",
+      "at_ms": 27320,
+      "end_ms": 28760,
+      "caption": "Just beautiful.",
+      "mp3": "mp3/14_buck_a_just_beautiful.mp3",
+      "wav": "wav/14_buck_a_just_beautiful.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 5,
+      "cue": "trade_upgrade",
+      "at_ms": 29100,
+      "end_ms": 33970,
+      "caption": "Sell your loot, scrap it for materials, buy equipment and upgrade your fort.",
+      "mp3": "mp3/15_buck_a_trade_upgrade.mp3",
+      "wav": "wav/15_buck_a_trade_upgrade.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 5,
+      "cue": "look",
+      "at_ms": 33970,
+      "end_ms": 34980,
+      "caption": "Look at that!",
+      "mp3": "mp3/16_buck_a_look.mp3",
+      "wav": "wav/16_buck_a_look.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 5,
+      "cue": "property",
+      "at_ms": 34980,
+      "end_ms": 36820,
+      "caption": "Property development!",
+      "mp3": "mp3/17_buck_a_property.mp3",
+      "wav": "wav/17_buck_a_property.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 6,
+      "cue": "rivals",
+      "at_ms": 37250,
+      "end_ms": 39860,
+      "caption": "Oh, and don't trust your friends.",
+      "mp3": "mp3/18_buck_a_rivals.mp3",
+      "wav": "wav/18_buck_a_rivals.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 6,
+      "cue": "gary",
+      "at_ms": 39860,
+      "end_ms": 41710,
+      "caption": "Especially Gary.",
+      "mp3": "mp3/19_buck_a_gary.mp3",
+      "wav": "wav/19_buck_a_gary.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 7,
+      "cue": "level_five",
+      "at_ms": 42100,
+      "end_ms": 43420,
+      "caption": "Level five fort.",
+      "mp3": "mp3/20_buck_a_level_five.mp3",
+      "wav": "wav/20_buck_a_level_five.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 7,
+      "cue": "cash",
+      "at_ms": 43420,
+      "end_ms": 45260,
+      "caption": "Two thousand dollars in cash.",
+      "mp3": "mp3/21_buck_a_cash.mp3",
+      "wav": "wav/21_buck_a_cash.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 7,
+      "cue": "win",
+      "at_ms": 45260,
+      "end_ms": 46340,
+      "caption": "You win!",
+      "mp3": "mp3/22_buck_a_win.mp3",
+      "wav": "wav/22_buck_a_win.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 7,
+      "cue": "final_bell",
+      "at_ms": 46340,
+      "end_ms": 50000,
+      "caption": "Otherwise, highest net worth at the final bell takes it!",
+      "mp3": "mp3/23_buck_a_final_bell.mp3",
+      "wav": "wav/23_buck_a_final_bell.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 8,
+      "cue": "bandits",
+      "at_ms": 50100,
+      "end_ms": 51750,
+      "caption": "Alright, bandits!",
+      "mp3": "mp3/24_buck_a_bandits.mp3",
+      "wav": "wav/24_buck_a_bandits.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 8,
+      "cue": "friendships",
+      "at_ms": 51750,
+      "end_ms": 54040,
+      "caption": "Say goodbye to your friendships!",
+      "mp3": "mp3/25_buck_a_friendships.mp3",
+      "wav": "wav/25_buck_a_friendships.wav",
+      "source": "new Voice A"
+    },
+    {
+      "scene": 8,
+      "cue": "three",
+      "at_ms": 54700,
+      "end_ms": 55530,
+      "caption": "Three!",
+      "mp3": "mp3/26_buck_a_three.mp3",
+      "wav": "wav/26_buck_a_three.wav",
+      "source": "existing Buck A"
+    },
+    {
+      "scene": 8,
+      "cue": "two",
+      "at_ms": 55700,
+      "end_ms": 56530,
+      "caption": "Two!",
+      "mp3": "mp3/27_buck_a_two.mp3",
+      "wav": "wav/27_buck_a_two.wav",
+      "source": "existing Buck A"
+    },
+    {
+      "scene": 8,
+      "cue": "one",
+      "at_ms": 56700,
+      "end_ms": 57560,
+      "caption": "One!",
+      "mp3": "mp3/28_buck_a_one.mp3",
+      "wav": "wav/28_buck_a_one.wav",
+      "source": "existing Buck A"
+    },
+    {
+      "scene": 8,
+      "cue": "chair_gag",
+      "at_ms": 57700,
+      "end_ms": 58366,
+      "caption": "",
+      "mp3": "mp3/29_sfx_chair_gag.mp3",
+      "wav": "wav/29_sfx_chair_gag.wav",
+      "source": "existing chair gag"
+    },
+    {
+      "scene": 8,
+      "cue": "excuse",
+      "at_ms": 58500,
+      "end_ms": 59740,
+      "caption": "That was the chair.",
+      "mp3": "mp3/30_buck_a_excuse.mp3",
+      "wav": "wav/30_buck_a_excuse.wav",
+      "source": "existing Buck A"
+    },
+    {
+      "scene": 8,
+      "cue": "go",
+      "at_ms": 60000,
+      "end_ms": 61790,
+      "caption": "Go!",
+      "mp3": "mp3/31_buck_a_go.mp3",
+      "wav": "wav/31_buck_a_go.wav",
+      "source": "existing Buck A"
+    }
+  ]
+}

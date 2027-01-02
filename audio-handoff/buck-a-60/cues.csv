@@ -1,0 +1,32 @@
+scene,cue,at_ms,end_ms,caption,mp3,wav,source
+0,tnn_flash,0,960,,mp3/01_sfx_tnn_flash.mp3,wav/01_sfx_tnn_flash.wav,TNN Flash
+1,welcome,1050,2480,Welcome to Trashington!,mp3/02_buck_a_welcome.mp3,wav/02_buck_a_welcome.wav,new Voice A
+1,anchor,2480,5610,"I'm Buck Boxley, America's favourite news anchor.",mp3/03_buck_a_anchor.mp3,wav/03_buck_a_anchor.wav,new Voice A
+1,mother,5610,6890,According to my mother.,mp3/04_buck_a_mother.mp3,wav/04_buck_a_mother.wav,new Voice A
+2,pockets,7150,9160,Small stuff goes in your pockets.,mp3/05_buck_a_pockets.mp3,wav/05_buck_a_pockets.wav,new Voice A
+2,big_stuff,9160,10030,Big stuff?,mp3/06_buck_a_big_stuff.mp3,wav/06_buck_a_big_stuff.wav,new Voice A
+2,drag_home,10030,11190,Drag it home!,mp3/07_buck_a_drag_home.mp3,wav/07_buck_a_drag_home.wav,new Voice A
+2,removal_business,11190,14850,"Congratulations, you're in the furniture removal business!",mp3/08_buck_a_removal_business.mp3,wav/08_buck_a_removal_business.wav,new Voice A
+3,locals,15100,16940,The locals aren't always friendly.,mp3/09_buck_a_locals.mp3,wav/09_buck_a_locals.wav,new Voice A
+3,run_dodge_slide,16940,18860,"Run, dodge, slide!",mp3/10_buck_a_run_dodge_slide.mp3,wav/10_buck_a_run_dodge_slide.wav,new Voice A
+3,accommodation,18860,21760,"Otherwise, enjoy your complimentary accommodation.",mp3/11_buck_a_accommodation.mp3,wav/11_buck_a_accommodation.wav,new Voice A
+4,bank_ten_seconds,22100,26360,Keep your loot inside your fort for ten seconds and it's banked!,mp3/12_buck_a_bank_ten_seconds.mp3,wav/12_buck_a_bank_ten_seconds.wav,new Voice A
+4,beautiful,26360,27320,Beautiful.,mp3/13_buck_a_beautiful.mp3,wav/13_buck_a_beautiful.wav,new Voice A
+4,just_beautiful,27320,28760,Just beautiful.,mp3/14_buck_a_just_beautiful.mp3,wav/14_buck_a_just_beautiful.wav,new Voice A
+5,trade_upgrade,29100,33970,"Sell your loot, scrap it for materials, buy equipment and upgrade your fort.",mp3/15_buck_a_trade_upgrade.mp3,wav/15_buck_a_trade_upgrade.wav,new Voice A
+5,look,33970,34980,Look at that!,mp3/16_buck_a_look.mp3,wav/16_buck_a_look.wav,new Voice A
+5,property,34980,36820,Property development!,mp3/17_buck_a_property.mp3,wav/17_buck_a_property.wav,new Voice A
+6,rivals,37250,39860,"Oh, and don't trust your friends.",mp3/18_buck_a_rivals.mp3,wav/18_buck_a_rivals.wav,new Voice A
+6,gary,39860,41710,Especially Gary.,mp3/19_buck_a_gary.mp3,wav/19_buck_a_gary.wav,new Voice A
+7,level_five,42100,43420,Level five fort.,mp3/20_buck_a_level_five.mp3,wav/20_buck_a_level_five.wav,new Voice A
+7,cash,43420,45260,Two thousand dollars in cash.,mp3/21_buck_a_cash.mp3,wav/21_buck_a_cash.wav,new Voice A
+7,win,45260,46340,You win!,mp3/22_buck_a_win.mp3,wav/22_buck_a_win.wav,new Voice A
+7,final_bell,46340,50000,"Otherwise, highest net worth at the final bell takes it!",mp3/23_buck_a_final_bell.mp3,wav/23_buck_a_final_bell.wav,new Voice A
+8,bandits,50100,51750,"Alright, bandits!",mp3/24_buck_a_bandits.mp3,wav/24_buck_a_bandits.wav,new Voice A
+8,friendships,51750,54040,Say goodbye to your friendships!,mp3/25_buck_a_friendships.mp3,wav/25_buck_a_friendships.wav,new Voice A
+8,three,54700,55530,Three!,mp3/26_buck_a_three.mp3,wav/26_buck_a_three.wav,existing Buck A
+8,two,55700,56530,Two!,mp3/27_buck_a_two.mp3,wav/27_buck_a_two.wav,existing Buck A
+8,one,56700,57560,One!,mp3/28_buck_a_one.mp3,wav/28_buck_a_one.wav,existing Buck A
+8,chair_gag,57700,58366,,mp3/29_sfx_chair_gag.mp3,wav/29_sfx_chair_gag.wav,existing chair gag
+8,excuse,58500,59740,That was the chair.,mp3/30_buck_a_excuse.mp3,wav/30_buck_a_excuse.wav,existing Buck A
+8,go,60000,61790,Go!,mp3/31_buck_a_go.mp3,wav/31_buck_a_go.wav,existing Buck A
