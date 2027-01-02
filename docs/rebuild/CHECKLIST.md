@@ -2,6 +2,11 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.8: YOU CAN HEAR IT COMING: DONE, branch `claude/rb43-8-slides`
+- [x] Slides, drags, police and shopkeepers (72 of 87 recordings); body language; the doorway jam; races at the edges; memory looked into
+- [ ] Blake: `?takes`: old or new wet grass and leaves?
+- [ ] Blake: the seven other shop radios (`?radio=all`), still waiting from RB43.7
+
 ## RB43.7: SOMEBODY LEFT THE RADIO ON: DONE, branch `claude/rb43-7-store-radio`
 - [x] Four shop radios on; seven more placed, waiting; fifteen kinds of street sound; feet know what they're on
 - [ ] Blake: listen with `?radio=all`. Which of the other seven? Too often, too loud?

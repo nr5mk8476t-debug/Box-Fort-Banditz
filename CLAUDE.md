@@ -682,6 +682,13 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
   Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
 
+- **RB43.8 (done, on `claude/rb43-8-slides`, on top of RB43.7; NOT merged): YOU CAN HEAR IT COMING.** Read `docs/rebuild/RB43.8-you-can-hear-it-coming.md`.
+  - Deciding and playing are apart: `src/slides.ts`, `drags.ts`, `reactions.ts`, `keepers.ts` are pure and tested; main.ts plays with `take` / `held` (`audio.ts`). Never put a recording on `sfx.scrape`: that is the code-made grain, used only when there is no take.
+  - A recording that lasts is a `Held`: whatever starts one must be able to stop it (let go, banked, gone, paused, `freshMatch`). Everything in a frame goes by `frameT`, or `sweep` / `gone` end it at once.
+  - Takes are fetched when first `want`ed, levelled as they arrive (`measure`), and let go of past `TAKES.keep`. New ones: a file in `assets/audio/rb43-8/`, its name in the glob. `?takes` = the listening page.
+  - A new big thing: if its scrap would mislead, name it in `drags.ts`.
+  - **Left and right: a bone turns the other way from the map.** Use `aside` (`render/world.ts`) for `Pose.glance` and `Pose.toward`, never `atan2 - yaw`.
+  - Staff chasing out of a door: `line` / `wary` in `staff.ts`. After a change there: `test/doorway`, `tools/dither-lab.ts`, `tools/fate-lab.ts`.
 - **RB43.7 (done, on `claude/rb43-7-store-radio`, on top of RB43.6; NOT merged): SOMEBODY LEFT THE RADIO ON.** Read `docs/rebuild/RB43.7-store-radio.md`; the brief is `RB43.7-brief.md`.
   - TWO questions about the ground: `surfaceAt` is the RULES' (how far a belly slides: never change it for a sound), `underfoot` is only for the ears. A new kind of floor or plot needs a line in `underfoot` (`sim/surface.ts`).
   - Shop radios: where in `sim/radio.ts` (`on` = for everybody; the rest wait for Blake), looks in `render/radio.ts`, rules in `SET` and `Dj` (`src/dj.ts`). One player for ALL music: never a second. `?radio=all` / `0`.

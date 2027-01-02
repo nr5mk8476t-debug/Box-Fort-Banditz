@@ -66,7 +66,7 @@ import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
-import { BODY, body } from "./keepers.js"; import { aside } from "./render/world.js"; import { Slides, slideCue, type Bed } from "./slides.js"; import { DRAG, Drags, stuffOf } from "./drags.js"; import { Reactions, copVoice, keeperVoice, takeFor, type Cue } from "./reactions.js";
+import { BODY, body } from "./keepers.js"; import { aside } from "./render/world.js"; import { SCRATCH } from "./render/geo.js"; import { Slides, slideCue, type Bed } from "./slides.js"; import { DRAG, Drags, stuffOf } from "./drags.js"; import { Reactions, copVoice, keeperVoice, takeFor, type Cue } from "./reactions.js";
 import { held, onVoice, ready, take, takesState, want, type Held, bringStreet, streetState, setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { inFoliage, surfaceAt, underfoot } from "./sim/surface.js"; import { radiosIn } from "./sim/radio.js";
@@ -1121,7 +1121,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "sold") { if (e.by === me) { box.receipt("+"+money(e.cash));sfx.cash(); toast(`SOLD ${the(LOOT[e.kind].name)}: +${money(e.cash)}${e.bonus ? ` (${money(e.bonus)} bonus)` : ""}`, "#5fc35f", "cash"); } }
   else if (e.t === "salvage" && e.by === me) { box.receipt("SHREDDED!");sfx.smash("pallet"); toast(`+${yieldText(LOOT[e.kind].salvage)}`, "#2fb6ff", "scrap"); }
   else if (e.t === "snag") { if (e.by === me) { sfx.bonk?.(); toast(e.why === "stuck" ? "IT'S STUCK ON SOMETHING. You've lost your grip: go back for it." : "MIND OUT BELOW!", "#ffe02e", "drag"); } }
-  else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
+  else if (e.t === "slip") { if (e.p !== me) hear(whereP(e.p), () => sfx.tumble()); /* (RB43.8: from where they are. It was in the middle of everybody's head, wherever they fell) */ toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
     const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0; if (e.how !== "bell") { const k = keep(e.staff); k.after = e.p; k.known.add(e.p); }
@@ -1223,9 +1223,9 @@ function onEvent(e: SimEvent) {
     if (e.by === me) { sfx.stash(); pop("KITTED OUT!", "#5fc35f"); toast(`From the evidence room: the ${names}. Yours now.`, "#5fc35f"); }
     else toast(`${who(e.by)} took the ${names} from the evidence room.`, PLAYER_COLORS[e.by]);
   } else if (e.t === "trap") {
-    if (e.p >= 0) hear(whereP(e.p), () => { if (e.what === "peel") sfx.slip(); sfx.tumble(); });
+    if (e.p >= 0) hear(whereP(e.p), () => { if (e.what === "peel") sfx.slip(); sfx.tumble(); }); else if (e.cop >= 0) hear(session!.cops.get(e.cop), () => { if (e.what === "peel") sfx.slip(); sfx.knockdown(); }); // (RB43.8: a policeman's fall too, from where he fell, and for everybody near it)
     if (e.p === me) { feel.hurt(0.5); pop(e.what === "peel" ? "WHOOPS!" : "MARBLES!", "#ffe02e"); toast(e.by === me ? `Your own ${e.what === "peel" ? "banana peel" : "marbles"}. Well done.` : `${who(e.by)}'s ${e.what === "peel" ? "banana peel" : "marbles"} got you.`, "#ffe02e"); }
-    else if (e.by === me) { pop("GOT 'EM!", "#5fc35f"); toast(e.cop >= 0 ? `A cop went over on your ${e.what === "peel" ? "banana peel" : "marbles"}. You are more wanted for it.` : `${who(e.p)} went over on your ${e.what === "peel" ? "banana peel" : "marbles"}.`, "#5fc35f"); if (e.cop >= 0) sfx.knockdown(); }
+    else if (e.by === me) { pop("GOT 'EM!", "#5fc35f"); toast(e.cop >= 0 ? `A cop went over on your ${e.what === "peel" ? "banana peel" : "marbles"}. You are more wanted for it.` : `${who(e.p)} went over on your ${e.what === "peel" ? "banana peel" : "marbles"}.`, "#5fc35f"); }
   } else if (e.t === "use") {
     const g = gainAt({ x: e.x, y: 0, z: e.z });
     hear(e, () => { if (e.what === "horn") { sfx.truckHorn(); sfx.honk(); } else { sfx.squeak(); if (e.hit) { sfx.punchPlayer(); sfx.knockdown(); } else sfx.whiff(); } }, e.what === "horn" ? "threat" : "normal");
@@ -1239,7 +1239,7 @@ function onEvent(e: SimEvent) {
   } else if (e.t === "fork") {
     const g = gainAt({ x: session!.fork.x, y: 0, z: session!.fork.z });
     if (e.how === "off") { if (e.by === me) toast("KEV is off his forklift. R climbs on: W and S drive, the mouse steers.", "#ffcf3a"); else if (g > 0.05 && e.by >= 0) toast(`${who(e.by)} knocked KEV off his forklift.`, PLAYER_COLORS[e.by]); }
-    else if (e.how === "stolen") { sfx.riff("pa", 0.7);
+    else if (e.how === "stolen") { { const at = PLACED.find((p) => p.plan.id === "rivet"); if (at) { const [x, z] = toWorld(at, at.plan.W / 2, at.plan.D / 2); hear({ x, z }, () => sfx.riff("pa", 0.7)); } } // (RB43.8: the shop's own loudspeakers, so you hear it if you are near the shop)
       { const at = PLACED.find((p) => p.plan.id === "rivet"), q = session!.me; if (at) { const [u, v] = toPlan(at, q.x, q.z); if (inShop(at.plan, u, v)) toast('PA: "ATTENTION CUSTOMERS. WHOEVER HAS TAKEN THE FORKLIFT IS REMINDED THAT WE DO NOT OFFER A VEHICLE RENTAL SERVICE."', "#e8792a"); } }
       if (e.by === me) { pop("VROOM!", "#ffcf3a"); toast(CLOCK.rounds ? "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive into your fort and stay inside for 10 seconds to bank your cargo." : "The forklift is yours. One big thing on the forks, four hand-sized on the roof. Drive onto your mat and E banks the lot.", "#ffcf3a"); } else toast(`${who(e.by)} has stolen RIVET's forklift.`, PLAYER_COLORS[e.by]); }
     else if (g > 0.05) toast("KEV has his forklift back.", "#59E66B");
@@ -2673,6 +2673,7 @@ if (TEST || SHOT) {
     shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     /** (RB43.7) a bush, a run of fence and the music shop's light switch, for the listening test */ streetSpots: () => ({ trees: PROPS.filter((k) => k.kind === "tree").map((k) => [k.x, k.z]), bush: (({ x, z }) => [x, z])(PROPS.find((k) => k.kind === "bush")!), wire: [...(YARD.wire ?? [])].sort((u, v) => Math.hypot(v[2] - v[0], v[3] - v[1]) - Math.hypot(u[2] - u[0], u[3] - u[1]))[0], lights: session!.spotAt.flatMap((k, n) => (k.kind === "lights" ? [[k.x, k.z, n]] : []))[0] }),
+    scratch: () => ({ ...SCRATCH }),
     keepers: () => KEEPERS.map((k, i) => ({ id: i, shop: k.shop, x: session?.staff.get(i)?.x ?? k.x, z: session?.staff.get(i)?.z ?? k.z })), pauseNow: (on: boolean) => pause(on), /** (RB43.8) stand him just so, for a picture */ keepAs: (i: number, k: Parameters<typeof body>[0]) => { posed.set(i, k); }, keepers2: () => staff.map((d) => [d.x, d.z, d.yaw]),
     /** (RB43.8) every start, stop and change of floor of every slide; what is being dragged, and out loud; who said what; which recordings are to hand */ slides: () => ({ log: slides.log, on: slides.count }), dragsNow: () => ({ on: drags.count, loud: dragging.size }), says: () => says.log, takes: takesState, utter: (who: "c" | "k", id: number, cue: Cue) => (who === "c" ? copSays : keeperSays)(id, cue, null, undefined, true), want,
     sfx, surfaceAt, underfoot: (x: number, z: number, y = 0) => underfoot(x, z, y, session?.forts), streetState, radioSpots: () => RADIOS.map((r) => ({ cue: r.spot.cue, on: r.spot.on, at: toWorld(PLACED[r.shop], r.spot.u, r.spot.v), y: r.spot.y, in: ((l) => toWorld(l, (l.plan.doors[0].at), 1.6))(PLACED[r.shop]), out: ((l) => toWorld(l, l.plan.doors[0].at, -2.2))(PLACED[r.shop]) })), addTestClip, fileState, useRecorded, fromFile,

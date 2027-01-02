@@ -2,6 +2,15 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.8: YOU CAN HEAR IT COMING (2027-01-02; branch `claude/rb43-8-slides`, on top of RB43.7, not `main`)
+Blake's brief and his pack of 87 recordings (`docs/rebuild/RB43.8-pack.md`); 72 are in. Report: `docs/rebuild/RB43.8-you-can-hear-it-coming.md`. To listen: `?takes`.
+- **A belly slide is one recording**, by the floor, louder the faster, gone when it stops; everybody near hears it; bits of the floor stream past. Nobody goes any faster.
+- **Dragging sounds like the thing**: telly, steel, wood, cloth, plastic; by how far it really moves.
+- **Police and shopkeepers have voices**, one each, seldom; and shopkeepers have body language: they watch, point, wind up, leap, puff and shake a fist.
+- **Fixed:** shopkeepers jammed in their own doorways (ten shops); pedestrians looked away from what caught their eye; a dragger reached out on the wrong side of the thing; three sounds heard from nowhere; umbrellas through shopfronts.
+- New checks: `test/slides`, `keepers`, `doorway`, `races`; `tests/rb-slides.mjs`, `rb-keeper-shots.mjs`, `rb-ten-minutes.mjs`; `tools/dither-lab.ts`, `walk-lab.ts`.
+- Not done: people, real connections, a real graphics card, Brave, hearing any of it.
+
 ## RB43.7: SOMEBODY LEFT THE RADIO ON (2027-01-02; branch `claude/rb43-7-store-radio`, on top of RB43.6, not `main`)
 Blake's brief and pack of sounds (`docs/rebuild/RB43.7-brief.md`). Report: `docs/rebuild/RB43.7-store-radio.md`. Pictures: `screenshots/rb43_7/`.
 - **Radios you can see** in BOWL MOVEMENT, BEARLY LEGAL, RIVET HARDWARE and BASS & DISORDER, each with its own tune: now and then, never two at once, gone at the door, gone in a chase, under Buck. Seven more are in place and off until Blake has heard them (`?radio=all`).

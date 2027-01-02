@@ -17,6 +17,7 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 | **RB43.4** | THE BUCK-A SHOW: Voice A in the lobby, the tutorial and the countdown; the host starts it and everybody sees it together (`RB43.4-buck-a-show.md`). Scenes 2 and 3 are still to be recorded |
 | **RB43.5 / RB43.6** | The tutorial in sixty seconds, all of it voiced; and Blake's own music, now and then (`RB43.5-sixty-seconds-and-a-tune.md`). The pursuit, suspicion, banking and recap tracks wait for his word |
 | **RB43.7** | Radios in the shops, and the street's own sounds: footsteps that match the ground, bushes, fences, hauling (`RB43.7-store-radio.md`). More of RB44 done early: what is left there is voices, slide scrapes, the forklift and the gates |
+| **RB43.8** | Slides, drags, police and shopkeeper voices; shopkeepers' body language; reliability and memory (`RB43.8-you-can-hear-it-coming.md`). Nearly all of RB44 is done: what is left is the player's own noises, the gates, the forklift and the alarms |
 | **RB44** | Sound, all of it: police voices, shopkeeper voices, impacts, footsteps, the city's own noise |
 | **RB45** | The economy, and the Filthy Rich loop properly finished |
 | **RB46** | Forts: making one yours, upgrade pathways, home security, lockpicking |

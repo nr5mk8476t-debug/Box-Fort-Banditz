@@ -47,11 +47,18 @@ const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(),
 const nm = new THREE.Matrix3();
 
 /** (RB27.1) a list of numbers that grows as one typed array: no boxed numbers, and nothing for the clean-up to chase */
+/** (RB43.8) the working arrays, used again. A shop's inside is put together in lists that double as they grow, and every one they grew out of was thrown away: as much as 25 MB a shop, which the browser leaves lying about for a minute at a time (only four to six full clean-ups in five minutes: docs/rebuild/RB43.8-you-can-hear-it-coming.md, section 6). Sizes are powers of two; no more than `most` bytes are kept in hand. What comes out of here has old numbers in it: whoever takes one writes before they read */
+export const SCRATCH = { most: 18 * 1048576, held: 0, reused: 0, made: 0 }; type Nums = Float32Array | Int32Array | Int8Array | Uint16Array; type Kind<T> = { new (n: number): T; name: string }; const spare = new Map<string, Nums[]>(), lent = new WeakSet<object>();
+/** `exact`: this long and no longer (it is going to the graphics card); otherwise the next power of two */
+function borrow<T extends Nums>(K: Kind<T>, n: number, exact = false): T { let size = n; if (!exact) { size = 256; while (size < n) size *= 2; } const got = spare.get(K.name + size)?.pop() as T | undefined; if (got) { SCRATCH.held -= got.byteLength; SCRATCH.reused += got.byteLength; lent.add(got); return got; } const a = new K(size); SCRATCH.made += a.byteLength; lent.add(a); return a; }
+/** only what was borrowed, and only once */
+function giveBack(a: Nums) { if (!lent.delete(a) || a.byteLength < 8192 || SCRATCH.held + a.byteLength > SCRATCH.most) return; const k = a.constructor.name + a.length, l = spare.get(k); if (l) l.push(a); else spare.set(k, [a]); SCRATCH.held += a.byteLength; }
 class Floats {
   a: Float32Array; n = 0;
-  constructor(room = 256) { this.a = new Float32Array(room); }
-  room(more: number) { if (this.n + more > this.a.length) { const b = new Float32Array(Math.max(this.a.length * 2, this.n + more)); b.set(this.a.subarray(0, this.n)); this.a = b; } }
-}
+  constructor() { this.a = borrow(Float32Array, 256); }
+  room(more: number) { if (this.n + more > this.a.length) { const was = this.a, b = borrow(Float32Array, Math.max(was.length * 2, this.n + more)); b.set(was.subarray(0, this.n)); this.a = b; giveBack(was); } }
+  clear() { const was = this.a; this.a = NONE; this.n = 0; giveBack(was); }
+} const NONE = new Float32Array(0);
 
 export class Geo {
   readonly pos = new Floats(); readonly nrm = new Floats(); readonly uv = new Floats(); readonly col = new Floats();
@@ -97,7 +104,7 @@ export class Geo {
   }
 
   /** throw its numbers away (what was built from it has its own) */
-  clear() { for (const f of [this.pos, this.nrm, this.uv, this.col]) { f.a = new Float32Array(0); f.n = 0; } }
+  clear() { for (const f of [this.pos, this.nrm, this.uv, this.col]) f.clear(); }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), put = (name: string, f: Floats, size: number) => g.setAttribute(name, new THREE.BufferAttribute(f.a.slice(0, f.n), size));
     put("position", this.pos, 3); put("normal", this.nrm, 3); put("uv", this.uv, 2); put("color", this.col, 4);
@@ -111,7 +118,7 @@ export class Geo {
  *  `acc` holds corner i's sum. It can be done a bit at a time (it yields every couple of thousand corners). */
 export function* outlineSteps(pos: ArrayLike<number>, nrm: ArrayLike<number>, count: number): Generator<void, { of: Int32Array; acc: Float32Array }> {
   let cap = 64; while (cap < count * 2) cap *= 2;
-  const table = new Int32Array(cap), of = new Int32Array(count), acc = new Float32Array(count * 3), mask = cap - 1;
+  const table = borrow(Int32Array, cap).fill(0), of = borrow(Int32Array, count), acc = borrow(Float32Array, count * 3).fill(0), mask = table.length - 1; // (the caller gives the last two back: `doneWith`)
   for (let i = 0; i < count; i++) {
     const p = i * 3, x = Math.round(pos[p] * 400), y = Math.round(pos[p + 1] * 400), z = Math.round(pos[p + 2] * 400);
     let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h = (h ^ (h >>> 15)) & mask;
@@ -122,8 +129,9 @@ export function* outlineSteps(pos: ArrayLike<number>, nrm: ArrayLike<number>, co
     acc[r] += nrm[p]; acc[r + 1] += nrm[p + 1]; acc[r + 2] += nrm[p + 2];
     if ((i & 2047) === 2047) yield;
   }
-  return { of, acc };
+  giveBack(table); return { of, acc };
 }
+const doneWith = (w: { of: Int32Array; acc: Float32Array } | null) => { if (w) { giveBack(w.of); giveBack(w.acc); } };
 /** run a job that can be done in steps, all at once */
 export function finish<T>(job: Generator<void, T>): T { let r = job.next(); while (!r.done) r = job.next(); return r.value; }
 
@@ -164,7 +172,7 @@ export const withInk = (src: THREE.BufferGeometry, width: number): THREE.BufferG
 // ---- (RB27.1) PACKING AND SEALING. A mesh that never changes needs its numbers only until they have been sent to the graphics
 // card. three.js keeps them in ordinary memory as well, for ever: that was 216 of the 242 MB the game was measured at.
 const EMPTY = new Float32Array(0), half = THREE.DataUtils.toHalfFloat;
-function drop(this: THREE.BufferAttribute) { this.array = EMPTY as unknown as THREE.TypedArray; }
+function drop(this: THREE.BufferAttribute) { giveBack(this.array as unknown as Nums); this.array = EMPTY as unknown as THREE.TypedArray; }
 /** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52 (and 32 once it is sealed). */
 export function pack(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
@@ -196,13 +204,13 @@ export function* tileSteps(layers: [Geo, number][]): Generator<void, THREE.Buffe
   const out: THREE.BufferGeometry[] = [];
   let pos!: Float32Array, nrm!: Int8Array, uv!: Float32Array, col!: Uint16Array, ink!: Float32Array, at = 0, size = 0;
   const lo = new THREE.Vector3(), hi = new THREE.Vector3();
-  const open = () => { size = Math.min(TILE, left) * 3; at = 0; pos = new Float32Array(size * 3); nrm = new Int8Array(size * 4); uv = new Float32Array(size * 2); col = new Uint16Array(size * 4); ink = new Float32Array(size); lo.setScalar(Infinity); hi.setScalar(-Infinity); };
+  const open = () => { size = Math.min(TILE, left) * 3; at = 0; pos = borrow(Float32Array, size * 3, true); nrm = borrow(Int8Array, size * 4, true); uv = borrow(Float32Array, size * 2, true); col = borrow(Uint16Array, size * 4, true); ink = borrow(Float32Array, size, true).fill(0); lo.setScalar(Infinity); hi.setScalar(-Infinity); };
   const close = () => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     g.setAttribute("color", new THREE.Float16BufferAttribute(col as unknown as number[], 4)); g.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
     g.boundingBox = new THREE.Box3(lo.clone(), hi.clone()); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-    out.push(seal(g)); left -= size / 3;
+    out.push(seal(g)); giveBack(ink); /* (it is in the normals' fourth byte now) */ left -= size / 3;
   };
   for (const [g, width] of layers) {
     const n = g.pos.n / 3, P = g.pos.a, N = g.nrm.a, U = g.uv.a, C = g.col.a;
@@ -222,6 +230,7 @@ export function* tileSteps(layers: [Geo, number][]): Generator<void, THREE.Buffe
       }
       if ((t / 3) % 512 === 511) yield;
     }
+    doneWith(way);
   }
   if (size) close();
   return out;
