@@ -1,0 +1,18 @@
+104 arrests in 248 minutes
+rivet     201 taken, 52% home (29 s); out of the door 78%; not home because: shop staff 85, police 11
+bowl       26 taken, 42% home (51 s); out of the door 58%; not home because: shop staff 14, a rival 1
+lorry      20 taken, 100% home (20 s); out of the door 100%; not home because: 
+bearly     17 taken, 82% home (47 s); out of the door 100%; not home because: shop staff 3
+suds       16 taken, 100% home (36 s); out of the door 100%; not home because: 
+cheap      16 taken, 100% home (21 s); out of the door 100%; not home because: 
+gilded     11 taken, 91% home (43 s); out of the door 100%; not home because: let go of it 1
+grind      11 taken, 100% home (26 s); out of the door 100%; not home because: 
+sole       10 taken, 70% home (29 s); out of the door 70%; not home because: shop staff 3
+stan        6 taken, 67% home (29 s); out of the door 67%; not home because: shop staff 2
+tock        6 taken, 17% home (61 s); out of the door 100%; not home because: shop staff 5
+snip        6 taken, 67% home (36 s); out of the door 100%; not home because: still had it 2
+bass        5 taken, 0% home (0 s); out of the door 100%; not home because: shop staff 3, police 2
+crust       4 taken, 25% home (42 s); out of the door 100%; not home because: shop staff 2, police 1
+reel        3 taken, 100% home (28 s); out of the door 100%; not home because: 
+battery     3 taken, 67% home (30 s); out of the door 100%; not home because: police 1
+pawn        2 taken, 100% home (34 s); out of the door 100%; not home because: 

@@ -1,0 +1,21 @@
+  ok   concrete: slide_concrete_01, slide_concrete_02
+  ok     no footsteps in it, and nothing left going
+  ok   asphalt: slide_concrete_01, slide_concrete_02
+  ok     no footsteps in it, and nothing left going
+  ok   tiles: slide_tile_02, slide_tile_03
+  ok     no footsteps in it, and nothing left going
+  ok   grass: slide_grass_03, slide_grass_01, slide_grass_02
+  ok     no footsteps in it, and nothing left going
+  ok   dirt: slide_dirt_03, slide_dirt_01
+  ok     no footsteps in it, and nothing left going
+  ok   gravel: slide_gravel_03, slide_gravel_02, slide_gravel_03
+  ok     no footsteps in it, and nothing left going
+  ok   timber: slide_wood_02
+  ok     no footsteps in it, and nothing left going
+  ok   pavement to grass: slide_concrete_03 > slide_grass_03 > slide_grass_02
+  ok   a pause in the middle: silence
+  ok   in the rain: slide_wet_grass_03, slide_wet_grass_02, slide_wet_grass_03
+  ok   never the same take twice running
+  ok   5.1 MB of them unpacked, 9 sorts to hand
+  ok   no errors
+ALL OK (20 checks)
