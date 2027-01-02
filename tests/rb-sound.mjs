@@ -150,9 +150,17 @@ await page.waitForFunction(() => { const f = window.__rb.fileState(); return f.l
 const fs0 = await run(() => window.__rb.fileState());
 console.log(`  recordings in this build: ${fs0.files} files for ${fs0.keys.length} sounds; ${fs0.loaded} loaded, ${fs0.failed} would not decode`);
 check("every recording in the build loads", fs0.files > 100 && fs0.loaded === fs0.files && fs0.failed === 0);
-check("footsteps, punches and impacts are recordings; a siren and a rubber impact are still code-made", await run(() => { const f = window.__rb.fromFile; return f("step", ["walk", "grass"]) && f("step", ["sprint", "timber"]) && f("punchPlayer") && f("impact", ["metal", 9]) && f("belly") && !f("siren") && !f("impact", ["rubber", 9]) && !f("bonk"); }));
+check("footsteps, punches and impacts are recordings; the picked siren, horn, forklift, duck and till are too; a rubber impact is still code-made", await run(() => { const f = window.__rb.fromFile; return f("step", ["walk", "grass"]) && f("step", ["sprint", "timber"]) && f("punchPlayer") && f("impact", ["metal", 9]) && f("belly") && ["siren", "honk", "chug", "cash"].every((k) => f(k)) && f("thing", ["rubber_duck", 9]) && !f("impact", ["rubber", 9]) && !f("bonk"); }));
 const r0 = await probe(); await run(() => window.__rb.sound("step", "walk", "grass")); const r1 = await probe();
 check("a recorded footstep is ONE source", r1.started - r0.started === 1);
+// the forklift's engine: calls at the game's own rate (every 0.12 to 0.2 s) must run as ONE engine, with no gap
+await quiet();
+const m0 = await probe();
+const motor = await run(async () => { const P = window.__probe; const t0 = performance.now(); let n = 0, gaps = 0, most = 0, last = 0; while (performance.now() - t0 < 3000) { const t = performance.now(); if (t - last > 150) { window.__rb.sound("chug", 1, 1.2); last = t; n++; } if (t - t0 > 150 && P.sounding() === 0) gaps++; most = Math.max(most, P.claimed()); await new Promise((r) => setTimeout(r, 10)); } return { n, gaps, most }; });
+const m1 = await probe(); console.log(`  forklift: ${motor.n} calls in 3 s, ${m1.started - m0.started} pieces, ${motor.gaps} silent moments, at most ${motor.most} held at once`);
+check("the recorded forklift runs on without a gap or a pile-up", motor.gaps === 0 && motor.most <= 3 && m1.started - m0.started <= 11);
+await page.waitForTimeout(1100);
+check("and it stops within a second", (await run(() => window.__probe.sounding())) === 0);
 await quiet(); await run(() => window.__rb.addTestClip("bonk", 660, 0.15));
 const r2 = await probe(); await run(() => window.__rb.sound("bonk")); const r3 = await probe();
 check("a clip added under a name replaces that code-made sound", r3.started - r2.started === 1 && (await run(() => window.__rb.fromFile("bonk"))));

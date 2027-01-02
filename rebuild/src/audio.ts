@@ -561,7 +561,8 @@ const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
   paper: () => 0.5, grab: () => 0.8, pocket: () => 0.8,
   impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
   scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
-  throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => Number(a[0] ?? 1),
+  throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => 0.5 * Number(a[0] ?? 1), // (an engine and a siren are loud all the way through: a knock at the same peak is not)
+  siren: (a) => 0.6 * Number(a[0] ?? 1), cash: () => 1.2,
 };
 /** the clip for a call, most exact name first; null = none loaded (the code-made sound plays) */
 function clipFor(name: string, a: unknown[]): Clip | null {
@@ -573,6 +574,27 @@ function clipFor(name: string, a: unknown[]): Clip | null {
   const tries = [words.length ? `${n}.${words.join(".")}` : "", words.length > 1 ? `${n}.${words[words.length - 1]}` : "", words.length > 1 ? `${n}.${words[0]}` : "", plain ? n : ""];
   for (const k of tries) { const c = k ? bank.get(k) : undefined; if (c && c.bufs.length) return c; }
   return null;
+}
+/** A recorded ENGINE runs on, where the code-made one is a string of short chugs. Each call keeps it running: it plays the
+ *  next piece of the recording, overlapping the last one by `fade`, and only when the last is within `ahead` of its end.
+ *  So it follows the vehicle's place and speed twice a second, and stops within a second of the calls stopping. */
+export const MOTOR = { piece: 0.5, fade: 0.08, ahead: 0.3 };
+const motor = { end: 0, at: 0 };
+function playMotor(c: Clip, gain: number, rate: number): void {
+  if (!ctx) return;
+  const t0 = now();
+  if (motor.end - t0 > MOTOR.ahead) { if (motor.end - t0 < MOTOR.ahead + MOTOR.piece + 0.1) return; motor.end = 0; }
+  if (!room()) return;
+  const buf = c.bufs[0], on = motor.end > t0, t = on ? Math.max(t0, motor.end - MOTOR.fade) : t0, used = (MOTOR.piece + MOTOR.fade) * rate;
+  if (!on || motor.at + used > buf.duration) motor.at = 0;
+  const src = ctx.createBufferSource(), g = ctx.createGain(), end = t + MOTOR.piece, v = Math.max(0.0001, gain) * CLIP.level * scope.gain;
+  src.buffer = buf; src.playbackRate.value = rate;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + MOTOR.fade);
+  g.gain.setValueAtTime(v, end - MOTOR.fade); g.gain.linearRampToValueAtTime(0, end);
+  track(src, g, end + 0.02);
+  src.connect(g).connect(out());
+  src.start(t, motor.at); src.stop(end + 0.01);
+  motor.at += (MOTOR.piece - MOTOR.fade) * rate; motor.end = end;
 }
 function playClip(c: Clip, gain: number, rate = 1): void {
   if (!ctx) return;
@@ -597,12 +619,14 @@ for (const name of Object.keys(sfx)) {
     const c = useFiles ? clipFor(name, a) : null;
     if (!c) return made(...a);
     const g = CLIP_GAIN[name]?.(a) ?? (typeof a[0] === "number" && a.length === 1 ? Math.min(1.5, a[0] as number) : 1);
-    if (g > 0.04) playClip(c, g, name === "chug" ? Number(a[1] ?? 1) : 1);
+    if (g > 0.04) { if (name === "chug") playMotor(c, g, Number(a[1] ?? 1)); else playClip(c, g); }
     return name === "thing" ? true : undefined;
   };
 }
 /** A7.1, for the sound test page: is this call played from a recording? how many clips are in the build and loaded? */
 export function fromFile(name: string, a: unknown[] = []): boolean { return !!clipFor(name, a); }
+/** how long one play of this sound lasts, in seconds, when it is a recording (0 = code-made): for sounds that repeat */
+export function clipSeconds(name: string): number { const c = useFiles ? clipFor(name, []) : null; return c ? c.bufs[0].duration : 0; }
 export function fileState(): { keys: string[]; files: number; loaded: number; failed: number; on: boolean } { return { keys: [...bank.keys()].sort(), files: Object.keys(FILES).length, loaded: filesLoaded, failed: filesFailed, on: useFiles }; }
 /** tests: put a clip in the bank as if its file had been in the build (`seconds` of a `hz` tone) */
 export function addTestClip(key: string, hz = 440, seconds = 0.2): void {

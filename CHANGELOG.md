@@ -2,6 +2,21 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## A7.3 (2027-01-02): BLAKE'S FIRST PICKED SOUNDS
+
+Blake: "You're going to have to get it from recordings." He chose from a listening page of 46 samples
+(`docs/rebuild/sound-samples/`). Five picks are in the game, all CC0 clips from OpenGameArt and Kenney:
+- **Car horn** (`honk`), **police siren** (`siren`, the silly high one), **forklift** (`chug`, small engine and rattle),
+  **rubber duck** (`thing.rubber_duck`, when it lands and now when you pick it up too), **the till** (`cash`, ka-ching).
+- The recorded forklift runs as one continuous engine that speeds up with it (`MOTOR`, `playMotor` in `audio.ts`); it
+  was a string of chugs. The siren repeats at its own length (`clipSeconds`), so it never overlaps itself.
+- `sfx-import.py` leaves picked files alone; `SOURCES.md` lists them under PICKED.
+- **He rejected every option** for: bonk, knock-down, cop, shopkeeper, pedestrian, bean chatter, night falls. Fart splat:
+  not chosen yet. Those stay code-made for now.
+- **Tests.** `rb:typecheck` clean; `rb:test` 136 (yard) and 230 (city) pass, 0 fail; `rb-sound` all 49 checks (new: the
+  forklift runs without a gap or pile-up and stops within a second); `rb-e2e` 64/64, and 65 passed, 0 failed at 110 ms. No drawing
+  changed, so no performance run. Nobody has heard them in a match yet.
+
 ## RB23.2 (2026-12-19): THE STASH ON DISPLAY
 
 Blake: "Stash on display". His answers: REAL MODELS on shelves; when there is more than the fort can show, the dearest

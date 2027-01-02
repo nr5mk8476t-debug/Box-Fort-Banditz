@@ -33,7 +33,7 @@ import { LOOT, MATERIALS, MATERIAL_NAME, POCKETS, CARRY, DUCK, yieldText, kindOf
 import { PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
-import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
+import { installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, clipSeconds, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { surfaceAt } from "./sim/surface.js";
 import { MenuScene, SHOTS, GAGS, MENU, type Sky } from "./menuscene.js";
@@ -460,7 +460,7 @@ function onEvent(e: SimEvent) {
   const me = session!.slot;
   if (e.t === "grab") {
     const n = LOOT[e.kind].name;
-    if (e.by === me) { if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
+    if (e.by === me) { if (LOOT[e.kind].carry === "pocket") sfx.pocket(); else sfx.grab(); if (LOOT[e.kind].id === DUCK) sfx.thing(DUCK, 7); toast(e.rivals.length ? `YOINK! ${cap(the(n))} is yours.` : `Got ${the(n)}.`, "#ffcf3a"); }
     else if (e.rivals.includes(me) || LOOT[e.kind].carry === "drag" || LOOT[e.kind].id === DUCK) toast(`${who(e.by)} grabbed ${the(n)}!`, PLAYER_COLORS[e.by]);
   } else if (e.t === "lost" && e.p === me) { sfx.whiff(); toast(`${who(e.to)} beat you to it!`, "#ff5a3c"); }
   else if (e.t === "bank" && e.by === me) { sfx.banked(e.kinds.length); toast(`BANKED: ${e.kinds.length === 1 ? LOOT[e.kinds[0]].name : e.kinds.length + " things"}`, "#5fc35f"); }
@@ -1074,7 +1074,7 @@ function frame(now: number) {
       pcarList.push(d);
     }
     view.drawPolice(pcarList, now);
-    if (now - sirenAt > 900) { const pick = loudest(sirenCars); if (pick && hear(pick.at, () => sfx.siren(1.5), "threat")) sirenAt = now; }
+    if (now - sirenAt > Math.max(900, clipSeconds("siren") * 1000)) { const pick = loudest(sirenCars); if (pick && hear(pick.at, () => sfx.siren(1.5), "threat")) sirenAt = now; }
   }
   view.drawBeams(beamList, now);
   // the day and night clock (the city; a link with ?night= pins it for pictures and tests)

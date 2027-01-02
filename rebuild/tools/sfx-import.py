@@ -24,11 +24,14 @@ MAP = {
     "impact.trash": ("impact-sounds", "impactTin_medium_*", 4),
     "knock": ("impact-sounds", "impactWood_light_00[0-2]", 3), "land": ("impact-sounds", "impactSoft_medium_00[0-1]", 2), "heavyLand": ("impact-sounds", "impactSoft_heavy_004", 1),
     "grab": ("rpg-audio", "cloth[1-4]", 4), "pocket": ("rpg-audio", "handleSmallLeather*", 2), "drop": ("rpg-audio", "dropLeather", 1),
-    "cash": ("rpg-audio", "handleCoins*", 2), "cuffs": ("rpg-audio", "metalClick", 1), "cellDoor": ("rpg-audio", "doorClose_[1-2]", 2),
+    "cuffs": ("rpg-audio", "metalClick", 1), "cellDoor": ("rpg-audio", "doorClose_[1-2]", 2),
     "paper": ("rpg-audio", "bookFlip[1-3]", 3), "card": ("rpg-audio", "bookPlace[1-3]", 3),
 }
 os.makedirs(OUT, exist_ok=True)
-for old in glob.glob(os.path.join(OUT, "*.ogg")): os.replace(old, old + ".old")
+# (only what this script made: the sounds Blake picked by ear, listed under PICKED in SOURCES.md, are left alone)
+for old in glob.glob(os.path.join(OUT, "*.ogg")):
+    if re.sub(r"(_\d+)?\.ogg$", "", os.path.basename(old)) in MAP: os.replace(old, old + ".old")
+was = open(os.path.join(OUT, "SOURCES.md")).read(); at = was.find("\n## PICKED"); PICKED = was[at:] if at >= 0 else ""
 rows, made = [], 0
 for key, (pack, pat, most) in sorted(MAP.items()):
     files = sorted(glob.glob(os.path.join(SRC, "x-" + pack, "**", pat + ".ogg"), recursive=True))[:most]
@@ -42,5 +45,5 @@ for key, (pack, pat, most) in sorted(MAP.items()):
         made += 1
     rows.append(f"| `{key}` | {len(files)} | Kenney, {pack.replace('-', ' ').title()} | `{pat}` | CC0 |")
 for old in glob.glob(os.path.join(OUT, "*.ogg.old")): os.replace(old, os.path.join(SRC, os.path.basename(old)))
-open(os.path.join(OUT, "SOURCES.md"), "w").write("# Where each recorded sound came from\n\nAll from kenney.nl asset packs, licensed Creative Commons Zero (CC0: public domain, no credit required), downloaded\n2026-12-19 and converted by `rebuild/tools/sfx-import.py` (mono, trimmed, one level). Kenney is credited in the game's\nCREDITS anyway.\n\n| Game sound | Takes | Pack | Files | Licence |\n|---|---|---|---|---|\n" + "\n".join(rows) + "\n")
+open(os.path.join(OUT, "SOURCES.md"), "w").write("# Where each recorded sound came from\n\nAll from kenney.nl asset packs, licensed Creative Commons Zero (CC0: public domain, no credit required), downloaded\n2026-12-19 and converted by `rebuild/tools/sfx-import.py` (mono, trimmed, one level). Kenney is credited in the game's\nCREDITS anyway.\n\n| Game sound | Takes | Pack | Files | Licence |\n|---|---|---|---|---|\n" + "\n".join(rows) + "\n" + PICKED)
 print(made, "clips for", len(rows), "sounds")
