@@ -109,3 +109,12 @@ first, and I will write their list when it is ready.
 
 "Short cartoon sound effect for a goofy slapstick video game. [the 'Ask for' text]. Dry, close, no music, no
 reverb, no background noise, mono. About [length]."
+
+## Where sounds may come from (2027-01-02)
+
+- **OpenGameArt and Kenney**: I can download from these. Check each page's licence.
+- **BigSoundBank**: I may SEARCH it and read its pages, never fetch its audio (its robots.txt and /ai.txt say so). Blake
+  downloads ("Download all results from this page" makes one zip) and attaches it. Credit Joseph Sardin,
+  BigSoundBank.com, in the game's credits if any are used.
+- **Freesound**: its robots.txt shuts automated tools out altogether. Blake can download by hand.
+- Voices: Blake turned down every library voice (A7.3). Next idea: he and his friends record them.

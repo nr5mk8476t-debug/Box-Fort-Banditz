@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CLOCK } from "../src/sim/clock.js";
 import { LOOT } from "../src/sim/loot.js";
-import { haulReach, haulSide, onWheels } from "../src/sim/haul.js";
+import { HAUL, haulReach, haulSide, onWheels } from "../src/sim/haul.js";
 import { inPlot } from "../src/sim/forts.js";
 import { ItemState } from "../src/sim/sim.js";
 import { PUNCH } from "../src/sim/tune.js";
@@ -61,7 +61,7 @@ test("whatever is too big to pick up is hauled along the ground at your side: ne
   for (const { i, k } of drags) {
     const g = new Gym(1); g.place(0, 0, 0, N); const it = g.give(0, i); g.run(1); assert.equal(it.state, ItemState.Held, k.id);
     g.hold(0, { mz: 1, yaw: N }); g.seconds(1); g.hold(0, { mz: 1, yaw: W }); g.seconds(2.5);
-    const m = g.move(0), d = Math.hypot(it.x - m.x, it.z - m.z); assert.ok(Math.abs(it.y - m.y) < 0.05, `${k.id} is on the ground`); assert.ok(Math.abs(d - haulReach(i)) < 0.15, `${k.id} is ${d.toFixed(2)} m off, wanted ${haulReach(i).toFixed(2)}`);
+    const m = g.move(0), d = Math.hypot(it.x - m.x, it.z - m.z); assert.ok(Math.abs(it.y - m.y) < 0.05, `${k.id} is on the ground`); assert.ok(d > haulReach(i) - 0.15 && d < haulReach(i) + HAUL.ahead + 0.15, `${k.id} is ${d.toFixed(2)} m off, wanted ${haulReach(i).toFixed(2)}`);
     const a = Math.atan2(it.x - m.x, it.z - m.z) - m.yaw; assert.ok(Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) - haulSide(i)) < 0.2, `${k.id} is ahead of you and to your right`);
   }
 });

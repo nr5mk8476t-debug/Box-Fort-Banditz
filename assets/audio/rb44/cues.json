@@ -1,0 +1,162 @@
+[
+  {
+    "file": "city/day_avenue.mp3",
+    "seconds": 30.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -15,
+    "trigger": "Outdoor default. Distant traffic with a faint siren-like swell. Avoid doubling with road wash.",
+    "bytes": 426428,
+    "sha256": "ecdd777a380b68c2b90444a95f23e712e6813995afd422456617cdf93bc4b3ab"
+  },
+  {
+    "file": "city/central_square_crowd.mp3",
+    "seconds": 26.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -17,
+    "trigger": "Market radius only. Lower under merchants and Buck.",
+    "bytes": 370316,
+    "sha256": "9b3a8ecb06571f1a013aac322931b204309467cfa480df0acfd0171e7bb8a3a0"
+  },
+  {
+    "file": "city/alley_drips_and_vents.mp3",
+    "seconds": 24.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -16,
+    "trigger": "Sheltered service lane. Fade down street bed.",
+    "bytes": 342428,
+    "sha256": "0c8745a7d7bfc9973201a807d1c10beaa480b13477c13e06248d657d8daecc9f"
+  },
+  {
+    "file": "city/park_sparrows.mp3",
+    "seconds": 25.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -17,
+    "trigger": "Green spaces by day. Separate from flock takeoff.",
+    "bytes": 356540,
+    "sha256": "f25d64ec69b909972129517f5861b274480fdd5d2934dbaac6281b54b674ca5f"
+  },
+  {
+    "file": "city/night_rooftops.mp3",
+    "seconds": 28.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -16,
+    "trigger": "Exterior at night. Replace day layer.",
+    "bytes": 398540,
+    "sha256": "d84ad4214c55ef85d16ea787cd18fa9473701d2559c8401975d0cbfd15995177"
+  },
+  {
+    "file": "city/quiet_road_wash.mp3",
+    "seconds": 6.4,
+    "channels": 2,
+    "mode": "bed",
+    "initial_gain_db": -19,
+    "trigger": "Short alternative under distant roads. Use sparingly.",
+    "bytes": 90428,
+    "sha256": "a8b194a4492aef048d9df2bac2075acc040dc026d159795416a5de8f21c0d73a"
+  },
+  {
+    "file": "traffic/engine_idle.mp3",
+    "seconds": 12.0,
+    "channels": 1,
+    "mode": "crossfade",
+    "initial_gain_db": -15,
+    "trigger": "Nearest stopped engine only. Crossfade 180 ms. Stop on departure.",
+    "bytes": 120524,
+    "sha256": "e6824a73f62804c1c5055b9856437d99a5f2023e93b5dc9275212bcfea183fed"
+  },
+  {
+    "file": "traffic/horn_short.mp3",
+    "seconds": 0.92,
+    "channels": 1,
+    "mode": "spot",
+    "initial_gain_db": -8,
+    "trigger": "Impatient driver. Candidate for honk.",
+    "bytes": 9884,
+    "sha256": "9bdb886eca0439e5e09e16bd35b0c46d2e0970625209c0ee3b8217973a3c1b35"
+  },
+  {
+    "file": "traffic/horn_long.mp3",
+    "seconds": 1.64,
+    "channels": 1,
+    "mode": "spot",
+    "initial_gain_db": -12,
+    "trigger": "Rare gridlock horn. Share a cooldown with short.",
+    "bytes": 17084,
+    "sha256": "c522984b260cd505df95837af658580b1d55e7652d47f05a8b9376dd30c03350"
+  },
+  {
+    "file": "traffic/car_driveby.mp3",
+    "seconds": 6.0,
+    "channels": 2,
+    "mode": "pass",
+    "initial_gain_db": -7,
+    "trigger": "Curbside perspective. Closest approach about 3.7 s. No extra Doppler.",
+    "bytes": 84716,
+    "sha256": "d610249f8c0ec386eee70ed4f13ac4107a5531f903963d9cf8748465c9af2d51"
+  },
+  {
+    "file": "police/siren_driveby.mp3",
+    "seconds": 13.0,
+    "channels": 2,
+    "mode": "pass",
+    "initial_gain_db": -10,
+    "trigger": "Scripted patrol pass, peak about 10 s. Already has motion.",
+    "bytes": 182828,
+    "sha256": "6cae900bf60bdf0808f48221030bb3615d6fc8b4c46358012c09ebfb0af6679a"
+  },
+  {
+    "file": "police/siren_yelp.mp3",
+    "seconds": 9.0,
+    "channels": 1,
+    "mode": "crossfade",
+    "initial_gain_db": -14,
+    "trigger": "On moving patrol car only. Crossfade 160 ms. Never stack with same patrol pass.",
+    "bytes": 90524,
+    "sha256": "125ce80de029ced8a26faca56a6072020e46b86b04b86f1774111c24b3e3aae6"
+  },
+  {
+    "file": "music/chase_01_hot_pursuit.mp3",
+    "seconds": 40.0,
+    "channels": 2,
+    "mode": "music",
+    "initial_gain_db": -6,
+    "trigger": "A. Bass and horn funk. Main pursuit candidate.",
+    "bytes": 801164,
+    "sha256": "58d51d91743af2bbd39ad3eed6c7c6c716d66d36f5979e40e4a2019c23f31374"
+  },
+  {
+    "file": "music/chase_02_back_alley.mp3",
+    "seconds": 36.0,
+    "channels": 2,
+    "mode": "music",
+    "initial_gain_db": -6,
+    "trigger": "B. Lighter, sneaky groove for a search or getaway.",
+    "bytes": 721004,
+    "sha256": "92b6aaef4c7743fde48d72004798dc8eb396f626c2f280d0956c846f98429e9b"
+  },
+  {
+    "file": "music/chase_03_no_brakes.mp3",
+    "seconds": 26.0,
+    "channels": 2,
+    "mode": "music",
+    "initial_gain_db": -7,
+    "trigger": "C. All-out slapstick chase with a big finish.",
+    "bytes": 521324,
+    "sha256": "fc95a8daae40f150f081d8dbb37b98290327eb4ebda4b835c4fb2c97ee00637c"
+  },
+  {
+    "file": "music/escape_button.mp3",
+    "seconds": 2.7,
+    "channels": 2,
+    "mode": "sting",
+    "initial_gain_db": -7,
+    "trigger": "Confirmed escape after chase fades. Skip if Buck is speaking.",
+    "bytes": 55244,
+    "sha256": "1edd3e33ff9a3e67ff4c272ac4c9d490385fbed175c1b6721669f666c9ee6166"
+  }
+]

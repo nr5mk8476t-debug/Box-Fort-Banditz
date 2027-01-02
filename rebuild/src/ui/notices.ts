@@ -1,0 +1,25 @@
+// RB44: ONE THING AT A TIME. Blake's recording has a shop announcement, a pick-up, a camera warning, SMILE!, a thing's own card, "pockets full", two stars and a slow-down on screen in the same second. Nobody reads eight things.
+// Every line on the screen comes through here. At most ONE alarm (the police, a break-in, your own arrest) and ONE ordinary line under it. What matters pushes out what doesn't; what can wait waits a moment; and the chatter isn't kept at all. It decides and knows no browser (test/notices.test.ts): main.ts draws what `show` gives back.
+export type Rank = 1 | 2 | 3 | 4;
+export interface Note { id: number; /** an alarm's big word, or nothing */ title?: string; text: string; colour: string; icon: string; /** 1 critical, 2 important, 3 ordinary, 4 only if there is nothing else to read */ rank: Rank; /** things about the same business share a card: it changes, and a second one doesn't come up beside it */ group?: string; /** how far that business has got: it never goes back */ step: number; from: number; until: number; /** (pick-ups) how many */ n: number }
+export const NOTICE = { /** how long each sort stays (s) */ secs: { 1: 4.6, 2: 3.9, 3: 2.5, 4: 2.2 } as Record<Rank, number>, /** an ordinary line will wait this long for its turn (s), and no more than this many wait */ wait: 2.6, queue: 2, /** things picked up within this long of one another are one line (s) */ gather: 3.2 };
+type New = { title?: string; text: string; colour?: string; icon?: string; rank?: Rank; group?: string; step?: number; secs?: number };
+export class Notices {
+  private alarm: Note | null = null; private line: Note | null = null; private waiting: { note: Note; asked: number }[] = []; private ids = 0; /** how many were never shown, and how many were folded into another (tests, and the pause menu's report) */ readonly tally = { shown: 0, dropped: 0, folded: 0 };
+  private make(w: New, t: number): Note { const rank = w.rank ?? 3; return { id: ++this.ids, title: w.title, text: w.text, colour: w.colour ?? "#1b1420", icon: w.icon ?? "", rank, group: w.group, step: w.step ?? 0, from: t, until: t + (w.secs ?? NOTICE.secs[rank]), n: 1 }; }
+  say(w: New, t: number): void {
+    this.tidy(t); const rank = w.rank ?? 3;
+    if (rank <= 2) { const a = this.alarm; if (a) { if (a.group && a.group === w.group) { if ((w.step ?? 0) < a.step) { this.tally.folded++; return; } this.tally.folded++; this.alarm = { ...this.make(w, t), id: a.id, from: a.from, title: w.title ?? a.title }; return; } if (a.rank < rank) { this.tally.dropped++; return; } } this.alarm = this.make(w, t); this.tally.shown++; if (this.line && this.line.rank === 4) this.line = null; return; }
+    const same = [this.line, ...this.waiting.map((q) => q.note)].find((n) => n && n.text === w.text && n.title === w.title); if (same) { same.until = Math.max(same.until, t + NOTICE.secs[rank]); this.tally.folded++; return; }
+    if (rank === 4) { if (this.alarm || this.line || this.waiting.length) { this.tally.dropped++; return; } this.line = this.make(w, t); this.tally.shown++; return; }
+    const n = this.make(w, t); if (w.group && this.line?.group === w.group) { this.line = { ...n, id: this.line.id, from: this.line.from }; this.tally.folded++; return; } const k = w.group ? this.waiting.findIndex((q) => q.note.group === w.group) : -1; if (k >= 0) { this.waiting[k].note = n; this.tally.folded++; return; }
+    if (!this.line || this.line.rank === 4) { this.line = n; this.tally.shown++; return; } this.waiting.push({ note: n, asked: t }); while (this.waiting.length > NOTICE.queue) { this.waiting.shift(); this.tally.dropped++; }
+  }
+  /** something went in your pocket. The second within a few seconds makes it "2 THINGS", and so on: the pockets themselves say what they were */
+  got(name: string, t: number, colour = "#ffcf3a"): void { this.tidy(t); const l = this.line?.group === "got" ? this.line : this.waiting.find((q) => q.note.group === "got")?.note; if (l && t - l.until + NOTICE.secs[4] < NOTICE.gather) { l.n++; l.text = `${l.n} THINGS COLLECTED`; l.until = t + NOTICE.secs[4]; this.tally.folded++; return; } this.say({ text: `Got ${name}.`, colour, group: "got", rank: 3, secs: NOTICE.secs[4] }, t); }
+  private tidy(t: number) { if (this.alarm && t >= this.alarm.until) this.alarm = null; this.waiting = this.waiting.filter((q) => { const ok = t - q.asked < NOTICE.wait; if (!ok) this.tally.dropped++; return ok; }); if (this.line && t >= this.line.until) this.line = null; if (!this.line && this.waiting.length) { const n = this.waiting.shift()!.note; const secs = n.until - n.from; n.from = t; n.until = t + secs; this.line = n; this.tally.shown++; } }
+  /** what is on the screen now: never more than two */
+  show(t: number): Note[] { this.tidy(t); return [this.alarm, this.line].filter((n): n is Note => !!n); }
+  /** is something urgent up? (the centre of the screen keeps quiet, and so does the chatter) */ get urgent(): boolean { return !!this.alarm; }
+  clear() { this.alarm = this.line = null; this.waiting = []; }
+}

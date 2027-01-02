@@ -1,7 +1,7 @@
 // Nothing plays until the player interacts with the page: browsers require it, and
 // we never want to blast sound at someone who just opened a link.
 
-import { pickupNotes, enginePitch } from "./mix.js";
+import { pickupNotes } from "./mix.js";
 import { settings, onSettingsChange } from "./settings.js";
 
 let ctx: AudioContext | null = null;
@@ -247,50 +247,15 @@ function track(src: AudioScheduledSourceNode, g: GainNode, end = Infinity): Slot
   src.addEventListener("ended", () => { live.delete(v); });
   return v;
 }
-// Follow the nearest moving vehicle. Reuse one oscillator and fade it before a pause.
-let engineWave:PeriodicWave | undefined;
-let motor: {osc:OscillatorNode; pan:StereoPannerNode; slot:Slot; filter:BiquadFilterNode} | undefined;
-export function trafficMotor(pan:number,volume:number,speed:number,approach:number,blocked:boolean) {
-  if (!ctx) return;
-  const t=ctx.currentTime;
-  if (motor && !live.has(motor.slot)) motor=undefined;
-  if (volume<=.01 || settings.ambienceVolume===0 || settings.muted) {
-    if (motor) {
-      motor.slot.g.gain.setTargetAtTime(0,t,.04);
-      motor.osc.stop(t+.24); motor.slot.end=t+.24; motor=undefined;
-    }
-    return;
-  }
-  if (!motor) {
-    const c=ctx;
-    sfxPlaced(0,.5,()=>{
-      if (!room()) return;
-      const osc=c.createOscillator(), g=c.createGain(), pan=c.createStereoPanner(),filter=c.createBiquadFilter();
-      // A low engine fundamental with quieter harmonics audible on small speakers.
-      engineWave ??= c.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.44,.29,.11,.08,.035]));
-      osc.setPeriodicWave(engineWave); osc.frequency.value=enginePitch(speed,approach);
-      g.gain.value=0; filter.frequency.value=360;
-      osc.connect(filter).connect(g).connect(pan).connect(lanes.city);
-      motor={osc,pan,slot:track(osc,g),filter}; osc.start(t);
-    },"ambient");
-  }
-  if (!motor) return;
-  motor.osc.frequency.setTargetAtTime(enginePitch(speed,approach),t,.095);
-  motor.filter.frequency.setTargetAtTime(blocked?135:320+speed*260,t,.09);
-  motor.pan.pan.setTargetAtTime(pan,t,.08);
-  motor.slot.g.gain.setTargetAtTime(volume*(blocked?.016:.044)*(.58+.42*speed),t,.086);
-}
-/** (RB42) RAIN: one loop of noise, kept as long as there is any, softer and duller under a roof. `amount` 0 to 1 */
-let drops: { src: AudioBufferSourceNode; low: BiquadFilterNode; slot: Slot } | undefined;
-/** `cover`: 0 out in it, 1 under a roof; in between, under an awning with it drumming just over your head */
+/** (RB42, RB44) RAIN. It was a loop of made-up noise, which is just what Blake can't stand; it is his own recording of rain on canvas now: clear and close under an awning, thinner out in the open, and a dull drumming on the roof indoors.
+ *  (A recording of a wet street is on the list for the next pack.) `cover`: 0 out in it, 0.5 under an awning, 1 under a roof */
+let drops: Runner | null = null, wetNow = 0;
 export function rainSound(amount: number, cover: number) {
-  if (!ctx) return; const t = ctx.currentTime; if (drops && !live.has(drops.slot)) drops = undefined;
-  if (amount < 0.02 || settings.ambienceVolume === 0 || settings.muted) { if (drops) { drops.slot.g.gain.setTargetAtTime(0, t, 0.3); drops.src.stop(t + 1.5); drops.slot.end = t + 1.5; drops = undefined; } return; }
-  if (!drops) { const c = ctx; sfxPlaced(0, 0.5, () => { if (!room()) return; const src = c.createBufferSource(), g = c.createGain(), low = c.createBiquadFilter(), high = c.createBiquadFilter(); src.buffer = noiseBuffer(); src.loop = true; low.type = "lowpass"; low.frequency.value = 2600; high.type = "highpass"; high.frequency.value = 420; g.gain.value = 0; src.connect(high).connect(low).connect(g).connect(lanes.city); drops = { src, low, slot: track(src, g) }; src.start(t); }, "ambient"); }
-  if (!drops) return; drops.low.frequency.setTargetAtTime((1800 + 1600 * amount) * (1 - cover) + 620 * cover, t, 0.3); drops.slot.g.gain.setTargetAtTime((0.075 - 0.025 * cover) * (0.35 + 0.65 * amount), t, 0.4);
+  const k = settings.muted || settings.ambienceVolume === 0 ? 0 : amount; wetNow = k; if (k < 0.02) { drops?.stop(1.2); return; } drops ??= runner("rain_on_canvas_awning", 1, "city", 0.4);
+  const out = 1 - Math.min(1, cover * 2), roof = Math.max(0, cover * 2 - 1); drops.set((0.35 + 0.65 * k) * (1 - 0.4 * out) * (1 - 0.45 * roof), 0, 1 - 0.06 * out, 5200 * (1 - roof) + 1300 * roof + 2600 * out);
 }
 /** is it raining in the loudspeakers (tests) */
-export const raining = (): boolean => !!drops;
+export const raining = (): boolean => wetNow >= 0.02 && !!drops?.on;
 /** stop every effect now (the sound test page; leaving a match) */
 export function stopAllSfx(): void { for (const v of [...live]) cut(v); }
 /** The real output, read AFTER the limiter: each ear's loudness (root mean square) and the largest sample of the last
@@ -576,6 +541,10 @@ export const sfx = {
   /** a book, flat */ book() { noise(0.06, 0.12, 420, 0, 0.8); blip(130, 0.07, "sine", 0.08, 80); }, /** a paper bag */ paperBag() { noise(0.12, 0.05, 3400, 0, 0.7); noise(0.1, 0.04, 2600, 0.1, 0.7); },
   /** a big wall switch */ lightSwitch() { blip(1100, 0.02, "square", 0.05); blip(520, 0.03, "square", 0.05, undefined, 0.03); }, /** one wheel wants oil */ cart() { blip(2050, 0.16, "sine", 0.02, 2600); },
   /** two gloves on a ledge */ grip() { noise(0.05, 0.12, 700, 0, 0.9); noise(0.05, 0.1, 800, 0.03, 0.9); }, /** the electronic sort of door */ doorChime() { blip(880, 0.22, "square", 0.05); blip(660, 0.3, "square", 0.05, undefined, 0.24); },
+  // ---- RB44: Blake's city library. What is written here only plays if the recording never comes
+  /** what a hand finds, by what it is made of (the pocket's own noise comes after) */ metalUp() { sfx.grab(1); }, glassUp() { sfx.grab(0.6); }, woodUp() { sfx.grab(0.75); }, boxUp() { sfx.grab(0.6); },
+  /** a box, put down */ setDown() { sfx.drop(); }, /** a ball, bouncing */ ball(k = 1) { sfx.impact("rubber", 8 * k); }, /** the claw machine's motor */ claw() { sfx.beep(0.6); }, /** a can, in the tray */ canDrop() { sfx.impact("metal", 5); }, /** a dumpster's lid */ lid() { sfx.impact("metal", 9); }, chains() { sfx.fence(); },
+  /** a fort's gate */ gate() { sfx.hinge(); }, /** a shutter coming down */ shutter() { sfx.impact("metal", 6); }, tillKeys() { sfx.uiClick(); }, coins() { sfx.cash(); }, ratchet() { sfx.rattle(); },
   flutter() { for (let i = 0; i < 11; i++) noise(0.035, 0.09 * (1 - i / 14), 900 + (i % 3) * 260, i * 0.055 + Math.random() * 0.02, 0.7); },
   /** (RB28) TNN's jingle: four self-important notes and a flourish it can't quite afford; the big news one leans on the last */
   tnn(big = false) { const l = big ? [523, 523, 698, 1046] : [523, 659, 784]; l.forEach((f, i) => { blip(f, 0.14, "square", 0.05, undefined, i * 0.13); blip(f / 2, 0.14, "triangle", 0.06, undefined, i * 0.13); }); blip(l[l.length - 1] * 1.5, 0.3, "triangle", 0.05, undefined, l.length * 0.13); },
@@ -789,12 +758,14 @@ for (const [path, url] of Object.entries(FILES)) {
 }
 // (RB43.2) Blake's sound pack: the ones that stand in for a sound we had. (The long ones, the city and the music, are pack.ts: they aren't wanted all at once.)
 let PACK: Record<string, string> = {};
-try { PACK = import.meta.glob("../../assets/audio/rb43-2/audio/{jab,bonk,collapse,door,till,grab,pocket,horn}.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
+try { PACK = import.meta.glob("../../assets/audio/rb43-2/audio/{jab,bonk,collapse,door,till,grab,pocket}.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
 const STANDS: Record<string, string> = { jab: "punchplayer", bonk: "punchplayer", collapse: "collapse", door: "doorbell", till: "till", grab: "grab", pocket: "pocket", horn: "carhorn" }, packed = new Set(["punchplayer", "collapse", "doorbell", "till", "grab", "pocket", "carhorn"]);
 for (const [path, url] of Object.entries(PACK)) { const key = STANDS[path.slice(path.lastIndexOf("/") + 1, -4)]; let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1 })); c.own = packed.has(key); c.urls.push(url); }
 /** (RB43.7) ... and his street pack: three takes of everything, and the pigeons. They are brought in one at a time once you are playing (`bringStreet`), and made mono: they are all somewhere, and that is half the memory. The ones with nothing to set them off in this city are not in the list, so they are never asked for (docs/rebuild/RB43.7-store-radio.md says which, and why) */
-let STREET: Record<string, string> = {}; try { STREET = import.meta.glob("../../assets/audio/street/{wet_grass_step,dry_leaves_step,bush_brush,fence_rattle,bin_search,coat_hangers,clothes_rustle,book_shelf,paper_bag,light_switch,cart_wheel,vault_grip,pigeons_wings}_*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; Object.assign(STREET, import.meta.glob("../../assets/audio/rb43-8/shop_chime_*.mp3", { query: "?url", import: "default", eager: true })); /* (RB43.8: his second door, which rings and dies away; the first stopped dead) */ } catch { /* not in a build */ }
-const IS: Record<string, string> = { wet_grass_step: "step.wetgrass", dry_leaves_step: "step.leaves", bush_brush: "foliage", fence_rattle: "fence", bin_search: "rummage", coat_hangers: "hangers", clothes_rustle: "cloth", book_shelf: "book", paper_bag: "paperbag", light_switch: "lightswitch", cart_wheel: "cart", vault_grip: "grip", shop_chime: "doorchime", pigeons_wings: "flutter" };
+let STREET: Record<string, string> = {}; try { STREET = import.meta.glob("../../assets/audio/street/{wet_grass_step,dry_leaves_step,bush_brush,fence_rattle,bin_search,coat_hangers,clothes_rustle,book_shelf,paper_bag,light_switch,cart_wheel,vault_grip,pigeons_wings}_*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; Object.assign(STREET, import.meta.glob("../../assets/audio/rb43-8/shop_chime_*.mp3", { query: "?url", import: "default", eager: true })); /* (RB43.8: his second door, which rings and dies away; the first stopped dead) */
+  Object.assign(STREET, import.meta.glob(["../../assets/audio/rb44/{horn_short,horn_long}.mp3", "../../assets/audio/city/{hammer_wood,packing_tape_rip,umbrella_pop,skateboard_pass,duck_pair_quack,tnn_clock_bell,metal_item_pickup,glass_clink,wood_impact,box_set_down,toy_duck_squeak,ball_bounce,claw_motor_close,vending_can_drop,dumpster_metal_lid_slam,chain_rattle,gate_bolt,metal_gate_latch_clack,shop_shutter_close,till_keys,coins_counter,sleeve_whoosh,cardboard_box_flex,ratchet}*.mp3"], { query: "?url", import: "default", eager: true })); /* (RB44: everything in Blake's city library that something in the game really does) */ } catch { /* not in a build */ }
+const IS: Record<string, string> = { wet_grass_step: "step.wetgrass", dry_leaves_step: "step.leaves", bush_brush: "foliage", fence_rattle: "fence", bin_search: "rummage", coat_hangers: "hangers", clothes_rustle: "cloth", book_shelf: "book", paper_bag: "paperbag", light_switch: "lightswitch", cart_wheel: "cart", vault_grip: "grip", shop_chime: "doorchime", pigeons_wings: "flutter",
+  horn_short: "honk", horn_long: "honk", hammer_wood: "hammer", packing_tape_rip: "packingtape", umbrella_pop: "brollyup", skateboard_pass: "skateroll", duck_pair_quack: "quack", tnn_clock_bell: "chime", metal_item_pickup: "metalup", glass_clink: "glassup", wood_impact: "woodup", box_set_down: "setdown", toy_duck_squeak: "thing.rubber_duck", ball_bounce: "ball", claw_motor_close: "claw", vending_can_drop: "candrop", dumpster_metal_lid_slam: "lid", chain_rattle: "chains", gate_bolt: "unlock", metal_gate_latch_clack: "gate", shop_shutter_close: "shutter", till_keys: "tillkeys", coins_counter: "coins", sleeve_whoosh: "punchwhoosh", cardboard_box_flex: "boxup", ratchet: "ratchet" };
 const street: [Clip, string][] = []; for (const [path, url] of Object.entries(STREET)) { const key = IS[path.slice(path.lastIndexOf("/") + 1, -4).replace(/_(\d+|takeoff)$/, "")]; if (!key) continue; let c = bank.get(key); if (!c) bank.set(key, (c = { urls: [], bufs: [], last: -1, own: true })); street.push([c, url]); }
 let streetBusy = false; const mono = (b: AudioBuffer): AudioBuffer => { if (b.numberOfChannels < 2) return b; const m = ctx!.createBuffer(1, b.length, b.sampleRate), d = m.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1); for (let i = 0; i < d.length; i++) d[i] = (l[i] + r[i]) / 2; return m; };
 /** the next of them, if there is one still to come and nothing else is on its way (called a few times a second) */
@@ -811,11 +782,11 @@ function loadClips(): void {
 /** every recording is saved at one level (its peak 3 dB under full scale); this is where that sits in the mix */
 export const CLIP = { level: 0.3, burst: 4, window: 0.05 };
 const CLIP_GAIN: Record<string, (a: unknown[]) => number> = {
-  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55) * (a[1] === "wetgrass" ? 1.7 : a[1] === "leaves" ? 1.25 : 1) /* (those two are quieter recordings) */, foliage: () => 0.8, fence: () => 0.95, rummage: () => 1.2, cloth: () => 0.75, hangers: () => 0.6, book: () => 0.6, paperBag: () => 0.9, lightSwitch: () => 0.95, cart: () => 0.34, grip: () => 0.95, doorChime: () => 0.47, flutter: () => 1.05, belly: () => 1.3, punchPlayer: (a) => 1.7 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
+  step: (a) => (a[0] === "sneak" ? 0.22 : a[0] === "sprint" ? 0.75 : 0.55) * (a[1] === "wetgrass" ? 1.7 : a[1] === "leaves" ? 1.25 : 1) /* (those two are quieter recordings) */, foliage: () => 0.8, fence: () => 0.95, rummage: () => 1.2, cloth: () => 0.75, hangers: () => 0.6, book: () => 0.6, paperBag: () => 0.9, lightSwitch: () => 0.95, cart: () => 0.34, grip: () => 0.95, doorChime: () => 0.47, flutter: () => 1.05, honk: (a) => 1.1 * Number(a[0] ?? 1), siren: (a) => 0.6 * Number(a[0] ?? 1), chug: (a) => 0.5 * Number(a[0] ?? 1), cash: () => 1.2, hammer: () => 0.9, packingTape: () => 0.8, brollyUp: () => 0.7, skateRoll: () => 1.3, quack: (a) => 0.7 * Number(a[1] ?? 1), chime: () => 1.1, metalUp: () => 0.85, glassUp: () => 0.6, woodUp: () => 0.6, boxUp: () => 0.7, setDown: () => 0.9, ball: (a) => Number(a[0] ?? 1), claw: () => 0.8, canDrop: () => 1, lid: () => 0.9, chains: () => 0.9, unlock: () => 1.1, gate: () => 1.1, shutter: () => 0.9, tillKeys: () => 0.9, coins: () => 1, ratchet: () => 1.1, belly: () => 1.3, punchPlayer: (a) => 1.7 * Number(a[0] ?? 1), punchHit: (a) => 1.2 * Number(a[0] ?? 1),
   paper: () => 0.5, boardLift: () => 0.5, hinge: () => 0.26, tapeFlick: () => 0.3, tapePeel: () => 0.4, boxBonk: () => 0.5, mapFold: () => 0.55, mapSnap: () => 0.7, pick: () => 0.4, punchWhoosh: () => 0.7, fabric: () => 0.3, grab: (a) => 1.5 * Number(a[0] ?? 1), pocket: () => 1.9, till: () => 2.1, doorBell: () => 1.5, collapse: () => 1.3, carHorn: (a) => 1.2 * Number(a[0] ?? 1),
   impact: (a) => Math.min(1, Number(a[1] ?? 8) / 12) * Number(a[2] ?? 1), thing: (a) => Math.min(1, Number(a[1] ?? 8) / 10),
   scrape: (a) => Math.max(0.3, Math.min(1, Number(a[1] ?? 6) / 8)), land: (a) => Math.min(1, 0.4 + Number(a[0] ?? 3) / 10),
-  throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1), chug: (a) => Number(a[0] ?? 1),
+  throw: (a) => 0.5 + Number(a[0] ?? 0.5) * 0.5, npcVoice: (a) => Number(a[1] ?? 1), riff: (a) => Number(a[1] ?? 1),
 };
 /** the clip for a call, most exact name first; null = none loaded (the code-made sound plays) */
 function clipFor(name: string, a: unknown[]): Clip | null {
@@ -1065,26 +1036,6 @@ export function stopMusic(fade = 0.5): void {
 /** is the tune being scheduled, and how many times (it must never be more than once) */
 export function musicState(): { on: boolean; wanted: boolean; step: number; ctx: string; gate: number; t: number } { return { on: musicTimer !== null, wanted: wantMusic, step: musicStep, ctx: ctx?.state ?? "none", gate: ctx ? musicGate.gain.value : 0, t: ctx?.currentTime ?? 0 }; }
 
-/** A3: the city's far-off wash under the menu's music: ONE looping source (counted like any other), low and quiet. */
-let wash: { stop: () => void } | null = null;
-export function cityWash(on: boolean): void {
-  if (!on) { wash?.stop(); wash = null; return; }
-  whenAudioUnlocked(() => {
-    if (!ctx || wash) return;
-    sfxPlaced(0, 1, () => {
-      if (!room()) return;
-      const src = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), t = ctx!.currentTime;
-      src.buffer = noiseBuffer(); src.loop = true;
-      f.type = "lowpass"; f.frequency.value = 380; f.Q.value = 0.4;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 2);
-      const slot = track(src, g);
-      src.connect(f).connect(g).connect(lanes.city);
-      src.start(t);
-      wash = { stop: () => { if (!live.has(slot)) return; const n = ctx!.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.4); src.stop(n + 0.45); slot.end = n + 0.45; } };
-    }, "ambient");
-  });
-}
-
 // ---------------------------------------------------------------------------
 // (RB43.2) LONG RECORDINGS: the match's music and the city's own noise (score.ts, pack.ts). The same context, the same lanes, the same count of sources.
 
@@ -1117,9 +1068,12 @@ export const audioOn = (): boolean => unlocked && !!ctx && ctx.state === "runnin
 // ---------------------------------------------------------------------------
 // (RB43.8) TAKES: Blake's slides, drags and voices. Three of each, fetched the first time something like it might be wanted, one file at a time, and the ones nobody has used for longest are let go again. Each is measured as it arrives: where the noise really starts (they have up to a tenth of a second of nothing in front), where its body ends, and how loud it is, because three takes of one thing are as much as 8 dB apart.
 let HAND: Record<string, string> = {}; try { HAND = import.meta.glob("../../assets/audio/rb43-8/{slide_concrete,slide_tile,slide_grass,slide_wet_grass,slide_gravel,slide_wood,slide_carpet,slide_dirt,slide_metal,slide_leaves,drag_light_plastic,drag_fabric,drag_wood_crate,drag_heavy_tv,drag_steel_safe,police_whistle,police_radio,cop_alert,cop_run,cop_lost,keeper_alert,keeper_gasp,keeper_effort}_*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ }
+/** (RB44) ... and the ones the city needs now and then: engines, sirens, cars going by, rain on canvas, thunder. Same shelf: fetched when wanted, let go when they haven't been for a while. One take each, and the two that go by you keep both their sides */
+let NOW: Record<string, string> = {}; try { NOW = import.meta.glob(["../../assets/audio/rb44/{engine_idle,siren_yelp,car_driveby,siren_driveby,escape_button}.mp3", "../../assets/audio/city/{rain_on_canvas_awning,distant_thunder,car_tyres_puddle_pass_by}.mp3", "./sfx/{siren,chug}.ogg"], { query: "?url", import: "default", eager: true }) as Record<string, string>; } catch { /* not in a build */ } const SIDES = new Set(["car_driveby", "siren_driveby", "escape_button"]);
 export interface Take { buf: AudioBuffer; /** the body of it (s) */ from: number; to: number; /** what makes it as loud as the rest */ trim: number }
 interface Shelf { urls: string[]; got: (Take | null)[]; /** 0 not asked for, 1 coming, 2 here, 3 it won't come */ state: number; last: number; used: number }
 const shelf = new Map<string, Shelf>(); for (const [path, url] of Object.entries(HAND).sort()) { const m = /([a-z_]+)_(\d+)\.mp3$/.exec(path); if (!m) continue; let c = shelf.get(m[1]); if (!c) shelf.set(m[1], (c = { urls: [], got: [], state: 0, last: -1, used: 0 })); c.urls[Number(m[2]) - 1] = url; }
+for (const [path, url] of Object.entries(NOW)) shelf.set(path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z0-9]+$/, ""), { urls: [url], got: [], state: 0, last: -1, used: 0 });
 export const TAKES = { /** as loud as they are all made, on average, over their bodies */ level: 0.1, /** never turned up or down by more than this */ most: 2.6, /** kept unpacked, in all (bytes) */ keep: 9 * 1048576 };
 /** where the noise is in this, and how loud: in hundredths of a second */
 export function measure(d: Float32Array, rate: number): { from: number; to: number; trim: number } {
@@ -1127,10 +1081,10 @@ export function measure(d: Float32Array, rate: number): { from: number; to: numb
   let a = 0; while (a < n - 1 && e[a] < top * 0.06) a++; const soft = (i: number) => { let q = 0, c = 0; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) { q += e[k] * e[k]; c++; } return Math.sqrt(q / c); }; let high = 0; for (let i = a; i < n; i++) high = Math.max(high, soft(i)); let z = n - 1; while (z > a + 5 && soft(z) < high * 0.22) z--;
   let q = 0; for (let i = a; i <= z; i++) q += e[i] * e[i]; return { from: Math.max(0, a / 100 - 0.005), to: (z + 1) / 100, trim: Math.max(1 / TAKES.most, Math.min(TAKES.most, TAKES.level / Math.sqrt(q / (z - a + 1)))) };
 }
-const waiting: string[] = []; let fetching = false; const sizeOf = (c: Shelf) => c.got.reduce((n, k) => n + (k ? k.buf.length * 4 : 0), 0);
+const waiting: string[] = []; let fetching = false; const sizeOf = (c: Shelf) => c.got.reduce((n, k) => n + (k ? k.buf.length * k.buf.numberOfChannels * 4 : 0), 0);
 function next(): void {
   if (fetching || !ctx || ctx.state !== "running") return; const cue = waiting.shift(); if (!cue) return; const c = shelf.get(cue)!; fetching = true;
-  void (async () => { for (let i = 0; i < c.urls.length; i++) { try { const r = await fetch(c.urls[i]); if (!r.ok) throw 0; const b = mono(await ctx!.decodeAudioData(await r.arrayBuffer())); c.got[i] = { buf: b, ...measure(b.getChannelData(0), b.sampleRate) }; filesLoaded++; } catch { c.got[i] = null; filesFailed++; } }
+  void (async () => { for (let i = 0; i < c.urls.length; i++) { try { const r = await fetch(c.urls[i]); if (!r.ok) throw 0; const raw = await ctx!.decodeAudioData(await r.arrayBuffer()), b = SIDES.has(cue) ? raw : mono(raw); c.got[i] = { buf: b, ...measure(b.getChannelData(0), b.sampleRate) }; filesLoaded++; } catch { c.got[i] = null; filesFailed++; } }
     c.state = c.got.some(Boolean) ? 2 : 3; c.used = ctx!.currentTime; let all = [...shelf.values()].reduce((n, k) => n + sizeOf(k), 0); for (const k of [...shelf.values()].filter((k) => k !== c && k.state === 2).sort((x, y) => x.used - y.used)) { if (all <= TAKES.keep) break; all -= sizeOf(k); k.got = []; k.state = 0; } fetching = false; next(); })();
 }
 /** somebody might want this soon. It costs nothing to ask again */
@@ -1150,6 +1104,32 @@ export function held(k: Take, o: { /** how far into its body to start (0 to 1) *
   return { set: (loud, gain, p) => { const v = loud * gain, q = p * 0.84; if (over) return; if (Math.abs(v - was) > 0.015) { was = v; far.gain.setTargetAtTime(v, c.currentTime, 0.03); } if (Math.abs(q - side) > 0.03) { side = q; pan.pan.setTargetAtTime(q, c.currentTime, 0.04); } },
     stop: (secs) => { if (over) return; const n = c.currentTime; body = Math.min(body, n); g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + secs); try { src.stop(n + secs + 0.01); } catch { /* it had stopped */ } }, left: () => (over ? 0 : Math.max(0, body - c.currentTime)), done: () => over };
 }
+
+/** (RB44) A THING THAT RUNS: an engine, a siren. A recording of one goes on and on for as long as it is told where it is (`set`, several times a second), and stops by itself a second after nobody has. It is laid down a piece at a time, each
+ *  overlapping the last, so it can change its note as it speeds up, and there is no seam where the recording comes round */
+export interface Runner { /** how loud (0 to 1), how far to the side, how fast it turns over, and how much of its top end gets here (Hz) */ set(loud: number, pan: number, rate: number, tone: number): void; stop(secs?: number): void; readonly on: boolean }
+export const RUNS = { piece: 0.9, ahead: 0.35 };
+export function runner(cue: string, db: number, to: Lane = "city", cross = 0.18): Runner {
+  let bus: { g: GainNode; f: BiquadFilterNode; p: StereoPannerNode } | null = null, end = 0, at = 0, slots: Slot[] = []; const v = 10 ** (db / 20);
+  const off = (secs = 0.25) => { if (!bus || !ctx) return; const b = bus, n = ctx.currentTime; bus = null; b.g.gain.cancelScheduledValues(n); b.g.gain.setTargetAtTime(0, n, secs / 4); for (const q of slots) { try { q.src.stop(n + secs); } catch { /* it had stopped */ } } slots = []; setTimeout(() => { b.g.disconnect(); b.f.disconnect(); b.p.disconnect(); }, secs * 1000 + 120); };
+  return { get on() { return !!bus && !!ctx && end > ctx.currentTime; }, stop: off,
+    set(loud, pan, rate, tone) {
+      if (!ctx || ctx.state !== "running" || loud <= 0.008) { off(); return; } if (!ready(cue)) return; const k = shelf.get(cue)!.got[0]; if (!k) return; shelf.get(cue)!.used = ctx.currentTime; const n = ctx.currentTime;
+      if (!bus) { const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner(); g.gain.value = 0; f.type = "lowpass"; f.frequency.value = tone; f.Q.value = 0.3; p.pan.value = pan * 0.84; f.connect(g).connect(p).connect(lanes[to]); bus = { g, f, p }; end = 0; }
+      bus.g.gain.setTargetAtTime(loud * v, n, 0.09); bus.p.pan.setTargetAtTime(pan * 0.84, n, 0.08); bus.f.frequency.setTargetAtTime(tone, n, 0.1); slots = slots.filter((q) => q.end > n);
+      if (end - n > RUNS.ahead) return; const from = k.from, last = k.to, len = Math.min(RUNS.piece, (last - from) / rate - 0.02), X = Math.min(cross, len / 3), t = end > n ? end - X : n + 0.01; if (at < from || at + len * rate > last) at = from; const b = bus;
+      sfxPlaced(0, 1, () => { if (!room()) return; const src = ctx!.createBufferSource(), e = ctx!.createGain(); src.buffer = k.buf; src.playbackRate.value = rate; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + X); e.gain.setValueAtTime(1, t + len - X); e.gain.linearRampToValueAtTime(0, t + len); src.connect(e).connect(b.f); src.start(t, at); src.stop(t + len + 0.01); slots.push(track(src, e, t + len + 0.02)); src.addEventListener("ended", () => { src.disconnect(); e.disconnect(); }); end = t + len; at += (len - X) * rate; }, to === "city" ? "ambient" : "threat");
+    } };
+}
+
+// ---------------------------------------------------------------------------
+// (RB44) MOUTHS. Every grunt, gasp, "hup" and puff was two notes of a buzzer. Blake: no "generic robotic voices". His pack has nine wordless noises by three performers: these are they, at each bandit's and pedestrian's own pitch. (Silence while one is still coming: never the buzzer.)
+const MOUTH: Record<string, (a: unknown[]) => [cue: string, db: number, pitch: number, /** not again this soon (s) */ rest: number]> = {
+  getUp: (a) => ["keeper_effort", -18, 0.12 + Number(a[0] ?? 1), 0.8], mantle: (a) => ["keeper_effort", -19, 0.18 + Number(a[0] ?? 1), 0.8], koVoice: () => ["keeper_gasp", -13, 1.02 + Math.random() * 0.2, 0.3], winded: (a) => ["cop_run", -16, 0.12 + Number(a[0] ?? 1), 2.5], pant: () => ["cop_run", -21, 1.14, 2.2], strain: () => ["keeper_effort", -24, 1.1, 4.5],
+  npcVoice: (a) => [a[2] ? "keeper_alert" : "keeper_gasp", -14 + 20 * Math.log10(Math.max(0.05, Number(a[1] ?? 1))), Number(a[0] ?? 1), 0.12], scream: (a) => ["keeper_gasp", -11 + 20 * Math.log10(Math.max(0.05, Number(a[0] ?? 1))), 1.18 * Number(a[1] ?? 1), 0.12],
+};
+const mouthAt = new Map<string, number>(); for (const [name, of] of Object.entries(MOUTH)) { const made = (sfx as unknown as Record<string, (...a: unknown[]) => unknown>)[name]; (sfx as unknown as Record<string, (...a: unknown[]) => unknown>)[name] = (...a: unknown[]) => {
+  const [cue, db, pitch, rest] = of(a), c = shelf.get(cue); if (!ctx || !useFiles || !c || c.state === 3) return made(...a); const t = ctx.currentTime; if (t < (mouthAt.get(name) ?? -1)) return; if (!ready(cue)) return; const k = take(cue); if (!k) return; mouthAt.set(name, t + rest); onLane("voice", () => held(k, { db, rate: Math.max(0.84, Math.min(1.22, pitch)) })); }; }
 
 // ---------------------------------------------------------------------------
 // A6: every sound, for the SOUND TEST page (`?sounds`). A sound not named in ARGS is played with no arguments.

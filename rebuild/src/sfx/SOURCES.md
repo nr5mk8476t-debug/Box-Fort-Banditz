@@ -36,3 +36,15 @@ CREDITS anyway.
 | `step.timber` | 5 | Kenney, Impact Sounds | `footstep_wood_*` | CC0 |
 
 RB43.2: `grab`, `pocket` and `punchPlayer` are not here any more: they come from Blake's own pack (`assets/audio/rb43-2/sfx`, made for this game; see its manifest and `src/audio.ts`, PACK).
+
+## PICKED by Blake, by ear (2027-01-02)
+
+From the listening page (`docs/rebuild/sound-samples/`, which has the recipes). All CC0.
+
+| Game sound | His pick | Made from (OpenGameArt page, or Kenney) | Licence |
+|---|---|---|---|
+| `cash` | Big sale: Ka-ching | 100-cc0-metal-and-wood-sfx (`metal_open_01`), 100-cc0-sfx (`bell_02`), Kenney Rpg Audio (`handleCoins`) | CC0 |
+| `chug` | Forklift: Small engine and rattle | car-sound-effects-pack-low-quality (`Car_Engine_Loop`), 100-cc0-metal-and-wood-sfx (`metal_sheet_02/03/05`) | CC0 |
+| `honk` | Car horn: Real horn | car-sound-effects-pack-low-quality (`Car_Horn`) | CC0 |
+| `siren` | Police siren: Silly high one | sirens-and-alarm-noise (18.7 to 21.3 s, sped up 1.3) | CC0 |
+| `thing.rubber_duck` | Rubber duck: Quick squeak | squeak-toy-sounds (`squeak2`) | CC0 |

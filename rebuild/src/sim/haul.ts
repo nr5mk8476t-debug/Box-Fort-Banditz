@@ -10,7 +10,7 @@ import { inPlot } from "./forts.js";
 import { MAP, YARD } from "./scene.js";
 
 export const HAUL = {
-  /** daylight between you and it (m) */ gap: 0.5,
+  /** daylight between you and it (m) */ gap: 0.5, /** (RB44) ... and this much more where there is plenty of room all round it, so that you can see what you have got hold of: you used to see one corner of a giant duck, behind the map. It is drawn in again, quickly, before anything narrow */ ahead: 0.48, spare: 0.42, reachOut: 1.3, drawIn: 5,
   /** how fast it comes round after you (a share a second), and on wheels, which are happier going straight; and the most it swings and turns (radians a second) */ follow: 5.5, wheels: 3.6, swing: 4.2, spin: 5,
   /** a step or kerb this high is no trouble; how fast it goes up and down one (m/s); dropped by more than this under its middle, it goes over the edge */ step: 0.42, rise: 3.5, sink: 5, ledge: 1.4,
   /** this much further off than it should be, for this long (or this much at once), and you've lost hold of it */ slack: 0.35, strain: 0.7, snap: 1.1,
@@ -26,6 +26,7 @@ export const hauled = (kind: number): boolean => LOOT[kind]?.carry === "drag";
 /** where it is, which way it faces, and what the rule remembers from one step to the next */
 export interface Haul { x: number; y: number; z: number; yaw: number;
   /** which side of you it is making for, and how long it has been wanting another */ side: number; want: number; wait: number; /** how long it has been left behind (s) */ strain: number;
+  /** (RB44) how far it is held out (0 to 1) */ out?: number;
   /** what it stood in when you took hold of it (its shelf, its plinth): that doesn't stop it coming out */ free: Box[] | null; /** where you were last step */ px: number; pz: number;
   /** set when you've lost it: it caught on something, or went over an edge */ lost?: "stuck" | "fell" }
 const wrap = (d: number) => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -84,10 +85,10 @@ export function haulFrom(it: { x: number; y: number; z: number; yaw: number }, m
 
 const NEAR: Box[] = [], SOLID: Box[] = [];
 export function haulStep(arena: ArenaLayout, h: Haul, m: { x: number; y: number; z: number; yaw: number }, kind: number, dt: number, mine = -1): Haul {
-  const S = LOOT[kind].size, hw = S[0] / 2, hd = S[2] / 2, off = endOn(kind), full = haulReach(kind), half = full - HAUL.gap;
+  const S = LOOT[kind].size, hw = S[0] / 2, hd = S[2] / 2, off = endOn(kind), near = haulReach(kind), half = near - HAUL.gap, most = near + HAUL.ahead; let full = near + HAUL.ahead * (h.out ?? 0);
   const vx = dt > 0 ? clamp((m.x - h.px) / dt, -9, 9) : 0, vz = dt > 0 ? clamp((m.z - h.pz) / dt, -9, 9) : 0; const wx = h.px, wz = h.pz; h.px = m.x; h.pz = m.z;
   // (every box that anything below could touch)
-  const reach = full + half + 1.4, all = nearBoxes(arena, m.x, m.z, reach); NEAR.length = 0; for (const b of all) if (Math.abs(b.x - m.x) < reach + b.w / 2 && Math.abs(b.z - m.z) < reach + b.d / 2) NEAR.push(b);
+  const reach = most + half + 1.4 + HAUL.spare, all = nearBoxes(arena, m.x, m.z, reach); NEAR.length = 0; for (const b of all) if (Math.abs(b.x - m.x) < reach + b.w / 2 && Math.abs(b.z - m.z) < reach + b.d / 2) NEAR.push(b);
   if (!h.free) h.free = NEAR.filter((b) => b.y + b.h / 2 > h.y + 0.02 && b.y - b.h / 2 < h.y + S[1] && inInto(b, h.x, h.z, h.yaw, hw, hd) > 0.004);
   else if (h.free.length) h.free = h.free.filter((b) => inInto(b, h.x, h.z, h.yaw, hw, hd) > 0.004);
   const l = stops(NEAR, h.y, S[1], h.free, SOLID);
@@ -97,9 +98,11 @@ export function haulStep(arena: ArenaLayout, h: Haul, m: { x: number; y: number;
   const bad = (x: number, z: number, yaw: number) => hits(l, x, z, yaw, hw, hd) || over(x, z, yaw);
   // ---- which side of you: to your right and a little ahead if the whole of it fits there, now and a third of a second on; else the left; else behind you, like something on a rope
   let now = Math.atan2(h.x - m.x, h.z - m.z); const side = haulSide(kind), ax = m.x + vx * 0.3, az = m.z + vz * 0.3;
-  const fits = (o: number) => { const a = m.yaw + o, s = Math.sin(a), c = Math.cos(a); return !bad(m.x + s * full, m.z + c * full, a + off) && !bad(ax + s * full, az + c * full, a + off); };
+  const fits = (o: number) => { const a = m.yaw + o, s = Math.sin(a), c = Math.cos(a); return !bad(m.x + s * near, m.z + c * near, a + off) && !bad(ax + s * near, az + c * near, a + off); };
   const going = Math.hypot(vx, vz) > 0.8, trail = going ? wrap(Math.atan2(-vx, -vz) - m.yaw) : wrap(now - m.yaw), room = fits(side) ? 1 : fits(-side) ? 2 : 3;
   if (h.side === 0) h.side = room; else if (room !== h.side) { if (h.want !== room) { h.want = room; h.wait = 0; } h.wait += dt; if (room > h.side || h.wait > HAUL.settle) { h.side = room; h.wait = 0; } } else h.want = room;
+  // (RB44: held out in front where there's room to spare all round it, here and half a second on; drawn in the moment there isn't)
+  { const o = h.side === 1 ? side : -side, s = Math.sin(m.yaw + o), c = Math.cos(m.yaw + o), pad = HAUL.spare, free = (x: number, z: number) => !hits(l, x + s * most, z + c * most, m.yaw + o + off, hw + pad, hd + pad) && !over(x + s * most, z + c * most, m.yaw + o + off), open = h.side < 3 && m.y - h.y < 0.3 && free(m.x, m.z) && free(m.x + vx * 0.5, m.z + vz * 0.5); h.out = clamp((h.out ?? 0) + (open ? HAUL.reachOut : -HAUL.drawIn) * dt, 0, 1); full = near + HAUL.ahead * h.out; }
   // (beside you it is carried along with you; behind you it is only pulled)
   let r0 = Math.hypot(h.x - m.x, h.z - m.z); if (h.side < 3 && Math.hypot(m.x - wx, m.z - wz) < 0.5) { now = Math.atan2(h.x - wx, h.z - wz); r0 = Math.hypot(h.x - wx, h.z - wz); }
   const to = m.yaw + (h.side === 1 ? side : h.side === 2 ? -side : trail), k = 1 - Math.exp(-dt * (onWheels(kind) ? HAUL.wheels : HAUL.follow));

@@ -154,7 +154,7 @@ const forkRun: Gag = (s, t, hit) => {
   s.fork = { x: fx, z: fz, yaw, y: 0 };
   s.bandit(3, d, 0, yaw, { y: FORK.seatY, flags: G0 | FLAG.crouching });
   s.once("honk", t, 0.6, () => s.sound(d, 0, () => sfx.honk(), "threat"));
-  if (Math.floor(t / 0.24) !== Math.floor((t - 1 / 60) / 0.24)) s.sound(d, 0, () => sfx.chug(0.7, 1.1));
+  if (Math.floor(t / 3.2) !== Math.floor((t - 1 / 60) / 3.2)) s.sound(d, 0, () => sfx.chug(0.7, 1.1));
   const dDrop = s.L * 0.5, tDrop = (dDrop + 5) / v;
   for (let i = 0; i < 5; i++) {
     const sway = Math.sin(t * 2.6 + i * 0.7) * 0.035 * i, top = i === 4;
