@@ -1,121 +1,66 @@
 {
  "version": 1,
- "folder": "assets/audio/rb43-3",
- "note": "BUCK is Voice A (Blake, 2027-01-02). One line for each recording of the show, and for the news and jokes still to come. A new file goes in `folder`; set `status` to recorded, run python3 tools/buck/show-pack.py (lengths, his mouth, loudness) and then npx tsx tools/cues-check.ts. The WAV masters are in assets/audio/masters/buck-a and never go into the game.",
+ "folder": "assets/audio",
+ "note": "BUCK is Voice A (Blake, 2027-01-02). The whole show is sixty seconds (t60.*, his pack of 2027-01-02; the times are assets/audio/tnn60/cues.json); then the lobby; then the news and jokes still to come. `file` is under `folder`. Put a new one in, set `status` to recorded, run python3 rebuild/tools/buck/show-pack.py (his mouth, loudness) and then npx tsx tools/cues-check.ts.",
  "cues": [
   {
-   "id": "intro.welcome",
-   "file": "buck_a_scene_01_welcome_to_trashington.mp3",
+   "id": "t60.tnn_flash",
+   "file": "tnn60/01_sfx_tnn_flash.mp3",
    "status": "recorded",
-   "says": "Good evening, Trashington! I'm Buck Boxley, your favourite news anchor, according to a survey conducted entirely by me! Today, four ambitious young entrepreneurs are competing to become the richest bandit in the city. And by entrepreneurs… you mean thieves.",
-   "ms": 17620,
+   "says": "[TNN]",
+   "ms": 960,
    "lead": 0,
-   "captions": [
-    [
-     0,
-     "Good evening, Trashington!"
-    ],
-    [
-     1.35,
-     "I'm Buck Boxley, your favourite news anchor,"
-    ],
-    [
-     4.25,
-     "according to a survey conducted entirely by me!"
-    ],
-    [
-     7.7,
-     "Today, four ambitious young entrepreneurs"
-    ],
-    [
-     10.75,
-     "are competing to become the richest bandit in the city."
-    ],
-    [
-     14.2,
-     "And by entrepreneurs…"
-    ],
-    [
-     16.0,
-     "you mean thieves."
-    ]
-   ],
+   "captions": [],
    "faces": [
     [
      0,
-     "news"
-    ],
-    [
-     2.7,
-     "smug"
-    ],
-    [
-     6.0,
-     "thrilled"
-    ],
-    [
-     7.4,
-     "smug"
-    ],
-    [
-     14.1,
-     "brow"
-    ],
-    [
-     15.6,
-     "side"
-    ],
-    [
-     16.5,
      "compose"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 1: his desk, the city, his desk again. The sentence about FOUR (7.5 to 13.9 s) is only heard when four are playing",
-   "env": "00009967637641996264675599632940099410796420059400099738604663675177424198543561168557505559405365249997676498555642100000000569999620000000099996872065252159967623187887621670640655766413461866774980460169966636575015836420000013443368753151556665300000001476687662006621101100000",
-   "gain": 1.33
+   "where": "0.00 s from the start of the show, 60.00 s before GO",
+   "env": "",
+   "gain": 1.24
   },
   {
-   "id": "intro.loot",
-   "file": "buck_a_scene_02.mp3",
-   "status": "pending",
-   "says": "See something you like? Take it! Small items fit comfortably inside your pockets. Bigger, more valuable items will need to be dragged all the way home. Like this lovely television! Which, incidentally, looks exactly like the one missing from our break room. Linda?",
-   "ms": 18700,
+   "id": "t60.welcome",
+   "file": "tnn60/02_buck_a_welcome.mp3",
+   "status": "recorded",
+   "says": "Welcome to Trashington!",
+   "ms": 1430,
    "lead": 0,
    "captions": [
     [
      0,
-     "See something you like?"
-    ],
+     "Welcome to Trashington!"
+    ]
+   ],
+   "faces": [
     [
-     1.7,
-     "Take it!"
-    ],
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "1.05 s from the start of the show, 58.95 s before GO",
+   "env": "0298295532697323213210",
+   "gain": 1.15
+  },
+  {
+   "id": "t60.anchor",
+   "file": "tnn60/03_buck_a_anchor.mp3",
+   "status": "recorded",
+   "says": "I'm Buck Boxley, America's favourite news anchor.",
+   "ms": 3130,
+   "lead": 0,
+   "captions": [
     [
-     2.8,
-     "Small items fit comfortably inside your pockets."
-    ],
-    [
-     6.2,
-     "Bigger, more valuable items will need to be dragged all the way home."
-    ],
-    [
-     10.6,
-     "Like this lovely television!"
-    ],
-    [
-     12.8,
-     "Which, incidentally, looks exactly like"
-    ],
-    [
-     15.3,
-     "the one missing from our break room."
-    ],
-    [
-     17.6,
-     "Linda?"
+     0,
+     "I'm Buck Boxley, America's favourite news anchor."
     ]
    ],
    "faces": [
@@ -124,379 +69,427 @@
      "smug"
     ],
     [
-     6.2,
-     "news"
-    ],
-    [
-     10.6,
-     "money"
-    ],
-    [
-     12.8,
+     1.5,
      "brow"
-    ],
-    [
-     15.4,
-     "suspicious"
-    ],
-    [
-     17.5,
-     "side"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 2: a small thing goes in a pocket, then a full-size television is dragged out of a shop and sticks in the door; then his desk from 12.8 s"
+   "where": "2.48 s from the start of the show, 57.52 s before GO",
+   "env": "00049741982029831143100549970542107727236526421110",
+   "gain": 0.93
   },
   {
-   "id": "intro.police",
-   "file": "buck_a_scene_03.mp3",
-   "status": "pending",
-   "says": "Now, unfortunately, some shopkeepers have developed a rather negative attitude towards being robbed. Run, dodge and do whatever it takes to escape! Because if the police catch you, you'll be enjoying an all-expenses-paid holiday… In jail. Breakfast is terrible.",
-   "ms": 18700,
+   "id": "t60.mother",
+   "file": "tnn60/04_buck_a_mother.mp3",
+   "status": "recorded",
+   "says": "According to my mother.",
+   "ms": 1280,
    "lead": 0,
    "captions": [
     [
      0,
-     "Now, unfortunately, some shopkeepers have developed"
-    ],
-    [
-     3.0,
-     "a rather negative attitude towards being robbed."
-    ],
-    [
-     5.9,
-     "Run, dodge and do whatever it takes to escape!"
-    ],
-    [
-     9.6,
-     "Because if the police catch you, you'll be enjoying"
-    ],
-    [
-     12.2,
-     "an all-expenses-paid holiday…"
-    ],
-    [
-     15.0,
-     "In jail."
-    ],
-    [
-     17.0,
-     "Breakfast is terrible."
+     "According to my mother."
     ]
    ],
    "faces": [
     [
      0,
-     "sad"
+     "smug"
     ],
     [
-     3.2,
+     0.75,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "5.61 s from the start of the show, 54.39 s before GO",
+   "env": "01912866386985862100",
+   "gain": 1.0
+  },
+  {
+   "id": "t60.pockets",
+   "file": "tnn60/05_buck_a_pockets.mp3",
+   "status": "recorded",
+   "says": "Small stuff goes in your pockets.",
+   "ms": 2010,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Small stuff goes in your pockets."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "7.15 s from the start of the show, 52.85 s before GO",
+   "env": "00114999217920696245503971100000",
+   "gain": 0.86
+  },
+  {
+   "id": "t60.big_stuff",
+   "file": "tnn60/06_buck_a_big_stuff.mp3",
+   "status": "recorded",
+   "says": "Big stuff?",
+   "ms": 870,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Big stuff?"
+    ]
+   ],
+   "faces": [
+    [
+     0,
      "brow"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "9.16 s from the start of the show, 50.84 s before GO",
+   "env": "0069422397210",
+   "gain": 0.83
+  },
+  {
+   "id": "t60.drag_home",
+   "file": "tnn60/07_buck_a_drag_home.mp3",
+   "status": "recorded",
+   "says": "Drag it home!",
+   "ms": 1160,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Big stuff? Drag it home!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "10.03 s from the start of the show, 49.97 s before GO",
+   "env": "000013699837973100",
+   "gain": 1.27
+  },
+  {
+   "id": "t60.removal_business",
+   "file": "tnn60/08_buck_a_removal_business.mp3",
+   "status": "recorded",
+   "says": "Congratulations, you're in the furniture removal business!",
+   "ms": 3660,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Congratulations, you're in the furniture removal business!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
     ],
     [
-     5.9,
+     1.1,
+     "smug"
+    ],
+    [
+     2.9,
+     "brow"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "11.19 s from the start of the show, 48.81 s before GO",
+   "env": "0015298824994233310015766860099880365866969944962354111000",
+   "gain": 1.01
+  },
+  {
+   "id": "t60.locals",
+   "file": "tnn60/09_buck_a_locals.mp3",
+   "status": "recorded",
+   "says": "The locals aren't always friendly.",
+   "ms": 1840,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "The locals aren't always friendly."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "side"
+    ],
+    [
+     0.9,
+     "news"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "15.10 s from the start of the show, 44.90 s before GO",
+   "env": "00449962748831998741287443100",
+   "gain": 1.04
+  },
+  {
+   "id": "t60.run_dodge_slide",
+   "file": "tnn60/10_buck_a_run_dodge_slide.mp3",
+   "status": "recorded",
+   "says": "Run, dodge, slide!",
+   "ms": 1920,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Run, dodge, slide!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
      "chase"
-    ],
-    [
-     9.6,
-     "news"
-    ],
-    [
-     12.0,
-     "thrilled"
-    ],
-    [
-     15.0,
-     "compose"
-    ],
-    [
-     17.0,
-     "sad"
-    ],
-    [
-     18.1,
-     "side"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 3: a shopkeeper sees it, a chase, his desk at 9.6 s, a cell at 15.0 s"
+   "where": "16.94 s from the start of the show, 43.06 s before GO",
+   "env": "000289963100189986211136876520",
+   "gain": 0.91
   },
   {
-   "id": "intro.bank",
-   "file": "buck_a_scene_04_bank_your_loot.mp3",
+   "id": "t60.accommodation",
+   "file": "tnn60/11_buck_a_accommodation.mp3",
    "status": "recorded",
-   "says": "Congratulations! You've successfully relocated somebody else's belongings! Get your loot inside your own fort and keep it there for {bank} seconds. Once that timer finishes, your loot is officially banked. Finders keepers. I'm fairly certain that's a law. Apparently isn't.",
-   "ms": 19020,
+   "says": "Otherwise, enjoy your complimentary accommodation.",
+   "ms": 2900,
    "lead": 0,
    "captions": [
     [
      0,
-     "Congratulations!"
-    ],
-    [
-     0.95,
-     "You've successfully relocated somebody else's belongings!"
-    ],
-    [
-     4.4,
-     "Get your loot inside your own fort"
-    ],
-    [
-     7.1,
-     "and keep it there for {bank} seconds."
-    ],
-    [
-     9.3,
-     "Once that timer finishes, your loot is officially banked."
-    ],
-    [
-     12.85,
-     "Finders keepers."
-    ],
-    [
-     14.4,
-     "I'm fairly certain that's a law."
-    ],
-    [
-     17.5,
-     "Apparently isn't."
+     "Otherwise, enjoy your complimentary accommodation."
     ]
    ],
    "faces": [
     [
      0,
-     "thrilled"
-    ],
-    [
-     1.0,
-     "smug"
-    ],
-    [
-     4.4,
      "news"
     ],
     [
-     12.85,
+     0.9,
      "smug"
-    ],
-    [
-     14.4,
-     "brow"
-    ],
-    [
-     16.7,
-     "side"
-    ],
-    [
-     17.5,
-     "embarrassed"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 4: the television comes home, ten real seconds of the bar, it is on the shelf by 'officially banked' (11.5 s), then his desk at 12.8 s",
-   "claims": {
-    "bank": 10
-   },
-   "env": "2436993589522211352512396124532458924653124379789535289996120000000000027314993575000066622998275169997505998110000384145152699914023975316301111000116951472168561556156200002567672463608234634752110000000099974651015616964100000003797400059994431168333449813338986400000000000000099019997167323111100000",
-   "gain": 1.31
-  },
-  {
-   "id": "intro.trade",
-   "file": "buck_a_scene_05_sell_scrap_craft_upgrade.mp3",
-   "status": "recorded",
-   "says": "Now we're talking business! Sell your stolen treasures to Penny for cold, hard cash, or visit Scrappy Steve to turn them into useful building materials. Buy yourself some equipment, craft some gadgets and upgrade that miserable little cardboard box into a magnificent mansion! Much like mine. Linda, have we paid the mortgage?",
-   "ms": 22920,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "Now we're talking business!"
-    ],
-    [
-     2.05,
-     "Sell your stolen treasures to Penny for cold, hard cash,"
-    ],
-    [
-     5.95,
-     "or visit Scrappy Steve to turn them into useful building materials."
-    ],
-    [
-     10.3,
-     "Buy yourself some equipment,"
-    ],
-    [
-     11.85,
-     "craft some gadgets"
-    ],
-    [
-     13.0,
-     "and upgrade that miserable little cardboard box"
-    ],
-    [
-     15.75,
-     "into a magnificent mansion!"
-    ],
-    [
-     18.15,
-     "Much like mine."
-    ],
-    [
-     20.2,
-     "Linda, have we paid the mortgage?"
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "money"
-    ],
-    [
-     2.0,
-     "news"
-    ],
-    [
-     13.8,
-     "sad"
-    ],
-    [
-     16.1,
-     "thrilled"
-    ],
-    [
-     18.1,
-     "smug"
-    ],
-    [
-     19.5,
-     "brow"
-    ],
-    [
-     20.1,
-     "embarrassed"
-    ],
-    [
-     21.9,
-     "side"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 5: Penny, Steve, Barry, Steve, Dave as he names them; his desk at 18.0 s",
-   "env": "000233335515770752684255210000000011999454108995931998352390599752095159999279999202999632110000179662825111399422104542036178657573673552139829994757157744320000000005653213310322064252000005999400441799435000088950495599255541838665503995177169951000164468559725791624732355774133210000000135951127702443222210000000000001125321110000000000131431553254552320100000",
-   "gain": 1.19
-  },
-  {
-   "id": "intro.rivals",
-   "file": "buck_a_scene_06_trust_nobody.mp3",
-   "status": "recorded",
-   "says": "And remember, you're competing against your friends! They can punch you, knock you unconscious and make off with your hard-earned merchandise. Even your best friend. Especially your best friend. You know who you are, Gary.",
-   "ms": 16270,
-   "lead": 0,
-   "captions": [
-    [
-     0,
-     "And remember, you're competing against your friends!"
-    ],
-    [
-     3.35,
-     "They can punch you, knock you unconscious"
-    ],
-    [
-     5.6,
-     "and make off with your hard-earned merchandise."
-    ],
-    [
-     8.95,
-     "Even your best friend."
-    ],
-    [
-     11.5,
-     "Especially your best friend."
-    ],
-    [
-     13.8,
-     "You know who you are,"
-    ],
-    [
-     15.4,
-     "Gary."
-    ]
-   ],
-   "faces": [
-    [
-     0,
-     "smug"
-    ],
-    [
-     3.3,
-     "news"
-    ],
-    [
-     5.6,
-     "shock"
-    ],
-    [
-     8.9,
-     "brow"
-    ],
-    [
-     11.4,
-     "suspicious"
-    ]
-   ],
-   "priority": "show",
-   "fallback": "caption",
-   "required": true,
-   "where": "Tutorial 6: two friends, a punch, and away with your loot; his desk at 11.2 s, and a long look",
-   "env": "00049946475242100000049526138544557920561699311100000018634207951353200004994156832873363101154599189952725872899999987444992343774110000000000048675697289920049963210000000000000000000431110972332222132101221110000000000124667997564456787640000000057755300000",
+   "where": "18.86 s from the start of the show, 41.14 s before GO",
+   "env": "0069887985115359877129916475138718856762121000",
    "gain": 1.03
   },
   {
-   "id": "intro.win",
-   "file": "buck_a_scene_07_filthy_rich.mp3",
+   "id": "t60.bank_ten_seconds",
+   "file": "tnn60/12_buck_a_bank_ten_seconds.mp3",
    "status": "recorded",
-   "says": "So, how do you win? Upgrade your fort to level {level} and have {cash} dollars in cash at the same time, and victory is yours! Otherwise, whoever has the highest net worth when the final bell rings takes home the glory. Money, power, respect… Well, two out of three isn't bad.",
-   "ms": 20970,
+   "says": "Keep your loot inside your fort for ten seconds and it's banked!",
+   "ms": 4260,
    "lead": 0,
    "captions": [
     [
      0,
-     "So, how do you win?"
+     "Keep your loot inside your fort for {bank} seconds and it's banked!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
     ],
     [
-     2.15,
-     "Upgrade your fort to level {level}"
+     3.3,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "22.10 s from the start of the show, 37.90 s before GO",
+   "claims": {
+    "bank": 10
+   },
+   "env": "00550494840543996281089930000750168741883364110000034961006995301000",
+   "gain": 0.95
+  },
+  {
+   "id": "t60.beautiful",
+   "file": "tnn60/13_buck_a_beautiful.mp3",
+   "status": "recorded",
+   "says": "Beautiful.",
+   "ms": 960,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Beautiful."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "smug"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "26.36 s from the start of the show, 33.64 s before GO",
+   "env": "000699962232000",
+   "gain": 0.79
+  },
+  {
+   "id": "t60.just_beautiful",
+   "file": "tnn60/14_buck_a_just_beautiful.mp3",
+   "status": "recorded",
+   "says": "Just beautiful.",
+   "ms": 1440,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Beautiful. Just beautiful."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "sad"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "27.32 s from the start of the show, 32.68 s before GO",
+   "env": "00002999102576521332000",
+   "gain": 0.98
+  },
+  {
+   "id": "t60.trade_upgrade",
+   "file": "tnn60/15_buck_a_trade_upgrade.mp3",
+   "status": "recorded",
+   "says": "Sell your loot, scrap it for materials, buy equipment and upgrade your fort.",
+   "ms": 4870,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Sell your loot, scrap it for materials, buy equipment and upgrade your fort."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
     ],
     [
-     4.15,
-     "and have {cash} dollars in cash at the same time,"
+     3.2,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "29.10 s from the start of the show, 30.90 s before GO",
+   "env": "00169779794100001118944178651666673100007998209626300023049305972578401873100",
+   "gain": 1.14
+  },
+  {
+   "id": "t60.look",
+   "file": "tnn60/16_buck_a_look.mp3",
+   "status": "recorded",
+   "says": "Look at that!",
+   "ms": 1010,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Look at that!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "shock"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "33.97 s from the start of the show, 26.03 s before GO",
+   "env": "0013595462796300",
+   "gain": 0.99
+  },
+  {
+   "id": "t60.property",
+   "file": "tnn60/17_buck_a_property.mp3",
+   "status": "recorded",
+   "says": "Property development!",
+   "ms": 1840,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Look at that! Property development!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "smug"
     ],
     [
-     7.35,
-     "and victory is yours!"
-    ],
+     0.9,
+     "brow"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "34.98 s from the start of the show, 25.02 s before GO",
+   "env": "00019971854341895822973110000",
+   "gain": 0.9
+  },
+  {
+   "id": "t60.rivals",
+   "file": "tnn60/18_buck_a_rivals.mp3",
+   "status": "recorded",
+   "says": "Oh, and don't trust your friends.",
+   "ms": 2610,
+   "lead": 0,
+   "captions": [
     [
-     9.3,
-     "Otherwise, whoever has the highest net worth"
-    ],
-    [
-     12.25,
-     "when the final bell rings takes home the glory."
-    ],
-    [
-     15.6,
-     "Money, power, respect…"
-    ],
-    [
-     18.35,
-     "Well, two out of three isn't bad."
+     0,
+     "Oh, and don't trust your friends."
     ]
    ],
    "faces": [
@@ -505,85 +498,220 @@
      "brow"
     ],
     [
-     2.1,
+     0.9,
      "news"
-    ],
-    [
-     7.4,
-     "thrilled"
-    ],
-    [
-     9.3,
-     "news"
-    ],
-    [
-     15.6,
-     "smug"
-    ],
-    [
-     17.6,
-     "side"
-    ],
-    [
-     18.4,
-     "compose"
     ]
    ],
    "priority": "show",
    "fallback": "caption",
    "required": true,
-   "where": "Tutorial 7: a fort goes up, the cash counts up, both at once; net worth at 9.3 s; his desk at 15.4 s",
+   "where": "37.25 s from the start of the show, 22.75 s before GO",
+   "env": "00999984210000463079511782142147631100000",
+   "gain": 1.0
+  },
+  {
+   "id": "t60.gary",
+   "file": "tnn60/19_buck_a_gary.mp3",
+   "status": "recorded",
+   "says": "Especially Gary.",
+   "ms": 1850,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Especially Gary."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "offended"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "39.86 s from the start of the show, 20.14 s before GO",
+   "env": "00000056100893156523999332000",
+   "gain": 0.87
+  },
+  {
+   "id": "t60.level_five",
+   "file": "tnn60/20_buck_a_level_five.mp3",
+   "status": "recorded",
+   "says": "Level five fort.",
+   "ms": 1320,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Level {level} fort."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "42.10 s from the start of the show, 17.90 s before GO",
+   "claims": {
+    "level": 5
+   },
+   "env": "003788707975039960000",
+   "gain": 0.98
+  },
+  {
+   "id": "t60.cash",
+   "file": "tnn60/21_buck_a_cash.mp3",
+   "status": "recorded",
+   "says": "Two thousand dollars in cash.",
+   "ms": 1840,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Level {level} fort. {Cash} dollars in cash."
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "43.42 s from the start of the show, 16.58 s before GO",
    "claims": {
     "level": 5,
     "cash": 2000
    },
-   "env": "00001889540000001997689996310000000691199336129931547756119997430001757710155218995345999453421674222031176433775431000276422710454463398652111000001398964434310005799484750541366631244640378530000595720767672399744543310000374139974372899975420000003897642000018999974100471139940100000000000014444200000000178799862235452221443300000",
-   "gain": 1.4
+   "env": "00028569874579997353699742100",
+   "gain": 1.06
   },
   {
-   "id": "ready.all",
-   "file": "buck_a_01_ready_all.mp3",
+   "id": "t60.win",
+   "file": "tnn60/22_buck_a_win.mp3",
    "status": "recorded",
-   "says": "Alright, bandits! Stretch those legs, empty those pockets and say goodbye to your friendships!",
-   "ms": 5870,
+   "says": "You win!",
+   "ms": 1080,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Level {level} fort. {Cash} dollars in cash. You win!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "45.26 s from the start of the show, 14.74 s before GO",
+   "claims": {
+    "level": 5,
+    "cash": 2000
+   },
+   "env": "00124575499421000",
+   "gain": 0.86
+  },
+  {
+   "id": "t60.final_bell",
+   "file": "tnn60/23_buck_a_final_bell.mp3",
+   "status": "recorded",
+   "says": "Otherwise, highest net worth at the final bell takes it!",
+   "ms": 3660,
+   "lead": 0,
+   "captions": [
+    [
+     0,
+     "Otherwise, highest net worth at the final bell takes it!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
+     "news"
+    ],
+    [
+     2.6,
+     "thrilled"
+    ]
+   ],
+   "priority": "show",
+   "fallback": "caption",
+   "required": true,
+   "where": "46.34 s from the start of the show, 13.66 s before GO",
+   "env": "0001898779986100000666631695289703544079855199812731265000",
+   "gain": 0.99
+  },
+  {
+   "id": "t60.bandits",
+   "file": "tnn60/24_buck_a_bandits.mp3",
+   "status": "recorded",
+   "says": "Alright, bandits!",
+   "ms": 1650,
    "lead": 0,
    "captions": [
     [
      0,
      "Alright, bandits!"
-    ],
-    [
-     1.5,
-     "Stretch those legs, empty those pockets"
-    ],
-    [
-     3.8,
-     "and say goodbye to your friendships!"
     ]
    ],
    "faces": [
     [
      0,
      "thrilled"
-    ],
+    ]
+   ],
+   "priority": "launch",
+   "fallback": "caption",
+   "required": true,
+   "where": "50.10 s from the start of the show, 9.90 s before GO",
+   "env": "00138998899201698556122100",
+   "gain": 0.92
+  },
+  {
+   "id": "t60.friendships",
+   "file": "tnn60/25_buck_a_friendships.mp3",
+   "status": "recorded",
+   "says": "Say goodbye to your friendships!",
+   "ms": 2290,
+   "lead": 0,
+   "captions": [
     [
-     3.8,
+     0,
+     "Say goodbye to your friendships!"
+    ]
+   ],
+   "faces": [
+    [
+     0,
      "smug"
     ]
    ],
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "11.7 seconds before GO",
-   "env": "000388877830887386000000011069402972167761000892142772059924111104935713999449407952286300100",
-   "gain": 0.92
+   "where": "51.75 s from the start of the show, 8.25 s before GO",
+   "env": "000113855111999966416951225310111000",
+   "gain": 1.12
   },
   {
-   "id": "launch.three",
-   "file": "buck_a_02_launch_three.mp3",
+   "id": "t60.three",
+   "file": "tnn60/26_buck_a_three.mp3",
    "status": "recorded",
    "says": "Three!",
-   "ms": 930,
+   "ms": 830,
    "lead": 0,
    "captions": [
     [
@@ -600,16 +728,16 @@
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "5.3 seconds before GO",
-   "env": "00389988998720",
-   "gain": 1.0
+   "where": "54.70 s from the start of the show, 5.30 s before GO",
+   "env": "0699888988300",
+   "gain": 1.09
   },
   {
-   "id": "launch.two",
-   "file": "buck_a_03_launch_two.mp3",
+   "id": "t60.two",
+   "file": "tnn60/27_buck_a_two.mp3",
    "status": "recorded",
    "says": "Two!",
-   "ms": 880,
+   "ms": 830,
    "lead": 0,
    "captions": [
     [
@@ -626,16 +754,16 @@
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "4.3 seconds before GO",
-   "env": "04998866546500",
-   "gain": 1.07
+   "where": "55.70 s from the start of the show, 4.30 s before GO",
+   "env": "1998866545600",
+   "gain": 1.09
   },
   {
-   "id": "launch.one",
-   "file": "buck_a_04_launch_one.mp3",
+   "id": "t60.one",
+   "file": "tnn60/28_buck_a_one.mp3",
    "status": "recorded",
    "says": "One!",
-   "ms": 880,
+   "ms": 860,
    "lead": 0,
    "captions": [
     [
@@ -652,13 +780,13 @@
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "3.3 seconds before GO",
-   "env": "06799873112200",
-   "gain": 0.92
+   "where": "56.70 s from the start of the show, 3.30 s before GO",
+   "env": "2679986111210",
+   "gain": 0.9
   },
   {
-   "id": "launch.fart",
-   "file": "chair_gag_sfx.mp3",
+   "id": "t60.chair_gag",
+   "file": "tnn60/29_sfx_chair_gag.mp3",
    "status": "recorded",
    "says": "[Chair noise]",
    "ms": 666,
@@ -678,16 +806,16 @@
    "priority": "launch",
    "fallback": "sfx:fart",
    "required": true,
-   "where": "2.3 seconds before GO: the music has just stopped",
+   "where": "57.70 s from the start of the show, 2.30 s before GO",
    "env": "",
-   "gain": 1.23
+   "gain": 1.27
   },
   {
-   "id": "launch.excuse",
-   "file": "buck_a_06_launch_excuse.mp3",
+   "id": "t60.excuse",
+   "file": "tnn60/30_buck_a_excuse.mp3",
    "status": "recorded",
    "says": "That was the chair.",
-   "ms": 1310,
+   "ms": 1240,
    "lead": 0,
    "captions": [
     [
@@ -699,25 +827,21 @@
     [
      0,
      "embarrassed"
-    ],
-    [
-     0.85,
-     "side"
     ]
    ],
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "1.5 seconds before GO",
-   "env": "00497022121279787400",
-   "gain": 0.85
+   "where": "58.50 s from the start of the show, 1.50 s before GO",
+   "env": "0596022021279787300",
+   "gain": 0.94
   },
   {
-   "id": "launch.go",
-   "file": "buck_a_07_launch_go.mp3",
+   "id": "t60.go",
+   "file": "tnn60/31_buck_a_go.mp3",
    "status": "recorded",
-   "says": "GOOOOOO!",
-   "ms": 1880,
+   "says": "Go!",
+   "ms": 1790,
    "lead": 0,
    "captions": [
     [
@@ -734,13 +858,13 @@
    "priority": "launch",
    "fallback": "caption",
    "required": true,
-   "where": "On the very tick of GO",
-   "env": "005999987777777776655443210000",
-   "gain": 1.04
+   "where": "60.00 s from the start of the show, 0.00 s before GO",
+   "env": "4799987777677666655543321000",
+   "gain": 1.12
   },
   {
    "id": "lobby.host",
-   "file": "buck_a_01_lobby_host.mp3",
+   "file": "rb43-3/buck_a_01_lobby_host.mp3",
    "status": "recorded",
    "says": "We're currently waiting for the host to start the game. Take your time, champ. It's only live television.",
    "ms": 7770,
@@ -778,11 +902,11 @@
    "required": false,
    "where": "About 20 seconds into a lobby, once",
    "env": "0004302687305359545422137598289951200000362219971042289742100000289116613999853126665211000154159973544988740276653532321100",
-   "gain": 0.98
+   "gain": 1.11
   },
   {
    "id": "lobby.sandwich",
-   "file": "buck_a_02_lobby_sandwich.mp3",
+   "file": "rb43-3/buck_a_02_lobby_sandwich.mp3",
    "status": "recorded",
    "says": "Linda, how long have we been waiting? Really? I could've finished my sandwich.",
    "ms": 7020,
@@ -824,11 +948,11 @@
    "required": false,
    "where": "A long wait, once",
    "env": "0013764474210000000088799995753642747995631100000000000000000001599962110000000029326730778411896227996541011000",
-   "gain": 0.84
+   "gain": 0.95
   },
   {
    "id": "lobby.join",
-   "file": "buck_a_03_lobby_join.mp3",
+   "file": "rb43-3/buck_a_03_lobby_join.mp3",
    "status": "recorded",
    "says": "Another promising young criminal has entered the competition. Their parents must be absolutely delighted.",
    "ms": 6670,
@@ -858,11 +982,11 @@
    "required": false,
    "where": "Somebody else has come in, once a lobby. They don't hear it themselves",
    "env": "0003488791698551456894149976896554741515249903165345310000000002781079846411363035994124461351768961563110",
-   "gain": 1.22
+   "gain": 1.38
   },
   {
    "id": "lobby.leave",
-   "file": "buck_a_04_lobby_leave.mp3",
+   "file": "rb43-3/buck_a_04_lobby_leave.mp3",
    "status": "recorded",
    "says": "And we've lost a contestant! Probably remembered they had a future.",
    "ms": 5520,
@@ -896,11 +1020,11 @@
    "required": false,
    "where": "Somebody has left, once a lobby",
    "env": "0004799998887744441399821304218991087410000000000017995737866595395277599750455027883000",
-   "gain": 0.98
+   "gain": 1.11
   },
   {
    "id": "lobby.full",
-   "file": "buck_a_05_lobby_full.mp3",
+   "file": "rb43-3/buck_a_05_lobby_full.mp3",
    "status": "recorded",
    "says": "Four bandits, one city, and absolutely no adult supervision. This is going to be magnificent.",
    "ms": 6920,
@@ -934,11 +1058,11 @@
    "required": false,
    "where": "There are four, once a lobby: before any other remark",
    "env": "00039997287534211000016995323656530001213982144744665899999795146174432321000000155222114764325559835311111000",
-   "gain": 0.92
+   "gain": 1.04
   },
   {
    "id": "lobby.ready",
-   "file": "buck_a_06_lobby_ready.mp3",
+   "file": "rb43-3/buck_a_06_lobby_ready.mp3",
    "status": "recorded",
    "says": "Ladies and gentlemen, we've officially run out of excuses. Let's get this show on the road!",
    "ms": 6220,
@@ -968,11 +1092,11 @@
    "required": false,
    "where": "NOT USED: it is for a lobby where everybody says they are ready, and there is no such thing in the game",
    "env": "002674554537976421000047737304311344498799846111661464000013993005800431168888999845836998654321000",
-   "gain": 1.0
+   "gain": 1.13
   },
   {
    "id": "news.lead",
-   "file": "news.lead.mp3",
+   "file": "rb43-3/news.lead.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -991,7 +1115,7 @@
   },
   {
    "id": "news.robbery",
-   "file": "news.robbery.mp3",
+   "file": "rb43-3/news.robbery.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1010,7 +1134,7 @@
   },
   {
    "id": "news.fort",
-   "file": "news.fort.mp3",
+   "file": "rb43-3/news.fort.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1029,7 +1153,7 @@
   },
   {
    "id": "news.knockout",
-   "file": "news.knockout.mp3",
+   "file": "rb43-3/news.knockout.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1048,7 +1172,7 @@
   },
   {
    "id": "news.pileup",
-   "file": "news.pileup.mp3",
+   "file": "rb43-3/news.pileup.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1067,7 +1191,7 @@
   },
   {
    "id": "fun.laugh",
-   "file": "fun.laugh.mp3",
+   "file": "rb43-3/fun.laugh.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1086,7 +1210,7 @@
   },
   {
    "id": "fun.linda",
-   "file": "fun.linda.mp3",
+   "file": "rb43-3/fun.linda.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1105,7 +1229,7 @@
   },
   {
    "id": "fun.gary",
-   "file": "fun.gary.mp3",
+   "file": "rb43-3/fun.gary.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1124,7 +1248,7 @@
   },
   {
    "id": "fun.story",
-   "file": "fun.story.mp3",
+   "file": "rb43-3/fun.story.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,
@@ -1143,7 +1267,7 @@
   },
   {
    "id": "fun.technical",
-   "file": "fun.technical.mp3",
+   "file": "rb43-3/fun.technical.mp3",
    "status": "pending",
    "says": "",
    "ms": 5000,

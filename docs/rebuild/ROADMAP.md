@@ -15,6 +15,7 @@ The cycle: **Scavenge → Escape → Bank → Sell or Salvage → Upgrade → De
 | **RB43.2** | BUCK GOES LIVE: his second take, a broadcast about every 15 seconds, jingles, music for what you are doing, the city's own noise (`RB43.2-buck-goes-live.md`). It did some of RB44's work: what is left there is voices for the police and shopkeepers, impacts, footsteps |
 | **RB43.3** | WELCOME TO TRASHINGTON!: the show before a match, READY, the grand countdown, and one shared news desk in place of the chatter every 15 seconds (`RB43.3-welcome-to-trashington.md`). His new Buck recordings are still to come |
 | **RB43.4** | THE BUCK-A SHOW: Voice A in the lobby, the tutorial and the countdown; the host starts it and everybody sees it together (`RB43.4-buck-a-show.md`). Scenes 2 and 3 are still to be recorded |
+| **RB43.5 / RB43.6** | The tutorial in sixty seconds, all of it voiced; and Blake's own music, now and then (`RB43.5-sixty-seconds-and-a-tune.md`). The pursuit, suspicion, banking and recap tracks wait for his word |
 | **RB44** | Sound, all of it: police voices, shopkeeper voices, impacts, footsteps, the city's own noise |
 | **RB45** | The economy, and the Filthy Rich loop properly finished |
 | **RB46** | Forts: making one yours, upgrade pathways, home security, lockpicking |

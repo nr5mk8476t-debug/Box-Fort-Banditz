@@ -35,3 +35,6 @@ body.preshow.counting #cross { visibility: visible !important; } body.reel #titl
 #pre .set { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } #pre.studio .card { left: 50%; transform: translateX(-50%); width: min(44em, 70vw); min-height: 0; } #pre.studio .desk { display: none; } #pre.studio .says { text-align: center; min-height: 1.3em; } #pre.studio .card small { text-align: center; } #pre.studio .card.mute { visibility: hidden; }
 /* a friend whose browser wants one click before it hands over the mouse is told so before GO, not after */
 body.preshow.counting #click-resume { visibility: visible !important; }
+/* (RB43.5) the station's own card, before anybody is on: nothing over it. And the fort he is so proud of, held up beside him */
+#pre.card0 header, #pre.card0 .card { display: none !important; } #pre.studio .rise { right: 3.2em; top: 7em; width: 23em; transform: rotate(2deg); animation: pre-rise .3s cubic-bezier(.2, 1.4, .4, 1); } #pre .tag { animation: pre-tag .16s ease-out; } @keyframes pre-tag { from { scale: 1.35; } } #pre .bar { top: 10.2em; }
+#pre .hints.note { max-width: 24em; text-align: center; }

@@ -2,6 +2,14 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.5 and RB43.6: SIXTY SECONDS AND A TUNE (2027-01-02; branch `claude/rb43-5-tnn-in-60`, on top of RB43.4, not `main`)
+Two of Blake's briefs (`docs/rebuild/RB43.5-brief.md`, `RB43.6-brief.md`), built together because the music starts on the tutorial's GO. Report: `docs/rebuild/RB43.5-sixty-seconds-and-a-tune.md`. Pictures and a film with its sound: `screenshots/rb43_5/`.
+- **The tutorial is sixty seconds, countdown included** (it was 2 min 37 s), fully voiced: 31 recordings, each at its own moment on the host's clock. All seven scenes staged again: a shopkeeper comes over the counter, the ten seconds of banking are visibly sped up, Buck has a hanky, and he will not discuss Gary.
+- **The last ten seconds are always there,** and all ten are from your own fort, through your own eyes. The host can leave out the rest.
+- **Music, now and then** (`src/dj.ts`): ten seconds of First Out the Gate at GO; then silence, and at most two of six pieces in five minutes, by place, weather and hour, only when you are walking about in peace. Trouble stops it; Buck turns it down.
+- **RB43.2's four tunes are off** (`?oldscore` brings them back). `?music` plays the whole pack; `?opener=2` to `4` tries another opener in a match.
+- Not done: people, real connections, a real graphics card, Brave, hearing any of it.
+
 ## RB43.4: THE BUCK-A SHOW (2027-01-02; branch `claude/rb43-4-buck-a-show`, on top of RB43.3, not `main`)
 Blake's brief (`docs/rebuild/RB43.4-brief.md`): he picked Voice A for Buck. Report: `docs/rebuild/RB43.4-buck-a-show.md`. Pictures and a film with its sound: `screenshots/rb43_4/`.
 - **Eighteen recordings in:** five tutorial scenes, the whole countdown, the lobby. Scenes 2 and 3 are still to come, so the tutorial only speaks when the host's link has `?voice=1`.

@@ -1,22 +1,22 @@
 {
-  "version": "RB43.4",
-  "title": "The Buck-A Show",
+  "version": "RB43.6",
+  "title": "Sixty Seconds and a Tune",
   "notes": [
     [
-      "Buck has found his voice",
-      "New recordings for the lobby and the countdown. Two scenes of the tutorial are still to come, so for now it is written, unless the host's link ends in ?voice=1."
+      "The whole tutorial in a minute",
+      "Buck Boxley's tutorial is sixty seconds, countdown and all, and he says every word of it. Steal it, drag it, run, bank it, trust nobody."
     ],
     [
-      "The host starts the show",
-      "Wait in front of the clock tower. When the host presses START, everybody sees the same second of the same tutorial. Skip it with ENTER if you've seen it."
+      "Know it already?",
+      "The host can turn it off in the lobby (T). The last ten seconds are always there, and you watch them from your own fort."
     ],
     [
-      "Three, two, one, from your own fort",
-      "You are behind your own eyes before THREE. Hold W and SHIFT if you like: nobody moves until GO."
+      "Music, now and then",
+      "Ten seconds of it when he shouts GO. After that the city is left alone, and now and then, if nobody is after you, there is a tune that suits where you are."
     ],
     [
-      "Watch it again",
-      "HOW TO PLAY in the menu, or R in the lobby."
+      "Listen to all of it",
+      "Put ?music on the end of the link for the whole album."
     ]
   ]
 }

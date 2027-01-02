@@ -1088,6 +1088,13 @@ export function playOnce(buf: AudioBuffer, gain: number, to: "effects" | "city",
   sfxPlaced(pan, 1, () => { if (!room()) return; const c = ctx!, src = c.createBufferSource(), g = c.createGain(), t = c.currentTime; src.buffer = buf; g.gain.value = gain; const slot = track(src, g, t + buf.duration + 0.05); src.connect(g).connect(out(to)); src.start(t); stop = (secs) => { if (!live.has(slot)) return; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + secs); try { src.stop(n + secs + 0.02); } catch { /* over */ } slot.end = n + secs + 0.02; }; }, to === "city" ? "ambient" : "normal");
   return stop;
 }
+/** (RB43.6) one piece of music, once through (dj.ts). `curve`: [s, dB] from its start, straight lines between; it can make room (`duck`), or go. It has the music fader and the mute, and nothing else between it and them */
+export interface Piece { duck(db: number, secs: number): void; stop(secs: number): void; done(): boolean }
+export function piece(buf: AudioBuffer, delay: number, curve: readonly (readonly [number, number])[], len: number): Piece | null {
+  if (!ctx || ctx.state !== "running") return null; const c = ctx, src = c.createBufferSource(), g = c.createGain(), room = c.createGain(), t = c.currentTime + 0.01 + delay, end = t + Math.min(len, buf.duration), v = (db: number) => (db <= -60 ? 0 : 10 ** (db / 20)), slot: Slot = { src, g, score: 9, end }; let over = false;
+  src.buffer = buf; g.gain.setValueAtTime(v(curve[0][1]), t); for (const [s, db] of curve.slice(1)) g.gain.linearRampToValueAtTime(v(db), t + s); src.connect(g).connect(room).connect(lanes.score); src.start(t, 0, Math.min(len, buf.duration)); live.add(slot); src.onended = () => { over = true; live.delete(slot); src.disconnect(); g.disconnect(); room.disconnect(); src.buffer = null; };
+  return { duck: (db, secs) => { const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(v(db), n, secs / 3); }, stop: (secs) => { if (over) return; const n = c.currentTime; room.gain.cancelScheduledValues(n); room.gain.setTargetAtTime(0, n, secs / 4); try { src.stop(n + secs); } catch { /* it had stopped */ } }, done: () => over };
+}
 export const audioOn = (): boolean => unlocked && !!ctx && ctx.state === "running" && !settings.muted;
 
 // ---------------------------------------------------------------------------

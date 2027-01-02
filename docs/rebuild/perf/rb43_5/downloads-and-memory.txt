@@ -1,0 +1,4 @@
+4502 0 tutorial begins {"all":6.27,"js":2.65,"sound":1.02,"sounds":123,"heap":156}
+4502 0 8 s after GO {"all":9.82,"js":2.65,"sound":4.58,"sounds":156,"heap":161}
+4500 0 tutorial begins {"all":7.24,"js":2.66,"sound":1.97,"sounds":154,"heap":161}
+4500 0 8 s after GO {"all":9.13,"js":2.66,"sound":3.86,"sounds":174,"heap":161}

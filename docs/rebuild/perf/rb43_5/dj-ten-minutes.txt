@@ -1,0 +1,7 @@
+  210 s  Awning Drizzle
+  213 s  stopped: trouble
+  344 s  Two Blocks Home
+  576 s  Pocket Change
+  595 s  stopped: trouble
+  seed 4: 3 started, 2 cut, gaps 131, 209 s, chances let go 12, music in 9% of the free time
+  300 of them: 3.0 started in ten minutes, 1.0 cut, shortest gap 82 s, overlaps 0, the same one twice running 0, music in 14.2% of the free time (most 21%)

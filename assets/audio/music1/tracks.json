@@ -1,0 +1,167 @@
+[
+  {
+    "id": "01_go_first_out_the_gate",
+    "title": "First Out the Gate",
+    "path": "mp3/01_go_first_out_the_gate.mp3",
+    "ms": 10000,
+    "trigger": "GO",
+    "description": "At the host GO tick, default",
+    "status": "default",
+    "loop": false,
+    "initial_trim_db": -6
+  },
+  {
+    "id": "02_go_boxcar_blitz",
+    "title": "Boxcar Blitz",
+    "path": "mp3/02_go_boxcar_blitz.mp3",
+    "ms": 10000,
+    "trigger": "GO",
+    "description": "Alternate launch",
+    "status": "alternate",
+    "loop": false,
+    "initial_trim_db": -6
+  },
+  {
+    "id": "03_go_run_for_the_trolley",
+    "title": "Run for the Trolley",
+    "path": "mp3/03_go_run_for_the_trolley.mp3",
+    "ms": 10000,
+    "trigger": "GO",
+    "description": "Alternate launch",
+    "status": "alternate",
+    "loop": false,
+    "initial_trim_db": -6
+  },
+  {
+    "id": "04_go_loose_wheels",
+    "title": "Loose Wheels",
+    "path": "mp3/04_go_loose_wheels.mp3",
+    "ms": 10000,
+    "trigger": "GO",
+    "description": "Alternate launch",
+    "status": "alternate",
+    "loop": false,
+    "initial_trim_db": -6
+  },
+  {
+    "id": "05_rain_awning_drizzle",
+    "title": "Awning Drizzle",
+    "path": "mp3/05_rain_awning_drizzle.mp3",
+    "ms": 27000,
+    "trigger": "RAIN",
+    "description": "Quiet rain outdoors",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "06_day_pocket_change",
+    "title": "Pocket Change",
+    "path": "mp3/06_day_pocket_change.mp3",
+    "ms": 24000,
+    "trigger": "DAY",
+    "description": "Daytime wandering",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "07_dusk_water_tower_sunset",
+    "title": "Water Tower Sunset",
+    "path": "mp3/07_dusk_water_tower_sunset.mp3",
+    "ms": 30000,
+    "trigger": "DUSK",
+    "description": "Sunset",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "08_day_two_blocks_home",
+    "title": "Two Blocks Home",
+    "path": "mp3/08_day_two_blocks_home.mp3",
+    "ms": 23000,
+    "trigger": "DAY",
+    "description": "Daytime back streets",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "09_night_after_the_last_tram",
+    "title": "After the Last Tram",
+    "path": "mp3/09_night_after_the_last_tram.mp3",
+    "ms": 29000,
+    "trigger": "NIGHT",
+    "description": "Night wandering",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "10_square_saturday_at_the_square",
+    "title": "Saturday at the Square",
+    "path": "mp3/10_square_saturday_at_the_square.mp3",
+    "ms": 24000,
+    "trigger": "SQUARE",
+    "description": "Central Square walk",
+    "status": "rotate",
+    "loop": false,
+    "initial_trim_db": -15
+  },
+  {
+    "id": "11_suspicion_behind_the_counter",
+    "title": "Behind the Counter",
+    "path": "mp3/11_suspicion_behind_the_counter.mp3",
+    "ms": 16000,
+    "trigger": "SUSPICION",
+    "description": "Suspicion persists 3 s",
+    "status": "audition_only",
+    "loop": false,
+    "initial_trim_db": -12
+  },
+  {
+    "id": "12_pursuit_red_lights",
+    "title": "Red Lights",
+    "path": "mp3/12_pursuit_red_lights.mp3",
+    "ms": 18000,
+    "trigger": "PURSUIT",
+    "description": "Active police pursuit",
+    "status": "audition_only",
+    "loop": false,
+    "initial_trim_db": -9
+  },
+  {
+    "id": "13_pursuit_the_long_way_round",
+    "title": "The Long Way Round",
+    "path": "mp3/13_pursuit_the_long_way_round.mp3",
+    "ms": 19000,
+    "trigger": "PURSUIT",
+    "description": "Escalated pursuit",
+    "status": "audition_only",
+    "loop": false,
+    "initial_trim_db": -9
+  },
+  {
+    "id": "14_bank_made_it_home",
+    "title": "Made It Home",
+    "path": "mp3/14_bank_made_it_home.mp3",
+    "ms": 5000,
+    "trigger": "BANK",
+    "description": "Exceptional bank only",
+    "status": "audition_only",
+    "loop": false,
+    "initial_trim_db": -12
+  },
+  {
+    "id": "15_recap_back_to_buck",
+    "title": "Back to Buck",
+    "path": "mp3/15_recap_back_to_buck.mp3",
+    "ms": 5000,
+    "trigger": "RECAP",
+    "description": "Round recap only",
+    "status": "audition_only",
+    "loop": false,
+    "initial_trim_db": -12
+  }
+]

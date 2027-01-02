@@ -17,7 +17,7 @@ export function long(id: string): AudioBuffer | null {
 }
 export const music = (id: string): AudioBuffer | null => long(id);
 let order = 0; /** a little at a time, in the order they are likely to be wanted: the street, the walking tune, the chase (it has to be there at once), the rest; the other tunes only as far as their downloads */
-export function bringPack() { if (!audioOn() || busy) return; const first = ["street", "stroll", "chase", "sneak", "market", "birds", "traffic-rise", "siren-approach"]; while (order < first.length && (held.has(first[order]) || !urlOf.has(first[order]))) order++; if (order < first.length) { long(first[order]); return; } if (!packed.has("scrap")) { busy++; void fetchIt("scrap").finally(() => busy--); } }
+export function bringPack(tunes = false) { if (!audioOn() || busy) return; const first = ["street", "stroll", "chase", "sneak", "market", "birds", "traffic-rise", "siren-approach"].filter((id) => tunes || !TUNES.has(id)); while (order < first.length && (held.has(first[order]) || !urlOf.has(first[order]))) order++; if (order < first.length) { long(first[order]); return; } if (tunes && !packed.has("scrap")) { busy++; void fetchIt("scrap").finally(() => busy--); } }
 export function packState() { let tunes = 0, city = 0; for (const [k, h] of held) if (TUNES.has(k)) tunes += bytes(h.buf); else city += bytes(h.buf); return { held: [...held.keys()], tunes, city, downloaded: [...packed.values()].reduce((n, b) => n + b.byteLength, 0), files: urlOf.size, failed: [...failed.keys()] }; }
 
 /** what the city is like where you are standing */

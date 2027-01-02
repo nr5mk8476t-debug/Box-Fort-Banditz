@@ -2,10 +2,15 @@
 
 Kept up to date by whoever is working. Newest update first. (Blake is on holiday; both briefs say: carry on without asking, except for the decisions listed at the bottom.)
 
+## RB43.5 and RB43.6: SIXTY SECONDS AND A TUNE: DONE, branch `claude/rb43-5-tnn-in-60`
+- [x] The tutorial in sixty seconds, every line voiced; ten always; the opener at GO; six pieces now and then
+- [ ] Blake: a listen in Brave, headphones and speakers. Which opener? (`?opener=2` to `4`, or `?music`)
+- [ ] Blake: may the pursuit, suspicion, banking or recap tracks come in?
+- [ ] Four real people through it, on four real computers
+
 ## RB43.4: THE BUCK-A SHOW: DONE, branch `claude/rb43-4-buck-a-show`
 - [x] 18 recordings in; the host starts it; the same second on every screen; first person before THREE; Buck in the lobby
-- [ ] `intro.loot` and `intro.police` (scenes 2 and 3), then the tutorial speaks for everybody by itself
-- [ ] Blake: a listen in Brave, on headphones and on speakers; should the half-voiced tutorial be on until then?
+- [x] (overtaken by RB43.5: a shorter tutorial, all of it recorded)
 - [ ] Four real people through it, on four real computers
 
 ## RB43.3: WELCOME TO TRASHINGTON!: DONE, branch `claude/rb43-3-welcome-to-trashington`
