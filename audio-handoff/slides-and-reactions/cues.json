@@ -1,0 +1,872 @@
+[
+  {
+    "file": "slides/slide_concrete_01.mp3",
+    "cue": "slide_concrete",
+    "variant": 1,
+    "trigger": "Pavement or rough concrete",
+    "status": "test",
+    "duration_ms": 1430,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_concrete_02.mp3",
+    "cue": "slide_concrete",
+    "variant": 2,
+    "trigger": "Pavement or rough concrete",
+    "status": "test",
+    "duration_ms": 1590,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_concrete_03.mp3",
+    "cue": "slide_concrete",
+    "variant": 3,
+    "trigger": "Pavement or rough concrete",
+    "status": "test",
+    "duration_ms": 1890,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_tile_01.mp3",
+    "cue": "slide_tile",
+    "variant": 1,
+    "trigger": "Polished shop tiles",
+    "status": "test",
+    "duration_ms": 1180,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_tile_02.mp3",
+    "cue": "slide_tile",
+    "variant": 2,
+    "trigger": "Polished shop tiles",
+    "status": "test",
+    "duration_ms": 1370,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_tile_03.mp3",
+    "cue": "slide_tile",
+    "variant": 3,
+    "trigger": "Polished shop tiles",
+    "status": "test",
+    "duration_ms": 1480,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_grass_01.mp3",
+    "cue": "slide_grass",
+    "variant": 1,
+    "trigger": "Dry lawn",
+    "status": "test",
+    "duration_ms": 1230,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_grass_02.mp3",
+    "cue": "slide_grass",
+    "variant": 2,
+    "trigger": "Dry lawn",
+    "status": "test",
+    "duration_ms": 1270,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_grass_03.mp3",
+    "cue": "slide_grass",
+    "variant": 3,
+    "trigger": "Dry lawn",
+    "status": "test",
+    "duration_ms": 960,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_puddle_01.mp3",
+    "cue": "slide_puddle",
+    "variant": 1,
+    "trigger": "Confirmed puddle overlap only",
+    "status": "optional",
+    "duration_ms": 1270,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_puddle_02.mp3",
+    "cue": "slide_puddle",
+    "variant": 2,
+    "trigger": "Confirmed puddle overlap only",
+    "status": "optional",
+    "duration_ms": 1460,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_puddle_03.mp3",
+    "cue": "slide_puddle",
+    "variant": 3,
+    "trigger": "Confirmed puddle overlap only",
+    "status": "optional",
+    "duration_ms": 1400,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_gravel_01.mp3",
+    "cue": "slide_gravel",
+    "variant": 1,
+    "trigger": "Loose gravel",
+    "status": "test",
+    "duration_ms": 1410,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_gravel_02.mp3",
+    "cue": "slide_gravel",
+    "variant": 2,
+    "trigger": "Loose gravel",
+    "status": "test",
+    "duration_ms": 1380,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_gravel_03.mp3",
+    "cue": "slide_gravel",
+    "variant": 3,
+    "trigger": "Loose gravel",
+    "status": "test",
+    "duration_ms": 1200,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wood_01.mp3",
+    "cue": "slide_wood",
+    "variant": 1,
+    "trigger": "Timber floor or planks",
+    "status": "test",
+    "duration_ms": 1190,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wood_02.mp3",
+    "cue": "slide_wood",
+    "variant": 2,
+    "trigger": "Timber floor or planks",
+    "status": "test",
+    "duration_ms": 1000,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wood_03.mp3",
+    "cue": "slide_wood",
+    "variant": 3,
+    "trigger": "Timber floor or planks",
+    "status": "test",
+    "duration_ms": 1090,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_carpet_01.mp3",
+    "cue": "slide_carpet",
+    "variant": 1,
+    "trigger": "Carpet",
+    "status": "test",
+    "duration_ms": 1530,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_carpet_02.mp3",
+    "cue": "slide_carpet",
+    "variant": 2,
+    "trigger": "Carpet",
+    "status": "test",
+    "duration_ms": 1180,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_carpet_03.mp3",
+    "cue": "slide_carpet",
+    "variant": 3,
+    "trigger": "Carpet",
+    "status": "test",
+    "duration_ms": 1240,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_dirt_01.mp3",
+    "cue": "slide_dirt",
+    "variant": 1,
+    "trigger": "Loose dirt",
+    "status": "test",
+    "duration_ms": 1250,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_dirt_02.mp3",
+    "cue": "slide_dirt",
+    "variant": 2,
+    "trigger": "Loose dirt",
+    "status": "test",
+    "duration_ms": 1360,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_dirt_03.mp3",
+    "cue": "slide_dirt",
+    "variant": 3,
+    "trigger": "Loose dirt",
+    "status": "test",
+    "duration_ms": 1130,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_cardboard_01.mp3",
+    "cue": "slide_cardboard",
+    "variant": 1,
+    "trigger": "Only if a cardboard floor exists",
+    "status": "optional",
+    "duration_ms": 1230,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_cardboard_02.mp3",
+    "cue": "slide_cardboard",
+    "variant": 2,
+    "trigger": "Only if a cardboard floor exists",
+    "status": "optional",
+    "duration_ms": 1320,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_cardboard_03.mp3",
+    "cue": "slide_cardboard",
+    "variant": 3,
+    "trigger": "Only if a cardboard floor exists",
+    "status": "optional",
+    "duration_ms": 980,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_metal_01.mp3",
+    "cue": "slide_metal",
+    "variant": 1,
+    "trigger": "Metal deck",
+    "status": "optional",
+    "duration_ms": 1440,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_metal_02.mp3",
+    "cue": "slide_metal",
+    "variant": 2,
+    "trigger": "Metal deck",
+    "status": "optional",
+    "duration_ms": 1080,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_metal_03.mp3",
+    "cue": "slide_metal",
+    "variant": 3,
+    "trigger": "Metal deck",
+    "status": "optional",
+    "duration_ms": 1140,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wet_grass_01.mp3",
+    "cue": "slide_wet_grass",
+    "variant": 1,
+    "trigger": "Wet outdoor grass",
+    "status": "test",
+    "duration_ms": 1030,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wet_grass_02.mp3",
+    "cue": "slide_wet_grass",
+    "variant": 2,
+    "trigger": "Wet outdoor grass",
+    "status": "test",
+    "duration_ms": 1300,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_wet_grass_03.mp3",
+    "cue": "slide_wet_grass",
+    "variant": 3,
+    "trigger": "Wet outdoor grass",
+    "status": "test",
+    "duration_ms": 1450,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_leaves_01.mp3",
+    "cue": "slide_leaves",
+    "variant": 1,
+    "trigger": "Dry leaves under trees",
+    "status": "test",
+    "duration_ms": 1440,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_leaves_02.mp3",
+    "cue": "slide_leaves",
+    "variant": 2,
+    "trigger": "Dry leaves under trees",
+    "status": "test",
+    "duration_ms": 1230,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "slides/slide_leaves_03.mp3",
+    "cue": "slide_leaves",
+    "variant": 3,
+    "trigger": "Dry leaves under trees",
+    "status": "test",
+    "duration_ms": 1160,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_light_plastic_01.mp3",
+    "cue": "drag_light_plastic",
+    "variant": 1,
+    "trigger": "Light plastic item moving",
+    "status": "test",
+    "duration_ms": 650,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_light_plastic_02.mp3",
+    "cue": "drag_light_plastic",
+    "variant": 2,
+    "trigger": "Light plastic item moving",
+    "status": "test",
+    "duration_ms": 650,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_light_plastic_03.mp3",
+    "cue": "drag_light_plastic",
+    "variant": 3,
+    "trigger": "Light plastic item moving",
+    "status": "test",
+    "duration_ms": 580,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_heavy_tv_01.mp3",
+    "cue": "drag_heavy_tv",
+    "variant": 1,
+    "trigger": "Heavy TV moving on hard ground",
+    "status": "compare",
+    "duration_ms": 940,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_heavy_tv_02.mp3",
+    "cue": "drag_heavy_tv",
+    "variant": 2,
+    "trigger": "Heavy TV moving on hard ground",
+    "status": "compare",
+    "duration_ms": 990,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_heavy_tv_03.mp3",
+    "cue": "drag_heavy_tv",
+    "variant": 3,
+    "trigger": "Heavy TV moving on hard ground",
+    "status": "compare",
+    "duration_ms": 1050,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_wood_crate_01.mp3",
+    "cue": "drag_wood_crate",
+    "variant": 1,
+    "trigger": "Wooden crate moving",
+    "status": "test",
+    "duration_ms": 955,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_wood_crate_02.mp3",
+    "cue": "drag_wood_crate",
+    "variant": 2,
+    "trigger": "Wooden crate moving",
+    "status": "test",
+    "duration_ms": 560,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_wood_crate_03.mp3",
+    "cue": "drag_wood_crate",
+    "variant": 3,
+    "trigger": "Wooden crate moving",
+    "status": "test",
+    "duration_ms": 610,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_steel_safe_01.mp3",
+    "cue": "drag_steel_safe",
+    "variant": 1,
+    "trigger": "Heavy metal item moving",
+    "status": "test",
+    "duration_ms": 840,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_steel_safe_02.mp3",
+    "cue": "drag_steel_safe",
+    "variant": 2,
+    "trigger": "Heavy metal item moving",
+    "status": "test",
+    "duration_ms": 780,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_steel_safe_03.mp3",
+    "cue": "drag_steel_safe",
+    "variant": 3,
+    "trigger": "Heavy metal item moving",
+    "status": "test",
+    "duration_ms": 920,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_cardboard_01.mp3",
+    "cue": "drag_cardboard",
+    "variant": 1,
+    "trigger": "Cardboard loot only if draggable",
+    "status": "optional",
+    "duration_ms": 970,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_cardboard_02.mp3",
+    "cue": "drag_cardboard",
+    "variant": 2,
+    "trigger": "Cardboard loot only if draggable",
+    "status": "optional",
+    "duration_ms": 890,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_cardboard_03.mp3",
+    "cue": "drag_cardboard",
+    "variant": 3,
+    "trigger": "Cardboard loot only if draggable",
+    "status": "optional",
+    "duration_ms": 830,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_fabric_01.mp3",
+    "cue": "drag_fabric",
+    "variant": 1,
+    "trigger": "Soft bag only if draggable",
+    "status": "optional",
+    "duration_ms": 1500,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_fabric_02.mp3",
+    "cue": "drag_fabric",
+    "variant": 2,
+    "trigger": "Soft bag only if draggable",
+    "status": "optional",
+    "duration_ms": 1560,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "dragging/drag_fabric_03.mp3",
+    "cue": "drag_fabric",
+    "variant": 3,
+    "trigger": "Soft bag only if draggable",
+    "status": "optional",
+    "duration_ms": 1410,
+    "start_db": -16,
+    "loop": false
+  },
+  {
+    "file": "police/police_whistle_01.mp3",
+    "cue": "police_whistle",
+    "variant": 1,
+    "trigger": "Police oi event only",
+    "status": "test",
+    "duration_ms": 610,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/police_whistle_02.mp3",
+    "cue": "police_whistle",
+    "variant": 2,
+    "trigger": "Police oi event only",
+    "status": "test",
+    "duration_ms": 570,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/police_whistle_03.mp3",
+    "cue": "police_whistle",
+    "variant": 3,
+    "trigger": "Police oi event only",
+    "status": "test",
+    "duration_ms": 540,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/police_radio_01.mp3",
+    "cue": "police_radio",
+    "variant": 1,
+    "trigger": "Dispatch squelch once per incident",
+    "status": "optional",
+    "duration_ms": 440,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/police_radio_02.mp3",
+    "cue": "police_radio",
+    "variant": 2,
+    "trigger": "Dispatch squelch once per incident",
+    "status": "optional",
+    "duration_ms": 450,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/police_radio_03.mp3",
+    "cue": "police_radio",
+    "variant": 3,
+    "trigger": "Dispatch squelch once per incident",
+    "status": "optional",
+    "duration_ms": 460,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "comparisons/shop_chime_01.mp3",
+    "cue": "shop_chime",
+    "variant": 1,
+    "trigger": "Compare against current door chime",
+    "status": "compare",
+    "duration_ms": 790,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/shop_chime_02.mp3",
+    "cue": "shop_chime",
+    "variant": 2,
+    "trigger": "Compare against current door chime",
+    "status": "compare",
+    "duration_ms": 750,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/shop_chime_03.mp3",
+    "cue": "shop_chime",
+    "variant": 3,
+    "trigger": "Compare against current door chime",
+    "status": "compare",
+    "duration_ms": 740,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_wet_grass_01.mp3",
+    "cue": "step_wet_grass",
+    "variant": 1,
+    "trigger": "Compare against current wet grass step",
+    "status": "compare",
+    "duration_ms": 700,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_wet_grass_02.mp3",
+    "cue": "step_wet_grass",
+    "variant": 2,
+    "trigger": "Compare against current wet grass step",
+    "status": "compare",
+    "duration_ms": 510,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_wet_grass_03.mp3",
+    "cue": "step_wet_grass",
+    "variant": 3,
+    "trigger": "Compare against current wet grass step",
+    "status": "compare",
+    "duration_ms": 510,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_leaves_01.mp3",
+    "cue": "step_leaves",
+    "variant": 1,
+    "trigger": "Compare against current leaf step",
+    "status": "compare",
+    "duration_ms": 780,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_leaves_02.mp3",
+    "cue": "step_leaves",
+    "variant": 2,
+    "trigger": "Compare against current leaf step",
+    "status": "compare",
+    "duration_ms": 500,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "comparisons/step_leaves_03.mp3",
+    "cue": "step_leaves",
+    "variant": 3,
+    "trigger": "Compare against current leaf step",
+    "status": "compare",
+    "duration_ms": 570,
+    "start_db": -15,
+    "loop": false
+  },
+  {
+    "file": "police/cop_alert_01.mp3",
+    "cue": "cop_alert",
+    "variant": 1,
+    "trigger": "Police freeze or first alert",
+    "status": "test",
+    "duration_ms": 1100,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_alert_02.mp3",
+    "cue": "cop_alert",
+    "variant": 2,
+    "trigger": "Police freeze or first alert",
+    "status": "test",
+    "duration_ms": 500,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_alert_03.mp3",
+    "cue": "cop_alert",
+    "variant": 3,
+    "trigger": "Police freeze or first alert",
+    "status": "test",
+    "duration_ms": 420,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_run_01.mp3",
+    "cue": "cop_run",
+    "variant": 1,
+    "trigger": "Rare sustained foot pursuit",
+    "status": "optional",
+    "duration_ms": 1110,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_run_02.mp3",
+    "cue": "cop_run",
+    "variant": 2,
+    "trigger": "Rare sustained foot pursuit",
+    "status": "optional",
+    "duration_ms": 1180,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_run_03.mp3",
+    "cue": "cop_run",
+    "variant": 3,
+    "trigger": "Rare sustained foot pursuit",
+    "status": "optional",
+    "duration_ms": 1190,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_lost_01.mp3",
+    "cue": "cop_lost",
+    "variant": 1,
+    "trigger": "Police lost event",
+    "status": "test",
+    "duration_ms": 1310,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_lost_02.mp3",
+    "cue": "cop_lost",
+    "variant": 2,
+    "trigger": "Police lost event",
+    "status": "test",
+    "duration_ms": 850,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "police/cop_lost_03.mp3",
+    "cue": "cop_lost",
+    "variant": 3,
+    "trigger": "Police lost event",
+    "status": "test",
+    "duration_ms": 690,
+    "start_db": -13,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_alert_01.mp3",
+    "cue": "keeper_alert",
+    "variant": 1,
+    "trigger": "Keeper warning",
+    "status": "test",
+    "duration_ms": 1130,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_alert_02.mp3",
+    "cue": "keeper_alert",
+    "variant": 2,
+    "trigger": "Keeper warning",
+    "status": "test",
+    "duration_ms": 450,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_alert_03.mp3",
+    "cue": "keeper_alert",
+    "variant": 3,
+    "trigger": "Keeper warning",
+    "status": "test",
+    "duration_ms": 460,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_gasp_01.mp3",
+    "cue": "keeper_gasp",
+    "variant": 1,
+    "trigger": "Keeper surprise",
+    "status": "test",
+    "duration_ms": 420,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_gasp_02.mp3",
+    "cue": "keeper_gasp",
+    "variant": 2,
+    "trigger": "Keeper surprise",
+    "status": "test",
+    "duration_ms": 470,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_gasp_03.mp3",
+    "cue": "keeper_gasp",
+    "variant": 3,
+    "trigger": "Keeper surprise",
+    "status": "test",
+    "duration_ms": 420,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_effort_01.mp3",
+    "cue": "keeper_effort",
+    "variant": 1,
+    "trigger": "Keeper lunge",
+    "status": "optional",
+    "duration_ms": 450,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_effort_02.mp3",
+    "cue": "keeper_effort",
+    "variant": 2,
+    "trigger": "Keeper lunge",
+    "status": "optional",
+    "duration_ms": 400,
+    "start_db": -12,
+    "loop": false
+  },
+  {
+    "file": "shopkeepers/keeper_effort_03.mp3",
+    "cue": "keeper_effort",
+    "variant": 3,
+    "trigger": "Keeper lunge",
+    "status": "optional",
+    "duration_ms": 430,
+    "start_db": -12,
+    "loop": false
+  }
+]
