@@ -39,7 +39,7 @@ export interface StaffState {
   target: number; t: number;
   route: [number, number][]; ri: number; repath: number;
   /** (RB43) a way across the city he has asked for; seconds left of a tackle, and of getting his breath back after one that missed; how long he has been out in the street */
-  /** (RB43) what he is standing over (an item) */ prize: number; ask: [number, number] | null; lunge: number; puff: number; out: number;
+  /** (RB43) what he is standing over (an item) */ prize: number; /** (RB43.8) going straight at them; and not to, until this tick */ line: boolean; wary: number; ask: [number, number] | null; lunge: number; puff: number; out: number;
   /** (RB43.1) WHICH thing it is he stands over (ids are used again), and who has robbed him since: he can't leave it, but he hasn't forgotten */ serial: number; next: number;
   /** the last tick anything about them changed (what the host needs to send) */
   moved: number;
@@ -112,7 +112,7 @@ export class Staff {
     for (const r of this.rooms) { r.grid = gridOf(r.s.plan); pieces(r.grid, BODY * 0.8); } // (RB39.5: and which of its floor hangs together: `nearest`)
     posts.forEach((k, id) => {
       const shop = placed.findIndex((s) => s.plan.id === k.shop);
-      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, role: k.role ?? (k.guard ? "guard" : k.yard ? "hand" : "keeper"), angry: false, rage: 0, grudge: -1, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, y: k.y ?? 0, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, prize: 0, serial: 0, next: -1, ask: null, lunge: 0, puff: 0, out: 0, moved: 0 });
+      if (shop >= 0) this.list.push({ id, shop, guard: k.guard, role: k.role ?? (k.guard ? "guard" : k.yard ? "hand" : "keeper"), angry: false, rage: 0, grudge: -1, yard: !!k.yard, homeX: k.x, homeZ: k.z, homeYaw: k.yaw, y: k.y ?? 0, x: k.x, z: k.z, yaw: k.yaw, mode: StaffMode.Post, target: -1, t: 0, route: [], ri: 0, repath: 0, prize: 0, serial: 0, next: -1, ask: null, line: false, wary: 0, lunge: 0, puff: 0, out: 0, moved: 0 });
     });
   }
   /** which shop's floor a point is on (-1 = none) */
@@ -214,7 +214,7 @@ export class Staff {
     h.emit({ t: "spotted", staff: (chaser ?? seen[0]).id, p: slot, how: cls === "low" ? "chase" : cls === "mid" ? "call" : "alarm", shop: plan.id });
     this.trouble(h, shop, slot, p.move.x, p.move.z, null, big);
   }
-  private chase(h: StaffHost, st: StaffState, slot: number) { st.prize = 0; st.mode = StaffMode.Chase; st.lunge = st.puff = st.out = 0; st.ask = null; st.target = slot; st.t = 0; st.repath = 0; st.route = []; st.moved = h.tick; }
+  private chase(h: StaffHost, st: StaffState, slot: number) { st.prize = 0; st.line = false; st.wary = 0; st.mode = StaffMode.Chase; st.lunge = st.puff = st.out = 0; st.ask = null; st.target = slot; st.t = 0; st.repath = 0; st.route = []; st.moved = h.tick; }
   /** (RB22.5) Trouble in the shop (a theft that was seen, or somebody hit): the cashier gets under the counter, and a
    *  manager who can SEE the one who did it comes after them with his handsaw (Blake: "If the manager sees you, he will
    *  chase you with a handsaw"). Returns whether any of the staff saw who did it (`not`: the one it happened to). */
@@ -365,8 +365,9 @@ export class Staff {
         if (st.lunge > 0) { // (in the air, near enough: he goes the way he jumped)
           st.lunge -= SIM_DT; if (this.open(h, st, p!.move.x, p!.move.z, away)) this.walk(h, st, p!.move.x, p!.move.z, top * T.boost); if (st.lunge <= 0) { st.lunge = 0; st.puff = T.puff; st.route = []; } continue; }
         if (away) { // (across the city: the way is asked for, in turn with everybody else's)
-          if (h.street!.clear(st.x, st.z, p!.move.x, p!.move.z)) { st.route = []; st.ri = 0; st.ask = null; this.walk(h, st, p!.move.x, p!.move.z, top); }
-          else { if (!st.ask && --st.repath <= 0) { st.repath = 24; st.ask = [p!.move.x, p!.move.z]; } this.follow(h, st, top); }
+          // (RB43.8: squeezing round his own door frame, the straight line was clear one step and not the next. Each time it was, he threw his way round it away; each time it wasn't, he waited for a new one; and he stood there jittering for the rest of the chase. Now, once the line has let him down, he goes by the way he was given for a moment before he trusts it again, and asks for one at once if he hasn't got one)
+          const straight = h.tick >= st.wary && h.street!.clear(st.x, st.z, p!.move.x, p!.move.z); if (straight) { st.route = []; st.ri = 0; st.ask = null; st.line = true; this.walk(h, st, p!.move.x, p!.move.z, top); }
+          else { if (st.line) { st.line = false; st.wary = h.tick + 40; st.repath = 0; } if (!st.ask && (--st.repath <= 0 || (st.ri >= st.route.length && st.repath < 18))) { st.repath = 24; st.ask = [p!.move.x, p!.move.z]; } this.follow(h, st, top); }
           continue; }
         if ((--st.repath <= 0 || st.ri >= st.route.length) && this.plans-- > 0) { st.repath = STAFF.repathEvery; if (!this.plan(st, gx, gz)) { st.route = []; st.yaw = Math.atan2(gx - st.x, gz - st.z); st.moved = h.tick; } } // (no way at all: he stands and shakes his fist)
         this.follow(h, st, top);
