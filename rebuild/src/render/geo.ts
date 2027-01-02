@@ -48,7 +48,7 @@ const nm = new THREE.Matrix3();
 
 /** (RB27.1) a list of numbers that grows as one typed array: no boxed numbers, and nothing for the clean-up to chase */
 /** (RB43.8) the working arrays, used again. A shop's inside is put together in lists that double as they grow, and every one they grew out of was thrown away: as much as 25 MB a shop, which the browser leaves lying about for a minute at a time (only four to six full clean-ups in five minutes: docs/rebuild/RB43.8-you-can-hear-it-coming.md, section 6). Sizes are powers of two; no more than `most` bytes are kept in hand. What comes out of here has old numbers in it: whoever takes one writes before they read */
-export const SCRATCH = { most: 18 * 1048576, held: 0, reused: 0, made: 0 }; type Nums = Float32Array | Int32Array | Int8Array | Uint16Array; type Kind<T> = { new (n: number): T; name: string }; const spare = new Map<string, Nums[]>(), lent = new WeakSet<object>();
+export const SCRATCH = { most: 8 * 1048576, held: 0, reused: 0, made: 0 }; type Nums = Float32Array | Int32Array | Int8Array | Uint16Array; type Kind<T> = { new (n: number): T; name: string }; const spare = new Map<string, Nums[]>(), lent = new WeakSet<object>();
 /** `exact`: this long and no longer (it is going to the graphics card); otherwise the next power of two */
 function borrow<T extends Nums>(K: Kind<T>, n: number, exact = false): T { let size = n; if (!exact) { size = 256; while (size < n) size *= 2; } const got = spare.get(K.name + size)?.pop() as T | undefined; if (got) { SCRATCH.held -= got.byteLength; SCRATCH.reused += got.byteLength; lent.add(got); return got; } const a = new K(size); SCRATCH.made += a.byteLength; lent.add(a); return a; }
 /** only what was borrowed, and only once */
@@ -141,7 +141,7 @@ export function finish<T>(job: Generator<void, T>): T { let r = job.next(); whil
  * One mesh, one draw, twice the triangles. Skin weights, if any, are carried over.
  */
 export function* inkSteps(src: THREE.BufferGeometry, width: number): Generator<void, THREE.BufferGeometry> {
-  const g = src.index ? src.toNonIndexed() : src.clone();
+  const g = src.index ? src.toNonIndexed() : src; // (RB43.8: only ever read, so not copied first. three.js copies twice over to do that)
   const names = Object.keys(g.attributes).filter((k) => k !== "ink");
   const P = g.getAttribute("position"), N = g.getAttribute("normal"), count = P.count;
   const plain = (A: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => { if (!(A as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && !A.normalized) return A.array; const out = new Float32Array(count * 3); for (let i = 0; i < count; i++) { out[i * 3] = A.getX(i); out[i * 3 + 1] = A.getY(i); out[i * 3 + 2] = A.getZ(i); } return out; };
@@ -162,7 +162,7 @@ export function* inkSteps(src: THREE.BufferGeometry, width: number): Generator<v
   const ink = new Float32Array(count * 2);
   ink.fill(1, count);
   out.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
-  g.dispose();
+  doneWith({ of, acc }); if (g !== src) g.dispose();
   out.computeBoundingSphere(); out.computeBoundingBox();
   return out;
 }
@@ -173,11 +173,13 @@ export const withInk = (src: THREE.BufferGeometry, width: number): THREE.BufferG
 // card. three.js keeps them in ordinary memory as well, for ever: that was 216 of the 242 MB the game was measured at.
 const EMPTY = new Float32Array(0), half = THREE.DataUtils.toHalfFloat;
 function drop(this: THREE.BufferAttribute) { giveBack(this.array as unknown as Nums); this.array = EMPTY as unknown as THREE.TypedArray; }
+/** (RB43.8) half-size numbers, as they are. (three.js's own class for these copies the list it is given) */
+export const halves = (a: Uint16Array, size: number): THREE.BufferAttribute => { const A = new THREE.BufferAttribute(a, size); (A as unknown as { isFloat16BufferAttribute: boolean }).isFloat16BufferAttribute = true; return A; };
 /** Smaller number formats for what doesn't need 32 bits (a normal in 4 bytes, not 12; a colour in 8, not 16): 36 bytes a corner, not 52 (and 32 once it is sealed). */
 export function pack(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
   if (N && N.array instanceof Float32Array && N.itemSize === 3) { const s = N.array, d = new Int8Array(N.count * 4); for (let i = 0, j = 0; i < s.length; i += 3, j += 4) { d[j] = Math.round(s[i] * 127); d[j + 1] = Math.round(s[i + 1] * 127); d[j + 2] = Math.round(s[i + 2] * 127); } g.setAttribute("normal", new THREE.BufferAttribute(d, 4, true)); }
-  if (C && C.array instanceof Float32Array && C.itemSize === 4) { const s = C.array, d = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) d[i] = half(s[i]); g.setAttribute("color", new THREE.Float16BufferAttribute(d as unknown as number[], 4)); }
+  if (C && C.array instanceof Float32Array && C.itemSize === 4) { const s = C.array, d = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) d[i] = half(s[i]); g.setAttribute("color", halves(d, 4)); }
   return g;
 }
 /** (RB43.1) "Is this corner part of the outline?" had four bytes of its own, beside a normal whose fourth byte was empty. Now it is in there: 32 bytes a corner, not 36, and nothing looks different. One buffer, which the shader reads as two things. */
@@ -208,7 +210,7 @@ export function* tileSteps(layers: [Geo, number][]): Generator<void, THREE.Buffe
   const close = () => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-    g.setAttribute("color", new THREE.Float16BufferAttribute(col as unknown as number[], 4)); g.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
+    g.setAttribute("color", halves(col, 4)); g.setAttribute("ink", new THREE.BufferAttribute(ink, 1));
     g.boundingBox = new THREE.Box3(lo.clone(), hi.clone()); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     out.push(seal(g)); giveBack(ink); /* (it is in the normals' fourth byte now) */ left -= size / 3;
   };

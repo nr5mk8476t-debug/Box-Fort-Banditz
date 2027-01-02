@@ -2,7 +2,7 @@
 // over a hundred draws; here the pieces lie end to end in one buffer, and one call says which stretches of it to draw (WEBGL_multi_draw; three.js falls back
 // to a loop without it). Nearest first, so what is hidden costs the graphics card as little as possible.
 import * as THREE from "three";
-import { HEAVY_GONE, LINE_GONE, pack } from "./geo.js";
+import { HEAVY_GONE, LINE_GONE, halves, pack } from "./geo.js";
 
 interface Piece { at: number; far: number; body: number; all: number; box: THREE.Box3; ball: THREE.Sphere; d: number }
 /** what a batch is made of: every piece's numbers copied into one geometry, and where each one starts */
@@ -12,7 +12,7 @@ export function layEnd(list: THREE.BufferGeometry[]): { geo: THREE.BufferGeometr
   for (const g of list) {
     g.computeBoundingBox(); const box = g.boundingBox!.clone(), n = g.getAttribute("position").count; pack(g);
     for (const name of Object.keys(g.attributes)) { const A = g.getAttribute(name) as THREE.BufferAttribute;
-      if (!to[name]) { const K = A.array.constructor as new (n: number) => THREE.TypedArray, arr = (to[name] = new K(total * A.itemSize)); geo.setAttribute(name, (A as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(arr as unknown as number[], A.itemSize) : new THREE.BufferAttribute(arr, A.itemSize, A.normalized)); if ((A as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute) to[name] = (geo.getAttribute(name) as THREE.BufferAttribute).array; }
+      if (!to[name]) { const K = A.array.constructor as new (n: number) => THREE.TypedArray, arr = (to[name] = new K(total * A.itemSize)); geo.setAttribute(name, (A as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? halves(arr as Uint16Array, A.itemSize) : new THREE.BufferAttribute(arr, A.itemSize, A.normalized)); }
       to[name].set(A.array as unknown as ArrayLike<number>, at * A.itemSize); }
     pieces.push({ at, far: g.userData.far ?? n, body: g.userData.body ?? n, all: n, box, ball: box.getBoundingSphere(new THREE.Sphere()), d: 0 }); at += n; g.dispose(); for (const name of Object.keys(g.attributes)) g.deleteAttribute(name); // (RB34: copied, so let go of: the originals were 75 MB nobody would ever look at again)
   }
