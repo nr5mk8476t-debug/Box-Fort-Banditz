@@ -44,7 +44,7 @@ export function ambient(crowd: Crowd, tick: number, cx: number, cz: number, into
     // (stood about or looking in a window: they look this way and that; chatting, they keep facing each other)
     let yaw = n.speed === 0 && !n.down && n.doing !== 4 && n.doing !== 5 ? n.yaw + Math.sin(tick * 0.021 + n.id * 1.7) * (n.doing === 2 ? 0.3 : n.doing === 6 ? 0.1 : 0.75) : n.yaw;
     const outfit = OUTFITS[(n.look * 7) % OUTFITS.length], q = notes[n.id], on = tick >= q.from && tick < q.until && !n.down; let glance = 0, hop = 0;
-    if (on) { const a = Math.atan2(q.x - n.x, q.z - n.z), off = turn(a - yaw); if (n.speed === 0 && n.doing !== 5) yaw += off; else glance = Math.max(-1.25, Math.min(1.25, off)); if (q.big) hop = Math.max(0, Math.sin(Math.min(1, (tick - q.from) / 18) * Math.PI)) * 0.22; }
+    if (on) { const a = Math.atan2(q.x - n.x, q.z - n.z), off = turn(a - yaw); if (n.speed === 0 && n.doing !== 5) yaw += off; else glance = Math.max(-1.25, Math.min(1.25, -off)); /* (a bone turns the other way round from the map: `aside` in render/world.ts) */ if (q.big) hop = Math.max(0, Math.sin(Math.min(1, (tick - q.from) / 18) * Math.PI)) * 0.22; }
     // (RB41: nobody spins on the spot: they come round, quicker the further there is to go)
     { const was = faced[n.id]; if (Number.isNaN(was) || n.down || dt === 0 && Math.abs(turn(yaw - was)) > 2.8) faced[n.id] = yaw; else faced[n.id] = was + turn(yaw - was) * Math.min(1, dt * 9); yaw = faced[n.id]; }
     // (RB43.1) held up by a car, or by ducks: they stand; look at a watch; and then shake a fist at whoever is driving. One who has had enough goes over the bonnet

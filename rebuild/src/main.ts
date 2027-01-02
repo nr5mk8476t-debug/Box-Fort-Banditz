@@ -66,7 +66,7 @@ import { SIM_HZ, PLAYER, PLAYER_COLORS } from "../../shared/src/constants.js";
 import { BUDGET } from "./budget.js";
 import { motionNote, settings, updateSettings, onSettingsChange, type Settings } from "./settings.js";
 import { deadlineBeat, depositCue } from "./mix.js";
-import { Slides, slideCue, type Bed } from "./slides.js"; import { DRAG, Drags, stuffOf } from "./drags.js"; import { Reactions, copVoice, keeperVoice, takeFor, type Cue } from "./reactions.js";
+import { BODY, body } from "./keepers.js"; import { aside } from "./render/world.js"; import { Slides, slideCue, type Bed } from "./slides.js"; import { DRAG, Drags, stuffOf } from "./drags.js"; import { Reactions, copVoice, keeperVoice, takeFor, type Cue } from "./reactions.js";
 import { held, onVoice, ready, take, takesState, want, type Held, bringStreet, streetState, setInterior, trafficMotor, installAudioUnlock, whenAudioUnlocked, sfx, chargeTone, startTitleMusic, stopMusic, addTestClip, fileState, useRecorded, fromFile, cityWash, musicState, isAudioUnlocked, sfxAt, sfxPlaced, sideOf, loudAt, ears, stopAllSfx, type Weight } from "./audio.js";
 import { soundTest } from "./soundtest.js";
 import { inFoliage, surfaceAt, underfoot } from "./sim/surface.js"; import { radiosIn } from "./sim/radio.js";
@@ -314,7 +314,7 @@ function attach(link: Link, token?: string, spares: string[] = []) {
 
 /** (RB30) ANOTHER MATCH in the same page: everything this machine remembers about the last one is forgotten here (what the host knows is all new too) */
 const copGags = new CopGags(); let radioAt = 9000, sighted = 0, soonAt = 0, puffed = 0;
-function freshMatch() { hushScrapes(); sprays.clear(); says.clear(); beds.clear(); hauledAt.clear(); haulSound.clear(); premiere.reset(); odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
+function freshMatch() { hushScrapes(); keeping.clear(); sprays.clear(); says.clear(); beds.clear(); hauledAt.clear(); haulSound.clear(); premiere.reset(); odds.reset(); copGags.clear(); hotAt = -1e9; steady.clear(); dusk = 0; raidAt = -1; alarmAt = -Infinity; chase = null; patStocked = 0;
   resumeAsk(false); endParty(false); show("results", false); resultsOn = false; document.body.classList.remove("ended");
   resetArena(arena); walkers.reset(); closeLock(); box.hide(); chart.hide(); pin = null; peeled = false; openShop(false); endCharge(false); keys.clear();
   builds.length = shelves.length = landings.length = flying.length = 0; feet.clear(); notes.length = 0; $("toasts").replaceChildren(); showTip(null);
@@ -414,6 +414,15 @@ function layPage() {
   const k = r + (up === "map" ? 10 : up === "none" ? on / 2 + 20 : 0); if (k === pageSeen) return; pageSeen = k; box.reveal(up === "folder" || up === "till" ? r : up === "none" && h.kind !== "map" ? on : 0); chart.el.style.opacity = String(up === "map" ? r : up === "none" && h.kind === "map" ? on : 0); chart.el.style.pointerEvents = up === "map" && r > 0.5 ? "" : "none";
 }
 /** (RB43.1) arms folded, leaning back, very pleased with himself */
+/** (RB43.8) what each shopkeeper has been up to, as this screen has seen it: for his body language (keepers.ts). `known` = who he has caught at it, this match */
+const keeping = new Map<number, { mode: number; at: number; leapt: number; after: number; known: Set<number>; here: number; came: number }>(), keep = (i: number) => { let k = keeping.get(i); if (!k) keeping.set(i, (k = { mode: -1, at: -99, leapt: -99, after: -1, known: new Set(), here: -1, came: 0 })); return k; };
+const posed = new Map<number, Parameters<typeof body>[0]>(); /* (the pictures) */
+function keeperPose(i: number, d: DrawPlayer, mode: number) {
+  const f = posed.get(i); if (f) return body(f, frameT);
+  const s = session!; if ((d.x - s.me.x) ** 2 + (d.z - s.me.z) ** 2 > 34 * 34) return undefined; const k = keep(i); if (k.mode !== mode) { k.mode = mode; k.at = frameT; }
+  let who = -1, bd = mode === 1 ? 30 : BODY.near, turn = 0, loaded = false; for (const p of lastSeen) { if (!p.connected || (mode === 1 && k.after >= 0 && p.slot !== k.after)) continue; const me = p.slot === s.slot, x = me ? s.me.x : p.x, z = me ? s.me.z : p.z, q = Math.hypot(x - d.x, z - d.z); if (q >= bd || Math.abs((me ? s.me.y : p.y) - d.y) > 1.6) continue; const w = aside(d.yaw, x - d.x, z - d.z); if (mode === -1 && (Math.abs(w) > BODY.round || walled(arena, d.x, d.z, x, z, 1.4))) continue; who = p.slot; bd = q; turn = w; loaded = me ? s.inv.held > 0 && isBig(s.itemKind(s.inv.held)) : !!p.held; }
+  if (who !== k.here) { k.here = who; k.came = frameT; } return body({ mode, since: frameT - k.at, speed: d.speed, leapt: frameT - k.leapt, you: who < 0 ? null : { d: bd, turn, loaded, knows: k.known.has(who) ? frameT - k.came : -1 } }, frameT);
+}
 const GLOATING = { mood: "pleased" as const, arms: [-0.95, -0.55, -1.05, -0.55] as [number, number, number, number], lean: -0.12 };
 /** (RB43.1) over a thing a shopkeeper is standing on guard over: how long is left, and what to do about it. Only when it is near enough to matter to you; the words only for whoever lost it, or stands right there */
 const keptV = new THREE.Vector3(); let keptShown = "", keptMine = 0;
@@ -1113,7 +1122,7 @@ function onEvent(e: SimEvent) {
   else if (e.t === "slip") { if (e.p !== me) sfx.tumble(); toast(e.p === me ? "WHOOPS!" : `${who(e.p)} hit a banana peel!`, "#ffe02e"); }
   else if (e.t === "spotted") {
     // shop staff: they saw someone. Everybody near hears it; the one they saw is told what it means
-    const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0;
+    const st = KEEPERS[e.staff], g = st ? gainAt({ x: st.x, y: 0, z: st.z }) : 0; if (e.how !== "bell") { const k = keep(e.staff); k.after = e.p; k.known.add(e.p); }
     keeperSays(e.staff, e.how === "bell" || e.how === "busy" ? "keeper_gasp" : "keeper_alert", () => sfx.npcVoice(e.how === "alarm" ? 0.8 : 1.1, 1, true)); hear(st, () => { if (e.how === "alarm") sfx.alarm("shop"); else if (e.how === "call") sfx.whistle(0.7); else if (e.how === "bell") sfx.checkout(); }, "threat");
     if (e.p === me) {
       pop(e.how === "busy" ? "I SAW THAT!" : e.how === "warn" ? "OI! PUT IT BACK!" : e.how === "chase" ? "OI!" : e.how === "call" ? (e.shop === "battery" ? "SMILE!" : "SPOTTED!") : e.how === "bell" ? "DING DING!" : "ALARM!", "#ff5a3c");
@@ -1125,7 +1134,7 @@ function onEvent(e: SimEvent) {
     if (e.p === me) { feel.hurt(e.saw ? 0.8 : 0.4); pop(e.saw ? "SAWN OFF!" : "GOTCHA!", "#ff5a3c"); if (e.guards) { keptMine = session!.items.reduce((b, i) => { const d = Math.hypot(i.x - session!.me.x, i.z - session!.me.z); return i.kind === e.kind && d < b.d ? { d, id: i.id } : b; }, { d: 6, id: 0 }).id; } /* (RB43.1: the tag over it says the rest) */ else if (e.kind !== undefined) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); } else toast(e.saw ? "MR. GRIMSHAW caught you with the flat of his handsaw." : "Flattened. You had nothing of theirs on you.", "#ff5a3c"); }
   } else if (e.t === "reclaim") { const st = session!.staff.get(e.staff) ?? KEEPERS[e.staff]; hear(st, () => sfx.card()); if (e.p === me) { bankQ.taken(e.kind, PLACED.find((s) => s.plan.id === e.shop)?.plan.name ?? "THE SHOP", clockNow(), e.staff + session!.latest!.tick); sfx.stampDown(); setTimeout(() => sfx.paper(), 140); }
   } else if (e.t === "lunge") {
-    keeperSays(e.staff, "keeper_effort", () => sfx.npcVoice(0.85, 0.9, true), -11, true);
+    keep(e.staff).leapt = frameT; keep(e.staff).after = e.p; keeperSays(e.staff, "keeper_effort", () => sfx.npcVoice(0.85, 0.9, true), -11, true);
   } else if (e.t === "duck") {
     keeperSays(e.staff, "keeper_gasp", () => sfx.npcVoice(1.6, 0.8, true));
   } else if (e.t === "outrage") {
@@ -2081,7 +2090,7 @@ function frame(now: number) {
           haulSeen.x += (haulMine.x - haulSeen.x) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.z += (haulMine.z - haulSeen.z) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); haulSeen.y += (haulMine.y - haulSeen.y) * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); { const turn = Math.atan2(Math.sin(haulMine.yaw - haulSeen.yaw), Math.cos(haulMine.yaw - haulSeen.yaw)); haulSeen.yaw += turn * (haulSeen.id === it.id ? Math.min(1, dt * 30) : 1); } haulSeen.id = it.id;
           d.x = haulSeen.x; d.z = haulSeen.z; d.y = haulSeen.y; d.yaw = haulSeen.yaw; d.by = "me"; who = eye; sp = eye.speed; }
         else { const p = players.find((q) => q.slot === it.owner); if (p) { who = p; sp = p.speed; d.by = "them"; } }
-        { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: Math.atan2(Math.sin(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw), Math.cos(Math.atan2(d.x - p.x, d.z - p.z) - p.yaw)) }; }
+        { const p = players.find((q) => q.slot === (it.mine ? session!.slot : it.owner)); if (p) p.pose = { ...p.pose, toward: aside(p.yaw, d.x - p.x, d.z - p.z) }; }
         { const t = frameT, was = hauledAt.get(it.id), moved = was ? Math.hypot(d.x - was[0], d.z - was[1]) : 0; if (was) { was[0] = d.x; was[1] = d.z; } else hauledAt.set(it.id, [d.x, d.z]); const near = it.mine || (d.x - session!.me.x) ** 2 + (d.z - session!.me.z) ** 2 < 27 * 27, st = near ? stuffOf(it.kind) : null; // (RB43.8: what it is made of, as far as it has really moved)
           if (st && ready(DRAG[st].cue)) { const p = drags.step(it.id, it.kind, it.owner, who ? sp : 0, moved, underfoot(d.x, d.z, d.y, session!.forts), t), on = dragging.get(it.id); if (p === "stop") { on?.stop(0.09); dragging.delete(it.id); } else if (p) { const k = take(p.cue); let h: Held | null = null; if (k) { const go = () => { h = held(k, { db: p.db, soft: p.soft }); }; if (it.mine) go(); else hear(d, go, "normal"); } if (h) { dragging.set(it.id, h); drags.lasts(it.id, (h as Held).left()); } } else if (on) { if (on.done()) dragging.delete(it.id); else { const [g, side] = it.mine ? [1, 0] : earOn(d); on.set(1, g, side); } } } }
         if (who && sp > 0.4) { const w = haulSound.get(it.id) ?? { d: 0, n: 0, next: 0 }; haulSound.set(it.id, w); const wheels = onWheels(it.kind), floor = underfoot(d.x, d.z, d.y, session!.forts), stuff = stuffOf(it.kind), big = !!stuff && ready(DRAG[stuff].cue); if (wheels && clockNow() > w.next) { w.next = clockNow() + 3200 + Math.random() * 3600; const at = d; hear(at, () => sfx.cart()); } w.d += sp * dt; if (w.d > (wheels ? 0.5 : 0.95)) { w.d = 0; w.n++; const at = d; hear(at, () => { if (wheels) sfx.scrape("paving", 2); else if (!big) sfx.scrape(floor === "leaves" ? "grass" : floor, 3.5);  const L = LOOT[it.kind], made = (Object.entries(L.salvage) as [string, number][]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ""; sfx.dragged(L.id, big ? "" : made, wheels, w.n); }); }
@@ -2140,7 +2149,7 @@ function frame(now: number) {
       else { d.x = fk.x; d.z = fk.z; d.yaw = fk.yaw; d.y = 0; d.flags = G0; d.pose = { mood: "angry" }; }
       d.speed = 0; continue;
     }
-    if (!sv) { d.x = k.x; d.z = k.z; d.y = k.y ?? 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = undefined; continue; }
+    if (!sv) { d.x = k.x; d.z = k.z; d.y = k.y ?? 0; d.yaw = k.yaw; d.speed = 0; d.flags = G0; d.pose = k.shop === "police" || k.role === "aloft" ? undefined : keeperPose(i, d, -1); continue; }
     const f = Math.min(1, (now - sv.at) / 50), saw = k.role === "manager";
     d.x = sv.px + (sv.x - sv.px) * f; d.z = sv.pz + (sv.z - sv.pz) * f; d.yaw = sv.yaw;
     d.speed = sv.mode === 1 ? Math.min(STAFF.sawSpeed, Math.hypot(sv.x - sv.px, sv.z - sv.pz) * 20) : sv.mode === 2 ? STAFF.walk : 0;
@@ -2148,7 +2157,7 @@ function frame(now: number) {
     d.flags = sv.mode === 3 ? G0 | FLAG.knocked : sv.mode === 4 ? G0 | FLAG.crouching : G0;
     d.y = sv.mode === 4 ? -0.42 : k.y ?? 0;
     d.held = saw && sv.mode === 1 ? 1 : 0; // (arms up: the saw held out in front of him as he comes)
-    d.pose = sv.mode === 5 ? GLOATING : { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
+    d.pose = sv.mode === 5 ? GLOATING : ((sv.mode === 1 && !saw) || sv.mode === 2 ? keeperPose(i, d, sv.mode) : undefined) ?? { mood: sv.mode === 1 ? "angry" : sv.mode === 4 ? "scared" : "calm" };
   }
   if (session && MAP === "city") {
     view.updateProps(session.smashed, b => {
@@ -2662,7 +2671,7 @@ if (TEST || SHOT) {
     shelf: (slot: number) => shelves[slot]?.lay.shown ?? [], aim: () => target(),
     stashShown: (slot: number) => (shelves[slot] ? { shown: shelves[slot].lay.shown.length, crates: shelves[slot].lay.crates.length, over: shelves[slot].lay.over } : null),
     /** (RB43.7) a bush, a run of fence and the music shop's light switch, for the listening test */ streetSpots: () => ({ trees: PROPS.filter((k) => k.kind === "tree").map((k) => [k.x, k.z]), bush: (({ x, z }) => [x, z])(PROPS.find((k) => k.kind === "bush")!), wire: [...(YARD.wire ?? [])].sort((u, v) => Math.hypot(v[2] - v[0], v[3] - v[1]) - Math.hypot(u[2] - u[0], u[3] - u[1]))[0], lights: session!.spotAt.flatMap((k, n) => (k.kind === "lights" ? [[k.x, k.z, n]] : []))[0] }),
-    keepers: () => KEEPERS.map((k, i) => ({ id: i, shop: k.shop, x: session?.staff.get(i)?.x ?? k.x, z: session?.staff.get(i)?.z ?? k.z })), pauseNow: (on: boolean) => pause(on),
+    keepers: () => KEEPERS.map((k, i) => ({ id: i, shop: k.shop, x: session?.staff.get(i)?.x ?? k.x, z: session?.staff.get(i)?.z ?? k.z })), pauseNow: (on: boolean) => pause(on), /** (RB43.8) stand him just so, for a picture */ keepAs: (i: number, k: Parameters<typeof body>[0]) => { posed.set(i, k); }, keepers2: () => staff.map((d) => [d.x, d.z, d.yaw]),
     /** (RB43.8) every start, stop and change of floor of every slide; what is being dragged, and out loud; who said what; which recordings are to hand */ slides: () => ({ log: slides.log, on: slides.count }), dragsNow: () => ({ on: drags.count, loud: dragging.size }), says: () => says.log, takes: takesState, utter: (who: "c" | "k", id: number, cue: Cue) => (who === "c" ? copSays : keeperSays)(id, cue, null, undefined, true), want,
     sfx, surfaceAt, underfoot: (x: number, z: number, y = 0) => underfoot(x, z, y, session?.forts), streetState, radioSpots: () => RADIOS.map((r) => ({ cue: r.spot.cue, on: r.spot.on, at: toWorld(PLACED[r.shop], r.spot.u, r.spot.v), y: r.spot.y, in: ((l) => toWorld(l, (l.plan.doors[0].at), 1.6))(PLACED[r.shop]), out: ((l) => toWorld(l, l.plan.doors[0].at, -2.2))(PLACED[r.shop]) })), addTestClip, fileState, useRecorded, fromFile,
     /** A6.1: a sound with no place (the interface, your own feedback) */

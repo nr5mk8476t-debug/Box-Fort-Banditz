@@ -34,6 +34,8 @@ export function joinAll(l: THREE.BufferGeometry[]): THREE.BufferGeometry {
 export const rz = (z: number) => -z;
 /** a model faces +z; this turns it to face the sim's heading */
 export const ryaw = (yaw: number) => Math.PI - yaw;
+/** (RB43.8) which way something is from somebody facing `yaw`, as a BONE turns: for `Pose.glance` and `Pose.toward`. The picture is a mirror of the map, so it is minus what the map says. Until this was written down, pedestrians looked away from whatever caught their eye, and whoever was hauling a thing reached out on the other side from it */
+export const aside = (yaw: number, dx: number, dz: number): number => { const a = yaw - Math.atan2(dx, dz); return Math.atan2(Math.sin(a), Math.cos(a)); };
 
 /** The yard's paint, chosen to sit with the workshop's fort (assets/src/fort.py) and ground. */
 const PAINT: Record<Mat, number> = {
