@@ -1,0 +1,16 @@
+id,title,path,ms,trigger,description,status,loop,initial_trim_db
+01_go_first_out_the_gate,First Out the Gate,mp3/01_go_first_out_the_gate.mp3,10000,GO,"At the host GO tick, default",default,False,-6
+02_go_boxcar_blitz,Boxcar Blitz,mp3/02_go_boxcar_blitz.mp3,10000,GO,Alternate launch,alternate,False,-6
+03_go_run_for_the_trolley,Run for the Trolley,mp3/03_go_run_for_the_trolley.mp3,10000,GO,Alternate launch,alternate,False,-6
+04_go_loose_wheels,Loose Wheels,mp3/04_go_loose_wheels.mp3,10000,GO,Alternate launch,alternate,False,-6
+05_rain_awning_drizzle,Awning Drizzle,mp3/05_rain_awning_drizzle.mp3,27000,RAIN,Quiet rain outdoors,rotate,False,-15
+06_day_pocket_change,Pocket Change,mp3/06_day_pocket_change.mp3,24000,DAY,Daytime wandering,rotate,False,-15
+07_dusk_water_tower_sunset,Water Tower Sunset,mp3/07_dusk_water_tower_sunset.mp3,30000,DUSK,Sunset,rotate,False,-15
+08_day_two_blocks_home,Two Blocks Home,mp3/08_day_two_blocks_home.mp3,23000,DAY,Daytime back streets,rotate,False,-15
+09_night_after_the_last_tram,After the Last Tram,mp3/09_night_after_the_last_tram.mp3,29000,NIGHT,Night wandering,rotate,False,-15
+10_square_saturday_at_the_square,Saturday at the Square,mp3/10_square_saturday_at_the_square.mp3,24000,SQUARE,Central Square walk,rotate,False,-15
+11_suspicion_behind_the_counter,Behind the Counter,mp3/11_suspicion_behind_the_counter.mp3,16000,SUSPICION,Suspicion persists 3 s,audition_only,False,-12
+12_pursuit_red_lights,Red Lights,mp3/12_pursuit_red_lights.mp3,18000,PURSUIT,Active police pursuit,audition_only,False,-9
+13_pursuit_the_long_way_round,The Long Way Round,mp3/13_pursuit_the_long_way_round.mp3,19000,PURSUIT,Escalated pursuit,audition_only,False,-9
+14_bank_made_it_home,Made It Home,mp3/14_bank_made_it_home.mp3,5000,BANK,Exceptional bank only,audition_only,False,-12
+15_recap_back_to_buck,Back to Buck,mp3/15_recap_back_to_buck.mp3,5000,RECAP,Round recap only,audition_only,False,-12
