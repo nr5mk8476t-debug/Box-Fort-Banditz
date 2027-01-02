@@ -2459,7 +2459,7 @@ function wireUi() {
   const resume = () => { if (paused) { pause(false); grabMouse(); } };
   $("btn-resume").onclick = resume;
   $("pause").addEventListener("click", e => { if (e.target === $("pause")) resume(); });
-  $("btn-watch").onclick = () => { if (!menuScene && session?.status === "live") return; $("how").classList.add("hidden"); whenAudioUnlocked(() => premiere.startReplay()); };
+  $("btn-watch").onclick = () => { if (!menuScene && session?.status === "live") return; $("how").classList.add("hidden"); premiere.startReplay(); };
   $("btn-leave").onclick = () => { listening?.close(); location.href = location.pathname; };
   const copy = () => {
     const link = `${location.origin}${location.pathname}?room=${roomCode}${SQUARE ? "&square=1" : ""}${ARCH !== "all" ? `&arch=${ARCH || 0}` : ""}`; // (RB27.1: a friend must load the same city)

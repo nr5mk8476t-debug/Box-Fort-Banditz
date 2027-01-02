@@ -2,6 +2,17 @@
 
 Every update to Box Fort Banditz, newest first. Each round has its screenshots in `screenshots/<round>/`, and the full reasoning and test results are in `docs/design-decisions.md` and `docs/test-plan.md` (search for the round's name, e.g. "R12.2c").
 
+## RB43.4: THE BUCK-A SHOW (2027-01-02; branch `claude/rb43-4-buck-a-show`, on top of RB43.3, not `main`)
+Blake's brief (`docs/rebuild/RB43.4-brief.md`): he picked Voice A for Buck. Report: `docs/rebuild/RB43.4-buck-a-show.md`. Pictures and a film with its sound: `screenshots/rb43_4/`.
+- **Eighteen recordings in:** five tutorial scenes, the whole countdown, the lobby. Scenes 2 and 3 are still to come, so the tutorial only speaks when the host's link has `?voice=1`.
+- **The host starts it, and everybody sees the same second of it.** READY is gone. Skip yours and wait; go back in; come back after a dropped line to where the others are.
+- **All seven scenes staged again** to fit his recordings (2 min 25 s): papers, a tie, folded hands, a mortgage letter, a long look at Gary. His mouth follows the recording.
+- **First person before THREE,** hold W and SHIFT, off on GO.
+- **Buck in the lobby:** who came, who went, four of you, a joke about the host. Once each.
+- **Fixed on the way:** a friend who hadn't clicked lately could have been left without mouse-look for a whole match; now one click is asked for.
+- **Performance impact** (software drawing): the show's dearest moment is 109 draws and 513,265 triangles (108 and 515,041); nothing is built for the first time during it; up to 1 MB more to download in all; no more memory kept.
+- Not done: people, real connections, a real graphics card, hearing any of it, scenes 2 and 3.
+
 ## RB43.3: WELCOME TO TRASHINGTON! (2027-01-01; branch `claude/rb43-3-welcome-to-trashington`, on top of RB43.2, not `main`; on a preview link since 2027-01-02)
 Blake's brief (`docs/rebuild/RB43.3-brief.md`). Report, cue list and how to add the recordings: `docs/rebuild/RB43.3-welcome-to-trashington.md`. Pictures and a film: `screenshots/rb43_3/`.
 - **A television show before the match:** Buck at his desk, a 53-second tutorial in seven staged scenes, MEET THE BANDITS with READY, a countdown with a fart in it, four confetti cannons, and GO for everybody on one tick. The city stands still until then.

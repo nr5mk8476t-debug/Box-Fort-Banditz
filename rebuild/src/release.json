@@ -1,22 +1,22 @@
 {
-  "version": "RB43.3",
-  "title": "Welcome to Trashington!",
+  "version": "RB43.4",
+  "title": "The Buck-A Show",
   "notes": [
     [
-      "The show before the match",
-      "Buck explains the whole game in a minute: steal it, get it home, sell it, trust nobody. Skip it with ENTER if you've seen it. The host can turn it off in the lobby (T)."
+      "Buck has found his voice",
+      "New recordings for the lobby and the countdown. Two scenes of the tutorial are still to come, so for now it is written, unless the host's link ends in ?voice=1."
     ],
     [
-      "Meet the bandits",
-      "Everybody lines up in front of the clock tower. SPACE when you're ready. Nobody goes until everybody is."
+      "The host starts the show",
+      "Wait in front of the clock tower. When the host presses START, everybody sees the same second of the same tutorial. Skip it with ENTER if you've seen it."
     ],
     [
-      "Three, two, one",
-      "Confetti cannons on the market roof, and a small accident at the news desk."
+      "Three, two, one, from your own fort",
+      "You are behind your own eyes before THREE. Hold W and SHIFT if you like: nobody moves until GO."
     ],
     [
-      "Buck only talks when it's news",
-      "Everybody hears the same report at the same moment, and never the same joke twice in a match. Settings, THE NEWS, if you want less of him."
+      "Watch it again",
+      "HOW TO PLAY in the menu, or R in the lobby."
     ]
   ]
 }

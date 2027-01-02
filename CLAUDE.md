@@ -682,6 +682,12 @@ Blake has started a **full replacement** of the game. The plan and his answers a
 - **RB39.4 (done, same branch; NOT merged): TWELVE DIFFERENT SHOPS.** Read `docs/rebuild/RB39.4-twelve-different-shops.md`. The older six small shops' ceilings, lamps, counters and jokes are `render/nook39.ts` (`room39`, `counter39`, `back39`); the newer six's are in `nook8.ts`. Every small shop is `jokeOwn` now.
   Look at all twelve together before changing one: `VIEWS=in,back node tests/rb-shops39-shots.mjs <dir>`.
 
+- **RB43.4 (done, on `claude/rb43-4-buck-a-show`, on top of RB43.3; NOT merged): THE BUCK-A SHOW.** Read `docs/rebuild/RB43.4-buck-a-show.md`; the brief is `RB43.4-brief.md`. **Buck's voice is Voice A** (Blake's pick): never mix in another, never make a stand-in.
+  - There is no READY: the host's START begins it (`PreShow.begin`), the tutorial runs on the host's clock for everybody, words are `skip` and `back`. Don't bring READY back.
+  - A recording's times are its own: `intro.ts` and `ui/studio.ts` go by seconds into the LINE. New MP3 in `assets/audio/rb43-3/` (WAV masters in `assets/audio/masters/`, never imported), then `tools/buck/show-pack.py`, captions and faces, `tools/cues-check.ts`.
+  - `VOICED` (`main.ts`): the tutorial is only written until all seven scenes are recorded; `?voice=1` on the host's link. Blake decides on turning a half-voiced one on.
+  - What he says while people wait: `sim/lobby.ts`. A number he says out loud that is no longer true keeps the take quiet (`honest`).
+  - After a change: `test/preshow`, `tutorial`; `tests/rb-pre-net.mjs` (`N=4 LATENCY=110`, `RELOAD=1`, `SLOW=1`, `MUTE=1 CALM=1`), `rb-pre-ear.mjs` (names every recording that really sounded and when; also `RIVALS=1 SKIP=1`), `rb-pre-shots.mjs`, `rb-pre-record.mjs`.
 - **RB43.3 (done, on `claude/rb43-3-welcome-to-trashington`, on top of RB43.2; NOT merged; Blake asked for the branch preview on 2027-01-02): WELCOME TO TRASHINGTON!** Read `docs/rebuild/RB43.3-welcome-to-trashington.md`; the brief is `RB43.3-brief.md`.
   - The show before a match is the host's: `sim/preshow.ts` (`PreShow`; GO is a tick; `VARIANTS` = countdown gags), sent as `pre`. `Sim.staged` = the city stands still: any new system must do nothing while it is true. People always get the show, tests only with `?show=1` (`&tut=0`).
   - Drawn by `premiere.ts`, staged by `intro.ts`, his desk `ui/studio.ts`, `render/cannons.ts`. What the tutorial says is `sim/tutorial.ts`: numbers are read from the game, never typed. If a rule or a key changes, change its scene.

@@ -1,0 +1,13 @@
+4501 0 tutorial begins {"all":7.15,"js":2.63,"sound":1.92,"sounds":125,"heap":143}
+4501 0 8 s after GO {"all":9.56,"js":2.63,"sound":4.33,"sounds":146,"heap":180}
+4500 0 tutorial begins {"all":6.22,"js":2.65,"sound":0.98,"sounds":122,"heap":153}
+4500 0 8 s after GO {"all":9.82,"js":2.65,"sound":4.58,"sounds":156,"heap":158}
+4500 1 tutorial begins {"all":6.46,"js":2.65,"sound":1.21,"sounds":123,"heap":153}
+4500 1 8 s after GO {"all":10.57,"js":2.65,"sound":5.32,"sounds":170,"heap":147}
+DONE
+DONE
+DONE
+labff
+Terminated
+waysf
+DONE
