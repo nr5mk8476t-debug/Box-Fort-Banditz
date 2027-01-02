@@ -1,0 +1,68 @@
+label,path,cue,trigger,status,ms,initial_db
+Bowl Movement • Split Decision,music/01_bowl_split_decision.mp3,bowl,Inside Bowl Movement,try,24000,-16
+Bearly Legal • Batteries Sold Separately,music/02_bearly_batteries_sold_separately.mp3,bearly,Inside Bearly Legal,try,24000,-16
+Rivet Hardware • Measure Twice,music/03_rivet_measure_twice.mp3,rivet,Inside Rivet Hardware,try,24000,-16
+Bass & Disorder • Do Not Touch the Bass,music/04_bass_do_not_touch_the_bass.mp3,bass,Inside Bass & Disorder,try,24000,-16
+Ticked Off • Borrowed Time,music/05_tock_borrowed_time.mp3,tock,Inside Ticked Off,optional,24000,-16
+The Gilded Passage • Going Up,music/06_gilded_going_up.mp3,gilded,Inside The Gilded Passage,optional,24000,-16
+The Daily Grind • Double Shot,music/07_grind_double_shot.mp3,grind,Inside The Daily Grind,optional,24000,-16
+Suds & Duds • Delicate Cycle,music/08_suds_delicate_cycle.mp3,suds,Inside Suds & Duds,optional,24000,-16
+Board Silly • No Skating Indoors,music/09_boardsilly_no_skating_indoors.mp3,boardsilly,Inside Board Silly,optional,24000,-16
+Desperate Measures • Cash Only,music/10_pawn_cash_only.mp3,pawn,Inside Desperate Measures,optional,24000,-16
+Reel Trouble • Please Rewind,music/11_reel_please_rewind.mp3,reel,Inside Reel Trouble,optional,24000,-16
+The Upper Crust • Dough to Go,music/12_crust_dough_to_go.mp3,crust,Inside The Upper Crust,optional,24000,-16
+Wet Grass Step 01,sfx/wet_grass_step_01.mp3,wet_grass_step,single sneaker footfall on damp grass with a little soft grassy squish,optional,520,-15
+Wet Grass Step 02,sfx/wet_grass_step_02.mp3,wet_grass_step,single sneaker footfall on damp grass with a little soft grassy squish,optional,450,-15
+Wet Grass Step 03,sfx/wet_grass_step_03.mp3,wet_grass_step,single sneaker footfall on damp grass with a little soft grassy squish,optional,620,-15
+Dry Leaves Step 01,sfx/dry_leaves_step_01.mp3,dry_leaves_step,single shoe crunch in a pile of dry leaves,optional,710,-15
+Dry Leaves Step 02,sfx/dry_leaves_step_02.mp3,dry_leaves_step,single shoe crunch in a pile of dry leaves,optional,890,-15
+Dry Leaves Step 03,sfx/dry_leaves_step_03.mp3,dry_leaves_step,single shoe crunch in a pile of dry leaves,optional,620,-15
+Bush Brush 01,sfx/bush_brush_01.mp3,bush_brush,short leafy hedge rustle as clothing brushes through it,optional,760,-15
+Bush Brush 02,sfx/bush_brush_02.mp3,bush_brush,short leafy hedge rustle as clothing brushes through it,optional,580,-15
+Bush Brush 03,sfx/bush_brush_03.mp3,bush_brush,short leafy hedge rustle as clothing brushes through it,optional,910,-15
+Cardboard Drag 01,sfx/cardboard_drag_01.mp3,cardboard_drag,short gritty cardboard crate scraping over sidewalk,try,590,-15
+Cardboard Drag 02,sfx/cardboard_drag_02.mp3,cardboard_drag,short gritty cardboard crate scraping over sidewalk,try,550,-15
+Cardboard Drag 03,sfx/cardboard_drag_03.mp3,cardboard_drag,short gritty cardboard crate scraping over sidewalk,try,670,-15
+Tv Drag 01,sfx/tv_drag_01.mp3,tv_drag,short heavy appliance scrape and clunk on a hard floor,try,660,-15
+Tv Drag 02,sfx/tv_drag_02.mp3,tv_drag,short heavy appliance scrape and clunk on a hard floor,try,960,-15
+Tv Drag 03,sfx/tv_drag_03.mp3,tv_drag,short heavy appliance scrape and clunk on a hard floor,try,600,-15
+Fence Rattle 01,sfx/fence_rattle_01.mp3,fence_rattle,chain link fence rattled briefly then settling,try,900,-15
+Fence Rattle 02,sfx/fence_rattle_02.mp3,fence_rattle,chain link fence rattled briefly then settling,try,860,-15
+Fence Rattle 03,sfx/fence_rattle_03.mp3,fence_rattle,chain link fence rattled briefly then settling,try,660,-15
+Bin Search 01,sfx/bin_search_01.mp3,bin_search,brief rustling of discarded papers and cans rummaged in a bin,try,830,-15
+Bin Search 02,sfx/bin_search_02.mp3,bin_search,brief rustling of discarded papers and cans rummaged in a bin,try,960,-15
+Bin Search 03,sfx/bin_search_03.mp3,bin_search,brief rustling of discarded papers and cans rummaged in a bin,try,950,-15
+Mailbox Flap 01,sfx/mailbox_flap_01.mp3,mailbox_flap,small metal mailbox flap snaps closed,try,360,-15
+Mailbox Flap 02,sfx/mailbox_flap_02.mp3,mailbox_flap,small metal mailbox flap snaps closed,try,370,-15
+Mailbox Flap 03,sfx/mailbox_flap_03.mp3,mailbox_flap,small metal mailbox flap snaps closed,try,350,-15
+Shop Door Chime 01,sfx/shop_door_chime_01.mp3,shop_door_chime,two-tone electronic store entry buzzer,optional,830,-15
+Shop Door Chime 02,sfx/shop_door_chime_02.mp3,shop_door_chime,two-tone electronic store entry buzzer,optional,820,-15
+Shop Door Chime 03,sfx/shop_door_chime_03.mp3,shop_door_chime,two-tone electronic store entry buzzer,optional,820,-15
+Drawer Open 01,sfx/drawer_open_01.mp3,drawer_open,small wooden drawer pulled open with a clunk,try,680,-15
+Drawer Open 02,sfx/drawer_open_02.mp3,drawer_open,small wooden drawer pulled open with a clunk,try,1120,-15
+Drawer Open 03,sfx/drawer_open_03.mp3,drawer_open,small wooden drawer pulled open with a clunk,try,700,-15
+Watch Wind 01,sfx/watch_wind_01.mp3,watch_wind,short tiny mechanical watch crown winding clicks,optional,340,-15
+Watch Wind 02,sfx/watch_wind_02.mp3,watch_wind,short tiny mechanical watch crown winding clicks,optional,310,-15
+Watch Wind 03,sfx/watch_wind_03.mp3,watch_wind,short tiny mechanical watch crown winding clicks,optional,330,-15
+Coat Hangers 01,sfx/coat_hangers_01.mp3,coat_hangers,metal coat hangers slid together on a rack,try,600,-15
+Coat Hangers 02,sfx/coat_hangers_02.mp3,coat_hangers,metal coat hangers slid together on a rack,try,530,-15
+Coat Hangers 03,sfx/coat_hangers_03.mp3,coat_hangers,metal coat hangers slid together on a rack,try,790,-15
+Clothes Rustle 01,sfx/clothes_rustle_01.mp3,clothes_rustle,soft fabric folded in a quick swish,try,810,-15
+Clothes Rustle 02,sfx/clothes_rustle_02.mp3,clothes_rustle,soft fabric folded in a quick swish,try,610,-15
+Clothes Rustle 03,sfx/clothes_rustle_03.mp3,clothes_rustle,soft fabric folded in a quick swish,try,610,-15
+Book Shelf 01,sfx/book_shelf_01.mp3,book_shelf,thick hardcover book dropped flat onto a shelf,try,460,-15
+Book Shelf 02,sfx/book_shelf_02.mp3,book_shelf,thick hardcover book dropped flat onto a shelf,try,390,-15
+Book Shelf 03,sfx/book_shelf_03.mp3,book_shelf,thick hardcover book dropped flat onto a shelf,try,470,-15
+Paper Bag 01,sfx/paper_bag_01.mp3,paper_bag,brown paper shopping bag crinkles,try,880,-15
+Paper Bag 02,sfx/paper_bag_02.mp3,paper_bag,brown paper shopping bag crinkles,try,930,-15
+Paper Bag 03,sfx/paper_bag_03.mp3,paper_bag,brown paper shopping bag crinkles,try,890,-15
+Light Switch 01,sfx/light_switch_01.mp3,light_switch,chunky wall light switch clicks,try,310,-15
+Light Switch 02,sfx/light_switch_02.mp3,light_switch,chunky wall light switch clicks,try,310,-15
+Light Switch 03,sfx/light_switch_03.mp3,light_switch,chunky wall light switch clicks,try,320,-15
+Cart Wheel 01,sfx/cart_wheel_01.mp3,cart_wheel,short squeak of a shopping cart caster,optional,570,-15
+Cart Wheel 02,sfx/cart_wheel_02.mp3,cart_wheel,short squeak of a shopping cart caster,optional,530,-15
+Cart Wheel 03,sfx/cart_wheel_03.mp3,cart_wheel,short squeak of a shopping cart caster,optional,680,-15
+Vault Grip 01,sfx/vault_grip_01.mp3,vault_grip,two gloved palms slap a wooden ledge together,try,320,-15
+Vault Grip 02,sfx/vault_grip_02.mp3,vault_grip,two gloved palms slap a wooden ledge together,try,310,-15
+Vault Grip 03,sfx/vault_grip_03.mp3,vault_grip,two gloved palms slap a wooden ledge together,try,320,-15
+Pigeon flock • existing take,reuse/pigeons_wings_takeoff.mp3,pigeons_wings_takeoff,Replace synthetic flutter once per flock,reuse,2400,-12
