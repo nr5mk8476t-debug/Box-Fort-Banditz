@@ -142,3 +142,5 @@ body.nicked #trouble, body.onair #trouble { display: none; }
 #buckdev { position: fixed; left: 8px; top: 120px; z-index: 50; margin: 0; padding: 8px 10px; max-width: 46vw; font: 11px/1.4 monospace; white-space: pre-wrap; color: #d9ffd0; background: #0b1009d9; border: 2px solid #1b1420; pointer-events: none; }
 /* (RB44) one alarm, one line (ui/notices.ts). An alarm has a big word and says the rest under it */
 .toast.alarm { padding: .4em 1em .45em .7em; gap: .7em; background: var(--cream); border-left-width: .9em; } .toast.alarm .ic { width: 2.9em; height: 2.9em; } .toast.alarm b { display: block; font: 400 1.75em/1 "Bungee", sans-serif; -webkit-text-stroke: .11em var(--ink); paint-order: stroke fill; letter-spacing: .01em; } .toast.alarm span { display: block; margin-top: .18em; font-size: .98em; line-height: 1.15; }
+/* (RB44) while something urgent is up, or somebody is after you: no list of what to buy, no second sentence of advice, no how-it-works card. They come back by themselves */
+body.pressing #wish, body.pressing #goal-hint, body.pressing #tip { display: none; }

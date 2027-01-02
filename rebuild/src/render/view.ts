@@ -504,9 +504,10 @@ export class View {
     const yard = await yardBuilt(v.signRect, ALL_PARTS.filter(p => !p.smash));
     v.updateProps(new Set());
     // (RB29.2) the streets, the roofs and the painted fronts: one draw each (batch.ts). Shop windows' own meshes stay as they were
-    const lay = (y: typeof yard) => { const loose = y.chunks.filter((_, i) => y.reach[i]), street = layEnd(y.chunks.filter((_, i) => !y.reach[i])), roof = layEnd(y.roof), art = y.art.length ? layEnd(y.art) : null; return { loose, street, roof, art, list: [...loose, street.geo, y.signs, roof.geo, y.far, ...(art ? [art.geo] : [])] }; };
+    // (RB44: each big block goes to the graphics card the moment it is laid, and its copy here is let go of before the next is begun. They used to be laid one after another and sent together: for a moment the finished city was in memory twice over, 90 MB of it, and that was the 436 MB peak)
+    const lay = (y: typeof yard, each: (l: THREE.BufferGeometry[]) => void = () => {}) => { const loose = y.chunks.filter((_, i) => y.reach[i]); each([...loose, y.signs, y.far]); const one = (l: THREE.BufferGeometry[]) => { const q = layEnd(l); l.length = 0; each([q.geo]); return q; }, street = one(y.chunks.filter((_, i) => !y.reach[i])), roof = one(y.roof), art = y.art.length ? one(y.art) : null; return { loose, street, roof, art, list: [...loose, street.geo, y.signs, roof.geo, y.far, ...(art ? [art.geo] : [])] }; };
     v.yardTris = yard.chunks.reduce((n, g) => n + g.getAttribute("position").count / 3, 0);
-    const laid = lay(yard), stat = laid.list;
+    const laid = lay(yard, (l) => { l.forEach(seal); v.sendNow(l); }), stat = laid.list;
     // the map: one mesh a square, so three.js skips the squares that are off screen
     const mapGroup = v.map;
     mapGroup.name = "map";
@@ -525,7 +526,7 @@ export class View {
     v.scene.add(mapGroup, signMesh, v.roofs, farMesh);
     if (MAP === "city") { v.sight = new Sight(ALL_PARTS, YARD.half + 12, [...YARD.forts.map((f): [number, number, number, number] => [f.x, f.z, 16, 16]), [0, 0, 9, 30]]); v.sight.setRooms(roomsOf(PLACED)); v.sight.enabled = !/[?&]sight=0/.test(location.search); }
     v.remakes.push(() => { const y = buildYard(v.signRect, ALL_PARTS.filter((p) => !p.smash)); return lay(y).list.map((g, i) => [stat[i], g] as [THREE.BufferGeometry, THREE.BufferGeometry]); });
-    stat.forEach(seal); v.sendNow(stat); // (RB43.1: to the graphics card at once. It used to wait, all of it, in ordinary memory until the first picture was drawn, while everything else was being built on top)
+    // (RB43.1, RB44: all of it is on the graphics card already: see `lay`)
     // (RB27.1) the shops' insides come and go: stream.ts
     v.stream = new Streamer(yard.insides, mapGroup, v.look.material(), (room) => PLACED[room].plan.name, (meshes, near) => { for (const m of meshes) m.layers.enable(CAST_CITY); if (near < 26) v.sun.changed(); });
     v.stream.enabled = v.streaming;

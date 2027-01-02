@@ -42,7 +42,7 @@ import { FORKLIFT, forkliftIn } from "./shops4.js";
 import { HOIST, HOIST_CAR, hoistsIn, hoistY, hoistSettled, type HoistAt, type HoistState } from "./shops5.js";
 import type { Solid } from "./rules.js";
 import { AMP, PLAY, CRUSH, spotsIn, type SpotAt } from "./shops6.js";
-import { LOOT_PLANS, STOCKING, filled, type Stocking } from "./scarcity.js";
+import { LOOT_PLANS, OWN_CUT, STOCKING, cutOf, filled, type Stocking } from "./scarcity.js";
 import { facing, fillAll, staples, STAPLES, rollSlot, slotOf, vacancies, bareShops, NOTHING, type Slot } from "./stockroll.js";
 /** (RB18) where RIVET HARDWARE's forklift is at a tick (null on a map without the shop) */
 const RIVET_SHOP = PLACED.find((s) => s.plan.id === "rivet");
@@ -1901,21 +1901,23 @@ export class Sim {
     lights: (i, dark) => { if (this.dark[i] !== dark) { this.dark[i] = dark; this.spotRev++; } } }); }
   /** one delivery of the morning's, at most, and not every morning: what is really standing in there, dearest first, and only if it is worth the walk. The other shop's you find for yourself */
   private deliveryNews() { this.newsAt = 0; if (!this.deliveries.length || this.scarceDice() < 0.3) return; const best = this.items.filter((i) => i.slot?.prize && i.state === ItemState.World && !i.taken && this.deliveries.includes(i.slot.shop) && LOOT[i.kind].rarity >= 2).sort((a, b) => LOOT[b.kind].cash - LOOT[a.kind].cash)[0]; if (best) this.events.push({ t: "delivery", shop: PLACED.findIndex((p) => p.plan.id === best.slot!.shop), kind: best.kind }); }
+  /** is anything kept back at all? (RB44: RIVET is, in a match) */
+  private get rationing(): boolean { const S = this.stocking; return !!(S.shelf || S.prize || S.deliver) || (this.matchOn && Object.keys(OWN_CUT).length > 0); }
   /** the places a plan has a say over */
   private rationed(it: SimItem): boolean { return !!it.slot && !it.slot.drop && !it.loan && !this.riders.some((q) => q.it === it) && LOOT[it.kind].shop !== "police"; }
   /** which shops have a delivery this morning: never the ones that had yesterday's */
   private pickDeliveries() { const S = this.stocking; this.deliveries = []; if (!S.deliver) return; const l = [...new Set(this.items.filter((i) => i.slot?.prize && this.rationed(i)).map((i) => i.slot!.shop))].filter((q) => !this.lastRich.includes(q)); for (let k = 0; k < S.deliver && l.length; k++) this.deliveries.push(l.splice(Math.floor(this.scarceDice() * l.length), 1)[0]); this.lastRich = this.deliveries; }
   /** opening time on the first day: the plan's share of every shop's places is cleared, and the deliveries put out */
   private thin() {
-    const S = this.stocking; if (!S.shelf && !S.prize && !S.deliver) return; this.pickDeliveries(); const R = this.scarceDice;
-    for (const [prize, l] of this.shelves()) { const rich = prize && this.deliveries.includes(l[0].slot!.shop), out = l.filter((i) => !i.sold); if (rich) { for (const it of l) this.putOutRich(it, true); continue; } for (let n = out.length - filled(l.length, prize ? S.prize : S.shelf, R); n > 0; n--) { const it = out.splice(Math.floor(R() * out.length), 1)[0]; it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; } }
+    const S = this.stocking; if (!this.rationing) return; this.pickDeliveries(); const R = this.scarceDice;
+    for (const [prize, l] of this.shelves()) { const rich = prize && this.deliveries.includes(l[0].slot!.shop), out = l.filter((i) => !i.sold); if (rich) { for (const it of l) this.putOutRich(it, true); continue; } for (let n = out.length - filled(l.length, cutOf(S, l[0].slot!.shop, prize, this.matchOn), R); n > 0; n--) { const it = out.splice(Math.floor(R() * out.length), 1)[0]; it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; } }
   }
   /** every shop's shelves, and every shop's prize places */
   private shelves(): [boolean, SimItem[]][] { const m = new Map<string, SimItem[]>(); for (const i of this.items) if (this.rationed(i)) { const k = `${i.slot!.shop}/${i.slot!.prize ? 1 : 0}`; m.set(k, [...(m.get(k) ?? []), i]); } return [...m].map(([k, l]) => [k.endsWith("1"), l]); }
   /** the bare places that are to be filled this morning */
   private rations(): Set<SimItem> {
     const S = this.stocking, out = new Set<SimItem>(), R = this.scarceDice; this.pickDeliveries();
-    for (const [prize, l] of this.shelves()) { const bare = l.filter((i) => i.sold && i.state === ItemState.Gone), rich = prize && this.deliveries.includes(l[0].slot!.shop), want = rich ? l.length : filled(l.length, prize ? S.prize : S.shelf, R); for (let n = want - (l.length - bare.length); n > 0 && bare.length; n--) out.add(bare.splice(Math.floor(R() * bare.length), 1)[0]); }
+    for (const [prize, l] of this.shelves()) { const bare = l.filter((i) => i.sold && i.state === ItemState.Gone), rich = prize && this.deliveries.includes(l[0].slot!.shop), want = rich ? l.length : filled(l.length, cutOf(S, l[0].slot!.shop, prize, this.matchOn), R); for (let n = want - (l.length - bare.length); n > 0 && bare.length; n--) out.add(bare.splice(Math.floor(R() * bare.length), 1)[0]); }
     return out;
   }
   /** one place, rolled afresh and put out (false: nothing it may hold) */
@@ -1931,7 +1933,7 @@ export class Sim {
     let n = 0; const bare = this.noPrize = bareShops(this.stockRng);
     // (RB39) a small shop with nothing in its best place this morning: what stood there untouched was sold before you were up. What somebody has moved is theirs
     for (const it of this.items) if (it.slot?.main && bare.has(it.slot.shop) && it.state === ItemState.World && !it.sold && !it.taken && Math.hypot(it.x - it.homeX, it.z - it.homeZ) < 0.05) { it.sold = true; it.serial = 0; it.state = ItemState.Gone; it.respawnT = Infinity; it.moved = this.tick; }
-    const S = this.stocking, ration = S.shelf || S.prize || S.deliver ? this.rations() : null; // (RB41: which places are filled today. Plan A: all of them)
+    const ration = this.rationing ? this.rations() : null; // (RB41: which places are filled today. Plan A: all of them)
     for (const it of this.items) {
       if (!it.sold || it.state !== ItemState.Gone || (it.slot?.main && bare.has(it.slot.shop) && !this.deliveries.includes(it.slot.shop))) continue;
       if (ration && this.rationed(it) && !ration.has(it)) continue;

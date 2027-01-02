@@ -9,13 +9,14 @@ import { Walks } from "./walks.js";
 import { CLOCK, timeOfDay } from "./clock.js";
 import { WEATHER, forceAt, skyFor } from "./wet.js";
 
-export type OddId = "skate" | "movers" | "bush" | "tourist" | "pigeons" | "balloons" | "paper" | "pizza" | "fridge" | "dogs" | "statue" | "nodog" | "boxes" | "tyre" | "cleaner" | "magician" | "tape" | "bride" | "knight" | "policeduck";
+export type OddId = "skate" | "movers" | "bush" | "tourist" | "pigeons" | "balloons" | "paper" | "pizza" | "fridge" | "dogs" | "statue" | "nodog" | "boxes" | "tyre" | "cleaner" | "magician" | "tape" | "bride" | "knight" | "policeduck" | "hat" | "oranges" | "pull";
 export interface OddKind { id: OddId; /** local = any day; rare = one at a time, minutes apart; legend = not every match */ tier: "local" | "rare" | "legend"; /** how long the thing itself lasts (s), without walking on and off */ dur: number; /** how fast they come and go (m/s); 0 = it is simply there */ pace: number; /** what it needs: a pavement, a front door, a wall with a good height, or two roofs */ at: "walk" | "door" | "wall" | "roofs"; /** metres of pavement */ room: number; weight: number; day?: boolean; night?: boolean; dry?: boolean }
 const K = (id: OddId, tier: OddKind["tier"], dur: number, pace: number, at: OddKind["at"], room: number, weight: number, o: Partial<OddKind> = {}): OddKind => ({ id, tier, dur, pace, at, room, weight, ...o });
 export const ODDS: OddKind[] = [
   K("skate", "local", 9, 4.6, "walk", 18, 5), K("movers", "local", 30, 1.1, "door", 10, 3), K("bush", "local", 26, 0, "wall", 10, 3), K("tourist", "local", 27, 1.3, "walk", 12, 3, { day: true }), K("pigeons", "local", 30, 1, "walk", 8, 2, { day: true, dry: true }),
   K("balloons", "local", 22, 1.2, "walk", 16, 3, { dry: true }), K("paper", "local", 17, 1.4, "walk", 18, 2, { dry: true }), K("pizza", "local", 15, 3.4, "walk", 14, 3), K("fridge", "local", 8, 1.5, "walk", 10, 2), K("dogs", "local", 15, 1.4, "walk", 16, 3),
   K("statue", "local", 45, 0, "wall", 6, 2, { day: true }), K("nodog", "local", 16, 1.1, "walk", 10, 2), K("boxes", "local", 20, 1, "walk", 10, 2), K("tyre", "local", 7, 4.4, "walk", 16, 2),
+  /* (RB44) */ K("hat", "local", 17, 1.5, "walk", 20, 4, { dry: true }), K("oranges", "local", 15, 1.3, "walk", 18, 4), K("pull", "local", 26, 1.3, "door", 9, 3),
   K("cleaner", "rare", 40, 0, "wall", 8, 3, { day: true }), K("magician", "rare", 30, 0, "wall", 8, 3), K("tape", "rare", 19, 0, "roofs", 0, 6), K("bride", "rare", 9, 5.2, "walk", 18, 3),
   K("knight", "legend", 30, 1.2, "wall", 10, 1), K("policeduck", "legend", 18, 1, "walk", 16, 1),
 ];

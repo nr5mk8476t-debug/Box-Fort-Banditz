@@ -17,6 +17,11 @@ const g = globalThis as unknown as { location?: { search?: string }; process?: {
 const asked = (typeof g.location?.search === "string" ? new URLSearchParams(g.location.search).get("loot") : g.process?.env?.BFB_LOOT)?.toUpperCase();
 /** the plan the next match is made with */
 export const STOCKING: { plan: LootPlan } = { plan: asked && asked in LOOT_PLANS ? (asked as LootPlan) : "A" };
+/** (RB44) SHOPS THAT KEEP FEWER OF THEIR PLACES FULL, whatever the plan. Measured over 28 matches: RIVET HARDWARE made a THIRD of all the money in the city (the next shop, 6%). It has 60 places where a small shop has 11, it is seven seconds from two forts, and a
+ *  trip there paid $640 a minute against $300 at its neighbours and $450 at the posh end. So nobody had much reason to go anywhere else. It is as big and as cluttered as ever; there is just less of it you can lift on any one morning, and what there is moves about.
+ *  In a match only, and the same shelves-are-bare rule as everywhere else: what Dave wants whole is always topped up (BFB_OWN=0 in the labs: without) */
+export const OWN_CUT: Record<string, { shelf: number; prize: number }> = g.process?.env?.BFB_OWN === "0" ? {} : { rivet: { shelf: 0.35, prize: 0.45 } };
+export const cutOf = (s: Stocking, shop: string, prize: boolean, match: boolean): number => { const own = match ? OWN_CUT[shop] : undefined; return 1 - (1 - (prize ? s.prize : s.shelf)) * (1 - (own ? (prize ? own.prize : own.shelf) : 0)); };
 /** a delivery: rare and epic weigh this much more in the roll, and the shop may hold one epic more */
 export const DELIVERY = { rare: 0.6, epic: 3 };
 /** how many of `n` places are filled today: never none of several, and the odd fraction is a throw of the dice, so that a shop with one place is sometimes bare and not always or never */
